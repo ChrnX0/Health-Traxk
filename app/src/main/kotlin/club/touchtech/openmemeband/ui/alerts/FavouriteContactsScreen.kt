@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -30,6 +31,7 @@ import club.touchtech.openmemeband.ui.nav.nav
 fun FavouriteContactsScreen() {
     val viewModel: FeaturesViewModel = viewModel()
     val s by viewModel.settings.collectAsStateWithLifecycle()
+    val support by viewModel.bandSupport.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val navigator = nav
     val perms = rememberPermissionFlow()
@@ -44,6 +46,10 @@ fun FavouriteContactsScreen() {
     }
 
     PushedScreen(stringResource(R.string.alerts_favourites), onBack = { navigator.back() }) {
+        if (support[BandSupport.FAVOURITES] == false) {
+            item { Footnote(stringResource(R.string.control_no_favourites)) }
+            return@PushedScreen
+        }
         item {
             RowGroup {
                 row {

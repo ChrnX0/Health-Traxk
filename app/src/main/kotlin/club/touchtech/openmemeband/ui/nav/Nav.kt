@@ -208,6 +208,16 @@ class Navigator(saved: SavedStateHandle? = null) : ViewModel() {
         return true
     }
 
+    /** Opens [route], a page that leads to this one too. When it [isIt] just below, that one comes back: going to and fro would pile them up. */
+    fun turnTo(route: Route, isIt: (Route) -> Boolean = { it == route }) {
+        when {
+            // Touched again while the page slides away.
+            stack.lastOrNull()?.let(isIt) == true -> Unit
+            stack.getOrNull(stack.lastIndex - 1)?.let(isIt) == true -> back()
+            else -> push(route)
+        }
+    }
+
     /** Whether Back should bring up Today first, instead of leaving the app from another tab. */
     val backGoesToToday: Boolean get() = !setupRoot && stack.isEmpty() && tab != Tab.TODAY
 

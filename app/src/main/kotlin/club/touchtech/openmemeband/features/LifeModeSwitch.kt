@@ -23,18 +23,56 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Turns a [LifeMode] on and off. Goals and silence are the phone's and end on the last day by themselves. Alarms and
  * measuring are the band's: they change only on the user's tap, both ways, and what the band doesn't confirm is said.
  */
-internal class LifeModeSwitch(private val context: Context, private val scope: CoroutineScope, private val alarms: BandAlarms, private val sensors: SensorProfileSwitch) {
-    enum class Status { IDLE, WORKING, CONFIRMED, NOT_CONFIRMED }
+internal class LifeModeSwitch(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val alarms: BandAlarms,
+    private val sensors: SensorProfileSwitch,
+    private val band: () -> String?,
+) {
+    enum class Status {
+        IDLE,
+        WORKING,
+        CONFIRMED,
+
+        /** All that could be put back was, and an alarm that the mode had switched off is no longer there as it was. */
+        ALARMS_CHANGED,
+        NOT_CONFIRMED,
+        ;
+
+        /** What the user has to know wherever they are, or null. */
+        val problem: Int? get() = when (this) {
+            NOT_CONFIRMED -> R.string.mode_not_confirmed
+            ALARMS_CHANGED -> R.string.mode_alarms_changed
+            IDLE, WORKING, CONFIRMED -> null
+        }
+    }
 
     private val _status = MutableStateFlow(Status.IDLE)
     val status: StateFlow<Status> = _status.asStateFlow()
     private var job: Deferred<Status>? = null
+
+    init {
+        // An alarm that the user changes while a mode has it off is still to be switched on again, with whatever number the band gives it.
+        scope.launch(Dispatchers.IO) {
+            alarms.edits.collect { edit -> runCatching { follow(edit) }.onFailure { LogBook.w("Changed alarm not noted in the life mode", it) } }
+        }
+    }
+
+    private fun follow(edit: AlarmEdit) {
+        val to = LifeModes.Was(edit.to.copy(id = null), LocalDateTime.now())
+        LifeModeStore.periods(context).filter { it.alarms.isNotEmpty() && changedThisBand(it) }
+            .forEach { p -> LifeModeStore.update(context, p.id) { it.changed(edit.held, edit.from, to) } }
+    }
+
+    private fun changedThisBand(period: LifeModes.Period) = period.band == null || period.band == band()
 
     fun shown() {
         if (_status.value != Status.WORKING) _status.value = Status.IDLE
@@ -42,58 +80,68 @@ internal class LifeModeSwitch(private val context: Context, private val scope: C
 
     fun start(mode: LifeMode, to: LocalDate, silence: Boolean, alarmsOff: Boolean, measure: Boolean) = run {
         val today = LocalDate.now().toEpochDay()
+        val now = LocalDateTime.now()
         val held = if (alarmsOff) readAlarms() ?: alarms.book.value?.alarms else emptyList()
-        val off = held.orEmpty().filter { it.enabled }.mapNotNull { it.id }
+        val off = held.orEmpty().filter { it.enabled }.mapNotNull { alarm -> alarm.id?.let { LifeModes.Off(it, listOf(LifeModes.Was(alarm.copy(id = null), now))) } }
         // Saved before the first write, so a change cut halfway can still be put back.
-        val period = LifeModes.Period(UUID.randomUUID().toString(), mode, today, to.toEpochDay(), silence, off, measure, since = LocalDateTime.now())
+        val period = LifeModes.Period(UUID.randomUUID().toString(), mode, today, to.toEpochDay(), silence, off, measure, since = now, band = band())
         LifeModeStore.save(context, period)
         WellbeingStore.save(context, Wellbeing.Pause(pauseId(period), period.from, period.to, context.getString(name(mode))))
         WristClock.schedule(context)
         // Null: the band left before it told which alarms there are to switch off.
-        if (!period.owed) return@run if (held == null) false else null
-        val on = set(off, enabled = false)
+        if (!period.owed) return@run if (held == null) Status.NOT_CONFIRMED else Status.IDLE
+        val on = set(off.map { it.id }, enabled = false)
         val measured = if (measure) sensors.apply(profile(mode))?.await() ?: End.NOTHING else End.DONE
         // What the band has as before isn't owed. Without its answer it may have been changed, so it stays.
-        owe(period, off - on.orEmpty().toSet(), sensors = measure && measured != End.NOTHING)
-        held != null && on?.isEmpty() == true && measured == End.DONE
+        owe(period, off.map { it.id } - on.orEmpty().toSet(), sensors = measure && measured != End.NOTHING)
+        if (held != null && on?.isEmpty() == true && measured == End.DONE) Status.CONFIRMED else Status.NOT_CONFIRMED
     }
 
     /** Ends [period] today on the phone; the band is put back in the same tap when it is in reach. */
     fun end(period: LifeModes.Period, putBack: Boolean) = run {
         val today = LocalDate.now().toEpochDay()
         val ended = LifeModes.end(period, today)
-        LifeModeStore.save(context, ended)
+        LifeModeStore.update(context, period.id) { LifeModes.end(it, today) }
         if (ended.to < ended.from) {
             WellbeingStore.deletePause(context, pauseId(period))
         } else {
             WellbeingStore.save(context, Wellbeing.Pause(pauseId(period), ended.from, ended.to, context.getString(name(period.mode))))
         }
-        if (putBack && ended.owed) restore(ended) else null
+        if (putBack && ended.owed) restore(ended) else Status.IDLE
     }
 
     fun putBack(period: LifeModes.Period) = run { restore(period) }
 
     /** The user has put things back by hand, or no longer wants them back. */
     fun forget(period: LifeModes.Period) = run {
-        LifeModeStore.save(context, period.copy(alarms = emptyList(), sensors = false))
-        null
+        LifeModeStore.update(context, period.id) { it.copy(alarms = emptyList(), sensors = false) }
+        Status.IDLE
     }
 
-    private suspend fun restore(period: LifeModes.Period): Boolean {
-        val held = if (period.alarms.isEmpty()) emptyList() else (readAlarms() ?: alarms.book.value?.alarms).orEmpty()
-        val due = period.toSwitchOn(held, LocalDateTime.now())
-        val off = set(due, enabled = true) ?: due
+    private suspend fun restore(period: LifeModes.Period): Status {
+        // Before the band is checked: one that has just connected goes by the name of the one before until it tells its own.
+        if (period.sensors) sensors.awaitReadings()
+        val held = if (period.alarms.isEmpty()) emptyList() else readAlarms() ?: alarms.book.value?.alarms
+        // Another band has alarms and measuring of its own, which this mode never changed.
+        if (!changedThisBand(period)) return Status.NOT_CONFIRMED
+        // As kept by now: an alarm may have been changed since the page was drawn.
+        val kept = LifeModeStore.periods(context).firstOrNull { it.id == period.id } ?: period
+        val back = held?.let { kept.back(it, LocalDateTime.now()) }
+        val off = set(back?.on?.values.orEmpty().mapNotNull { it.id }, enabled = true)
+        val owed = back?.on?.filterValues { off == null || it.id in off }?.keys ?: kept.alarms
         val measured = !period.sensors || sensors.restore()?.await() == End.DONE
         // Only what the band confirmed stops being owed.
-        owe(period, off, sensors = !measured)
-        return off.isEmpty() && measured
+        owe(period, owed.map { it.id }, sensors = !measured)
+        return when {
+            owed.isNotEmpty() || !measured -> Status.NOT_CONFIRMED
+            back != null && back.gone > 0 -> Status.ALARMS_CHANGED
+            else -> Status.CONFIRMED
+        }
     }
 
-    /** Keeps what the band has to be put back from. The reminder can be given while the band is being asked, so the rest is as saved by now. */
-    private fun owe(period: LifeModes.Period, alarms: List<Int>, sensors: Boolean) {
-        val now = LifeModeStore.periods(context).firstOrNull { it.id == period.id } ?: period
-        LifeModeStore.save(context, now.copy(alarms = alarms, sensors = sensors))
-    }
+    /** Keeps what the band has to be put back from: of the alarms, those that had the number in [alarms] when the mode began. */
+    private fun owe(period: LifeModes.Period, alarms: List<Int>, sensors: Boolean) =
+        LifeModeStore.update(context, period.id) { now -> now.copy(alarms = now.alarms.filter { it.id in alarms }, sensors = sensors) }
 
     /** The alarms the band has now: it says nothing when one is changed on the wrist, or goes off after ringing once. Null without an answer. */
     private suspend fun readAlarms(): List<BandAlarm>? {
@@ -114,18 +162,12 @@ internal class LifeModeSwitch(private val context: Context, private val scope: C
         return ids.filter { id -> now.any { it.id == id && it.enabled != enabled } }
     }
 
-    /** [change] returns whether the band confirmed, or null when it wasn't asked for anything. The status it ended with comes back, or null while another change is on its way. */
-    private fun run(change: suspend () -> Boolean?): Deferred<Status>? {
+    /** [change] returns how it ended: IDLE when the band wasn't asked for anything. That comes back, or null while another change is on its way. */
+    private fun run(change: suspend () -> Status): Deferred<Status>? {
         if (job?.isActive == true) return null
         return scope.async(Dispatchers.IO) {
             _status.value = Status.WORKING
-            val ok = runCatching { change() }.onFailure { LogBook.w("Life mode change failed", it) }.getOrDefault(false)
-            val end = when (ok) {
-                null -> Status.IDLE
-                true -> Status.CONFIRMED
-                false -> Status.NOT_CONFIRMED
-            }
-            end.also { _status.value = it }
+            runCatching { change() }.onFailure { LogBook.w("Life mode change failed", it) }.getOrDefault(Status.NOT_CONFIRMED).also { _status.value = it }
         }.also { job = it }
     }
 

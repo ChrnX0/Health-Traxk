@@ -103,7 +103,7 @@ private fun NightDots(metric: NightMetric, readings: List<Reading>, newest: Read
     val span = (high - low).takeIf { it > 0 } ?: 1.0
     ChartScrub(
         slots = nights,
-        tip = { i -> byDay[first + i]?.let { "${dayText(first + i)} · ${amount(metric, it)}" } },
+        tip = { i -> byDay[first + i]?.let { "${dayText(first + i)}\u00A0· ${amount(metric, it)}" } },
         modifier = Modifier.fillMaxWidth().height(56.dp).semantics { contentDescription = about },
         guide = c.text,
     ) {
@@ -133,5 +133,5 @@ internal fun CoverageNote(report: DiscoveryReport) = SettingsCard(stringResource
         return@SettingsCard
     }
     val parts = NightMetric.entries.filter { (report.coverage[it] ?: 0) > 0 }.map { stringResource(R.string.disc_coverage_part, metricName(it), report.coverage[it] ?: 0) }
-    BodyNote(parts.joinToString(" · "))
+    BodyNote(parts.joinToString("\u00A0· "))
 }

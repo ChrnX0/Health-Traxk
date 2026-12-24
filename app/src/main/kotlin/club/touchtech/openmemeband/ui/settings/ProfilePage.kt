@@ -130,8 +130,8 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
                 BandSettingCard(stringResource(R.string.settings_goal_alert_title), SettingKind.GOAL_ALERT, features) { raw ->
                     val alert = GoalAlertSettings.read(raw)
                     InnerGroup {
-                        InnerSwitch(stringResource(R.string.prof_goal_alert), null, checked = alert.enabled) {
-                            features.writeSetting(SettingKind.GOAL_ALERT, alert.copy(enabled = it).applyTo(raw))
+                        InnerSwitch(stringResource(R.string.prof_goal_alert), null, checked = alert.enabled) { on ->
+                            features.changeSetting(SettingKind.GOAL_ALERT) { GoalAlertSettings.read(it).copy(enabled = on).applyTo(it) }
                         }
                     }
                 }
@@ -149,7 +149,7 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
                             GoalsShown.STANDING to stringResource(R.string.gaps_goal_standing),
                         ),
                         shown.chosen,
-                    ) { goal -> if (goal != null) features.writeSetting(SettingKind.GOALS_SHOWN, shown.choose(goal, raw)) }
+                    ) { goal -> if (goal != null) features.changeSetting(SettingKind.GOALS_SHOWN) { GoalsShown.read(it).choose(goal, it) } }
                 }
             }
         }
@@ -158,12 +158,12 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
                 BandSettingCard(stringResource(R.string.gaps_vitality_title), SettingKind.VITALITY, features) { raw ->
                     val vitality = VitalitySettings.read(raw)
                     InnerGroup {
-                        InnerSwitch(stringResource(R.string.gaps_vitality_week), stringResource(R.string.gaps_vitality_week_sub), checked = vitality.sevenDay) {
-                            features.writeSetting(SettingKind.VITALITY, vitality.copy(sevenDay = it).applyTo(raw))
+                        InnerSwitch(stringResource(R.string.gaps_vitality_week), stringResource(R.string.gaps_vitality_week_sub), checked = vitality.sevenDay) { on ->
+                            features.changeSetting(SettingKind.VITALITY) { VitalitySettings.read(it).copy(sevenDay = on).applyTo(it) }
                         }
                         InnerDivider()
-                        InnerSwitch(stringResource(R.string.gaps_vitality_day), stringResource(R.string.gaps_vitality_day_sub), checked = vitality.daily) {
-                            features.writeSetting(SettingKind.VITALITY, vitality.copy(daily = it).applyTo(raw))
+                        InnerSwitch(stringResource(R.string.gaps_vitality_day), stringResource(R.string.gaps_vitality_day_sub), checked = vitality.daily) { on ->
+                            features.changeSetting(SettingKind.VITALITY) { VitalitySettings.read(it).copy(daily = on).applyTo(it) }
                         }
                     }
                 }

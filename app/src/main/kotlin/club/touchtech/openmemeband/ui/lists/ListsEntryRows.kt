@@ -36,7 +36,7 @@ fun SosAlertsRow(vm: ListsEntryViewModel = viewModel()) {
     val sub = when {
         setup == null -> stringResource(R.string.sos_row_sub)
         !setup.sosOn -> stringResource(R.string.sos_value_off)
-        else -> "${stringResource(R.string.sos_value_on)} · ${stringResource(R.string.sos_capacity, setup.contacts.size, EmergencySos.MAX_CONTACTS)}"
+        else -> "${stringResource(R.string.sos_value_on)}\u00A0· ${stringResource(R.string.sos_capacity, setup.contacts.size, EmergencySos.MAX_CONTACTS)}"
     }
     ListRow(
         title = stringResource(R.string.sos_title),

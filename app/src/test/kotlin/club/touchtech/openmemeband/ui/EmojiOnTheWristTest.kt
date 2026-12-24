@@ -10,6 +10,7 @@ import android.service.notification.StatusBarNotification
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.PhoneCalendar
 import club.touchtech.openmemeband.data.PhoneContacts
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.ShadowPhoneCalls
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureState
@@ -118,6 +119,7 @@ class EmojiOnTheWristTest : RealUse() {
         val soon = System.currentTimeMillis() / 1000 + 7_200
         PhoneCalendar.setUp().events += listOf(PhoneCalendar.Event("🎂 Ana", soon, place = "Casa 🏠"), PhoneCalendar.Event("❤️ Bia", soon + 7_200))
         contacts.starred += listOf("Mãe ❤️🌻" to NUMBER, "🏻" to ANOTHER)
+        band.model = SimulatedBand.ANOTHER // a Band 10 has no favourite contacts
         together { it.copy(calendarOn = true, favouritesOn = true) }
         await { band.fromPhone.events.isNotEmpty() && band.fromPhone.favourites.isNotEmpty() }
         assertEquals(listOf("[bolo] Ana" to "Casa [casa]", "♥ Bia" to ""), band.fromPhone.events.map { it.title to it.place })

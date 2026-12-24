@@ -24,6 +24,10 @@ import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.KeepFirst
+import club.touchtech.openmemeband.ui.components.NoLineBreaks
+import club.touchtech.openmemeband.ui.components.TextButton
+import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
@@ -54,6 +58,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -84,6 +90,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -117,6 +124,7 @@ import club.touchtech.openmemeband.health.timing
 import club.touchtech.openmemeband.health.usualBefore
 import club.touchtech.openmemeband.health.usualSleep
 import club.touchtech.openmemeband.features.LifeModeSwitch
+import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.health.asOne
@@ -137,7 +145,6 @@ import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.DayOfWeek
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.whole
-import androidx.compose.material3.TextButton
 import club.touchtech.openmemeband.ui.components.NudgeCard
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -162,6 +169,7 @@ import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.recordings.nightFacts
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.PeriodArrows
@@ -296,6 +304,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val version by sleepVm.version.collectAsStateWithLifecycle()
                 val known = remember(sleepVm, day, version) { sleepVm.cachedDay(day) }
                 val loaded by produceState(known, day, version) { value = sleepVm.loadDay(day) }
+                val recordingChanges by sleepVm.recordingChanges.collectAsStateWithLifecycle()
+                val recordings by produceState(emptyList<KeptRecording>(), day, recordingChanges) { value = sleepVm.recordings(day) }
                 val story by produceState<NightStory?>(null, day, version, diaryVersion, modesVersion) {
                     value = if (day.main.nap) null else stories.load(day, (version * 31 + diaryVersion) * 31 + modesVersion)
                 }
@@ -544,6 +554,13 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     }
                     item(key = "actions") {
                         RowGroup {
+                            recordings.forEach { recording ->
+                                row {
+                                    NavRow(stringResource(R.string.rec_title), if (recordings.size > 1) nightFacts(recording) else null, icon = R.drawable.ic_waves) {
+                                        navigator.turnTo(Route.NightRecording(recording.key))
+                                    }
+                                }
+                            }
                             row { NavRow(stringResource(R.string.traxk_ai_sleep), icon = R.drawable.ic_help_outline) { assistantStart = day.main.recordedStart } }
                             row { NavRow(stringResource(R.string.traxk_adjust_action), icon = R.drawable.ic_schedule) { adjustStart = day.main.recordedStart } }
                             row { NavRow(stringResource(R.string.traxk_mark_action), icon = R.drawable.ic_edit) { markStart = day.main.recordedStart } }
@@ -648,7 +665,7 @@ internal fun sessionText(s: HealthStore.Sleep, clock: DateTimeFormatter): String
     val to = dates.format(zoned(s.end, zone))
     val start = clock.format(zoned(s.start, zone))
     val end = clock.format(zoned(s.end, zone))
-    return if (from == to) "$from · $start → $end" else "$from, $start → $to, $end"
+    return if (from == to) "$from\u00A0· $start\u00A0→ $end" else "$from, $start\u00A0→ $to, $end"
 }
 
 @Composable
@@ -814,8 +831,10 @@ private fun SleepDiaryCard(
             title = { Text(stringResource(R.string.traxk_diary_add_tag)) },
             text = {
                 OutlinedTextField(
-                    value = label, onValueChange = { if (it.length <= 32) label = it },
-                    label = { Text(stringResource(R.string.traxk_diary_tag_label)) }, singleLine = true,
+                    rememberHoistedTextFieldState(label) { label = it },
+                    label = { Text(stringResource(R.string.traxk_diary_tag_label)) },
+                    inputTransformation = NoLineBreaks.then(KeepFirst(32)),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 )
             },
             confirmButton = {
@@ -926,10 +945,10 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
             val hasDetails = nap.stages.isNotEmpty()
             val label = stringResource(if (s.nap) R.string.sleep_nap else R.string.sleep_extra)
             val metaParts = buildList {
-                add("${clock(s.start, napZone)} → ${clock(s.end, napZone)}")
+                add("${clock(s.start, napZone)}\u00A0→ ${clock(s.end, napZone)}")
                 if (!s.nap && s.recordedSleepMinutes == null) add(stringResource(R.string.day_in_bed))
                 s.avgHr?.let { add(stringResource(R.string.sleep_nap_hr, it)) }
-            }.joinToString(" · ")
+            }.joinToString("\u00A0· ")
             Column(
                 Modifier
                     .fillMaxWidth()

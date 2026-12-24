@@ -29,7 +29,17 @@ trace  {1: uint32 last angle, 2: uint32 how often it changed, 3: uint32 its spre
 - Until it is told otherwise it takes the screen for off. So the state goes out right after 23/17, and not only at the next change.
 - 23/20 comes only while the screen is unlocked: at once, and again 60 s after the last one. 23/21 follows 60 s after 23/20, also if the screen went off in between. When the wearer is seen awake in the middle of it, 23/21 comes at once, and then 23/18.
 - With the screen unlocked for 20 minutes and the phone never moved, it asks for the movement no more.
-- When the link drops, the band forgets all that it was told. Once it is back, it asks again with 23/17, if it still doesn't see its wearer awake.
+- When the link drops, the band forgets all that it was told. Once it is back, it asks again with 23/17, if it still doesn't see its wearer awake. It may do so before the app has finished logging in, and takes two minutes at most. If they woke up in the meantime, 23/18 never comes: then its silence is the only sign.
+
+## What the questions say about the wearer
+
+They are the only sign of sleep that a Band 10 gives as it happens.
+
+- 23/17 alone isn't sleep. The wrist only has to be still, and it stays undecided for a while: at night up to 13 minutes more, by day up to 5. After that the wearer is asleep, or has been seen awake with 23/18.
+- The night on record starts 30 to 40 minutes before the wrist went still. So sleep is known up to 57 minutes after the start that the night will show.
+- 23/18 comes a minute or three after the wearer really moves about. If they lie awake and still, it takes 15 to 25 minutes.
+- Off the wrist for five minutes, the wearer counts as awake: 23/18. A band that isn't worn is never taken for asleep.
+- An 8/1 with reason 0 makes them awake too ([spec-activity-sync.md](spec-activity-sync.md) §7.1).
 
 ## What it does with the answers
 
@@ -57,9 +67,11 @@ It answers only on Xiaomi's phones and on some brands from a list on its server.
 - A move is counted from the accelerometer, each time gravity's pull differs by 0.34 m/s² from where it was at the last one. That is a tilt of 2 degrees, the threshold of Android's own idle mode. The official app's way has two weak spots: a phone at rest between two whole degrees seems to move, and one held level above the face has no angle at all.
 - Turned off while the band listens, the app says "screen off" first, so that the band asks for no more movement.
 - The diagnostic report says how often the band asked: `Phone use at bedtime`.
+- `SleepWatch` (`:protocol`) reads the wearer's sleep from the same questions, also with the switch off: asleep 15 minutes after a 23/17 that no 23/18 followed, awake at 23/18, unknown while the band is out of reach, and awake when it asks nothing in the 3 minutes after it is back. `BandStateFeed` hands that to the rules (**When I fall asleep**), to the log that proves them (`TriggerTrial`) and to the sync after waking up. A band that gives its own word on it (2/78, 2/79) is taken by that instead.
 
 ## Open questions
 
 1. Does a real Band 10 send 23/17 to a phone that isn't Xiaomi's?
 2. Does the start of sleep move later on a night with reading in bed? And does a phone used in the middle of the night show up there as time awake?
 3. Can a phone on the mattress, unlocked, be moved enough by a sleeper to count as in use?
+4. How long after getting up does 23/18 come?

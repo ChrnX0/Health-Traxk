@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -40,6 +39,7 @@ import club.touchtech.openmemeband.health.daysShown
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.Counted
@@ -51,6 +51,8 @@ import club.touchtech.openmemeband.health.alerts
 import club.touchtech.openmemeband.protocol.activity.AlertEpisode
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
+import club.touchtech.openmemeband.ui.components.KeepFirst
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -158,7 +160,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     workout.kcal?.takeIf { it > 0 && ReportWorkoutField.CALORIES in workoutFields }
                         ?.let { resources.getString(R.string.today_kcal, it.toString()) },
                 )
-                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), parts.joinToString(" · "))
+                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), parts.joinToString("\u00A0· "))
             }
             sections += resources.getString(R.string.phase9_report_workout_limit)
         }
@@ -180,7 +182,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             }
             readings.forEach { row ->
                 val parts = fields.mapNotNull { field -> row.values[field]?.let { "${resources.getString(field.label)} $it" } }
-                val text = if (parts.isEmpty()) resources.getString(R.string.traxk_table_nothing) else parts.joinToString(" · ")
+                val text = if (parts.isEmpty()) resources.getString(R.string.traxk_table_nothing) else parts.joinToString("\u00A0· ")
                 sections += resources.getString(R.string.phase9_report_day, dateFormat.format(row.date), text)
             }
             sections += resources.getString(R.string.traxk_report_reading_note)
@@ -196,11 +198,11 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             episodes.groupBy { it.kind }.toSortedMap().forEach { (kind, all) ->
                 val times = resources.counted(R.plurals.alerts_rules_times, all.size)
                 val often = resources.getString(R.string.occ_times_in_days, times, resources.counted(R.plurals.count_days, all.distinctBy(::day).size))
-                sections += resources.getString(R.string.phase9_report_day, words.kind(kind), listOfNotNull(often, words.furthest(all)).joinToString(" · "))
+                sections += resources.getString(R.string.phase9_report_day, words.kind(kind), listOfNotNull(often, words.furthest(all)).joinToString("\u00A0· "))
             }
             episodes.forEach { e ->
                 val parts = listOfNotNull(words.kind(e.kind), words.hoursAndLimit(e), words.furthest(listOf(e)))
-                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(day(e)), parts.joinToString(" · "))
+                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(day(e)), parts.joinToString("\u00A0· "))
             }
             sections += resources.getString(R.string.occ_report_note)
             if (episodes.any { it.kind == BandAlertKind.IRREGULAR_RHYTHM }) {
@@ -217,7 +219,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             entries.forEach { (date, entry) ->
                 val factors = SleepDiaryStore.Factor.entries.filter { it.key in entry.factors }.map { resources.getString(diaryFactorLabel(it)) }
                 val quality = entry.quality?.let { resources.getString(R.string.traxk_report_quality, it) }
-                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), (listOfNotNull(quality) + factors).joinToString(" · ").ifEmpty { resources.getString(R.string.traxk_report_no_grade) })
+                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), (listOfNotNull(quality) + factors).joinToString("\u00A0· ").ifEmpty { resources.getString(R.string.traxk_report_no_grade) })
             }
         }
         if (note.isNotBlank()) sections += "\n" + resources.getString(R.string.phase9_report_context_label, note.trim())
@@ -269,7 +271,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             if (includeWorkouts) FieldChips(stringResource(R.string.phase9_report_workouts), ReportWorkoutField.entries, workoutFields, { it.label }) { workoutFields = it }
             if (includeReadings) FieldChips(stringResource(R.string.traxk_report_readings), ReportReading.entries, readingFields, { it.label }) { readingFields = it }
             if (includeNoticed) FieldChips(stringResource(R.string.occ_report), BandAlertKind.entries, noticedKinds, { it.label }) { noticedKinds = it }
-            OutlinedTextField(value = note, onValueChange = { if (it.length <= 500) note = it }, label = { Text(stringResource(R.string.phase9_report_context)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(rememberHoistedTextFieldState(note) { note = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.phase9_report_context)) }, inputTransformation = KeepFirst(500))
             Text(stringResource(R.string.phase9_report_privacy), style = Omb.text.body, color = Omb.colors.textSecondary)
             PillButton(
                 stringResource(R.string.phase9_report_review),
@@ -351,9 +353,9 @@ private fun <T> FieldChips(title: String, options: List<T>, chosen: Set<T>, labe
             options.forEach { option ->
                 val on = option in chosen
                 Row(
-                    Modifier.heightIn(min = 36.dp).clip(CircleShape)
+                    Modifier.heightIn(min = 36.dp).clip(OmbShapes.button)
                         .background(if (on) c.primary else c.surface)
-                        .then(if (on) Modifier else Modifier.border(1.dp, c.textSecondary.copy(alpha = 0.4f), CircleShape))
+                        .then(if (on) Modifier else Modifier.border(1.dp, c.textSecondary.copy(alpha = 0.4f), OmbShapes.button))
                         .toggleable(value = on, role = Role.Checkbox) { onChange(if (on) chosen - option else chosen + option) }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,

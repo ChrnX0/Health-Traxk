@@ -17,21 +17,23 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
  * Fetches screenshots taken on the band and saves them in the phone's gallery. Off until the user
- * turns it on; while off, the band isn't told about it and its bulk data is ignored.
+ * turns it on, and always off with a band that takes none; while off, the band isn't told about it and
+ * its bulk data is ignored.
  */
 class BandScreenshots(
     private val context: Context,
     private val connection: BandConnection,
     private val scope: CoroutineScope,
     private val settings: StateFlow<FeatureState>,
+    private val support: BandSupport,
 ) {
     /** What happened on this connection. */
     data class Status(val asked: Boolean = false, val saved: Int = 0, val failed: Int = 0)
@@ -40,11 +42,11 @@ class BandScreenshots(
     val status: StateFlow<Status> = _status.asStateFlow()
 
     private val assembler = ScreenshotAssembler()
-    private val on get() = settings.value.bandScreenshots
+    private val on get() = settings.value.bandScreenshots && !support.never(BandSupport.SCREENSHOTS)
 
     fun start() {
         scope.launch {
-            settings.map { it.bandScreenshots }.distinctUntilChanged().collect { on ->
+            combine(settings, support.known) { _, _ -> on }.distinctUntilChanged().collect { on ->
                 // Used by the next login; a band that is already connected is told now.
                 val changed = connection.takesScreenshots != on
                 connection.takesScreenshots = on

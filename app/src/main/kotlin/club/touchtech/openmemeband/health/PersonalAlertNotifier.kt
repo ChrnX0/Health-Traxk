@@ -41,8 +41,9 @@ internal object PersonalAlertNotifier {
     private val file = JsonFile("personal_alerts.json")
     val changes: StateFlow<Long> = file.changes
 
-    fun choices(context: Context): Choices {
-        val o = file.read(context)
+    fun choices(context: Context): Choices = choices(file.read(context))
+
+    private fun choices(o: JSONObject): Choices {
         val default = Choices()
         val names = o.optJSONArray("kinds")?.let { a -> (0 until a.length()).map(a::optString) }.orEmpty()
         return Choices(
@@ -53,7 +54,9 @@ internal object PersonalAlertNotifier {
         )
     }
 
-    fun set(context: Context, value: Choices) = file.edit(context) {
+    /** Changes them from what they are at this moment, not from what a page drew. */
+    fun change(context: Context, change: (Choices) -> Choices) = file.edit(context) {
+        val value = change(choices(it))
         it.put("kinds", JSONArray(value.kinds.map(Kind::name)))
             .put("days", value.days)
             .put("quietFrom", value.quietFrom)

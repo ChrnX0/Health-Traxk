@@ -70,6 +70,9 @@ public sealed interface Incoming {
     /** 4/5 after a face upload: [code] 2 or 3 means installed. */
     public data class FaceInstalled(val id: String, val code: Int) : Incoming
 
+    /** Reply to 4/11. [code] 0 means taken, but the band says so even when it didn't know the style: only a new list tells. */
+    public data class FaceEdited(val id: String, val code: Int) : Incoming
+
     /** Reply to 20/0. */
     public data class AppList(val apps: List<BandApp>) : Incoming
 
@@ -318,6 +321,7 @@ public sealed interface Incoming {
                             )
                         }
                         Watchfaces.SUB_RESULT -> f?.message(Watchfaces.F_RESULT)?.let { FaceInstalled(it.string(1).orEmpty(), it.int(2) ?: -1) }
+                        Watchfaces.SUB_EDIT -> f?.message(Watchfaces.F_EDIT_REPLY)?.let { FaceEdited(it.string(1).orEmpty(), it.int(2) ?: -1) }
                         else -> null
                     }
                 }

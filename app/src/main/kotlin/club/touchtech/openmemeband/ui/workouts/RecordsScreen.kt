@@ -130,7 +130,7 @@ private fun OfSport(s: SportRecords, onOpen: (Long) -> Unit) = Column(Modifier.p
         s.of.records.forEach { r ->
             row {
                 FigureRow(
-                    stringResource(name(r.kind)), "${dayName(r.standing.start)} · ${beat(r.kind, r.before, r.measured)}", told(r.kind, r.standing.value),
+                    stringResource(name(r.kind)), "${dayName(r.standing.start)}\u00A0· ${beat(r.kind, r.before, r.measured)}", told(r.kind, r.standing.value),
                     onClick = { onOpen(r.standing.start) }, leading = { IconTile(icon(r.kind)) },
                 )
             }
@@ -140,7 +140,7 @@ private fun OfSport(s: SportRecords, onOpen: (Long) -> Unit) = Column(Modifier.p
 
 @Composable
 private fun LeftOut(w: HealthStore.Workout, onOpen: () -> Unit, onCount: () -> Unit) = ListRow(
-    stringResource(Sports.of(w).nameRes), "${dayName(w.start)} · ${hm(w.seconds() / 60)}", onClick = onOpen,
+    stringResource(Sports.of(w).nameRes), "${dayName(w.start)}\u00A0· ${hm(w.seconds() / 60)}", onClick = onOpen,
     trailing = { PillButton(stringResource(R.string.records_count_again), onCount, style = PillStyle.TONAL) },
 )
 
@@ -161,7 +161,7 @@ internal fun WorkoutRecordsCard(taken: List<RecordTaken<Kind>>, counts: Boolean,
 private fun Cells(taken: List<RecordTaken<Kind>>, zone: ZoneId) = MeasureGrid(
     taken.map { t ->
         val until = t.next?.let { stringResource(R.string.records_until, shortDay(it.start, zone)) }
-        Measure(stringResource(name(t.kind)), told(t.kind, t.value), listOfNotNull(beat(t.kind, t.before, t.measured), until).joinToString(" · "))
+        Measure(stringResource(name(t.kind)), told(t.kind, t.value), listOfNotNull(beat(t.kind, t.before, t.measured), until).joinToString("\u00A0· "))
     },
     // One alone has the whole line.
     maxColumns = taken.size.coerceIn(1, 3), labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp,

@@ -252,7 +252,7 @@ class HealthConnectWriteTest {
         export.export()
         assertTrue(connect.there<ExerciseSessionRecord>().single().segments.isEmpty())
         val sets = listOf(StrengthLog.Entry(10, 60.0, old + 300), StrengthLog.Entry(8, 65.0, old + 600))
-        StrengthLogStore.save(app, StrengthLog.Session("s", old, listOf(StrengthLog.Exercise("Supino reto", sets))))
+        StrengthLogStore.change(app, old) { it.copy(exercises = listOf(StrengthLog.Exercise("Supino reto", sets))) }
         export.export()
         val segments = connect.there<ExerciseSessionRecord>().single().segments
         // Health Connect takes only the segments that suit the sport.
@@ -265,7 +265,7 @@ class HealthConnectWriteTest {
     @Test
     fun `a strength session only the phone knows is sent, and the band's own takes its place`() = runBlocking {
         val sets = listOf(StrengthLog.Entry(10, 60.0, hour + 300), StrengthLog.Entry(8, 65.0, hour + 600))
-        StrengthLogStore.save(app, StrengthLog.Session("s", hour, listOf(StrengthLog.Exercise("Supino reto", sets))))
+        StrengthLogStore.change(app, hour) { it.copy(exercises = listOf(StrengthLog.Exercise("Supino reto", sets))) }
         export.export()
         val alone = connect.there<ExerciseSessionRecord>().single()
         assertEquals(listOf(10, 8), alone.segments.map { it.repetitions })

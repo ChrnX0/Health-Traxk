@@ -43,20 +43,22 @@ public object TriggerTrial {
     public const val ENOUGH: Int = 3
 
     /**
-     * [said]: the "asleep" log, ON for asleep and OFF for awake. [worn]: the wear log, which also tells
-     * when the band was in reach. [sleeps]: nights and naps as recorded.
+     * [said]: the "asleep" log, ON for asleep, OFF for awake, UNKNOWN out of reach. [sleeps]: nights and naps as recorded. One
+     * shorter than [LATEST] may be over before the band is sure of it, so it only explains why the band said so.
      */
-    public fun asleep(said: List<Entry>, worn: List<Entry>, sleeps: List<Span>): Result {
-        val recent = sleeps.sortedBy { it.start }.takeLast(RECENT)
+    public fun asleep(said: List<Entry>, sleeps: List<Span>): Result {
+        val recent = sleeps.filter { it.end - it.start >= LATEST }.sortedBy { it.start }.takeLast(RECENT)
         if (recent.isEmpty()) return Result(emptyList(), 0)
-        fun heard(from: Long) = WearLog.knownSeconds(worn, from, from + MARGIN) >= MARGIN / 2
+        fun heard(from: Long, seconds: Long) = WearLog.knownSeconds(said, from, from + seconds) * 3 >= seconds * 2
         val starts = said.filter { it.event == Event.ON }.map { it.at }
+        val wakings = said.filter { it.event == Event.OFF }.map { it.at }
         val cases = recent.map { night ->
-            val first = starts.filter { it in night.start - MARGIN..night.start + MARGIN }.minOrNull()
+            val first = starts.filter { it in night.start - MARGIN..night.start + LATEST }.minOrNull()
             val outcome = when {
-                !heard(night.start) -> Outcome.OUT_OF_REACH
-                first == null || !mostlyOn(said, night.start + MARGIN, night.end) -> Outcome.SILENT
-                !heard(night.end) -> Outcome.OUT_OF_REACH
+                first == null && !heard(night.start, LATEST) -> Outcome.OUT_OF_REACH
+                first == null || !mostlyOn(said, night.start + LATEST, night.end) -> Outcome.SILENT
+                wakings.any { it in night.end - MARGIN..night.end + MARGIN } -> Outcome.SEEN
+                !heard(night.end, MARGIN) -> Outcome.OUT_OF_REACH
                 stateAt(said, night.end + MARGIN) == Event.ON -> Outcome.STUCK
                 else -> Outcome.SEEN
             }
@@ -64,7 +66,7 @@ public object TriggerTrial {
         }
         // After the last recorded night there may be one not synced yet.
         val judged = recent.first().start - MARGIN..recent.last().end
-        val falseAlarms = starts.count { at -> at in judged && recent.none { at in it.start - MARGIN..it.end + MARGIN } }
+        val falseAlarms = starts.count { at -> at in judged && sleeps.none { at in it.start - MARGIN..it.end + MARGIN } }
         return Result(cases, falseAlarms)
     }
 
@@ -104,6 +106,9 @@ public object TriggerTrial {
     private const val RECENT = 14
     private const val DAY = 86_400L
     private const val MARGIN = 3_600L
+
+    /** The band dates a sleep's start back by up to 40 minutes, and is only taken at its word 17 minutes after it noticed. */
+    private const val LATEST = 5_400L
     private const val CHARGER_MARGIN = 120L
 
     /** A reading this close to the edge of a span may belong to the wrist. */

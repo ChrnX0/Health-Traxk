@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Strings for Settings, its sub-pages and Setup. -->
 <resources>
-    <string name="settings_footer">Health-Traxk %1$s · open source (GPLv3)</string>
+    <string name="settings_footer">Health-Traxk %1$s\u00A0· open source (GPLv3)</string>
     <string name="settings_off">Off</string>
-    <string name="settings_time_range">%1$s – %2$s</string>
+    <string name="settings_time_range">%1$s\u00A0– %2$s</string>
 
     <!-- Theme -->
     <string name="settings_theme">Theme</string>
@@ -19,15 +19,15 @@
     <string name="settings_goal_calories">calories %1$s</string>
     <string name="settings_goal_sleep">sleep %1$d\u00A0h</string>
     <plurals name="settings_goal_workouts">
-        <item quantity="one">%1$d workout</item>
-        <item quantity="other">%1$d workouts</item>
+        <item quantity="one">%1$d\u00A0workout</item>
+        <item quantity="other">%1$d\u00A0workouts</item>
     </plurals>
     <string name="settings_goal_steps">%1$s steps</string>
     <string name="settings_goal_standing">%1$d\u00A0h standing</string>
     <string name="settings_goal_distance">%1$d\u00A0km</string>
     <string name="settings_profile">Profile</string>
-    <string name="settings_profile_summary">%1$d\u00A0cm · %2$s\u00A0kg · stays on phone and band</string>
-    <string name="settings_profile_none">Not set · stays on phone and band</string>
+    <string name="settings_profile_summary">%1$d\u00A0cm\u00A0· %2$s\u00A0kg\u00A0· stays on phone and band</string>
+    <string name="settings_profile_none">Not set\u00A0· stays on phone and band</string>
     <string name="settings_profile_you">You</string>
     <string name="settings_profile_where">On phone and band</string>
     <string name="settings_profile_height">Height</string>
@@ -49,16 +49,16 @@
     <string name="settings_state_not_offered_sub">The band’s own Settings show what it has</string>
     <string name="settings_hr_every">Every %1$d\u00A0min</string>
     <string name="settings_hr_smart_summary">Smart interval</string>
-    <string name="settings_hr_summary_alert">%1$s · alert above %2$d\u00A0bpm</string>
+    <string name="settings_hr_summary_alert">%1$s\u00A0· alert above %2$d\u00A0bpm</string>
     <string name="settings_hr_alerts">Alerts</string>
     <string name="settings_sleep_advanced_short">Advanced</string>
     <string name="settings_sleep_standard_short">Standard</string>
     <string name="settings_sleep_breathing_on">breathing quality on</string>
     <string name="settings_sleep_breathing_off">breathing quality off</string>
-    <string name="settings_spo2_summary_alert">%1$s · alert below %2$d%%</string>
+    <string name="settings_spo2_summary_alert">%1$s\u00A0· alert below %2$d%%</string>
     <string name="settings_spo2_when">When to measure</string>
     <string name="settings_stress_summary">All day</string>
-    <string name="settings_stress_summary_relax">All day · relax reminders on</string>
+    <string name="settings_stress_summary_relax">All day\u00A0· relax reminders on</string>
 
     <!-- Health Connect -->
     <string name="settings_hc_unavailable">Health Connect isn’t on this phone</string>
@@ -66,10 +66,10 @@
     <string name="settings_hc_never">Nothing exported yet</string>
     <string name="settings_gps_off">Off</string>
     <string name="settings_gps_always">Location allowed all the time</string>
-    <string name="settings_gps_in_use">Allowed while in use · tap to allow all the time</string>
+    <string name="settings_gps_in_use">Allowed while in use\u00A0· tap to allow all the time</string>
 
     <!-- Your data -->
-    <string name="settings_data_summary">Files: %1$d · sleep: %2$d · workouts: %3$d</string>
+    <string name="settings_data_summary">Files:\u00A0%1$d\u00A0· sleep:\u00A0%2$d\u00A0· workouts:\u00A0%3$d</string>
     <string name="settings_csv_sub">Daily totals, minutes, sleep, routes</string>
     <string name="settings_import_sub">Bring in your old history once</string>
     <string name="settings_import_running">Importing…</string>
@@ -84,8 +84,8 @@
 
     <!-- Connection -->
     <string name="settings_band_and_key">Band and auth key</string>
-    <string name="settings_band_key">%1$s · key …\uFEFF%2$s</string>
-    <string name="settings_band_no_key">%1$s · no key yet</string>
+    <string name="settings_band_key">%1$s\u00A0· key …\uFEFF%2$s</string>
+    <string name="settings_band_no_key">%1$s\u00A0· no key yet</string>
     <string name="settings_band_none">No band set up yet</string>
     <string name="settings_companion_sub">Reconnects when the band is close</string>
     <string name="settings_hide_notification">Hide connection notification</string>
@@ -103,7 +103,7 @@
     <string name="settings_probe_display">Display probe</string>
     <string name="settings_probe_display_sub">Asks the band again for always-on display, raise to wake and sleep mode, one at a time, and writes only its answer codes to the log. Changes nothing on the band.</string>
     <string name="settings_probe_display_run">Run probe</string>
-    <string name="settings_probe_display_started">Running. Share the log in about 40 seconds.</string>
+    <string name="settings_probe_display_started">Running. Share the log in about 40\u00A0seconds.</string>
 
     <!-- Permission sheets -->
     <string name="settings_perm_open_settings">Open settings</string>
@@ -166,8 +166,8 @@
     <string name="settings_setup_not_listed_body">Pair the band with the app you use now, such as Mi Fitness, first. This app uses that pairing and never unpairs it.</string>
     <string name="settings_setup_key_title">Connect your band</string>
     <string name="settings_setup_key_body">Done once. After this the app reconnects by itself.</string>
-    <string name="settings_setup_paired">Paired · Nearby devices allowed</string>
-    <string name="settings_setup_paired_no_nearby">Paired · Nearby devices not allowed yet</string>
+    <string name="settings_setup_paired">Paired\u00A0· Nearby devices allowed</string>
+    <string name="settings_setup_paired_no_nearby">Paired\u00A0· Nearby devices not allowed yet</string>
     <string name="settings_setup_add_key">Add the auth key</string>
     <string name="settings_setup_key_format">32 characters, 0–9 and a–f</string>
     <string name="settings_setup_key_placeholder">Paste or type the key</string>
@@ -175,7 +175,7 @@
     <string name="settings_setup_find_logs">Look in Mi Fitness logs</string>
     <string name="settings_setup_import_filled">Found the key for %1$s.</string>
     <string name="settings_setup_help_title">Where is my key?</string>
-    <string name="settings_setup_help_body">In Mi Fitness, open Profile → About, tap the logo 10 times, and tap Share logs to save a .zip. Pick that zip above, then close Mi Fitness before connecting.</string>
+    <string name="settings_setup_help_body">In Mi Fitness, open Profile\u00A0→ About, tap the logo 10 times, and tap Share logs to save a .zip. Pick that zip above, then close Mi Fitness before connecting.</string>
     <string name="settings_setup_save">Save key and connect</string>
     <string name="settings_setup_connect">Connect</string>
     <string name="settings_setup_footer">After saving, only the last 4 characters are shown.</string>
@@ -188,7 +188,7 @@
     <string name="settings_setup_help_tap">Tap for step-by-step help</string>
     <string name="settings_setup_help_sheet_title">How to get your auth key</string>
     <string name="settings_setup_help_step1_title">1. Export logs in Mi Fitness</string>
-    <string name="settings_setup_help_step1_body">Open Mi Fitness → Profile → About, tap the Mi Fitness logo 10 times, then tap Share logs and save the .zip file (usually under Downloads / wearablelog, or share it to your file manager).</string>
+    <string name="settings_setup_help_step1_body">Open Mi Fitness\u00A0→ Profile\u00A0→ About, tap the Mi Fitness logo 10 times, then tap Share logs and save the .zip file (usually under Downloads\u00A0/ wearablelog, or share it to your file manager).</string>
     <string name="settings_setup_help_step2_title">2. Import the zip &amp; close Mi Fitness</string>
     <string name="settings_setup_help_step2_body">Tap “Find in Mi Fitness logs” here and pick that .zip to fill in the key automatically. Then force-stop or close Mi Fitness before connecting, since your band only talks to one app at a time.</string>
     <string name="settings_setup_help_step3_title">3. Or paste it from another app</string>
@@ -197,7 +197,7 @@
     <string name="settings_setup_finish_title">You’re nearly set</string>
     <string name="settings_setup_finish_body">Check your connection below, then turn on anything else you want. Everything here is optional.</string>
     <string name="settings_setup_conn_connected">Connected</string>
-    <string name="settings_setup_conn_connected_battery">%1$s · %2$d%% battery</string>
+    <string name="settings_setup_conn_connected_battery">%1$s\u00A0· %2$d%% battery</string>
     <string name="settings_setup_conn_connecting">Connecting to your band…</string>
     <string name="settings_setup_conn_verifying">Checking your auth key</string>
     <string name="settings_setup_conn_wrong_key">Auth key didn’t work</string>
@@ -214,30 +214,30 @@
     <string name="settings_setup_conn_idle_sub">Tap Connect to verify your key</string>
     <string name="settings_setup_essentials_section">Optional essentials</string>
     <string name="settings_setup_hc_sub">Export steps, sleep, heart rate and workouts</string>
-    <string name="settings_setup_hc_done">Exporting · %1$d of %2$d permissions allowed</string>
+    <string name="settings_setup_hc_done">Exporting\u00A0· %1$d of %2$d permissions allowed</string>
     <string name="settings_setup_alerts_title">Call &amp; message alerts</string>
     <string name="settings_setup_alerts_sub">Mirror notifications and incoming calls on your band</string>
     <string name="settings_setup_alerts_done">%1$d of %2$d permissions allowed</string>
-    <string name="settings_setup_companion_done">Active · reconnects when nearby</string>
+    <string name="settings_setup_companion_done">Active\u00A0· reconnects when nearby</string>
     <string name="settings_setup_profile_sub">Height, weight and daily band goals</string>
     <string name="settings_setup_open_app">Open Health-Traxk</string>
 
     <!-- Settings hub (redesign) -->
-    <string name="settings_hc_status_on">On · %1$s</string>
-    <string name="settings_hc_status_on_partial">On · %1$d/%2$d permissions · %3$s</string>
+    <string name="settings_hc_status_on">On\u00A0· %1$s</string>
+    <string name="settings_hc_status_on_partial">On\u00A0· %1$d/%2$d permissions\u00A0· %3$s</string>
     <string name="settings_hc_status_exporting">Exporting…</string>
     <string name="settings_hc_status_off">Off</string>
-    <string name="settings_hc_status_setup">Off · tap to set up</string>
+    <string name="settings_hc_status_setup">Off\u00A0· tap to set up</string>
     <string name="settings_connection_hub_title">Band &amp; connection</string>
     <string name="settings_data_hub_title">Data &amp; backups</string>
     <string name="settings_data_hub_sub_fallback">Synced data, CSV, backups &amp; import</string>
     <string name="settings_developer_hub_title">Diagnostics &amp; developer</string>
-    <string name="settings_developer_hub_sub">Share logs · band message inspector</string>
+    <string name="settings_developer_hub_sub">Share logs\u00A0· band message inspector</string>
     <plurals name="settings_developer_hub_sub_count">
-        <item quantity="one">Share logs · %1$d unhandled message</item>
-        <item quantity="other">Share logs · %1$d unhandled messages</item>
+        <item quantity="one">Share logs\u00A0· %1$d unhandled message</item>
+        <item quantity="other">Share logs\u00A0· %1$d unhandled messages</item>
     </plurals>
-    <string name="settings_updates_sub_channel">%1$s · %2$s</string>
+    <string name="settings_updates_sub_channel">%1$s\u00A0· %2$s</string>
 
     <!-- Health tracking page -->
 

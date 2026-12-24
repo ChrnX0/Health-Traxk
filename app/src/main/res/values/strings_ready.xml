@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The recovery score, opened up: what each input weighs and whether it matched how the user felt. -->
-    <string name="ready_part">%1$d out of 100 · %2$d%% of the score</string>
+    <string name="ready_part">%1$d out of 100\u00A0· %2$d%% of the score</string>
     <string name="ready_ask">Does this match how you feel?</string>
     <string name="ready_better">I feel better</string>
     <string name="ready_same">It matches</string>

@@ -95,7 +95,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
                 RowGroup {
                     forecast.nextPeriod()?.let { row { ListRow(stringResource(R.string.cycle_next_period), shortDate(it)) } }
                     val nextFertile = listOf(today, forecast.nextPeriod() ?: today).mapNotNull { forecast.fertileIn(it) }.firstOrNull { !it.endInclusive.isBefore(today) }
-                    nextFertile?.let { r -> row { ListRow(stringResource(R.string.cycle_fertile), "${shortDate(r.start)} – ${shortDate(r.endInclusive)}") } }
+                    nextFertile?.let { r -> row { ListRow(stringResource(R.string.cycle_fertile), "${shortDate(r.start)}\u00A0– ${shortDate(r.endInclusive)}") } }
                     val nextOvulation = listOf(today, forecast.nextPeriod() ?: today).mapNotNull { forecast.ovulationIn(it) }.firstOrNull { !it.isBefore(today) }
                     nextOvulation?.let { row { ListRow(stringResource(R.string.cycle_ovulation), shortDate(it)) } }
                     row {
@@ -117,7 +117,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
                         row {
                             val days = (ChronoUnit.DAYS.between(p.start, p.end ?: today) + 1).toInt()
                             ListRow(
-                                title = p.end?.takeIf { it != p.start }?.let { "${shortDate(p.start)} – ${shortDate(it)}" } ?: shortDate(p.start),
+                                title = p.end?.takeIf { it != p.start }?.let { "${shortDate(p.start)}\u00A0– ${shortDate(it)}" } ?: shortDate(p.start),
                                 subtitle = if (p.end == null) stringResource(R.string.cycle_ongoing, days) else pluralStringResource(R.plurals.cycle_days, days, days),
                                 trailing = { RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.cycle_delete)) { deleting = p } },
                             )

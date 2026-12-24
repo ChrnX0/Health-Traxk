@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.KeptRecording.Step
 import club.touchtech.openmemeband.protocol.activity.NightRecording
+import club.touchtech.openmemeband.protocol.activity.RecordingHead
 import club.touchtech.openmemeband.protocol.activity.StudyFile
 import club.touchtech.openmemeband.protocol.activity.StudyFileId
 import club.touchtech.openmemeband.protocol.activity.StudySync
@@ -32,6 +33,8 @@ class RecordingSyncer(
     private val connection: BandLink,
     private val scope: CoroutineScope,
     private val bandNumber: (address: String) -> Int,
+    /** Whether the person deleted the sleep that a recording is of ([HealthStore.isSleepDeleted]). */
+    private val isSleepDeleted: (RecordingHead) -> Boolean,
     /** Unix seconds. */
     private val clock: () -> Long = { System.currentTimeMillis() / 1000 },
 ) {
@@ -88,15 +91,18 @@ class RecordingSyncer(
      */
     suspend fun run(address: String, giveWay: () -> Boolean = { false }, progress: (done: Int, total: Int) -> Unit = { _, _ -> }) {
         if (switchedOn == address) expect(address)
-        if (clock() >= prefs.getLong(until(address), 0L)) return
+        val expected = prefs.getLong(until(address), 0L)
+        if (expected == 0L) return
         while (inbox.tryReceive().isSuccess) Unit
         running = true
         var problem: Problem? = null
         try {
             val listed = linkedSetOf<StudyFileId>()
+            var answered = true
             for (today in listOf(true, false)) {
                 val list = list(today)
                 if (list == null) {
+                    answered = false
                     LogBook.w("Recording: no ${if (today) "today" else "earlier"} list from the band")
                     if (connection.readyAddress == address) problem = Problem.NO_ANSWER
                     break
@@ -104,7 +110,11 @@ class RecordingSyncer(
                 LogBook.i("Recording: ${if (today) "today" else "earlier"} list: ${list.size} files ${list.joinToString { "type ${it.type} part ${it.part} v${it.version}" }}")
                 listed += list.filter { it.isNightRecording }
             }
-            if (listed.isEmpty()) return
+            if (listed.isEmpty()) {
+                // Only once it says so: a band that was out of reach all that time may still have some.
+                if (answered && clock() >= expected) prefs.edit { remove(until(address)) }
+                return
+            }
             expect(address)
             val band = bandNumber(address)
             val wanted = listed.sortedByDescending { it.timestamp }.filter { id ->
@@ -170,6 +180,11 @@ class RecordingSyncer(
     private fun keep(file: StudyFile, address: String) {
         if (!file.id.isNightRecording) return LogBook.i("Recording: file of another study (type ${file.id.type} part ${file.id.part} v${file.id.version})")
         if (RecordingStore.isDeleted(context, file.id, file.band)) return confirm(file.id)
+        if (RecordingStore.head(file)?.let(isSleepDeleted) == true) {
+            LogBook.i("Recording: not stored, its sleep was deleted here")
+            RecordingStore.refuse(context, file.id, file.band)
+            return confirm(file.id)
+        }
         val kept = RecordingStore.keep(context, file, clock())
         stored++
         val night = NightRecording.parse(file)
@@ -202,7 +217,7 @@ class RecordingSyncer(
         /** Among [club.touchtech.openmemeband.features.SettingRecords.proven]: the band recorded a night, and the app read it right. */
         const val PROOF = "night_recorded"
 
-        /** Seconds. How long the band is still asked after its switch was last seen on, or after it last listed a recording. */
+        /** Seconds. How long the band is still asked after its switch was last seen on, or after it last listed a recording. Then once more. */
         private const val EXPECTED_FOR = 7 * 86_400L
         private const val LIST_TIMEOUT_MS = 20_000L
         private const val MORE_TIMEOUT_MS = 3_000L
