@@ -387,6 +387,7 @@ internal object ControlCatalog {
         ),
         phoneSwitch("send_sleep", R.string.sleep_to_band_title, ControlGroup.MEASURES, R.drawable.ic_bedtime, R.string.control_words_send_sleep, PhoneSettings.SEND_SLEEP, Route.SettingsSub(SettingsPage.SLEEP_TRACKING), proof = "send_sleep",
             visible = unlessMissing(BandSupport.SLEEP_BACK), missing = R.string.control_no_sleep_back),
+        phoneSwitch("phone_use", R.string.phone_use_title, ControlGroup.MEASURES, R.drawable.ic_phone_android, R.string.control_words_phone_use, PhoneSettings.PHONE_USE, Route.SettingsSub(SettingsPage.SLEEP_TRACKING), proof = PhoneSettings.PHONE_USE),
         ControlItem("briefing", R.string.traxk_sleep_briefing_title, ControlGroup.MEASURES, R.drawable.ic_notifications, R.string.control_words_briefing, page(SettingsPage.SLEEP_TRACKING), listed = false),
         ControlItem("sensors", R.string.traxk_sensor_title, ControlGroup.MEASURES, R.drawable.ic_tune, R.string.control_words_sensors, page(SettingsPage.SENSOR_PROFILES), value = { stringResource(R.string.traxk_sensor_row_sub) }),
 
