@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.health
 
+import android.content.Context
+import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.protocol.activity.NightRecording
 import club.touchtech.openmemeband.protocol.activity.StudyFile
 import club.touchtech.openmemeband.protocol.activity.StudyFileId
@@ -12,6 +14,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /**
  * Takes the night recordings out of the app: each file as the band sent it, for whoever reads more in it than we do, and what the app reads
@@ -22,6 +27,16 @@ internal object RecordingExport {
 
     private val STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT)
     private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSxxx", Locale.ROOT)
+
+    /** Hands [nights] in one ZIP to the app the user picks. Only one is in memory at a time: there may be years of them. */
+    suspend fun share(context: Context, nights: List<KeptRecording>) {
+        val zip = withContext(Dispatchers.IO) {
+            File(RouteExport.sharedDir(context), "health-traxk-nights.zip").also { zip ->
+                write(nights.asSequence().onEach { ensureActive() }.mapNotNull { RecordingStore.file(context, it.key) }, zip)
+            }
+        }
+        RouteExport.shareFile(context, zip, "application/zip")
+    }
 
     /** A folder for each of [files] in [zip], named after when the recording began, by the clock of where the person was. */
     fun write(files: Sequence<StudyFile>, zip: File) {
