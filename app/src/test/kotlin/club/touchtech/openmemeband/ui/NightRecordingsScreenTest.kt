@@ -4,7 +4,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.data.BandRecordings
 import club.touchtech.openmemeband.data.Fields
-import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.health.RecordingSyncer.Problem
@@ -14,7 +13,6 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,19 +22,9 @@ import org.junit.Test
 
 /** The nights the band recorded, as the person sees them, takes them out of the app and deletes them. */
 class NightRecordingsScreenTest : RealRecordings() {
-    private val band by lazy { SimulatedBand(app) }
-
     @After
     fun clockBack() {
         ScreenClock.millis = System::currentTimeMillis
-    }
-
-    /** What the last sync says of the recordings. */
-    private fun coming(state: RecordingSyncer.State) {
-        val flow = RecordingSyncer::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(app.features.health.recordings)
-        @Suppress("UNCHECKED_CAST")
-        (flow as MutableStateFlow<RecordingSyncer.State>).value = state
-        settle(300)
     }
 
     // ------------------------------------------------------------------ All nights
@@ -185,8 +173,7 @@ class NightRecordingsScreenTest : RealRecordings() {
         band.recordings.study = BandRecordings.Study(number = 1, on = true, time = 0)
         open()
         band.connect()
-        // The sync that every connection begins with would tell its own end over what this test puts there.
-        assertTrue(await { "8/72" in band.commands && !app.features.health.syncer.status.value.running })
+        firstSync()
         go(Route.NightRecordings)
         coming(RecordingSyncer.State(receiving = recording(at("23:40", 1, "07:30")).id, percent = 40))
         assertSees("Recebendo a gravação da noite")

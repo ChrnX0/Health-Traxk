@@ -102,7 +102,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
             item(key = need.name) {
                 StatusBanner(
                     Tone.WARN, Indicator.DOT, stringResource(need.title), stringResource(R.string.rec_needs_sub),
-                    stringResource(R.string.settings_perms_open), onAction = { navigator.push(Route.SettingsSub(need.page)) },
+                    stringResource(R.string.settings_perms_open), onAction = { navigator.push(Route.SettingsSub(need.page)) }, under = true,
                 )
             }
         }

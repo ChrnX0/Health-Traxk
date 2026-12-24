@@ -204,6 +204,16 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     7. Com a tela bloqueada, usar os botões da notificação.
     8. Com um treino começado no pulso, tocar em **Começar** no app: ele diz que já existe um em andamento.
   - Treino começado no pulso com o celular longe: ao voltar para perto, o cartão aparece em até 1 min. Um pedal de mais de 2 h: o GPS do celular fica ligado até o fim.
+  - Gravação da noite para apneia (**Controle → O que ela mede → Gravação da noite**; `health/RecordingSyncer.kt`, `RecordingStore.kt` e `RecordingExport.kt`, mensagens 8/71 a 8/78 e canal 9). Os comandos e o arquivo foram lidos no programa da 3.2.7 e nenhuma pulseira passou por eles ainda ([spec-night-recording.md](protocol/spec-night-recording.md)). Mudar os ajustes só de dia, e antes anotar como estão **Monitoramento avançado** do sono e **Oxigênio no sangue**:
+    1. Ligar **Gravar enquanto durmo**: o app precisa dizer **Confirmado pela pulseira**. Desligar, reconectar e ver que ele continua desligado. Ligar de novo.
+    2. Desligar o monitoramento avançado e depois o oxigênio: a página diz o que falta, e **Abrir** leva ao ajuste certo. Devolver os dois.
+    3. Anotar a bateria da pulseira ao deitar e ao acordar, em duas noites com a gravação ligada e duas com ela desligada. O gasto não é conhecido.
+    4. Sincronizar logo depois de acordar: a noite aparece na lista, talvez com **pode faltar o fim**. Uma hora depois, sincronizar de novo: esse aviso some. Se em 48 h nada chegar, a página diz, e é provável que a versão global não grave.
+    5. Abrir a noite e comparar **Tempo gravado** com o sono da mesma noite. Anotar quanto do tempo cada luz viu o pulso.
+    6. Exportar a noite e escolher um minuto calmo: 60.000 dividido pela média de `interval_ms` da luz verde, em `beats.csv`, precisa dar perto do `bpm` do mesmo minuto em `heart_rate.csv`. Se não der, o formato foi lido errado.
+    7. Exportar o diagnóstico: as linhas `Recording:` dizem que listas vieram, o tamanho de cada arquivo e se estava inteiro. Na sincronização seguinte, a noite completa não pode voltar na lista.
+    8. Usar o AirSense 11 numa dessas noites, anotar a hora de cada pausa que ele registrou e olhar os mesmos minutos em `beats.csv`: o que acontece com `swing` e com as batidas que faltam. Só depois disso dá para pensar em mostrar pausas no app, e nunca como diagnóstico.
+    9. No fim, desligar a gravação e deixar os dois ajustes como estavam.
   - Sincronização adaptada à bateria (`006`) com bateria da pulseira/celular ≤ 20%, confirmando que arquivos adiados não recebem `ack` e sincronizam após recarga.
   - Paridade de métricas, qualidade das amostras (`013`) e cobertura contra o Mi Fitness.
   - Sessões reais de viagem com fuso diferente (`015`) no sono, cochilos e treinos.

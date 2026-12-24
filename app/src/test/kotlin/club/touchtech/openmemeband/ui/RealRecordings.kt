@@ -1,8 +1,10 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.Intent
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RecordingStore
+import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -13,12 +15,15 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.zip.ZipFile
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
 
 /** The real app with nights the band recorded, all made up: asleep at 23:40 and awake at 07:30 unless a test says otherwise. */
 abstract class RealRecordings : RealApp() {
     protected val here: ZoneId = ZoneId.systemDefault()
+
+    protected val band by lazy { SimulatedBand(app) }
 
     /** [time] of the night that ended [ago] days ago; before the hour it [end]ed at, it is of that same day. */
     protected fun at(time: String, ago: Int, end: String, zone: ZoneId = here): Long {
@@ -54,6 +59,19 @@ abstract class RealRecordings : RealApp() {
             listOf(HealthStore.Stage(start, end, SleepStage.LIGHT)), "night$start",
         )
         store.notifyChanged()
+    }
+
+    /** The sync that every connection begins with, on a band that records, would tell its own end over what a test puts there. */
+    protected fun firstSync() {
+        assertTrue("no first sync: ${band.commands}", await { "8/72" in band.commands && !app.features.health.syncer.status.value.running })
+    }
+
+    /** What the last sync says of the recordings. */
+    protected fun coming(state: RecordingSyncer.State) {
+        val flow = RecordingSyncer::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(app.features.health.recordings)
+        @Suppress("UNCHECKED_CAST")
+        (flow as MutableStateFlow<RecordingSyncer.State>).value = state
+        settle(300)
     }
 
     /** The recordings on the phone, newest first. */

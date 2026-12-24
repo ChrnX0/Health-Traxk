@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.recordings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,7 +69,7 @@ internal fun NightRecordingScreen(key: String, vm: NightRecordingsViewModel = vi
         if (read != null && night == null) item(key = "gone") { Footnote(stringResource(R.string.rec_gone)) }
         if (night == null) return@PushedScreen
         item(key = "hero") { Hero(night) }
-        item(key = "end") { End(night) }
+        ending(night)?.let { item(key = "end") { End(it) } }
         item(key = "lights") { if (night.lights != null) Lights(night.lights) else Footnote(stringResource(R.string.rec_no_beats)) }
         night.sleepDay?.let { day ->
             item(key = "sleep") {
@@ -124,17 +125,26 @@ private fun Hero(night: RecordedNight) {
     }
 }
 
-/** What may be missing from the recording, if anything. */
-@Composable
-private fun End(night: RecordedNight) {
-    val closed = night.kept.head?.finished == true
-    val open = stringResource(R.string.rec_open)
-    when {
-        night.kept.head != null && !closed && !night.kept.leftOpen -> StatusBanner(Tone.INFO, Indicator.DOT, open, stringResource(R.string.rec_open_sub), null, {})
-        !night.whole -> StatusBanner(Tone.WARN, Indicator.DOT, stringResource(R.string.rec_cut), stringResource(R.string.rec_cut_sub), null, {})
-        !closed -> StatusBanner(Tone.INFO, Indicator.DOT, open, stringResource(R.string.rec_left_open_sub), null, {})
+/** Why some of the night may be missing from its recording. */
+private enum class Ending(val tone: Tone, @StringRes val title: Int, @StringRes val why: Int) {
+    TO_COME(Tone.INFO, R.string.rec_open, R.string.rec_open_sub),
+    CUT(Tone.WARN, R.string.rec_cut, R.string.rec_cut_sub),
+    LEFT_OPEN(Tone.INFO, R.string.rec_open, R.string.rec_left_open_sub),
+}
+
+/** Null when nothing is missing. */
+private fun ending(night: RecordedNight): Ending? {
+    val finished = night.kept.head?.finished
+    return when {
+        finished == false && !night.kept.leftOpen -> Ending.TO_COME
+        !night.whole -> Ending.CUT
+        finished == false -> Ending.LEFT_OPEN
+        else -> null
     }
 }
+
+@Composable
+private fun End(ending: Ending) = StatusBanner(ending.tone, Indicator.DOT, stringResource(ending.title), stringResource(ending.why), null, {})
 
 /** For how much of the recording each light had the pulse: all three start at zero, so the lengths compare honestly. */
 @Composable
