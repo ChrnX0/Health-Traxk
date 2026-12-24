@@ -68,6 +68,9 @@ class PhoneGpsTest {
 
     private var process: Job? = null
 
+    /** Each time the band's general live stream was asked for (true) or let go. */
+    private val general = mutableListOf<Boolean>()
+
     /** Whether the app's service says that the location is on. */
     private val sharing get() = PhoneLocation.users.value.isNotEmpty()
 
@@ -75,7 +78,7 @@ class PhoneGpsTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         val life = Job(backgroundScope.coroutineContext[Job]).also { process = it }
-        return PhoneGps(context, link, backgroundScope + life, store, dispatcher, zones) { finished++ }
+        return PhoneGps(context, link, backgroundScope + life, store, dispatcher, zones, { general += it }) { finished++ }
     }
 
     /** Android closes the app, without a word to it, and it opens again [away] seconds later. */
@@ -891,20 +894,49 @@ class PhoneGpsTest {
 
     @Test
     fun `back in contact, a workout known to send no pulse asks for it at once`() = runTest {
-        val asked = mutableListOf<Boolean>()
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        Dispatchers.setMain(dispatcher)
-        val gps = PhoneGps(context, link, backgroundScope, store, dispatcher, { null }, { asked += it }) { finished++ }
+        val gps = gps()
         gps.onBand(open(sport = INDOOR))
         gps.onBand(status(0))
         pass(20, gps)
         gps.onDisconnected()
-        assertEquals(listOf(true, false), asked)
+        assertEquals(listOf(true, false), general)
         pass(30, gps)
         gps.onSynced(reconnected = true)
-        assertEquals(listOf(true, false, true), asked)
+        assertEquals(listOf(true, false, true), general)
         pass(20, gps)
-        assertEquals("and not again right after", 3, asked.size)
+        assertEquals("and not again right after", 3, general.size)
+    }
+
+    @Test
+    fun `a long pause lets the general stream go, and its end asks for it again`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onBand(status(1))
+        pass(9 * 60, gps)
+        assertFalse("somebody catching their breath still wants to see the pulse", false in general)
+        pass(2 * 60, gps)
+        assertEquals(false, general.last())
+        general.clear()
+        pass(5 * 60, gps)
+        assertEquals("it stays off", emptyList<Boolean>(), general)
+        gps.onBand(status(2))
+        pass(10, gps)
+        assertEquals(listOf(true), general)
+    }
+
+    @Test
+    fun `right after another, a workout doesn't take that one's pulse for its own`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        pass(40, gps, talking = true)
+        gps.onBand(status(3))
+        general.clear()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        pass(20, gps)
+        assertEquals(listOf(true), general)
     }
 
     @Test

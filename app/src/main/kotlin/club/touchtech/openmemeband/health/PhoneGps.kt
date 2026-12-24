@@ -524,7 +524,7 @@ class PhoneGps(
                 markStart()
                 _state.update { it.copy(note = "Workout running", startedAt = SystemClock.elapsedRealtime(), pausedAt = null, session = null) }
                 // Not left to a timer: with the phone in a pocket none runs, and a workout that sends no 8/50 wakes it no more.
-                if (!pulses.needed) pulses.ask(SystemClock.elapsedRealtime())
+                pulses.ask(SystemClock.elapsedRealtime())
             }
             1 -> {
                 joinUnheard(m.sport)
