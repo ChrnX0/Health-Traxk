@@ -3,13 +3,16 @@ package club.touchtech.openmemeband.features
 import android.os.SystemClock
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.PhoneAlarm
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -46,6 +50,9 @@ enum class WristRing {
     OWN_ALARM,
 }
 
+/** A ring asked for in the app, to see the wrist do it. [end] is null while it rings. */
+data class WristTry(val id: Long, val end: WristRing? = null)
+
 /**
  * Rings the phone's alarm on the wrist too, for as long as the phone rings, and presses on the phone what was pressed on the wrist.
  *
@@ -65,7 +72,10 @@ class AlarmOnWrist(
     private val ended: (since: Long, WristRing) -> Unit,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
-    private enum class Answer { OFF, LATER, REFUSED, GONE }
+    private enum class Answer { OFF, LATER, UNTOUCHED, REFUSED, NONE, GONE }
+
+    /** What the wrist is to ring for: an alarm of the phone's, or a try. */
+    private data class Ring(val id: Long, val tried: Boolean)
 
     private class Page(val id: Long, val until: Long)
 
@@ -73,16 +83,58 @@ class AlarmOnWrist(
     private var page: Page? = null
     private val said = Channel<Incoming>(Channel.UNLIMITED)
 
+    private val _tried = MutableStateFlow<WristTry?>(null)
+
+    /** The last ring asked for in the app; null before the first, and when there is nothing to tell of it. */
+    val tried: StateFlow<WristTry?> = _tried.asStateFlow()
+
     fun start(on: Flow<Boolean>) {
         scope.launch {
-            combine(on, phone) { wanted, ringing -> ringing?.since?.takeIf { wanted } }.distinctUntilChanged().collectLatest { id ->
-                if (id != null) ring(id) else stop()
+            combine(on, phone, _tried) { wanted, ringing, tried ->
+                ringing?.takeIf { wanted }?.let { Ring(it.since, tried = false) } ?: tried?.takeIf { it.end == null }?.let { Ring(it.id, tried = true) }
+            }.distinctUntilChanged().collectLatest { ring ->
+                when {
+                    ring == null -> stop()
+                    ring.tried -> tryOut(ring.id)
+                    else -> ring(ring.id)
+                }
             }
         }
     }
 
     fun onBand(event: Incoming) {
         if (event is Incoming.PhoneAlarmAnswer || (event is Incoming.Ack && event.type == 17 && event.subtype == 16)) said.trySend(event)
+    }
+
+    /** Rings the wrist for a minute with nothing ringing on the phone, to see it work. [at] is now, in seconds. */
+    fun tryNow(at: Long) = _tried.update { last ->
+        // Two of them never have the same number: what the band says of one is not taken for the other.
+        if (last != null && last.end == null) last else WristTry(maxOf(at, (last?.id ?: 0) + 1))
+    }
+
+    fun stopTrying() = _tried.update { last -> last?.takeIf { it.end != null } }
+
+    /** Cancelled when it is stopped in the app, and when an alarm of the phone's begins: then there is nothing to tell. */
+    private suspend fun tryOut(id: Long) {
+        if (_tried.value != WristTry(id)) return // asked for while the phone's alarm rang
+        var end: WristRing? = null
+        try {
+            end = if (ownAlarmRings()) {
+                WristRing.OWN_ALARM
+            } else {
+                when (show(id)?.let { answer(it) }) {
+                    null, Answer.GONE -> WristRing.OUT_OF_REACH
+                    Answer.OFF -> WristRing.OFF
+                    Answer.LATER -> WristRing.SNOOZED
+                    Answer.UNTOUCHED -> WristRing.UNTOUCHED
+                    Answer.REFUSED -> WristRing.REFUSED
+                    Answer.NONE -> WristRing.NO_REPLY
+                }
+            }
+            LogBook.i("The phone's alarm, tried on the wrist: ${end.name.lowercase()}")
+        } finally {
+            _tried.compareAndSet(WristTry(id), end?.let { WristTry(id, it) })
+        }
     }
 
     /** Cancelled when the phone's alarm ends. */
@@ -98,57 +150,64 @@ class AlarmOnWrist(
                     delay(LOOK_MS)
                     continue
                 }
-                while (said.tryReceive().isSuccess) Unit // about another alarm, or another minute of this one
-                if (!connection.send(PhoneAlarm.ring(id, at = id), "the phone's alarm")) {
+                val shown = show(id)
+                if (shown == null) {
                     delay(RETRY_MS)
                     continue
                 }
-                val sentAt = clock()
-                page = Page(id, until = sentAt + PAGE_MS)
                 if (rounds++ == 0) outcome = WristRing.TOLD
-                val answer = answer(id)
-                if (answer != Answer.GONE) page = null
-                when (answer) {
+                when (val answer = answer(shown)) {
                     Answer.GONE -> Unit
                     Answer.REFUSED -> {
                         outcome = WristRing.REFUSED
                         return
                     }
-                    null -> if (outcome == WristRing.TOLD) outcome = WristRing.NO_REPLY
-                    Answer.OFF, Answer.LATER -> {
-                        val touched = answer == Answer.OFF || clock() - sentAt < UNTOUCHED_MS
-                        if (touched) {
-                            outcome = if (answer == Answer.OFF) WristRing.OFF else WristRing.SNOOZED
-                            // The phone's alarm stops, and this ends with it.
-                            if (press(if (answer == Answer.OFF) AlarmButton.OFF else AlarmButton.SNOOZE)) delay(STOPS_MS)
-                            outcome = WristRing.WENT_ON
-                            return
-                        }
+                    Answer.NONE -> if (outcome == WristRing.TOLD) outcome = WristRing.NO_REPLY
+                    Answer.UNTOUCHED -> {
                         outcome = WristRing.UNTOUCHED
                         delay(REST_MS)
+                    }
+                    Answer.OFF, Answer.LATER -> {
+                        outcome = if (answer == Answer.OFF) WristRing.OFF else WristRing.SNOOZED
+                        // The phone's alarm stops, and this ends with it.
+                        if (press(if (answer == Answer.OFF) AlarmButton.OFF else AlarmButton.SNOOZE)) delay(STOPS_MS)
+                        outcome = WristRing.WENT_ON
+                        return
                     }
                 }
             }
         } finally {
+            stopTrying()
             ended(id, outcome)
         }
     }
 
-    /** What the band says of alarm [id]; null when it says nothing for longer than it rings. */
-    private suspend fun answer(id: Long): Answer? = withTimeoutOrNull(ANSWER_MS) {
-        merge(
-            said.receiveAsFlow().mapNotNull { event ->
-                when {
-                    event is Incoming.PhoneAlarmAnswer && event.id == id -> if (event.off) Answer.OFF else Answer.LATER
-                    event is Incoming.Ack && (event.status ?: 0) != 0 -> Answer.REFUSED
-                    else -> null
-                }
-            },
-            connection.state.filter { it !is LinkState.Connected }.map { Answer.GONE },
-        ).first()
+    /** Rings the wrist for one minute; null when that can't be sent. */
+    private fun show(id: Long): Page? {
+        while (said.tryReceive().isSuccess) Unit // about another alarm, or another minute of this one
+        if (!connection.send(PhoneAlarm.ring(id, at = id), "the phone's alarm")) return null
+        return Page(id, until = clock() + PAGE_MS).also { page = it }
     }
 
-    /** The phone's alarm is over, or no longer for the wrist. The band closes whatever alarm it shows, so it is told only while that is ours. */
+    /** What the band says of the alarm it shows; nothing at all, when it takes longer than it rings. */
+    private suspend fun answer(shown: Page): Answer {
+        val answer = withTimeoutOrNull(ANSWER_MS) {
+            merge(
+                said.receiveAsFlow().mapNotNull { event ->
+                    when {
+                        event is Incoming.PhoneAlarmAnswer && event.id == shown.id -> if (event.off) Answer.OFF else Answer.LATER
+                        event is Incoming.Ack && (event.status ?: 0) != 0 -> Answer.REFUSED
+                        else -> null
+                    }
+                },
+                connection.state.filter { it !is LinkState.Connected }.map { Answer.GONE },
+            ).first()
+        } ?: Answer.NONE
+        if (answer != Answer.GONE) page = null
+        return if (answer == Answer.LATER && clock() >= shown.until - LAST_MS) Answer.UNTOUCHED else answer
+    }
+
+    /** Nothing rings any more, or no longer for the wrist. The band closes whatever alarm it shows, so it is told only while that is ours. */
     private suspend fun stop() {
         val shown = page ?: return
         while (true) {
@@ -163,8 +222,8 @@ class AlarmOnWrist(
         /** How long the band rings before it closes the page by itself. */
         const val PAGE_MS = 60_000L
 
-        /** From here on a "put off" is the band's own. */
-        const val UNTOUCHED_MS = 59_000L
+        /** In this last part of the minute a "put off" is the band's own. */
+        const val LAST_MS = 1_000L
 
         /** How long it is given to answer. */
         const val ANSWER_MS = 75_000L

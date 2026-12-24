@@ -509,6 +509,174 @@ class AlarmOnWristTest {
         assertEquals(listOf(WristRing.TOLD, WristRing.OFF), results)
     }
 
+    private fun TestScope.tries() {
+        wrist.tryNow(SEVEN)
+        runCurrent()
+    }
+
+    @Test
+    fun `a try rings there with no alarm on the phone, and with the setting off`() = runTest {
+        on.value = false
+        start()
+        tries()
+        assertEquals(listOf("ring 1700000000 at 1700000000"), told())
+        assertEquals("it rings", WristTry(SEVEN), wrist.tried.value)
+        wristSays(off = true)
+        assertEquals(WristTry(SEVEN, WristRing.OFF), wrist.tried.value)
+        assertEquals("nothing rings on the phone", emptyList<AlarmButton>(), pressed)
+        assertEquals("and no alarm of the phone's is over", emptyList<WristRing>(), results)
+        seconds(120)
+        assertEquals("the band closed its page by itself", emptyList<String>(), told())
+    }
+
+    @Test
+    fun `a try put off is told apart from one that nobody touches`() = runTest {
+        start()
+        tries()
+        seconds(58)
+        wristSays(off = false)
+        assertEquals(WristRing.SNOOZED, wrist.tried.value?.end)
+        assertEquals(emptyList<AlarmButton>(), pressed)
+
+        tries()
+        val again = wrist.tried.value!!.id
+        assertEquals("the same second, another try", SEVEN + 1, again)
+        told()
+        seconds(60)
+        wristSays(off = false, id = SEVEN)
+        assertEquals("said of the one before", null, wrist.tried.value?.end)
+        wristSays(off = false, id = again)
+        assertEquals(WristRing.UNTOUCHED, wrist.tried.value?.end)
+        seconds(120)
+        assertEquals("a minute is enough", emptyList<String>(), told())
+    }
+
+    @Test
+    fun `asked for again while it rings, a try goes on`() = runTest {
+        start()
+        tries()
+        told()
+        seconds(5)
+        tries()
+        assertEquals(emptyList<String>(), told())
+        assertEquals(WristTry(SEVEN), wrist.tried.value)
+    }
+
+    @Test
+    fun `a try stopped in the app stops on the wrist, with nothing to tell`() = runTest {
+        start()
+        tries()
+        told()
+        wrist.stopTrying()
+        runCurrent()
+        assertEquals(listOf("over 1700000000"), told())
+        assertEquals(null, wrist.tried.value)
+    }
+
+    @Test
+    fun `stopped and asked for again at once, it is a new try`() = runTest {
+        start()
+        tries()
+        told()
+        wrist.stopTrying()
+        wrist.tryNow(SEVEN + 1)
+        runCurrent()
+        assertEquals(listOf("ring 1700000001 at 1700000001"), told())
+        assertEquals(WristTry(SEVEN + 1), wrist.tried.value)
+    }
+
+    @Test
+    fun `a try that ended stays told until the next one`() = runTest {
+        start()
+        tries()
+        wristSays(off = true)
+        wrist.stopTrying()
+        runCurrent()
+        assertEquals("there is nothing to stop", WristRing.OFF, wrist.tried.value?.end)
+        told()
+        tries()
+        assertEquals(null, wrist.tried.value?.end)
+        assertEquals(listOf("ring 1700000001 at 1700000001"), told())
+    }
+
+    @Test
+    fun `a band that turns a try down, or says nothing of it`() = runTest {
+        start()
+        tries()
+        wrist.onBand(Incoming.Ack(17, 16, 1))
+        runCurrent()
+        assertEquals(WristRing.REFUSED, wrist.tried.value?.end)
+        tries()
+        seconds(74)
+        assertEquals("still waiting", null, wrist.tried.value?.end)
+        seconds(1)
+        assertEquals(WristRing.NO_REPLY, wrist.tried.value?.end)
+    }
+
+    @Test
+    fun `out of reach there is nothing to try, and none is kept for later`() = runTest {
+        start()
+        outOfReach()
+        tries()
+        assertEquals(WristRing.OUT_OF_REACH, wrist.tried.value?.end)
+        back()
+        seconds(120)
+        assertEquals(emptyList<String>(), told())
+        link.isReady = false
+        tries()
+        assertEquals("connected, and it can't be sent", WristRing.OUT_OF_REACH, wrist.tried.value?.end)
+    }
+
+    @Test
+    fun `the band carried away during a try, it stops there on coming back within the minute`() = runTest {
+        start()
+        tries()
+        seconds(10)
+        outOfReach()
+        assertEquals(WristRing.OUT_OF_REACH, wrist.tried.value?.end)
+        told()
+        seconds(20)
+        back()
+        assertEquals(listOf("over 1700000000"), told())
+    }
+
+    @Test
+    fun `an alarm of the band's own isn't disturbed by a try`() = runTest {
+        ownAlarm = true
+        start()
+        tries()
+        assertEquals(emptyList<String>(), told())
+        assertEquals(WristRing.OWN_ALARM, wrist.tried.value?.end)
+    }
+
+    @Test
+    fun `the phone's alarm takes the place of a try`() = runTest {
+        start()
+        tries()
+        told()
+        seconds(5)
+        rings(since = SEVEN + 5)
+        assertEquals(listOf("ring 1700000005 at 1700000005"), told())
+        assertEquals("nothing to tell of the try", null, wrist.tried.value)
+        wristSays(off = true, id = SEVEN + 5)
+        assertEquals(listOf(AlarmButton.OFF), pressed)
+        assertEquals(listOf(WristRing.OFF), results)
+        assertEquals("and it doesn't come back", emptyList<String>(), told())
+    }
+
+    @Test
+    fun `while the phone's alarm rings there is nothing to try`() = runTest {
+        start()
+        rings()
+        told()
+        tries()
+        assertEquals("it rings there already", emptyList<String>(), told())
+        stopped()
+        seconds(120)
+        assertEquals("nor does the try come afterwards", listOf("over 1700000000"), told())
+        assertEquals(null, wrist.tried.value)
+    }
+
     private companion object {
         /** When the phone's alarm began, in seconds. */
         const val SEVEN = 1_700_000_000L
