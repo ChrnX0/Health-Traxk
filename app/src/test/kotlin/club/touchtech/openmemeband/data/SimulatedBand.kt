@@ -293,8 +293,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     @Volatile var worn = true
         private set
 
-    @Volatile var asleep = false
-        private set
+    /** It takes its wearer for asleep. */
+    val asleep: Boolean get() = bedtime.asleep
 
     /** Put on the charger or taken off it. The band says so by itself, but not how full it is. */
     fun charge(on: Boolean) {
@@ -303,11 +303,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         send(2, 79) { it.message(4, Fields().message(49, Fields().int(1, yesNo(on)).int(2, yesNo(worn)))) }
     }
 
-    /** Falls asleep or wakes up, as the band sees it. */
-    fun sleep(on: Boolean) {
-        asleep = on
-        send(2, 79) { it.message(4, Fields().message(49, Fields().int(3, yesNo(on)))) }
-    }
+    /** Falls asleep or wakes up, as the band sees it. A real one gives no word on that: all it does is ask about the phone. */
+    fun sleep(on: Boolean) = if (on) bedtime.sleep() else bedtime.getUp()
 
     private fun yesNo(on: Boolean) = if (on) 1 else 2
 

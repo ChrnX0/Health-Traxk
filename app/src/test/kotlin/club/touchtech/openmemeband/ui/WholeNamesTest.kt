@@ -35,7 +35,11 @@ import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.features.AppFile
 import club.touchtech.openmemeband.protocol.features.BandCodes
+import club.touchtech.openmemeband.protocol.rules.Action
 import club.touchtech.openmemeband.protocol.rules.AppRule
+import club.touchtech.openmemeband.protocol.rules.Audience
+import club.touchtech.openmemeband.protocol.rules.AutomationRule
+import club.touchtech.openmemeband.protocol.rules.Trigger
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
@@ -267,6 +271,16 @@ class WholeNamesTest : WholeTexts() {
         install(CHAT, "Assistente de Configuração do Samsung Galaxy Watch Active")
         app.features.update { it.copy(notificationsOn = true, allowedApps = setOf(CHAT)) }
         wholeAtEverySize(Route.AppRules(CHAT), "Regras de Assistente de Configuração do Samsung Galaxy Watch Active")
+    }
+
+    /** One of each kind, with the one a Band 10 can't serve, which tells what does the same there. */
+    @Test
+    fun `every rule is whole, and why one never acts`() {
+        val rules = listOf(Trigger.TookOff, Trigger.FellAsleep, Trigger.WorkoutStarted, Trigger.BeforeMeeting(10), Trigger.HeartHigh(110, 5))
+            .mapIndexed { i, trigger -> AutomationRule("$i", trigger, Action.LetThrough(Audience.PEOPLE), listOf("Mariana do Consultório", "Francisco")) }
+        await { app.features.automations.view.value != null }
+        app.features.automations.edit { rules }
+        wholeAtEverySize(Route.Automations, "não avisa o app quando sai do pulso") { assertSees("com “Só com a pulseira no corpo” ligado") }
     }
 
     @Test

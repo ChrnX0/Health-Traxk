@@ -147,8 +147,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             note(WearLogStore, worn)
             if (worn != null) automations.on(Signal.Band(asleep = null, worn = worn))
         },
-        onAsleep = { asleep ->
-            note(SleepSignalStore, asleep)
+        onAsleep = { asleep, at ->
+            note(SleepSignalStore, asleep, at)
             if (asleep != null) {
                 automations.on(Signal.Band(asleep = asleep, worn = null))
                 health.onAsleep(asleep)
@@ -190,8 +190,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     /** One at a time, in the order the band said it. */
     private val stateLogs = Dispatchers.IO.limitedParallelism(1)
 
-    private fun note(log: BandStateLog, value: Boolean?) {
-        val at = System.currentTimeMillis() / 1000
+    private fun note(log: BandStateLog, value: Boolean?, at: Long = System.currentTimeMillis() / 1000) {
         val band = context.lastSeen.value.value.bandKey ?: return
         val event = when (value) {
             true -> WearLog.Event.ON
@@ -201,9 +200,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch(stateLogs) { runCatching { log.record(context, band, event, at) } }
     }
 
-    private fun ruleLets(title: String): Boolean = !lifeModeSilences() && automations.lets(call = false, name = title)
+    private fun ruleLets(title: String): Boolean = !lifeModeSilences() && rulesNow().lets(call = false, name = title)
 
-    private fun ruleLetsCall(name: String?, nameKnown: Boolean): Boolean = automations.lets(call = true, name = name, nameKnown = nameKnown)
+    private fun ruleLetsCall(name: String?, nameKnown: Boolean): Boolean = rulesNow().lets(call = true, name = name, nameKnown = nameKnown)
+
+    /** The rules, told first what changed for the wearer while the phone slept. */
+    private fun rulesNow(): Automations = automations.also { bandState.look() }
 
     private fun calendarChanged() = automations.checkMeetings()
 
@@ -589,7 +591,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             }
             is Incoming.HolidayCalendarRequest -> daysOff.onBand(event)
             is Incoming.PhoneAlarmAnswer -> alarmOnWrist.onBand(event)
-            is Incoming.PhoneUseAsked -> phoneUse.onBand(event.ask)
+            is Incoming.PhoneUseAsked -> {
+                phoneUse.onBand(event.ask)
+                bandState.onBand(event.ask)
+            }
             is Incoming.BandState -> bandState.onBand(event)
             is Incoming.Misc -> misc.onBand(event)
             Incoming.ScreenshotPermissionQuery -> screenshots.onPermissionQuery()

@@ -314,6 +314,8 @@ internal object ControlCatalog {
             visible = { it.support[BandSupport.CAMERA_REMOTE] == true }, missing = R.string.control_no_camera),
         ControlItem("sos", R.string.sos_title, ControlGroup.ALERTS, R.drawable.ic_shield, R.string.control_words_sos, Opens.Screen(Route.SosContacts), listed = false,
             visible = { it.support[BandSupport.SOS] == true }, missing = R.string.control_no_sos),
+        ControlItem("off_wrist_rule", R.string.control_off_wrist_rule, ControlGroup.ALERTS, R.drawable.ic_watch, R.string.control_words_off_wrist_rule, Opens.Screen(Route.Automations), listed = false,
+            visible = { it.support[BandSupport.OFF_WRIST] != false }, missing = R.string.control_no_off_wrist),
 
         // ---------------------------------------------------------------- What the band measures
         ControlItem(

@@ -401,7 +401,7 @@ class BandListsTest {
     @Test
     fun `asleep is passed on only once the band has said it`() = runTest {
         val asleep = mutableListOf<Boolean?>()
-        val feed = BandStateFeed(link, backgroundScope, onAsleep = { asleep += it })
+        val feed = BandStateFeed(link, backgroundScope, onAsleep = { now, _ -> asleep += now })
         feed.onBand(Incoming.BandState(DeviceState(charging = false, worn = true, asleep = null)))
         assertEquals(emptyList<Boolean?>(), asleep)
         feed.onBand(Incoming.BandState(DeviceState(charging = null, worn = null, asleep = true)))
