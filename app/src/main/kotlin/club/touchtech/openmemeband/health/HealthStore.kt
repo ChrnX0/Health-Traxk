@@ -129,6 +129,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         EXTERNAL_TABLES.forEach(db::execSQL)
         BAND_TABLES.forEach(db::execSQL)
         db.execSQL(ALERTS_TABLE)
+        CPAP_TABLES.forEach(db::execSQL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -202,6 +203,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         if (oldVersion < 14) {
             // Only adds a table; ActivitySyncer fills it in from raw files.
             db.execSQL(ALERTS_TABLE)
+        }
+        if (oldVersion < 15) {
+            // Only adds tables, empty until somebody signs in to myAir.
+            CPAP_TABLES.forEach(db::execSQL)
         }
     }
 
@@ -494,7 +499,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 14
+        private const val VERSION = 15
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -530,7 +535,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         private val COUNTED = arrayOf(
             "raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries",
-            "band_alerts",
+            "band_alerts", "cpap_nights", "cpap_events",
         )
 
         private const val HEALTH_EXPORT_TABLE = "CREATE TABLE health_export_pending " +
@@ -606,6 +611,20 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             "PRIMARY KEY (band, kind, start))"
 
         /**
+         * Schema 15: the nights of the CPAP, out of the person's myAir account and none of it from the band. `evening` is the day each
+         * began on, in days since 1970, as myAir only gives a date. The two `_told` say whether the list came at all: a night with no events
+         * and one whose events nobody told look the same without them. `machine` is 1 for what happened to the CPAP (the mask on or off)
+         * and 0 for the breathing; `kind` is myAir's own word, and the hours are by the CPAP's clock.
+         */
+        private val CPAP_TABLES = listOf(
+            "CREATE TABLE IF NOT EXISTS cpap_nights (evening INTEGER PRIMARY KEY, usage_min INTEGER, ahi REAL, apneas REAL, hypopneas REAL, leak REAL, " +
+                "mask_times INTEGER, apnea_s INTEGER, score INTEGER, usage_score INTEGER, leak_score INTEGER, ahi_score INTEGER, mask_score INTEGER, " +
+                "breathing_told INTEGER NOT NULL, machine_told INTEGER NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS cpap_events (evening INTEGER NOT NULL, machine INTEGER NOT NULL, place INTEGER NOT NULL, kind TEXT NOT NULL, " +
+                "start INTEGER, end_ts INTEGER, seconds INTEGER, PRIMARY KEY (evening, machine, place))",
+        )
+
+        /**
          * Schema 11: every field the band filled in for a workout, by its own number for it, those with a column in
          * `workouts` included: there a total can stand in for the band's figure, or an import can. NUMERIC keeps a whole number whole.
          */
@@ -631,7 +650,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-            "sleep_motion", "band_alerts",
+            "sleep_motion", "band_alerts", "cpap_nights", "cpap_events",
         )
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {

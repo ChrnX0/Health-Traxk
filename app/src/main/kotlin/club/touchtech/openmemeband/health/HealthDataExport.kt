@@ -36,7 +36,7 @@ object HealthDataExport {
 
     /**
      * Table, the column holding the row's time, the column holding its zone offset, what each row gets beside its own columns, and the order
-     * of the rows where that of the table's key isn't by time.
+     * of the rows where that of the table's key isn't by time. With [day], the time is a whole day, in days since 1970.
      */
     private class Table(
         val name: String,
@@ -44,6 +44,7 @@ object HealthDataExport {
         val zone: String?,
         val extras: (HealthStore) -> List<Extra> = { emptyList() },
         val order: List<String>? = null,
+        val day: Boolean = false,
     )
 
     /** The readable name of the number stored in [column], in a "<column>_name" column. */
@@ -76,6 +77,8 @@ object HealthDataExport {
         Table("breathing", "start", "tz"),
         Table("sleep_motion", "start", "tz"),
         Table("band_alerts", "start", "tz", named("kind") { BandAlertKind.entries.getOrNull(it)?.name?.lowercase() }, listOf("start", "kind", "band")),
+        Table("cpap_nights", "evening", null, day = true),
+        Table("cpap_events", "start", null, { listOf(Extra("evening_date") { c -> LocalDate.ofEpochDay(c.getLong(c.getColumnIndexOrThrow("evening"))).toString() }) }),
     )
 
     private val iso = DateTimeFormatter.ISO_OFFSET_DATE_TIME
@@ -105,7 +108,7 @@ object HealthDataExport {
                 val extras = t.extras(store)
                 sheet(t.name) {
                     store.dump(t.name, t.order, header = { columns -> line(listOf("local_time") + columns.toList() + extras.map { it.name }) }) { c ->
-                        line(listOf(t.localTime(c, localZone)) + (0 until c.columnCount).map { c.cell(it) } + extras.map { it.of(c)?.toString().orEmpty() })
+                        line(listOf(t.localTime(c, localZone).orEmpty()) + (0 until c.columnCount).map { c.cell(it) } + extras.map { it.of(c)?.toString().orEmpty() })
                     }
                 }
             }
@@ -164,7 +167,7 @@ object HealthDataExport {
                 store.dump(table.name, table.order, header = {}) { cursor ->
                     each()
                     json.beginObject()
-                    json.name("local_time").value(table.localTime(cursor, localZone))
+                    put("local_time", table.localTime(cursor, localZone))
                     for (i in 0 until cursor.columnCount) {
                         put(
                             cursor.getColumnName(i),
@@ -186,8 +189,11 @@ object HealthDataExport {
         }
     }
 
-    private fun Table.localTime(cursor: Cursor, localZone: ZoneId): String {
-        val at = Instant.ofEpochSecond(cursor.getLong(cursor.getColumnIndexOrThrow(time)))
+    /** Nothing for a row whose time nobody told. */
+    private fun Table.localTime(cursor: Cursor, localZone: ZoneId): String? {
+        val told = cursor.long(cursor.getColumnIndexOrThrow(time)) ?: return null
+        if (day) return LocalDate.ofEpochDay(told).toString()
+        val at = Instant.ofEpochSecond(told)
         val offset = zone?.let { cursor.getColumnIndexOrThrow(it) }
             ?.takeUnless { cursor.isNull(it) }
             ?.let { cursor.getInt(it) }

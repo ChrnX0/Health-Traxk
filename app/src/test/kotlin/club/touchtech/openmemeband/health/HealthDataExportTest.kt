@@ -9,6 +9,9 @@ import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
+import club.touchtech.openmemeband.protocol.cpap.CpapNight
+import club.touchtech.openmemeband.protocol.cpap.MachineEvent
 import club.touchtech.openmemeband.protocol.fit.TrackFiles
 import java.io.File
 import java.time.Instant
@@ -101,6 +104,33 @@ class HealthDataExportTest {
     fun `no table of the person's data is left out`() {
         assertEquals(HealthStore.EXPORT_TABLES + "days_as_shown", csv().keys)
         assertEquals(HealthStore.EXPORT_TABLES + "days_as_shown", json().keys().asSequence().toSet())
+    }
+
+    @Test
+    fun `the CPAP's nights go out by their evening, and its events by their hour, when they have one`() {
+        val pause = at(0, "01:00")
+        store.putCpap(
+            listOf(
+                CpapNight(
+                    today.minusDays(1), usageMinutes = 412, ahi = 1.3, leak = 4.8,
+                    breathing = listOf(BreathingEvent("hypopnea", pause, pause + 12, 12), BreathingEvent("rera", null, null, null)),
+                    machine = listOf(MachineEvent("maskOn", pause - 3_600)),
+                ),
+            ),
+        )
+        val zip = File(folder.root, "cpap.zip").also { HealthDataExport.writeCsv(store, it) }
+        fun sheet(name: String) = ZipFile(zip).use { it.getInputStream(it.getEntry("$name.csv")).bufferedReader().readText() }.split("\r\n").dropLast(1).map { it.split(",") }
+            .let { lines -> lines.drop(1).map { lines.first().zip(it).toMap() } }
+        val evening = today.minusDays(1)
+        val night = sheet("cpap_nights").single()
+        assertEquals(listOf("$evening", "412", "1.3", "4.8", ""), listOf("local_time", "usage_min", "ahi", "leak", "score").map { night[it] })
+        val events = sheet("cpap_events")
+        assertEquals(listOf("hypopnea", "rera", "maskOn"), events.map { it["kind"] })
+        assertEquals(listOf("01:00", "", "00:00"), events.map { it["local_time"]!!.drop(11).take(5) })
+        assertEquals(List(3) { "$evening" }, events.map { it["evening_date"] })
+        val same = json().getJSONArray("cpap_events").let { a -> List(a.length()) { a.getJSONObject(it) } }
+        assertEquals(listOf(false, true, false), same.map { it.isNull("local_time") })
+        assertEquals("$evening", json().getJSONArray("cpap_nights").getJSONObject(0).getString("local_time"))
     }
 
     @Test
