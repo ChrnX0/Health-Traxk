@@ -6,7 +6,9 @@ import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthHub
+import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Duration
 import java.time.Instant
@@ -74,6 +76,50 @@ class LiveStreamTest : RealUse() {
         }
         settle(300)
         assertTrue("${texts()}", live())
+    }
+
+    private val ended get() = band.commands.count { it == "8/46" }
+
+    /** Someone sets an alarm with Hoje underneath: a pulse a second, which the band measures for it, would be for nobody. */
+    @Test
+    fun `a page over the live number lets the band rest`() {
+        loggedIn()
+        assertTrue("${texts()}", await { live() })
+        val before = ended
+        go(Route.Alarms)
+        assertTrue("the band goes on counting aloud", await { ended > before })
+        back()
+        assertTrue("$asked requests: ${texts()}", await { live() })
+    }
+
+    /** Twenty minutes on another page: what is stored is as old as that, and the next sync of an open Hoje would be five minutes away. */
+    @Test
+    fun `the live number come back to brings what was measured meanwhile`() {
+        loggedIn()
+        assertTrue("no first sync", await { app.features.health.syncer.status.value.let { !it.running && it.lastSyncMillis != null } })
+        val before = ended
+        go(Route.Alarms)
+        assertTrue("the band goes on counting aloud", await { ended > before })
+        asleep(hours = 0, minutes = 20)
+        val at = Instant.now().epochSecond / 60 * 60 - 600
+        band.memory.add(at, BandMinute(steps = 30, heartRate = 151))
+        back()
+        val brought = await { app.features.health.store.minutes(at, at + 60).any { it.hr == 151 } }
+        assertTrue("last sync: ${app.features.health.syncer.status.value}", brought)
+    }
+
+    /** The page of the number itself: the band isn't told to stop and to start again. */
+    @Test
+    fun `the number goes on living on its own page`() {
+        loggedIn()
+        assertTrue("${texts()}", await { live() })
+        val before = ended
+        go(Route.MetricDetail(Metric.HEART_RATE))
+        val covered = System.nanoTime() + Duration.ofSeconds(8).toNanos()
+        assertTrue(await { System.nanoTime() > covered })
+        assertEquals("$asked requests: ${texts()}", before, ended)
+        band.counters = band.counters.copy(heartRate = 93)
+        assertSees("93 bpm")
     }
 
     /** Up to ten minutes with the eyes on one number. */

@@ -17,7 +17,7 @@ internal fun HealthStore.sleepReadingSources(sleeps: List<HealthStore.Sleep>, fi
     if (indices.isEmpty()) return sleeps.map { SourcedSleepReadings(null, null) }
     val windows = indices.map { sleeps[it].start to sleeps[it].end }
     val candidates = List(sleeps.size) { mutableListOf<Pair<ActivityFileId, SleepReadings>>() }
-    for (file in files ?: allDaySleepRawFiles()) {
+    for (file in files?.asSequence() ?: allDaySleepRawFiles(windows.minOf { it.first }, windows.maxOf { it.second })) {
         val readings = runCatching { SleepParsers.readingsForWindows(file, windows) }.getOrNull() ?: continue
         indices.forEachIndexed { index, sleepIndex ->
             readings[index]?.takeIf { it.heartRate != null || it.oxygen != null }?.let { candidates[sleepIndex] += file.id to it }

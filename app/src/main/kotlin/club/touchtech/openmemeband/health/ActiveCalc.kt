@@ -28,7 +28,7 @@ internal object ActiveCalc {
         val spans = workouts.map { Span(it.start, it.end) }
         // In a workout the last minute's code is in the record after it.
         val readings = ActivityIntensity.levels(store.maybeActive(from, to + 60, maxHeartRate).map { it.first }, spans, maxHeartRate)
-        val worn = store.halfHours(from, to).map { it.first }
+        val worn = store.wornHalfHours(from, to)
         val strength = workouts.filter { Sports.of(it).category == Sports.Category.STRENGTH }.map { dateOf(it.start) }.toSet() +
             sessions.filter { it.setCount > 0 }.map { dateOf(it.start) }
         val today = dateOf(now)
