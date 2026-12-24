@@ -320,7 +320,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
     data class Manual(val time: Long, val kind: ManualKind, val value: Int, val value2: Int?, val origin: ReadingOrigin)
 
-    /** Totals and averages over the per-minute data in [from, to); null fields where nothing was recorded. */
+    /** Totals, averages and extremes over the per-minute data in [from, to); null fields where nothing was recorded. */
     data class Aggregate(
         val steps: Int?,
         val activeKcal: Int?,
@@ -329,6 +329,11 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         val avgHr: Int?,
         val avgStress: Int?,
         val avgSpo2: Int?,
+        val minHr: Int? = null,
+        val maxHr: Int? = null,
+        val minSpo2: Int? = null,
+        val minEnergy: Int? = null,
+        val maxEnergy: Int? = null,
     )
 
     // --- sleep ---

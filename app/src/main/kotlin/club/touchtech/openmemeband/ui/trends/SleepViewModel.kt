@@ -2,7 +2,9 @@ package club.touchtech.openmemeband.ui.trends
 
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.breathingRawFile
+import club.touchtech.openmemeband.health.breathing
 import club.touchtech.openmemeband.health.breathingFor
+import club.touchtech.openmemeband.health.over
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.byMorning
 import club.touchtech.openmemeband.health.lengthMinutes
@@ -12,7 +14,7 @@ import club.touchtech.openmemeband.protocol.activity.MinuteSleepReadings
 import club.touchtech.openmemeband.protocol.activity.MotionStretch
 import club.touchtech.openmemeband.health.anHour
 import club.touchtech.openmemeband.health.motionStretches
-import club.touchtech.openmemeband.health.nightMotion
+import club.touchtech.openmemeband.health.nightMotions
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.nightHeart
 import android.app.Application
@@ -401,6 +403,9 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val rawSleeps = store.sleeps(fromSec, toSec)
         val grouped = rawSleeps.byDay(zone).associateBy { it.date }
         val hrvByDay = store.hrv(fromSec, toSec).byMorning(zone).mapValues { Math.round(it.value).toInt() }
+        val nights = store.whole(grouped.values)
+        val breathing = store.breathing(fromSec, toSec)
+        val motions = store.nightMotions(grouped.values)
 
         val days = (0 until count).map { i ->
             val date = first.plusDays(i.toLong())
@@ -409,7 +414,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             }
             val day = grouped[date]
             val main = day?.main
-            val night = day?.whole { store.stages(it) }
+            val night = nights[date]
             // The stages of the whole night, so they add up to its length. A second stretch without any adds none.
             fun minutes(stage: SleepStage): Int? = night?.takeIf { !it.session.nap }?.let { stageMin(it.session, it.stages, stage) }
             SleepPeriodDay(
@@ -426,8 +431,8 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
                 avgHr = main?.avgHr,
                 avgSpo2 = main?.avgSpo2,
                 hrv = hrvByDay[date],
-                breathing = main?.takeUnless { it.nap || it.imported }?.let { store.breathingFor(it.start, it.end) }?.average,
-                moves = day?.let { store.nightMotion(it) }?.first?.anHour,
+                breathing = main?.takeUnless { it.nap || it.imported }?.let { breathing.over(it.start, it.end) }?.average,
+                moves = motions[date]?.first?.anHour,
             )
         }
         return SleepPeriodData(period, first, days)

@@ -509,23 +509,36 @@ fun HealthStore.manual(from: Long, to: Long): List<Manual> = readableDatabase.ra
 ).use { c -> c.map { Manual(it.getLong(0), ManualKind.entries[it.getInt(1)], it.getInt(2), it.int(3), readingOrigin(it.getInt(4))) } }
 
 /**
- * The averages also count what was measured by hand, as the day's and the week's pages do: it can be all the oxygen a day has.
+ * What was measured in [from, to). The averages and the extremes also count what was measured by hand: it can be all the oxygen a day has.
  */
-fun HealthStore.aggregate(from: Long, to: Long): Aggregate = readableDatabase.rawQuery(
-    "SELECT SUM(steps), COUNT(steps), SUM(active_kcal), COUNT(active_kcal), " +
-        "SUM(CASE WHEN active_kcal > 1 THEN active_kcal - 1 ELSE 0 END), " +
-        "SUM(distance), COUNT(distance), AVG(hr), AVG(stress), AVG(spo2) " +
-        "FROM (SELECT steps, active_kcal, distance, hr, stress, spo2 FROM minutes WHERE ts >= ?1 AND ts < ?2 UNION ALL " +
-        "SELECT NULL, NULL, NULL, ${byHand(ManualKind.HEART_RATE)}, ${byHand(ManualKind.STRESS)}, ${byHand(ManualKind.SPO2)} " +
-        "FROM manual WHERE ts >= ?1 AND ts < ?2)",
-    arrayOf(from.toString(), to.toString()),
-).use { c ->
-    c.moveToFirst()
-    fun sum(i: Int) = if (c.getInt(i + 1) > 0) c.getInt(i) else null
-    fun avg(i: Int) = if (c.isNull(i)) null else Math.round(c.getDouble(i)).toInt()
-    val kcalFloor = if (c.getInt(3) > 0) c.getInt(4) else null
-    Aggregate(sum(0), sum(2), kcalFloor, sum(5), avg(7), avg(8), avg(9))
+fun HealthStore.aggregate(from: Long, to: Long): Aggregate = aggregates(listOf(from to to)).single()
+
+/** [aggregate] of each of [days], in their order, asked for all at once. */
+fun HealthStore.aggregates(days: List<LocalDate>, zone: ZoneId): List<Aggregate> = aggregates(days.map { LocalDayWindow.bounds(it, zone) })
+
+private fun HealthStore.aggregates(spans: List<Pair<Long, Long>>): List<Aggregate> {
+    val found = arrayOfNulls<Aggregate>(spans.size)
+    if (spans.isNotEmpty()) readableDatabase.rawQuery(
+        "SELECT i, SUM(steps), SUM(active_kcal), SUM(CASE WHEN active_kcal > 1 THEN active_kcal - 1 WHEN active_kcal IS NOT NULL THEN 0 END), SUM(distance), " +
+            "AVG(hr), AVG(stress), AVG(spo2), MIN(hr), MAX(hr), MIN(spo2), MIN(energy), MAX(energy) FROM (${numbered(spans)} " +
+            "SELECT i, steps, active_kcal, distance, hr, stress, spo2, energy FROM spans CROSS JOIN minutes ON ts >= begins AND ts < ends UNION ALL " +
+            "SELECT i, NULL, NULL, NULL, ${byHand(ManualKind.HEART_RATE)}, ${byHand(ManualKind.STRESS)}, ${byHand(ManualKind.SPO2)}, NULL " +
+            "FROM spans CROSS JOIN manual ON ts >= begins AND ts < ends) GROUP BY i",
+        null,
+    ).use { c ->
+        while (c.moveToNext()) {
+            fun average(column: Int) = if (c.isNull(column)) null else Math.round(c.getDouble(column)).toInt()
+            found[c.getInt(0)] = Aggregate(
+                c.int(1), c.int(2), c.int(3), c.int(4), average(5), average(6), average(7), c.int(8), c.int(9), c.int(10), c.int(11), c.int(12),
+            )
+        }
+    }
+    return found.map { it ?: Aggregate(null, null, null, null, null, null, null) }
 }
+
+/** The start of a statement that names [spans] as rows of `spans`: their place `i`, and where each `begins` and `ends`. Written out, as only 999 values can be bound. */
+private fun numbered(spans: List<Pair<Long, Long>>) =
+    "WITH spans(i, begins, ends) AS (VALUES ${spans.withIndex().joinToString { (i, span) -> "($i, ${span.first}, ${span.second})" }})"
 
 private fun byHand(kind: ManualKind) = "CASE kind WHEN ${kind.ordinal} THEN value END"
 
@@ -536,12 +549,10 @@ class DayCount(val distance: Int?, val summary: Summary?, val activity: DailyTot
 fun HealthStore.dayCounts(days: List<LocalDate>, zone: ZoneId): List<DayCount> {
     if (days.isEmpty()) return emptyList()
     val summaries = summariesByDay(days.min(), days.max())
-    // Written into the statement, as only 999 values can be bound to one.
-    val bounds = days.withIndex().joinToString { (i, day) -> LocalDayWindow.bounds(day, zone).let { (from, to) -> "($i, $from, $to)" } }
     fun of(what: String, where: String = "") = "(SELECT SUM($what) FROM minutes WHERE ts >= begins AND ts < ends$where)"
     return readableDatabase.rawQuery(
         "SELECT i, ${of("steps")}, ${of("active_kcal")}, ${of("active_kcal - 1", " AND active_kcal > 1")}, ${of("distance")} " +
-            "FROM (WITH days(i, begins, ends) AS (VALUES $bounds) SELECT * FROM days) ORDER BY i",
+            "FROM (${numbered(days.map { LocalDayWindow.bounds(it, zone) })} SELECT * FROM spans) ORDER BY i",
         null,
     ).use { c ->
         c.map {

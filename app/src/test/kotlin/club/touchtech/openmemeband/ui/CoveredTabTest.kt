@@ -18,19 +18,6 @@ import org.junit.Test
 class CoveredTabTest : RealApp() {
     private val store get() = app.features.health.store
 
-    /** Waits until the database is left alone. */
-    private fun quiet() {
-        var last = store.operations()
-        var since = System.nanoTime()
-        assertTrue("always at it", await {
-            if (store.operations() != last) {
-                last = store.operations()
-                since = System.nanoTime()
-            }
-            System.nanoTime() - since > Duration.ofSeconds(1).toNanos()
-        })
-    }
-
     /** The steps of a minute that has just gone by, as a sync brings them. */
     private fun sync(steps: Int) {
         val now = Instant.now()
@@ -46,10 +33,10 @@ class CoveredTabTest : RealApp() {
         go(Route.WorldClocks)
         val covered = System.nanoTime() + Duration.ofSeconds(8).toNanos()
         assertTrue(await { System.nanoTime() > covered })
-        quiet()
+        waitForReaders()
         val before = store.operations()
         sync(steps = 57)
-        quiet()
+        waitForReaders()
         val asked = store.operations() - before
         assertTrue("the tab underneath asked $asked times", asked < 40)
         back()

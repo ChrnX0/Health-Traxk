@@ -451,7 +451,7 @@ class HealthStoreQueriesTest {
                 MinuteSample(day + 600, steps = 500, heartRate = 180),
             ),
         )
-        assertEquals(HealthStore.Aggregate(10, 4, 2, 7, 61, 20, 97), store.aggregate(day, day + 600))
+        assertEquals(HealthStore.Aggregate(10, 4, 2, 7, 61, 20, 97, minHr = 60, maxHr = 61, minSpo2 = 97), store.aggregate(day, day + 600))
     }
 
     @Test
@@ -486,7 +486,7 @@ class HealthStoreQueriesTest {
                 ManualSample(day + 600, ManualKind.SPO2, 80),
             ),
         )
-        assertEquals(HealthStore.Aggregate(10, null, null, null, 68, 31, 96), store.aggregate(day, day + 600))
+        assertEquals(HealthStore.Aggregate(10, null, null, null, 68, 31, 96, minHr = 60, maxHr = 80, minSpo2 = 94), store.aggregate(day, day + 600))
     }
 
     @Test
