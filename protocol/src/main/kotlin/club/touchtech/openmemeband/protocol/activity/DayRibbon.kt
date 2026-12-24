@@ -137,7 +137,10 @@ public object DayRibbon {
      * Workouts and naps are left out (a nap is neither a night nor an afternoon), and ten minutes count once however often the band measured in them:
      * otherwise someone who trains every evening would have a training heart rate as their normal.
      */
-    public fun normal(history: List<Reading>, nights: List<Night>, workouts: List<Span>, zone: ZoneId): Normal {
+    public fun normal(history: List<Reading>, nights: List<Night>, workouts: List<Span>, zone: ZoneId): Normal =
+        normal(HeartRates.of(history.mapNotNull { r -> r.hr?.let { r.time to it } }), nights, workouts, zone)
+
+    public fun normal(history: HeartRates, nights: List<Night>, workouts: List<Span>, zone: ZoneId): Normal {
         val spans = nights.filter { !it.nap }.map { Span(it.start, it.end) }.sortedBy { it.start }
         val left = (workouts + nights.filter { it.nap }.map { Span(it.start, it.end) }).sortedBy { it.start }
         class Sample(val hour: Int, val day: Long, val hr: Double, val asleep: Boolean)
@@ -158,16 +161,16 @@ public object DayRibbon {
         }
         var begun = 0
         var leftUntil = Long.MIN_VALUE
-        history.inOrder().forEach { r ->
-            val hr = r.hr?.takeIf { it > 0 } ?: return@forEach
-            while (begun < left.size && left[begun].start <= r.time) leftUntil = maxOf(leftUntil, left[begun++].end)
-            if (r.time <= leftUntil) return@forEach
-            if (r.time / SLOT_SECONDS != slot) {
+        for (i in 0 until history.size) {
+            val time = history.times[i]
+            while (begun < left.size && left[begun].start <= time) leftUntil = maxOf(leftUntil, left[begun++].end)
+            if (time <= leftUntil) continue
+            if (time / SLOT_SECONDS != slot) {
                 close()
-                slot = r.time / SLOT_SECONDS
+                slot = time / SLOT_SECONDS
             }
             if (count == rates.size) rates = rates.copyOf(2 * count)
-            rates[count++] = hr
+            rates[count++] = history.bpm[i]
         }
         close()
         fun table(asleep: Boolean): Array<Pair<Double, Double>?> {
@@ -183,9 +186,6 @@ public object DayRibbon {
         }
         return Normal(table(asleep = true), table(asleep = false))
     }
-
-    /** Oldest first, as the database already gives them. */
-    private fun List<Reading>.inOrder(): List<Reading> = if ((1 until size).all { this[it - 1].time <= this[it].time }) this else sortedBy { it.time }
 
     // --- one day ---
 

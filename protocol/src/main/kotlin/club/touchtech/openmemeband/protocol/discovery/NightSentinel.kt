@@ -30,6 +30,12 @@ public object NightSentinel {
     /** One signal alone moves for too many reasons. */
     public const val MIN_SIGNALS: Int = 2
 
+    /**
+     * Days back a night is compared with: more than the [PersonalRange.WINDOW_DAYS] of what is usual, because an alarm hangs on
+     * the rarest nights and needs a steadier middle. In made-up nights it finds 80% of the strong illnesses, against 74% with fewer days.
+     */
+    private const val MEMORY_DAYS = 60
+
     /** Signals of one body move together. Assumed, a little above what is usual, so that it errs to silence. */
     private const val TOGETHER = 0.6
 
@@ -38,16 +44,18 @@ public object NightSentinel {
     /** An alert already given goes on until a night is under this: the third day of a cold needs less proof. */
     private const val OVER_BELOW = 2.0
 
-    /** [history] has one list per signal; those that say nothing about strain are ignored. */
-    public fun replay(history: Map<NightMetric, List<Reading>>, limit: Double? = null): Result {
+    /** [history] has one list per signal; those that say nothing about strain are ignored. No night is compared with the [unusual] days. */
+    public fun replay(history: Map<NightMetric, List<Reading>>, limit: Double? = null, unusual: Set<Long> = emptySet()): Result {
         val usable = history.filterKeys { it.strain != 0 }.mapValues { (_, nights) -> nights.usable().sortedBy { it.day } }
         val byDay = sortedMapOf<Long, MutableList<Pair<NightMetric, Reading>>>()
         usable.forEach { (metric, nights) -> nights.forEach { byDay.getOrPut(it.day) { mutableListOf() }.add(metric to it) } }
         val judged = byDay.mapNotNull { (day, readings) ->
             val signals = readings.mapNotNull { (metric, reading) ->
-                PersonalRange.before(metric, usable.getValue(metric), day, reading.source)?.let {
-                    Signal(metric, reading.value, it.typical, metric.strain * it.deviation(reading.value))
-                }
+                val nights = usable.getValue(metric)
+                val range = PersonalRange.of(metric, PersonalRange.within(MEMORY_DAYS, metric, nights, day, reading.source, unusual)) ?: return@mapNotNull null
+                // The number told beside the reading is the one every screen has for that morning.
+                val usual = PersonalRange.before(metric, nights, day, reading.source, unusual) ?: range
+                Signal(metric, reading.value, usual.typical, metric.strain * range.deviation(reading.value))
             }
             if (signals.size < MIN_SIGNALS) null else Alert(day, day, strain(signals), signals)
         }
@@ -98,7 +106,7 @@ public object NightSentinel {
      * The limit that keeps a whole history of [nights] ordinary nights silent at least 95% of the time. The more
      * nights are looked at, the more one of them stands out by luck, so it rises with their number. Fitted to simulated nights whose signals moved together at 0.7.
      */
-    public fun limitFor(nights: Int): Double = 2.85 + 0.21 * ln(maxOf(nights, 1).toDouble())
+    public fun limitFor(nights: Int): Double = 2.45 + 0.28 * ln(maxOf(nights, 1).toDouble())
 
     /** Of the alerts the user answered ([hadReason] by the alert's first day), the percentage that had a reason. */
     public fun justified(alerts: List<Alert>, hadReason: Map<Long, Boolean>): Estimate? {

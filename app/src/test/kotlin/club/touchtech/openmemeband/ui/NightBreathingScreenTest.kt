@@ -70,7 +70,7 @@ class NightBreathingScreenTest : RealApp() {
             listOf("14 por minuto · 23:00 – 00:00 · 1h 00m", "12 por minuto · 00:00 – 02:00 · 2h 00m", "16 por minuto · 02:00 – 05:00 · 3h 00m", "14 por minuto · 05:00 – 06:50 · 1h 50m"),
             tips(chart),
         )
-        assertSees("Seu normal aparece depois de 14 noites medidas.")
+        assertSees("Seu normal aparece depois de 7 noites medidas.")
         explain(title)
         assertSees("A pulseira conta a respiração enquanto o braço está parado")
         assertSees("O selo diz quanto do sono esses trechos cobrem.")
@@ -105,10 +105,10 @@ class NightBreathingScreenTest : RealApp() {
         // Another number of the night, with no usual yet.
         store.putHrv(HealthStore.Hrv(asleep, up, offset(asleep), 41.0, 90, 90), "hrv")
         show()
-        assertSees("No seu normal dos últimos 60 dias, de 13,8 a 15,0.")
+        assertSees("No seu normal das últimas 6 semanas, de 13,7 a 15,1.")
         assertFalse(sees("Seu normal aparece depois"))
         explain(title)
-        assertSees("Seu normal é onde caem cerca de nove em cada dez noites suas dos últimos 60 dias.")
+        assertSees("Seu normal é onde caem cerca de nove em cada dez noites suas das últimas 6 semanas, sem as que você marcou como atípicas.")
     }
 
     @Test
@@ -117,10 +117,10 @@ class NightBreathingScreenTest : RealApp() {
         bed(day.minusDays(1)).let { sleep(it); store.putBreaths(it, it + 8 * 3_600, offset(it), 9.6) }
         night()
         show()
-        assertSees("Acima do seu normal dos últimos 60 dias, de 11,8 a 13,0.")
+        assertSees("Acima do seu normal das últimas 6 semanas, de 11,7 a 13,0.")
         go(Route.Sleep(day.minusDays(1)))
         tap("Leituras da noite")
-        assertSees("Abaixo do seu normal dos últimos 60 dias, de 11,8 a 13,0.")
+        assertSees("Abaixo do seu normal das últimas 6 semanas, de 11,7 a 13,1.")
     }
 
     @Test

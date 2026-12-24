@@ -2,9 +2,14 @@ package club.touchtech.openmemeband.health
 
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,6 +30,7 @@ class ReadinessCalcTest {
     @Before
     fun open() {
         context.deleteDatabase("health.db")
+        context.filesDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
         store = HealthStore(context)
     }
 
@@ -40,6 +46,61 @@ class ReadinessCalcTest {
     fun `the same training every day is not an overload`() {
         for (back in 1L..50L) load(today.minusDays(back), 100)
         assertEquals(FitnessFatigue.Zone.NEUTRAL, ReadinessCalc.days(store, listOf(today), zone).single().formZone)
+    }
+
+    /** The night that ended [back] days ago, 23:00 to 07:00, with its [hrv] and the [resting] heart rate of that day. */
+    private fun night(back: Long, hrv: Double, resting: Int) {
+        val day = today.minusDays(back).atStartOfDay(zone).toEpochSecond()
+        val sleep = HealthStore.Sleep(day - 3_600, day + 25_200, 0, 60, 300, 90, 30, null, null, null, false)
+        store.putSleep(sleep, listOf(HealthStore.Stage(sleep.start, sleep.end, SleepStage.LIGHT)), "night$back")
+        store.putHrv(HealthStore.Hrv(sleep.start, sleep.end, 0, hrv, 60, 50), "night$back")
+        store.putSummary(DailySummary(day + 80_000, 0, restingHr = resting), day + 80_000)
+    }
+
+    private fun morning(back: Long = 0) = ReadinessCalc.days(store, listOf(today.minusDays(back)), zone).single()
+
+    @Test
+    fun `a morning is held against the same usual as in the discoveries`() {
+        for (back in 0L..50) night(back, 40.0 + back * 7 % 13, (52 + back * 5 % 7).toInt())
+        for (back in 3L..6) SleepDiaryStore.save(context, today.toEpochDay() - back, SleepDiaryStore.Entry(factors = setOf(SleepDiaryStore.Factor.ILLNESS.key)))
+        val history = DiscoveryHistory.read(context, store, today.minusDays(80), today, zone)
+        fun PersonalRange?.told() = this?.let { Triple(it.typical, it.low, it.high) }
+        val day = morning()
+        assertEquals(history.usual(NightMetric.HRV, today.toEpochDay()).told(), day.hrvUsual.told())
+        assertEquals(history.usual(NightMetric.RESTING_HR, today.toEpochDay()).told(), day.restingUsual.told())
+        assertEquals("six weeks but for the four nights ill", 38, day.hrvUsual?.typical?.nights)
+        assertEquals("and so does each morning of a chart", day.score, ReadinessCalc.days(store, (9L downTo 0).map { today.minusDays(it) }, zone).last().score)
+    }
+
+    @Test
+    fun `the score starts with the eighth night`() {
+        for (back in 0L..7) night(back, 45.0, 55)
+        assertEquals(6, morning(back = 1).hrvNights)
+        assertNull("six nights before it", morning(back = 1).score)
+        assertEquals(7, morning().hrvNights)
+        assertNotNull(morning().score)
+    }
+
+    @Test
+    fun `a week ill, once marked, no longer lowers what is usual`() {
+        for (back in 0L..40) night(back, if (back in 1L..14) 25.0 else 50.0, if (back in 1L..14) 66 else 54)
+        val unmarked = morning()
+        for (back in 1L..14) SleepDiaryStore.save(context, today.toEpochDay() - back, SleepDiaryStore.Entry(factors = setOf(SleepDiaryStore.Factor.ILLNESS.key)))
+        val marked = morning()
+        assertEquals(50.0, marked.hrvUsual!!.typical.value, 0.01)
+        assertEquals(54.0, marked.restingUsual!!.typical.value, 0.01)
+        assertTrue("${unmarked.hrvUsual?.typical}", unmarked.hrvUsual!!.typical.value < 45.0)
+        assertTrue("an ordinary night looked like a splendid one", unmarked.score!!.value > marked.score!!.value)
+    }
+
+    @Test
+    fun `a nap's HRV is no night's`() {
+        for (back in 1L..10) night(back, 45.0, 55)
+        val noon = today.atTime(13, 0).toEpochSecond(zone)
+        store.putSleep(HealthStore.Sleep(noon, noon + 5_400, 0, 20, 50, 20, 0, null, null, null, true), emptyList(), "nap")
+        store.putHrv(HealthStore.Hrv(noon, noon + 5_400, 0, 70.0, 20, 15), "nap")
+        assertNull(morning().hrvMs)
+        assertNull(morning().score)
     }
 
     @Test

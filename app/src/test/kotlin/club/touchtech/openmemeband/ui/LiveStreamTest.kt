@@ -1,6 +1,9 @@
 package club.touchtech.openmemeband.ui
 
 import android.os.SystemClock
+import androidx.compose.runtime.Composer
+import androidx.compose.runtime.CompositionTracer
+import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
@@ -13,6 +16,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -106,6 +110,37 @@ class LiveStreamTest : RealUse() {
         back()
         val brought = await { app.features.health.store.minutes(at, at + 60).any { it.hr == 151 } }
         assertTrue("last sync: ${app.features.health.syncer.status.value}", brought)
+    }
+
+    /** Hoje is a long page and a pulse comes every second: what has no live number in it stays as it was drawn. */
+    @OptIn(InternalComposeTracingApi::class)
+    @Test
+    fun `a new pulse does not do the whole page again`() {
+        val made = CopyOnWriteArrayList<String>()
+        val rest = listOf("NewTodayTab", "Drawn").map { "club.touchtech.openmemeband.ui.today.$it (" }
+        fun madeAgain() = rest.filter { name -> made.any { it.startsWith(name) } }
+        Composer.setTracer(object : CompositionTracer {
+            override fun isTraceInProgress() = true
+            override fun traceEventStart(key: Int, dirty1: Int, dirty2: Int, info: String) { made += info }
+            override fun traceEventEnd() = Unit
+        })
+        try {
+            loggedIn()
+            assertTrue("${texts()}", await { live() })
+            assertEquals("the page and its ribbon go by other names", rest, madeAgain())
+            assertTrue("no first sync", await { app.features.health.syncer.status.value.let { !it.running && it.lastSyncMillis != null } })
+            waitForReaders()
+            // A new minute does the page again too, and may come with one of them.
+            val times = (91..93).map { pulse ->
+                made.clear()
+                band.counters = band.counters.copy(steps = 4_100 + pulse, heartRate = pulse)
+                assertTrue("${texts()}", await { sees("Ao vivo $pulse bpm") })
+                madeAgain()
+            }
+            assertTrue("made again for each pulse: $times", times.any { it.isEmpty() })
+        } finally {
+            Composer.setTracer(null)
+        }
     }
 
     /** The page of the number itself: the band isn't told to stop and to start again. */

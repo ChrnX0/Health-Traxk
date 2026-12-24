@@ -16,8 +16,8 @@ import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
 import android.util.Log
-import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
@@ -169,14 +169,9 @@ class BandService : Service() {
     }
 
     private fun buildNotification(state: LinkState): Notification {
-        val open = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
         if (locationMode) {
-            // Lending GPS to a band workout: say so, and only offer to open the app.
+            // Lending GPS to a band workout: say so, and only offer to open it.
+            val open = RouteRequest.onTap(this, NOTIFICATION_ID, RouteRequest.LIVE_WORKOUT)
             return Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_band)
                 .setContentTitle(getString(R.string.notif_workout_gps))
@@ -217,7 +212,7 @@ class BandService : Service() {
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(title)
             .apply { if (text != null) says(text) }
-            .setContentIntent(open)
+            .setContentIntent(RouteRequest.onTap(this, NOTIFICATION_ID))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)

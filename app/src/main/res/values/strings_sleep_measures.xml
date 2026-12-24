@@ -3,12 +3,12 @@
 <resources>
     <string name="bed_title">Time to fall asleep</string>
     <string name="bed_under_a_minute">under 1\u00A0min</string>
-    <string name="bed_usual">Your usual over the last 28 days: %1$s</string>
+    <string name="bed_usual">Your usual over the last 6 weeks: %1$s</string>
     <string name="bed_times">You lay down at %1$s and fell asleep at %2$s.</string>
     <string name="bed_chart">From lying down to waking up</string>
     <string name="bed_slept">%1$d%% of the time in bed was sleep</string>
     <string name="bed_slept_of">That is %1$s of sleep in %2$s in bed.</string>
-    <string name="bed_slept_usual">Your usual over the last 28 days: %1$d%%</string>
+    <string name="bed_slept_usual">Your usual over the last 6 weeks: %1$d%%</string>
     <string name="bed_slept_unknown">Some or all of this night\'s sleep stages are missing, so there is no telling how much of the time in bed was sleep.</string>
     <string name="bed_nights">Time to fall asleep, night by night</string>
     <string name="bed_key_good">Reference: up to %1$s</string>
@@ -20,7 +20,7 @@
     <string name="bed_how_seal">The mark tells how much of the time in bed has heart rate readings.</string>
     <string name="bed_how_slept">The share of sleep is all the stages asleep added up, divided by the time from lying down to waking up. Other apps may use another calculation.</string>
     <string name="bed_how_good">For the National Sleep Foundation, in the United States, falling asleep within 30 minutes and sleeping at least 85% of the time in bed are signs of good quality sleep.</string>
-    <string name="bed_how_usual">Your usual is the middle value of the nights of the 28 days before, once there are at least 7.</string>
+    <string name="bed_how_usual">Your usual is the middle value of the nights of the 6 weeks before, without the ones you marked as unusual, once there are at least 7.</string>
     <string name="bed_how_limits">In 24 studies that compared bands and watches with a sleep test in a laboratory, the average difference was 3 minutes in the time to fall asleep and 5 points in the share of sleep. On a single night it can be larger.</string>
     <string name="move_title">Movement in sleep</string>
     <string name="move_lane">Movement</string>
@@ -29,9 +29,9 @@
         <item quantity="other">%1$d times an hour</item>
     </plurals>
     <string name="move_under_one">less than once an hour</string>
-    <string name="move_within">Within your usual of the last 60 days, %1$d to %2$d.</string>
-    <string name="move_above">Above your usual of the last 60 days, %1$d to %2$d.</string>
-    <string name="move_below">Below your usual of the last 60 days, %1$d to %2$d.</string>
+    <string name="move_within">Within your usual of the last 6 weeks, %1$d to %2$d.</string>
+    <string name="move_above">Above your usual of the last 6 weeks, %1$d to %2$d.</string>
+    <string name="move_below">Below your usual of the last 6 weeks, %1$d to %2$d.</string>
     <string name="move_dots">The nights before went from %1$d to %2$d times an hour</string>
     <string name="move_total">Your arm moved for %1$s in all.</string>
     <string name="move_still">The longest time still was %1$s, from %2$s to %3$s.</string>

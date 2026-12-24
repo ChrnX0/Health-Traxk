@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import android.content.Context
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.health.DaysOffStore
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.MorningNotification
 import club.touchtech.openmemeband.health.PersonalAlertNotifier
@@ -10,6 +11,7 @@ import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.inTheMiddleOfTheNight
+import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
@@ -18,8 +20,10 @@ import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.activity.MarkedDays
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
+import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.NewTodayViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,14 +39,15 @@ class UsualTest : InTheMorning() {
     private val today get() = LocalDate.now()
     private val page get() = ViewModelProvider(activity)[NewTodayViewModel::class.java]
 
-    /** A night away from home counts as one the user marked with [factor]. */
-    private fun mark(back: Long, factor: SleepDiaryStore.Factor = SleepDiaryStore.Factor.TRAVEL) =
-        SleepDiaryStore.save(app, today.toEpochDay() - back, SleepDiaryStore.Entry(factors = setOf(factor.key)))
+    /** A night away from home counts as one the user marked with [factor]. The database is kept for the whole process, with the app of the first test. */
+    private fun mark(back: Long, factor: SleepDiaryStore.Factor = SleepDiaryStore.Factor.TRAVEL) = setOf(app, store.context).forEach {
+        SleepDiaryStore.save(it, today.toEpochDay() - back, SleepDiaryStore.Entry(factors = setOf(factor.key)))
+    }
 
-    /** A week of four hours a night away from home, and the user's own nights since: 23:00 to 06:00. */
-    private fun backFromATrip() {
-        for (back in 0L..5) night(back, "23:00" to "06:00")
-        for (back in 6L..12) night(back, "02:00" to "06:00")
+    /** A week of four hours a night away from home, and [home] of the user's own nights since: 23:00 to 06:00. */
+    private fun backFromATrip(home: Long) {
+        for (back in 0L until home) night(back, "23:00" to "06:00")
+        for (back in home until home + 7) night(back, "02:00" to "06:00")
     }
 
     /** The first text on screen with all of [words] in it. */
@@ -73,44 +78,48 @@ class UsualTest : InTheMorning() {
         val away = listOf(told(41081).substringBefore(" The night"), told(17).lines().last(), "${onTheBand()} minutes on the band")
         open()
         tap("Ver medições e referências")
-        val hoje = listOf(said("Mediana de"), "from ${page.cached(today)?.facts?.bedtimeMinute} on the ribbon")
+        val hoje = listOf(said("Seu normal", " – "), said("nas 6 semanas anteriores"), "from ${page.cached(today)?.facts?.bedtimeMinute} on the ribbon")
         tap("Alça do painel")
+        go(Route.Discoveries)
+        val discoveries = said("Sono: ", "No seu normal")
         go(Route.Sleep())
         tap("Comparar com outras noites")
-        val sleep = listOf(said("Referência de"), said("Início habitual do sono"))
+        val sleep = listOf(discoveries, said("nas 6 semanas anteriores"), said("Início habitual do sono"))
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
         return (away + hoje + sleep + under("Tempo de sono usual") + under("Horário usual de dormir")).joinToString("\n")
     }
 
     private val ownNights = """
-        Sleep duration stayed close to your median of the last 14 days (7h 00m). Sleep started near your usual bedtime.
-        Previous median: 7h 00m across 5 nights.
+        Sleep duration was within your usual (6h 40m to 7h 20m). Sleep started near your usual bedtime.
+        Your usual: 6h 40m to 7h 20m (8 nights).
         420 minutes on the band
-        Mediana de 7h 00m · 5 noites nos 14 dias anteriores
+        Seu normal: 6h 40m – 7h 20m
+        Seu normal: 6h 40m a 7h 20m · 8 noites nas 6 semanas anteriores
         from 1380 on the ribbon
-        Referência de 7h 00m em 5 noites anteriores com estágios registrados.
-        Início habitual do sono às 23:00 · 5 noites
-        7h 00m, a partir de 5 dias
-        23:00, a partir de 5 dias
+        Sono: 7h 00m. No seu normal: 6h 40m a 7h 20m
+        Seu normal: 6h 40m a 7h 20m · 8 noites nas 6 semanas anteriores
+        Início habitual do sono às 23:00 · 8 noites
+        6h 40m a 7h 20m, a partir de 8 dias
+        23:00, a partir de 8 dias
     """.trimIndent()
 
     @Test
     fun `a trip marked in the diary changes nothing of what is usual, wherever it is said`() {
-        backFromATrip()
-        for (back in 6L..12) mark(back)
+        backFromATrip(home = 9)
+        for (back in 9L..15) mark(back)
         assertEquals(ownNights, everywhere())
     }
 
     @Test
     fun `nor does one told by turning the travel mode on`() {
-        backFromATrip()
-        LifeModeStore.save(app, LifeModes.Period("trip", LifeMode.TRAVEL, today.toEpochDay() - 12, today.toEpochDay() - 6))
+        backFromATrip(home = 9)
+        LifeModeStore.save(app, LifeModes.Period("trip", LifeMode.TRAVEL, today.toEpochDay() - 15, today.toEpochDay() - 9))
         assertEquals(ownNights, everywhere())
     }
 
     @Test
     fun `marking the nights of a trip moves the usual bedtime on the open page`() {
-        backFromATrip()
+        backFromATrip(home = 6)
         open()
         assertTrue(await { page.cached(today)?.facts?.bedtimeMinute == 2 * 60 })
         for (back in 6L..12) mark(back)
@@ -120,7 +129,7 @@ class UsualTest : InTheMorning() {
 
     @Test
     fun `the diary tells that a trip turned on makes the night an unusual one by itself`() {
-        backFromATrip()
+        backFromATrip(home = 6)
         LifeModeStore.save(app, LifeModes.Period("trip", LifeMode.TRAVEL, today.toEpochDay() - 12, today.toEpochDay() - 6))
         open()
         go(Route.Sleep(today.minusDays(6)))
@@ -136,14 +145,14 @@ class UsualTest : InTheMorning() {
     fun `days without the band don't change what was usual before the last night`() {
         for (back in 5L..11) night(back, "23:00" to "06:00")
         for (back in 12L..18) night(back, "01:00" to "06:00")
-        assertEquals("on the band", 5 * 60, onTheBand())
+        assertEquals("on the band", 5 * 60 + 53, onTheBand())
         open()
         go(Route.Sleep(today.minusDays(5)))
         tap("Comparar com outras noites")
-        assertEquals("Referência de 5h 00m em 13 noites anteriores com estágios registrados.", said("Referência de"))
+        assertEquals("Seu normal: 3h 32m a 8h 14m · 13 noites nas 6 semanas anteriores", said("nas 6 semanas anteriores"))
         assertEquals("Início habitual do sono às 01:00 · 13 noites", said("Início habitual do sono"))
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        assertEquals("5h 00m, a partir de 13 dias", under("Tempo de sono usual"))
+        assertEquals("3h 32m a 8h 14m, a partir de 13 dias", under("Tempo de sono usual"))
         assertEquals("01:00, a partir de 13 dias", under("Horário usual de dormir"))
     }
 
@@ -154,17 +163,17 @@ class UsualTest : InTheMorning() {
         for (back in 0L..14) night(back, "23:00" to "05:00")
         for (back in 15L..44) night(back, "23:00" to "07:00")
         open()
-        assertEquals("Você costuma dormir 6h 00m", said("Você costuma dormir", "h "))
+        assertEquals("Você costuma dormir 7h 32m", said("Você costuma dormir", "h "))
         go(Route.Sleep())
         tap("Comparar com outras noites")
-        assertEquals("Referência de 6h 00m em 14 noites anteriores com estágios registrados.", said("Referência de"))
+        assertEquals("Seu normal: 5h 34m a 9h 31m · 42 noites nas 6 semanas anteriores", said("nas 6 semanas anteriores"))
     }
 
     @Test
     fun `short nights are told though the ones of an illness were shorter still`() {
         for (back in 0L..2) night(back, "00:30" to "06:00")
-        for (back in 3L..7) night(back, "23:00" to "06:00")
-        for (back in 8L..16) {
+        for (back in 3L..10) night(back, "23:00" to "06:00")
+        for (back in 11L..19) {
             night(back, "02:00" to "06:00")
             mark(back, SleepDiaryStore.Factor.ILLNESS)
         }
@@ -173,6 +182,113 @@ class UsualTest : InTheMorning() {
         PersonalAlertNotifier.set(app, PersonalAlertNotifier.Choices(setOf(PersonalAlerts.Kind.SHORT_SLEEP), days = 3))
         PersonalAlertNotifier.check(app, store)
         assertTrue("told: ${told(41340)}", "for 3 nights" in told(41340))
+    }
+
+    /**
+     * Twelve nights of the user's own before the last one, 50 to 54 bpm at rest and an HRV of 45 to 57 ms, and before them a week [marked] as ill
+     * with 66 bpm and 25 ms.
+     */
+    private fun backFromAnIllness(marked: Boolean) {
+        val offset = ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds
+        for (back in 0L..19) {
+            val ill = back >= 13
+            night(back, "23:00" to "06:00")
+            store.putHrv(HealthStore.Hrv(at("23:00", back), at("06:00", back), offset, if (ill) 25.0 else 45.0 + back * 3 % 7 * 2, 84, 84), "night${at("23:00", back)}")
+            store.putSummary(DailySummary(at("00:00", back), offset, restingHr = if (ill) 66 else 50 + (back % 5).toInt()), Instant.now().epochSecond)
+        }
+        if (marked) markTheIllness()
+    }
+
+    private fun markTheIllness() {
+        for (back in 13L..19) mark(back, SleepDiaryStore.Factor.ILLNESS)
+    }
+
+    /** The two ends of what [text] says is usual, as "49–55": each page has its own words around them. */
+    private fun ends(text: String): String =
+        Regex("""(\d+)(?: bpm| ms)?(?: a | – |–)(\d+)""").find(text.substringAfter("normal"))?.destructured?.let { (low, high) -> "$low–$high" } ?: text
+
+    @Test
+    fun `the usual heart rate and variability of the night are one range, wherever they are said`() {
+        backFromAnIllness(marked = true)
+        val band = app.features.traxk.night(Instant.now().epochSecond).second
+        assertEquals("the middle of it, on the band", "52 bpm and 51 ms", "${band.optInt("hu")} bpm and ${band.optInt("vu")} ms")
+        val told = mutableMapOf<String, String>()
+        open()
+        tap("Ver medições e referências")
+        told["the measures on Hoje"] = "${ends(said("nas 6 semanas", " bpm"))} and ${ends(said("nas 6 semanas", " ms"))}"
+        dropScreen()
+        open()
+        tap("Recuperação")
+        told["the recovery score"] = "${ends(said("FC em repouso ", "seu normal"))} and ${ends(said("VFC ", "seu normal"))}"
+        go(Route.Discoveries)
+        told["the discoveries"] = "${ends(said("Repouso: ", "seu normal"))} and ${ends(said("VFC: ", "seu normal"))}"
+        go(Route.SettingsSub(SettingsPage.GUIDANCE))
+        told["what the app learned"] = "${ends(under("Frequência de repouso usual"))} and ${ends(under("VFC noturna usual"))}"
+        assertEquals(told.mapValues { "49–55 and 43–60" }, told.toMap())
+        go(Tab.TRENDS)
+        assertSees("Seu normal das últimas 6 semanas é 43–60 ms")
+        go(Route.SportZones)
+        tap("Todos os esportes")
+        tap("Reserva")
+        assertSees("52 bpm")
+    }
+
+    @Test
+    fun `a recovery score made of few nights says that it is less certain`() {
+        backFromAnIllness(marked = true)
+        open()
+        tap("Recuperação")
+        assertSees("Seu normal vem de só 12 noites com VFC. A pontuação fica mais certa a partir de 14.")
+    }
+
+    @Test
+    fun `and one made of enough nights doesn't`() {
+        backFromAnIllness(marked = false)
+        open()
+        tap("Recuperação")
+        said("VFC ", "seu normal")
+        assertGone("Seu normal vem de só")
+    }
+
+    @Test
+    fun `the discoveries tell how many weeks their ranges are made of`() {
+        for (back in 0L..8) night(back, "23:00" to "06:00")
+        open()
+        go(Route.Discoveries)
+        explain("Sua última noite foi normal para você")
+        assertSees("contra as suas 6 semanas anteriores")
+    }
+
+    @Test
+    fun `marking the nights of an illness moves the usual variability on the open history`() {
+        backFromAnIllness(marked = false)
+        open()
+        go(Tab.TRENDS)
+        assertSees("é 18–87 ms")
+        markTheIllness()
+        assertSees("é 43–60 ms")
+    }
+
+    @Test
+    fun `and on the open page of what the app learned`() {
+        backFromAnIllness(marked = false)
+        open()
+        go(Route.SettingsSub(SettingsPage.GUIDANCE))
+        assertEquals("41 bpm a 72 bpm, a partir de 19 dias", under("Frequência de repouso usual"))
+        markTheIllness()
+        assertSees("49 bpm a 55 bpm, a partir de 12 dias")
+    }
+
+    @Test
+    fun `and the effort to aim for, which goes by the recovery`() {
+        backFromAnIllness(marked = false)
+        val offset = ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds
+        for (back in 1L..15) store.putMinutes(offset, List(80) { MinuteSample(at("08:00", back) + it * 600L, heartRate = 90) })
+        open()
+        fun level() = page.cachedEffort(today)?.target?.level
+        assertTrue("${page.cachedEffort(today)}", await { level() == Readiness.Level.READY })
+        markTheIllness()
+        assertTrue("${page.cachedEffort(today)}", await { level() == Readiness.Level.STEADY })
     }
 
     /** Whether the clock is in the middle of the user's night at each of [times] of [date]. */

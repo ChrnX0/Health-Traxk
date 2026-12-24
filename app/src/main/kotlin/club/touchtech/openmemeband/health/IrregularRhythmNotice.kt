@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.health
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -79,15 +78,12 @@ internal object IrregularRhythmNotice {
         // The date and not "today", since it can be read on another day.
         val moment = context.getString(R.string.today_reading_at, ShortDate.WEEKDAY.format(locale).format(day), words.hours(last))
         val count = if (times > 1) " " + context.getString(R.string.occ_notice_times, context.counted(R.plurals.alerts_rules_times, times)) else ""
-        val open = PendingIntent.getActivity(
-            context, ID, RouteRequest.heartOn(context, day), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.occ_rhythm))
             .says(moment, whole = "$moment.$count " + context.getString(R.string.occ_rhythm_note))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setContentIntent(open)
+            .setContentIntent(RouteRequest.onTap(context, ID, RouteRequest.HEART, day))
             .setAutoCancel(true)
             .setSilent(silent)
             .build()

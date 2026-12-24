@@ -15,9 +15,12 @@ import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Collections
+import kotlin.concurrent.thread
 import kotlin.random.Random
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -106,5 +109,25 @@ class RibbonSourceTest {
         RibbonSource.history(store, anchor, zone)
         val took = store.operations() - before
         assertTrue("it took $took operations", took <= 16)
+    }
+
+    @Test
+    fun `the weeks that say what is usual are read once, until something new is stored`() {
+        live(Random(2), every = 5)
+        fun took(work: () -> Unit): Long {
+            val before = store.operations()
+            work()
+            return store.operations() - before
+        }
+        val once = took { RibbonSource.normal(store, anchor, zone) }
+        assertEquals(0, took { RibbonSource.normal(store, anchor, zone) })
+        assertTrue("another week is not this one", took { RibbonSource.normal(store, anchor.minusDays(7), zone) } > 0)
+
+        store.notifyChanged()
+        // As Today and the story of a night do when they open together.
+        val found = Collections.synchronizedList(ArrayList<DayRibbon.Normal>())
+        assertEquals("each read them for itself", once, took { List(4) { thread { found += RibbonSource.normal(store, anchor, zone) } }.forEach(Thread::join) })
+        assertEquals(4, found.size)
+        found.forEach { assertSame(found.first(), it) }
     }
 }

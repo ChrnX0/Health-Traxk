@@ -131,11 +131,11 @@ class TraxkBandApp(
         fun clock(at: Long) = time.format(Instant.ofEpochSecond(at).atZone(zone))
         val body = ReadinessCalc.days(store, listOf(latest.date), zone, loads = emptyMap(), sleepScores = emptyMap()).single()
         message.put("d", latest.date.toString()).put("m", minutes)
-            .putOpt("u", latest.baseline?.medianMinutes)
+            .putOpt("u", latest.usual?.typical?.value?.roundToInt())
             .put("a", clock(sleep.start)).put("b", clock(sleep.end))
             .put("s", NightStrip.of(sleep.start, sleep.end, stages.map { SleepSegment(it.start, it.end, it.stage) }))
-            .putOpt("hr", body.restingHr).putOpt("hu", body.restingBaseline?.mean?.roundToInt())
-            .putOpt("v", body.hrvMs?.roundToInt()).putOpt("vu", body.hrvBaseline?.typical?.roundToInt())
+            .putOpt("hr", body.restingHr).putOpt("hu", body.restingUsual?.typical?.value?.roundToInt())
+            .putOpt("v", body.hrvMs?.roundToInt()).putOpt("vu", body.hrvUsual?.typical?.value?.roundToInt())
         return latest.date to message
     }
 

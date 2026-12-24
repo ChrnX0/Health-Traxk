@@ -58,6 +58,25 @@ class NightSentinelTest {
     }
 
     @Test
+    fun `an illness the user told about does not hide the next one`() {
+        fun found(unusual: Set<Long>) = (0 until 100).count { seed ->
+            val nights = quiet(Random(seed), 90).ill(40, 52).ill(70, 72)
+            NightSentinel.replay(nights, unusual = unusual).alerts.any { it.from in 70L..72L }
+        }
+        val told = found((40L..52L).toSet())
+        val untold = found(emptySet())
+        assertTrue(told >= 90 && untold <= 20, "found $told of 100 when told, $untold when not")
+    }
+
+    @Test
+    fun `the usual it tells is the one every screen has for that morning`() {
+        // A better body for the last seven weeks: the older nights would pull the usual up.
+        val nights = quiet(Random(8), 90).mapValues { (m, v) -> v.map { if (m == NightMetric.RESTING_HR && it.day < 32) it.copy(value = it.value + 6) else it } }.ill(80, 80)
+        val signal = NightSentinel.replay(nights).alerts.last().signals.first { it.metric == NightMetric.RESTING_HR }
+        assertEquals(PersonalRange.before(NightMetric.RESTING_HR, nights.getValue(NightMetric.RESTING_HR), 80)?.typical, signal.usual)
+    }
+
+    @Test
     fun `nights in a row are one alert`() {
         val alerts = NightSentinel.replay(quiet(Random(3), 90).ill(60, 62)).alerts
         assertEquals(1, alerts.size)
@@ -89,7 +108,7 @@ class NightSentinelTest {
         val all = quiet(Random(6), 80)
         val result = NightSentinel.replay(all + (NightMetric.HRV to all.getValue(NightMetric.HRV).take(20)) + (NightMetric.BREATHING to emptyList()))
         assertEquals(80, result.nights)
-        assertEquals(6, result.checked)
+        assertEquals(20 - PersonalRange.MIN_NIGHTS, result.checked)
         assertEquals(mapOf(NightMetric.RESTING_HR to 80, NightMetric.HRV to 20, NightMetric.BREATHING to 0), result.coverage)
     }
 

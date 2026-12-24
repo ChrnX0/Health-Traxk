@@ -76,11 +76,12 @@ class DetailPagesTest : RealApp() {
     }
 
     @Test
-    fun `coverage of today counts the hours that have begun`() {
+    fun `coverage of today leaves out the hours still to come`() {
         minute(midnight(today), "hr" to 60)
         open()
         go(Route.MetricDetail(Metric.HEART_RATE))
-        assertSees("1 de ${LocalTime.now().hour + 1} hora")
+        // The hour under way counts from its first reading on: midnight's has the only one.
+        assertSees("1 de ${maxOf(LocalTime.now().hour, 1)} hora")
     }
 
     @Test
@@ -149,7 +150,7 @@ class DetailPagesTest : RealApp() {
         assertSees("1 noite até agora")
     }
 
-    /** Every page holds a night against the 60 before it. The history used 30 and a narrower range, and read one night in five otherwise. */
+    /** Every page holds a night against the same nights before it. The history once had an account of its own, and read one night in five otherwise. */
     @Test
     fun `a night's variability is as usual in the history as everywhere else`() {
         for (i in 1L..40L) {

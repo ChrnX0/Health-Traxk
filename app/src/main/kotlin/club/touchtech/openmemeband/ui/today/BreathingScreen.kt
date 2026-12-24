@@ -63,6 +63,7 @@ import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.features.Vibration
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -253,7 +254,7 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
 
 /** A black screen at the lowest brightness; a tap or Back brings the breathing screen back, still counting. */
 @Composable
-private fun DarkCover(onReveal: () -> Unit) {
+private fun DarkCover(onReveal: () -> Unit) = OwnWindow(onReveal) {
     val label = stringResource(R.string.dark_breath_reveal)
     Dialog(onReveal, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window

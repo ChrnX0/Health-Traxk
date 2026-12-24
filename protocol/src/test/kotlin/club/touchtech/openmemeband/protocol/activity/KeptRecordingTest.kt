@@ -29,35 +29,34 @@ class KeptRecordingTest {
         assertEquals(Step.FETCH, early.next(now = awake + minutes(400 * 1440)))
     }
 
-    /** Asks every minute for [days], keeping what comes each time with nothing new in it, until the band is told. The minutes since waking. */
-    private fun fetches(head: RecordingHead, first: Long, days: Int): Pair<List<Long>, Long?> {
+    /** Asks every minute for [days] of a band that goes on listing it as it is. When it is fetched and when the band is told, in minutes since waking. */
+    private fun fetches(first: Long, days: Int): Pair<List<Long>, List<Long>> {
         val times = ArrayList<Long>()
-        var kept = kept(head, first)
-        for (now in first..awake + days * 86_400L step 60) when (kept.next(now)) {
-            Step.WAIT -> Unit
-            Step.CONFIRM -> return times to (now - awake) / 60
-            Step.FETCH -> {
-                times += (now - awake) / 60
-                kept = kept(head, now, again = true)
-                if (kept.next(now) == Step.CONFIRM) return times to (now - awake) / 60
-            }
+        val told = ArrayList<Long>()
+        // What the phone finds on its disk doesn't say whether it brought anything new.
+        var kept = kept(unfinished, first)
+        for (now in first..awake + days * 86_400L step 60) if (kept.next(now) == Step.FETCH) {
+            times += (now - awake) / 60
+            if (kept(unfinished, now, again = true).next(now) == Step.CONFIRM) told += times.last()
+            kept = kept(unfinished, now)
         }
-        return times to null
+        return times to told
     }
 
     @Test
-    fun `one the band never closes is fetched less and less often, and is over when a day later it brings nothing new`() {
-        // Whoever went back to sleep has the recording go on. One that was switched off is closed only when the band restarts.
-        val (times, told) = fetches(unfinished, first = awake + minutes(5), days = 30)
-        assertEquals(listOf(65L, 130, 260, 520, 1040, 2080), times)
-        assertEquals(2080, told)
+    fun `one the band never closes is fetched less and less often`() {
+        // Whoever went back to sleep has the recording go on. One that was switched off is closed only when the band restarts, and until then
+        // the band keeps it, whatever it is told.
+        val (times, told) = fetches(first = awake + minutes(5), days = 60)
+        assertEquals(listOf(65L, 130, 260, 520, 1040, 2080, 4160, 8320, 16_640, 33_280, 66_560), times)
+        assertEquals(times.filter { it >= 1440 }, told, "from a day on, when it brings nothing new")
     }
 
     @Test
     fun `one that brought something new isn't over, however old`() {
         val old = kept(unfinished, at = awake + minutes(3 * 1440))
-        assertEquals(Step.WAIT, old.next(now = awake + minutes(3 * 1440)))
-        assertEquals(Step.FETCH, old.next(now = awake + minutes(4 * 1440)))
+        assertEquals(Step.WAIT, old.next(now = awake + minutes(6 * 1440 - 1)))
+        assertEquals(Step.FETCH, old.next(now = awake + minutes(6 * 1440)))
         assertEquals(Step.CONFIRM, kept(unfinished, at = awake + minutes(4 * 1440), again = true).next(now = awake + minutes(4 * 1440)))
     }
 

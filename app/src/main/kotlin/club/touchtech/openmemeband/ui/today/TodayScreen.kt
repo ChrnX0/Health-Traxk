@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.ui.today
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.style.LineHeightStyle
+import club.touchtech.openmemeband.protocol.activity.BodyEnergy
+import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.health.WellbeingStore
 import android.text.format.DateUtils
@@ -64,6 +66,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.labelWidth
@@ -159,7 +162,7 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
                 val pager = rememberPagerState(initialPage = Period.DAY.pageOf(day, today)) { Period.DAY.pages }
                 SyncDayPager(pager, day, today) { health.showDay(it) }
                 HorizontalPager(pager, Modifier.fillMaxWidth().fullBleed(16.dp), key = { it }, verticalAlignment = Alignment.Top) { page ->
-                    TodayDayCards(health, vm, Period.DAY.startAt(page, today), today, Modifier.padding(horizontal = 16.dp)) { sheet = it }
+                    DayCards(health, vm, Period.DAY.startAt(page, today), today) { sheet = TodaySheet.GOALS }
                 }
             }
         }
@@ -172,42 +175,15 @@ internal enum class TodaySheet { GOALS, CARDS, TOOLS, SYNC, RESTING, ROUTINE, RE
 
 /** The day as cards: tiles, patterns, recovery, what other apps keep, and the goals. */
 @Composable
-internal fun TodayDayCards(
-    health: HealthViewModel,
-    vm: TodayViewModel,
-    date: LocalDate,
-    today: LocalDate,
-    modifier: Modifier = Modifier,
-    /** False on the new Today, which already shows the rhythm, recovery and the goals further up. */
-    alone: Boolean = true,
-    open: (TodaySheet) -> Unit,
-) {
+private fun DayCards(health: HealthViewModel, vm: TodayViewModel, date: LocalDate, today: LocalDate, onGoals: () -> Unit) {
     val isToday = date == today
     val live by health.live.collectAsStateWithLifecycle()
     val counted by health.counted.collectAsStateWithLifecycle()
     val strip by vm.strip.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val healthConnectEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    var pressure by remember { mutableStateOf<HealthConnectExport.ExternalPressure?>(null) }
-    val others by health.others.collectAsStateWithLifecycle()
     val navigator = nav
-    LaunchedEffect(isToday, lifecycle, healthConnectEnabled) {
-        if (isToday && healthConnectEnabled && lifecycle.isAtLeast(Lifecycle.State.RESUMED)) health.readOthers(minGapSeconds = 5 * 60L)
-    }
-    LaunchedEffect(isToday, lifecycle, healthConnectEnabled, others.version) {
-        if (!isToday || !lifecycle.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
-        pressure = try {
-            health.latestExternalPressure()
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            null
-        }
-    }
     val context = LocalContext.current
     val wellbeing by WellbeingStore.changes.collectAsStateWithLifecycle()
-    val dueTips = remember(wellbeing, today) { Wellbeing.due(WellbeingStore.tips(context), today.toEpochDay()) }
     val pauses = remember(wellbeing) { WellbeingStore.pauses(context) }
     val d = dayDataOf(health, date)
     val dayExtras = dayExtrasOf(vm, date)
@@ -216,44 +192,73 @@ internal fun TodayDayCards(
     val stored = dayExtras?.inputs ?: strip?.firstOrNull { it.date == date }?.inputs ?: GoalInputs.EMPTY
     val inputs = if (isToday) stored.withLive(dayLive) else stored
     val progress = inputs.progress(settings.dailyGoals)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        d?.let { Occurrences.RHYTHM.of(it.alerts) }?.takeIf { alone && it.isNotEmpty() }?.let { rhythm ->
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        d?.let { Occurrences.RHYTHM.of(it.alerts) }?.takeIf { it.isNotEmpty() }?.let { rhythm ->
             RhythmRow(rhythm) { navigator.push(Route.MetricDetail(Metric.HEART_RATE, date)) }
         }
         when {
             d == null -> Unit
             !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay()
-            else -> HealthTiles(d, dayExtras, dayLive, counted, isToday, vm, settings.hiddenTodayCards, settings.todayCardOrder, titles = alone)
+            else -> {
+                val rows = remember(d, settings) { tileRows(settings.todayCardOrder, settings.hiddenTodayCards, BodyEnergy.of(d.energy) != null) }
+                HealthTiles(rows, TileData(d, dayExtras, dayLive, counted, isToday, vm.target(GoalKind.STANDING)))
+            }
         }
         if (isToday && dayExtras != null) PersonalPatternsCard(dayExtras)
-        dayExtras?.readiness?.takeIf { alone && it.hasHrv }?.let { ReadinessCard(it) }
-        if (isToday && healthConnectEnabled) {
-            // Another app measured it lately; the one shown is the one that counts, which may have been typed since.
-            settings.weights.takeIf { (it.measured?.at ?: 0L) >= today.minusDays(HealthConnectExport.RECENT_DAYS).atStartOfDay(ZoneId.systemDefault()).toEpochSecond() }?.now?.let { weight ->
-                ExternalVitalCard(
-                    stringResource(R.string.traxk_weight),
-                    stringResource(R.string.settings_kg, weightText(weight.kg)),
-                    weight.app?.let { sourceText(it, weight.at) } ?: stringResource(R.string.traxk_weight_typed),
-                ) { navigator.push(if (weight.app != null) Route.OtherAppMetric("weight") else Route.SettingsSub(SettingsPage.PROFILE)) }
-            }
-            pressure?.let {
-                ExternalVitalCard(
-                    stringResource(R.string.traxk_pressure),
-                    externalText("pressure", it.systolic, it.diastolic),
-                    sourceText(it.sourcePackage, it.at),
-                ) { navigator.push(Route.OtherAppMetric("pressure")) }
-            }
-        }
-        if (isToday) dueTips.firstOrNull()?.let { TipReviewCard(it) }
+        dayExtras?.readiness?.takeIf { it.hasHrv }?.let { ReadinessCard(it) }
+        if (isToday) OtherAppsAndTip(health, settings.weights, today)
         // Without this the card says "waiting for the band" while the day is still being read.
-        if (alone && (dayExtras != null || strip != null || dayLive != null)) {
+        if (dayExtras != null || strip != null || dayLive != null) {
             SectionTitle(stringResource(R.string.traxk_daily_goals))
             if (Wellbeing.isPaused(pauses, date.toEpochDay())) {
                 Text(stringResource(R.string.traxk_pause_today), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             }
-            GoalCard(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null), onEdit = { open(TodaySheet.GOALS) })
+            GoalCard(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null), onEdit = onGoals)
         }
     }
+}
+
+/** What other apps measured lately, and the tip to look back at. Only for today. */
+@Composable
+internal fun OtherAppsAndTip(health: HealthViewModel, weights: Weights, today: LocalDate) {
+    val healthConnectEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    var pressure by remember { mutableStateOf<HealthConnectExport.ExternalPressure?>(null) }
+    val others by health.others.collectAsStateWithLifecycle()
+    val navigator = nav
+    LaunchedEffect(lifecycle, healthConnectEnabled) {
+        if (healthConnectEnabled && lifecycle.isAtLeast(Lifecycle.State.RESUMED)) health.readOthers(minGapSeconds = 5 * 60L)
+    }
+    LaunchedEffect(lifecycle, healthConnectEnabled, others.version) {
+        if (!lifecycle.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
+        pressure = try {
+            health.latestExternalPressure()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            null
+        }
+    }
+    if (healthConnectEnabled) {
+        // Another app measured it lately; the one shown is the one that counts, which may have been typed since.
+        weights.takeIf { (it.measured?.at ?: 0L) >= today.minusDays(HealthConnectExport.RECENT_DAYS).atStartOfDay(ZoneId.systemDefault()).toEpochSecond() }?.now?.let { weight ->
+            ExternalVitalCard(
+                stringResource(R.string.traxk_weight),
+                stringResource(R.string.settings_kg, weightText(weight.kg)),
+                weight.app?.let { sourceText(it, weight.at) } ?: stringResource(R.string.traxk_weight_typed),
+            ) { navigator.push(if (weight.app != null) Route.OtherAppMetric("weight") else Route.SettingsSub(SettingsPage.PROFILE)) }
+        }
+        pressure?.let {
+            ExternalVitalCard(
+                stringResource(R.string.traxk_pressure),
+                externalText("pressure", it.systolic, it.diastolic),
+                sourceText(it.sourcePackage, it.at),
+            ) { navigator.push(Route.OtherAppMetric("pressure")) }
+        }
+    }
+    val context = LocalContext.current
+    val wellbeing by WellbeingStore.changes.collectAsStateWithLifecycle()
+    remember(wellbeing, today) { Wellbeing.due(WellbeingStore.tips(context), today.toEpochDay()) }.firstOrNull()?.let { TipReviewCard(it) }
 }
 
 /** The sheet that is open, if any. [onSheet] closes it with null or swaps it for another. */
@@ -792,7 +797,7 @@ private fun GoalRingTile(p: GoalProgress, modifier: Modifier, wide: Boolean = fa
 }
 
 @Composable
-private fun EmptyDay() {
+internal fun EmptyDay() {
     val c = Omb.colors
     Column(
         Modifier.fillMaxWidth().padding(top = 0.dp).clip(OmbShapes.group).background(c.surfaceContainer).padding(20.dp),

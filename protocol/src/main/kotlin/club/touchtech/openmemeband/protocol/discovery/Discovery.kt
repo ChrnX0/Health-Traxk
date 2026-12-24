@@ -25,7 +25,7 @@ public enum class NightMetric(internal val step: Double, public val noticeable: 
     /** Beats per minute. */
     RESTING_HR(1.0, 2.0, 1),
 
-    /** RMSSD in ms, compared on the log scale because it is lopsided (see NightlyHrv.baseline). */
+    /** RMSSD in ms, compared on the log scale: it is lopsided between nights, and that is the usual choice for a personal range (Plews et al. 2013, Sports Med 43:773). */
     HRV(0.05, 4.0, -1),
 
     /** Percent. */

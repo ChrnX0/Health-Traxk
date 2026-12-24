@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import android.database.AbstractWindowedCursor
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.ui.today.reportDays
 import club.touchtech.openmemeband.ui.today.ReportReading
@@ -7,6 +8,7 @@ import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.ActivityIntensity
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.HeartRates
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
@@ -16,6 +18,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
+import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
@@ -761,14 +764,37 @@ class HealthStoreQueriesTest {
     fun `a dump gives the columns even when empty and refuses other tables`() {
         var columns = emptyList<String>()
         val rows = mutableListOf<Long>()
-        store.dump("vo2max", "ts", { columns = it.toList() }) { rows += it.getLong(0) }
+        store.dump("vo2max", header = { columns = it.toList() }) { rows += it.getLong(0) }
         assertEquals(listOf("ts", "value", "level"), columns)
         assertTrue(rows.isEmpty())
         store.importBatch { it.vo2(9, 40, null); it.vo2(8, 41, null) }
-        store.dump("vo2max", "ts", { }) { rows += it.getLong(0) }
+        store.dump("vo2max", header = { }) { rows += it.getLong(0) }
         assertEquals(listOf(8L, 9L), rows)
-        assertThrows(IllegalArgumentException::class.java) { store.dump("raw_files", "ts", { }) { } }
-        HealthStore.EXPORT_TABLES.forEach { store.dump(it, "1", { }) { } }
+        assertThrows(IllegalArgumentException::class.java) { store.dump("raw_files", header = { }) { } }
+        HealthStore.EXPORT_TABLES.forEach { store.dump(it, header = { }) { } }
+    }
+
+    @Test
+    fun `a long table is dumped whole and in order, without going back to its first row for each part`() {
+        fun fill(table: String, columns: String, values: String) = store.writableDatabase.execSQL(
+            "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 11999) INSERT INTO $table ($columns) SELECT $values FROM n",
+        )
+        fill("minutes", "ts, tz, steps", "$day + i * 60, -10800, i % 90")
+        // Two readings a second, from the band and from the phone, in three workouts.
+        fill("route", "workout, ts, source", "$day + i / 4000 * 9000, $day + i / 4000 * 9000 + i / 2, i % 2")
+        listOf(Triple("minutes", "ts", false), Triple("route", "workout, ts, source", false), Triple("route", "source, ts, workout", true)).forEach { (table, by, asked) ->
+            val wanted = store.readableDatabase.rawQuery("SELECT $by FROM $table ORDER BY $by", null).use { c -> c.map { r -> List(c.columnCount) { r.getLong(it) } } }
+            val seen = mutableListOf<List<Long>>()
+            var again = 0
+            store.dump(table, by.split(", ").takeIf { asked }, header = { }) { c ->
+                if ((c as AbstractWindowedCursor).window.startPosition > 0) again++
+                seen += by.split(", ").map { c.getLong(c.getColumnIndexOrThrow(it)) }
+            }
+            assertEquals(table, 12_000, seen.size)
+            assertEquals(table, wanted, seen)
+            assertEquals("rows of $table that Android read the table again for", 0, again)
+        }
+        assertThrows("two rows with the same time could part", IllegalArgumentException::class.java) { store.dump("route", listOf("ts"), header = { }) { } }
     }
 
     @Test
@@ -1075,15 +1101,35 @@ class HealthStoreQueriesTest {
     }
 
     @Test
+    fun `the readings a workout is suggested from say of each minute what the whole ones do`() {
+        store.putMinutes(
+            0,
+            listOf(
+                MinuteSample(day, steps = 110, distanceM = 80, activeKcal = 4, heartRate = 130), MinuteSample(day + 60, steps = 0), MinuteSample(day + 120, stress = 20),
+                MinuteSample(day + 180, steps = 9),
+            ),
+        )
+        assertEquals(
+            listOf(WorkoutSuggestions.Reading(day, 110, 130, 80, 4), WorkoutSuggestions.Reading(day + 60, 0, null, null, null), WorkoutSuggestions.Reading(day + 120, null, null, null, null)),
+            store.suggestionReadings(day, day + 180),
+        )
+        assertEquals(
+            store.minutes(day, day + 181).map { WorkoutSuggestions.Reading(it.time, it.steps, it.hr, it.distance, it.activeKcal) },
+            store.suggestionReadings(day, day + 181),
+        )
+    }
+
+    @Test
     fun `heart rates alone skip minutes without one, and a workout's come only from its own`() {
+        fun HeartRates.pairs() = times.zip(bpm.asIterable())
         store.putMinutes(0, listOf(MinuteSample(day, heartRate = 60), MinuteSample(day + 60, steps = 5), MinuteSample(day + 120, heartRate = 0), MinuteSample(day + 180, heartRate = 61)))
-        assertEquals(listOf(day to 60, day + 180 to 61), store.minuteHeartRates(day, day + 181))
-        assertEquals("the end is open", listOf(day to 60), store.minuteHeartRates(day, day + 180))
+        assertEquals(listOf(day to 60, day + 180 to 61), store.minuteHeartRates(day, day + 181).pairs())
+        assertEquals("the end is open", listOf(day to 60), store.minuteHeartRates(day, day + 180).pairs())
 
         store.putWorkout(workout(day + 1_000), "band")
         store.putSamples(day + 1_000, listOf(HealthStore.Sample(day + 1_000, 120, null, null), HealthStore.Sample(day + 1_001, null, null, null), HealthStore.Sample(day + 1_002, 122, null, null)))
         store.putSamples(day + 9_000, listOf(HealthStore.Sample(day + 1_003, 99, null, null)))
-        assertEquals("samples without their workout are left out", listOf(day + 1_000 to 120, day + 1_002 to 122), store.workoutHeartRates(day, day + 2_000))
-        assertEquals("a workout begun before still counts", listOf(day + 1_002 to 122), store.workoutHeartRates(day + 1_002, day + 2_000))
+        assertEquals("samples without their workout are left out", listOf(day + 1_000 to 120, day + 1_002 to 122), store.workoutHeartRates(day, day + 2_000).pairs())
+        assertEquals("a workout begun before still counts", listOf(day + 1_002 to 122), store.workoutHeartRates(day + 1_002, day + 2_000).pairs())
     }
 }

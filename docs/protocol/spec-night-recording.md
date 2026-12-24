@@ -75,10 +75,10 @@ What the app does (`KeptRecording.next`):
 | Nothing | Fetch it |
 | `finished` 1 | Confirm it (8/75), so that the band deletes its own |
 | `finished` 0, less than 65 minutes after waking | Wait |
-| `finished` 0, later | Fetch it again, less and less often |
-| `finished` 0, a day after waking, and the last fetch brought nothing new | Confirm it: there is no more to come |
+| `finished` 0, later | Fetch it again, each time after twice as long since waking |
+| `finished` 0, a day after waking, and the last fetch brought nothing new | Confirm it: there may be no more to come. The band keeps it if it isn't closed, and it is fetched again as above |
 
-The file is written to the phone's disk before it is confirmed. A recording that the user deleted is confirmed without being fetched.
+The file is written to the phone's disk before it is confirmed. A recording that the user deleted is confirmed without being fetched. One whose sleep they deleted before it came is fetched once, to know so, and confirmed without being stored.
 
 ---
 

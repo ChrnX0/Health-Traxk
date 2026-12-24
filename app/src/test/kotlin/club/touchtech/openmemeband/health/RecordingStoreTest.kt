@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.KeptRecording.Step
+import club.touchtech.openmemeband.protocol.activity.StudyFile
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -62,6 +63,17 @@ class RecordingStoreTest {
         File(folder, "zz.bin").writeText("too short")
         File(folder, "${recordingId(night - 2 * 86_400).key(band = 1)}.bin").writeBytes(recording(night).raw)
         assertEquals(listOf(night + 86_400, night, night - 86_400), RecordingStore.list(context).map { it.id.timestamp })
+    }
+
+    @Test
+    fun `what isn't a recording gives way to the one that goes in its place`() {
+        val file = recording(night)
+        folder.mkdirs()
+        for (damaged in listOf(ByteArray(0), ByteArray(StudyFile.MIN_SIZE - 1), ByteArray(20_000), recording(night - 86_400, blocks = 3).raw)) {
+            File(folder, "${file.key}.bin").writeBytes(damaged)
+            assertEquals(Step.CONFIRM, RecordingStore.keep(context, file, now = woke).next(woke))
+            assertArrayEquals(file.raw, bytes(file.key))
+        }
     }
 
     @Test
@@ -181,6 +193,15 @@ class RecordingStoreTest {
         assertTrue("nothing of the night stays", folder.listFiles().orEmpty().filter { file.key in it.name }.all { it.length() == 0L })
         assertEquals(0, RecordingStore.delete(context, listOf(file.key)))
         assertEquals(before + 1, RecordingStore.changes.value)
+    }
+
+    @Test
+    fun `a recording refused before it came counts as deleted, for its band alone`() {
+        val id = recordingId(night)
+        RecordingStore.refuse(context, id, band = 2)
+        assertTrue(RecordingStore.isDeleted(context, id, band = 2))
+        assertFalse(RecordingStore.isDeleted(context, id, band = 1))
+        assertEquals(emptyList<Any>(), RecordingStore.list(context))
     }
 
     @Test

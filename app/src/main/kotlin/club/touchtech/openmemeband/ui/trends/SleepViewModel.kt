@@ -32,15 +32,18 @@ import club.touchtech.openmemeband.health.hrvRawFile
 import club.touchtech.openmemeband.health.sleepRawFile
 import club.touchtech.openmemeband.health.sleepReadingSources
 import club.touchtech.openmemeband.health.NightScore
+import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.recordedSleepMinutes
+import club.touchtech.openmemeband.health.recordingsOf
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.whole
+import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
@@ -152,6 +155,9 @@ data class SleepPeriodData(
     val end: LocalDate get() = period.endOf(start)
     val past: List<SleepPeriodDay> get() = days.filter { !it.future }
 
+    /** How many nights there can be so far. Last night's, on [today], isn't missing before it comes. */
+    fun nightsDue(today: LocalDate): Int = past.count { it.date != today || it.night != null }
+
     fun average(pick: (SleepPeriodDay) -> Int?): Int? =
         past.mapNotNull(pick).takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
 }
@@ -224,6 +230,12 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Counts up whenever the store changes; a day's details are read again when it does. */
     val version: StateFlow<Long> get() = store.changes
+
+    /** Moves when a night recording comes, grows or goes; a day's are read again when it does. */
+    val recordingChanges: StateFlow<Long> get() = RecordingStore.changes
+
+    /** What the band recorded for the apnea study while [day] was slept, the first one first. */
+    suspend fun recordings(day: SleepDays.Day<HealthStore.Sleep>): List<KeptRecording> = withContext(Dispatchers.IO) { store.recordingsOf(day, getApplication()) }
 
     /** Loads stages, HRV and score for one sleep day off the main thread. */
     suspend fun loadDay(day: SleepDays.Day<HealthStore.Sleep>): LoadedSleepDay = cachedDay(day) ?: withContext(Dispatchers.IO) {
@@ -401,11 +413,12 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val fromSec = first.minusDays(2).atStartOfDay(zone).toEpochSecond()
         val toSec = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val rawSleeps = store.sleeps(fromSec, toSec)
-        val grouped = rawSleeps.byDay(zone).associateBy { it.date }
-        val hrvByDay = store.hrv(fromSec, toSec).byMorning(zone).mapValues { Math.round(it.value).toInt() }
-        val nights = store.whole(grouped.values)
+        val byDay = rawSleeps.byDay(zone)
+        val grouped = byDay.associateBy { it.date }
+        val hrvByDay = store.hrv(fromSec, toSec).byMorning(byDay).mapValues { Math.round(it.value).toInt() }
+        val nights = store.whole(byDay)
         val breathing = store.breathing(fromSec, toSec)
-        val motions = store.nightMotions(grouped.values)
+        val motions = store.nightMotions(byDay)
 
         val days = (0 until count).map { i ->
             val date = first.plusDays(i.toLong())

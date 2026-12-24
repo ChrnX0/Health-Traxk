@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.health.HealthStore.Sample
 import club.touchtech.openmemeband.health.HealthStore.Vo2
 import club.touchtech.openmemeband.health.HealthStore.Workout
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.HeartRates
 import club.touchtech.openmemeband.protocol.activity.WorkoutDetails
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
@@ -51,10 +52,11 @@ class WorkoutReadings(val samples: List<Sample>, val byTheMinute: Boolean) {
 fun HealthStore.readings(w: Workout): WorkoutReadings {
     val own = samples(w.start)
     if (own.any { (it.hr ?: 0) > 0 }) return WorkoutReadings(own, byTheMinute = false)
-    val pulse = minuteHeartRates(w.start, w.end + 1).toMap()
+    val pulse = minuteHeartRates(w.start, w.end + 1)
     val at = own.associateBy { it.time }
-    val filled = pulse.map { (time, bpm) -> (at[time] ?: Sample(time, null, null, null)).copy(hr = bpm) }
-    return WorkoutReadings((own.filter { it.time !in pulse } + filled).sortedBy { it.time }, byTheMinute = true)
+    val filled = pulse.times.zip(pulse.bpm.asIterable()) { time, bpm -> (at[time] ?: Sample(time, null, null, null)).copy(hr = bpm) }
+    val told = pulse.times.toSet()
+    return WorkoutReadings((own.filter { it.time !in told } + filled).sortedBy { it.time }, byTheMinute = true)
 }
 
 /** The workout with the pulse its page gives it: what it came with, and where that is missing what [pulse] adds up to. */
@@ -442,8 +444,8 @@ fun HealthStore.markPhoneGps(start: Long) {
 }
 
 /** The heart rates in [from, to) of every workout, denser than the all-day minutes. */
-fun HealthStore.workoutHeartRates(from: Long, to: Long): List<Pair<Long, Int>> = readableDatabase.rawQuery(
+fun HealthStore.workoutHeartRates(from: Long, to: Long): HeartRates = readableDatabase.rawQuery(
     "SELECT ts, hr FROM workout_samples WHERE workout IN (SELECT start FROM workouts WHERE end_ts > ?1 AND start < ?2) " +
         "AND ts >= ?1 AND ts < ?2 AND hr > 0 ORDER BY ts",
     arrayOf(from.toString(), to.toString()),
-).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
+).use { it.heartRates() }

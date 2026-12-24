@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.content.ContentValues
 import android.database.Cursor
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.HeartRates
 
 // Reading and writing nullable columns and raw files, shared by the HealthStore files.
 
@@ -23,4 +24,15 @@ internal inline fun <T> Cursor.map(read: (Cursor) -> T): List<T> {
     val out = ArrayList<T>(count.coerceAtLeast(0))
     while (moveToNext()) out += read(this)
     return out
+}
+
+/** Rows of a moment and a heart rate, oldest first. */
+internal fun Cursor.heartRates(): HeartRates {
+    val times = LongArray(count)
+    val bpm = IntArray(times.size)
+    while (moveToNext()) {
+        times[position] = getLong(0)
+        bpm[position] = getInt(1)
+    }
+    return HeartRates(times, bpm)
 }

@@ -8,15 +8,87 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PersonalRangeTest {
+    private fun before(nights: List<Reading>, day: Long, unusual: Set<Long> = emptySet(), source: String? = null, metric: NightMetric = NightMetric.RESTING_HR) =
+        PersonalRange.before(metric, nights, day, source, unusual)
+
     @Test
-    fun `stays silent below fourteen nights and says how many went in`() {
-        val nights = Noise.resting(Random(1), 14)
-        assertNull(PersonalRange.of(NightMetric.RESTING_HR, nights.take(13)))
-        assertEquals(14, assertNotNull(PersonalRange.of(NightMetric.RESTING_HR, nights)).typical.nights)
+    fun `stays silent below seven nights and says how many went in`() {
+        val nights = Noise.resting(Random(1), 7)
+        assertNull(PersonalRange.of(NightMetric.RESTING_HR, nights.take(6)))
+        assertEquals(7, assertNotNull(PersonalRange.of(NightMetric.RESTING_HR, nights)).typical.nights)
     }
 
     @Test
-    fun `typical is the median and one feverish night does not move the range`() {
+    fun `an ordinary night stands out as rarely after one week as after six`() {
+        val made = mapOf<NightMetric, (Random, Int) -> List<Reading>>(
+            NightMetric.HRV to { r, n -> Noise.hrv(r, n) },
+            NightMetric.BREATHING to { r, n -> Noise.breathing(r, n) },
+            NightMetric.SLEEP_MINUTES to { r, n -> Noise.sleep(r, n) },
+        )
+        for ((metric, nights) in made) for (count in listOf(7, 14, 42)) {
+            val out = (0 until 4_000).count { seed ->
+                val all = nights(Random(seed), count + 1)
+                assertNotNull(PersonalRange.of(metric, all.dropLast(1))).position(all.last().value) != PersonalRange.Position.WITHIN
+            } / 40.0
+            assertTrue(out in 7.0..13.0, "$metric after $count nights: $out% of ordinary nights stood out")
+        }
+    }
+
+    @Test
+    fun `the edge of the range is as far from the usual whatever the number of nights`() {
+        for (count in listOf(7, 42)) {
+            val range = assertNotNull(PersonalRange.of(NightMetric.HRV, Noise.hrv(Random(3), count)))
+            assertEquals(1.645, range.deviation(range.high), 1e-9)
+            assertEquals(-1.645, range.deviation(range.low), 1e-9)
+            assertEquals(0.0, range.deviation(range.typical.value), 1e-9)
+        }
+    }
+
+    @Test
+    fun `the usual does not jump a whole beat because of one night`() {
+        val even = List(10) { Reading(it.toLong(), 57.0) } + List(10) { Reading(10L + it, 58.0) }
+        val one = assertNotNull(PersonalRange.of(NightMetric.RESTING_HR, even)).typical.value
+        val more = assertNotNull(PersonalRange.of(NightMetric.RESTING_HR, even + Reading(20, 58.0))).typical.value
+        assertEquals(57.5, one, 1e-9)
+        assertTrue(more - one in 0.0..0.2, "$one to $more")
+    }
+
+    @Test
+    fun `counts the six weeks before the morning and not the morning itself`() {
+        val nights = List(60) { Reading(it.toLong(), if (it < 18) 80.0 else 58.0) } + Reading(60, 90.0)
+        val range = assertNotNull(before(nights, day = 60))
+        assertEquals(42, range.typical.nights)
+        assertEquals(58.0, range.typical.value, 1e-9)
+    }
+
+    @Test
+    fun `nights the user marked say nothing of what is usual`() {
+        val nights = List(20) { Reading(it.toLong(), if (it in 5..11) 72.0 else 56.0 + it % 3) }
+        val range = assertNotNull(before(nights, day = 20, unusual = (5L..11L).toSet()))
+        assertEquals(13, range.typical.nights)
+        assertEquals(PersonalRange.Position.ABOVE, range.position(62.0))
+        assertNull(before(nights, day = 20, unusual = (5L..19L).toSet()), "five ordinary nights are too few")
+    }
+
+    @Test
+    fun `four weeks with hardly a night that isn't marked are what is usual`() {
+        val nights = List(42) { Reading(it.toLong(), 60.0 + it % 3) }
+        val shifts = (0L..41L).toSet()
+        assertNull(before(nights.take(27), day = 27, unusual = shifts))
+        assertEquals(28, assertNotNull(before(nights.take(28), day = 28, unusual = shifts)).typical.nights)
+        assertEquals(42, assertNotNull(before(nights, day = 42, unusual = shifts - (0L..5L).toSet())).typical.nights, "six ordinary nights are too few")
+        assertEquals(7, assertNotNull(before(nights, day = 42, unusual = shifts - (0L..6L).toSet())).typical.nights, "seven are enough")
+    }
+
+    @Test
+    fun `how long a sleep was comes from the band also through an import`() {
+        val nights = List(10) { Reading(it.toLong(), 430.0 + it, "import") } + List(3) { Reading(10L + it, 430.0, "band") }
+        assertEquals(13, assertNotNull(before(nights, day = 13, source = "band", metric = NightMetric.SLEEP_MINUTES)).typical.nights)
+        assertNull(before(nights, day = 13, source = "band", metric = NightMetric.SPO2))
+    }
+
+    @Test
+    fun `typical is the middle and one feverish night does not move the range`() {
         val calm = List(20) { Reading(it.toLong(), 56.0 + it % 5) }
         val range = assertNotNull(PersonalRange.of(NightMetric.RESTING_HR, calm))
         assertEquals(58.0, range.typical.value)
@@ -53,24 +125,35 @@ class PersonalRangeTest {
     fun `the range before a night uses only earlier nights of the same source`() {
         val old = List(30) { Reading(it.toLong(), 70.0 + it % 3, "import") }
         val new = List(20) { Reading(30L + it, 58.0 + it % 3, "band") }
-        val range = assertNotNull(PersonalRange.before(NightMetric.RESTING_HR, old + new, day = 49, source = "band"))
+        val range = assertNotNull(before(old + new, day = 49, source = "band"))
         assertEquals(19, range.typical.nights)
-        assertEquals(59.0, range.typical.value)
-        assertNull(PersonalRange.before(NightMetric.RESTING_HR, old + new, day = 35, source = "band"))
+        assertEquals(59.0, range.typical.value, 0.1)
+        assertNull(before(old + new, day = 36, source = "band"))
     }
 
     @Test
     fun `a whole number that isn't a night metric has the same kind of range`() {
-        val nights = List(20) { 8.0 + it % 5 }
-        val heart = assertNotNull(PersonalRange.of(NightMetric.RESTING_HR, nights.mapIndexed { i, n -> Reading(i.toLong(), n) }))
-        assertEquals(Math.round(heart.low).toInt()..Math.round(heart.high).toInt(), PersonalRange.ofWhole(nights))
-        assertNull(PersonalRange.ofWhole(nights.take(13)))
-        assertNotNull(PersonalRange.ofWhole(nights.take(14)))
+        val nights = List(20) { Reading(it.toLong(), 8.0 + it % 5) }
+        val heart = assertNotNull(PersonalRange.of(NightMetric.RESTING_HR, nights))
+        assertEquals(Math.round(heart.low).toInt()..Math.round(heart.high).toInt(), PersonalRange.wholeBefore(nights, day = 20))
+        assertNull(PersonalRange.wholeBefore(nights, day = 6))
+        assertNotNull(PersonalRange.wholeBefore(nights, day = 7))
     }
 
     @Test
     fun `for a whole number nothing is a value too, and less than nothing is not`() {
-        assertEquals(0..2, PersonalRange.ofWhole(List(14) { 0.0 }))
+        assertEquals(0..2, PersonalRange.wholeBefore(List(14) { Reading(it.toLong(), 0.0) }, day = 14))
+    }
+
+    @Test
+    fun `a whole number counts the same nights as a night metric`() {
+        val restless = (90L until 97).map { Reading(it, 30.0) }
+        val old = (0L until 50).map { Reading(it, 30.0) }
+        val ordinary = (58L until 65).map { Reading(it, 8.0) }
+        val marked = restless.map { it.day }.toSet()
+        assertEquals(ordinary, PersonalRange.counted(old + ordinary + restless, day = 100, unusual = marked))
+        assertEquals(6..10, PersonalRange.wholeBefore(old + ordinary + restless, day = 100, unusual = marked))
+        assertNull(PersonalRange.wholeBefore(old + ordinary.drop(1) + restless, day = 100, unusual = marked))
     }
 
     @Test

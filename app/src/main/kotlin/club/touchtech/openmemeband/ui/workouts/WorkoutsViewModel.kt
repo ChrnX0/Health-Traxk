@@ -6,6 +6,7 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteMarks
@@ -19,10 +20,10 @@ import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.readings
 import club.touchtech.openmemeband.health.recordedSpans
 import club.touchtech.openmemeband.health.removeConfirmedWorkout
-import club.touchtech.openmemeband.health.restingHrs
 import club.touchtech.openmemeband.health.route
 import club.touchtech.openmemeband.health.samples
 import club.touchtech.openmemeband.health.shownDistance
+import club.touchtech.openmemeband.health.suggestionReadings
 import club.touchtech.openmemeband.health.told
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
@@ -41,6 +42,8 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -197,9 +200,8 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     ) { _, _, maxHr ->
         val now = System.currentTimeMillis() / 1000
         val from = now - SUGGEST_DAYS * 86_400
-        val readings = health.store.minutes(from, now).map { WorkoutSuggestions.Reading(it.time, it.steps, it.hr, it.distance, it.activeKcal) }
         val dismissed = WorkoutSuggestionStore.dismissed(getApplication())
-        WorkoutSuggestions.detect(readings, health.store.recordedSpans(from, now), maxHr)
+        WorkoutSuggestions.detect(health.store.suggestionReadings(from, now), health.store.recordedSpans(from, now), maxHr)
             // One still going on would only be half a workout.
             .filter { it.end <= now - SETTLED_S }
             .filter { s -> dismissed.none { it.first < s.end && it.last > s.start } }
@@ -249,11 +251,12 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     // --- zones per sport (idea 056) ---
 
-    /** What the zone editor starts from: the profile's max heart rate and the usual resting one. */
+    /** What the zone editor starts from: the profile's max heart rate and the usual resting one, or the last one measured until there is a usual. */
     suspend fun heartBasis(): Pair<Int?, Int?> = withContext(Dispatchers.IO) {
         val today = LocalDate.now()
-        val resting = health.store.restingHrs(today.minusDays(30), today).map { it.bpm }.sorted()
-        hub.state.value.profile?.maxHeartRate to resting.getOrNull(resting.size / 2)
+        val history = DiscoveryHistory.read(getApplication(), health.store, today.minusDays(PersonalRange.WINDOW_DAYS + 1L), today, ZoneId.systemDefault())
+        val resting = history.usual(NightMetric.RESTING_HR, today.toEpochDay())?.typical?.value ?: history.readings[NightMetric.RESTING_HR]?.lastOrNull()?.value
+        hub.state.value.profile?.maxHeartRate to resting?.roundToInt()
     }
 
     private suspend fun inHealthConnect(w: HealthStore.Workout): Boolean {

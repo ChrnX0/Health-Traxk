@@ -212,9 +212,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val nights: StateFlow<List<SleepNight>?> = store.changes.map {
         // Include all supported saved offsets around the 30 local dates shown in reports.
         val (from, to) = HealthReportPeriod.sleepQueryBounds(LocalDate.now(zone), 30)
-        store.sleeps(from, to).map {
-            SleepNight(it, store.stages(it), if (it.nap) null else store.hrvFor(it.start, it.end))
-        }
+        val nights = store.sleeps(from, to)
+        val stages = store.stages(nights)
+        nights.map { SleepNight(it, stages.getValue(it), if (it.nap) null else store.hrvFor(it.start, it.end)) }
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val workouts: StateFlow<List<HealthStore.Workout>?> = store.changes.map { store.workouts().map(store::told) }

@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+
 /**
  * Local alerts about a run of unusual days compared with the user's own usual. One odd day is noise, so a
  * pattern counts only after it repeats, and each run of days is told once.
@@ -10,23 +12,24 @@ public object PersonalAlerts {
     /** Days in a row before a pattern counts; the choices offered. */
     public val DAY_CHOICES: List<Int> = listOf(2, 3, 5)
 
-    /** A resting heart rate has to be this far over the mean, however steady the user usually is. */
+    /** A day has to be this many spreads from the usual. One such day is common, some in a row aren't. */
+    private const val FAR = 1.0
+
+    /** A resting heart rate has to be this far over the usual, however steady the user is. */
     public const val MIN_RESTING_RISE: Double = 3.0
 
-    /** A night this much shorter than the usual is short. */
+    /** A night has to be this much shorter than the usual, however steady the user is. */
     public const val SHORT_BY_MINUTES: Int = 60
 
     /** One day's answer: unusual, usual, or null without enough data to tell. */
-    public fun restingUp(value: Int?, baseline: Readiness.RestingBaseline?): Boolean? {
-        if (value == null || baseline == null) return null
-        return value - baseline.mean >= maxOf(baseline.sd, MIN_RESTING_RISE)
-    }
+    public fun restingUp(value: Int?, usual: PersonalRange?): Boolean? =
+        if (value == null || usual == null) null else usual.deviation(value.toDouble()) >= FAR && value - usual.typical.value >= MIN_RESTING_RISE
 
-    public fun hrvDown(value: Double?, baseline: NightlyHrv.Baseline?): Boolean? =
-        if (value == null || baseline == null) null else value < baseline.low
+    public fun hrvDown(value: Double?, usual: PersonalRange?): Boolean? =
+        if (value == null || usual == null) null else usual.deviation(value) <= -FAR
 
-    public fun shortSleep(minutes: Int?, usualMinutes: Int?): Boolean? =
-        if (minutes == null || usualMinutes == null) null else usualMinutes - minutes >= SHORT_BY_MINUTES
+    public fun shortSleep(minutes: Int?, usual: PersonalRange?): Boolean? =
+        if (minutes == null || usual == null) null else usual.deviation(minutes.toDouble()) <= -FAR && usual.typical.value - minutes >= SHORT_BY_MINUTES
 
     /**
      * How many unusual days end the list ([days] oldest first, the last one today). Today has to be one of

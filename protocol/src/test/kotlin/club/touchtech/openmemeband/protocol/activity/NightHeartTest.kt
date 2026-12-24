@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -56,5 +57,29 @@ class NightHeartTest {
         assertNull(NightHeart.compute(every(60, 100, start / 3600 * 3600) { 60 }, day))
         assertNull(NightHeart.compute(emptyList(), day))
         assertNull(NightHeart.compute(every(60, 480) { 60 }, every(60, 200, start / 3600 * 3600 - 18_000) { 80 })!!.dayAverage)
+    }
+
+    /** Drawn nights, measured every few seconds to every hour and with holes: the lowest median of five minutes, or of three readings, the plain way. */
+    @Test
+    fun `the lowest alone is the one of the whole night`() {
+        val random = Random(9)
+        var known = 0
+        repeat(400) {
+            val gap = listOf(20L, 60L, 240L, 600L, 1_800L)[random.nextInt(5)]
+            val night = every(gap, random.nextInt(1 + (30_000 / gap).toInt())) { if (random.nextInt(12) == 0) 0 else random.nextInt(44, 70) }
+                .filter { it.time !in start + 9_000..start + 9_000 + 1_000L * random.nextInt(9) }
+            val readings = night.filter { it.value > 0 }
+            val plain = readings.indices.mapNotNull { i ->
+                val near = readings.drop(i).takeWhile { it.time < readings[i].time + 300 }
+                val stretch = if (near.size < 3) readings.drop(i).take(3) else near
+                val sorted = stretch.map { it.value }.sorted()
+                if (stretch.size < 3 || stretch.last().time - stretch.first().time > 7_200) null else (sorted[(sorted.size - 1) / 2] + sorted[sorted.size / 2]) / 2.0
+            }.minOrNull()
+            val expected = if (readings.distinctBy { it.time / 3_600 }.size < NightHeart.MIN_NIGHT_HOURS) null else plain?.let { Math.round(it).toInt() }
+            assertEquals(expected, NightHeart.lowest(HeartRates.of(night.map { it.time to it.value })))
+            assertEquals(expected, NightHeart.compute(night, day)?.lowest)
+            if (expected != null) known++
+        }
+        assertTrue(known in 100..350, "the draws say little: $known of 400")
     }
 }

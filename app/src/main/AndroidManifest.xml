@@ -141,9 +141,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.OpenMemeBand">
 
+        <!-- One copy of the app, whatever opens it: icon, notification, widget or share. By default most of them put a second one over the first. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

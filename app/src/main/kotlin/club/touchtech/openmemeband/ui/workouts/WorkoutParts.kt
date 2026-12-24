@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.workouts
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -52,6 +51,7 @@ import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
+import club.touchtech.openmemeband.ui.today.datePattern
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.text.NumberFormat
 import java.time.Instant
@@ -109,7 +109,7 @@ internal fun dayName(epoch: Long, zone: ZoneId = currentZone()): String {
         today.minusDays(1) -> stringResource(R.string.workouts_yesterday)
         else -> {
             val skeleton = if (dt.year == today.year) "EEEdMMM" else "EEEdMMMy"
-            DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton)).format(dt)
+            DateTimeFormatter.ofPattern(datePattern(locale, skeleton)).format(dt)
         }
     }
 }

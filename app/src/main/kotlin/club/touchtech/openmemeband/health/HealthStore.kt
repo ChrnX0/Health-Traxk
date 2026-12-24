@@ -38,6 +38,28 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         _changes.update { it + 1 }
     }
 
+    private val worked = object : LinkedHashMap<Any, Lazy<Any>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, Lazy<Any>>?) = size > 8
+    }
+    private var workedAt = 0L
+
+    /**
+     * What [work] makes of the data, kept under [key] until something new is stored. For the weeks that say what is usual: more than one
+     * screen goes by them, and two that ask at the same time have them read once.
+     */
+    internal fun <T : Any> kept(key: Any, work: () -> T): T {
+        val now = changes.value
+        val found = synchronized(worked) {
+            if (now > workedAt) {
+                worked.clear()
+                workedAt = now
+            }
+            worked.getOrPut(key) { lazy(work) }
+        }
+        @Suppress("UNCHECKED_CAST")
+        return found.value as T
+    }
+
     /**
      * Copies the database file (and its write-ahead log, if any) into [dir] as a consistent
      * snapshot for a backup: the log is folded in first, then the copy is made inside an exclusive
@@ -184,13 +206,29 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
     internal data class PendingHealthExport(val sequence: Long, val fileTimes: List<Long>)
 
-    /** Streams every row of a derived table, oldest first, for the CSV export. [header] runs even when the table is empty. */
-    fun dump(table: String, orderBy: String, header: (columns: Array<String>) -> Unit, row: (Cursor) -> Unit) {
+    /**
+     * Every row of a derived table, one by one, for the exports. They come in the order of its key, or in [order], which names every column
+     * of that key. [header] runs even when the table is empty.
+     *
+     * Android hands an answer over 2 MB at a time, and for each part it reads the table again from the first row. So that years of minutes
+     * don't take minutes, the table is asked for in pieces that fit in one part, each from where the last one ended.
+     */
+    fun dump(table: String, order: List<String>? = null, header: (columns: Array<String>) -> Unit, row: (Cursor) -> Unit) {
         require(table in EXPORT_TABLES)
-        readableDatabase.rawQuery("SELECT * FROM $table ORDER BY $orderBy", null).use { c ->
-            header(c.columnNames)
-            while (c.moveToNext()) row(c)
-        }
+        val key = readableDatabase.rawQuery("SELECT name FROM pragma_table_info(?) WHERE pk > 0 ORDER BY pk", arrayOf(table))
+            .use { c -> c.map { it.getString(0) } }
+        // By fewer columns than the key's, two rows could tie where a piece ends, and one of them would be left out.
+        require(order == null || order.toSet() == key.toSet())
+        val by = order ?: key
+        var after = ""
+        do {
+            val rows = readableDatabase.rawQuery("SELECT * FROM $table $after ORDER BY ${by.joinToString()} LIMIT $DUMP_ROWS", null).use { c ->
+                if (after.isEmpty()) header(c.columnNames)
+                while (c.moveToNext()) row(c)
+                if (c.moveToLast()) after = "WHERE (${by.joinToString()}) > (${by.joinToString { c.getLong(c.getColumnIndexOrThrow(it)).toString() }})"
+                c.count
+            }
+        } while (rows == DUMP_ROWS)
     }
 
     /** The oldest time anything was recorded, or null when the store is empty. */
@@ -584,6 +622,9 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         /** The `file` value on workouts started from the phone. */
         const val PHONE_FILE = "phone-workout"
+
+        /** What [dump] reads at a time: a minute has 22 columns of 16 bytes in Android's answer, so 5,890 of them fit in its 2 MB. */
+        private const val DUMP_ROWS = 5_000
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",

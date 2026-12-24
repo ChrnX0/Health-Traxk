@@ -64,8 +64,9 @@ internal fun HealthStore.daysShown(
     val earliest = earliest()?.let { Instant.ofEpochSecond(it).atZone(zone).toLocalDate() } ?: return emptySequence()
     val first = if (from != null && from > earliest) from else earliest
     val sleeps = sleeps(0, Long.MAX_VALUE)
-    val nights = sleeps.byDay(zone).associateBy { it.date }
-    val hrv = hrv(0, Long.MAX_VALUE).byMorning(zone)
+    val grouped = sleeps.byDay(zone)
+    val nights = grouped.associateBy { it.date }
+    val hrv = hrv(0, Long.MAX_VALUE).byMorning(grouped)
     return generateSequence(first) { it.plusDays(1) }.takeWhile { it <= today }.mapNotNull { date ->
         val (start, end) = LocalDayWindow.bounds(date, zone)
         val minutes = aggregate(start, end)
