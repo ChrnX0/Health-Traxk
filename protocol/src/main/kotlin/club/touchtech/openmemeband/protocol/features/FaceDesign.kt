@@ -14,9 +14,15 @@ public enum class FaceSource(internal val code: Int) {
     HOUR_OF_DAY(0x1130),
     MINUTE(0x1110),
 
+    /** The last digit of [MINUTE]. The band works it out by itself. */
+    MINUTE_DIGIT(0x1111),
+
     /** 1 to 12. */
     MONTH(0x1210),
     DAY(0x1218),
+
+    /** The last digit of [DAY]. */
+    DAY_DIGIT(0x1219),
 
     /** 0 is Sunday. */
     WEEKDAY(0x1220),
@@ -27,6 +33,10 @@ public enum class FaceSource(internal val code: Int) {
     /** Today's. */
     STEPS(0x2108),
     HEART_RATE(0x2208),
+    ;
+
+    /** What this is now, when [now] knows the whole numbers. */
+    internal fun value(now: (FaceSource) -> Int?): Int? = if (code and 7 == 0) now(this) else now(entries.first { it.code == code and 7.inv() })?.rem(10)
 }
 
 /** Which side of a number stays where it is when the number gets longer. */
@@ -125,9 +135,9 @@ public class FaceDesign(public val id: String, public val name: String, public v
             val screen = FaceImage(WIDTH, HEIGHT, IntArray(WIDTH * HEIGHT) { BLACK })
             for (item in items) when (val part = item.part) {
                 is FacePicture -> screen.paint(part.image, item.x, item.y)
-                is FaceChoice -> screen.paint(part.pictures[part.frame(now(part.source))], item.x, item.y)
+                is FaceChoice -> screen.paint(part.pictures[part.frame(part.source.value(now))], item.x, item.y)
                 is FaceNumber -> {
-                    val frames = part.frames(now(part.source))
+                    val frames = part.frames(part.source.value(now))
                     val step = part.digits[0].width + part.gap
                     val length = frames.size * step - part.gap + (part.unit?.let { part.gap + it.width } ?: 0)
                     val left = item.x - when (part.align) {
