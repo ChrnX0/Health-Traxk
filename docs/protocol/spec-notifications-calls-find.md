@@ -290,6 +290,7 @@ How to implement:
 - On a stop from the band, just stop ringing. Don't echo a stop back.
 - The phone sends no ack for a start.
 - Add a safety timeout (e.g. 60 s), because the band's own timeout is not known.
+- **Android 17 and an app nobody opened.** After the phone restarts, the app's service comes back by itself, and until someone opens the app Android 17 ignores what it does to volume and ringer, with no error: raising the alarm volume here, the ringer (§5.1), a call's ringing (§2.3) and the music's volume. The sound itself does play, because the app holds `BLUETOOTH_CONNECT`. An app that may set exact alarms is let through, so the manifest asks for `USE_EXACT_ALARM`, which Android grants at the installation. Read in Android's own code (`HardeningEnforcer.java` and `Tracks.cpp`, branch `android17-release`) and in [its guide](https://developer.android.com/about/versions/17/changes/bg-audio); **not yet tried on a phone**. Google Play accepts that permission only from alarm and calendar apps.
 
 ## 5. Phone silent mode and DND (System, type 2)
 

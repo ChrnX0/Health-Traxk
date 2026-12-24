@@ -152,6 +152,9 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     4. Trocar de cidade com o celular sem internet: a cidade antiga sai na hora, e o clima da nova chega até 5 min depois de a internet voltar.
     5. Olhar a previsão alguns minutos depois da meia-noite: o primeiro dia precisa ser o de hoje.
   - Reconexão em segundo plano / tela bloqueada e perda de alcance.
+  - Som do celular pedido no pulso, com o app fechado. O Android 17 ignora essas mudanças de um app que ninguém abriu depois de reiniciar o celular; a permissão `USE_EXACT_ALARM` deveria liberar (lido no código do Android, não testado num aparelho):
+    1. Baixar o volume do alarme do celular até o mínimo, reiniciar o celular e **não** abrir o app. Quando a pulseira conectar, usar **Encontrar o celular** nela: ele precisa tocar alto, e o volume do alarme volta ao mínimo no fim.
+    2. Ainda sem abrir o app: mudar o volume da música e silenciar o celular pela pulseira.
   - Notificação do treino (nada visto em One UI ainda). Num treino de força, com o app fechado e a tela apagada:
     1. O batimento aparece em até 15 s e acompanha a pulseira; a notificação de conexão some enquanto o treino dura e volta no fim.
     2. Ver se ela aparece no topo da tela bloqueada e na barra de status. O extra `android.ongoingActivityNoti.automation` não é documentado pela Samsung.

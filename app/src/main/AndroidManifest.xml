@@ -33,6 +33,9 @@
     <!-- Find phone vibrates; "mute phone" from the band may need DND access for full silence. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Android 17 ignores a change of volume or ringer from an app nobody opened since the phone restarted, unless it may set exact
+         alarms. Find phone, mute and the music's volume, asked for on the band, need that. RepeatAlarm is then never late either. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- Phone GPS for outdoor workouts started on the band (it has no GPS of its own). -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
