@@ -36,23 +36,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -151,6 +145,7 @@ import club.touchtech.openmemeband.ui.today.VitalGrid
 import club.touchtech.openmemeband.ui.today.headlineText
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
+import club.touchtech.openmemeband.ui.components.PageCards
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
@@ -236,7 +231,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
         val allDays = days
         if (allDays.isNullOrEmpty()) {
             OmbTopBar(title, onBack = { navigator.back() }, subtitle = syncSubtitle)
-            if (allDays != null) SleepPage(rememberLazyListState()) {
+            if (allDays != null) PageCards {
                 item(key = "empty") { EmptySleep() }
                 if (hidden.isNotEmpty()) item(key = "hidden") { HiddenButton(hidden.size) { showHidden = true } }
             }
@@ -447,7 +442,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val displayZone: ZoneId = remember(tzContext, timelineZoneMode) {
                     ZoneOffset.ofTotalSeconds(tzContext.effectiveOffsetSeconds(timelineZoneMode))
                 }
-                SleepPage(rememberLazyListState()) {
+                PageCards {
                     item(key = "hero") { SleepHero(shown, loaded?.score, goalHours, displayZone, story) }
                     if (mainNight.session.mark != null) {
                         item(key = "markedBadge") {
@@ -587,8 +582,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     val flow = remember(period, start) { sleepVm.period(period, start) }
                     val initial = remember(period, start) { sleepVm.cachedPeriod(period, start) }
                     val pd by flow.collectAsStateWithLifecycle(initial)
-                    SleepPage(rememberLazyListState()) {
-                        val p = pd ?: return@SleepPage
+                    PageCards {
+                        val p = pd ?: return@PageCards
                         sleepPeriod(p, goalHours, today, selectedDate) { picked ->
                             shownDay = picked.toEpochDay()
                             period = Period.DAY
@@ -976,21 +971,6 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
             }
         }
     }
-}
-
-/** One page's column, with the designs' 16 dp gutter (as PushedScreen lays it out). */
-@Composable
-private fun SleepPage(state: LazyListState, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        state = state,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        content = {
-            content()
-            item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
-        },
-    )
 }
 
 // ------------------------------------------------------------------ Helpers

@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -100,6 +101,7 @@ internal fun StrengthLogScreen() {
 internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewModel()) {
     val n = nav
     val context = LocalContext.current
+    val focus = LocalFocusManager.current
     val changed by StrengthLogStore.changes.collectAsStateWithLifecycle()
     val all = remember(changed) { StrengthLogStore.sessions(context) }
     val id = start.toString()
@@ -145,6 +147,8 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                     {
                         val entry = StrengthLog.Entry(reps, StrengthLog.parseKg(load), System.currentTimeMillis() / 1000)
                         StrengthLogStore.save(context, StrengthLog.add(session, exercise, entry))
+                        // The rest begins to count above the fields, and pushes them down: the keyboard would cover them.
+                        focus.clearFocus()
                     },
                     Modifier.fillMaxWidth(),
                     large = true,
