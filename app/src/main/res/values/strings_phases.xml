@@ -90,9 +90,6 @@
     <!-- Phase 5: Route privacy toggle (061), HR recovery (032), 24h sleep (021), period comparison (027), AI cost (048), morning notif (081) -->
     <string name="traxk_route_privacy_toggle">Hide 250\u00A0m near start and end</string>
     <string name="traxk_route_privacy_note">Applies only to the exported GPX, TCX or FIT file. Stored route stays unchanged.</string>
-    <string name="traxk_hr_recovery_title">Heart rate recovery</string>
-    <string name="traxk_hr_recovery_1m">1\u00A0min after the end: −%1$d\u00A0bpm</string>
-    <string name="traxk_hr_recovery_2m">2\u00A0min after the end: −%1$d\u00A0bpm</string>
     <string name="traxk_sleep_cmp_title">4-week comparison</string>
     <string name="traxk_sleep_cmp_duration">Median duration change: %1$s</string>
     <string name="traxk_sleep_cmp_quality">Perceived quality change: %1$s</string>
