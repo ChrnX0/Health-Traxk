@@ -6,8 +6,10 @@
     <string name="phonealarm_on">Tocar também na pulseira</string>
     <string name="phonealarm_on_sub">Desligue ou adie no pulso, e o celular obedece</string>
     <string name="phonealarm_no_access">Sem acesso às notificações, a pulseira toca, mas o botão dela não desliga nem adia o despertador do celular.</string>
-    <string name="phonealarm_note_snooze">Adiar na pulseira usa o tempo de soneca do relógio do celular, mesmo que ela mostre outro.</string>
+    <string name="phonealarm_note_snooze">Adiar na pulseira usa o tempo de soneca do relógio do celular, mesmo que ela mostre outro. Quando não resta soneca, o despertador continua tocando até você desligar.</string>
     <string name="phonealarm_note_noticed">Um timer do celular também pode tocar no pulso. Um despertador que só vibra pode passar despercebido.</string>
+    <!-- No lugar da nota acima, num celular da Samsung: o relógio dela diz quando toca, também quando só vibra. -->
+    <string name="phonealarm_note_others">Um timer do celular, ou um despertador de outro app, também pode tocar no pulso, mas o botão da pulseira pode não desligá-lo.</string>
 
     <!-- O que houve com o último. -->
     <string name="phonealarm_last">Última vez</string>
@@ -18,6 +20,7 @@
     <string name="phonealarm_off">Desligado no pulso, e o celular parou</string>
     <string name="phonealarm_snoozed">Adiado no pulso, e o celular adiou junto</string>
     <string name="phonealarm_went_on">Respondido no pulso, mas o celular continuou tocando</string>
+    <string name="phonealarm_no_snooze">Adiado no pulso, mas não dava para adiar no celular, que continuou tocando</string>
     <string name="phonealarm_no_reply">A pulseira não respondeu. Pode não ter tocado</string>
     <string name="phonealarm_refused">A pulseira recusou o pedido</string>
     <string name="phonealarm_out_of_reach">A pulseira estava fora de alcance</string>

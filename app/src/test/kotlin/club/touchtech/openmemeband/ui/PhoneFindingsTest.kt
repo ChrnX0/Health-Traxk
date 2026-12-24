@@ -1,10 +1,12 @@
 package club.touchtech.openmemeband.ui
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.AlarmClock
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.Color
@@ -86,6 +88,40 @@ class PhoneFindingsTest : RealApp() {
         tap("Despertador do celular")
         assertEquals(AlarmClock.ACTION_SHOW_ALARMS, shadowOf(activity).nextStartedActivity?.action)
     }
+
+    /** Clocks keep their list behind this permission, which Android gives to any app that asks. On Samsung's a touch did nothing without it. */
+    @Test
+    fun `the app may open the alarms of the phone's clock`() {
+        val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
+        assertTrue(asked.sorted().toString(), Manifest.permission.SET_ALARM in asked)
+    }
+
+    /** Samsung's clock gives Android the hour to go to bed too. Of what comes after it Android says nothing. */
+    @Test
+    fun `what comes first on the phone without being an alarm isn't said to be one`() {
+        PhoneClockApp(app, PhoneClockApp.Kind.SAMSUNG).remindsAt(inMinutes(30))
+        open()
+        assertSees("Agora")
+        assertGone("Despertador do celular")
+    }
+
+    /** A touch on it opens the clock, and whoever comes back from there may have changed it. */
+    @Test
+    fun `an alarm moved on the phone is seen on the way back`() {
+        val clock = PhoneClockApp(app)
+        val (first, second) = inMinutes(90) to inMinutes(45)
+        clock.setFor(first)
+        open()
+        assertSees(hour(first))
+        leave()
+        clock.setFor(second)
+        comeBack()
+        assertSees(hour(second))
+        assertGone(hour(first))
+    }
+
+    private fun inMinutes(n: Int) = System.currentTimeMillis() + n * 60_000L
+    private fun hour(at: Long) = DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(at).atZone(zone))
 
     @Test
     fun `two numbers with one reading are not drawn as a range`() {

@@ -17,6 +17,8 @@ import club.touchtech.openmemeband.health.nightQuality
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.nextPhoneAlarm
+import club.touchtech.openmemeband.features.nextPhoneAlarmChanges
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
@@ -94,6 +96,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
                 store.changes.drop(1), hub.alarms.last.drop(1), hub.daysOff.held.drop(1), TrainingPlanStore.changes.drop(1),
                 // A night marked as unusual changes when the user usually goes to bed.
                 SleepDiaryStore.changes.drop(1), LifeModeStore.changes.drop(1),
+                application.nextPhoneAlarmChanges(),
             ).collect { refresh() }
         }
         viewModelScope.launch {
@@ -174,7 +177,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
 
         val alarms = hub.alarms.last.value?.alarms.orEmpty()
         val band = if (isToday) DayAhead.next(Alarms.asOf(alarms, hub.alarms.readAt, now.toLocalDateTime()), now, hub.daysOff.held.value) else null
-        val phone = if (isToday) context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime?.div(1000) else null
+        val phone = if (isToday) context.getSystemService(AlarmManager::class.java)?.nextPhoneAlarm()?.div(1000) else null
         val alarmAt = listOfNotNull(band?.second, phone).minOrNull()
         val planned = if (!isToday) {
             emptyList()

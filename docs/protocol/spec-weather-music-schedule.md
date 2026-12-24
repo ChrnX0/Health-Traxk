@@ -369,7 +369,7 @@ The phone says that one of its alarms rings, the band shows its alarm page and v
 - It is turned down in the power saving mode, during an update and before the band is paired. A band that doesn't know the message answers with status 1.
 - The alarm page has the first place among the band's pages, so a notification that arrives waits under it.
 
-**What the app makes of it** (`AlarmOnWrist`): it rings again each minute for as long as the phone does, up to ten times, and takes a "put off" as the person's only when it came before the last second of the 60. It leaves the band alone when one of the band's own alarms may ring at that time (`Alarms.mayRingNear`). Which alarm of the phone's is ringing isn't something Android tells: `AlarmSigns` joins the sound, the clock app's notification and the time of the next alarm.
+**What the app makes of it** (`AlarmOnWrist`): it rings again each minute for as long as the phone does, up to ten times, and takes a "put off" as the person's only when it came before the last second of the 60. When the phone goes on after that, as an alarm with no snooze left does, the wrist rings again too: nothing else would wake whoever put it off. It leaves the band alone when one of the band's own alarms may ring at that time (`Alarms.mayRingNear`). That one of the phone's alarms rings isn't something Android tells. Samsung's clock says it itself (`SamsungClock`); for the others `AlarmSigns` joins the sound, the clock app's notification and the time of the next alarm.
 
 ---
 
