@@ -31,6 +31,7 @@ Tests that open the app extend `RealApp`. There a `delay()` in the background, t
    - Never log API keys, auth keys, passwords, OAuth tokens, or raw health exports.
    - `KeyVault` (Android Keystore AES-256-GCM) seals secrets stored on-device. Never include sealed secrets or assistant keys in `AppBackup.PATHS`.
    - `SleepReportExport.withoutDates()` is the default for AI prompts and workspace exports; exact dates require explicit opt-in.
+   - `HealthPrivacyActivity` tells the user what the app keeps, gets from other apps and sends out, and how to delete it. A change in any of these changes that page (`hc_privacy_*`) in the same PR.
 3. **Data provenance & reversibility:**
    - Distinguish measured band values from app estimates and manual adjustments.
    - Manual edits (e.g., sleep start/end adjustments, diary entries) must live separately and preserve the raw synced record untouched.

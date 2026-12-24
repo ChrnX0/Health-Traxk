@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.protocol.data.ExternalDays
+import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
@@ -45,6 +46,7 @@ import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.FigureRow
+import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -86,15 +88,19 @@ internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
     val enabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val newest by produceState<Map<String, ExternalRow>?>(null, others.version) { value = health.otherAppsNewest() }
     LaunchedEffect(enabled) { if (enabled) health.readOthers() }
+    val tick = rememberSettingsResumeTick()
+    val reading by produceState<Boolean?>(null, enabled, tick) { value = health.readsOthers() }
+    var erasing by remember { mutableStateOf(false) }
     PushedScreen(
         stringResource(R.string.hcx_others_title), onBack = { navigator.back() },
         subtitle = others.lastReadMillis?.let { stringResource(R.string.hcx_read_last, ago(it)) },
     ) {
         val rows = newest ?: return@PushedScreen
+        val reads = reading ?: return@PushedScreen
         if (others.running) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surfaceContainer) }
         if (rows.isEmpty()) {
             item {
-                SettingsCard(stringResource(if (enabled) R.string.hcx_empty_title else R.string.hcx_empty_off_title)) {
+                SettingsCard(stringResource(if (reads) R.string.hcx_empty_title else R.string.hcx_empty_off_title)) {
                     BodyNote(stringResource(R.string.hcx_empty_body))
                     PillButton(stringResource(R.string.hcx_open_page), { navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT)) })
                 }
@@ -129,7 +135,29 @@ internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
             val empty = ExternalKinds.ALL.filter { it.key !in rows }
             if (empty.isNotEmpty()) Footnote(stringResource(R.string.hcx_still_empty, empty.map { externalName(it.key) }.joinToString()))
         }
+        if (!reads) {
+            item {
+                RowGroup {
+                    row {
+                        ListRow(
+                            stringResource(R.string.hcx_forget), stringResource(R.string.hcx_forget_sub), onClick = { erasing = true },
+                            leading = { IconTile(R.drawable.ic_delete_outline, container = Omb.colors.roseContainer, content = Omb.colors.onRoseContainer) },
+                        )
+                    }
+                }
+            }
+        }
         item { Explain(stringResource(R.string.hcx_why_apart), stringResource(R.string.hcx_why_kept)) }
+    }
+    if (erasing) {
+        ConfirmDialog(
+            stringResource(R.string.hcx_forget_q), stringResource(R.string.hcx_forget_do),
+            onConfirm = {
+                erasing = false
+                health.forgetOthers()
+            },
+            onDismiss = { erasing = false },
+        )
     }
 }
 
