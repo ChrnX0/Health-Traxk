@@ -75,6 +75,9 @@ class NotificationOnAndroid17Test {
             "sem-calorias" to (::strength to on),
             "com-calorias" to ({ n: Long -> strength(n).copy(kcal = 143) } to on),
             "corrida-gps" to ({ n: Long -> strength(n).copy(sport = 1, kcal = 1_143, startedAt = n - 5_100_000, active = true, heartRate = 161) } to on),
+            "corrida-pelo-celular" to ({ n: Long -> strength(n).copy(sport = 1, kcal = 243, distanceM = 3_214, active = true, heartRate = 151, byPhone = true) } to on),
+            "pausado-pelo-celular" to ({ n: Long -> strength(n).copy(kcal = 143, pausedAt = n - 60_000, heartRate = 96, byPhone = true) } to on),
+            "longe-pelo-celular" to ({ n: Long -> strength(n).copy(sport = 1, kcal = 243, distanceM = 3_214, lostAt = n - 60_000, heartRate = null, byPhone = true) } to LinkState.Connecting),
             "pausado" to ({ n: Long -> strength(n).copy(kcal = 143, pausedAt = n - 60_000, heartRate = 96) } to on),
             "sem-batimento" to ({ n: Long -> strength(n).copy(heartRate = null, pulseAt = n - 60_000) } to on),
             "sem-contato" to ({ n: Long -> strength(n).copy(running = false, lostAt = n - 60_000, heartRate = null) } to LinkState.Connecting),
@@ -95,6 +98,23 @@ class NotificationOnAndroid17Test {
         val style = Notification.Builder.recoverBuilder(context, n).style as Notification.MetricStyle
         assertEquals(listOf("bpm · Z2", "Tempo", "Pulseira"), style.metrics.map { it.label.toString() })
         assertEquals(null, n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
+    }
+
+    @Test
+    fun `a distance comes before the calories, and the battery keeps its place in the header`() {
+        val n = posted({ strength(it).copy(sport = 1, kcal = 143, distanceM = 3_214, active = true) })
+        val style = Notification.Builder.recoverBuilder(context, n).style as Notification.MetricStyle
+        assertEquals(listOf("bpm · Z2", "Tempo", "km"), style.metrics.map { it.label.toString() })
+        assertEquals("3,21", (style.metrics[2].value as Notification.Metric.FixedText).value.toString())
+        assertEquals("55% 🔋", n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+        assertTrue(n.hasPromotableCharacteristics())
+    }
+
+    @Test
+    fun `with its buttons it can still be promoted`() {
+        val n = posted({ strength(it).copy(kcal = 143, byPhone = true, pausedAt = it - 60_000) })
+        assertEquals(listOf("Retomar", "Encerrar"), n.actions.map { it.title.toString() })
+        assertTrue(n.hasPromotableCharacteristics())
     }
 
     @Test

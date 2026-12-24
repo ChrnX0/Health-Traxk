@@ -9,22 +9,26 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.features.Incoming
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -44,11 +48,16 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     /** The profile's highest heart rate, given by the feature hub, which holds the profile. */
     var maxHeartRate: () -> Int? = { null }
-    val gps = PhoneGps(
-        context, connection, scope, store,
-        zones = { sport -> EffortCalc.limits(context, maxHeartRate(), sport, System.currentTimeMillis() / 1000) },
-        onNeedsPulse = ::workoutPulse,
-    ) { syncer.sync(background = true) }
+
+    /** Follows a workout begun on the wrist. */
+    val gps = PhoneGps(context, connection, scope, store, zones = ::zones, onNeedsPulse = { workoutPulse(WRIST, it) }) { syncer.sync(background = true) }
+
+    /** Runs one begun here, on the phone. */
+    val phone = PhoneWorkout(context, connection, scope, store, zones = ::zones, gpsEnabled = { gps.enabled }, onNeedsPulse = { workoutPulse(PHONE, it) })
+
+    /** The workout going on, whoever began it. There is only one: the band has room for no more. */
+    val workout: StateFlow<PhoneGps.State> = combine(gps.state, phone.state) { wrist, own -> own.live ?: wrist }
+        .stateIn(scope, SharingStarted.Eagerly, gps.state.value)
     val importer = MiFitnessImport(context, store, scope)
 
     private val _live = MutableStateFlow<RealtimeStats?>(null)
@@ -63,7 +72,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private val heard = MutableSharedFlow<RealtimeStats>(extraBufferCapacity = 64)
 
     /** Today's count as the band last gave it, for the screens that don't watch and for when it is out of reach. */
-    val counters = TodayCounters(heard, gps.state.mapNotNull { s -> s.heartRate.takeIf { s.running } }.distinctUntilChanged(), scope)
+    val counters = TodayCounters(heard, workout.mapNotNull { s -> s.heartRate.takeIf { s.running } }.distinctUntilChanged(), scope)
 
     /** Set while a connection is in the history, so an attempt that never got through isn't logged as a drop. */
     @Volatile private var wasReady = false
@@ -74,9 +83,8 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     @Volatile
     private var liveWatchers = 0
 
-    /** A running workout takes its pulse from 8/47, with or without a screen open. */
-    @Volatile
-    private var workoutPulse = false
+    /** Those following a workout that take its pulse from 8/47, with or without a screen open. */
+    private val pulseFor = ConcurrentHashMap.newKeySet<String>()
 
     /** What runs while a screen watches. */
     private var watching: Job? = null
@@ -129,6 +137,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.fillSummaryFieldsOnce()
         syncer.fillMotionOnce()
         gps.start()
+        phone.takeUp()
         scope.launch { syncer.completedWithData.collect { gps.onSynced() } }
         scope.launch {
             connection.state.map { it is LinkState.Connected }.distinctUntilChanged().collectLatest { connected ->
@@ -136,11 +145,12 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 if (!connected) return@collectLatest
                 club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
                 wasReady = true
+                phone.onConnected()
                 delay(SYNC_AFTER_LOGIN_MS)
                 syncer.awaitInterruptedSync()
                 if (connection.isReady) {
                     syncAutomatically()
-                    if (liveWatchers > 0 || workoutPulse) askLive("live stats on")
+                    if (liveWatchers > 0 || pulseFor.isNotEmpty()) askLive("live stats on")
                     syncer.awaitSync()
                     gps.onSynced(reconnected = true)
                 }
@@ -191,6 +201,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         }
         syncer.onDisconnected()
         gps.onDisconnected()
+        phone.onDisconnected()
         _live.value = null
     }
 
@@ -200,8 +211,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             // One still in the queue when the link dropped would come back as a live reading.
             is Incoming.Realtime -> if (!connection.isReady) {
                 return
-            } else if (liveWatchers > 0 || workoutPulse) {
+            } else if (liveWatchers > 0 || pulseFor.isNotEmpty()) {
                 gps.onPulse(event.stats)
+                phone.onPulse(event.stats)
                 heard.tryEmit(event.stats)
                 if (liveWatchers > 0) {
                     liveHeardAt = SystemClock.elapsedRealtime()
@@ -211,7 +223,8 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             } else {
                 connection.send(ActivitySync.realtime(false), "live stats off (nobody watching)")
             }
-            else -> gps.onBand(event)
+            // With one of the phone's own going, the wrist's is over, whether anyone heard of that or not.
+            else -> if (!phone.onBand(event)) gps.onBand(event) else if (phone.state.value.live != null) gps.giveWay()
         }
     }
 
@@ -240,7 +253,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         if (!on && liveWatchers == 0) {
             watching?.cancel()
             watching = null
-            if (!workoutPulse) connection.send(ActivitySync.realtime(false), "live stats off")
+            if (pulseFor.isEmpty()) connection.send(ActivitySync.realtime(false), "live stats off")
             _live.value = null
         }
     }
@@ -264,14 +277,22 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     }
 
     @Synchronized
-    private fun workoutPulse(on: Boolean) {
-        workoutPulse = on
+    private fun workoutPulse(who: String, on: Boolean) {
         if (on) {
+            pulseFor += who
             connection.send(ActivitySync.realtime(true), "live stats on (workout)")
-        } else if (liveWatchers == 0) {
+        } else if (pulseFor.remove(who) && pulseFor.isEmpty() && liveWatchers == 0) {
             connection.send(ActivitySync.realtime(false), "live stats off (workout)")
         }
     }
+
+    /** Whether a workout outdoors may use the phone's location. */
+    fun useLocation(on: Boolean) {
+        gps.setEnabled(on)
+        phone.checkLocation()
+    }
+
+    private fun zones(sport: Int) = EffortCalc.limits(context, maxHeartRate(), sport, System.currentTimeMillis() / 1000)
 
     /** Opening the health screens syncs, at most every 5 minutes. */
     fun syncIfStale() = syncer.sync(background = false, minGapMillis = SCREEN_SYNC_GAP_MS)
@@ -290,13 +311,15 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private fun syncAutomatically(minGapMillis: Long = 0L): Boolean =
         syncer.sync(background = true, minGapMillis = minGapMillis)
 
-    fun report(): List<String> = syncer.report() + gps.report() +
+    fun report(): List<String> = syncer.report() + gps.report() + phone.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}") +
         others.state.value.let { listOf("Health Connect, other apps: ${if (it.lastReadMillis == null) "never read" else "read"}, failed: ${it.failed.ifEmpty { "none" }}") }
 
     fun log(line: String) = LogBook.i(line)
 
     private companion object {
+        const val WRIST = "wrist"
+        const val PHONE = "phone"
         const val SYNC_AFTER_LOGIN_MS = 8_000L
         const val BACKGROUND_SYNC_MS = 60 * 60_000L
         const val SCREEN_SYNC_GAP_MS = 5 * 60_000L

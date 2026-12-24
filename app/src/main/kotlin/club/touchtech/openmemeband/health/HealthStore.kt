@@ -402,6 +402,8 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         val fromFile: Boolean = false,
         /** Came with a Mi Fitness export. */
         val imported: Boolean = false,
+        /** Started from the phone, which then keeps the only record of it. */
+        val fromPhone: Boolean = false,
     )
 
     data class Sample(val time: Long, val hr: Int?, val speed: Double?, val cadence: Int?)
@@ -515,6 +517,9 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         /** The `file` value on workouts read from another app's GPX, TCX or FIT file. */
         const val TRACK_FILE = "track-file"
+
+        /** The `file` value on workouts started from the phone. */
+        const val PHONE_FILE = "phone-workout"
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",

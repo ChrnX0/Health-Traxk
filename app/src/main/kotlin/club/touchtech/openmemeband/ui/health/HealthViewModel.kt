@@ -140,7 +140,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     internal val pendingHealthFiles = combine(store.changes, healthConnect) { _, _ -> store.pendingHealthFileCount() }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    val gps = hub.gps.state
+    val workout = hub.workout
+
+    /** The workouts begun from here. */
+    val phone = hub.phone
 
     private val zone: ZoneId get() = ZoneId.systemDefault()
     private val _day = MutableStateFlow(LocalDate.now())
@@ -225,6 +228,11 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun toastShown() {
         _toast.value = null
+    }
+
+    /** Tells [message] at the bottom of the screen, whichever is open. */
+    fun tell(message: String) {
+        _toast.value = message
     }
 
     private val _healthConnectEnabled = MutableStateFlow(hub.healthConnect.enabled)
@@ -424,7 +432,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val phoneGpsEnabledFlow: StateFlow<Boolean> = _phoneGpsEnabled.asStateFlow()
 
     fun setPhoneGps(on: Boolean) {
-        hub.gps.setEnabled(on)
+        hub.useLocation(on)
         _phoneGpsEnabled.value = on
     }
 

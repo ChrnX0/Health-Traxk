@@ -603,16 +603,17 @@ The band sends this request (8/30) at the start of **every** workout, including 
 | 8/30 | band→phone | 25 WorkoutOpen | 1 sport (§3.4 code), 2 supported protocol versions, 3 main sport (for multisport; equal to field 1 otherwise) |
 | 8/30 | phone→band | 26 WorkoutOpenReply | 1 code, 2 selected version, 3 location accuracy |
 | 8/26 | band→phone | 20 WorkoutStatus | 1 ts, 2 {1 tz: sint32 quarter-hours}, 3 sport, 4 status, 5 bytes: file IDs (7 bytes each, on finish), 6 versions, 7 targets, 8 course, 9 wear mode, 11 extra finish data |
-| 8/26 reply | phone→band | 21 | 1 code, 2 ids, 3 status, 4 gpsAccuracy, 5 selected version, 6 wear mode, 7 extra. Optional; OpenMemeBand does not send it. Whether the band uses it is **Not yet confirmed on hardware**. |
+| 8/26 | phone→band | 20 WorkoutStatus | an order: begin, pause, resume or end a workout (§7.5) |
+| 8/26 answer | band→phone | 21 | the answer to an order: 1 code (§7.5), 2 ids, 3 what is going on (as in the 8/29 reply), 4 gpsAccuracy, 5 selected version, 6 wear mode, 7 results. The same body from the phone, as a reply to the band's own 8/26, is optional; OpenMemeBand does not send it. |
 | 8/48 | phone→band | 40 WorkoutLocation | one fix (§7.2) |
 | 8/49 | phone→band | 41 WorkoutStatsPhone | stats the phone works out (§7.3) |
 | 8/50 | band→phone | 42 WorkoutStatsWatch | live stats, about once a second (§7.3) |
 | 8/29 | phone→band | (empty) | query the workout in progress. The reply is Health.24. |
-| 8/29 reply | band→phone | 24 | 1 sport, 2 ts, 3 tz, 4 duration, 5 paused, 6 bool, 7 version, 8 app launched, 9 targets, 10 course. Some firmware may instead use {1 status, 2 ts, 3 {1 sport}}. **Not yet confirmed on hardware.** |
+| 8/29 reply | band→phone | 24 | 1 sport (0: none going on), 2 ts of now, 3 tz, 4 duration, 5 paused, 6 doesn't use GPS, 7 version, 8 begun by the phone, 9 targets, 10 course. With no workout only 1, 2, 3 and 7 are filled in, and 4 never is, so when a workout began can't be asked. Read in the program of 3.2.7, **Not yet confirmed on hardware.** |
 | 8/27 | phone→band | 22 | old v1 phone data: 1 distance, 2 pace, 3 accuracy |
 | 8/56 | phone→band | — | vibrate. Payload not mapped. |
 
-8/26 status values: 0 started, 1 paused, 2 resumed, 3 finished. The 8/29 reply may order paused and resumed the other way (**Not yet confirmed on hardware**).
+8/26 status values: 0 started, 1 paused, 2 resumed, 3 finished, in both directions.
 
 8/30 reply **code**:
 
@@ -650,11 +651,30 @@ Rate: **one fix per second**. Ask Android for 1000 ms updates and forward every 
 
 ### 7.3 Live stats
 
-8/50 WorkoutStatsWatch (Health.42, band→phone): 1 HR, 2 calories, 3 steps, 4 distance m, 5 {1 bool, 2 int}, 6 stride, 7 revolutions, 8 frequency (cadence), 9 running style, 10 impact, 11 ground-contact time, 12 air time, 13 contact/air ratio, 14 current pace, 15 current speed (float), 16 and 17 unknown. Fields beyond 1–4 are **Not yet confirmed on hardware**.
+8/50 WorkoutStatsWatch (Health.42, band→phone): 1 HR, 2 calories, 3 steps, 4 distance m, 5 {1 bool, 2 int}, 6 stride, 7 revolutions, 8 frequency (cadence), 9 running style, 10 impact, 11 ground-contact time, 12 air time, 13 contact/air ratio, 14 current pace, 15 current speed (float), 16 and 17 unknown. The program of 3.2.7 fills in only 1–4, and sends the message only during a workout that the phone began (§7.5). That fits the one seen on a real Band 10: a strength workout begun on the wrist brought no usable 8/50 in 18 minutes ([spec-activity-sync.md](spec-activity-sync.md) §6).
 
 Example (made up): `08 08 10 32 52 0D D2 02 0A 08 78 10 55 18 DC 0B 20 B0 09`. This is type 8, subtype 50, Health.42 {1: 120, 2: 85, 3: 1500, 4: 1200}.
 
-8/49 WorkoutStatsPhone (Health.41, phone→band): 1 duration s, 2 HR (255 = unknown), 3 kcal, 4 distance m, 5 pace, 6 avg pace, 7 steps, 8 stride, 9 stride rate, 10 and 11 float, 12 reminder: per-km duration, 13 reminder: per-km pace, 14 reminder: pace, 15 reminder: HR, 16–19 unknown. It is meant for workouts the phone leads. OpenMemeBand does not send it. Whether the Band 10 shows a better distance with it is **Not yet confirmed on hardware**.
+8/49 WorkoutStatsPhone (Health.41, phone→band), for a workout that the phone began: there the wrist shows only what comes in this message, in any sport. All of it was read in the program of 3.2.7, **Not yet confirmed on hardware**.
+
+| # | Meaning |
+|---|---|
+| 1 | duration, s |
+| 2 | HR, bpm. The screen shows 0 as "--"; no value there means "unknown" by itself, 255 included. |
+| 3 | kcal |
+| 4 | distance, m |
+| 5 | current pace, s/km. Left out, it goes back to 0. |
+| 6 | average pace, s/km |
+| 7 | steps |
+| 8 | stride, cm |
+| 9 | cadence, steps a minute |
+| 12, 13 | the last kilometre: its time in s, and its pace in s/km |
+| 14, 15 | a pace or a heart rate to warn of |
+| 10, 11, 16–19 | not mapped |
+
+- Fields 1–3 are required. Any other that is left out keeps the value it had, except 5.
+- The "kilometre done" notice needs 12, 13 and 4 in the same message, the first two not 0. Say each kilometre once: the band shows it each time it comes.
+- Mi Fitness sends it at most every 800 ms. OpenMemeBand sends one for each 8/50, and one a second while the band says nothing.
 
 ### 7.4 Sequence
 
@@ -678,6 +698,35 @@ Edge cases:
 - **Android:** the phone needs fine location, background location (the screen may be off for the whole run), and a **foreground service of type `location`** while streaming. Show that service's notification only during a workout.
 - **Versions:** the band offers a version set in 8/30 field 2. OpenMemeBand selects 2 when offered, else the highest. Version 3 may belong to a "synthetic workout" mode (**Not yet confirmed on hardware**).
 
+### 7.5 A workout begun on the phone
+
+The phone can begin a workout on the band, and pause, resume and end that one. Read in the program of 3.2.7 and in what Mi Fitness sends; **Not yet confirmed on hardware**. On screen OpenMemeBand calls it "being tested" until a band has counted in one.
+
+**Orders.** The phone sends 8/26 with Health.20 {1 ts, 2 {1 tz}, 3 sport, 4 what: 0 begin, 1 pause, 2 resume, 3 end, 6 version 3}. The band answers each with 8/26 and Health.21, whose code says what became of it. It checks in this order:
+
+| Code | Meaning |
+|---|---|
+| 4 | it has no such sport. Checked first, for any order. |
+| 1 | another workout is going on, begun on the wrist. Also the answer to pause, resume and end: the phone commands only what it began. |
+| 2 | pause, resume or end, with nothing going on |
+| 0 | done. A second "begin" with one of the phone's going on is also answered 0, and changes nothing. |
+
+In some wearing modes it doesn't answer at all. Mi Fitness waits 15 s for an answer. So does OpenMemeBand, which then asks with 8/29 what is going on, and believes that.
+
+**Sports.** It takes 160 codes, `LiveWorkout.SPORTS` in `:protocol`. The ones of §3.4 that it does not take are 10, 17–25, 116–118, 1000 and 1001.
+
+**Who does what:**
+
+- The band counts: 8/50 about once a second with heart rate, calories, steps and distance since the start, from its own sensors.
+- The phone measures distance and pace outdoors with its own GPS. 8/48 has no part in this.
+- The phone tells the wrist what to show (8/49, §7.3).
+- The phone keeps the record. **The band saves no file** of such a workout; its closing page says that the report is in the app.
+- A pause, resume or end ordered by the phone is not echoed. One made on the wrist is told with 8/26, its ts the moment it happened.
+
+**When the link drops:** the band ends the workout right there and says nothing later. OpenMemeBand goes on by itself with the time and the GPS. When the band is back it asks with 8/29, and with nothing going on tells it to begin again. The band then counts from 0 once more, so the counts are added up. Out of reach for 10 minutes, or paused for 2 hours, the workout is taken as over.
+
+**One begun on the wrist** is only followed. The band tells of pauses, resumes and the end only when the phone was connected at the start, or came back in a sport that uses GPS. So on each connect OpenMemeBand asks 8/29 too. With automatic pause on, outdoor cycling is an exception: its own pauses are not told, and 8/29 says "not paused".
+
 Example messages (built by hand, not captured from a band):
 
 | Message | Hex |
@@ -685,6 +734,9 @@ Example messages (built by hand, not captured from a band):
 | Band open, cycling, v2 | `08 08 10 1E 52 09 CA 01 06 08 06 10 02 18 06` |
 | Phone reply OK, v2, high accuracy | `08 08 10 1E 52 09 D2 01 06 08 00 10 02 18 02` |
 | Band started, ts 1795246200, UTC+1, sport 6 | `08 08 10 1A 52 11 A2 01 0E 08 F8 90 85 D8 06 12 02 08 08 18 06 20 00` |
+| Phone order: begin strength training (sport 308), ts 1795246200, UTC+1 | `08 08 10 1A 52 14 A2 01 11 08 F8 90 85 D8 06 12 02 08 08 18 B4 02 20 00 30 03` |
+| Band answer: done; strength training is going on, begun by the phone | `08 08 10 1A 52 1E AA 01 1B 08 00 1A 15 08 B4 02 10 F8 90 85 D8 06 1A 02 08 08 28 00 30 01 38 02 40 01 28 02` |
+| Phone numbers: 95 s, 112 bpm, 14 kcal | `08 08 10 31 52 09 CA 02 06 08 5F 10 70 18 0E` |
 | Phone location: level 2, ts 1795246260, lon 13.405, lat 52.52, speed 5.6 m/s, horizontal accuracy 4 m | `08 08 10 30 52 27 C2 02 24 08 02 10 B4 91 85 D8 06 19 8F C2 F5 28 5C CF 2A 40 21 C3 F5 28 5C 8F 42 4A 40 35 33 33 B3 40 45 00 00 80 40` |
 
 ---
@@ -899,8 +951,8 @@ TCX works for indoor workouts with no GPS (HR and distance only). Prefer it to G
 3. The meaning of the type 0x10 flags byte, packet type 0x0B, and sleep state 6 ("sleep trace") in practice.
 4. Details files: what the validity hint bits 0–2 mean. The 25-byte OutdoorStep v9 record.
 5. GPS v2 speed/source word: the source values, and whether speed is really ×0.1 m/s.
-6. Whether the band uses an 8/26 reply (Health.21).
-7. Health.24 (8/29 reply): which layout the Band 10 uses, and the pause/resume order in it.
-8. 8/50 fields beyond 1–4 on a Band 10 running workout.
+6. Whether the band uses a reply of the phone (Health.21) to its own 8/26.
+7. Everything of §7.5 on a real Band 10. Above all: whether 8/29 field 8 is set for a workout that OpenMemeBand began, and whether 8/50 goes on during a pause.
+8. What the results in Health.21 field 7 hold after a workout begun on the phone.
 9. Does the Band 10 accept an 8/30 OK before the first fix? How long does it keep repeating 8/30 on firmware 3.x?
 10. Units of race predictions (153–156) and recovery time (29).

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A workout begun on the phone: its row in Workouts and the sheet it opens. -->
+    <string name="begin_title">Start a workout</string>
+    <string name="begin_sub">From this phone, with the band’s heart rate</string>
+    <string name="begin_change_sport">Change sport</string>
+    <string name="begin_go">Start</string>
+    <string name="begin_waiting">Telling the band…</string>
+    <string name="begin_keep_near">Keep the phone near you: it is what records this workout.</string>
+    <string name="begin_no_band">Connect the band to start.</string>
+
+    <string name="begin_gps">Phone GPS</string>
+    <string name="begin_gps_off">Off: the route isn’t recorded</string>
+    <string name="begin_gps_permission">Needs the location permission</string>
+    <string name="begin_gps_precise">Needs the precise location permission</string>
+    <string name="begin_gps_phone_off">Location is off on this phone. Tap to turn it on</string>
+    <string name="begin_gps_looking">Looking for the signal…</string>
+    <string name="begin_gps_ready">Ready, accurate to %1$d m</string>
+    <string name="begin_gps_failed">This phone gave no location</string>
+
+    <!-- Why it didn't start. -->
+    <string name="begin_failed_link">The band disconnected and the workout didn’t start.</string>
+    <string name="begin_failed_silent">The band didn’t answer. Try again.</string>
+    <string name="begin_failed_unsupported">This version of the band doesn’t take workouts started on the phone.</string>
+    <string name="begin_failed_sport">The band doesn’t have this sport. Pick another one.</string>
+    <string name="begin_failed_busy">There is already a workout running on the band. End it there first.</string>
+    <string name="begin_failed_refused">The band refused to start the workout.</string>
+
+    <!-- After it is over. -->
+    <string name="begin_too_short">Under 1 minute long, the workout wasn’t kept.</string>
+    <string name="begin_cut_title">Workout ended without notice</string>
+    <string name="begin_cut_sub">Kept until %1$s, when it was last heard of.</string>
+    <string name="begin_cut_open">View</string>
+
+    <!-- On the card of the running workout. -->
+    <string name="begin_live_lost">Out of touch with the band since %1$s. The workout goes on here.</string>
+    <string name="begin_live_wrist">Started on the band: pause and end it there.</string>
+
+    <!-- On the workout's own page. -->
+    <string name="begin_origin">Started on this phone. Heart rate, steps and calories are the band’s.</string>
+
+    <!-- The list of sports. -->
+    <string name="sport_search">Search a sport</string>
+    <string name="sport_none">No sport by that name.</string>
+    <string name="sport_all">All sports</string>
+    <string name="sport_water">In the water the band loses the phone. Swimming and diving are started on the band.</string>
+    <plurals name="sport_count">
+        <item quantity="one">%d sport</item>
+        <item quantity="other">%d sports</item>
+    </plurals>
+
+    <!-- Other words people search these sports by. -->
+    <string name="sport_words_run">running jogging jog</string>
+    <string name="sport_words_treadmill">running jogging gym</string>
+    <string name="sport_words_walk">walking stroll</string>
+    <string name="sport_words_hike">mountain walk trail</string>
+    <string name="sport_words_ride">bike bicycle ride riding</string>
+    <string name="sport_words_ride_indoor">bike bicycle exercise gym</string>
+    <string name="sport_words_free">other any general</string>
+    <string name="sport_words_strength">gym weights lifting bodybuilding</string>
+    <string name="sport_words_hiit">interval tabata</string>
+    <string name="sport_words_football">football</string>
+</resources>

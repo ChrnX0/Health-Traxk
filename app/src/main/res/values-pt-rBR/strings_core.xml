@@ -233,7 +233,7 @@
     <string name="h_last_nap">Último cochilo</string>
     <string name="h_stages">Estágios do sono</string>
     <string name="h_no_workouts_title">Sem treinos</string>
-    <string name="h_no_workouts_body">Inicie um treino na pulseira. Atividades ao ar livre podem usar o GPS do celular.</string>
+    <string name="h_no_workouts_body">Comece por aqui ou pela pulseira. Ao ar livre, o GPS do celular grava o trajeto, que aparece aqui também.</string>
     <string name="h_steps">Passos</string>
     <string name="h_pace">Ritmo</string>
     <string name="h_cadence">Cadência</string>

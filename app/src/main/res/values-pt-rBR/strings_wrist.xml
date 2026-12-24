@@ -84,4 +84,7 @@
     <string name="live_workout_percent">%1$d%%</string>
     <string name="live_workout_battery_short">%1$d%% 🔋</string>
     <string name="live_workout_hours">%1$dh%2$02d</string>
+    <string name="live_workout_pause">Pausar</string>
+    <string name="live_workout_resume">Retomar</string>
+    <string name="live_workout_finish">Encerrar</string>
 </resources>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,12 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +43,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.PhoneGps
+import club.touchtech.openmemeband.health.PhoneWorkout.News
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.shownDistance
@@ -49,15 +51,20 @@ import club.touchtech.openmemeband.protocol.activity.LiveSession
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.NudgeCard
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberMillis
+import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -89,7 +96,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val n = nav
     val context = LocalContext.current
     val workouts by health.workouts.collectAsStateWithLifecycle()
-    val gps by health.gps.collectAsStateWithLifecycle()
+    val gps by health.workout.collectAsStateWithLifecycle()
     val sync by health.sync.collectAsStateWithLifecycle()
     val suggestions by vm.suggestions.collectAsStateWithLifecycle()
     val link by context.bandManager.link.collectAsStateWithLifecycle()
@@ -98,6 +105,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
 
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
+    var beginning by rememberSaveable { mutableStateOf(false) }
 
     val all = workouts
     // Each type once, with its sport for the icon and group; groups in the table's order.
@@ -114,6 +122,24 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val months = remember(log) { WorkoutLog.months(log) }
     val byStart = remember(shown) { shown.orEmpty().associateBy { it.start } }
     val lostAt = lostSince(gps, link)
+    val live = gps.running || gps.active || lostAt != null
+    LaunchedEffect(live) { if (live) beginning = false }
+    val phone by health.phone.state.collectAsStateWithLifecycle()
+    // Ended by the button of the card, its page opens; ended elsewhere, it only joins the list.
+    var ended by rememberSaveable { mutableStateOf(false) }
+    val resources = LocalResources.current
+    LaunchedEffect(phone.told, beginning) {
+        val told = phone.told ?: return@LaunchedEffect
+        val failure = phone.failure
+        when {
+            told.news == News.CUT || failure != null && beginning -> return@LaunchedEffect
+            failure != null -> health.tell(resources.getString(failure))
+            told.news == News.TOO_SHORT -> health.tell(resources.getString(R.string.begin_too_short))
+            ended -> told.start?.let { n.push(Route.Workout(it)) }
+        }
+        ended = false
+        health.phone.heardNews()
+    }
 
     TabScreen {
         item(key = "header") {
@@ -121,7 +147,24 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 if (types.size > 1) FilterChip(active?.let { name -> stringResource(sports.first { it.name == name }.nameRes) } ?: stringResource(R.string.workouts_filter_all)) { picking = true }
             }
         }
-        if (gps.running || gps.active || lostAt != null) item(key = "live") { LiveCard(gps, lostAt) }
+        phone.told?.takeIf { it.news == News.CUT }?.start?.let { start ->
+            item(key = "cut") {
+                CutCard(all?.find { it.start == start }, onOpen = {
+                    health.phone.heardNews()
+                    n.push(Route.Workout(start))
+                }, onClose = health.phone::heardNews)
+            }
+        }
+        item(key = "live") {
+            if (live) {
+                LiveCard(gps, lostAt, health.phone::pause, health.phone::resume) {
+                    ended = true
+                    health.phone.finish()
+                }
+            } else {
+                BeginRow(proven = all == null || all.bandHasDoneOne()) { beginning = true }
+            }
+        }
         suggestions.take(MAX_SUGGESTIONS).forEach { s ->
             item(key = "suggest-${s.start}") { SuggestionCard(s, sports.map { it.code }, onAdd = { vm.confirm(s, it) }, onDismiss = { vm.dismiss(s) }) }
         }
@@ -146,6 +189,12 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
         }
     }
 
+    if (beginning) {
+        BeginSheet(health, sportToOffer(all.orEmpty()), sports.map { it.code }, connected) {
+            beginning = false
+            health.forgetFailure()
+        }
+    }
     if (picking) {
         OmbSheet(onDismiss = { picking = false }) {
             Text(stringResource(R.string.workouts_filter_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
@@ -242,22 +291,25 @@ private fun timeOfDay(at: Long): String {
     return remember(at, clock) { clock.at((System.currentTimeMillis() - (SystemClock.elapsedRealtime() - at)) / 1000) }
 }
 
-/** The running workout. With [lostAt] it is out of reach: what is there is what was known then, and the card says so. */
+/**
+ * The running workout. With [lostAt] it is out of reach: what is there is what was known then, and the card says so. Only one
+ * begun from here can be commanded from here.
+ */
 @Composable
-internal fun LiveCard(gps: PhoneGps.State, lostAt: Long? = null) {
+private fun LiveCard(gps: PhoneGps.State, lostAt: Long?, onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit) {
     val c = Omb.colors
     val sport = stringResource(gps.sport?.let { SportCodes.byCode(it)?.nameRes } ?: R.string.workouts_live_workout)
     val second = rememberMillis(1_000)
     val now = remember(second) { SystemClock.elapsedRealtime() }
-    val pulse = gps.pulse(now).takeIf { lostAt == null }
+    val pulse = gps.pulse(now)
     // How long it has run; it stands still while paused.
-    val elapsed = gps.startedAt?.let { (((gps.pausedAt ?: lostAt ?: now) - it) / 1000).toInt().coerceAtLeast(0) }
+    val elapsed = gps.startedAt?.let { (((gps.stoppedAt(lostAt) ?: now) - it) / 1000).toInt().coerceAtLeast(0) }
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primary).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.weight(1f), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 Box(
                     Modifier
                         .heightIn(min = 24.dp)
@@ -273,11 +325,9 @@ internal fun LiveCard(gps: PhoneGps.State, lostAt: Long? = null) {
                     )
                 }
                 Text(
-                    stringResource(R.string.workouts_live_on_band, sport),
+                    if (gps.byPhone) sport else stringResource(R.string.workouts_live_on_band, sport),
                     style = Omb.text.cardTitle.copy(fontSize = 17.sp),
                     color = c.onPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -298,17 +348,54 @@ internal fun LiveCard(gps: PhoneGps.State, lostAt: Long? = null) {
             ),
             Omb.text.figureL, c.onPrimary, gap = 8.dp,
         )
-        gps.session?.let { LiveDetails(it, gps, pulse, moving = gps.pausedAt == null && lostAt == null) }
+        gps.session?.let { LiveDetails(it, gps, pulse, moving = gps.stoppedAt(lostAt) == null) }
         val note = when {
-            lostAt != null -> stringResource(R.string.live_workout_lost_since, timeOfDay(lostAt))
+            lostAt != null -> stringResource(if (gps.byPhone) R.string.begin_live_lost else R.string.live_workout_lost_since, timeOfDay(lostAt))
             gps.pausedAt != null -> stringResource(R.string.truth_live_paused)
-            !gps.active -> null
-            gps.fixes == 0 -> stringResource(R.string.workouts_live_waiting)
-            else -> "${count(gps.fixes)} ${stringResource(R.string.workouts_live_locations)}"
+            gps.active && gps.fixes == 0 -> stringResource(R.string.workouts_live_waiting)
+            gps.byPhone -> null
+            gps.active -> "${count(gps.fixes)} ${stringResource(R.string.workouts_live_locations)}"
+            else -> stringResource(R.string.begin_live_wrist)
         }
         if (note != null) Text(note, style = Omb.text.rowSub, color = c.onPrimary)
+        if (gps.byPhone) LiveButtons(paused = gps.pausedAt != null, onPause, onResume, onFinish)
     }
 }
+
+/** It takes a pause to end it: a touch by mistake, on a phone in the hand of someone who runs, must not. */
+@Composable
+private fun LiveButtons(paused: Boolean, onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit) {
+    val c = Omb.colors
+    val main: @Composable (Modifier) -> Unit = {
+        if (paused) {
+            PillButton(stringResource(R.string.live_workout_resume), onResume, it, large = true, icon = R.drawable.ic_play_arrow, container = c.onPrimary, content = c.primary)
+        } else {
+            PillButton(stringResource(R.string.live_workout_pause), onPause, it, large = true, icon = R.drawable.ic_pause, container = c.onPrimary, content = c.primary)
+        }
+    }
+    val finish: @Composable (Modifier) -> Unit = {
+        PillButton(stringResource(R.string.live_workout_finish), onFinish, it, PillStyle.OUTLINED, large = true, content = c.onPrimary)
+    }
+    if (!paused || largeText) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            main(Modifier.fillMaxWidth())
+            if (paused) finish(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            main(Modifier.weight(1f))
+            finish(Modifier.weight(1f))
+        }
+    }
+}
+
+/** One begun from here ended without anyone saying so: the [workout] is in the history, up to its last sign of life. */
+@Composable
+private fun CutCard(workout: HealthStore.Workout?, onOpen: () -> Unit, onClose: () -> Unit) = NudgeCard(
+    R.drawable.ic_history, stringResource(R.string.begin_cut_title),
+    workout?.let { stringResource(R.string.begin_cut_sub, momentText(it.end * 1000)) },
+    stringResource(R.string.begin_cut_open), onOpen, stringResource(R.string.truth_close), onClose,
+)
 
 /**
  * What the app adds to the band's numbers: pace, cadence, average and highest pulse, effort, zones and the last kilometres.

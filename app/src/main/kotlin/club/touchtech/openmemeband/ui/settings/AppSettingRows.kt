@@ -172,6 +172,7 @@ internal fun PhoneGpsRow(health: HealthViewModel) {
         refresh++
         // Android only offers "all the time" once "while in use" is granted.
         if (result[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
+            health.phone.checkLocation()
             runCatching { backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) }.onFailure { context.openAppDetails() }
         }
     }

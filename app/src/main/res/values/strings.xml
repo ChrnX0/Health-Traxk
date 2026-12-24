@@ -254,7 +254,7 @@
     <string name="h_last_nap">Last nap</string>
     <string name="h_stages">Sleep stages</string>
     <string name="h_no_workouts_title">No workouts yet</string>
-    <string name="h_no_workouts_body">Start a workout on the band. For outdoor ones the band can use this phone\'s GPS (see Control), and the route shows up here.</string>
+    <string name="h_no_workouts_body">Start one here or on the band. Outdoors this phone\'s GPS records the route, which shows up here too.</string>
     <string name="h_steps">Steps</string>
     <string name="h_pace">Pace</string>
     <string name="h_cadence">Cadence</string>

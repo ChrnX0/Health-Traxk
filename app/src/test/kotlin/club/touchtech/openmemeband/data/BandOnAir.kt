@@ -114,6 +114,7 @@ class BandLine(private val band: SimulatedBand, private val key: AuthKey, privat
     }
 
     fun hangUp() {
+        if (isOpen) band.hungUp(this)
         isOpen = false
     }
 
