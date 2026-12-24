@@ -291,19 +291,27 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     private fun yesNo(on: Boolean) = if (on) 1 else 2
 
     val memory = BandMemory()
+    val recordings = BandRecordings()
 
     /** Nobody has timed how often a real one says [counters]: every second, or only when one of them changes and whenever it is asked. */
     @Volatile var tellsOnlyChanges = false
     private var told: Counters? = null
 
     /** Something on its screen: a message, or with [call] the screen of a call that rings. */
-    class Notice(val title: String, val body: String, val call: Boolean, val app: String, val key: String?)
+    class Notice(val title: String, val body: String, val call: Boolean, val app: String, val appName: String, val key: String?)
 
     /** What was sent to the wrist and is still there, by its id. The band keeps it until it is told that it was read. */
     val notices = ConcurrentHashMap<Int, Notice>()
 
     /** Who is calling, as its call screen says. */
     val caller: String? get() = notices.values.firstOrNull { it.call }?.body
+
+    /** Asks the phone whose [number] it is. What it is told goes to [namedAs]. */
+    fun asksWhose(number: String) = send(21, 2) { it.message(23, Fields().text(2, number)) }
+
+    /** The name and the number of the last answer to [asksWhose]. */
+    @Volatile var namedAs: Pair<String, String>? = null
+        private set
 
     /** "Find phone", which makes the phone ring. */
     fun findPhone() = send(2, 17) { it.message(4, Fields().int(5, 0)) }
@@ -497,12 +505,14 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         radio.schedule({ deliver.invoke(connection, BandEvent.Unhandled(type, subtype, command)) }, answerMs, TimeUnit.MILLISECONDS)
     }
 
-    /** Sends a file in pieces, as the band does on channel 5. */
-    private fun sendFile(file: ActivityFile) {
+    private fun sendFile(file: ActivityFile) = sendFile(file.raw, DataPayload.CHANNEL_ACTIVITY)
+
+    /** Sends a file in pieces, as the band does on a channel of their own. */
+    private fun sendFile(raw: ByteArray, channel: Int) {
         val open = line ?: return
-        val pieces = file.raw.toList().chunked(PIECE)
+        val pieces = raw.toList().chunked(PIECE)
         pieces.forEachIndexed { i, piece ->
-            open.say(byteArrayOf(pieces.size.toByte(), (pieces.size shr 8).toByte(), (i + 1).toByte(), ((i + 1) shr 8).toByte()) + piece, DataPayload.CHANNEL_ACTIVITY)
+            open.say(byteArrayOf(pieces.size.toByte(), (pieces.size shr 8).toByte(), (i + 1).toByte(), ((i + 1) shr 8).toByte()) + piece, channel)
         }
     }
 
@@ -568,7 +578,14 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                 memory.acknowledged(id)
                 memory.unasked(id)?.let(::sendFile)
             }
+            "8/71", "8/72" -> recordings.listed(subtype == 71).forEach { ids -> send(type, subtype) { it.message(10, Fields().bytes(2, ids)) } }
+            // As with 8/3, the answer is the file.
+            "8/73" -> r.message(10)?.bytes(2)?.let(recordings::file)?.let { sendFile(it.raw, DataPayload.CHANNEL_STUDY) }
+            "8/75" -> r.message(10)?.bytes(3)?.let(recordings::stored)
+            "8/76" -> recordings.takes(r.message(10)?.message(60))?.let { asked -> write(type, subtype, no = { it.int(STATUS, 3) }) { recordings.study = asked } }
+            "8/78" -> read(type, subtype) { it.message(10, Fields().message(62, recordings.told())) }
             "10/5" -> read(type, subtype) { it.message(12, weather.listPlaces()) }
+            "21/3" -> r.message(23)?.message(3)?.let { namedAs = it.text(1).orEmpty() to it.text(2).orEmpty() }
             "8/26" -> {
                 var code = 0
                 write(type, subtype, ok = { it.message(10, training.answer(code)) }) { code = training.obey(r.message(10)?.message(20)) }
@@ -626,7 +643,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "20/7" -> r.message(22)?.message(8)?.let { miniApps.phoneIs(it.message(1)?.text(1), there = it.int(2) == 1) }
             "20/8" -> r.message(22)?.message(9)?.let { miniApps.hears(it.message(1)?.text(1), it.bytes(2)!!.decodeToString()) }
             "7/0" -> r.message(9)?.message(3)?.message(1)?.let {
-                notices[it.int(7) ?: 0] = Notice(it.text(3).orEmpty(), it.text(5).orEmpty(), call = it.int(8) == 1, app = it.text(1).orEmpty(), key = it.text(12))
+                notices[it.int(7) ?: 0] = Notice(it.text(3).orEmpty(), it.text(5).orEmpty(), call = it.int(8) == 1, app = it.text(1).orEmpty(), appName = it.text(2).orEmpty(), key = it.text(12))
             }
             "7/1" -> r.message(9)?.message(4)?.all(1)?.forEach { notices.remove(Message(it).int(1) ?: 0) }
             "7/9" -> read(type, subtype) { out -> out.message(9, Fields().message(9, Fields().int(1, 1).apply { replies.forEach { text(2, it) } }.int(3, 5))) }

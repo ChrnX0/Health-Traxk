@@ -45,7 +45,10 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     val others = HealthConnectMirror(context, store, healthConnectAccess)
     private val syncPreferences = context.getSharedPreferences("health_connect_sync", Context.MODE_PRIVATE)
     private val pendingExportLock = Mutex()
-    val syncer = ActivitySyncer(context, connection, scope, store)
+
+    /** The nights the band recorded for the study of apnea. */
+    val recordings = RecordingSyncer(context, connection, scope, store::bandNumber)
+    val syncer = ActivitySyncer(context, connection, scope, store, recordings = recordings)
 
     /** The profile's highest heart rate, given by the feature hub, which holds the profile. */
     var maxHeartRate: () -> Int? = { null }
@@ -139,6 +142,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
             }
         }
+        recordings.start()
         syncer.start()
         syncer.backfillOnce()
         syncer.hrvBackfillOnce()
@@ -221,6 +225,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     fun onBand(event: Incoming) {
         when (event) {
             is Incoming.ActivityFileIds -> syncer.onBand(event)
+            is Incoming.StudyFileIds -> recordings.onBand(event)
             // One still in the queue when the link dropped would come back as a live reading.
             is Incoming.Realtime -> if (!connection.isReady) {
                 return
@@ -341,7 +346,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private fun syncAutomatically(minGapMillis: Long = 0L): Boolean =
         syncer.sync(background = true, minGapMillis = minGapMillis)
 
-    fun report(): List<String> = syncer.report() + gps.report() + phone.report() +
+    fun report(): List<String> = syncer.report() + recordings.report() + gps.report() + phone.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}") +
         others.state.value.let { listOf("Health Connect, other apps: ${if (it.lastReadMillis == null) "never read" else "read"}, failed: ${it.failed.ifEmpty { "none" }}") }
 

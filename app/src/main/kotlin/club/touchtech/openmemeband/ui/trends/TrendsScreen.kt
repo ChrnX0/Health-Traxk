@@ -19,7 +19,10 @@ import androidx.compose.foundation.layout.heightIn
 import club.touchtech.openmemeband.ui.theme.goTo
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.components.TableButton
+import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.DataTableSheet
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.health.WellbeingStore
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.LocalContext
@@ -487,16 +490,19 @@ private fun GoalRow(row: GoalDays, range: TrendRange, nameWidth: Dp) {
             Box(Modifier.size(32.dp).clip(CircleShape).background(faint), contentAlignment = Alignment.Center) {
                 Icon(painterResource(row.goal.kind.icon()), null, Modifier.size(18.dp), tint = c.move)
             }
-            Text(name, style = Omb.text.chip, color = c.text, maxLines = 1, modifier = if (below) Modifier.weight(1f) else Modifier.width(nameWidth))
-            if (!below) marks(Modifier.weight(1f))
-            Text(
-                if (row.met == null) stringResource(R.string.trends_goal_unknown) else stringResource(R.string.trends_goal_count, row.count, days),
-                style = countStyle,
-                color = c.text,
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                modifier = if (below) Modifier else Modifier.width(countWidth),
-            )
+            val count = @Composable { modifier: Modifier ->
+                Text(
+                    if (row.met == null) stringResource(R.string.trends_goal_unknown) else stringResource(R.string.trends_goal_count, row.count, days),
+                    modifier, style = countStyle, color = c.text, textAlign = TextAlign.End, maxLines = 1,
+                )
+            }
+            if (below) {
+                TextWithSide(Modifier.weight(1f), gap = 10.dp, below = 0.dp, side = { count(Modifier) }) { WholeText(name, style = Omb.text.chip, color = c.text) }
+            } else {
+                Text(name, Modifier.width(nameWidth), style = Omb.text.chip, color = c.text, maxLines = 1)
+                marks(Modifier.weight(1f))
+                count(Modifier.width(countWidth))
+            }
         }
         if (below) marks(Modifier.fillMaxWidth())
     }
@@ -604,9 +610,7 @@ private fun AxisLabels(t: Trends, week: Boolean, locale: Locale, style: androidx
         }
     } else {
         val f = ShortDate.DAY.format(locale)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf(t.days.first(), t.days[t.days.size / 2], t.days.last()).forEach { Text(f.format(it.date), style = style, color = color) }
-        }
+        LabelsAlong(listOf(t.days.first(), t.days[t.days.size / 2], t.days.last()).map { f.format(it.date) }, style, color)
     }
 }
 

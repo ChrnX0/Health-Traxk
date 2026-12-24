@@ -155,7 +155,8 @@ class QrCodes(
     private fun sendList(show: Asked? = null): Boolean {
         val list = _codes.value
         val c = JSONArray()
-        list.forEach { c.put(JSONObject().put("i", it.id).put("n", it.name).put("r", it.rev)) }
+        val wrist = context.wristText
+        list.forEach { c.put(JSONObject().put("i", it.id).put("n", wrist.name(it.name)).put("r", it.rev)) }
         if (!link.send(APP, JSONObject().put("t", "list").put("l", bandAppLanguage(context)).put("c", c).toString())) return false
         lists++
         LogBook.i("QR codes: sent the list of ${list.size} to the band app")

@@ -61,6 +61,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.protocol.rules.NotificationRules
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -113,8 +114,8 @@ fun AppRulesScreen(packageName: String) {
     fun edit(change: (AppRule) -> AppRule) = viewModel.editRule(packageName, change)
 
     Column(Modifier.screenSurface(c.surface)) {
-        AlertsTopBar(
-            title = stringResource(R.string.alerts_rules_title, label),
+        OmbTopBar(
+            stringResource(R.string.alerts_rules_title, label),
             onBack = { navigator.back() },
             icon = { AppIcon(packageName, 32.dp, RoundedCornerShape(10.dp)) },
         )
@@ -177,7 +178,7 @@ fun AppRulesScreen(packageName: String) {
                     }
                 }
             }
-            item { BuzzCard(rule, ::edit) }
+            item { BuzzCard(rule) { edit(it) } }
             if (!rule.isDefault) {
                 item {
                     PillButton(

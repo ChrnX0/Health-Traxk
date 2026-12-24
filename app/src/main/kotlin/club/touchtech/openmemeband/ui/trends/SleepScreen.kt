@@ -23,6 +23,8 @@ import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.DataTableSheet
+import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
@@ -35,7 +37,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -1065,11 +1066,8 @@ private fun SleepHero(day: SleepDays.Day<HealthStore.Sleep>, score: NightScore?,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
     if (headline != null) Text(headlineText(headline, today = false), style = Omb.text.sheetTitle, color = on)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    TextWithSide(below = 8.dp, side = { if (score != null) ScoreCookie(score) }) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (story == null) Text(
                 stringResource(if (hasRecordedStages) R.string.sleep_asleep else R.string.traxk_sleep_window),
                 style = Omb.text.chip, color = on,
@@ -1107,7 +1105,6 @@ private fun SleepHero(day: SleepDays.Day<HealthStore.Sleep>, score: NightScore?,
                 )
             }
         }
-        if (score != null) ScoreCookie(score)
     }
     story?.let { NightWhy(it, on) }
     }
@@ -1208,7 +1205,7 @@ private fun StageTimeline(
         if (n.stages.isEmpty()) {
             Text(stringResource(R.string.sleep_no_stages), style = Omb.text.rowSub, color = c.textSecondary)
         } else {
-            SleepStagesPlot(n, clockFormat, ::at, ::colorOf)
+            SleepStagesPlot(n, clockFormat, { at(it) }, { colorOf(it) })
         }
         MotionLane(motion, s, clockFormat)
         if (readings != null && (readings.heartRate != null || readings.oxygen != null)) {
@@ -1227,13 +1224,17 @@ private fun StageTimeline(
             SleepReadingPlot(R.string.traxk_sleep_hrv_series, it, s, clockFormat, c.heart)
             Text(stringResource(R.string.traxk_sleep_hrv_source), style = Omb.text.rowSub, color = c.textSecondary)
         }
-        TimeAxis(s.start, s.end, displayZone, clockFormat, Modifier.fillMaxWidth().padding(start = stageLaneWidth() + 4.dp))
+        TimeAxis(s.start, s.end, displayZone, clockFormat, Modifier.fillMaxWidth().padding(start = stageLaneStart()))
     }
 }
 
 /** Room for the names of the lanes beside the chart; everything under it starts where the chart does. */
 @Composable
 internal fun stageLaneWidth() = labelWidth(stageLaneLabels() + stringResource(R.string.move_lane), Omb.text.meta).coerceIn(64.dp, 140.dp)
+
+/** Where the lanes start, past their names. */
+@Composable
+internal fun stageLaneStart() = stageLaneWidth() + 4.dp
 
 /** A lane is as tall as its name, however large the text. */
 @Composable
@@ -1381,6 +1382,7 @@ private fun SleepStagesPlot(
                 val time = minOf(s.end - 1, s.start + (f * span).toLong())
                 spans.indexOfFirst { time >= it.start && time < it.end }
             },
+            lead = stageLaneStart(),
         ) { picked ->
             Canvas(Modifier.fillMaxWidth().height(lane * 4)) {
                 val unit = size.height / 104f
@@ -1419,15 +1421,17 @@ private fun SleepReadingPlot(
         color = c.textSecondary,
     )
     fun x(time: Long) = (time - session.start).toFloat() / (session.end - session.start)
+    val names = stageLaneStart()
     ChartScrub(
         slots = samples.size,
         tip = { i ->
             val reading = samples[i]
             stringResource(R.string.traxk_sleep_sample_at, title, reading.value, clockFormat.format(Instant.ofEpochSecond(reading.time)))
         },
-        modifier = Modifier.fillMaxWidth().padding(start = stageLaneWidth() + 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = names),
         center = { i -> x(samples[i].time) },
         guide = c.textSecondary.copy(alpha = 0.3f),
+        lead = names,
     ) { picked ->
         Canvas(Modifier.fillMaxWidth().height(48.dp)) {
             var last: Offset? = null
@@ -1515,29 +1519,19 @@ private fun StageTiles(n: SleepNight) {
     val pct = minutes.keys.zip(Shares.percents(minutes.values.toList())).toMap()
     val maxPct = pct.values.maxOrNull()?.coerceAtLeast(1) ?: 1
     val byStage = looks.associateBy { it.stage }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        listOf(SleepStage.DEEP to SleepStage.LIGHT, SleepStage.REM to SleepStage.AWAKE).forEach { (left, right) ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf(left, right).forEach { stage ->
-                    StageTile(
-                        look = byStage.getValue(stage),
-                        minutes = minutes.getValue(stage),
-                        pct = pct.getValue(stage),
-                        fill = pct.getValue(stage) / maxPct.toFloat(),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+    EvenColumns(most = 2, gap = 12.dp) {
+        listOf(SleepStage.DEEP, SleepStage.LIGHT, SleepStage.REM, SleepStage.AWAKE).forEach {
+            StageTile(byStage.getValue(it), minutes.getValue(it), pct.getValue(it), fill = pct.getValue(it) / maxPct.toFloat())
         }
     }
 }
 
 @Composable
-private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, modifier: Modifier) {
+private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float) {
     val c = Omb.colors
     val on = c.text
     Column(
-        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).padding(14.dp),
+        Modifier.clip(OmbShapes.tile).background(c.surfaceContainer).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1560,35 +1554,10 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, modi
 @Composable
 private fun Vitals(s: HealthStore.Sleep) {
     val c = Omb.colors
-    val heart: @Composable (Modifier) -> Unit = { modifier ->
-        VitalTile(
-            icon = R.drawable.ic_favorite,
-            value = s.avgHr?.let { stringResource(R.string.sleep_bpm, it) } ?: stringResource(R.string.trends_none),
-            label = stringResource(R.string.sleep_avg_hr),
-            tint = c.heart,
-            modifier = modifier,
-        )
-    }
-    val oxygen: @Composable (Modifier) -> Unit = { modifier ->
-        VitalTile(
-            icon = R.drawable.ic_water_drop,
-            value = s.avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: stringResource(R.string.trends_none),
-            label = stringResource(R.string.sleep_avg_spo2),
-            tint = c.water,
-            modifier = modifier,
-        )
-    }
-    // Side by side, large text would cut their names.
-    if (largeText) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            heart(Modifier.fillMaxWidth())
-            oxygen(Modifier.fillMaxWidth())
-        }
-    } else {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            heart(Modifier.weight(1f))
-            oxygen(Modifier.weight(1f))
-        }
+    val none = stringResource(R.string.trends_none)
+    EvenColumns(most = if (largeText) 1 else 2, gap = 12.dp) {
+        VitalTile(R.drawable.ic_favorite, s.avgHr?.let { stringResource(R.string.sleep_bpm, it) } ?: none, stringResource(R.string.sleep_avg_hr), c.heart)
+        VitalTile(R.drawable.ic_water_drop, s.avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: none, stringResource(R.string.sleep_avg_spo2), c.water)
     }
 }
 
@@ -1615,9 +1584,9 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
 }
 
 @Composable
-private fun VitalTile(icon: Int, value: String, label: String, tint: Color, modifier: Modifier) {
+private fun VitalTile(icon: Int, value: String, label: String, tint: Color) {
     val c = Omb.colors
-    Column(modifier.fillMaxHeight().clip(OmbShapes.group).background(c.surfaceContainer).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.clip(OmbShapes.group).background(c.surfaceContainer).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(icon), null, Modifier.size(16.dp), tint = tint)
             Text(label, style = Omb.text.rowSub, color = c.textSecondary)

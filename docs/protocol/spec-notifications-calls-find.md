@@ -90,6 +90,18 @@ How to implement:
 - the whole Command must fit one channel-1 message (the negotiated max packet size is about 64 KB, so this is not a real limit);
 - the band display is 212×520, so long text is cut by the UI anyway.
 
+**Emojis.** Read in the program and the files of 3.2.7, and in what the official app sends; never seen on a wrist.
+- The band's fonts have almost no emoji. A character that they lack is drawn as an empty rectangle. So are U+FE0F and the colours of the skin: "❤️" sent as it is shows two rectangles. U+200D is in the fonts and shows nothing.
+- The band has pictures of its own (32×32) for 100 emojis. Each has a code from U+A001 to U+A064, and every font turns to them for a code that it lacks, in letters of 20 to 40 px. The order is the one of `DRAWINGS` in `WristText.kt`: ❤ is U+A001, ☀ U+A050, 🚀 U+A064. The picture of ✔ (U+A015) is dark grey on black.
+- The official app puts the code in the place of each of those emojis, and only in the title and the body of a notification. All the others go as they are, so they show as rectangles.
+- Which letter sizes the call screen, the music, the calendar and the contacts use isn't known, so nobody knows whether the pictures show there.
+
+What this app does, in every text that it sends to be read on the wrist (`WristText`, `Context.wristText`):
+- In the title and the body of a notification an emoji with a picture goes as its code. Anywhere else it goes as a letter that the fonts have and that looks like it, such as ♥ or ★.
+- Any other emoji goes as such a letter or, in the text of a notification and in events, by its short name in the language of the app: "Parabéns! 🎂🎈" becomes "Parabéns! [bolo, balão]". In names and titles it is left out, unless there is nothing else to read. The switch **Emojis by name** leaves the names out everywhere.
+- Arrows, boxes and mathematical signs that the fonts lack stay as they are: their rectangle tells that there is something there.
+- Not converted: quick replies, whose text is what the SMS says, and what can be changed on both sides (alarms, tasks, vibrations) or comes back as a key (exercises of the band app Traxk).
+
 ### 1.4 App icons
 
 The band caches one icon per package. When it shows a notification from a package with no cached icon, it starts the flow below. Exactly when the band asks (first notification only, or also after a cache flush or firmware update) is not known. The icon must be stored on the band, because it cannot be put in the notification itself.

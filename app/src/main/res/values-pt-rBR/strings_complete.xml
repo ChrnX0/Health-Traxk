@@ -33,6 +33,9 @@
     <string name="alerts_calls_on_sub">Veja quem está ligando, silencie ou recuse a chamada.</string>
     <string name="alerts_clear_phone">Dispensar também no celular</string>
     <string name="alerts_clear_phone_sub">Ao dispensar uma notificação na pulseira, remova-a também do celular.</string>
+    <string name="alerts_emoji_names">Emojis pelo nome</string>
+    <string name="alerts_emoji_names_off_sub">A pulseira só tem o desenho de 100 emojis. Os outros ficam de fora</string>
+    <string name="alerts_emoji_names_sub">A pulseira só tem o desenho de 100 emojis. Os outros vão como [bolo]</string>
     <string name="alerts_fav_open_contacts">Abrir contatos</string>
     <string name="alerts_fav_star_hint">Marque um contato como favorito no app Contatos. A pulseira atualiza a lista automaticamente.</string>
     <string name="alerts_fav_switch">Sincronizar contatos favoritos</string>
@@ -54,6 +57,7 @@
     <string name="alerts_mute_dnd_ok">Acesso ao modo Não perturbe concedido</string>
     <string name="alerts_mute_hint">Permita o acesso ao modo Não perturbe para silenciar o toque.</string>
     <string name="alerts_no_apps">Nenhum app selecionado.</string>
+    <string name="alerts_on_screen">Na tela da pulseira</string>
     <string name="alerts_perm_app_info">Informações do app</string>
     <string name="alerts_perm_cal_body">Os eventos das próximas duas semanas e seus lembretes são enviados à pulseira.</string>
     <string name="alerts_perm_cal_eyebrow">Para o calendário na pulseira</string>

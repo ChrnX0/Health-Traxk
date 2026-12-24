@@ -90,7 +90,7 @@ class BandContacts(
         lookups++
         // Always answer: an empty name tells the band the number isn't a contact.
         val name = if (canRead()) runCatching { nameFor(event.number) }.getOrNull() else null
-        connection.send(Phonebook.lookupReply(BandContact(name.orEmpty(), event.number)), "contact lookup reply")
+        connection.send(Phonebook.lookupReply(BandContact(context.wristText.name(name.orEmpty()), event.number)), "contact lookup reply")
     }
 
     /** On, the band's list is the starred contacts. Off, it is left alone if it isn't ours: another app may have set it. */
@@ -131,7 +131,7 @@ class BandContacts(
             while (c.moveToNext()) {
                 val id = c.getLong(0)
                 val number = c.getString(2)?.takeIf { it.isNotBlank() } ?: continue
-                if (id !in out) out[id] = BandContact(c.getString(1).orEmpty().ifBlank { number }, number)
+                if (id !in out) out[id] = BandContact(context.wristText.name(c.getString(1).orEmpty()).ifBlank { number }, number)
             }
         }
         return out.values.take(Phonebook.MAX_FAVOURITES)

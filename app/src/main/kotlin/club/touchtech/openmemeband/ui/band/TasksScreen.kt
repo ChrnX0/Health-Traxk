@@ -9,15 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -67,9 +64,9 @@ import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WideSegmented
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
@@ -152,7 +149,7 @@ fun TasksScreen(vm: TasksViewModel = viewModel(), setup: SetupViewModel = viewMo
                 stringResource(R.string.band_task_new),
                 R.drawable.ic_add,
                 onClick = { if (full) vm.full(current.max) else editing = Editing(null) },
-                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 16.dp, bottom = 24.dp),
+                modifier = Modifier.align(Alignment.BottomEnd),
                 dimmed = full,
             )
         }
@@ -200,14 +197,16 @@ private fun DuplicatesCard(count: Int, working: Boolean, onRemove: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val remove = stringResource(if (working) R.string.band_dupes_removing else R.string.band_dupes_remove)
         IconTile(R.drawable.ic_content_copy, container = c.surface, content = c.onPrimaryContainer)
-        Column(Modifier.weight(1f)) {
-            Text(pluralStringResource(R.plurals.band_dupes_title, count, count), style = Omb.text.tileLabel, color = c.onPrimaryContainer)
-            Text(stringResource(R.string.band_dupes_sub), style = Omb.text.rowSub, color = c.onPrimaryContainer)
-            if (largeText) PillButton(remove, onRemove, Modifier.padding(top = 8.dp), enabled = !working)
+        TextWithAction(
+            Modifier.weight(1f),
+            action = { PillButton(stringResource(if (working) R.string.band_dupes_removing else R.string.band_dupes_remove), onRemove, enabled = !working) },
+        ) {
+            Column {
+                Text(pluralStringResource(R.plurals.band_dupes_title, count, count), style = Omb.text.tileLabel, color = c.onPrimaryContainer)
+                Text(stringResource(R.string.band_dupes_sub), style = Omb.text.rowSub, color = c.onPrimaryContainer)
+            }
         }
-        if (!largeText) PillButton(remove, onRemove, enabled = !working)
     }
 }
 

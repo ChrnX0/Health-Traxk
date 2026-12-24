@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
 import club.touchtech.openmemeband.protocol.features.GoalsShown
 import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
+import club.touchtech.openmemeband.protocol.features.NightRecordingSettings
 import club.touchtech.openmemeband.protocol.features.OffWristLock
 import club.touchtech.openmemeband.protocol.features.RaiseToWakeSettings
 import club.touchtech.openmemeband.protocol.features.ScreenOnSettings
@@ -151,6 +152,7 @@ internal fun bandDetails(kind: SettingKind, raw: ByteArray): List<Pair<String, S
         listOf(stringResource(R.string.gaps_goal_shown_title) to name)
     }
     SettingKind.SCREEN_ON_NOTIFICATIONS -> listOf(stringResource(R.string.gaps_screen_on) to onOff(ScreenOnSettings.read(raw).enabled))
+    SettingKind.NIGHT_RECORDING -> listOf(stringResource(R.string.rec_title) to onOff(NightRecordingSettings.read(raw).enabled))
 }
 
 /** The band's own name for [widget], or its number when it has none. */
@@ -183,6 +185,7 @@ internal fun changeTitle(key: String): Int = when (key) {
     PhoneSettings.NOTIFICATIONS -> R.string.control_notifications
     PhoneSettings.SKIP_SCREEN_ON -> R.string.alerts_screen_off
     PhoneSettings.DISMISS -> R.string.alerts_clear_phone
+    PhoneSettings.EMOJI_NAMES -> R.string.alerts_emoji_names
     PhoneSettings.QUIET -> R.string.alerts_quiet
     PhoneSettings.FOLLOW_DND -> R.string.alerts_follow_dnd
     PhoneSettings.CALLS -> R.string.alerts_calls_on
@@ -239,6 +242,7 @@ internal fun changeTitle(key: String): Int = when (key) {
         SettingKind.VITALITY -> R.string.gaps_vitality_title
         SettingKind.GOALS_SHOWN -> R.string.gaps_goal_shown_title
         SettingKind.SCREEN_ON_NOTIFICATIONS -> R.string.gaps_screen_on
+        SettingKind.NIGHT_RECORDING -> R.string.rec_title
         null -> R.string.control_other
     }
 }

@@ -1,21 +1,8 @@
 package club.touchtech.openmemeband.ui
 
-import android.app.Activity
+import android.Manifest
 import android.app.NotificationManager
-import android.content.ComponentName
-import android.content.ContentValues
-import android.content.Intent
-import android.content.IntentFilter
-import android.content.pm.ActivityInfo
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageInfo
-import android.graphics.Bitmap
 import android.graphics.Paint
-import android.media.MediaMetadata
-import android.media.session.MediaSessionManager
-import android.media.session.PlaybackState
-import android.net.Uri
-import android.provider.OpenableColumns
 import android.provider.Settings
 import android.text.Layout
 import androidx.activity.compose.setContent
@@ -27,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -39,37 +25,18 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.Answers
-import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
-import club.touchtech.openmemeband.data.OpenMeteo
-import club.touchtech.openmemeband.data.SimulatedBand
-import club.touchtech.openmemeband.features.BandNotificationListener
-import club.touchtech.openmemeband.features.BundledApp
-import club.touchtech.openmemeband.features.BundledApps
 import club.touchtech.openmemeband.features.DailyGoal
-import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.GoalKind
-import club.touchtech.openmemeband.features.TraxkBandApp
-import club.touchtech.openmemeband.features.WeatherPlace
-import club.touchtech.openmemeband.features.mediaApp
-import club.touchtech.openmemeband.health.ExternalRow
+import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.health.ReadinessDay
-import club.touchtech.openmemeband.health.WristQuestionStore
-import club.touchtech.openmemeband.health.putAlerts
-import club.touchtech.openmemeband.health.putExternal
-import club.touchtech.openmemeband.protocol.activity.AlertReading
-import club.touchtech.openmemeband.protocol.activity.BandAlert
-import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Training
-import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
-import club.touchtech.openmemeband.protocol.features.AppFile
 import club.touchtech.openmemeband.protocol.features.BandCodes
 import club.touchtech.openmemeband.protocol.features.UserProfile
-import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.ui.band.BandMessage
 import club.touchtech.openmemeband.ui.band.undoable
 import club.touchtech.openmemeband.ui.components.OmbSnackbar
@@ -80,7 +47,7 @@ import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.theme.code
-import club.touchtech.openmemeband.ui.today.Period
+import club.touchtech.openmemeband.ui.today.TodaySyncCard
 import club.touchtech.openmemeband.ui.trends.FitnessSnapshot
 import club.touchtech.openmemeband.ui.trends.HrvSnapshot
 import club.touchtech.openmemeband.ui.trends.LoadSnapshot
@@ -93,297 +60,17 @@ import club.touchtech.openmemeband.ui.trends.Trends
 import club.touchtech.openmemeband.ui.trends.Vo2Snapshot
 import club.touchtech.openmemeband.ui.trends.trainingSection
 import club.touchtech.openmemeband.ui.workouts.Figures
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.fakes.RoboCursor
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 
-/**
- * No word torn in two, no text cut or laid over something else, and no number apart from its unit. As wide as a Galaxy S25+, which is
- * narrower than most, at the usual text size and at the largest that Android offers.
- */
-class WholeTextsTest : RealUse() {
-    private val zone get() = ZoneId.systemDefault()
-    private val today get() = LocalDate.now()
-
-    @After
-    fun home() {
-        carried.remove(BundledApps.TRAXK_ASSET)
-        band.disconnect()
-        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
-    }
-
-    private fun at(hour: Int, minute: Int = 0, day: LocalDate = today) = day.atTime(hour, minute).atZone(zone).toEpochSecond()
-
-    private fun put(table: String, vararg values: Pair<String, Number>) {
-        val at = values.first().second.toLong()
-        val row = ContentValues().apply {
-            put("tz", zone.rules.getOffset(Instant.ofEpochSecond(at)).totalSeconds)
-            values.forEach { (name, value) -> put(name, value.toLong()) }
-        }
-        app.features.health.store.writableDatabase.insertOrThrow(table, null, row)
-    }
-
-    /** 22:20 of a day with a night, a pulse and a workout, which can have [more], after three weeks of nights, which tell the usual bedtime. */
-    private fun aDay(sport: Int = STRENGTH, vararg more: Pair<String, Number>) {
-        atHour(22, 20)
-        for (back in 0L..20L) {
-            put("sleep", "start" to at(23, 28, today.minusDays(back + 1)), "end_ts" to at(6, 16, today.minusDays(back)), "light_min" to 402, "is_nap" to 0)
-        }
-        put("sleep", "start" to at(14, 30, today.minusDays(3)), "end_ts" to at(15, 10, today.minusDays(3)), "light_min" to 40, "is_nap" to 1)
-        for (hour in 0..21) for (minute in 0..50 step 10) {
-            put("minutes", "ts" to at(hour, minute), "hr" to 60 + hour + minute / 10, "steps" to if (hour > 6) 70 else 0, "stress" to 40, "energy" to 60)
-        }
-        put(
-            "workouts", "start" to at(18, 10), "end_ts" to at(18, 50), "sport" to sport, "file_subtype" to 8, "duration_s" to 2_400,
-            "kcal" to 361, "avg_hr" to 132, "max_hr" to 155, "vo2_max" to 46, *more,
-        )
-        put("summaries", "ts" to at(0), "steps" to 6_300, "active_kcal" to 252, "resting_hr" to 55, "recovery_hours" to 18, "updated_at" to at(22))
-    }
-
-    /** One of each kind the band notices by itself on [day], at the hours that take the most room, and [more] of the first. */
-    private fun noticed(day: LocalDate = today, more: Int = 0) {
-        fun kept(kind: BandAlertKind, from: Long, to: Long, limit: Int?, value: Int) = app.features.health.store.putAlerts(
-            listOf(BandAlert(kind, from, to, limit, listOf(AlertReading(from, value)))), zone.rules.getOffset(Instant.ofEpochSecond(from)).totalSeconds, band = 1,
-        )
-        kept(BandAlertKind.HIGH_HEART_RATE, at(10, 10, day), at(12, 50, day), 100, 128)
-        kept(BandAlertKind.LOW_HEART_RATE, at(10, 25, day), at(12, 55, day), 50, 44)
-        kept(BandAlertKind.LOW_SPO2, at(10, 10, day), at(12, 50, day), 90, 84)
-        kept(BandAlertKind.HIGH_STRESS, at(10, 10, day), at(12, 50, day), 80, 100)
-        kept(BandAlertKind.IRREGULAR_RHYTHM, at(10, 10, day), at(12, 50, day), null, 0)
-        repeat(more) { kept(BandAlertKind.HIGH_HEART_RATE, at(13 + it, 30, day), at(13 + it, 50, day), 100, 128) }
-    }
-
-    private fun show(language: String = "pt-rBR", fontScale: Float = 1f, twelve: Boolean = false, bold: Boolean = false) {
-        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, if (twelve) "12" else "24")
-        open(language, height = 7000, fontScale = fontScale, width = 384, bold = bold)
-        band.connect()
-        settle(1200)
-    }
-
-    /** Ends this screen, for [show] to open the app once more. */
-    private fun another() {
-        band.disconnect()
-        dropScreen()
-    }
-
-    private fun assertWhole(where: String) {
-        assertEquals("cut on $where", emptyList<String>(), cutTexts())
-        assertEquals("torn on $where", emptyList<String>(), brokenWords())
-        assertEquals("covered on $where", emptyList<String>(), unreadTexts())
-    }
-
-    /** The lines of [text] end where its words do, with no hyphen. */
-    private fun assertWords(text: String) = assertEquals(text, lines(text).joinToString(" "))
-
-    @Test
-    fun `the time left to recover keeps its words whole`() {
-        aDay()
-        show()
-        go(Tab.TRENDS)
-        assertEquals(listOf("Tempo de", "recuperação"), lines("Tempo de recuperação"))
-        assertEquals(listOf("VO2 máximo"), lines("VO2 máximo"))
-        another()
-        show("en-rUS")
-        go(Tab.TRENDS)
-        assertEquals(listOf("Recovery time"), lines("Recovery time"))
-    }
-
-    /** Everything beside the ribbon at 22:20: the night, the workout, now, and the hour to sleep. */
-    private fun ribbon(language: String, fontScale: Float, twelve: Boolean, vararg names: String) {
-        show(language, fontScale, twelve)
-        names.forEach(::assertSees)
-        assertWhole("Hoje in $language at $fontScale")
-    }
-
-    @Test
-    fun `the ribbon names every moment whole with the largest text`() {
-        aDay()
-        ribbon("pt-rBR", 2f, false, "Acordou 06:16 · 6h 42m", "Treino de força 18:10 · 40 min", "Hora de dormir 23:28")
-    }
-
-    @Test
-    fun `the ribbon names every moment whole with the hours in AM and PM`() {
-        aDay()
-        ribbon("en-rUS", 1.5f, true, "Awake 6:16 AM · 6h 42m", "Strength training 6:10 PM · 40 min", "Usual bedtime 11:28 PM")
-        another()
-        ribbon("en-rUS", 2f, true, "Awake 6:16 AM · 6h 42m", "Strength training 6:10 PM · 40 min", "Usual bedtime 11:28 PM")
-    }
-
-    @Test
-    fun `the ribbon gives a long name of a sport whole at the usual text size`() {
-        aDay(sport = INDOOR_WALK)
-        ribbon("pt-rBR", 1f, false, "Caminhada em ambiente fechado 18:10 · 40 min")
-    }
-
-    @Test
-    fun `the resting pulse is told beside the day's line, never over it`() {
-        aDay()
-        show()
-        go(Route.MetricDetail(Metric.HEART_RATE))
-        val line = chart("Frequência cardíaca").boundsInRoot
-        assertSees("Repouso 55")
-        val told = nodes().filter { words(it) == "Repouso 55" }.map { it.boundsInRoot }
-        assertEquals("over the line", emptyList<Any>(), told.filter { it.overlaps(line) })
-        assertTrue("the dashed line has no name below the chart: $told", told.any { it.top >= line.bottom })
-    }
-
-    /** What is wrong with the texts of this page, then with what each of its charts says while a finger is on it: that lies over the chart, and may hide a part of it. */
-    private fun wrong(): List<String> {
-        val bad = badTexts()
-        val unread = unreadTexts()
-        val next = nodes().mapNotNull { n -> n.config.getOrNull(SemanticsActions.CustomActions)?.firstOrNull { it.label == app.getString(R.string.chart_next_value) } }
-        val held = next.flatMap {
-            it.action()
-            settle(240)
-            badTexts() - bad.toSet()
-        }
-        return bad + unread + held.distinct().map { "with a chart held $it" }
-    }
-
-    /** What is wrong with the texts of this page while no finger is on it. */
-    private fun still(): List<String> = badTexts() + unreadTexts()
-
-    /** Every tab and every page with numbers of the band's: nothing cut, torn, or left without its unit. */
-    private fun everyNumber(language: String, fontScale: Float, twelve: Boolean = false, bold: Boolean = false) {
-        aDay()
-        noticed()
-        show(language, fontScale, twelve, bold)
-        val found = mutableListOf<String>()
-        fun note(where: Any) = wrong().forEach { found += "$where $it" }
-        for (tab in Tab.entries) {
-            go(tab)
-            note(tab)
-        }
-        go(Tab.TRENDS)
-        for (range in if (language == "en-rUS") listOf("Month", "Quarter") else listOf("Mês", "Trimestre")) {
-            tap(range)
-            settle(1500)
-            note(range)
-        }
-        val details = Metric.entries.flatMap { listOf(Route.MetricDetail(it), Route.MetricDetail(it, period = Period.WEEK)) }
-        for (route in listOf(Route.Sleep(), Route.Sleep(period = Period.MONTH), Route.Workout(at(18, 10)), Route.ActiveMinutes(), Route.Tasks, Route.RibbonField) + details) {
-            go(route)
-            note(route)
-            back()
-        }
-        assertEquals("", found.joinToString("\n"))
-    }
-
-    @Test
-    fun `every number is whole at the usual text size`() = everyNumber("pt-rBR", 1f)
-
-    /** Android's step above the usual size, the last one with cards side by side. */
-    @Test
-    fun `every number is whole with the text a little larger`() = everyNumber("pt-rBR", 1.15f)
-
-    @Test
-    fun `every number is whole with the text a little larger and the hours in AM and PM`() = everyNumber("en-rUS", 1.15f, twelve = true)
-
-    @Test
-    fun `every number is whole with bold text a little larger`() = everyNumber("en-rUS", 1.15f, twelve = true, bold = true)
-
-    /** Not a step of Android's own, but other makers have it. */
-    @Test
-    fun `every number is whole between two steps of the text size`() = everyNumber("pt-rBR", 1.25f)
-
-    @Test
-    fun `every number is whole with the largest text`() = everyNumber("pt-rBR", 2f)
-
-    @Test
-    fun `every number is whole with the largest text and the hours in AM and PM`() = everyNumber("en-rUS", 2f, twelve = true)
-
-    /** Under its curves they begin after the names of the stages, which leaves them the least room. */
-    @Test
-    fun `the hours when a night began and ended are read apart`() {
-        atHour(22, 20)
-        put("sleep", "start" to at(23, 28, today.minusDays(1)), "end_ts" to at(10, 16), "light_min" to 648, "is_nap" to 0)
-        show("en-rUS", 2f, twelve = true)
-        go(Route.Sleep())
-        assertSees("10:16 AM")
-        assertWhole("the night")
-    }
-
-    @Test
-    fun `a long walk has its calories and its pace whole`() {
-        aDay(WALK, "distance_m" to 12_400, "duration_s" to 9_114, "avg_pace_s" to 735, "kcal" to 1_234)
-        show()
-        go(Route.Workout(at(18, 10)))
-        assertSees("1.234 kcal")
-        assertSees("12:15 /km")
-        assertWhole("the workout")
-    }
-
-    @Test
-    fun `what another app measured is whole beside its name`() {
-        val days = (1L..20L).map { at(7, 10, today.minusDays(it)) }
-        app.features.health.store.putExternal(days.map { ExternalRow("p$it", "pressure", it, it, null, 121.0, 78.0, app = "com.omron.example") }, 1)
-        for (fontScale in listOf(1f, 2f)) {
-            if (fontScale == 2f) another()
-            show(fontScale = fontScale)
-            go(Route.SettingsSub(SettingsPage.OTHER_APPS))
-            assertWords("Pressão arterial")
-            assertSees("121/78 mmHg")
-            assertWhole("the list of other apps' measures at $fontScale")
-            go(Route.OtherAppMetric("pressure"))
-            assertSees("Maior")
-            assertWhole("the pressure at $fontScale")
-        }
-    }
-
-    /** The phone has an app called [name]. */
-    private fun install(packageName: String, name: String) {
-        val own = ApplicationInfo().also {
-            it.packageName = packageName
-            it.nonLocalizedLabel = name
-        }
-        val main = ActivityInfo().also {
-            it.packageName = packageName
-            it.name = "$packageName.Main"
-            it.applicationInfo = own
-        }
-        val phone = shadowOf(app.packageManager)
-        phone.installPackage(PackageInfo().also { it.packageName = packageName; it.applicationInfo = own })
-        phone.addOrUpdateActivity(main)
-        phone.addIntentFilterForActivity(ComponentName(packageName, main.name), IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
-    }
-
-    @Test
-    fun `an app has its name whole where its notifications are chosen`() {
-        install(CHAT, "WhatsApp Business")
-        app.features.update { it.copy(notificationsOn = true, allowedApps = setOf(CHAT), appRules = mapOf(CHAT to AppRule(titleOnly = true))) }
-        for (fontScale in listOf(1.5f, 2f)) {
-            if (fontScale == 2f) another()
-            show(fontScale = fontScale)
-            for (route in listOf(Route.AppPicker, Route.AppRulesList, Route.AppRules(CHAT))) {
-                go(route)
-                assertSees("WhatsApp Business")
-                assertWhole("$route at $fontScale")
-                back()
-            }
-        }
-    }
-
-    @Test
-    fun `the apps chosen are counted whole beside their icons`() {
-        app.features.update { it.copy(notificationsOn = true, allowedApps = (1..6).map { n -> "com.example.app$n" }.toSet()) }
-        for (fontScale in listOf(1f, 2f)) {
-            if (fontScale == 2f) another()
-            show(fontScale = fontScale)
-            go(Route.Alerts)
-            assertSees("6 apps")
-            assertWhole("Alertas at $fontScale")
-        }
-    }
-
+/** What the app itself says in its longest words: goals, levels, figures, windows, messages and states of the band. */
+class WholeTextsTest : WholeTexts() {
     /** Sheets open over the page: the editors of the profile and of an alarm, and the one that asks for several permissions. */
-    private fun sheets(fontScale: Float) {
-        show(fontScale = fontScale)
+    private fun sheets(fontScale: Float, width: Int = 384) {
+        show(fontScale = fontScale, width = width)
         go(Route.SettingsSub(SettingsPage.PROFILE))
         tap("Editar perfil e metas")
         assertSees("Calorias diárias (kcal)")
@@ -399,8 +86,8 @@ class WholeTextsTest : RealUse() {
         tap("06:30 Todos os dias")
         assertSees("Salvar na pulseira")
         assertWhole("the alarm's editor at $fontScale")
-        fun left(button: String) = nodes().first { words(it) == button }.boundsInRoot.left
-        assertTrue("Excluir is not on the other side of Salvar at $fontScale", left("Excluir") < left("Salvar na pulseira"))
+        fun middle(button: String) = nodes().first { words(it) == button }.boundsInRoot.center.x
+        assertTrue("Excluir is not on the other side of Salvar at $fontScale", middle("Excluir") < middle("Salvar na pulseira"))
     }
 
     @Test
@@ -412,28 +99,37 @@ class WholeTextsTest : RealUse() {
     @Test
     fun `a sheet has its texts whole with the largest text`() = sheets(2f)
 
+    @Test
+    fun `a sheet has its texts whole with the screen zoom at its largest`() = sheets(1f, width = 320)
+
+    @Test
+    fun `a sheet has its texts whole with the screen zoom and the text at their largest`() = sheets(2f, width = 320)
+
     /** From when until when something works, in the three places that ask for it. A Band 10 won't take the last two; another band may. */
     @Test
     fun `two hours side by side are whole in AM and PM with the largest text`() {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "12")
-        open("en-rUS", height = 7000, fontScale = 2f, width = 384)
-        band.connect(0xF7EFFF3FL, "M0000B1", "Another band")
-        go(Route.Alerts)
-        tap("Quiet hours")
-        assertSees("Until 7:00 AM")
-        assertWhole("the quiet hours")
-        go(Tab.TODAY)
-        go(Route.DisplayLock)
-        assertSees("Until 8:00 PM")
-        tap("Scheduled")
-        assertSees("Until 11:00 PM")
-        assertWhole("the band's screen")
+        for (width in listOf(384, 320)) {
+            if (width == 320) another()
+            open("en-rUS", height = 7000, fontScale = 2f, width = width)
+            band.connect(0xF7EFFF3FL, "M0000B1", "Another band")
+            go(Route.Alerts)
+            if (width == 384) tap("Quiet hours")
+            assertSees("Until 7:00 AM")
+            assertWhole("the quiet hours at $width dp")
+            go(Tab.TODAY)
+            go(Route.DisplayLock)
+            assertSees("Until 8:00 PM")
+            tap("Scheduled")
+            assertSees("Until 11:00 PM")
+            assertWhole("the band's screen at $width dp")
+        }
     }
 
     /** Each reason for being without the band has its own words and buttons, on the card of Controle and in the window that explains it. */
-    private fun withoutTheBand(fontScale: Float) {
+    private fun withoutTheBand(fontScale: Float, width: Int = 384) {
         band.batteryAge = 47 * 60_000L
-        show(fontScale = fontScale)
+        show(fontScale = fontScale, width = width)
         go(Tab.BAND)
         val found = mutableListOf<String>()
         for (error in LinkError.entries) {
@@ -462,24 +158,66 @@ class WholeTextsTest : RealUse() {
     fun `without the band its card and its reasons are whole with the largest text`() = withoutTheBand(2f)
 
     @Test
+    fun `without the band its card and its reasons are whole with the screen zoom and the text at their largest`() = withoutTheBand(2f, width = 320)
+
+    /** What anybody sees first: the bands of this phone, the key, and the check of the connection with all that can go wrong in it. */
+    private fun firstUse(language: String, size: Size): List<String> {
+        val found = mutableListOf<String>()
+        fun note(step: String) = still().forEach { found += "$language $size $step $it" }
+        open(language, height = 7000, fontScale = size.fontScale, setup = true, width = size.width, bold = size.bold)
+        note("the bands")
+        band.connect()
+        settle(1500)
+        note("the key")
+        for (typed in listOf("00112233", "chave", KEY.chunked(2).joinToString(":"), KEY)) {
+            type(app.getString(R.string.key_card_title), typed)
+            note("the key '$typed'")
+        }
+        tap(app.getString(R.string.settings_setup_help_title))
+        assertSees(app.getString(R.string.settings_setup_help_sheet_title))
+        note("where the key is")
+        tap(app.getString(R.string.settings_setup_help_got_it))
+        tap(app.getString(R.string.settings_setup_save))
+        for (link in listOf(LinkState.Idle, LinkState.Connecting) + LinkError.entries.map { LinkState.Failed(it) }) {
+            band.disconnect(link)
+            settle(300)
+            assertSees(app.getString(R.string.settings_setup_finish_title))
+            note("$link")
+        }
+        band.connect()
+        settle(1200)
+        note("connected")
+        another()
+        return found
+    }
+
+    @Test
+    fun `the first use of the app is whole at each step`() {
+        shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+        assertEquals("", listOf("pt-rBR", "en-rUS").flatMap { language -> sizes.filter { it.width == 320 }.flatMap { firstUse(language, it) } }.joinToString("\n"))
+    }
+
+    @Test
     fun `the parts of the band have their names whole with the largest text in bold`() {
-        show(fontScale = 2f, bold = true)
-        go(Tab.BAND)
-        assertSees("Sensores")
-        assertWhole("Controle")
+        atEach(listOf(Size(2f, bold = true), Size(2f, width = 320, bold = true))) { size ->
+            go(Tab.BAND)
+            assertSees("Sensores")
+            assertWhole("Controle at $size")
+        }
     }
 
     @Test
     fun `a button beside a text goes under it before a word is split`() {
         aDay()
         put("workouts", "start" to at(8, 10), "end_ts" to at(8, 50), "sport" to WALK, "file_subtype" to 8, "duration_s" to 2_400)
-        show(fontScale = 2f)
-        go(Tab.WORKOUTS)
-        assertSees("Todos os tipos")
-        assertWhole("Treinos")
-        go(Route.SettingsSub(SettingsPage.CONNECTION))
-        assertSees("Reconectar automaticamente")
-        assertWhole("Conexão")
+        atEach(listOf(Size(2f), Size(2f, width = 320))) { size ->
+            go(Tab.WORKOUTS)
+            assertSees("Todos os tipos")
+            assertWhole("Treinos at $size")
+            go(Route.SettingsSub(SettingsPage.CONNECTION))
+            assertSees("Reconectar automaticamente")
+            assertWhole("Conexão at $size")
+        }
     }
 
     /** Android draws the hyphen on its own: it isn't in the text, and only its layout knows of it. */
@@ -502,148 +240,6 @@ class WholeTextsTest : RealUse() {
 
     @Test
     fun `a key goes on in the next line with nothing added`() = assertTrue(hyphens("abcdefab".repeat(4), Omb.text.body.code()).none { it })
-
-    @Test
-    fun `the profile has each name whole with large text`() {
-        for (fontScale in listOf(1.5f, 2f)) {
-            if (fontScale == 2f) another()
-            show(fontScale = fontScale)
-            go(Route.SettingsSub(SettingsPage.PROFILE))
-            assertWords("Data de nascimento")
-            assertWords("Você")
-        }
-    }
-
-    /** This page at the usual text size, a little larger and at the largest, with each text whole; [also] goes on from there to what is looked at next. */
-    private fun wholeAtEverySize(page: Any, told: String, also: () -> Unit = {}) {
-        for (fontScale in listOf(1f, 1.15f, 2f)) {
-            if (fontScale > 1f) another()
-            show(fontScale = fontScale)
-            if (page is Tab) go(page) else go(page as Route)
-            assertSees(told)
-            assertWhole("$page at $fontScale")
-            also()
-            assertWhole("what comes after $page at $fontScale")
-        }
-    }
-
-    /** Copies of a task that repeats on the longest list of days, and names as long as the band takes them. */
-    @Test
-    fun `a task has its title and its days whole, also where copies of it are removed`() {
-        band.tasks.clear()
-        repeat(2) { band.tasks += 1 + it to SimulatedBand.task("Tomar o remédio e medir a dor", days = 0b1101011) }
-        repeat(2) { band.tasks += 3 + it to SimulatedBand.task("") }
-        wholeAtEverySize(Route.Tasks, "Tomar o remédio e medir a dor") {
-            tap("Remover")
-            assertSees("Remover 2 tarefas")
-        }
-    }
-
-    /** One that wakes in light sleep and goes by days off, of which this band has no list, and one that repeats as another app chose. */
-    @Test
-    fun `an alarm has its notes whole`() {
-        fun alarm(repeat: Int, smart: Int) = Fields().message(2, SimulatedBand.time(7, 0)).int(3, repeat).bool(5, true).int(7, smart).encode()
-        band.alarms += 3 to alarm(repeat = 2, smart = 1)
-        band.alarms += 4 to alarm(repeat = 9, smart = 2)
-        wholeAtEverySize(Route.Alarms, "Toca em feriado")
-    }
-
-    /** The band apps in this APK, by file. That of the tests may have none: they are built apart. */
-    @Suppress("UNCHECKED_CAST")
-    private val carried get() = BundledApps::class.java.getDeclaredField("loaded").apply { isAccessible = true }.get(BundledApps) as MutableMap<String, Any>
-
-    /** The face in use has as long a name as its file can hold, and one of our own apps has a newer version in this APK. */
-    @Test
-    fun `what is installed on the band has its name whole, also on Controle`() {
-        carried[BundledApps.TRAXK_ASSET] = Result.success(BundledApp(BundledApps.TRAXK_ASSET, AppFile(TraxkBandApp.APP, "Traxk", "1.10.0", 110)))
-        band.apps += SimulatedBand.QuickApp(TraxkBandApp.APP, "Traxk")
-        band.apps += SimulatedBand.QuickApp("com.example.calculator", "Calculadora científica", removable = false)
-        band.faces.forEach { it.current = false }
-        band.faces += SimulatedBand.Face("904", "Ponteiros com as estações do ano", current = false, removable = true)
-        band.faces += SimulatedBand.Face("905", "Ponteiros com as estações do ano e as batidas do coração", current = true, removable = true)
-        wholeAtEverySize(Route.FacesApps, "Atualização disponível: 1.10.0") {
-            go(Tab.BAND)
-            assertSees("as batidas do coração")
-        }
-    }
-
-    /** Chooses a file called [name] in the phone's own list of files, which is open. */
-    private fun choose(name: String, bytes: ByteArray) {
-        val file = Uri.parse("content://files/1")
-        val row = RoboCursor().apply {
-            setColumnNames(listOf(OpenableColumns.DISPLAY_NAME))
-            setResults(arrayOf(arrayOf<Any>(name)))
-        }
-        shadowOf(app.contentResolver).setCursor(file, row)
-        shadowOf(app.contentResolver).registerInputStreamSupplier(file) { bytes.inputStream() }
-        val asked = shadowOf(activity).nextStartedActivityForResult
-        shadowOf(activity).receiveResult(asked.intent, Activity.RESULT_OK, Intent().setData(file))
-        settle(600)
-    }
-
-    /** The band is asked first whether it takes the face; meanwhile the card tells which file it is. */
-    @Test
-    fun `a face being installed has the name of its file whole`() {
-        val face = ByteArray(0x80)
-        byteArrayOf(0x5A, 0xA5.toByte()).copyInto(face)
-        "365001234".toByteArray().copyInto(face, 0x28)
-        val name = "mostrador_ponteiros_azuis_2026-12-24_final.bin"
-        wholeAtEverySize(Route.FacesApps, "Mostrador (.bin)") {
-            // The band never answers: the last one is still waiting for it.
-            await { app.features.files.job.value !is FileJob.Working }
-            tap("Mostrador (.bin)")
-            choose(name, face)
-            assertSees("Instalando $name")
-        }
-    }
-
-    @Test
-    fun `a city has its name and its zone whole, beside its clock and in the list to choose from`() {
-        band.clocks.clear()
-        band.clocks += listOf(INDIANAPOLIS, WASHINGTON)
-        wholeAtEverySize(Route.WorldClocks, "Washington, D.C.") {
-            tap("Adicionar cidade")
-            type("Buscar", "argentina")
-            assertSees("America/Argentina/Buenos_Aires")
-        }
-        another()
-        show("en-rUS", 2f, twelve = true)
-        go(Route.WorldClocks)
-        assertSees("Washington, D.C.")
-        assertWhole("the clocks in AM and PM")
-    }
-
-    /** Opened again, the page has the clocks before the cities; and the band may have a city that isn't in the app's list. */
-    @Test
-    fun `a clock is told by its code while its city isn't known`() {
-        band.clocks += UNKNOWN_CITY
-        show()
-        repeat(2) {
-            go(Route.WorldClocks)
-            assertSees("Lisboa")
-            assertSees(UNKNOWN_CITY)
-            assertWhole("the clocks")
-            back()
-        }
-    }
-
-    @Test
-    fun `the sport chosen has its name whole over the list of workouts`() {
-        aDay(OUTDOOR_CLIMBING)
-        put("workouts", "start" to at(8, 10), "end_ts" to at(8, 50), "sport" to WALK, "file_subtype" to 8, "duration_s" to 2_400)
-        wholeAtEverySize(Tab.WORKOUTS, "Todos os tipos") {
-            tap("Todos os tipos")
-            tap("Escalada em rocha ao ar livre")
-            await { !sees("Todos os tipos") }
-        }
-    }
-
-    @Test
-    fun `an app has a long name whole over its rules`() {
-        install(CHAT, "Assistente de Configuração do Samsung Galaxy Watch Active")
-        app.features.update { it.copy(notificationsOn = true, allowedApps = setOf(CHAT)) }
-        wholeAtEverySize(Route.AppRules(CHAT), "Regras de Assistente de Configuração do Samsung Galaxy Watch Active")
-    }
 
     /** The most that can be asked of a day, beside the rings of the older Hoje and in the window that changes it, where each goal can take the place of the last. */
     @Test
@@ -674,17 +270,6 @@ class WholeTextsTest : RealUse() {
         assertSees("50.000 passos · 5.000 kcal")
         assertSees("12.000 passos · 1.200 kcal")
         assertTrue("${texts()}", texts().containsAll(listOf("12.000", "1.200")))
-    }
-
-    /** In two languages, at the usual text size, a little larger, in bold too, and at the largest: what is wrong after each, as [look] tells it. */
-    private fun atEverySize(look: () -> List<String>) {
-        val found = mutableListOf<String>()
-        for (language in listOf("pt-rBR", "en-rUS")) for ((fontScale, bold) in listOf(1f to false, 1.15f to false, 1.15f to true, 2f to false)) {
-            if (language != "pt-rBR" || fontScale > 1f) another()
-            show(language, fontScale, bold = bold)
-            look().forEach { found += "$language $fontScale${if (bold) " bold" else ""} $it" }
-        }
-        assertEquals("", found.joinToString("\n"))
     }
 
     /** Three are followed at a time, of the six there are. */
@@ -797,59 +382,36 @@ class WholeTextsTest : RealUse() {
         }
     }
 
+    /** At the top of Hoje while the band is away, and in the window about the last sync: what is going on, and what can be done about it. */
     @Test
-    fun `a saved code has its name and its number whole`() {
-        app.features.qrCodes.add("Cartão de embarque", "M1SOUZA/ANA E ABC123 GRUBSBJJ 1234 100Y001A0001 100", "AZTEC")
-        app.features.qrCodes.add("Clube de compras", "7891234567895", "EAN_13")
-        wholeAtEverySize(Route.QrCodes, "7891234567895") {
-            tap("Cartão de embarque")
-            assertSees("Mostrar na pulseira")
+    fun `the state of the band is whole beside its button`() {
+        val away = LinkState.Waiting(LinkError.TIMEOUT, retryAtMillis = Long.MAX_VALUE)
+        val states = listOf(LinkState.Idle, LinkState.Connecting, away, LinkState.Connected())
+        atEverySize {
+            (states.map { it to true } + (LinkState.Idle to false)).flatMap { (link, ready) ->
+                activity.setContent {
+                    OpenMemeBandTheme(reduceMotion = true) {
+                        Box(Modifier.padding(16.dp)) { TodaySyncCard(link, ActivitySyncer.Status(), {}, {}, onDetails = {}, onSetup = if (ready) null else ({})) }
+                    }
+                }
+                settle(300)
+                still().map { "$link, ${if (ready) "set up" else "not set up"}: $it" }
+            }
         }
     }
 
-    /** With no room for another code the button turns grey, and it still lies over the list: two texts on top of each other can't be read. */
+    /** Its line says something else when it is off. */
     @Test
-    fun `the button over a full list hides what is under it`() {
-        repeat(BandCodes.MAX_CODES) { app.features.qrCodes.add("Código $it", "Texto do código $it", "QR_CODE") }
-        open(height = 800, width = 384)
-        go(Route.QrCodes)
-        fun row() = nodes().first { words(it).startsWith("Código 1 ") }.boundsInRoot.top
-        fun button() = picture("Adicionar código").let { Bitmap.createBitmap(it, 40, 0, it.width - 80, it.height) }
-        val (top, before) = row() to button()
-        nodes().last { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }.config[SemanticsActions.ScrollBy].action?.invoke(0f, 40f)
-        settle(900)
-        assertEquals("the list moved under the button", top - 40, row(), 1f)
-        assertTrue("the list shows through the button", before.sameAs(button()))
-    }
-
-    @Test
-    fun `the city of the weather and the song playing are whole`() {
-        val city = WeatherPlace("São José do Rio Preto", -20.82, -49.38)
-        OpenMeteo().let {
-            it.answers(app.features.weather)
-            it[city] = 31
-        }
-        app.features.update { it.copy(weatherOn = true, weatherPlace = city, musicOn = true) }
-        Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", ComponentName(app, BandNotificationListener::class.java).flattenToString())
-        val player = mediaApp(app, "com.example.music")
-        shadowOf(app.getSystemService(MediaSessionManager::class.java)).addController(player)
-        shadowOf(player).setMetadata(
-            MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Águas de Março").putString(MediaMetadata.METADATA_KEY_ARTIST, "Elis Regina e Tom Jobim").build(),
-        )
-        shadowOf(player).setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
-        wholeAtEverySize(Route.WeatherMusic, "Águas de Março") {
-            val state = lines("Elis Regina e Tom Jobim · tocando · vol. 0%")
-            assertTrue("the volume stays beside its number: $state", state.none { it.endsWith("vol.") })
-        }
-    }
-
-    @Test
-    fun `why an alert can't ring is whole, with the button that makes it`() {
-        band.heartRate.value = Fields().bool(1, false).int(2, 30).bool(3, true).int(4, 150).message(8, Fields().bool(1, true).int(2, 50)).encode()
-        band.spo2.value = Fields().bool(1, true).int(2, 0).int(3, 0).message(4, Fields().bool(1, true).int(2, 90)).encode()
-        wholeAtEverySize(Route.SettingsSub(SettingsPage.HEART_RATE), "Medir a cada 10 min") {
-            go(Route.SettingsSub(SettingsPage.BLOOD_OXYGEN))
-            assertSees("Só funciona com a medição ligada")
+    fun `the names of emojis are whole on and off, also when Controle finds them`() {
+        wholeAtEverySize(Route.Alerts, "Os outros vão como [bolo]") {
+            tap("Emojis pelo nome")
+            assertSees("Os outros ficam de fora")
+            assertWhole("without the names")
+            tap("Emojis pelo nome")
+            back()
+            tap("Controle")
+            type("Buscar qualquer ajuste", "emoji")
+            assertSees("Emojis pelo nome")
         }
     }
 
@@ -878,23 +440,6 @@ class WholeTextsTest : RealUse() {
         }
     }
 
-    /** Six on one day, folded and opened, then the month they are in. */
-    @Test
-    fun `what the band noticed by itself is whole, with how it was reached`() {
-        atHour(22, 20)
-        noticed(more = 4)
-        wholeAtEverySize(Route.MetricDetail(Metric.HEART_RATE), "6 vezes") {
-            tap("Fora do limite")
-            explain("Frequência baixa")
-            explain("Ritmo irregular")
-            assertSees("fora de um treino")
-            assertSees("batidas fora de hora")
-            assertWhole("the day, all open")
-            go(Route.MetricDetail(Metric.HEART_RATE, period = Period.MONTH))
-            assertSees("Frequência alta · 5 vezes")
-        }
-    }
-
     /** With every part in it: while it is chosen, and as it is read before it is shared. */
     @Test
     fun `the report for the doctor is whole with all that can go in it`() {
@@ -910,17 +455,6 @@ class WholeTextsTest : RealUse() {
             assertSees("Frequência alta · 10:10 – 12:50 · limite de 100 bpm · até 128 bpm")
             assertWhole("the report")
         }
-    }
-
-    @Test
-    fun `the hour of a question on the wrist is whole`() {
-        WristQuestionStore.save(app, WristQuestions.Question("q1", "Tomou café depois das 14:00?", 22 * 60))
-        wholeAtEverySize(Route.WristQuestions, "Todo dia às 22:00") { assertEquals(listOf("Todo dia às 22:00"), lines("Todo dia às 22:00")) }
-        another()
-        show("en-rUS", 2f, twelve = true)
-        go(Route.WristQuestions)
-        assertSees("Every day at 10:00 PM")
-        assertWhole("the questions in AM and PM")
     }
 
     /** Each kind of message that comes with a button, and the longest of the others: at the bottom for a few seconds, over whatever is on screen. */
@@ -949,14 +483,19 @@ class WholeTextsTest : RealUse() {
         }
     }
 
+    /** The button that adds to a list stays at the foot of its page, two lines high with the largest text. */
+    @Test
+    fun `a message at the bottom covers no button there`() {
+        repeat(BandCodes.MAX_CODES) { app.features.qrCodes.add("Código $it", "Texto do código $it", "QR_CODE") }
+        atEach(listOf(Size(1f), Size(2f, width = 320, bold = true))) { size ->
+            go(Route.QrCodes)
+            tap("Adicionar código")
+            assertSees(app.getString(R.string.qrc_full, BandCodes.MAX_CODES))
+            assertWhole("QR codes at $size")
+        }
+    }
+
     private companion object {
-        const val WALK = 2
-        const val OUTDOOR_CLIMBING = 1001
-        const val STRENGTH = 308
-        const val INDOOR_WALK = 333
-        const val CHAT = "com.whatsapp.w4b"
-        const val INDIANAPOLIS = "C56"
-        const val WASHINGTON = "C230"
-        const val UNKNOWN_CITY = "C9999"
+        const val KEY = "00112233445566778899aabbccddeeff"
     }
 }

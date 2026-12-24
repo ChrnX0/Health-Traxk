@@ -111,11 +111,12 @@ class MusicControl(
         }
         if (state == PlayState.NOTHING) return NowPlaying(PlayState.NOTHING, volume)
         val meta = c.metadata
+        val wrist = context.wristText
         return NowPlaying(
             state = state,
             volumePercent = volume,
-            title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
-            artist = (meta?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty(),
+            title = wrist.name(meta?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()),
+            artist = wrist.name((meta?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty()),
             positionSeconds = (c.playbackState?.let { positionAt(it, SystemClock.elapsedRealtime()) } ?: 0L).div(1000).toInt(),
             durationSeconds = ((meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L) / 1000).toInt(),
         )

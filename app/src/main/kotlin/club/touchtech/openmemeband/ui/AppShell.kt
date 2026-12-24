@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -72,8 +73,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -113,10 +116,13 @@ import club.touchtech.openmemeband.ui.components.ChartBackdrop
 import club.touchtech.openmemeband.ui.components.ChartFocus
 import club.touchtech.openmemeband.ui.components.LocalChartFocus
 import club.touchtech.openmemeband.ui.components.LocalChartLayer
+import club.touchtech.openmemeband.ui.components.LocalFootHeights
 import club.touchtech.openmemeband.ui.components.LocalTabWindows
-import club.touchtech.openmemeband.ui.components.OmbSnackbar
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.TabWindows
+import club.touchtech.openmemeband.ui.components.drawnAt
+import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.control.ControlHistoryScreen
 import club.touchtech.openmemeband.ui.control.ControlTab
 import club.touchtech.openmemeband.ui.discoveries.DiscoveriesScreen
@@ -129,6 +135,8 @@ import club.touchtech.openmemeband.ui.nav.LocalNav
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.recordings.NightRecordingScreen
+import club.touchtech.openmemeband.ui.recordings.NightRecordingsScreen
 import club.touchtech.openmemeband.ui.ribbon.RibbonFieldScreen
 import club.touchtech.openmemeband.ui.rules.AutomationsScreen
 import club.touchtech.openmemeband.ui.settings.OtherAppMetricScreen
@@ -160,9 +168,6 @@ import kotlinx.coroutines.delay
 
 /** The sheets that are open, the one in front last: it is the one to show the messages. Behind it their time would run out unseen. */
 internal val LocalOpenSheets = staticCompositionLocalOf<SnapshotStateList<Any>> { error("No list of sheets") }
-
-/** How many floating action buttons are on screen; while there's one, snackbars sit above it. */
-val LocalFabCount = staticCompositionLocalOf<androidx.compose.runtime.MutableIntState> { error("No FAB counter") }
 
 /** A pushed screen and how deep in the stack it is (1 = right on top of a tab). */
 private data class PushedEntry(val depth: Int, val route: Route) {
@@ -314,7 +319,7 @@ fun AppShell(startOnSetup: Boolean) {
     navigator.start(startOnSetup)
     val messages: AppMessages = viewModel()
     val sheets = remember { mutableStateListOf<Any>() }
-    val fabs = remember { mutableIntStateOf(0) }
+    val feet = remember { mutableStateMapOf<Any, Int>() }
     val saved = rememberSaveableStateHolder()
     val places = remember(saved) { Places(saved) }
     val windows = remember(navigator) { TabWindows(covered = { navigator.top != null }) }
@@ -388,7 +393,7 @@ fun AppShell(startOnSetup: Boolean) {
     CompositionLocalProvider(
         LocalNav provides navigator,
         LocalOpenSheets provides sheets,
-        LocalFabCount provides fabs,
+        LocalFootHeights provides feet,
         LocalChartFocus provides chartFocus,
     ) {
         Box(Modifier.fillMaxSize().background(Omb.colors.surface)) {
@@ -487,14 +492,15 @@ fun AppShell(startOnSetup: Boolean) {
             }
             ChartBackdrop(chartFocus)
             if (sheets.isEmpty()) {
+                val foot = if (top != null || navigator.setupRoot) feet.values.maxOrNull() ?: 0 else 0
                 MessagesHost(
                     messages,
                     Modifier
                         .align(Alignment.BottomCenter)
                         .windowInsetsPadding(WindowInsets.sides)
-                        // Above the keyboard, above the bottom bar on a tab, above the add button where there is one.
+                        // Above the keyboard, above the bottom bar on a tab, above the button at the foot of a page that has one.
                         .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).let { if (top == null) it.union(bottomBar) else it })
-                        .padding(start = 16.dp, end = 16.dp, bottom = if (top != null && fabs.intValue > 0) 96.dp else 16.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp + with(LocalDensity.current) { foot.toDp() }),
                 )
             }
         }
@@ -530,6 +536,8 @@ private fun FollowBand() {
 private fun RouteScreen(route: Route) {
     when (route) {
         is Route.Sleep -> SleepScreen(route.day, route.period)
+        Route.NightRecordings -> NightRecordingsScreen()
+        is Route.NightRecording -> NightRecordingScreen(route.key)
         is Route.MetricDetail -> MetricDetailScreen(route.metric, route.day, route.period)
         is Route.ActiveMinutes -> ActiveScreen(route.day)
         is Route.Workout -> WorkoutDetailScreen(route.start)
@@ -577,22 +585,31 @@ private fun RouteScreen(route: Route) {
     }
 }
 
-/** The most a tab's name grows with Android's font size: past this it would break or be cut at a quarter of the width. */
+/** The most a tab's name grows with Android's font size, where a quarter of the bar has room for it. */
 private val TAB_LABEL_MAX = 16.dp
+
+/** The style of the names of all tabs: the size at which the longest of them, in the bold of the chosen tab, is whole in [room]. */
+@Composable
+private fun tabLabel(room: Dp): TextStyle {
+    val density = LocalDensity.current
+    val largest = with(density) { Omb.text.navLabel.copy(fontSize = minOf(Omb.text.navLabel.fontSize.toPx(), TAB_LABEL_MAX.toPx()).toSp()) }
+    val longest = labelWidth(tabs.map { stringResource(it.second) }, largest.copy(fontWeight = FontWeight.Bold))
+    return if (longest <= room) largest else largest.drawnAt(room / longest, density)
+}
 
 /** Equal-width tab targets that can grow for large text and longer labels. */
 @Composable
-private fun BottomBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit) {
-    val label = with(LocalDensity.current) { Omb.text.navLabel.copy(fontSize = minOf(Omb.text.navLabel.fontSize.toPx(), TAB_LABEL_MAX.toPx()).toSp()) }
+private fun BottomBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit) = BoxWithConstraints(
+    modifier
+        .fillMaxWidth()
+        .background(Omb.colors.surfaceContainer)
+        .windowInsetsPadding(WindowInsets.navigationBars)
+        .windowInsetsPadding(WindowInsets.sides)
+        .padding(horizontal = 4.dp, vertical = 4.dp),
+) {
+    val label = tabLabel(maxWidth / tabs.size - 6.dp)
     Row(
-        modifier
-            .fillMaxWidth()
-            .background(Omb.colors.surfaceContainer)
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .windowInsetsPadding(WindowInsets.sides)
-            .heightIn(min = 66.dp)
-            .selectableGroup()
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().heightIn(min = 58.dp).selectableGroup(),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -602,7 +619,8 @@ private fun BottomBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (T
                 Modifier
                     .weight(1f)
                     .heightIn(min = 54.dp)
-                    .clip(CircleShape)
+                    // The ends of a circle would cut those of the name, which is at the foot.
+                    .clip(OmbShapes.small)
                     .selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) })
                     .padding(horizontal = 2.dp, vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

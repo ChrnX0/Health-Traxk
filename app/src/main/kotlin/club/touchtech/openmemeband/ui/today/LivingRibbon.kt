@@ -57,8 +57,10 @@ import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.DayRibbon.MomentKind
 import club.touchtech.openmemeband.protocol.activity.RibbonLabels
 import club.touchtech.openmemeband.protocol.activity.RibbonScale
+import club.touchtech.openmemeband.ui.components.drawnAt
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.wordWidth
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.momentText
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
@@ -149,17 +151,22 @@ private fun Ribbon(
     // Larger words need a longer ribbon, or fewer moments would find room beside it.
     val scale = ribbonScale(day, now, ahead, maxOf(1f, ((nameLine + noteLine).value + 4f) / LABEL_DP))
     val hourWidth = labelWidth(remember(clock) { listOf(clock.ofDay(day.date, 0), clock.ofDay(day.date, 12 * 60), clock.ofDay(day.date, 21 * 60)) }, Omb.text.meta) + 8.dp
-    // With large text the words need the room more than the ribbon and the icons.
-    val ribbonWidth = if (largeText) 60.dp else 84.dp
-    val labelLeft = hourWidth + ribbonWidth + 14.dp
-    val iconRoom = if (largeText) 0.dp else ICON + ICON_GAP
     val labels = labelsOf(day, sports, ahead, now, nowText, nowNote, alarm?.note, clock)
+    val iconRoom = if (largeText) 0.dp else ICON + ICON_GAP
+    val longest = maxOf(wordWidth(labels.map { it.title }, Omb.text.chip), wordWidth(labels.mapNotNull { it.note }, Omb.text.meta))
+    // With large text the words need the room more than the icons and the ribbon, which always gives them what the longest one asks for.
+    val ribbonWidth = (width - hourWidth - 14.dp - iconRoom - longest).coerceIn(36.dp, if (largeText) 60.dp else 84.dp)
+    val labelLeft = hourWidth + ribbonWidth + 14.dp
     val room = with(density) { (width - labelLeft - iconRoom).roundToPx() }
+    // All of them smaller where that is not enough, down to the usual text size.
+    val share = with(density) { (room / longest.toPx()).coerceIn(minOf(1f, Omb.text.chip.fontSize.value * density.density / Omb.text.chip.fontSize.toPx()), 1f) }
+    val title = Omb.text.chip.drawnAt(share, density)
+    val note = Omb.text.meta.drawnAt(share, density)
     val sizes = remember(labels.map { Triple(it.title, it.note, it.lines) }, room, density, measurer) {
         fun height(text: String, style: TextStyle, lines: Int = Int.MAX_VALUE) =
             measurer.measure(text, style, TextOverflow.Ellipsis, maxLines = lines, constraints = Constraints(maxWidth = maxOf(0, room))).size.height
         labels.map { label ->
-            val words = height(label.title, Omb.text.chip, label.lines) + (label.note?.let { height(it, Omb.text.meta) } ?: 0)
+            val words = height(label.title, title, label.lines) + (label.note?.let { height(it, note) } ?: 0)
             maxOf(LABEL_DP, with(density) { words.toDp() }.value + 4f)
         }
     }
@@ -241,8 +248,8 @@ private fun Ribbon(
                         }
                     }
                     Column {
-                        Text(label.title, style = Omb.text.chip, color = if (open) c.text else c.primary, maxLines = label.lines, overflow = TextOverflow.Ellipsis)
-                        if (label.note != null) Text(label.note, style = Omb.text.meta, color = c.textSecondary)
+                        Text(label.title, style = title, color = if (open) c.text else c.primary, maxLines = label.lines, overflow = TextOverflow.Ellipsis)
+                        if (label.note != null) Text(label.note, style = note, color = c.textSecondary)
                     }
                 }
             }

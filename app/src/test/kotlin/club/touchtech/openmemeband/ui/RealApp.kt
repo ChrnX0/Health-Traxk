@@ -434,7 +434,7 @@ abstract class RealApp {
 
     /**
      * Words too wide for their column, which go on in the next line, with a hyphen or without: "recupera-" and "ção". A name such as com.example.app isn't one.
-     * "…7K2F" parted from its dots is: at the end of a line they say that the text was cut.
+     * "…7K2F" parted from its dots is: at the end of a line they say that the text was cut. So is a number: "13.8" and "12", or "6h 42" and "m".
      */
     protected fun brokenWords(): List<String> = laidOut { laid ->
         val text = laid.layoutInput.text.text
@@ -442,8 +442,24 @@ abstract class RealApp {
             val end = laid.getLineEnd(line)
             val before = text.take(end).takeLastWhile { !it.isWhitespace() }
             val after = text.drop(end).takeWhile { !it.isWhitespace() }
-            if (before.endsWith('…')) after.isNotEmpty() else before.isNotEmpty() && before.all { it.isLetter() } && after.firstOrNull()?.isLetter() == true
+            when {
+                before.endsWith('…') -> after.isNotEmpty()
+                before.isNotEmpty() && before.all { it.isLetter() } && after.firstOrNull()?.isLetter() == true -> true
+                else -> tornNumber(text, laid.getLineStart(line), end)
+            }
         }
+    }
+
+    /** Whether the line from [start] to [end] has no room for the number that it starts with, nor for the unit that a fixed space holds to it. */
+    private fun tornNumber(text: String, start: Int, end: Int): Boolean {
+        fun held(c: Char) = c == '\u00a0' || !c.isWhitespace()
+        val before = text.take(end).takeLastWhile(::held)
+        val after = text.drop(end).takeWhile(::held)
+        if (before.length < end - start || before.isEmpty() || after.isEmpty()) return false
+        // After its slash a unit may go on in the next line, and a range after its dash.
+        if (before.endsWith('/') && after.first().isLetter()) return false
+        return before.substringAfterLast('–').isNotEmpty() && after.substringBefore('–').isNotEmpty() &&
+            NUMBER.matches(before.substringAfterLast('–') + after.substringBefore('–'))
     }
 
     /** Texts where a line may end between a number and its unit, or between an hour and its AM or PM: the space there is one that breaks. */
@@ -667,6 +683,9 @@ abstract class RealApp {
 
         /** What the app writes after a number, or after an hour, and that never goes to the next line without it. */
         const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|spm|ppm|km/h|W|ml|m[lL]/kg/min|mg/dL|mmHg|MB|AM|PM|/km"
+
+        /** A number and what is held to it. A long row of digits with nothing between them is a code. */
+        private val NUMBER = Regex("[^\\p{L}\\d\\s]?(?!\\d{8})\\d[\\d.,:/'\"′″]*[\\p{L}%°²/]*(\u00a0[\\d.,:]*[\\p{L}%°²/]*)*[.,;!?)]*")
         private val LOOSE_UNIT = Regex("\\d\\+? ($UNITS)(?![\\p{L}\\d/])")
     }
 }

@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,9 +27,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -55,7 +51,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,7 +68,8 @@ import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PermissionSpec
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
-import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.TextWithAction
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.settings.MultiPermissionItem
 import club.touchtech.openmemeband.ui.settings.MultiPermissionSheet
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -206,41 +202,6 @@ fun AppIcon(packageName: String, size: Dp, shape: Shape, modifier: Modifier = Mo
 
 // ------------------------------------------------------------------ Layout pieces
 
-/** A top bar like the shared one, with an optional leading [icon] slot between back and title. */
-@Composable
-fun AlertsTopBar(
-    title: String,
-    onBack: () -> Unit,
-    subtitle: String? = null,
-    navIcon: Int = R.drawable.ic_arrow_back,
-    navLabel: String = stringResource(R.string.nav_back),
-    titleSize: Int = 22,
-    icon: (@Composable () -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {},
-) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (icon != null) 8.dp else 4.dp),
-    ) {
-        Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.Center) {
-            Icon(painterResource(navIcon), navLabel, tint = Omb.colors.text)
-        }
-        icon?.invoke()
-        Column(Modifier.weight(1f).padding(start = if (icon != null) 0.dp else 4.dp)) {
-            Text(
-                title,
-                style = Omb.text.barTitle.copy(fontSize = titleSize.sp),
-                color = Omb.colors.text,
-                modifier = Modifier.semantics { heading() },
-            )
-            if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-        }
-        actions()
-        Spacer(Modifier.width(8.dp))
-    }
-}
-
 /** Status-bar padding and surface background for screens that build their own list. */
 @Composable
 fun Modifier.screenSurface(surface: androidx.compose.ui.graphics.Color): Modifier =
@@ -255,11 +216,9 @@ fun HintRow(text: String, action: String, onAction: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(painterResource(R.drawable.ic_error), null, Modifier.size(18.dp), tint = Omb.colors.textSecondary)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            if (largeText) PillButton(action, onAction, style = PillStyle.TONAL)
+        TextWithAction(Modifier.weight(1f), action = { PillButton(action, onAction, style = PillStyle.TONAL) }) {
+            WholeText(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
         }
-        if (!largeText) PillButton(action, onAction, style = PillStyle.TONAL)
     }
 }
 
@@ -469,7 +428,7 @@ private fun NotificationAccessSheet(onOpen: () -> Unit, onAppInfo: () -> Unit, o
             Icon(painterResource(R.drawable.ic_shield_check), null, Modifier.size(30.dp), tint = c.onPrimaryContainer)
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
+            WholeText(
                 stringResource(R.string.alerts_perm_na_eyebrow).uppercase(),
                 style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing),
                 color = c.primary,
@@ -497,28 +456,15 @@ private fun NotificationAccessSheet(onOpen: () -> Unit, onAppInfo: () -> Unit, o
             Icon(painterResource(R.drawable.ic_shield), null, Modifier.size(14.dp), tint = c.textSecondary)
             Text(stringResource(R.string.alerts_perm_na_privacy), style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
         }
-        Row(
+        TextWithAction(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.sunContainer).padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            action = { PillButton(stringResource(R.string.alerts_perm_app_info), onAppInfo, container = c.onSunContainer, content = c.sunContainer) },
         ) {
-            val appInfo = @Composable {
-                PillButton(
-                    stringResource(R.string.alerts_perm_app_info),
-                    onAppInfo,
-                    container = c.onSunContainer,
-                    content = c.sunContainer,
-                )
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    stringResource(R.string.alerts_perm_na_restricted),
-                    style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight, lineHeight = 18.sp),
-                    color = c.onSunContainer,
-                )
-                if (largeText) appInfo()
-            }
-            if (!largeText) appInfo()
+            Text(
+                stringResource(R.string.alerts_perm_na_restricted),
+                style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight, lineHeight = 18.sp),
+                color = c.onSunContainer,
+            )
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(stringResource(R.string.alerts_perm_open_settings), onOpen, Modifier.fillMaxWidth(), large = true)

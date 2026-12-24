@@ -4,6 +4,8 @@ import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
+import club.touchtech.openmemeband.protocol.activity.StudyFileId
+import club.touchtech.openmemeband.protocol.activity.StudySync
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.wire.ProtoDump
 import club.touchtech.openmemeband.protocol.wire.ProtoMessage
@@ -160,6 +162,9 @@ public sealed interface Incoming {
 
     /** Reply to 8/1 ([today]) or 8/2. [ids] is null when the list was malformed. */
     public data class ActivityFileIds(val today: Boolean, val ids: List<ActivityFileId>?) : Incoming
+
+    /** Reply to 8/71 ([today]) or 8/72, or one of a few when there are over 10. [ids] is null when the list was malformed. */
+    public data class StudyFileIds(val today: Boolean, val ids: List<StudyFileId>?) : Incoming
     public data class Realtime(val stats: RealtimeStats) : Incoming
 
     /** A workout running on the band: GPS request, status or live stats. */
@@ -268,6 +273,7 @@ public sealed interface Incoming {
                 when (subtype) {
                     ActivitySync.SUB_TODAY, ActivitySync.SUB_PAST ->
                         return@run ActivityFileIds(subtype == ActivitySync.SUB_TODAY, ActivitySync.parseIds(cmd))
+                    StudySync.SUB_TODAY, StudySync.SUB_PAST -> return@run StudyFileIds(subtype == StudySync.SUB_TODAY, StudySync.parseIds(cmd))
                     ActivitySync.SUB_REALTIME -> return@run ActivitySync.parseRealtime(cmd)?.let(::Realtime)
                     LiveWorkout.SUB_OPEN, LiveWorkout.SUB_STATUS, LiveWorkout.SUB_ASK, LiveWorkout.SUB_STATS ->
                         return@run LiveWorkout.parse(subtype, cmd)?.let(::Workout)

@@ -117,6 +117,10 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
 
     override val activity: SharedFlow<BandEvent> = _activity.asSharedFlow()
 
+    private val _studies = MutableSharedFlow<BandEvent>(extraBufferCapacity = 256)
+
+    override val studies: SharedFlow<BandEvent> = _studies.asSharedFlow()
+
     private val _bulk = MutableSharedFlow<ByteArray>(extraBufferCapacity = 1024)
 
     /** Segments the band pushed on the bulk channel. */
@@ -514,6 +518,9 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
             }
             is BandEvent.ActivityFileReceived, is BandEvent.ActivityChunk, is BandEvent.ActivityFileError -> {
                 if (!_activity.tryEmit(event)) note("Activity event dropped: $event")
+            }
+            is BandEvent.StudyFileReceived, is BandEvent.StudyChunk, is BandEvent.StudyFileError -> {
+                if (!_studies.tryEmit(event)) note("Study event dropped: $event")
             }
             is BandEvent.Dropped -> note("Skipped something from the band we couldn't read: ${event.reason}")
             is BandEvent.Bulk -> if (!_bulk.tryEmit(event.segment)) note("Bulk segment dropped")

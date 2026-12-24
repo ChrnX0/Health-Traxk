@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,6 +63,7 @@ import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
+import club.touchtech.openmemeband.ui.components.wholeFrom
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
@@ -178,12 +180,16 @@ internal fun RowIconButton(@DrawableRes icon: Int, description: String, onClick:
     }
 }
 
-/** A date picker dialog; [latest] limits how far ahead a date can be picked. */
+/** A date picker dialog; [latest] limits how far ahead a date can be picked, and [years] which years are listed. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PickDateDialog(initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit, earliest: LocalDate? = null, latest: LocalDate? = null) = OwnWindow(onDismiss) {
+internal fun PickDateDialog(
+    initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit, earliest: LocalDate? = null, latest: LocalDate? = null,
+    years: IntRange = DatePickerDefaults.YearRange,
+) = OwnWindow(onDismiss) {
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        yearRange = years,
         selectableDates = object : SelectableDates {
             override fun isSelectableDate(utcTimeMillis: Long): Boolean {
                 val d = Instant.ofEpochMilli(utcTimeMillis).atOffset(ZoneOffset.UTC).toLocalDate()
@@ -199,14 +205,18 @@ internal fun PickDateDialog(initial: LocalDate, onPick: (LocalDate) -> Unit, onD
                 onDismiss()
             }, style = PillStyle.TEXT)
         },
+        modifier = Modifier.wholeFrom(CALENDAR_WIDTH),
         dismissButton = { PillButton(stringResource(R.string.cancel), onDismiss, style = PillStyle.TEXT) },
     ) { OmbDatePicker(state) }
 }
 
+/** What Android's calendar asks for. With the largest zoom of the screen there are 320. */
+private val CALENDAR_WIDTH = 360.dp
+
 /** The date picker with its heading in a size that fits the whole date; the default cuts "22 de dez. de 2026" short. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun OmbDatePicker(state: DatePickerState) {
+private fun OmbDatePicker(state: DatePickerState) {
     val format = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }.withLocale(uiLocale())
     // Its grid has fixed cells: past this size the days touch and the arrow to the next month is pushed out.
     val density = LocalDensity.current

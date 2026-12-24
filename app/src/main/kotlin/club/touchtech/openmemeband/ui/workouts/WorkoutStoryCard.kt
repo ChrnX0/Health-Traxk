@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,6 +22,7 @@ import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.UsualCalories
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.ui.band.locale
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
@@ -121,10 +121,7 @@ internal fun WorkoutRibbon(ribbon: DayRibbon.Day, page: WorkoutStoryPage, second
                 drawCircle(c.text, 5.dp.toPx(), centre)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(clock(0), style = Omb.text.meta, color = c.textSecondary)
-            Text(clock(ribbonLength(span, seconds)), style = Omb.text.meta, color = c.textSecondary)
-        }
+        LabelsAlong(listOf(clock(0), clock(ribbonLength(span, seconds))), Omb.text.meta, c.textSecondary)
         val notes = listOfNotNull(
             about,
             if (knots.isEmpty()) null else stringResource(R.string.wstory_knots),

@@ -45,9 +45,9 @@ import club.touchtech.openmemeband.protocol.activity.RibbonField
 import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.labelWidth
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.nav.nav
@@ -226,12 +226,9 @@ internal fun Field(columns: List<RibbonField.Column>, onOpen: (LocalDate) -> Uni
                 }
             }
         }
-        // With large text three dates touch; the two ends say the same.
-        val marks = if (largeText) listOf(columns.first(), columns.last()) else listOf(columns.first(), columns[columns.size / 2], columns.last())
         val markFormat = remember(language, columns.size) { DateTimeFormatter.ofPattern(if (columns.size > 60) "MMM yyyy" else "d MMM", language) }
-        Row(Modifier.fillMaxWidth().padding(start = gutter), horizontalArrangement = Arrangement.SpaceBetween) {
-            marks.forEach { Text(it.date.format(markFormat), style = Omb.text.meta, color = c.textSecondary) }
-        }
+        val dates = listOf(columns.first(), columns[columns.size / 2], columns.last()).map { it.date.format(markFormat) }
+        LabelsAlong(dates, Omb.text.meta, c.textSecondary, Modifier.padding(start = gutter))
     }
 }
 

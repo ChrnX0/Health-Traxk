@@ -116,6 +116,7 @@
     <string name="control_words_quiet">não perturbe silêncio silencioso noite horário</string>
     <string name="control_words_screen_off">notificações avisos celular em uso</string>
     <string name="control_words_dismiss">limpar apagar remover notificação aviso</string>
+    <string name="control_words_emoji">emoji nomes figurinhas carinhas desenhos símbolos quadrado retângulo mensagens</string>
     <string name="control_words_dnd">não perturbe silêncio silencioso foco</string>
     <string name="control_words_find_phone">achar encontrar celular perdido tocar localizar</string>
     <string name="control_words_phone_alarm">alarme acordar tocar adiar soneca desligar timer</string>
@@ -129,6 +130,7 @@
     <string name="control_words_heart">pulso bpm batimentos frequência cardíaca coração monitoramento alta baixa</string>
     <string name="control_words_rhythm">arritmia fibrilação coração batimentos</string>
     <string name="control_words_sleep">dormir sono respiração apneia REM avançado</string>
+    <string name="control_words_night_recording">apneia ronco gravar sono dormir pulso estudo oxigênio</string>
     <string name="control_words_spo2">SpO2 oxigênio saturação sangue</string>
     <string name="control_words_spo2_frequency">SpO2 intervalo minutos saturação</string>
     <string name="control_words_stress">relaxar tensão calma nervoso</string>

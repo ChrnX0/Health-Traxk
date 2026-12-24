@@ -1,0 +1,175 @@
+package club.touchtech.openmemeband.ui.components
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
+import kotlin.math.roundToInt
+
+/** A text drawn smaller where its longest word is wider than the whole line, instead of going on in the next line as if it were two words. */
+@Composable
+internal fun WholeText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, textAlign: TextAlign? = null) =
+    Text(text, modifier.wholeWords(style.fontSize), color, style = style, textAlign = textAlign)
+
+/**
+ * The last resort for a word with no room, once nothing is beside it any more. A text of [size] never gets smaller than at the usual text size, so
+ * the name of a file, which has no spaces, still goes on in the next line.
+ */
+private fun Modifier.wholeWords(size: TextUnit): Modifier = layout { text, constraints ->
+    val line = constraints.maxWidth
+    val longest = if (constraints.hasBoundedWidth) text.minIntrinsicWidth(Constraints.Infinity) else 0
+    if (longest <= line) {
+        val laid = text.measure(constraints)
+        layout(laid.width, laid.height) { laid.placeRelative(0, 0) }
+    } else {
+        val grown = size.toPx() / (size.value * density)
+        drawnSmaller(text, constraints, longest.coerceAtMost((line * grown).toInt()).coerceAtLeast(line))
+    }
+}
+
+/** For what asks for a [width] of its own whatever the window has, as Android's calendar does: where there is less it is drawn smaller, with both its sides. */
+internal fun Modifier.wholeFrom(width: Dp): Modifier = layout { part, constraints ->
+    if (constraints.maxWidth >= width.roundToPx()) {
+        val laid = part.measure(constraints)
+        layout(laid.width, laid.height) { laid.placeRelative(0, 0) }
+    } else {
+        drawnSmaller(part, constraints, width.roundToPx())
+    }
+}
+
+/** [part] laid out as if the line had [room], and then drawn smaller, as wide as the line that there is. */
+private fun MeasureScope.drawnSmaller(part: Measurable, constraints: Constraints, room: Int): MeasureResult {
+    val line = constraints.maxWidth
+    fun wider(side: Int) = if (side == Constraints.Infinity) side else side * room / line.coerceAtLeast(1)
+    val laid = part.measure(Constraints(wider(constraints.minWidth), room, wider(constraints.minHeight), wider(constraints.maxHeight)))
+    val share = line / room.toFloat()
+    return layout((laid.width * share).roundToInt(), ceil(laid.height * share).toInt()) {
+        laid.placeWithLayer(0, 0) {
+            scaleX = share
+            scaleY = share
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
+    }
+}
+
+/**
+ * [cells] of the same width, up to [most] to a line, and fewer where a word of one of them would be split. The words decide, so it is right for
+ * any text size and any window. The cells of a line are as tall as the tallest. With [stretch], the last line has no empty place: its cells share it.
+ */
+@Composable
+internal fun EvenColumns(most: Int, gap: Dp, modifier: Modifier = Modifier, lineGap: Dp = gap, stretch: Boolean = false, cells: @Composable () -> Unit) =
+    Layout(cells, modifier.fillMaxWidth(), EvenPolicy(most, gap, lineGap, stretch))
+
+private data class EvenPolicy(val most: Int, val gap: Dp, val lineGap: Dp, val stretch: Boolean) : MeasurePolicy {
+    private fun List<IntrinsicMeasurable>.longestWord() = maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
+
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val between = gap.roundToPx()
+        val longest = measurables.longestWord()
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxIntrinsicWidth(measurables, Constraints.Infinity)
+        fun share(columns: Int) = (width - between * (columns - 1)) / columns
+        // Three to a line and one alone under them would look like a mistake.
+        val columns = (most downTo 2).firstOrNull { share(it) >= longest && (it == 2 || it == most || measurables.size % it != 1) } ?: 1
+        val lines = measurables.chunked(columns).map { line ->
+            val wide = share(if (stretch) line.size else columns)
+            val tall = line.maxOf { it.maxIntrinsicHeight(wide) }
+            line.map { it.measure(Constraints(minWidth = wide, maxWidth = wide, minHeight = tall)) }
+        }
+        val heights = lines.map { line -> line.maxOf { it.height } }
+        return layout(width, heights.sum() + lineGap.roundToPx() * (lines.size - 1).coerceAtLeast(0)) {
+            var y = 0
+            lines.forEachIndexed { i, line ->
+                line.forEachIndexed { n, cell -> cell.placeRelative(n * (cell.width + between), y) }
+                y += heights[i] + lineGap.roundToPx()
+            }
+        }
+    }
+
+    // One to a line they need the least.
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = measurables.longestWord()
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
+        val columns = minOf(most, measurables.size)
+        return (measurables.maxOfOrNull { it.maxIntrinsicWidth(height) } ?: 0) * columns + gap.roundToPx() * (columns - 1).coerceAtLeast(0)
+    }
+}
+
+/**
+ * [notes] beside a [figure], one above the other at the end of its line. Where the figure would be split to make room for them they go under it, side by
+ * side from the start of the line.
+ */
+@Composable
+internal fun FigureWithNotes(modifier: Modifier = Modifier, figure: @Composable () -> Unit, notes: @Composable () -> Unit) =
+    Layout(listOf(figure, notes), modifier.fillMaxWidth()) { (first, rest), constraints ->
+        val gap = 12.dp.roundToPx()
+        val between = 6.dp.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val big = first.single().measure(loose)
+        val small = rest.map { it.measure(loose) }
+        val needed = big.width + (small.maxOfOrNull { gap + it.width } ?: 0)
+        val room = if (constraints.hasBoundedWidth) constraints.maxWidth else needed
+        val beside = needed <= room
+        val lines = mutableListOf<List<Placeable>>()
+        small.forEach { note ->
+            val line = lines.lastOrNull()
+            if (!beside && line != null && line.sumOf { it.width + between } + note.width <= room) lines[lines.lastIndex] = line + note else lines += listOf(note)
+        }
+        val tall = lines.sumOf { line -> line.maxOf { it.height } } + between * (lines.size - 1).coerceAtLeast(0)
+        val height = if (beside) maxOf(big.height, tall) else big.height + gap + tall
+        layout(room, height) {
+            big.placeRelative(0, if (beside) (height - big.height) / 2 else 0)
+            var y = if (beside) (height - tall) / 2 else height - tall
+            lines.forEach { line ->
+                var x = if (beside) room - line.single().width else 0
+                line.forEach {
+                    it.placeRelative(x, y)
+                    x += it.width + between
+                }
+                y += line.maxOf { it.height } + between
+            }
+        }
+    }
+
+/**
+ * What is written under a chart, from its start to its end, each of [labels] whole and at its own place. Where there is no room for all, one in two
+ * is left out, and so on. The two ends always show: the last goes under the first if they would touch.
+ */
+@Composable
+internal fun LabelsAlong(labels: List<String>, style: TextStyle, color: Color, modifier: Modifier = Modifier) =
+    Layout({ labels.forEach { Text(it, style = style, color = color, maxLines = 1, softWrap = false) } }, modifier.fillMaxWidth()) { all, constraints ->
+        val texts = all.map { it.measure(Constraints()) }
+        val gap = 6.dp.roundToPx()
+        val last = texts.lastIndex
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else texts.sumOf { it.width + gap }
+        val starts = texts.mapIndexed { i, text ->
+            if (i == 0) 0 else (width * i / last.toFloat() - text.width / 2f).roundToInt().coerceIn(0, (width - text.width).coerceAtLeast(0))
+        }
+        val every = (1..last).firstOrNull { step -> last % step == 0 && (step..last step step).all { starts[it - step] + texts[it - step].width + gap <= starts[it] } }
+        val line = texts.maxOfOrNull { it.height } ?: 0
+        val under = if (last > 0 && every == null) line else 0
+        layout(width, line + under) {
+            texts.forEachIndexed { i, text -> if (i % (every ?: last.coerceAtLeast(1)) == 0) text.placeRelative(starts[i], if (i == last) under else 0) }
+        }
+    }
+
+/** This style drawn at [share] of its size. Android enlarges small letters more than big ones, so a share of the sp would not be the same. */
+internal fun TextStyle.drawnAt(share: Float, density: Density): TextStyle = with(density) { copy(fontSize = (fontSize.toPx() * share).toSp()) }

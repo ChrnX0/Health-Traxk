@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.today
 
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -43,6 +42,7 @@ import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
+import club.touchtech.openmemeband.ui.components.FigureWithNotes
 import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
@@ -140,14 +140,6 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
     val navigator = nav
     val steps = d.activity.withLive(live).steps
     val standing = listOfNotNull(d.standingHours, live?.standingHours).maxOrNull()
-    val chips: @Composable () -> Unit = {
-        d.distanceM?.let { InfoChip(kmText(it, d.activity.distanceIsPartial), R.drawable.ic_straighten, content = c.text) }
-        standing?.let {
-            // Past the goal, "13 of 12 h" reads as a mistake.
-            val stood = if (it > standingTarget) stringResource(R.string.truth_stood, it) else stringResource(R.string.today_stood, it, standingTarget)
-            InfoChip(stood, R.drawable.ic_accessibility, content = c.text)
-        }
-    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -164,11 +156,14 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
             }
             TileChevron(c.textSecondary)
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(steps?.let(::formatInt) ?: "—", Modifier.weight(1f), style = OmbType.figureXL, color = c.text)
-            if (!largeText) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) { chips() }
+        FigureWithNotes(figure = { Text(steps?.let(::formatInt) ?: "—", style = OmbType.figureXL, color = c.text) }) {
+            d.distanceM?.let { InfoChip(kmText(it, d.activity.distanceIsPartial), R.drawable.ic_straighten, content = c.text) }
+            standing?.let {
+                // Past the goal, "13 of 12 h" reads as a mistake.
+                val stood = if (it > standingTarget) stringResource(R.string.truth_stood, it) else stringResource(R.string.today_stood, it, standingTarget)
+                InfoChip(stood, R.drawable.ic_accessibility, content = c.text)
+            }
         }
-        if (largeText) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { chips() }
         val now = if (isToday) LocalTime.now().hour else null
         val bars = hourBars(d.hourlySteps, now, ahead = c.water.copy(alpha = 0.15f), none = c.water.copy(alpha = 0.3f)) { i ->
             if (i == now) c.water else c.water.copy(alpha = 0.65f)
