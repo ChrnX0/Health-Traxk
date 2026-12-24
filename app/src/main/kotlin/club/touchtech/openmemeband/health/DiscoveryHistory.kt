@@ -4,6 +4,7 @@ import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import java.time.Instant
 import java.time.LocalDate
@@ -16,6 +17,18 @@ internal object DiscoveryHistory {
     /** The band's readings as versions before schema 12 averaged them. Too different from [BAND] to be one baseline with it. */
     const val BAND_BEFORE = "band-before"
     const val IMPORT = "import"
+
+    /**
+     * The nights that say what is usual on [date], with its own. Read once for all that a screen shows of them: three parts of Today ask at
+     * the same time. Who looks for a night that the store hasn't told of yet ([HealthStore.changes]) goes by [read].
+     */
+    fun upTo(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId): NightHistory {
+        val files = listOf(SleepDiaryStore.changes.value, LifeModeStore.changes.value, FirmwareAnswersStore.changes.value)
+        // A mode that is on reaches as far as today.
+        return store.kept(listOf("nights", date, zone, LocalDate.now(), files)) {
+            read(context, store, date.minusDays(PersonalRange.WINDOW_DAYS + 1L), date, zone)
+        }
+    }
 
     /** Waking days from [first] to [last]. */
     fun read(context: Context, store: HealthStore, first: LocalDate, last: LocalDate, zone: ZoneId): NightHistory {
