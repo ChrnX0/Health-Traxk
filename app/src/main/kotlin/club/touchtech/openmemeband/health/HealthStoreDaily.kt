@@ -138,8 +138,9 @@ private fun DayRow.counters() = DailyTotals.SummaryCounters(
     int("steps"), int("active_kcal"), int("steps_offset") ?: 0, int("steps_band"), int("kcal_offset") ?: 0, int("kcal_band"), int("band") ?: 1,
 )
 
-private fun dayRows(db: SQLiteDatabase, table: String, ts: Long): List<DayRow> =
-    db.rawQuery("SELECT * FROM $table WHERE ts = ?", arrayOf(ts.toString())).use { c ->
+/** The rows dated [from], or in [from, to). */
+private fun dayRows(db: SQLiteDatabase, table: String, from: Long, to: Long = from + 1): List<DayRow> =
+    db.rawQuery("SELECT * FROM $table WHERE ts >= ? AND ts < ? ORDER BY ts, band", arrayOf(from.toString(), to.toString())).use { c ->
         c.map { row -> row.columnNames.withIndex().associate { (i, column) -> column to row.long(i) } }
     }
 
@@ -385,34 +386,53 @@ fun HealthStore.halfHours(from: Long, to: Long): List<Triple<Long, Int?, Int?>> 
     arrayOf(from.toString(), to.toString()),
 ).use { c -> c.map { Triple(it.getLong(0), it.int(1), it.int(2)) } }
 
+/**
+ * When each half hour in [from, to) with a heart rate or steps starts: the ones of [halfHours], without what is in them. It goes from
+ * one to the next by the first reading in each, where adding them up takes every minute there is.
+ */
+fun HealthStore.wornHalfHours(from: Long, to: Long): List<Long> {
+    fun next(since: String) = "(SELECT ts FROM minutes WHERE ts >= $since AND ts < ?2 AND (hr > 0 OR steps > 0) ORDER BY ts LIMIT 1) / 1800 * 1800"
+    return readableDatabase.rawQuery(
+        "SELECT slot FROM (WITH RECURSIVE worn(slot) AS (SELECT ${next("?1")} UNION ALL SELECT ${next("slot + 1800")} FROM worn WHERE slot IS NOT NULL) " +
+            "SELECT slot FROM worn) WHERE slot IS NOT NULL ORDER BY slot",
+        arrayOf(from.toString(), to.toString()),
+    ).use { c -> c.map { it.getLong(0) } }
+}
+
 /** The newest minute with a heart rate or steps: until when the band's readings are here. */
 fun HealthStore.lastReading(): Long? = readableDatabase.rawQuery("SELECT ts FROM minutes WHERE hr > 0 OR steps > 0 ORDER BY ts DESC LIMIT 1", null)
     .use { c -> c.map { it.getLong(0) }.firstOrNull() }
 
-/** The summary whose day starts in [from, to). */
-fun HealthStore.summary(from: Long, to: Long): Summary? = readableDatabase.rawQuery(
-    "SELECT ts, tz, steps, active_kcal, total_kcal, resting_hr, max_hr, min_hr, avg_hr, avg_stress, standing_mask, avg_spo2, " +
-        "vitality_total, vitality_today, load_day, load_week, load_level, recovery_hours, updated_at, vitality_low, vitality_medium, " +
-        "vitality_high, steps_offset, steps_band, kcal_offset, kcal_band, max_hr_ts, min_hr_ts, min_spo2, min_spo2_ts, max_stress, min_stress, " +
-        "band, EXISTS (SELECT 1 FROM band_summaries b WHERE b.ts = summaries.ts) FROM summaries WHERE ts >= ? AND ts < ? ORDER BY ts DESC LIMIT 1",
-    arrayOf(from.toString(), to.toString()),
-).use { c ->
-    c.map {
-        Summary(
-            it.getLong(0), it.getInt(1), it.int(2), it.int(3), it.int(4), it.int(5), it.int(6), it.int(7), it.int(8), it.int(9),
-            it.int(10)?.let(Integer::bitCount), it.int(11), it.int(12), it.int(13), it.int(14), it.int(15), it.int(16), it.int(17),
-            if (it.isNull(18)) null else it.getLong(18), it.int(19), it.int(20), it.int(21),
-            it.int(22) ?: 0, it.int(23), it.int(24) ?: 0, it.int(25),
-            it.long(26), it.long(27), it.int(28), it.long(29), it.int(30), it.int(31), standingMask = it.int(10),
-            band = it.getInt(32),
-            others = if (it.getInt(33) == 0) emptyList() else otherBands(it.getLong(0), it.getInt(32)),
-        )
-    }.firstOrNull()
+/** The rows of `summaries` that start in [from, to), in [order], each with what the day's other bands counted. */
+private fun HealthStore.summaryRows(from: Long, to: Long, order: String): List<Summary> {
+    var several = false
+    val rows = readableDatabase.rawQuery(
+        "SELECT ts, tz, steps, active_kcal, total_kcal, resting_hr, max_hr, min_hr, avg_hr, avg_stress, standing_mask, avg_spo2, " +
+            "vitality_total, vitality_today, load_day, load_week, load_level, recovery_hours, updated_at, vitality_low, vitality_medium, " +
+            "vitality_high, steps_offset, steps_band, kcal_offset, kcal_band, max_hr_ts, min_hr_ts, min_spo2, min_spo2_ts, max_stress, min_stress, " +
+            "band, EXISTS (SELECT 1 FROM band_summaries b WHERE b.ts = summaries.ts) FROM summaries WHERE ts >= ? AND ts < ? ORDER BY $order",
+        arrayOf(from.toString(), to.toString()),
+    ).use { c ->
+        c.map {
+            if (it.getInt(33) != 0) several = true
+            Summary(
+                it.getLong(0), it.getInt(1), it.int(2), it.int(3), it.int(4), it.int(5), it.int(6), it.int(7), it.int(8), it.int(9),
+                it.int(10)?.let(Integer::bitCount), it.int(11), it.int(12), it.int(13), it.int(14), it.int(15), it.int(16), it.int(17),
+                if (it.isNull(18)) null else it.getLong(18), it.int(19), it.int(20), it.int(21),
+                it.int(22) ?: 0, it.int(23), it.int(24) ?: 0, it.int(25),
+                it.long(26), it.long(27), it.int(28), it.long(29), it.int(30), it.int(31), standingMask = it.int(10),
+                band = it.getInt(32),
+            )
+        }
+    }
+    // Almost nobody has a day that two bands saw. Who does gets those of all these days at once.
+    if (!several) return rows
+    val copies = dayRows(readableDatabase, "band_summaries", from, to).groupBy({ it["ts"] }) { it.counters() }
+    return rows.map { row -> copies[row.time]?.let { all -> row.copy(others = all.filter { it.band != row.band }) } ?: row }
 }
 
-/** What the bands other than [band] counted on the day dated [ts]. */
-private fun HealthStore.otherBands(ts: Long, band: Int): List<DailyTotals.SummaryCounters> =
-    dayRows(readableDatabase, "band_summaries", ts).map { it.counters() }.filter { it.band != band }
+/** The summary whose day starts in [from, to). */
+fun HealthStore.summary(from: Long, to: Long): Summary? = summaryRows(from, to, "ts DESC LIMIT 1").firstOrNull()
 
 /** Whether [mask] is the first hours of the day in a row, as an import writes a count of hours. */
 private fun onlyCounted(mask: Int) = mask and (mask + 1) == 0
@@ -427,8 +447,7 @@ private const val DAY_SLACK_S = 3 * 3600L
 internal fun dayOf(ts: Long, tz: Int): LocalDate = LocalDate.ofEpochDay(Math.floorDiv(ts + tz + DAY_SLACK_S, 86_400L))
 
 /** The summaries' ts that can belong to days from [first] to [last], in whatever zone: UTC-12 to UTC+14, and the slack. */
-private fun reach(first: LocalDate, last: LocalDate) =
-    (first.toEpochDay() * 86_400 - 17 * 3600L).toString() to (last.toEpochDay() * 86_400 + 16 * 3600L).toString()
+private fun reach(first: LocalDate, last: LocalDate) = first.toEpochDay() * 86_400 - 17 * 3600L to last.toEpochDay() * 86_400 + 16 * 3600L
 
 /** Where a day's summary is stored; [imported] when no band file filled it in. */
 internal class SummaryRow(val ts: Long, val imported: Boolean)
@@ -439,21 +458,31 @@ internal class SummaryRow(val ts: Long, val imported: Boolean)
  */
 internal fun summaryRow(db: SQLiteDatabase, day: LocalDate): SummaryRow? {
     val (from, to) = reach(day, day)
-    return db.rawQuery("SELECT ts, tz, updated_at IS NULL FROM summaries WHERE ts >= ? AND ts < ? ORDER BY $BEST_FIRST", arrayOf(from, to)).use { c ->
+    return db.rawQuery("SELECT ts, tz, updated_at IS NULL FROM summaries WHERE ts >= ? AND ts < ? ORDER BY $BEST_FIRST", arrayOf(from.toString(), to.toString())).use { c ->
         c.map { dayOf(it.getLong(0), it.getInt(1)) to SummaryRow(it.getLong(0), it.getInt(2) == 1) }
     }.firstOrNull { it.first == day }?.second
 }
 
 private const val BEST_FIRST = "updated_at IS NULL, updated_at DESC, ts DESC"
 
+/** The summary of each day from [first] to [last] that has one, whatever zone it was recorded in. */
+fun HealthStore.summariesByDay(first: LocalDate, last: LocalDate): Map<LocalDate, Summary> {
+    val (from, to) = reach(first, last)
+    val found = HashMap<LocalDate, Summary>()
+    summaryRows(from, to, BEST_FIRST).forEach { row -> dayOf(row.time, row.tz).let { if (it in first..last) found.putIfAbsent(it, row) } }
+    return found
+}
+
 /** The summary of [day], whatever zone it was recorded in. */
-fun HealthStore.summary(day: LocalDate): Summary? = summaryRow(readableDatabase, day)?.let { summary(it.ts, it.ts + 1) }
+fun HealthStore.summary(day: LocalDate): Summary? = summariesByDay(day, day)[day]
 
 /** The summaries of the days that start in [from, to), one for each date, oldest first. */
-fun HealthStore.summaries(from: Long, to: Long): List<Summary> =
-    readableDatabase.rawQuery("SELECT ts, tz FROM summaries WHERE ts >= ? AND ts < ? ORDER BY ts", arrayOf(from.toString(), to.toString()))
-        .use { c -> c.map { dayOf(it.getLong(0), it.getInt(1)) } }
-        .distinct().mapNotNull(::summary)
+fun HealthStore.summaries(from: Long, to: Long): List<Summary> {
+    val days = readableDatabase.rawQuery("SELECT ts, tz FROM summaries WHERE ts >= ? AND ts < ? ORDER BY ts", arrayOf(from.toString(), to.toString()))
+        .use { c -> c.map { dayOf(it.getLong(0), it.getInt(1)) } }.distinct()
+    if (days.isEmpty()) return emptyList()
+    return days.mapNotNull(summariesByDay(days.min(), days.max())::get)
+}
 
 /** Every daily summary's date and training load (null when the band didn't give one), oldest first. */
 fun HealthStore.dayLoads(): List<Pair<LocalDate, Int?>> = readableDatabase.rawQuery("SELECT ts, tz, load_day FROM summaries ORDER BY $BEST_FIRST", null)
@@ -468,7 +497,7 @@ fun HealthStore.restingHrs(first: LocalDate, last: LocalDate): List<RestingDay> 
     val (from, to) = reach(first, last)
     return readableDatabase.rawQuery(
         "SELECT ts, tz, resting_hr, updated_at IS NULL FROM summaries WHERE ts >= ? AND ts < ? AND resting_hr > 0 ORDER BY $BEST_FIRST",
-        arrayOf(from, to),
+        arrayOf(from.toString(), to.toString()),
     ).use { c -> c.map { RestingDay(dayOf(it.getLong(0), it.getInt(1)), it.getInt(2), it.getInt(3) == 1) } }
         .filter { it.day in first..last }
         .distinctBy { it.day }.sortedBy { it.day }
@@ -480,35 +509,70 @@ fun HealthStore.manual(from: Long, to: Long): List<Manual> = readableDatabase.ra
 ).use { c -> c.map { Manual(it.getLong(0), ManualKind.entries[it.getInt(1)], it.getInt(2), it.int(3), readingOrigin(it.getInt(4))) } }
 
 /**
- * The averages also count what was measured by hand, as the day's and the week's pages do: it can be all the oxygen a day has.
+ * What was measured in [from, to). The averages and the extremes also count what was measured by hand: it can be all the oxygen a day has.
  */
-fun HealthStore.aggregate(from: Long, to: Long): Aggregate = readableDatabase.rawQuery(
-    "SELECT SUM(steps), COUNT(steps), SUM(active_kcal), COUNT(active_kcal), " +
-        "SUM(CASE WHEN active_kcal > 1 THEN active_kcal - 1 ELSE 0 END), " +
-        "SUM(distance), COUNT(distance), AVG(hr), AVG(stress), AVG(spo2) " +
-        "FROM (SELECT steps, active_kcal, distance, hr, stress, spo2 FROM minutes WHERE ts >= ?1 AND ts < ?2 UNION ALL " +
-        "SELECT NULL, NULL, NULL, ${byHand(ManualKind.HEART_RATE)}, ${byHand(ManualKind.STRESS)}, ${byHand(ManualKind.SPO2)} " +
-        "FROM manual WHERE ts >= ?1 AND ts < ?2)",
-    arrayOf(from.toString(), to.toString()),
-).use { c ->
-    c.moveToFirst()
-    fun sum(i: Int) = if (c.getInt(i + 1) > 0) c.getInt(i) else null
-    fun avg(i: Int) = if (c.isNull(i)) null else Math.round(c.getDouble(i)).toInt()
-    val kcalFloor = if (c.getInt(3) > 0) c.getInt(4) else null
-    Aggregate(sum(0), sum(2), kcalFloor, sum(5), avg(7), avg(8), avg(9))
+fun HealthStore.aggregate(from: Long, to: Long): Aggregate = aggregates(listOf(from to to)).single()
+
+/** [aggregate] of each of [days], in their order, asked for all at once. */
+fun HealthStore.aggregates(days: List<LocalDate>, zone: ZoneId): List<Aggregate> = aggregates(days.map { LocalDayWindow.bounds(it, zone) })
+
+private fun HealthStore.aggregates(spans: List<Pair<Long, Long>>): List<Aggregate> {
+    val found = arrayOfNulls<Aggregate>(spans.size)
+    if (spans.isNotEmpty()) readableDatabase.rawQuery(
+        "SELECT i, SUM(steps), SUM(active_kcal), SUM(CASE WHEN active_kcal > 1 THEN active_kcal - 1 WHEN active_kcal IS NOT NULL THEN 0 END), SUM(distance), " +
+            "AVG(hr), AVG(stress), AVG(spo2), MIN(hr), MAX(hr), MIN(spo2), MIN(energy), MAX(energy) FROM (${numbered(spans)} " +
+            "SELECT i, steps, active_kcal, distance, hr, stress, spo2, energy FROM spans CROSS JOIN minutes ON ts >= begins AND ts < ends UNION ALL " +
+            "SELECT i, NULL, NULL, NULL, ${byHand(ManualKind.HEART_RATE)}, ${byHand(ManualKind.STRESS)}, ${byHand(ManualKind.SPO2)}, NULL " +
+            "FROM spans CROSS JOIN manual ON ts >= begins AND ts < ends) GROUP BY i",
+        null,
+    ).use { c ->
+        while (c.moveToNext()) {
+            fun average(column: Int) = if (c.isNull(column)) null else Math.round(c.getDouble(column)).toInt()
+            found[c.getInt(0)] = Aggregate(
+                c.int(1), c.int(2), c.int(3), c.int(4), average(5), average(6), average(7), c.int(8), c.int(9), c.int(10), c.int(11), c.int(12),
+            )
+        }
+    }
+    return found.map { it ?: Aggregate(null, null, null, null, null, null, null) }
 }
+
+/** The start of a statement that names [spans] as rows of `spans`: their place `i`, and where each `begins` and `ends`. Written out, as only 999 values can be bound. */
+private fun numbered(spans: List<Pair<Long, Long>>) =
+    "WITH spans(i, begins, ends) AS (VALUES ${spans.withIndex().joinToString { (i, span) -> "($i, ${span.first}, ${span.second})" }})"
 
 private fun byHand(kind: ManualKind) = "CASE kind WHEN ${kind.ordinal} THEN value END"
 
-/** Each day's steps, settled as on its own page; null for a day with none recorded. */
-fun HealthStore.dailySteps(days: List<LocalDate>, zone: ZoneId): List<Int?> = days.map { day ->
-    val (start, end) = LocalDayWindow.bounds(day, zone)
-    val m = aggregate(start, end)
-    DailyTotals.resolve(m.steps, m.activeKcal, m.activeKcalFloor, summary(day)?.toSummaryCounters()).steps
+/** One day as its own page counts it: its [distance] minute by minute, the band's [summary] of it, and the [activity] its minutes and that settle on. */
+class DayCount(val distance: Int?, val summary: Summary?, val activity: DailyTotals.DailyActivity)
+
+/** The count of each of [days], in their order. Asked for all at once: four weeks one day after another is over a hundred questions. */
+fun HealthStore.dayCounts(days: List<LocalDate>, zone: ZoneId): List<DayCount> {
+    if (days.isEmpty()) return emptyList()
+    val summaries = summariesByDay(days.min(), days.max())
+    fun of(what: String, where: String = "") = "(SELECT SUM($what) FROM minutes WHERE ts >= begins AND ts < ends$where)"
+    return readableDatabase.rawQuery(
+        "SELECT i, ${of("steps")}, ${of("active_kcal")}, ${of("active_kcal - 1", " AND active_kcal > 1")}, ${of("distance")} " +
+            "FROM (${numbered(days.map { LocalDayWindow.bounds(it, zone) })} SELECT * FROM spans) ORDER BY i",
+        null,
+    ).use { c ->
+        c.map {
+            val summary = summaries[days[it.getInt(0)]]
+            val kcal = it.int(2)
+            DayCount(it.int(4), summary, DailyTotals.resolve(it.int(1), kcal, kcal?.let { _ -> it.int(3) ?: 0 }, summary?.toSummaryCounters()))
+        }
+    }
 }
 
+/** Each day's steps, settled as on its own page; null for a day with none recorded. */
+fun HealthStore.dailySteps(days: List<LocalDate>, zone: ZoneId): List<Int?> = dayCounts(days, zone).map { it.activity.steps }
+
 /** Only when and how fast the heart beat in [from, to), oldest first: far lighter than whole [minutes] for a month. */
-fun HealthStore.minuteHeartRates(from: Long, to: Long): List<Pair<Long, Int>> = readableDatabase.rawQuery(
-    "SELECT ts, hr FROM minutes WHERE ts >= ? AND ts < ? AND hr > 0 ORDER BY ts",
+fun HealthStore.minuteHeartRates(from: Long, to: Long): List<Pair<Long, Int>> = minutesWith("hr", from, to)
+
+/** Only when and how much the user walked in [from, to), oldest first. */
+fun HealthStore.minuteSteps(from: Long, to: Long): List<Pair<Long, Int>> = minutesWith("steps", from, to)
+
+private fun HealthStore.minutesWith(column: String, from: Long, to: Long): List<Pair<Long, Int>> = readableDatabase.rawQuery(
+    "SELECT ts, $column FROM minutes WHERE ts >= ? AND ts < ? AND $column > 0 ORDER BY ts",
     arrayOf(from.toString(), to.toString()),
 ).use { c -> c.map { it.getLong(0) to it.getInt(1) } }

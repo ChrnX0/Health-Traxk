@@ -12,19 +12,19 @@ import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.DailyPatterns
+import club.touchtech.openmemeband.health.DayCount
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.StandingCalc
-import club.touchtech.openmemeband.health.aggregate
 import club.touchtech.openmemeband.health.byDay
+import club.touchtech.openmemeband.health.dayCounts
 import club.touchtech.openmemeband.health.inBedOnly
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.stages
-import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.health.workoutFields
@@ -238,34 +238,25 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun loadStrip(end: LocalDate): List<StripDay> {
-        val first = end.minusDays(6)
-        val from = start(first)
+        val days = List(7) { end.minusDays(6L - it) }
+        val from = start(days.first())
         val to = start(end.plusDays(1))
         val workouts = store.workoutsIn(from, to).filter { it.start in from until to }
         val sleeps = store.sleeps(from - 86_400, to)
-        return (0L..6L).map { i ->
-            val d = first.plusDays(i)
-            StripDay(d, inputs(d, store.minutes(start(d), start(d.plusDays(1))), workouts, sleeps))
-        }
+        return days.zip(store.dayCounts(days, zone)) { d, count -> StripDay(d, inputs(d, count, workouts, sleeps)) }
     }
 
-    private fun inputs(date: LocalDate, minutes: List<HealthStore.Minute>, workouts: List<HealthStore.Workout>, sleeps: List<HealthStore.Sleep>): GoalInputs {
+    private fun inputs(date: LocalDate, count: DayCount, workouts: List<HealthStore.Workout>, sleeps: List<HealthStore.Sleep>): GoalInputs {
         val s = start(date)
         val e = start(date.plusDays(1))
-        val summary = store.summary(date)
-        fun sumOf(pick: (HealthStore.Minute) -> Int?) = minutes.mapNotNull(pick).takeIf { it.isNotEmpty() }?.sum()
-        val minuteSteps = sumOf { it.steps }
-        val minuteKcal = sumOf { it.activeKcal }
-        val minuteKcalFloor = DailyTotals.kcalFloor(minutes.map { it.activeKcal })
-        val activity = DailyTotals.resolve(minuteSteps, minuteKcal, minuteKcalFloor, summary?.toSummaryCounters())
         return GoalInputs(
-            activeKcal = activity.activeKcal,
+            activeKcal = count.activity.activeKcal,
             sleepMin = night(date, sleeps)?.sleptMinutes,
             workouts = workouts.count { it.start in s until e },
-            steps = activity.steps,
-            standingHours = summary?.standingHours,
-            distanceM = sumOf { it.distance },
-            activity = activity,
+            steps = count.activity.steps,
+            standingHours = count.summary?.standingHours,
+            distanceM = count.distance,
+            activity = count.activity,
         )
     }
 
@@ -289,23 +280,14 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         val firstDay = WeekFields.of(Locale.getDefault()).firstDayOfWeek
         val weekStart = date.with(TemporalAdjusters.previousOrSame(firstDay))
         val today = LocalDate.now()
-        val week = (0L..6L).map { i ->
-            val d = weekStart.plusDays(i)
-            if (d.isAfter(today)) {
-                WeekDay(d)
-            } else {
-                val ds = start(d)
-                val a = store.aggregate(ds, start(d.plusDays(1)))
-                val summary = store.summary(d)
-                val totals = DailyTotals.resolve(a.steps, a.activeKcal, a.activeKcalFloor, summary?.toSummaryCounters())
-                // Null, not 0, for a day with nothing synced, so the chart can say "nothing recorded".
-                WeekDay(d, totals)
-            }
-        }
+        val days = List(7) { weekStart.plusDays(it.toLong()) }
+        val counts = (days.filterNot { it.isAfter(today) } + date).distinct().let { it.zip(store.dayCounts(it, zone)).toMap() }
+        // Null, not 0, for a day with nothing synced, so the chart can say "nothing recorded".
+        val week = days.map { d -> if (d.isAfter(today)) WeekDay(d) else WeekDay(d, counts.getValue(d).activity) }
         val workouts = allWorkouts.filter { it.start in s until e }.sortedBy { it.start }
         return DayExtras(
             date = date,
-            inputs = inputs(date, minutes, allWorkouts, sleeps),
+            inputs = inputs(date, counts.getValue(date), allWorkouts, sleeps),
             hourlyKcal = hourly,
             workouts = workouts,
             workoutKcal = workouts.associate { it.start to (store.workoutFields(it.start)[WorkoutField.ACTIVE_KCAL]?.roundToInt() ?: it.kcal ?: 0) },

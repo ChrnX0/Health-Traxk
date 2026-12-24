@@ -2,6 +2,8 @@ package club.touchtech.openmemeband.ui.ribbon
 
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.dailySteps
+import club.touchtech.openmemeband.health.minuteHeartRates
+import club.touchtech.openmemeband.health.minuteSteps
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
@@ -37,13 +39,26 @@ internal object RibbonSource {
     fun anchor(date: LocalDate): LocalDate = date.minusDays(Math.floorMod(date.toEpochDay(), 7L))
 
     fun history(store: HealthStore, anchor: LocalDate, zone: ZoneId): History {
-        val from = LocalDayWindow.bounds(anchor.minusDays(HISTORY_DAYS), zone).first
-        val to = LocalDayWindow.bounds(anchor, zone).first
-        val readings = readings(store, from, to)
-        val days = (1..HISTORY_DAYS).map { anchor.minusDays(it) }
+        val days = List(HISTORY_DAYS.toInt()) { anchor.minusDays(it + 1L) }
         val steps = days.zip(store.dailySteps(days, zone)).mapNotNull { (day, steps) -> steps?.let { day to it } }.toMap()
-        return History(DayRibbon.normal(readings, nights(store, from, to), workouts(store, from, to), zone), DayPace.of(readings, zone, steps))
+        val (from, to) = weeksBefore(anchor, zone)
+        val walked = store.minuteSteps(from, to).map { (at, steps) -> DayRibbon.Reading(at, null, steps, null) }
+        return History(normal(store, anchor, zone), DayPace.of(walked, zone, steps))
     }
+
+    /**
+     * The heart rate that is usual at each hour, from the weeks before [anchor]. Of all those minutes only the rates are read, and
+     * of the nights only when they were: whole, they were most of what opening Today took.
+     */
+    fun normal(store: HealthStore, anchor: LocalDate, zone: ZoneId): DayRibbon.Normal {
+        val (from, to) = weeksBefore(anchor, zone)
+        val rates = store.minuteHeartRates(from, to).map { (at, hr) -> DayRibbon.Reading(at, hr, null, null) }
+        val nights = store.sleeps(from, to).map { DayRibbon.Night(it.start, it.end, it.nap, emptyList()) }
+        return DayRibbon.normal(rates, nights, workouts(store, from, to), zone)
+    }
+
+    private fun weeksBefore(anchor: LocalDate, zone: ZoneId) =
+        LocalDayWindow.bounds(anchor.minusDays(HISTORY_DAYS), zone).first to LocalDayWindow.bounds(anchor, zone).first
 
     fun day(store: HealthStore, date: LocalDate, zone: ZoneId, normal: DayRibbon.Normal): DayRibbon.Day {
         val (start, end) = LocalDayWindow.bounds(date, zone)

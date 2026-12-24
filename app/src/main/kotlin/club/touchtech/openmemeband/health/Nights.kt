@@ -82,6 +82,12 @@ internal fun SleepDays.Day<HealthStore.Sleep>.whole(stages: (HealthStore.Sleep) 
     return SleepNight(asOne, (slept + parts.breaks().map { (from, to) -> HealthStore.Stage(from, to, SleepStage.AWAKE) }).sortedBy { it.start })
 }
 
+/** Each of [days] as one night with its stages, by its date. All are read at once. */
+internal fun HealthStore.whole(days: Collection<SleepDays.Day<HealthStore.Sleep>>): Map<LocalDate, SleepNight> {
+    val stages = stages(days.flatMap { it.stretches + it.main })
+    return days.associate { day -> day.date to day.whole(stages::getValue) }
+}
+
 /** The times between one stretch and the next. */
 private fun List<HealthStore.Sleep>.breaks(): List<Pair<Long, Long>> =
     zipWithNext { a, b -> a.end to b.start }.filter { (from, to) -> to > from }

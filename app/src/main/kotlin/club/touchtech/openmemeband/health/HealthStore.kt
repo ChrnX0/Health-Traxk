@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.NightBreathing
@@ -55,6 +56,13 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         } finally {
             db.endTransaction()
         }
+    }
+
+    /** The indexes are apart from the schema and its version: they hold no data of their own, and an earlier version of the app opens the file as well. */
+    override fun onOpen(db: SQLiteDatabase) {
+        if (db.isReadOnly) return
+        // Without them everything still works, only slower: a phone with no room left opens the app all the same.
+        runCatching { INDEXES.forEach(db::execSQL) }.onFailure { LogBook.w("Health store: no index", it) }
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -210,7 +218,8 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         ).mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
     }
 
-    fun counts(): Map<String, Int> = listOf("raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries").associateWith { t ->
+    /** How many rows each of [tables] has. The minutes take the longest: with years of them, the database reads them all to count them. */
+    fun counts(vararg tables: String = COUNTED): Map<String, Int> = tables.associateWith { t ->
         readableDatabase.rawQuery("SELECT COUNT(*) FROM $t", null).use { it.moveToFirst(); it.getInt(0) }
     }
 
@@ -311,7 +320,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
     data class Manual(val time: Long, val kind: ManualKind, val value: Int, val value2: Int?, val origin: ReadingOrigin)
 
-    /** Totals and averages over the per-minute data in [from, to); null fields where nothing was recorded. */
+    /** Totals, averages and extremes over the per-minute data in [from, to); null fields where nothing was recorded. */
     data class Aggregate(
         val steps: Int?,
         val activeKcal: Int?,
@@ -320,6 +329,11 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         val avgHr: Int?,
         val avgStress: Int?,
         val avgSpo2: Int?,
+        val minHr: Int? = null,
+        val maxHr: Int? = null,
+        val minSpo2: Int? = null,
+        val minEnergy: Int? = null,
+        val maxEnergy: Int? = null,
     )
 
     // --- sleep ---
@@ -457,6 +471,19 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
                 "history INTEGER NOT NULL, read_at INTEGER NOT NULL)",
             "CREATE TABLE IF NOT EXISTS health_sent (kind TEXT NOT NULL, id TEXT NOT NULL, start INTEGER NOT NULL, hash INTEGER NOT NULL, " +
                 "uid TEXT, install TEXT NOT NULL, PRIMARY KEY (kind, id))",
+        )
+
+        /**
+         * The files still to be read, and those of a kind by time. What a query asks of a file is stored after its bytes, so without
+         * these the database reads every file whole to find a few. The first is only used by a query that says `parsed != 1` too.
+         */
+        private val INDEXES = listOf(
+            "CREATE INDEX IF NOT EXISTS raw_files_waiting ON raw_files (parsed, ts) WHERE parsed != 1",
+            "CREATE INDEX IF NOT EXISTS raw_files_kind ON raw_files (type, subtype, ts)",
+        )
+
+        private val COUNTED = arrayOf(
+            "raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries",
         )
 
         private const val HEALTH_EXPORT_TABLE = "CREATE TABLE health_export_pending " +
