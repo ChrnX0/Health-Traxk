@@ -7,11 +7,13 @@ import android.database.sqlite.SQLiteException
 import android.net.Uri
 import club.touchtech.openmemeband.BuildConfig
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import club.touchtech.openmemeband.protocol.backup.BackupFormat
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -34,7 +36,7 @@ import net.lingala.zip4j.model.enums.EncryptionMethod
 /**
  * Backs up the app's own data to one zip file, and restores it into this or another install (for
  * example from a test build into the release app). A backup holds the health database, QR codes,
- * cycle data, watch-face previews and the app's settings.
+ * cycle data, watch-face previews, the app's settings and what only the app knows of each band.
  *
  * Left out on purpose: the band and its auth key (sealed by this phone's Keystore, so unreadable
  * anywhere else; set the band up again after restoring), update settings, and logs.
@@ -47,8 +49,11 @@ import net.lingala.zip4j.model.enums.EncryptionMethod
 object AppBackup {
     private const val MANIFEST = "openmemeband-backup.json"
 
+    /** Written for the backup alone. A restore replaces what it covers, and what this phone told its bands since has to stand. */
+    internal const val BAND_CHOICES = "files/${SettingMemory.CHOICES}"
+
     /** Paths under the app's data folder that a backup covers; entries ending in "/" are folders. */
-    private val PATHS = listOf(
+    internal val PATHS = listOf(
         "databases/health.db",
         "databases/health.db-wal",
         "files/datastore/features.preferences_pb",
@@ -80,6 +85,7 @@ object AppBackup {
         "files/traxk_band.json",
         "files/vibrations.json",
         "files/firmware_answers.json",
+        BAND_CHOICES,
         "files/face-previews/",
         "shared_prefs/activity_sync.xml",
         "shared_prefs/band_sync_plan.xml",
@@ -136,24 +142,25 @@ object AppBackup {
         try {
             // A consistent copy of the database (and its write-ahead log) while nothing writes to it.
             HealthStore.get(context).snapshotTo(File(tmp, "databases"))
-            val files = PATHS.filterNot { it.startsWith("databases/") }.flatMap { expand(base, it) } +
-                listOf("databases/health.db", "databases/health.db-wal").filter { File(tmp, it).isFile }
+            SettingMemory.choices(context)?.let { File(tmp, BAND_CHOICES).apply { parentFile?.mkdirs() }.writeBytes(it) }
+            val checksums = JSONObject()
             ZipOutputStream(openOutput().buffered()).use { zip ->
-                val checksums = JSONObject()
-                for (path in files) {
-                    val source = if (path.startsWith("databases/")) File(tmp, path) else File(base, path)
+                fun put(path: String, source: InputStream) {
                     val digest = MessageDigest.getInstance("SHA-256")
                     zip.putNextEntry(ZipEntry(path))
-                    DigestInputStream(source.inputStream(), digest).use { it.copyTo(zip) }
+                    DigestInputStream(source, digest).use { it.copyTo(zip) }
                     zip.closeEntry()
                     checksums.put(path, digest.hex())
                 }
+                val (made, kept) = PATHS.partition { it.startsWith("databases/") || it == BAND_CHOICES }
+                kept.flatMap { expand(base, it) }.forEach { path -> whole(base, path)?.let { put(path, it.inputStream()) } }
+                made.forEach { path -> File(tmp, path).takeIf { it.isFile }?.let { put(path, it.inputStream()) } }
                 zip.putNextEntry(ZipEntry(MANIFEST))
-                zip.write(manifest(files.size, checksums).toString(2).toByteArray())
+                zip.write(manifest(checksums).toString(2).toByteArray())
                 zip.closeEntry()
             }
-            LogBook.i("Backup written: ${files.size} files")
-            return files.size
+            LogBook.i("Backup written: ${checksums.length()} files")
+            return checksums.length()
         } finally {
             tmp.deleteRecursively()
         }
@@ -243,7 +250,9 @@ object AppBackup {
             val format = m.optInt("format")
             val dbVersion = m.optInt("databaseVersion")
             if (m.optString("app") != "OpenMemeBand") return RestoreResult.NotABackup
-            if (format > BackupFormat.CURRENT || dbVersion > HealthStore.SCHEMA_VERSION) return RestoreResult.TooNew
+            // A newer version may keep more files than this one knows of, in the same format.
+            val more = m.optJSONObject("sha256")?.keys()?.asSequence().orEmpty().any { !covered(it) }
+            if (format > BackupFormat.CURRENT || dbVersion > HealthStore.SCHEMA_VERSION || more) return RestoreResult.TooNew
             if (!BackupFormat.supports(format) || dbVersion < 1 || m.optInt("files") != checksums.size) {
                 return RestoreResult.NotABackup
             }
@@ -290,8 +299,7 @@ object AppBackup {
     fun applyPending(context: Context) {
         val restore = RestoreFiles(
             context.dataDir, staging(context), File(context.noBackupFilesDir, "restore-rollback"),
-            PATHS + PATHS.filter { it.startsWith("shared_prefs/") }.map { "$it.bak" } +
-                listOf("databases/health.db-shm", "databases/health.db-journal"),
+            withCopies(PATHS) + listOf("databases/health.db-shm", "databases/health.db-journal"),
         )
         when (restore.applyPending()) {
             RestoreFiles.Result.INSTALLED -> LogBook.i("Restore applied")
@@ -334,25 +342,39 @@ object AppBackup {
         return PATHS.any { if (it.endsWith("/")) path.startsWith(it) && path.length > it.length else path == it }
     }
 
-    /** The files a covered path stands for: itself if it exists, or a folder's files. */
-    private fun expand(base: File, path: String): List<String> {
-        val file = File(base, path.trimEnd('/'))
-        return when {
-            path.endsWith("/") -> file.walkTopDown().filter { it.isFile }.map { it.relativeTo(base).invariantSeparatorsPath }.toList()
-            file.isFile -> listOf(path)
-            else -> emptyList()
+    /** The files a covered path stands for: itself, or a folder's files. */
+    private fun expand(base: File, path: String): List<String> =
+        if (path.endsWith("/")) File(base, path).walkTopDown().filter { it.isFile }.map { it.relativeTo(base).invariantSeparatorsPath }.toList() else listOf(path)
+
+    /**
+     * What a file holds, null when there is none. Android writes a preferences file in its place, and keeps the one before beside it, as
+     * .bak, until the new one is whole.
+     */
+    internal fun whole(base: File, path: String): ByteArray? {
+        fun read(name: String) = try {
+            File(base, name).readBytes()
+        } catch (_: FileNotFoundException) {
+            null
         }
+        read("$path.bak")?.let { return it }
+        val now = read(path)
+        // The writing may have begun in between.
+        return read("$path.bak") ?: now
     }
+
+    /** With the .bak that each may have: left there, it would come back over what was restored. */
+    internal fun withCopies(paths: List<String>): List<String> =
+        paths + paths.filterNot { it.endsWith("/") || it.startsWith("databases/") }.map { "$it.bak" }
 
     private fun MessageDigest.hex(): String = digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
-    private fun manifest(files: Int, checksums: JSONObject) = JSONObject()
+    private fun manifest(checksums: JSONObject) = JSONObject()
         .put("app", "OpenMemeBand")
         .put("format", BackupFormat.CURRENT)
         .put("versionName", BuildConfig.VERSION_NAME)
         .put("versionCode", BuildConfig.VERSION_CODE)
         .put("databaseVersion", HealthStore.SCHEMA_VERSION)
         .put("createdAt", System.currentTimeMillis())
-        .put("files", files)
+        .put("files", checksums.length())
         .put("sha256", checksums)
 }

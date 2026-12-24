@@ -33,6 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.backup.AppBackup
+import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
 import club.touchtech.openmemeband.backup.PreferencesTransfer
 import club.touchtech.openmemeband.data.PermissionHistory
 import club.touchtech.openmemeband.data.RetentionPrefs
@@ -591,12 +593,15 @@ internal fun PreferencesImportRow() {
     val resources = LocalResources.current
     val messages: AppMessages = viewModel()
     val scope = rememberCoroutineScope()
-    var staged by remember { mutableStateOf<PreferencesTransfer.Summary?>(null) }
+    var staged by remember { mutableStateOf<AppBackup.Summary?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val summary = withContext(Dispatchers.IO) { runCatching { PreferencesTransfer.stage(context, uri) }.getOrNull() }
-            if (summary != null) staged = summary else messages.show(resources.getString(R.string.traxk_prefs_invalid))
+            when (val read = withContext(Dispatchers.IO) { runCatching { PreferencesTransfer.stage(context, uri) }.getOrDefault(RestoreResult.NotABackup) }) {
+                is RestoreResult.Staged -> staged = read.summary
+                RestoreResult.NotABackup -> messages.show(resources.getString(R.string.traxk_prefs_invalid))
+                RestoreResult.TooNew -> messages.show(resources.getString(R.string.restore_too_new))
+            }
         }
     }
     SettingsNavRow(
