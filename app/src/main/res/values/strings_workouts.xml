@@ -63,7 +63,7 @@
     <string name="workouts_zones_by_max">By %% of max heart rate (%1$d\u00A0bpm)</string>
     <string name="workouts_zones_by_band">As the band counted them</string>
     <string name="workouts_zone_range">%1$d–%2$d\u00A0bpm</string>
-    <string name="workouts_zone_range_above">%1$d+ bpm</string>
+    <string name="workouts_zone_range_above">%1$d+\u00A0bpm</string>
     <string name="workouts_zone_percent">%1$d%%</string>
     <string name="workouts_zone_light">Light</string>
     <string name="workouts_zone_intensive">Intensive</string>

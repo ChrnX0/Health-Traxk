@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,7 @@ import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -160,15 +162,15 @@ internal fun Figure(value: String, unit: String, style: TextStyle, color: Color,
     }
 }
 
-/** [figures] in [slots] equal columns, or two to a row with large text, so a time is never cut short. */
+/** [figures] side by side, or two to a row where one would be cut, such as the time of a workout of hours, or with large text. */
 @Composable
-internal fun Figures(figures: List<Pair<String, String>>, style: TextStyle, color: Color, slots: Int = figures.size, gap: Dp = 6.dp) {
-    val columns = if (largeText) 2 else slots
+internal fun Figures(figures: List<Pair<String, String>>, style: TextStyle, color: Color, gap: Dp) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val columns = if (largeText || !fitSideBySide(figures.map { it.first }, style, maxWidth, gap, counting = true)) 2 else figures.size
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         figures.chunked(columns).forEach { row ->
+            // One alone has the whole line.
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 row.forEach { (value, unit) -> Figure(value, unit, style, color, Modifier.weight(1f)) }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

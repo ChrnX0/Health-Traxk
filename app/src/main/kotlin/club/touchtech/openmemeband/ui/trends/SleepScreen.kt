@@ -1466,7 +1466,7 @@ private fun SleepReadingPlot(
     }
 }
 
-/** Start and end, and whole hours between (every 2 h on long nights), at their true positions. */
+/** Start and end, and whole hours between (every 2 h on long nights), at their true positions. Where large text leaves no room for both in a line, the end goes under the start. */
 @Composable
 internal fun TimeAxis(start: Long, end: Long, zone: ZoneId, clockFormat: DateTimeFormatter, modifier: Modifier) {
     val ticks = remember(start, end, zone) {
@@ -1504,8 +1504,11 @@ internal fun TimeAxis(start: Long, end: Long, zone: ZoneId, clockFormat: DateTim
             val prev = shownIdx.last()
             if (xs[i] >= xs[prev] + placeables[prev].width + gap && xs[i] + placeables[i].width + gap <= endLeft) shownIdx += i
         }
-        if (ticks.size > 1) shownIdx += ticks.lastIndex
-        layout(width, height) { shownIdx.forEach { placeables[it].place(xs[it], 0) } }
+        val under = placeables.first().width + gap > endLeft
+        layout(width, if (under) 2 * height else height) {
+            shownIdx.forEach { placeables[it].place(xs[it], 0) }
+            placeables.last().place(endLeft, if (under) height else 0)
+        }
     }
 }
 

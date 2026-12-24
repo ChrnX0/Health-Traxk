@@ -57,6 +57,7 @@ import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.lists.OmbDatePicker
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.formatInt
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -119,8 +120,8 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
             item { SectionTitle(stringResource(R.string.settings_profile_band_goals)) }
             item {
                 RowGroup {
-                    row { ValueRow(stringResource(R.string.prof_steps), "%,d".format(p.goalSteps)) }
-                    row { ValueRow(stringResource(R.string.prof_calories), p.goalCalories.toString()) }
+                    row { ValueRow(stringResource(R.string.prof_steps), formatInt(p.goalSteps)) }
+                    row { ValueRow(stringResource(R.string.prof_calories), formatInt(p.goalCalories)) }
                     row { ValueRow(stringResource(R.string.prof_standing), p.goalStandingHours.toString()) }
                     row { ValueRow(stringResource(R.string.prof_moving), p.goalMovingMinutes.toString()) }
                 }

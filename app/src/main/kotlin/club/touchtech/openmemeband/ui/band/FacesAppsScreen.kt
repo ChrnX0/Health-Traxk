@@ -44,7 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,6 +63,7 @@ import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -358,7 +359,8 @@ internal fun JobCard(job: FileJob, fileName: String?, onClear: () -> Unit) {
                     is FileJob.Failed -> if (job.install) stringResource(R.string.band_install_failed) else job.message
                     FileJob.Idle -> ""
                 }
-                Text(title, style = Omb.text.rowTitle, color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // No hyphen where a line ends: it would look like part of the file's name.
+                Text(title, style = Omb.text.rowTitle.copy(hyphens = Hyphens.None), color = fg)
                 val sub = when (job) {
                     is FileJob.Working -> job.progress?.let { stringResource(R.string.band_step_percent, job.step, (it * 100).roundToInt()) } ?: job.step
                     is FileJob.Done -> job.message
@@ -434,7 +436,7 @@ private fun FaceRow(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (face.current) {
                     Row(
-                        Modifier.heightIn(min = 32.dp).clip(CircleShape).background(c.primary).padding(horizontal = 12.dp),
+                        Modifier.heightIn(min = 32.dp).clip(OmbShapes.label).background(c.primary).padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
@@ -453,7 +455,7 @@ private fun FaceRow(
         }
         TextWithSide(Modifier.weight(1f), gap = 14.dp, side = buttons) {
             Column {
-                Text(name, style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(name, style = Omb.text.rowTitle, color = c.text)
                 val sub = when {
                     face.current -> stringResource(R.string.band_current_face)
                     face.name.isBlank() -> stringResource(R.string.band_face_no_name)
@@ -476,21 +478,19 @@ private fun AppRow(app: BandApp, icon: Picture?, enabled: Boolean, onRemove: () 
     ) {
         // Only apps installed from a file through this app have an icon we know; the rest get a tile.
         AppIcon(icon) { IconTile(R.drawable.ic_apps) }
-        Column(Modifier.weight(1f)) {
-            Text(app.name.ifBlank { app.packageName }, style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                app.packageName + (app.versionCode?.let { " · v$it" } ?: ""),
-                style = Omb.text.rowSub,
-                color = c.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        val end = @Composable {
+            if (app.canRemove) {
+                TrashButton(stringResource(R.string.fa_remove), enabled, onRemove)
+            } else {
+                Box(Modifier.padding(end = 8.dp)) {
+                    IconChip(stringResource(R.string.band_built_in), R.drawable.ic_lock, c.surface, c.text, height = 28)
+                }
+            }
         }
-        if (app.canRemove) {
-            TrashButton(stringResource(R.string.fa_remove), enabled, onRemove)
-        } else {
-            Box(Modifier.padding(end = 8.dp)) {
-                IconChip(stringResource(R.string.band_built_in), R.drawable.ic_lock, c.surface, c.text, height = 28)
+        TextWithSide(Modifier.weight(1f), side = end) {
+            Column {
+                Text(app.name.ifBlank { app.packageName }, style = Omb.text.rowTitle, color = c.text)
+                Text(app.packageName + (app.versionCode?.let { " · v$it" } ?: ""), style = Omb.text.rowSub.copy(hyphens = Hyphens.None), color = c.textSecondary)
             }
         }
     }
@@ -528,13 +528,11 @@ private fun OurAppRow(
     ) {
         AppIcon(icon) { IconTile(fallback) }
         Column(Modifier.weight(1f)) {
-            Text(name, style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(name, style = Omb.text.rowTitle, color = c.text)
             Text(
                 if (update && bundled != null) stringResource(R.string.band_nav_app_update, bundled.manifest.versionName) else sub,
                 style = Omb.text.rowSub,
                 color = c.textSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
             if (update && largeText) {
                 PillButton(stringResource(R.string.band_update), onUpdate, Modifier.padding(top = 8.dp), enabled = enabled, icon = R.drawable.ic_sync)

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.OmbDialog
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -229,7 +230,7 @@ internal fun ListStateCard(title: String, phase: ListPhase, onConnect: () -> Uni
 
 // ------------------------------------------------------------------ Pieces
 
-/** The designs' extended FAB: 56 high, 18 corners, primary, with a shadow. */
+/** The designs' extended FAB: 56 high, 18 corners, primary, with a shadow. [dimmed], it is as grey as a button that is off, and still hides the list under it. */
 @Composable
 internal fun ExtendedFab(text: String, @DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier, dimmed: Boolean = false) {
     // Tell the shell, so snackbars show above this button rather than over it.
@@ -238,20 +239,22 @@ internal fun ExtendedFab(text: String, @DrawableRes icon: Int, onClick: () -> Un
         fabs.intValue++
         onDispose { fabs.intValue-- }
     }
+    val c = Omb.colors
+    val ink = if (dimmed) c.text.copy(alpha = 0.6f) else c.onPrimary
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier
             .heightIn(min = 56.dp)
             .shadow(6.dp, shape)
             .clip(shape)
-            .background(Omb.colors.primary.copy(alpha = if (dimmed) 0.5f else 1f))
+            .background(if (dimmed) c.text.copy(alpha = 0.12f).compositeOver(c.surface) else c.primary)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 16.dp, end = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = Omb.colors.onPrimary)
-        Text(text, style = Omb.text.button, color = Omb.colors.onPrimary)
+        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = ink)
+        Text(text, style = Omb.text.button, color = ink)
     }
 }
 
@@ -259,7 +262,7 @@ internal fun ExtendedFab(text: String, @DrawableRes icon: Int, onClick: () -> Un
 @Composable
 internal fun CapacityChip(text: String) {
     Box(
-        Modifier.heightIn(min = 28.dp).clip(CircleShape).background(Omb.colors.surfaceContainer).padding(horizontal = 10.dp),
+        Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(Omb.colors.surfaceContainer).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.textSecondary)
@@ -359,7 +362,7 @@ internal fun ConfirmDialog(question: String, confirm: String, onConfirm: () -> U
 @Composable
 internal fun IconChip(text: String, @DrawableRes icon: Int?, container: Color, content: Color, height: Int = 24) {
     Row(
-        Modifier.height(height.dp).clip(CircleShape).background(container).padding(horizontal = 8.dp),
+        Modifier.heightIn(min = height.dp).clip(OmbShapes.label).background(container).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

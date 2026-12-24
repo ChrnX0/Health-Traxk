@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -36,10 +35,9 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
-import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.trends.TileTitle
+import club.touchtech.openmemeband.ui.trends.SealedTitle
 import club.touchtech.openmemeband.ui.trends.hm
 
 /** How hard the whole day was on the heart, against the part of this person's own days that suits this morning. */
@@ -51,10 +49,7 @@ internal fun EffortCard(day: EffortDay, isToday: Boolean, onProfile: () -> Unit)
         Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { TileTitle(R.drawable.ic_bolt, stringResource(R.string.effort_title), c.move, c.text) }
-            if (effort != null) QualityMark(effort.quality)
-        }
+        SealedTitle(R.drawable.ic_bolt, stringResource(R.string.effort_title), c.move, effort?.quality)
         if (effort == null) {
             Text(stringResource(R.string.effort_no_zones), style = Omb.text.body, color = c.textSecondary)
             PillButton(stringResource(R.string.effort_open_profile), onProfile, style = PillStyle.TONAL)

@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -45,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -74,6 +76,7 @@ import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -172,15 +175,11 @@ private fun Modifier.bleed(each: Dp) = layout { measurable, constraints ->
     layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
 }
 
-/** Every goal row is this tall, so dragging one knows how far the next is; with large text the stepper gets its own line. */
-private val goalRowHeight: Dp
-    @Composable get() = if (largeText) 152.dp else 76.dp
-
 @Composable
 private fun GoalRows(goals: MutableList<DailyGoal>, modifier: Modifier) {
-    val density = LocalDensity.current
-    val rowHeight = goalRowHeight
-    val slot = with(density) { (rowHeight + 8.dp).toPx() }
+    val gap = with(LocalDensity.current) { 8.dp.toPx() }
+    // Each row is as tall as its texts, so the one that is dragged goes past each of the others by a height of its own.
+    val heights = remember { mutableMapOf<GoalKind, Int>() }
     var dragging by remember { mutableStateOf<GoalKind?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -190,7 +189,7 @@ private fun GoalRows(goals: MutableList<DailyGoal>, modifier: Modifier) {
                 GoalRow(
                     goal = goal,
                     canRemove = goals.size > 1,
-                    modifier = Modifier.zIndex(if (isDragging) 1f else 0f).graphicsLayer { translationY = if (isDragging) offset else 0f },
+                    modifier = Modifier.zIndex(if (isDragging) 1f else 0f).graphicsLayer { translationY = if (isDragging) offset else 0f }.onSizeChanged { heights[goal.kind] = it.height },
                     grip = Modifier.pointerInput(goal.kind) {
                         detectDragGestures(
                             onDragStart = {
@@ -209,12 +208,11 @@ private fun GoalRows(goals: MutableList<DailyGoal>, modifier: Modifier) {
                             change.consume()
                             offset += amount.y
                             val i = goals.indexOfFirst { it.kind == goal.kind }
-                            if (offset > slot / 2 && i in 0 until goals.lastIndex) {
-                                goals.add(i + 1, goals.removeAt(i))
-                                offset -= slot
-                            } else if (offset < -slot / 2 && i > 0) {
-                                goals.add(i - 1, goals.removeAt(i))
-                                offset += slot
+                            val next = if (offset > 0) i + 1 else i - 1
+                            val step = goals.getOrNull(next)?.let { (heights[it.kind] ?: 0) + gap }
+                            if (i >= 0 && step != null && abs(offset) > step / 2) {
+                                goals.add(next, goals.removeAt(i))
+                                offset -= if (next > i) step else -step
                             }
                         }
                     },
@@ -233,7 +231,7 @@ private fun GoalRow(goal: DailyGoal, canRemove: Boolean, modifier: Modifier, gri
     val (disc, onDisc) = kind.discColors()
     val reorder = stringResource(R.string.today_goals_reorder)
     Row(
-        modifier.fillMaxWidth().height(goalRowHeight).clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).padding(start = 8.dp, end = 10.dp),
+        modifier.fillMaxWidth().heightIn(min = 76.dp).clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).padding(start = 8.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -252,7 +250,7 @@ private fun GoalRow(goal: DailyGoal, canRemove: Boolean, modifier: Modifier, gri
                     StepButton(R.drawable.ic_remove, stringResource(R.string.today_goals_less), enabled = !atMin) { onChange((goal.target - kind.step).coerceAtLeast(kind.min)) }
                 }
                 Text(
-                    if (kind == GoalKind.STEPS) formatInt(goal.target) else goal.target.toString(),
+                    formatInt(goal.target),
                     style = OmbType.figureM.copy(letterSpacing = 0.sp),
                     color = c.text,
                     textAlign = TextAlign.Center,
@@ -263,8 +261,8 @@ private fun GoalRow(goal: DailyGoal, canRemove: Boolean, modifier: Modifier, gri
             }
         }
         Column(Modifier.weight(1f)) {
-            Text(stringResource(kind.label), style = Omb.text.cardTitle, color = c.text, maxLines = 1)
-            Text(stringResource(kind.unitLabel), style = Omb.text.rowSub, color = c.textSecondary, maxLines = 1)
+            Text(stringResource(kind.label), style = Omb.text.cardTitle, color = c.text)
+            Text(stringResource(kind.unitLabel), style = Omb.text.rowSub, color = c.textSecondary)
             if (largeText) {
                 Spacer(Modifier.height(4.dp))
                 stepper()

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -59,6 +58,7 @@ import club.touchtech.openmemeband.ui.band.JobCard
 import club.touchtech.openmemeband.ui.band.navUpdateAvailable
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -246,7 +246,7 @@ private fun PreviewCard(state: NavState, connected: Boolean, autoOpen: Boolean, 
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val ok = state == NavState.READY || state == NavState.ACTIVE
             Row(
-                Modifier.heightIn(min = 26.dp).clip(CircleShape).background(c.surface).padding(horizontal = 10.dp),
+                Modifier.heightIn(min = 26.dp).clip(OmbShapes.label).background(c.surface).padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -338,7 +338,7 @@ private fun ShowsCard() {
         Text(stringResource(R.string.bandsettings_nav_shows), style = Omb.text.rowTitle, color = c.text)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items.forEach {
-                Box(Modifier.heightIn(min = 30.dp).clip(CircleShape).background(c.surface).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.heightIn(min = 30.dp).clip(OmbShapes.label).background(c.surface).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                     Text(stringResource(it), style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text)
                 }
             }

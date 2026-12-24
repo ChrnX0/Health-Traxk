@@ -23,7 +23,14 @@ internal fun labelWidth(labels: List<String>, style: TextStyle): Dp {
     }
 }
 
-/** Whether each of [figures] is whole in its share of [width], side by side with [gap] between them and [inset] inside each. */
+/**
+ * Whether each of [figures] is whole in its share of [width], side by side with [gap] between them and [inset] inside each. While they
+ * are [counting], any digit may come: measured as they are, they would change places back and forth.
+ */
 @Composable
-internal fun fitSideBySide(figures: List<String>, style: TextStyle, width: Dp, gap: Dp, inset: Dp = 0.dp): Boolean =
-    labelWidth(figures, style) <= (width - gap * (figures.size - 1)) / figures.size - inset
+internal fun fitSideBySide(figures: List<String>, style: TextStyle, width: Dp, gap: Dp, inset: Dp = 0.dp, counting: Boolean = false): Boolean {
+    val possible = if (counting) (0..9).flatMap { digit -> figures.map { it.replace(DIGIT, "$digit") } } else figures
+    return labelWidth(possible, style) <= (width - gap * (figures.size - 1)) / figures.size - inset
+}
+
+private val DIGIT = Regex("\\d")

@@ -73,8 +73,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import club.touchtech.openmemeband.R
@@ -104,6 +104,9 @@ object OmbShapes {
 
     /** Snackbars and square icon buttons: 16. */
     val small = RoundedCornerShape(16.dp)
+
+    /** Labels: round ends, as a pill's. Those of a circle would cut the first and the last letters of a label with two lines. */
+    val label = RoundedCornerShape(16.dp)
 
     /** Bottom sheets: 32 on top. */
     val sheet = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
@@ -179,21 +182,31 @@ fun BothEnds(modifier: Modifier = Modifier, start: @Composable () -> Unit, end: 
     }
 }
 
-/** [side] at the right of [texts], or under them when a word of theirs would be split to make room for it. */
+/** [side] at the right of [texts], or under them when a word of theirs, or with [oneLine] a line, would be split to make room for it. */
 @Composable
-fun TextWithSide(modifier: Modifier = Modifier, gap: Dp = 12.dp, side: @Composable () -> Unit, texts: @Composable () -> Unit) =
+fun TextWithSide(
+    modifier: Modifier = Modifier,
+    gap: Dp = 12.dp,
+    oneLine: Boolean = false,
+    beside: Alignment.Vertical = Alignment.CenterVertically,
+    under: Alignment.Horizontal = Alignment.End,
+    side: @Composable () -> Unit,
+    texts: @Composable () -> Unit,
+) =
     Layout(listOf(texts, side), modifier) { (first, second), constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val end = second.single().measure(loose)
-        val space = if (end.width == 0) 0 else gap.roundToPx()
-        val beside = loose.offset(horizontal = -end.width - space)
-        val under = end.width > 0 && first.single().minIntrinsicWidth(Constraints.Infinity) > beside.maxWidth
-        val text = first.single().measure(if (under) loose else beside)
-        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else text.width + space + end.width
-        val height = if (under) text.height + 4.dp.roundToPx() + end.height else maxOf(text.height, end.height)
+        // A side with nothing in it leaves the whole line to the texts.
+        val end = second.singleOrNull()?.measure(loose)?.takeIf { it.width > 0 }
+        val left = if (end == null) loose else loose.offset(horizontal = -end.width - gap.roundToPx())
+        val needs = first.single().run { if (oneLine) maxIntrinsicWidth(Constraints.Infinity) else minIntrinsicWidth(Constraints.Infinity) }
+        val split = end != null && needs > left.maxWidth
+        val text = first.single().measure(if (split) loose else left)
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else text.width + if (end == null) 0 else gap.roundToPx() + end.width
+        val tall = end?.height ?: 0
+        val height = if (split) text.height + 4.dp.roundToPx() + tall else maxOf(text.height, tall)
         layout(width, height) {
-            text.placeRelative(0, if (under) 0 else Alignment.CenterVertically.align(text.height, height))
-            end.placeRelative(width - end.width, if (under) height - end.height else Alignment.CenterVertically.align(end.height, height))
+            text.placeRelative(0, if (split) 0 else beside.align(text.height, height))
+            if (split) end?.placeRelative(under.align(end.width, width, LayoutDirection.Ltr), height - tall) else end?.placeRelative(width - end.width, beside.align(tall, height))
         }
     }
 
@@ -259,10 +272,7 @@ fun OmbTopBar(title: String, onBack: (() -> Unit)?, subtitle: String? = null, ac
     }
     val texts: @Composable () -> Unit = {
         Column(Modifier.padding(start = 4.dp)) {
-            Text(
-                title, style = Omb.text.barTitle, color = Omb.colors.text, maxLines = if (largeText) 3 else 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
+            Text(title, style = Omb.text.barTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
             if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
         }
     }
@@ -559,7 +569,7 @@ fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = M
 @Composable
 fun InfoChip(text: String, @DrawableRes icon: Int? = null, container: Color = Omb.colors.surface, content: Color = Omb.colors.text, modifier: Modifier = Modifier) {
     Row(
-        modifier.heightIn(min = 32.dp).clip(CircleShape).background(container).padding(start = if (icon != null) 10.dp else 12.dp, end = 12.dp),
+        modifier.heightIn(min = 32.dp).clip(OmbShapes.label).background(container).padding(start = if (icon != null) 10.dp else 12.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

@@ -55,7 +55,6 @@ import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
-import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.counted
@@ -65,6 +64,7 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.goTo
+import club.touchtech.openmemeband.ui.trends.SealedTitle
 import club.touchtech.openmemeband.ui.workouts.sportIcon
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -147,10 +147,7 @@ private fun TotalCard(page: ActivePage) {
     val c = Omb.colors
     val week = page.week
     DetailCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.active_total), Modifier.weight(1f), style = Omb.text.cardTitle, color = c.text)
-            QualityMark(week.quality)
-        }
+        SealedTitle(week.quality) { Text(stringResource(R.string.active_total), style = Omb.text.cardTitle, color = c.text) }
         if (!week.quality.usable) {
             Text(stringResource(R.string.active_not_enough), style = Omb.text.body, color = c.textSecondary)
         } else {

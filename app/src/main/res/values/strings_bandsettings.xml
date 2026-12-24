@@ -142,7 +142,7 @@
     <string name="bandsettings_perm_loc_privacy">Rounded to about 1\u00A0km, never logged</string>
     <string name="bandsettings_music_title">Music controls on the band</string>
     <string name="bandsettings_music_sub">Play, pause, skip and volume from your wrist</string>
-    <string name="bandsettings_music_now">%1$s · %2$s · vol %3$d%%</string>
+    <string name="bandsettings_music_now">%1$s · %2$s · vol\u00A0%3$d%%</string>
     <string name="bandsettings_music_playing">playing</string>
     <string name="bandsettings_music_paused">paused</string>
     <string name="bandsettings_music_nothing">Nothing playing right now</string>

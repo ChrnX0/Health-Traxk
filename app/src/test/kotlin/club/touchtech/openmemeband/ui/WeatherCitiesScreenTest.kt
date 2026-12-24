@@ -142,7 +142,7 @@ class WeatherCitiesScreenTest : RealUse() {
         openPage(curitiba, recife, lisboa)
         assertWrist("São Paulo" to 28, "Curitiba" to 14, "Recife" to 31, "Lisboa" to 17)
         val before = ordersSent()
-        drag(handle("Mover Lisboa para cima"), dy = -160f)
+        finger(handle("Mover Lisboa para cima"), dy = -160f)
         assertSection(*row("Lisboa", 17), *row("Curitiba", 14), *row("Recife", 31))
         assertWrist("São Paulo" to 28, "Lisboa" to 17, "Curitiba" to 14, "Recife" to 31)
         assertEquals("orders sent for one move", 1, ordersSent() - before)
@@ -410,7 +410,7 @@ class WeatherCitiesScreenTest : RealUse() {
                 go(Route.WeatherMusic)
                 assertSees("-12°")
                 assertSees("-11°")
-                assertEquals("$language at $fontScale", emptyList<String>(), badTexts())
+                assertEquals("$language at $fontScale", emptyList<String>(), badTexts() + unreadTexts())
                 val ends = texts().filter { "Máx." in it || "High" in it }.flatMap(::lines).map { it.substringAfterLast(' ') }
                 assertEquals("a line of $ends ends before its number, $language at $fontScale", emptyList<String>(), ends.filter { it in listOf("Máx.", "mín.", "umidade", "High", "low", "humidity") })
                 assertEquals(emptyList<String>(), unnamed())
@@ -418,7 +418,7 @@ class WeatherCitiesScreenTest : RealUse() {
                 type("", "são")
                 tap(search)
                 assertSees("São José do Vale do Rio Preto, Rio de Janeiro, Brasil")
-                assertEquals("adding, $language at $fontScale", emptyList<String>(), badTexts())
+                assertEquals("adding, $language at $fontScale", emptyList<String>(), badTexts() + unreadTexts())
                 assertEquals(emptyList<String>(), unnamed())
                 tap(close)
             }
