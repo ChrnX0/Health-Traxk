@@ -105,7 +105,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     )
     val alarmOnWrist = AlarmOnWrist(connection, scope, phoneAlarm.ringing, phoneAlarm::press, ::ownAlarmRings, ::alarmOver)
     val bandSettings = BandSettingsSync(connection, scope, support, settingMemory) { connection.capabilities.value }
-    val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings) { context.lastSeen.value.value.bandKey }
+    val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings, settingMemory) { context.lastSeen.value.value.bandKey }
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }
     val files = BandFiles(context, connection, scope) { icons.busy }
     val bandApps = BandAppLink(connection, scope, files.apps)

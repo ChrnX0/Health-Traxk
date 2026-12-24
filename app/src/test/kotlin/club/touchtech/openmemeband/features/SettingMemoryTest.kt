@@ -7,9 +7,13 @@ import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
 import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.StressSettings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -348,6 +352,35 @@ class SettingMemoryTest {
         memory.acknowledged("language", 0)
         advanceTimeBy(60_000)
         assertEquals(listOf(SettingAnswer(stress, SettingOutcome.REFUSED), SettingAnswer("language", SettingOutcome.CONFIRMED)), told)
+    }
+
+    /** Who waits for the end of a change looks next at what the band has, and must not find there what was asked of it. */
+    @Test
+    fun `as the end of a change is told, the value is already the one the band has`() = runTest {
+        val memory = memory()
+        val settings = sync(memory)
+        val found = mutableListOf<Pair<SettingOutcome, Boolean>>()
+        // Unconfined: it looks in the very moment it is told.
+        backgroundScope.launch(Dispatchers.Unconfined) {
+            memory.records.mapNotNull { it.lastChange(stress)?.outcome }.distinctUntilChanged().filter { it != SettingOutcome.WAITING }
+                .collect { found += it to settings.values.value.getValue(SettingKind.STRESS).contentEquals(on) }
+        }
+        settings.onBand(Incoming.Setting(SettingKind.STRESS, off))
+        settings.write(SettingKind.STRESS, on)
+        settings.onBand(Incoming.Ack(8, 15, status = 0))
+        settings.onBand(Incoming.Setting(SettingKind.STRESS, off))
+        settings.write(SettingKind.STRESS, on)
+        settings.onBand(Incoming.Ack(8, 15, status = 1))
+        settings.onBand(Incoming.Setting(SettingKind.STRESS, off))
+        settings.write(SettingKind.STRESS, on)
+        advanceTimeBy(16_000)
+        settings.write(SettingKind.STRESS, on)
+        settings.onBand(Incoming.Ack(8, 15, status = 0))
+        settings.onBand(Incoming.Setting(SettingKind.STRESS, on))
+        val expected = listOf(
+            SettingOutcome.KEPT_OTHER to false, SettingOutcome.REFUSED to false, SettingOutcome.NO_REPLY to false, SettingOutcome.CONFIRMED to true,
+        )
+        assertEquals(expected, found)
     }
 
     @Test
