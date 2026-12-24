@@ -22,12 +22,15 @@ import kotlinx.coroutines.flow.update
  * before the phone told them apart.
  */
 fun HealthStore.bandNumber(address: String): Int {
-    fun known() = readableDatabase.rawQuery("SELECT number FROM bands WHERE address = ?", arrayOf(address))
+    fun known(db: SQLiteDatabase) = db.rawQuery("SELECT number FROM bands WHERE address = ?", arrayOf(address))
         .use { c -> if (c.moveToFirst()) c.getInt(0) else null }
-    return known() ?: run {
-        writableDatabase.execSQL("INSERT OR IGNORE INTO bands (number, address) SELECT COALESCE(MAX(number), 0) + 1, ? FROM bands", arrayOf(address))
-        checkNotNull(known())
+    var number = known(readableDatabase)
+    // Written and read back in one go: something that empties the tables in between would leave a band without a number.
+    if (number == null) tx { db ->
+        db.execSQL("INSERT OR IGNORE INTO bands (number, address) SELECT COALESCE(MAX(number), 0) + 1, ? FROM bands", arrayOf(address))
+        number = known(db)
     }
+    return checkNotNull(number)
 }
 
 fun HealthStore.putRaw(file: ActivityFile) {

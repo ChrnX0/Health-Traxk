@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TreeMap
+import kotlin.concurrent.thread
 import kotlin.random.Random
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -394,6 +395,12 @@ class HealthStoreBandsTest {
         assertEquals(listOf(1, 2, 1, 3, 2), listOf("A", "B", "A", "C", "B").map { store.bandNumber("AA:BB:CC:DD:EE:0$it") })
         store.rebuild { }
         assertEquals(listOf(3, 1), listOf("C", "A").map { store.bandNumber("AA:BB:CC:DD:EE:0$it") })
+    }
+
+    @Test
+    fun `a band gets its number also while something empties the tables`() {
+        val emptying = thread { repeat(3_000) { store.writableDatabase.delete("bands", null, null) } }
+        while (emptying.isAlive) assertEquals(1, store.bandNumber("AA:BB:CC:DD:EE:01"))
     }
 
     /** Closes the database and opens it again as an update from schema 12 finds it. */
