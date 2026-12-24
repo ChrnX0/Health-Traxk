@@ -1,8 +1,13 @@
 package club.touchtech.openmemeband.ui
 
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
 import android.view.Choreographer
+import android.widget.RemoteViews
+import android.widget.TextView
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
@@ -24,6 +29,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 /** What the app of one test can still do to the next: tests that fail now and then with nothing wrong in the app. */
 class BetweenTestsTest : RealApp() {
@@ -119,6 +125,21 @@ class BetweenTestsTest : RealApp() {
         free(500)
         close()
         assertTrue(over)
+    }
+
+    /**
+     * On a phone the home screen draws the widgets, in its own time. Drawn where the app changes them, in the background, they and the screen that
+     * opens meanwhile wrote together in a list of Android's that is made for one thread. It was spoiled, and no test after that could end.
+     */
+    @Test
+    fun `a widget is not drawn in the background, next to the screen that opens`() {
+        val widgets = AppWidgetManager.getInstance(app)
+        // Of nobody's, so that the app leaves it alone.
+        val id = shadowOf(widgets).createWidget(AppWidgetProvider::class.java, R.layout.home_widget)
+        fun value() = shadowOf(widgets).getViewFor(id).findViewById<TextView>(R.id.widget_value).text.toString()
+        thread { widgets.updateAppWidget(id, RemoteViews(app.packageName, R.layout.home_widget).apply { setTextViewText(R.id.widget_value, "100%") }) }.join()
+        assertEquals(app.getString(R.string.traxk_widget_none), value())
+        assertTrue(await { value() == "100%" })
     }
 
     /** Keeps the only connection to the database until some milliseconds after what it gives back is called. */

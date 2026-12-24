@@ -89,6 +89,8 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.useJUnitPlatform()
+            // The phone's own parts, as the tests have them. Looked at as a test, one that hides a class of Android's stops them all.
+            it.exclude("**/Shadow*.class")
             // The machines that run this are in UTC, where a wrong time zone gives the right hour.
             it.systemProperty("user.timezone", "America/Sao_Paulo")
             // Each process takes some of the classes. With all of them in one, the 512 MB that Gradle gives it by default

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -79,7 +78,7 @@ fun AppPickerScreen() {
     val recentTitle = stringResource(R.string.alerts_picker_recent)
     val allTitle = stringResource(R.string.alerts_picker_all)
 
-    Column(Modifier.screenSurface(c.surface).imePadding()) {
+    Column(Modifier.screenSurface(c.surface)) {
         AlertsTopBar(
             title = stringResource(R.string.alerts_picker_title),
             subtitle = stringResource(R.string.alerts_picker_chosen, s.allowedApps.size),

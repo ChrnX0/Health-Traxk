@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.data.SimulatedBand
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.os.Looper
 import android.provider.Settings
 import android.view.View
@@ -17,6 +18,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
+import androidx.core.graphics.Insets
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
@@ -64,6 +66,7 @@ import java.time.LocalDate
 class ScreenTour {
     private val out = File(System.getenv("TOUR_OUT") ?: "build/tour").apply { mkdirs() }
     private lateinit var activity: MainActivity
+    private var phone: Phone? = null
     private val sky = OpenMeteo()
     private val scratch = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
 
@@ -120,11 +123,12 @@ class ScreenTour {
     }
 
     private fun visit(app: OpenMemeBandApp, name: String, qualifiers: String, steps: List<String>) {
-        val height = if ("tall" in qualifiers) 3600 else 891
-        val width = if ("narrow" in qualifiers) 384 else 411
+        phone = if ("lying" in qualifiers) Phone.LYING else if ("typing" in qualifiers) Phone.TYPING else null
+        val height = phone?.height ?: if ("tall" in qualifiers) 3600 else 891
+        val width = phone?.width ?: if ("narrow" in qualifiers) 384 else 411
         val theme = if ("night" in qualifiers) "night" else "notnight"
         val language = if ("english" in qualifiers) "en-rUS" else "pt-rBR"
-        RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-$theme-xhdpi")
+        RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-${if (width > height) "land" else "port"}-$theme-xhdpi")
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, if ("ampm" in qualifiers) "12" else "24")
         val size = Regex("\\bx([\\d.]+)").find(qualifiers)?.groupValues?.get(1)?.toFloat()
         RuntimeEnvironment.setFontScale(size ?: if ("huge" in qualifiers) 2f else if ("big" in qualifiers) 1.5f else 1f)
@@ -135,6 +139,7 @@ class ScreenTour {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller.get()
         settle(3000)
+        coverAll()
         val band = if ("band" in qualifiers) SimulatedBand(app).also { it.connect() } else null
         if (band != null) settle(2000)
         for (step in steps) {
@@ -157,11 +162,24 @@ class ScreenTour {
                 else -> tap(step)
             }
             settle(if (step.startsWith("tab:") || step.startsWith("route:")) 4000 else 900)
+            // The step may have opened a window.
+            coverAll()
         }
         shot(name)
         println("TOUR OK $name")
         band?.disconnect()
         controller.pause().stop().destroy()
+    }
+
+    /** What a Galaxy S25+ puts over the app, in dp: lying down, its camera at one side and its three buttons at the other; standing, the keyboard. */
+    private enum class Phone(val width: Int, val height: Int, val bars: Insets, val camera: Insets, val keyboard: Int) {
+        LYING(832, 384, Insets.of(0, 24, 48, 0), Insets.of(36, 0, 0, 0), 0),
+        TYPING(384, 832, Insets.of(0, 36, 0, 24), Insets.NONE, 320),
+    }
+
+    private fun coverAll() = phone?.let { p ->
+        windows().forEach { (view, _) -> cover(view, p.bars, p.camera, p.keyboard) }
+        settle(600)
     }
 
     companion object {
@@ -294,6 +312,14 @@ class ScreenTour {
             canvas.translate(x, y)
             view.draw(canvas)
             canvas.restore()
+        }
+        phone?.let { p ->
+            val dp = activity.resources.displayMetrics.density
+            val shade = Paint().apply { color = 0x40808080 }
+            fun strip(left: Int, top: Int, right: Int, bottom: Int) = canvas.drawRect(left * dp, top * dp, right * dp, bottom * dp, shade)
+            strip(0, 0, p.camera.left, p.height)
+            strip(p.width - p.bars.right, 0, p.width, p.height)
+            strip(0, p.height - p.keyboard, p.width, p.height)
         }
         File(out, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

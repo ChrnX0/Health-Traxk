@@ -15,13 +15,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
@@ -40,6 +47,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -271,7 +280,7 @@ fun AppShell(startOnSetup: Boolean) {
     val navigator: Navigator = viewModel()
     navigator.start(startOnSetup)
     val snackbar = remember { SnackbarHostState() }
-    val fabs = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val fabs = remember { mutableIntStateOf(0) }
     val saveable = rememberSaveableStateHolder()
     SnackbarBridge(snackbar)
     UpdateHost()
@@ -346,13 +355,16 @@ fun AppShell(startOnSetup: Boolean) {
             // shifts aside a little as a screen comes in over it.
             // While a screen covers it, TalkBack must not read or press what is hidden underneath.
             val hidden = slide.to != null && !slide.moving
+            // The bottom bar stays where it is, under the keyboard: a tab gives up only what the keyboard takes above it.
+            var bar by remember { mutableIntStateOf(0) }
+            val bottomBar = WindowInsets(bottom = if (navigator.setupRoot) 0 else bar)
             Column(
                 Modifier
                     .fillMaxSize()
                     .then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
                     .graphicsLayer { translationX = -dir * size.width * UNDER_SHIFT * slide.covered },
             ) {
-                Box(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f).windowInsetsPadding(WindowInsets.sides).consumeWindowInsets(bottomBar).imePadding()) {
                     if (navigator.setupRoot) {
                         SetupFlowScreen(asRoot = true)
                     } else {
@@ -368,7 +380,7 @@ fun AppShell(startOnSetup: Boolean) {
                         }
                     }
                 }
-                if (!navigator.setupRoot) BottomBar(navigator.tab) { navigator.select(it) }
+                if (!navigator.setupRoot) BottomBar(navigator.tab, Modifier.onSizeChanged { bar = it.height }) { navigator.select(it) }
             }
             // Pushed screens slide in from the end over what they cover, which shifts aside a little;
             // Back slides them out the way they came. The deeper screen is always the one on top.
@@ -382,7 +394,9 @@ fun AppShell(startOnSetup: Boolean) {
                             .graphicsLayer { translationX = dir * size.width * slide.offsetOf(shown) }
                             .background(surface)
                             // Touches on a screen's empty parts stop here, not on what it covers.
-                            .pointerInput(Unit) {},
+                            .pointerInput(Unit) {}
+                            .windowInsetsPadding(WindowInsets.sides)
+                            .imePadding(),
                     ) {
                         // Keyed by stack position, so a screen you come back to keeps its scroll position.
                         saveable.SaveableStateProvider("route:${shown.depth}:${shown.route}") {
@@ -417,20 +431,19 @@ fun AppShell(startOnSetup: Boolean) {
             ChartBackdrop(chartFocus)
             SnackbarHost(
                 snackbar,
-                Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    // Above the bottom bar on a tab, above the add button where there is one.
-                    bottom = when {
-                        top == null -> 88.dp
-                        fabs.intValue > 0 -> 96.dp
-                        else -> 16.dp
-                    },
-                ),
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.sides)
+                    // Above the keyboard, above the bottom bar on a tab, above the add button where there is one.
+                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).let { if (top == null) it.union(bottomBar) else it })
+                    .padding(start = 16.dp, end = 16.dp, bottom = if (top != null && fabs.intValue > 0) 96.dp else 16.dp),
             ) { OmbSnackbar(it) }
         }
     }
 }
+
+/** What the phone puts over the sides of the app when it lies down: its camera and its three buttons. */
+private val WindowInsets.Companion.sides @Composable get() = safeDrawing.only(WindowInsetsSides.Horizontal)
 
 /** Keeps "today" right while the app is open: past midnight, after a clock change and on coming back to it. */
 @Composable
@@ -510,13 +523,14 @@ private val TAB_LABEL_MAX = 16.dp
 
 /** Equal-width tab targets that can grow for large text and longer labels. */
 @Composable
-private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
+private fun BottomBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (Tab) -> Unit) {
     val label = with(LocalDensity.current) { Omb.text.navLabel.copy(fontSize = minOf(Omb.text.navLabel.fontSize.toPx(), TAB_LABEL_MAX.toPx()).toSp()) }
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .background(Omb.colors.surfaceContainer)
             .windowInsetsPadding(WindowInsets.navigationBars)
+            .windowInsetsPadding(WindowInsets.sides)
             .heightIn(min = 66.dp)
             .selectableGroup()
             .padding(horizontal = 4.dp, vertical = 4.dp),
