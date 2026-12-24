@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
+import androidx.annotation.PluralsRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,15 +29,17 @@ import club.touchtech.openmemeband.health.RecordsStore
 import club.touchtech.openmemeband.health.SportRecords
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.seconds
-import club.touchtech.openmemeband.protocol.activity.RecordMark
 import club.touchtech.openmemeband.protocol.activity.RecordTaken
+import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.WorkoutRecords
 import club.touchtech.openmemeband.protocol.activity.WorkoutRecords.Kind
+import club.touchtech.openmemeband.protocol.activity.latest
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -72,23 +75,32 @@ internal fun WorkoutsViewModel.rememberRecords(workouts: List<HealthStore.Workou
     return produceState<Records?>(null, workouts, changes) { if (workouts != null) value = records(workouts) }.value
 }
 
-/** The last record to be set, then those of each sport, from the one done most to the one done least. */
+/** The last record to be set, those of each sport, from the one done most to the one done least, and those of the exercises done last. */
 @Composable
 fun RecordsScreen(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = viewModel()) {
     val n = nav
     val workouts by health.workouts.collectAsStateWithLifecycle()
     val records = vm.rememberRecords(workouts)
+    val exercises = rememberExercises()
     val byStart = remember(workouts) { workouts.orEmpty().associateBy { it.start } }
     var showingOut by rememberSaveable { mutableStateOf(false) }
     val open = { start: Long -> n.push(Route.Workout(start)) }
     PushedScreen(stringResource(R.string.records_title), onBack = { n.back() }) {
-        if (records == null) return@PushedScreen
+        if (records == null || exercises == null) return@PushedScreen
         val sports = records.sports.filter { it.of.records.isNotEmpty() }
-        if (sports.isEmpty()) item(key = "empty") { NoRecords() }
-        WorkoutRecords.latest(sports.map { it.of })?.let(byStart::get)?.let { w ->
-            item(key = "latest") { Latest(w, records.takenBy(w.start)) { open(w.start) } }
+        if (sports.isEmpty() && exercises.isEmpty()) item(key = "empty") { NoRecords() }
+        val ofSport = WorkoutRecords.latest(sports.map { it.of })?.let(byStart::get)
+        val ofExercise = exercises.mapNotNull { e -> e.records.latest()?.let { it to e } }.maxByOrNull { it.first }
+        if (ofExercise != null && ofExercise.first > (ofSport?.start ?: 0)) {
+            val (session, e) = ofExercise
+            item(key = "latest") { Latest(session, e.name, { LiftCells(e.takenBy(session), currentZone()) }) { n.push(Route.StrengthExercise(e.name)) } }
+        } else if (ofSport != null) {
+            item(key = "latest") {
+                Latest(ofSport.start, stringResource(Sports.of(ofSport).nameRes), { SportCells(records.takenBy(ofSport.start), currentZone()) }) { open(ofSport.start) }
+            }
         }
         sports.forEach { s -> item(key = s.sport.name) { OfSport(s, open) } }
+        if (exercises.isNotEmpty()) item(key = "exercises") { OfExercises(exercises) { n.push(Route.StrengthExercises) } }
         val out = records.leftOut.mapNotNull(byStart::get).sortedByDescending { it.start }
         if (out.isNotEmpty()) item(key = "left-out") {
             FoldGroup(stringResource(R.string.records_out_title), counted(R.plurals.traxk_workouts_count, out.size), R.drawable.ic_visibility_off, showingOut, { showingOut = !showingOut }) {
@@ -110,32 +122,47 @@ private fun NoRecords() = Card {
     Text(stringResource(R.string.records_empty), style = Omb.text.body, color = Omb.colors.textSecondary)
 }
 
+/** The last record: when it was set, [what] it is of and the numbers in [cells]. */
 @Composable
-private fun Latest(w: HealthStore.Workout, taken: List<RecordTaken<Kind>>, onOpen: () -> Unit) = Column(
+private fun Latest(at: Long, what: String, cells: @Composable () -> Unit, onOpen: () -> Unit) = Column(
     Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).clickable(onClick = onOpen).padding(18.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
 ) {
-    CardHead(stringResource(R.string.records_latest), dayName(w.start), R.drawable.ic_trophy, Omb.colors.energy)
-    Text(stringResource(Sports.of(w).nameRes), style = Omb.text.body, color = Omb.colors.textSecondary)
-    Cells(taken, currentZone())
+    CardHead(stringResource(R.string.records_latest), dayName(at), R.drawable.ic_trophy, Omb.colors.energy)
+    Text(what, style = Omb.text.body, color = Omb.colors.textSecondary)
+    cells()
 }
 
 @Composable
 private fun OfSport(s: SportRecords, onOpen: (Long) -> Unit) = Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Column(Modifier.padding(horizontal = 4.dp)) {
-        WholeText(stringResource(s.sport.nameRes), style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
-        Text(counted(R.plurals.traxk_workouts_count, s.of.workouts), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-    }
+    Head(stringResource(s.sport.nameRes), counted(R.plurals.traxk_workouts_count, s.of.workouts))
     RowGroup {
         s.of.records.forEach { r ->
             row {
                 FigureRow(
-                    stringResource(name(r.kind)), "${dayName(r.standing.start)}\u00A0· ${beat(r.kind, r.before, r.measured)}", told(r.kind, r.standing.value),
+                    stringResource(name(r.kind)), "${dayName(r.standing.start)}\u00A0· ${beat(r.before?.let { told(r.kind, it.value) }, r.measured, R.plurals.traxk_workouts_count)}",
+                    told(r.kind, r.standing.value),
                     onClick = { onOpen(r.standing.start) }, leading = { IconTile(icon(r.kind)) },
                 )
             }
         }
     }
+}
+
+/** The exercises of the strength log that were done last, and the way to the others. */
+@Composable
+private fun OfExercises(exercises: List<StrengthRecords.Exercise>, onAll: () -> Unit) = Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Head(stringResource(R.string.lift_strength), counted(R.plurals.lift_count, exercises.size))
+    RowGroup {
+        exercises.take(FEW).forEach { e -> row { ExerciseRow(e) } }
+        if (exercises.size > FEW) row { NavRow(stringResource(R.string.lift_all), icon = R.drawable.ic_fitness_center, onClick = onAll) }
+    }
+}
+
+@Composable
+private fun Head(title: String, about: String) = Column(Modifier.padding(horizontal = 4.dp)) {
+    WholeText(title, style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
+    Text(about, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
 }
 
 @Composable
@@ -149,19 +176,26 @@ private fun LeftOut(w: HealthStore.Workout, onOpen: () -> Unit, onCount: () -> U
 internal fun WorkoutRecordsCard(taken: List<RecordTaken<Kind>>, counts: Boolean, zone: ZoneId, onCount: (Boolean) -> Unit) = Card {
     CardHead(stringResource(R.string.records_title), null, R.drawable.ic_trophy, Omb.colors.energy)
     if (counts) {
-        Cells(taken, zone)
+        SportCells(taken, zone)
     } else {
         Text(stringResource(R.string.records_left_out), style = Omb.text.body, color = Omb.colors.textSecondary)
     }
     PillButton(stringResource(if (counts) R.string.records_leave_out else R.string.records_count_again), { onCount(!counts) }, style = PillStyle.TONAL)
 }
 
+@Composable
+private fun SportCells(taken: List<RecordTaken<Kind>>, zone: ZoneId) = Cells(taken, R.plurals.traxk_workouts_count, zone, { name(it) }) { kind, value -> told(kind, value) }
+
+@Composable
+private fun LiftCells(taken: List<RecordTaken<StrengthRecords.Kind>>, zone: ZoneId) = Cells(taken, R.plurals.lift_sessions, zone, { name(it) }) { kind, value -> told(kind, value) }
+
 /** "Longest distance", "10.1 km" and, under it, "up from 8.2 km · held until Dec 21". */
 @Composable
-private fun Cells(taken: List<RecordTaken<Kind>>, zone: ZoneId) = MeasureGrid(
+private fun <K> Cells(taken: List<RecordTaken<K>>, @PluralsRes among: Int, zone: ZoneId, name: (K) -> Int, told: @Composable (K, Int) -> String) = MeasureGrid(
     taken.map { t ->
         val until = t.next?.let { stringResource(R.string.records_until, shortDay(it.start, zone)) }
-        Measure(stringResource(name(t.kind)), told(t.kind, t.value), listOfNotNull(beat(t.kind, t.before, t.measured), until).joinToString("\u00A0· "))
+        val beat = beat(t.before?.let { told(t.kind, it.value) }, t.measured, among)
+        Measure(stringResource(name(t.kind)), told(t.kind, t.value), listOfNotNull(beat, until).joinToString("\u00A0· "))
     },
     // One alone has the whole line.
     maxColumns = taken.size.coerceIn(1, 3), labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp,
@@ -189,13 +223,16 @@ private fun told(kind: Kind, value: Int): String = when (kind) {
     Kind.CLIMB -> stringResource(R.string.workouts_value_m, count(value))
 }
 
-/** What a record was held against. */
+/** What a record was held against: the one [before] it as the page tells it, or all the [measured] ones [among] which it is the best. */
 @Composable
-private fun beat(kind: Kind, before: RecordMark?, measured: Int): String = when {
-    before != null -> stringResource(R.string.records_before, told(kind, before.value))
-    measured > 1 -> stringResource(R.string.records_best_of, counted(R.plurals.traxk_workouts_count, measured))
+internal fun beat(before: String?, measured: Int, @PluralsRes among: Int): String = when {
+    before != null -> stringResource(R.string.records_before, before)
+    measured > 1 -> stringResource(R.string.records_best_of, counted(among, measured))
     else -> stringResource(R.string.records_first)
 }
+
+/** How many exercises the page has before "See all of them". */
+private const val FEW = 6
 
 /** "Dec 21", with the year when it isn't this one. */
 @Composable
