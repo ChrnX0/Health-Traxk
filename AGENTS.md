@@ -20,7 +20,7 @@ bash tools/build-band-apps.sh
 
 `published` is what the release offers: the same app as `debug` (package, signature, name), but not debuggable, because Android never compiles a debuggable app and it then opens later and takes twice the processor. It also carries the list of what Android compiles while installing (`app/src/published/baselineProfiles/`, put in the APK by `EmbedProfile`), so a new version is fast from the first opening. Measure speed on `published`; use `debug` when a test needs `run-as`. Either one installs over the other and keeps the data.
 
-GitHub divides the app's tests among four machines (`.github/workflows/tests.yml`), for the check of a pull request and for the publication. `app/test-parts.txt` says where the slowest classes run and the last part has all the others, so a new class needs nothing. The job `build` fails unless each test ran once, and prints the list again with the times of that run: put it in the file when one part takes much longer than the others. `./gradlew :app:testDebugUnitTest -PtestPart=2` runs one part here.
+GitHub divides the app's tests among four machines (`.github/workflows/tests.yml`), for the check of a pull request and for the publication, which is what tests a commit of `main`. `app/test-parts.txt` says where the slowest classes run and the last part has all the others, so a new class needs nothing. The job `build` fails unless each test ran once, and prints the list again with the times of that run: put it in the file when one part takes much longer than the others. `./gradlew :app:testDebugUnitTest -PtestPart=2` runs one part here.
 
 ## Non-negotiable Conventions
 

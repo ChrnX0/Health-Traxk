@@ -15,7 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Not for main: there the publication (publish-apk.yml) runs them, and gives no APK unless they pass. Run twice for each commit, they
+  # took the machines that the pull requests were waiting for.
   tests:
+    if: github.event_name != 'push'
     uses: ./.github/workflows/tests.yml
 
   apk:
@@ -78,10 +81,11 @@ jobs:
             app/build/outputs/apk/published/*.apk
           if-no-files-found: error
 
-  # The one to look at: green only when all the others are. It always runs, because GitHub takes a skipped job for a green one.
+  # The one to look at in a pull request: green only when all the others are. It always runs there, because GitHub takes a skipped job for
+  # a green one.
   build:
     needs: [tests, apk]
-    if: always()
+    if: always() && github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
