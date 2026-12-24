@@ -1,8 +1,9 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.features.UsageRecord
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 
-/** What the lines of a band's [club.touchtech.openmemeband.protocol.features.UsageRecord] mean. */
+/** What the lines of a band's [UsageRecord] mean. */
 public object BandUse {
     /** Why the screen came on. */
     public enum class Cause { WRIST, TOUCH, PHONE, CALL, ALARM, REMINDER, HEALTH, WORKOUT, BATTERY, OTHER }
@@ -85,6 +86,23 @@ public object BandUse {
     /** Oldest first. */
     public fun power(lines: List<Line>): List<PowerEvent> =
         lines.mapNotNull { line -> powerOf(line)?.let { PowerEvent(line.at, it) } }.sortedBy { it.at }
+
+    /** What [line] is about, for whoever reads it by itself. Null when nobody knows. */
+    public fun word(line: Line): String? = when {
+        line.type == UsageRecord.UNREAD -> "unread"
+        line.type == UsageRecord.APP -> "app"
+        line.type == SCREEN && line.code == PUT_ON -> "put_on"
+        line.type == SCREEN && line.code == TAKEN_OFF -> "taken_off"
+        line.type == SCREEN && line.code == ALWAYS_ON -> "screen_always_on"
+        line.type == SCREEN -> causeOf(line)?.let { "screen_${it.name.lowercase()}" }
+        line.type == EVENT && line.code == CHARGE -> "charge"
+        else -> when (powerOf(line)) {
+            Power.OFF -> "turned_off"
+            Power.EMPTY -> "ran_out"
+            Power.RESTART -> "restarted"
+            null -> null
+        }
+    }
 
     private fun powerOf(line: Line): Power? {
         if (line.type != EVENT || line.code != POWER) return null

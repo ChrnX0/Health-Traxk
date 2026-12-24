@@ -366,7 +366,7 @@ class HealthStoreTest {
 
     private val derived = listOf(
         "minutes", "summaries", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-        "sleep_motion", "band_summaries", "band_alerts",
+        "sleep_motion", "band_summaries", "band_alerts", "band_usage",
     )
 
     private fun day(values: Int) = List<Int?>(13) { values + it }

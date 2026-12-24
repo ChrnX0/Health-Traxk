@@ -80,19 +80,25 @@ class UsageRecordTest {
     }
 
     @Test
-    fun `a line that can't be right is left out, and tells its shape without its numbers`() {
+    fun `a line that can't be right is kept apart as it came`() {
         val read = UsageRecord.read("1,5,$t\n1,5,abc,7\n1,5,12,7\n1,5,$t,-3\n4,1,texto livre\n1,2,$t,4\r\n\n".toByteArray())
         assertEquals(listOf(Line(1, "2", t, 4, "")), read.lines)
-        assertEquals(listOf("9,9,9999999999", "9,9,abc,9", "9,9,99,9", "9,9,9999999999,-9", "9,9,texto livre"), read.unread)
+        assertEquals(listOf("1,5,$t", "1,5,abc,7", "1,5,12,7", "1,5,$t,-3", "4,1,texto livre"), read.unread)
+        // Nobody knows when it was, so it has no time, and the same one twice is one.
+        assertEquals(Line(0, "", 0, 0, "4,1,texto livre"), UsageRecord.asItCame("4,1,texto livre"))
     }
 
     @Test
-    fun `a file full of nonsense doesn't fill the report`() {
-        val read = UsageRecord.read((1..500).joinToString("") { "9".repeat(300) + ",$it\n" }.toByteArray())
-        assertEquals(emptyList(), read.lines)
-        assertEquals(500, read.skipped)
-        assertEquals(1, read.unread.size, "the same shape is told once")
-        assertEquals(80, read.unread.single().length)
+    fun `a report tells how such lines look and nothing that they say`() {
+        assertEquals(
+            // Of each only its type stays: it may name an app, and when it was opened.
+            listOf("1,9,9999999999", "2,aaa.aaaaaa,9999999999", "1,9,aaa,9", "4,9,aaaaa aaaaa"),
+            UsageRecord.shapes(listOf("1,5,$t", "2,com.period,$t", "2,org.season,${t + 60}", "1,5,abc,7", "4,1,texto livre")),
+        )
+        val shown = listOf("17,9;aaaa", "9999")
+        assertEquals(listOf("17,9;aaaa", "9999"), UsageRecord.shapes(shown), "looking twice changes nothing")
+        assertEquals(5, UsageRecord.shapes((1..30).map { "$it" }).size)
+        assertEquals(80, UsageRecord.shapes(listOf("9".repeat(300))).single().length)
     }
 
     @Test

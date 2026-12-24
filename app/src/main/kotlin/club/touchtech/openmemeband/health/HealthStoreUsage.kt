@@ -1,0 +1,47 @@
+package club.touchtech.openmemeband.health
+
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.protocol.features.UsageRecord
+
+// What a band notes about its own use: when its screen came on and why, when it was put on and taken off, its charges.
+// One subject of [HealthStore], which holds the database itself.
+
+/** Nothing the band times goes on for longer. */
+private const val LONGEST_S = 2 * 86_400L
+
+/** Keeps the [lines] of the [band] and says how many of them are new: it sends the same ones again when the link falls halfway. */
+fun HealthStore.putUsage(lines: List<UsageRecord.Line>, band: Int): Int {
+    var new = 0
+    tx { db ->
+        for (line in lines) {
+            val row = ContentValues().apply {
+                put("band", band)
+                put("at", line.at)
+                put("type", line.type)
+                put("code", line.code)
+                put("seconds", line.seconds)
+                put("rest", line.rest)
+            }
+            if (db.insertWithOnConflict("band_usage", null, row, SQLiteDatabase.CONFLICT_IGNORE) != -1L) new++
+        }
+    }
+    return new
+}
+
+/**
+ * What the [band] noted that began in [from, to) or was still going on at [from], oldest first. Lines that nobody can read yet stay out.
+ * Android sends the values of a query as text, which SQLite only turns into a number to compare it with a plain column.
+ */
+fun HealthStore.usage(band: Int, from: Long, to: Long): List<UsageRecord.Line> = readableDatabase.rawQuery(
+    "SELECT * FROM band_usage WHERE band = ? AND type != ${UsageRecord.UNREAD} AND at >= ? AND at < ? AND (at >= ? OR at + seconds > CAST(? AS INTEGER)) " +
+        "ORDER BY at, type, code, seconds, rest",
+    arrayOf("$band", "${from - LONGEST_S}", "$to", "$from", "$from"),
+).use { c -> c.map { it.usageLine() } }
+
+/** The line of `band_usage` this is at. */
+internal fun Cursor.usageLine(): UsageRecord.Line {
+    fun column(name: String) = getColumnIndexOrThrow(name)
+    return UsageRecord.Line(getInt(column("type")), getString(column("code")), getLong(column("at")), getLong(column("seconds")), getString(column("rest")))
+}

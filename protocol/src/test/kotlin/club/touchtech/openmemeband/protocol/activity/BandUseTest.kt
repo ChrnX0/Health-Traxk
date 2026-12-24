@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.activity.BandUse.Screen
 import club.touchtech.openmemeband.protocol.activity.BandUse.Share
 import club.touchtech.openmemeband.protocol.activity.WearLog.Entry
 import club.touchtech.openmemeband.protocol.activity.WearLog.Event
+import club.touchtech.openmemeband.protocol.features.UsageRecord
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -148,5 +149,22 @@ class BandUseTest {
                 ),
             ),
         )
+    }
+
+    @Test
+    fun `a line has a word for whoever reads it by itself`() {
+        assertEquals("screen_wrist", BandUse.word(lit(5, 0, 4)))
+        assertEquals("screen_phone", BandUse.word(lit(7, 0, 4)))
+        assertEquals("put_on", BandUse.word(lit(17, 0, 0)))
+        assertEquals("taken_off", BandUse.word(lit(18, 0, 0)))
+        assertEquals("screen_always_on", BandUse.word(lit(22, 0, 90)))
+        assertEquals("app", BandUse.word(Line(2, "com.example.timer", t, 30, "1")))
+        assertEquals("unread", BandUse.word(UsageRecord.asItCame("4,1,x")))
+        assertEquals("charge", BandUse.word(event(3, 0, 10, "20,1,30,0,0,0")))
+        assertEquals("turned_off", BandUse.word(event(15, 0, 0, "1,1,0,0,0,0")))
+        assertEquals("ran_out", BandUse.word(event(15, 0, 0, "1,2,0,0,0,0")))
+        assertEquals("restarted", BandUse.word(event(15, 0, 0, "2,0,0,0,0,0")))
+        // Not known: a number that no version has, a pairing, a thing of another kind.
+        listOf(lit(99, 0, 4), event(15, 0, 0, "4,0,0,0,0,0"), event(18, 0, 0, "1"), Line(5, "3", t, 0, "")).forEach { assertEquals(null, BandUse.word(it)) }
     }
 }

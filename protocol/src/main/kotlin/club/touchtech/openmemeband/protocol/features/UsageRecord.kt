@@ -25,27 +25,32 @@ public object UsageRecord {
      */
     public data class Line(val type: Int, val code: String, val at: Long, val seconds: Long, val rest: String)
 
-    /** What a file says. [unread] shows how the first lines that weren't understood look, every digit as a 9; [skipped] counts them all. */
-    public class Contents(public val lines: List<Line>, public val unread: List<String>, public val skipped: Int)
+    /** What a file says, and the lines in it that weren't understood, as they are. */
+    public class Contents(public val lines: List<Line>, public val unread: List<String>)
 
     public fun read(content: ByteArray): Contents {
         // Every line of the band ends in a line break: what follows the last one was cut.
         val texts = content.decodeToString().substringBeforeLast('\n', "").split('\n').map { it.trimEnd('\r') }
         val lines = ArrayList<Line>()
-        val unread = LinkedHashSet<String>()
-        var skipped = 0
+        val unread = ArrayList<String>()
         for (text in texts) {
             // Headers with the firmware and the time come again at the start of each block.
             if (text.isEmpty() || HEADERS.any(text::startsWith)) continue
-            val line = line(text)
-            if (line != null) {
-                lines += line
-            } else {
-                skipped++
-                if (unread.size < SHOWN) unread += text.take(SHOWN_LENGTH).replace(DIGIT, "9")
-            }
+            line(text)?.let(lines::add) ?: unread.add(text)
         }
-        return Contents(lines, unread.toList(), skipped)
+        return Contents(lines, unread)
+    }
+
+    /** A line that nobody can read yet, to keep it with the others: the band has no copy of it any more. It has no time, and [Line.rest] is all of it. */
+    public fun asItCame(text: String): Line = Line(UNREAD, "", 0, 0, text)
+
+    /** How [unread] lines look, for a report: the type each begins with, then every digit as a 9 and every letter as an a. Each look once, and only a few. */
+    public fun shapes(unread: List<String>): List<String> = unread.asSequence().map(::shape).distinct().take(SHOWN).toList()
+
+    private fun shape(line: String): String {
+        val type = line.takeWhile { it in '0'..'9' }.take(TYPE_LENGTH)
+        val rest = line.drop(type.length).take(SHOWN_LENGTH - type.length)
+        return type + rest.map { if (it.isDigit()) '9' else if (it.isLetter()) 'a' else it }.joinToString("")
     }
 
     private fun line(text: String): Line? {
@@ -59,6 +64,12 @@ public object UsageRecord {
         return Line(type, parts[1], at, seconds, parts.getOrElse(4) { "" })
     }
 
+    /** The [Line.type] of what [asItCame]; the band's own begin at 1. */
+    public const val UNREAD: Int = 0
+
+    /** The [Line.type] of an app opened on the band. */
+    public const val APP: Int = 2
+
     private const val SUB_REQUEST = 80
     private const val F_WHICH = 50
     private const val STATISTICS = 2
@@ -69,6 +80,6 @@ public object UsageRecord {
     private const val EARLIEST = 1_640_995_200L // 2022-01-01
     private const val SHOWN = 5
     private const val SHOWN_LENGTH = 80
-    private val DIGIT = Regex("[0-9]")
+    private const val TYPE_LENGTH = 2
     private val HEADERS = listOf("system_version:", "23034_event_data_")
 }
