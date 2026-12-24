@@ -41,12 +41,14 @@ import club.touchtech.openmemeband.diagnostics.LogExport
 import club.touchtech.openmemeband.health.AssistantVault
 import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.PersonalAlertNotifier
 import club.touchtech.openmemeband.health.ReadinessFeedbackStore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepAssistantProvider
+import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepReferences
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.countSpentRawFiles
@@ -57,6 +59,7 @@ import club.touchtech.openmemeband.protocol.data.PermissionLog
 import club.touchtech.openmemeband.protocol.data.PermissionLog.Access
 import club.touchtech.openmemeband.protocol.data.PermissionLog.Level
 import club.touchtech.openmemeband.protocol.data.Retention
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -328,6 +331,15 @@ private fun partLabel(part: LogExport.Part) = stringResource(
 
 private data class Learned(val sleep: SleepReferences?, val day: ReadinessDay?, val zones: Int, val adjusted: Int)
 
+/** What was learned to be usual: the range most nights fall in and how many of them tell it, or that there are too few. */
+@Composable
+private fun LearnedRange(title: String, usual: PersonalRange?, value: @Composable (Int) -> String) = ListRow(
+    title = title,
+    subtitle = usual?.let {
+        stringResource(R.string.traxk_learned_range, value(it.low.roundToInt()), value(it.high.roundToInt()), counted(R.plurals.count_days, it.typical.nights))
+    } ?: stringResource(R.string.traxk_learned_none),
+)
+
 @Composable
 internal fun GuidancePage() {
     val navigator = nav
@@ -337,7 +349,10 @@ internal fun GuidancePage() {
     val tone = remember(changes) { GuidancePrefs.tone(context) }
     val choices = remember(changes) { GuidancePrefs.Task.entries.mapNotNull { t -> GuidancePrefs.choice(context, t)?.let { t to it } } }
     val stored by HealthStore.get(context).changes.collectAsStateWithLifecycle()
-    val learned by produceState<Learned?>(null, stored) {
+    // A night marked as unusual teaches nothing of what is usual.
+    val diary by SleepDiaryStore.changes.collectAsStateWithLifecycle()
+    val modes by LifeModeStore.changes.collectAsStateWithLifecycle()
+    val learned by produceState<Learned?>(null, stored, diary, modes) {
         value = withContext(Dispatchers.IO) {
             val store = HealthStore.get(context)
             val zone = ZoneId.systemDefault()
@@ -421,12 +436,7 @@ internal fun GuidancePage() {
         item { PersonalAlertsCard() }
         settingsSection(R.string.traxk_learned_title) {
             row {
-                val base = learned?.sleep?.baseline
-                ListRow(
-                    title = stringResource(R.string.traxk_learned_sleep),
-                    subtitle = base?.let { stringResource(R.string.traxk_learned_value, formatMinutes(it.medianMinutes), counted(R.plurals.count_days, it.nights)) }
-                        ?: stringResource(R.string.traxk_learned_none),
-                )
+                LearnedRange(stringResource(R.string.traxk_learned_sleep), learned?.sleep?.usual) { formatMinutes(it) }
             }
             row {
                 val timing = learned?.sleep?.timing
@@ -438,20 +448,10 @@ internal fun GuidancePage() {
                 )
             }
             row {
-                val hrv = learned?.day?.hrvBaseline
-                ListRow(
-                    title = stringResource(R.string.traxk_learned_hrv),
-                    subtitle = hrv?.let { stringResource(R.string.traxk_learned_value, "${it.typical.roundToInt()}\u00A0ms", counted(R.plurals.count_days, it.nights)) }
-                        ?: stringResource(R.string.traxk_learned_none),
-                )
+                LearnedRange(stringResource(R.string.traxk_learned_hrv), learned?.day?.hrvUsual) { "$it\u00A0ms" }
             }
             row {
-                val resting = learned?.day?.restingBaseline
-                ListRow(
-                    title = stringResource(R.string.traxk_learned_resting),
-                    subtitle = resting?.let { stringResource(R.string.traxk_learned_value, "${it.mean.roundToInt()}\u00A0bpm", counted(R.plurals.count_days, it.days)) }
-                        ?: stringResource(R.string.traxk_learned_none),
-                )
+                LearnedRange(stringResource(R.string.traxk_learned_resting), learned?.day?.restingUsual) { "$it\u00A0bpm" }
             }
             row {
                 SettingsNavRow(stringResource(R.string.traxk_learned_zones), learned?.let { stringResource(R.string.traxk_learned_zones_sub, it.zones) }) {

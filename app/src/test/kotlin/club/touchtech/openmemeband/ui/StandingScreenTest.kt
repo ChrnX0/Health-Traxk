@@ -198,6 +198,18 @@ class StandingScreenTest : RealApp() {
     }
 
     @Test
+    fun `today is no missing day before its hours are in`() {
+        val over = today.dayOfMonth - 1
+        (1..over).forEach {
+            worn(today.withDayOfMonth(it))
+            stood(today.withDayOfMonth(it), 7, 8, 12, 19)
+        }
+        show(today, Period.MONTH)
+        if (over >= 3) assertSees("Bem medido: 100% coberto")
+        assertEquals(over >= 3, sees("Horas em pé"))
+    }
+
+    @Test
     fun `two days are no habit`() {
         aWeek()
         (2L..6L).forEach { app.features.health.store.writableDatabase.delete("summaries", "ts = ?", arrayOf(at(week.plusDays(it), 0).toString())) }

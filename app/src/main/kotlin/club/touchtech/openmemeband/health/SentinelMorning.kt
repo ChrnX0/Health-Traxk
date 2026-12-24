@@ -45,7 +45,7 @@ internal object SentinelMorning {
         if (prefs(context).getLong(KEY_LAST, Long.MIN_VALUE) == today.toEpochDay()) return
         if (PersonalAlertNotifier.quietFor(context, LocalTime.now(zone)) != null || !store.nightIsOver(today, zone)) return
         val history = DiscoveryHistory.read(context, store, today.minusDays(HISTORY_DAYS), today, zone)
-        val result = NightSentinel.replay(history.readings)
+        val result = NightSentinel.replay(history.readings, unusual = history.unusual)
         val alert = NightSentinel.morning(result, DiscoveryStore.read(context).reasons, today.toEpochDay()) ?: return
         val system = context.getSystemService(NotificationManager::class.java) ?: return
         system.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.sentinel_morning_title), NotificationManager.IMPORTANCE_DEFAULT))

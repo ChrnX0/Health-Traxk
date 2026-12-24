@@ -85,7 +85,7 @@ internal fun MorningSummaryCard(observations: List<MorningSummary.Observation>) 
 private fun morningObservationText(obs: MorningSummary.Observation): String = when (obs.kind) {
     MorningSummary.Kind.SLEEP_SHORT -> stringResource(R.string.traxk_morning_sleep_short, hm(obs.primaryMinutes), hm(obs.referenceMinutes))
     MorningSummary.Kind.SLEEP_LONG -> stringResource(R.string.traxk_morning_sleep_long, hm(obs.primaryMinutes), hm(obs.referenceMinutes))
-    MorningSummary.Kind.SLEEP_ON_TARGET -> stringResource(R.string.traxk_morning_sleep_on_target, hm(obs.referenceMinutes))
+    MorningSummary.Kind.SLEEP_ON_TARGET -> stringResource(R.string.traxk_morning_sleep_on_target, hm(obs.usualRange.first), hm(obs.usualRange.last))
     MorningSummary.Kind.SLEEP_MISSING -> stringResource(R.string.traxk_morning_sleep_missing)
     MorningSummary.Kind.BEDTIME_LATE -> stringResource(R.string.traxk_morning_bedtime_late, hm(obs.primaryMinutes))
     MorningSummary.Kind.BEDTIME_EARLY -> stringResource(R.string.traxk_morning_bedtime_early, hm(obs.primaryMinutes))

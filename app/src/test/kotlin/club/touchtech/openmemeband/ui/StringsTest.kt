@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -22,7 +23,7 @@ class StringsTest {
     fun `a counted noun can be singular`() {
         val fixed = setOf(
             "disc_alike_missing", "disc_sentinel_missing", "explore_too_few_why", "jetlag_not_enough", "trends_days_back", "traxk_alert_resting_body",
-            "traxk_alert_hrv_body", "traxk_alert_sleep_body", "traxk_alert_days_n", "disc_usual_intro", "disc_change_missing",
+            "traxk_alert_hrv_body", "traxk_alert_sleep_body", "traxk_alert_days_n", "traxk_sleep_pattern_building", "disc_change_missing",
             "disc_change_intro", "disc_change_none", "disc_alike_intro", "disc_alike_no_tags", "disc_alike_tag", "disc_trial_length",
             "disc_trial_wait", "rules_minutes", "rules_heart_body", "rules_heart_breathe_body", "explore_days", "ux_symptom_why_sub",
             "phase9_report_days", "traxk_suggest_why_steps", "traxk_symptom_few", "traxk_symptom_compare_note", "traxk_keep_days",
@@ -37,6 +38,32 @@ class StringsTest {
             strings(f).filter { (name, text) -> name !in fixed && Regex("%\\d\\\$[ds] ($nouns)\\b").containsMatchIn(text) }.map { "$f ${it.key}: ${it.value}" }
         }
         assertEquals(emptyList<String>(), found)
+    }
+
+    /** Every page, score and notice holds a night against [PersonalRange]. A text with another stretch of time, a median or an average would tell of another calculation. */
+    @Test
+    fun `what is usual for a night is told as the one range it is`() {
+        val weeks = "${PersonalRange.WINDOW_DAYS / 7} (weeks|semanas)"
+        val timed = listOf(
+            "low_within", "low_above", "low_below", "low_how_usual", "move_within", "move_above", "move_below",
+            "truth_breathing_within", "truth_breathing_above", "truth_breathing_below", "truth_breathing_how_usual",
+            "trends_hrv_range", "ux_vital_reference", "bed_usual", "bed_slept_usual", "bed_how_usual",
+            "traxk_pattern_sleep_reference", "traxk_pattern_rest_reference", "traxk_pattern_hrv_reference", "traxk_pattern_method",
+        )
+        val short = listOf(
+            "disc_usual_intro", "readiness_chip_hrv", "readiness_chip_resting_hr", "readiness_reason_hrv", "readiness_reason_resting_hr", "readiness_reason_none",
+            "trends_readiness_note", "info_readiness_what", "traxk_pattern_sleep_short", "traxk_pattern_rest_high", "traxk_pattern_hrv_low",
+            "traxk_sleep_pattern_short", "traxk_sleep_pattern_long", "traxk_sleep_pattern_similar", "traxk_sleep_briefing_reference",
+            "traxk_morning_sleep_short", "traxk_morning_sleep_long", "traxk_morning_sleep_on_target", "traxk_morning_evidence_sleep",
+            "traxk_alert_resting", "traxk_alert_hrv", "traxk_alert_resting_body", "traxk_alert_hrv_body", "traxk_learned_range",
+        )
+        val another = Regex("\\d (days|dias|nights|noites)|median|averag|média|baseline|padrão recente|referência", RegexOption.IGNORE_CASE)
+        val wrong = listOf("values", "values-pt-rBR").flatMap { folder ->
+            val all = strings(folder)
+            (timed.filter { !Regex(weeks).containsMatchIn(all[it].orEmpty()) } + (timed + short).filter { name -> all[name]?.let(another::containsMatchIn) ?: true })
+                .distinct().map { "$folder $it: ${all[it]}" }
+        }
+        assertEquals("", wrong.joinToString("\n"))
     }
 
     @Test

@@ -76,6 +76,7 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.HealthStore.ReadingOrigin
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.protocol.activity.DaysSoFar
 import club.touchtech.openmemeband.protocol.activity.Extreme
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
@@ -298,7 +299,7 @@ fun MetricDetailScreen(
                             item(key = "day-coverage") {
                                 DetailCard {
                                     Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = Omb.colors.text)
-                                    Text(stringResource(R.string.traxk_cover_days, known, x.past.size), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                                    Text(stringResource(R.string.traxk_cover_days, known, x.daysDue { it.of(metric) != null }), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                                 }
                             }
                             item(key = "table") {
@@ -315,13 +316,17 @@ fun MetricDetailScreen(
     table?.let { DataTableSheet(title, it) { table = null } }
 }
 
-/** The hours of a day that can have a reading: today, those that have begun. */
-private fun hoursSoFar(hours: Int, isToday: Boolean): Int = if (isToday) minOf(LocalTime.now().hour + 1, hours) else hours
+/** The hours of a day that can have a reading: today, those that are over, and the one under way once it is [read]. */
+private fun hoursSoFar(hours: Int, isToday: Boolean, read: (Int) -> Boolean): Int {
+    if (!isToday) return hours
+    val now = LocalTime.now().hour
+    return minOf(if (read(now)) now + 1 else now, hours)
+}
 
 /** How much of the day the counters cover: an hour with no reading isn't an hour of zero steps. */
 @Composable
 private fun HourCoverageCard(d: DayData, isToday: Boolean) {
-    val hours = hoursSoFar(d.hourlySteps.size, isToday)
+    val hours = hoursSoFar(d.hourlySteps.size, isToday) { d.hourlySteps.getOrNull(it) != null }
     val known = d.hourlySteps.take(hours).count { it != null }
     DetailCard {
         Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = Omb.colors.text)
@@ -390,22 +395,25 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
     val hours = (day.daySeconds + 3599) / 3600
     val counts = remember(readings) { readings.groupingBy { it.second / 3600 }.eachCount() }
     val sources = remember(readings) { readings.groupingBy { it.origin }.eachCount() }
-    val quality = remember(readings, day.daySeconds) {
-        SampleQuality.evaluate(readings.map { it.second }, day.daySeconds)
+    // The hours of today still to come are not missing readings.
+    val until = remember(readings, day.daySeconds, isToday) {
+        if (isToday) LocalTime.now().toSecondOfDay().coerceIn(1, day.daySeconds) else day.daySeconds
+    }
+    // The band measures oxygen and stress far less often than the pulse, so one reading an hour is enough for them.
+    val hourly = metric != Metric.HEART_RATE
+    val stretch = if (hourly) 3600 else 600
+    val quality = remember(readings, until, hourly) {
+        SampleQuality.evaluate(readings.map { it.second }, until, sparseHourMaxSamples = if (hourly) 0 else 2)
     }
     val latest = readings.last()
     var more by rememberSaveable { mutableStateOf(false) }
-    // The band measures oxygen and stress far less often than the pulse, so each hour counts once for them.
-    val stretch = if (metric == Metric.HEART_RATE) 600 else 3600
-    val mark = remember(readings, day.daySeconds, isToday) {
-        // The hours of today still to come are not missing readings.
-        val until = if (isToday) LocalTime.now().toSecondOfDay().toLong().coerceIn(1, day.daySeconds.toLong()) else day.daySeconds.toLong()
-        MetricQuality.ofReadings(readings.map { it.second.toLong() }, 0, until, stretch)
+    val mark = remember(readings, until, isToday) {
+        MetricQuality.ofReadings(readings.map { it.second.toLong() }, 0, until.toLong(), stretch, open = isToday)
     }
     DetailCard {
         SealedTitle(mark) { Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = c.text) }
         Text(
-            pluralStringResource(R.plurals.traxk_readings_summary, readings.size, formatInt(readings.size), counts.size, counted(R.plurals.count_hours, hoursSoFar(hours, isToday))),
+            pluralStringResource(R.plurals.traxk_readings_summary, readings.size, formatInt(readings.size), counts.size, counted(R.plurals.count_hours, hoursSoFar(hours, isToday) { it in counts })),
             style = Omb.text.rowSub,
             color = c.textSecondary,
         )
@@ -610,8 +618,7 @@ private fun LazyListScope.weekCard(x: DetailContext, kind: GoalKind, value: (Wee
         val goal = x.vm.target(kind)
         val today = currentDate()
         val week = stored.map { if (it.date == today) it.copy(activity = it.activity.withLive(x.liveToday)) else it }
-        val counted = week.filter { !it.date.isAfter(today) && value(it) != null }
-        val met = counted.count { (value(it) ?: 0) >= goal }
+        val tally = DaysSoFar.reached(week.map { w -> value(w).takeIf { !w.date.isAfter(today) } }, goal, week.indexOfFirst { it.date == today })
         val steps = kind == GoalKind.STEPS
         val hue = if (steps) c.water else c.move
         val bars = week.map { w ->
@@ -626,7 +633,7 @@ private fun LazyListScope.weekCard(x: DetailContext, kind: GoalKind, value: (Wee
         DetailCard {
             // The week of an older day has its dates, not "this week".
             val title = if (week.any { it.date == today }) stringResource(R.string.today_this_week) else dateRange(week.first().date, week.last().date)
-            CardHeader(title, if (counted.isNotEmpty()) stringResource(R.string.today_goal_met_days, met, counted(R.plurals.count_days, counted.size)) else null)
+            CardHeader(title, if (tally.of > 0) stringResource(R.string.today_goal_met_days, tally.met, counted(R.plurals.count_days, tally.of)) else null)
             WeekBars(
                 bars, x.day,
                 height = if (steps) 76.dp else 120.dp,
