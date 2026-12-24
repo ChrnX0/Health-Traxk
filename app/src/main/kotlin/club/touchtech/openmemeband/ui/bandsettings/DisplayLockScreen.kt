@@ -32,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.protocol.features.AodSettings
@@ -72,6 +73,7 @@ fun DisplayLockScreen() {
     val noAnswer by viewModel.noAnswerSettings.collectAsStateWithLifecycle()
     val misc by viewModel.misc.collectAsStateWithLifecycle()
     val features by viewModel.settings.collectAsStateWithLifecycle()
+    val support by viewModel.bandSupport.collectAsStateWithLifecycle()
     val screenshots by viewModel.screenshots.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val link by context.bandManager.link.collectAsStateWithLifecycle()
@@ -158,7 +160,7 @@ fun DisplayLockScreen() {
                 BandCard(stringResource(R.string.set_lock)) { StateRow(SettingKind.OFF_WRIST_LOCK) }
             }
         }
-        settingsSection(R.string.band_shots_section) {
+        if (support[BandSupport.SCREENSHOTS] != false) settingsSection(R.string.band_shots_section) {
             row {
                 val on = features.bandScreenshots
                 ListRow(

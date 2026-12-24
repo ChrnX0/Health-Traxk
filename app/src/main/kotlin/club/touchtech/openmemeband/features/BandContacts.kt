@@ -27,6 +27,8 @@ class BandContacts(
     private val connection: BandLink,
     private val scope: CoroutineScope,
     private val state: () -> FeatureState,
+    /** Whether the band has favourites at all. It can ask whose number calls without them. */
+    private val hasFavourites: () -> Boolean = { true },
 ) {
     private var lastSent: List<BandContact>? = null
     private val shown = ShownOnBands(context, "favourite_contacts")
@@ -95,6 +97,7 @@ class BandContacts(
 
     /** On, the band's list is the starred contacts. Off, it is left alone if it isn't ours: another app may have set it. */
     private fun sync() {
+        if (!hasFavourites()) return
         if (!state().favouritesOn || !canRead()) {
             lastSent = null
             return shown.takeBack(connection, Phonebook.setFavourites(emptyList()), "favourite contacts off")

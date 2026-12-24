@@ -26,6 +26,7 @@
         <item quantity="one">%1$d evento nas próximas duas semanas</item>
         <item quantity="other">%1$d eventos nas próximas duas semanas</item>
     </plurals>
+    <string name="alerts_calendar_section">Calendário</string>
     <string name="alerts_calendar_sub">Nas próximas duas semanas, com lembretes</string>
     <string name="alerts_calls">Chamadas</string>
     <string name="alerts_calls_no_log">Sem acesso ao registro de chamadas, a pulseira mostra um ponto de interrogação no lugar do nome.</string>

@@ -54,6 +54,7 @@
     <string name="alerts_mute_dnd_missing">Without Do Not Disturb access, mute sets vibrate</string>
     <string name="alerts_mute_hint">Allow Do Not Disturb access so mute really silences the ringer.</string>
     <string name="alerts_calendar_contacts">Calendar &amp; contacts</string>
+    <string name="alerts_calendar_section">Calendar</string>
     <string name="alerts_calendar">Calendar on the band</string>
     <string name="alerts_calendar_sub">Next two weeks, with reminders</string>
     <plurals name="alerts_calendar_count">

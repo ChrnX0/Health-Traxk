@@ -57,9 +57,10 @@ ativos-grande|tall big|route:ActiveMinutes>Semana anterior
 vibracao|band|route:Vibrations>shot:vazia>Chamada recebida>shot:escolher>Criar ritmo>Forte>Pausa>Média>Fraca>Forte>type:Nome=Corrida>shot:editor>Salvar na pulseira>wait:3000>shot:lista>Corrida Chamada>shot:uma>Excluir>shot:excluir
 vibracao-escuro|band night|route:Vibrations>shot:vazia>Chamada recebida>shot:escolher>Criar ritmo>Forte>Pausa>Média>Fraca>Forte>type:Nome=Corrida>shot:editor>Salvar na pulseira>wait:3000>shot:lista>Corrida Chamada>shot:uma>Excluir>shot:excluir
 vibracao-grande|band big|route:Vibrations>shot:vazia>Chamada recebida>shot:escolher>Criar ritmo>Forte>Pausa>Média>Fraca>Forte>type:Nome=Corrida>shot:editor>Salvar na pulseira>wait:3000>shot:lista>Corrida Chamada>shot:uma>Excluir>shot:excluir
-gravacoes|tall band|nights>route:NightRecordings>Como é calculado
-gravacoes-escuro|tall night band|nights>route:NightRecordings
-gravacoes-grande|tall big band|nights>route:NightRecordings
+gravacoes|tall band|nights>route:NightRecordings>wait:5000>Como é calculado
+gravacoes-escuro|tall night band|nights>route:NightRecordings>wait:5000
+gravacoes-grande|tall big band|nights>route:NightRecordings>wait:5000
 gravacao|tall|nights>route:NightRecordings>23:17>Como é calculado
 gravacao-escuro|tall night|nights>route:NightRecordings>23:16
 gravacao-cortada|tall big|nights>route:NightRecordings>23:18
+sono-gravada|tall|nights>route:Sleep>Dia anterior>scroll:9000
