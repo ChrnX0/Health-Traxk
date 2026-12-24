@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Each text has the height of its letters at their largest. Where the widget is lower than all of them together, each gives up its share
+    (the weights) and its letters shrink to fit, as they do for the width. The outer layout keeps them from growing in a high one.
+    HomeWidgets has the same heights.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -6,52 +11,52 @@
     android:background="@drawable/widget_background"
     android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <ImageView
-            android:id="@+id/widget_icon"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_watch"
-            android:tint="@color/widget_text_soft" />
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/widget_title"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/traxk_widget_battery"
-            android:textColor="@color/widget_text_soft"
-            android:textSize="13sp" />
+            style="@style/WidgetText.Title"
+            android:layout_width="match_parent"
+            android:layout_height="16sp"
+            android:layout_weight="16"
+            android:text="@string/traxk_widget_battery" />
+
+        <LinearLayout
+            android:id="@+id/widget_line"
+            android:layout_width="match_parent"
+            android:layout_height="30sp"
+            android:layout_weight="30"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/widget_icon"
+                style="@style/WidgetIcon"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_watch" />
+
+            <TextView
+                android:id="@+id/widget_value"
+                style="@style/WidgetText.Value"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:text="@string/traxk_widget_none" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_detail"
+            style="@style/WidgetText.Detail"
+            android:layout_width="match_parent"
+            android:layout_height="30sp"
+            android:layout_weight="30"
+            android:maxLines="4"
+            android:visibility="gone" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/widget_value"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="@string/traxk_widget_none"
-        android:textColor="@color/widget_text"
-        android:textSize="24sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/widget_detail"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textColor="@color/widget_text_soft"
-        android:textSize="12sp" />
 </LinearLayout>

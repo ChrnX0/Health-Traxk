@@ -84,7 +84,7 @@
 
     <!-- Connection -->
     <string name="settings_band_and_key">Band and auth key</string>
-    <string name="settings_band_key">%1$s · key …%2$s</string>
+    <string name="settings_band_key">%1$s · key …\uFEFF%2$s</string>
     <string name="settings_band_no_key">%1$s · no key yet</string>
     <string name="settings_band_none">No band set up yet</string>
     <string name="settings_companion_sub">Reconnects when the band is close</string>

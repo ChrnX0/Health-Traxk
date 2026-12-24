@@ -43,8 +43,8 @@ internal fun bandModelName(model: String?, fallback: String?): String? {
     }
 }
 
-/** "…7K2F": only the last four characters of a serial are ever shown. */
-internal fun serialTail(serial: String?): String? = serial?.trim()?.takeIf { it.length >= 4 }?.let { "…" + it.takeLast(4) }
+/** "…7K2F": only the last four characters of a serial are ever shown. \uFEFF keeps the dots in one line with them. */
+internal fun serialTail(serial: String?): String? = serial?.trim()?.takeIf { it.length >= 4 }?.let { "…\uFEFF" + it.takeLast(4) }
 
 /** A clock time in the phone's 12/24-hour style: "06:30" or "6:30" plus the AM/PM marker. */
 data class ClockText(val time: String, val amPm: String?) {

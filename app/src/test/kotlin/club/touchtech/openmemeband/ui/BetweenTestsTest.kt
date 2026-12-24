@@ -1,17 +1,23 @@
 package club.touchtech.openmemeband.ui
 
 import android.view.Choreographer
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.health.manual
 import club.touchtech.openmemeband.health.putManual
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
+import club.touchtech.openmemeband.ui.today.NewTodayViewModel
 import java.io.File
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
+import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -52,6 +58,69 @@ class BetweenTestsTest : RealApp() {
         begun.await()
         close()
         assertTrue(over)
+    }
+
+    /** A reader may be waiting for its turn at the database: its thread does nothing then, and yet it isn't over. */
+    @Test
+    fun `what a page still waits to read is over before the next test`() {
+        open()
+        fun reading() = Thread.getAllStackTraces().values.any { at -> at.any { it.className == NewTodayViewModel::class.java.name && it.methodName == "load" } }
+        val free = holdDatabase()
+        ViewModelProvider(activity)[NewTodayViewModel::class.java].refresh()
+        assertTrue("Hoje reads nothing", await { reading() })
+        free(500)
+        close()
+        assertFalse(reading())
+    }
+
+    /** As above, for what no page shows yet. */
+    @Test
+    fun `what a view model still waits for is over before the next test`() {
+        open()
+        val begun = CountDownLatch(1)
+        var over = false
+        ViewModelProvider(activity)[NewTodayViewModel::class.java].viewModelScope.launch(Dispatchers.IO) {
+            begun.countDown()
+            Thread.sleep(500)
+            over = true
+        }
+        begun.await()
+        close()
+        assertTrue(over)
+    }
+
+    /** As above, for what the app reads or stores with no screen, such as a widget. */
+    @Test
+    fun `what waits for the database with no screen open is over before the next test`() {
+        val free = holdDatabase()
+        val begun = CountDownLatch(1)
+        var over = false
+        CoroutineScope(Dispatchers.Default).launch {
+            begun.countDown()
+            store.manual(0, Long.MAX_VALUE)
+            val until = System.nanoTime() + 300_000_000
+            while (System.nanoTime() < until) Math.sqrt(until.toDouble())
+            over = true
+        }
+        begun.await()
+        free(500)
+        close()
+        assertTrue(over)
+    }
+
+    /** Keeps the only connection to the database until some milliseconds after what it gives back is called. */
+    private fun holdDatabase(): (Long) -> Unit {
+        val held = CountDownLatch(1)
+        val asked = LinkedBlockingQueue<Long>()
+        thread {
+            val db = store.writableDatabase
+            db.beginTransaction()
+            held.countDown()
+            Thread.sleep(asked.take())
+            db.endTransaction()
+        }
+        held.await()
+        return { asked += it }
     }
 
     /** What the app does with no screen open belongs to no screen: closing one doesn't stop it, and a new test starts another. */

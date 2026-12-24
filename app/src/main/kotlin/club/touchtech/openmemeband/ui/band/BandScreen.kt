@@ -164,7 +164,7 @@ internal fun DeviceCard(
                     }
                     val meta = listOfNotNull(
                         (info?.firmware ?: lastSeen.firmware)?.let { stringResource(R.string.band_firmware, it) },
-                        info?.serialNumber?.let(::serialTail) ?: lastSeen.serialTail,
+                        serialTail(info?.serialNumber) ?: serialTail(lastSeen.serialTail),
                         wearing?.let { stringResource(wornAs(it)) },
                     )
                     if (meta.isNotEmpty()) Text(meta.joinToString(" · "), style = Omb.text.meta, color = c.onPrimaryContainer)

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sleep widget in Android's list of widgets, and on the home screen until HomeWidgets draws it: there home_widget would say the battery's name. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="8dp">
+
+    <TextView
+        style="@style/WidgetText.Title"
+        android:layout_width="match_parent"
+        android:layout_height="16sp"
+        android:text="@string/traxk_widget_sleep" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="30sp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            style="@style/WidgetIcon"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_bedtime" />
+
+        <TextView
+            style="@style/WidgetText.Value"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="@string/traxk_widget_none" />
+    </LinearLayout>
+</LinearLayout>

@@ -84,6 +84,15 @@ class StringsTest {
         assertEquals("let the text go on in the next line in", "", found.joinToString("\n") { (file, line) -> "$file: $line" })
     }
 
+    /** "…" at the end of a line and "7K2F" on the next: there the text would look cut. */
+    @Test
+    fun `dots stay with the code after them`() {
+        val loose = Regex("…(\" \\+|[\\p{L}\\d%\$])")
+        val texts = listOf("values", "values-pt-rBR").flatMap { f -> strings(f).filterValues(loose::containsMatchIn).map { "$f ${it.key}: ${it.value}" } }
+        val found = texts + code().filter { (_, line) -> loose.containsMatchIn(line) }.map { (file, line) -> "$file: $line" }
+        assertEquals("write \\uFEFF after the dots in", "", found.joinToString("\n"))
+    }
+
     /** Android's own dates with an hour have a space that breaks before AM or PM. */
     @Test
     fun `an hour that Android writes keeps its AM or PM`() {

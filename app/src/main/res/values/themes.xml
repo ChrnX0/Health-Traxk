@@ -4,4 +4,38 @@
     <style name="Theme.OpenMemeBand" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
+
+    <!-- The home-screen widgets are drawn by the launcher, in whatever size it has: their letters shrink until all of the text fits. -->
+    <style name="WidgetText">
+        <item name="android:autoSizeMinTextSize">7dp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="WidgetText.Title">
+        <item name="android:autoSizeMaxTextSize">13sp</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:textColor">@color/widget_text_soft</item>
+    </style>
+
+    <style name="WidgetText.Value">
+        <item name="android:autoSizeMaxTextSize">24sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="WidgetText.Detail">
+        <item name="android:autoSizeMaxTextSize">12sp</item>
+        <item name="android:textColor">@color/widget_text_soft</item>
+    </style>
+
+    <style name="WidgetIcon">
+        <item name="android:layout_height">16dp</item>
+        <item name="android:layout_marginEnd">6dp</item>
+        <item name="android:layout_width">16dp</item>
+        <item name="android:tint">@color/widget_text_soft</item>
+    </style>
 </resources>
