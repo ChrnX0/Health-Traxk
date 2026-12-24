@@ -34,7 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -46,7 +45,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.CompanionLink
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.service.BandService
-import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.PermissionSheet
@@ -57,7 +56,6 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
-import kotlinx.coroutines.launch
 
 /** "No band yet", "Band 10 · no key", or "Band 10 · key …a1b2": shared by Settings and this page. */
 @Composable
@@ -171,8 +169,7 @@ private fun ConnectionHistoryRow() {
 private fun CompanionRow(address: String?) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val snackbar = LocalSnackbar.current
-    val scope = rememberCoroutineScope()
+    val messages: AppMessages = viewModel()
     val tick = rememberSettingsResumeTick()
     var refresh by remember { mutableIntStateOf(0) }
     val associated = remember(address, tick, refresh) { address != null && runCatching { CompanionLink.isAssociated(context, address) }.getOrDefault(false) }
@@ -211,7 +208,7 @@ private fun CompanionRow(address: String?) {
                     address = address,
                     launch = { dialog.launch(IntentSenderRequest.Builder(it).build()) },
                     onDone = { refresh++ },
-                    onFailed = { error -> scope.launch { snackbar.showSnackbar(resources.getString(R.string.companion_failed, error?.toString() ?: "?")) } },
+                    onFailed = { error -> messages.show(resources.getString(R.string.companion_failed, error?.toString() ?: "?")) },
                 )
             },
             onDismiss = { asking = false },

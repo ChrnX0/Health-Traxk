@@ -36,8 +36,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -49,13 +47,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -115,7 +116,6 @@ import club.touchtech.openmemeband.ui.components.LocalChartFocus
 import club.touchtech.openmemeband.ui.components.LocalChartLayer
 import club.touchtech.openmemeband.ui.components.LocalFootHeights
 import club.touchtech.openmemeband.ui.components.OmbShapes
-import club.touchtech.openmemeband.ui.components.OmbSnackbar
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.drawnAt
 import club.touchtech.openmemeband.ui.components.labelWidth
@@ -158,10 +158,9 @@ import club.touchtech.openmemeband.ui.workouts.WorkoutDetailScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutsTab
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
-/** Shows a short message at the bottom of the app (the designs' snackbar). */
-val LocalSnackbar = staticCompositionLocalOf<SnackbarHostState> { error("No snackbar host") }
+/** The sheets that are open, the one in front last: it is the one to show the messages. Behind it their time would run out unseen. */
+internal val LocalOpenSheets = staticCompositionLocalOf<SnapshotStateList<Any>> { error("No list of sheets") }
 
 /** A pushed screen and how deep in the stack it is (1 = right on top of a tab). */
 private data class PushedEntry(val depth: Int, val route: Route)
@@ -284,10 +283,11 @@ private val tabs = listOf(
 fun AppShell(startOnSetup: Boolean) {
     val navigator: Navigator = viewModel()
     navigator.start(startOnSetup)
-    val snackbar = remember { SnackbarHostState() }
+    val messages: AppMessages = viewModel()
+    val sheets = remember { mutableStateListOf<Any>() }
     val feet = remember { mutableStateMapOf<Any, Int>() }
     val saveable = rememberSaveableStateHolder()
-    SnackbarBridge(snackbar)
+    SnackbarBridge(messages)
     UpdateHost()
     // Shared from another app: open QR codes, which takes the picture or text.
     val shared by SharedToApp.pending.collectAsState()
@@ -348,7 +348,7 @@ fun AppShell(startOnSetup: Boolean) {
 
     CompositionLocalProvider(
         LocalNav provides navigator,
-        LocalSnackbar provides snackbar,
+        LocalOpenSheets provides sheets,
         LocalFootHeights provides feet,
         LocalChartFocus provides chartFocus,
     ) {
@@ -434,16 +434,18 @@ fun AppShell(startOnSetup: Boolean) {
                 seen.retainAll(live)
             }
             ChartBackdrop(chartFocus)
-            val foot = if (top != null || navigator.setupRoot) feet.values.maxOrNull() ?: 0 else 0
-            SnackbarHost(
-                snackbar,
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.sides)
-                    // Above the keyboard, above the bottom bar on a tab, above the button at the foot of a page that has one.
-                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).let { if (top == null) it.union(bottomBar) else it })
-                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp + with(LocalDensity.current) { foot.toDp() }),
-            ) { OmbSnackbar(it) }
+            if (sheets.isEmpty()) {
+                val foot = if (top != null || navigator.setupRoot) feet.values.maxOrNull() ?: 0 else 0
+                MessagesHost(
+                    messages,
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.sides)
+                        // Above the keyboard, above the bottom bar on a tab, above the button at the foot of a page that has one.
+                        .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).let { if (top == null) it.union(bottomBar) else it })
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp + with(LocalDensity.current) { foot.toDp() }),
+                )
+            }
         }
     }
 }
@@ -584,19 +586,13 @@ private fun BottomBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (T
     }
 }
 
-/** Turns the view models' one-off messages into snackbars. */
+/** Brings to the app's messages what the view models have to say, also those of pages already left. */
 @Composable
-private fun SnackbarBridge(host: SnackbarHostState) {
+private fun SnackbarBridge(messages: AppMessages) {
     val features: FeaturesViewModel = viewModel()
     val health: HealthViewModel = viewModel()
-    val scope = rememberCoroutineScope()
-    val b by health.toast.collectAsStateWithLifecycle()
-    LaunchedEffect(features) { features.toast.collect { host.showSnackbar(it) } }
-    LaunchedEffect(b) {
-        b?.let {
-            // Outside this effect, which ends as soon as the message is taken.
-            scope.launch { host.showSnackbar(it) }
-            health.toastShown()
-        }
-    }
+    val resources by rememberUpdatedState(LocalResources.current)
+    LaunchedEffect(features) { features.toast.collect { messages.show(it) } }
+    LaunchedEffect(health) { health.toast.collect { messages.show(it) } }
+    for (page in messages.pages) key(page) { LaunchedEffect(page) { page.collect { messages.show(it, resources) } } }
 }

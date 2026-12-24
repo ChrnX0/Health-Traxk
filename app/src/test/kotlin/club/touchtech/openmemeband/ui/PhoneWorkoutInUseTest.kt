@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui
 
 import android.Manifest
-import android.content.Context
 import android.location.Location
 import android.location.LocationManager
 import android.os.SystemClock
@@ -11,6 +10,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.KeptRecord
 import club.touchtech.openmemeband.health.PhoneWorkout.News
 import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.workoutsIn
@@ -168,7 +168,8 @@ class PhoneWorkoutInUseTest : RealUse() {
         assertSees("AO VIVO")
         assertSees("151")
         ShadowSystemClock.advanceBy(Duration.ofSeconds(31))
-        assertTrue("never written down", await { "151" in app.getSharedPreferences("phone_workout", Context.MODE_PRIVATE).all.toString() })
+        // The pulse itself: the digits alone may also be in one of the times that are written down from the first second.
+        assertTrue("never written down", await { KeptRecord.read(app)?.record?.session?.maxHeartRate == 151 })
         val before = seconds()
 
         closedByAndroid(away = 40)

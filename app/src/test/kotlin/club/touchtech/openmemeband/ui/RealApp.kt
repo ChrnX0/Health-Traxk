@@ -355,8 +355,13 @@ abstract class RealApp {
 
     private fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
 
+    private fun within(window: View): List<SemanticsNode> = found(window).flatMap { all(it.semanticsOwner.rootSemanticsNode) }
+
     /** Front window first. */
-    protected fun nodes(): List<SemanticsNode> = windows().reversed().flatMap(::found).flatMap { all(it.semanticsOwner.rootSemanticsNode) }
+    protected fun nodes(): List<SemanticsNode> = windows().reversed().flatMap(::within)
+
+    /** What a finger reaches: an open sheet, question or menu takes every tap, and nothing behind it gets one. */
+    protected fun inFront(): List<SemanticsNode> = windows().lastOrNull()?.let(::within).orEmpty()
 
     protected fun words(n: SemanticsNode): String = listOf(
         n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text },
@@ -474,27 +479,28 @@ abstract class RealApp {
         assertTrue("'$text' is not on screen: ${texts().distinct().take(80)}", there)
     }
 
-    protected fun find(label: String, has: (SemanticsNode) -> Boolean): SemanticsNode {
-        await { nodes().any { has(it) && label in words(it) } }
-        val able = nodes().filter(has)
+    protected fun find(label: String, among: () -> List<SemanticsNode> = ::nodes, has: (SemanticsNode) -> Boolean): SemanticsNode {
+        await { among().any { has(it) && label in words(it) } }
+        val able = among().filter(has)
         return able.firstOrNull { words(it) == label } ?: able.firstOrNull { words(it).startsWith(label) } ?: able.firstOrNull { label in words(it) }
             ?: throw AssertionError("nothing to use called '$label': ${able.map(::words).distinct().take(80)}")
     }
 
     /** The [node] called [name], once it can be used: a finger does nothing to what the app has switched off. */
     protected fun able(name: String, node: () -> SemanticsNode): SemanticsNode {
-        assertTrue("'$name' is there, switched off: ${texts().distinct().take(80)}", await { SemanticsProperties.Disabled !in node().config })
+        val on = await { SemanticsProperties.Disabled !in node().config }
+        assertTrue("'$name' is there, switched off: ${texts().distinct().take(80)}", on)
         return node()
     }
 
     protected fun tap(label: String) {
-        able(label) { find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null } }.config[SemanticsActions.OnClick].action?.invoke()
+        able(label) { find(label, ::inFront) { it.config.getOrNull(SemanticsActions.OnClick) != null } }.config[SemanticsActions.OnClick].action?.invoke()
         settle(600)
     }
 
     /** Flips the switch at [index], from the top of the screen. */
     protected fun flip(index: Int) {
-        fun switches() = nodes().filter { it.config.getOrNull(SemanticsProperties.ToggleableState) != null }
+        fun switches() = inFront().filter { it.config.getOrNull(SemanticsProperties.ToggleableState) != null }
         await { switches().size > index }
         able("switch $index") { switches()[index] }.config[SemanticsActions.OnClick].action?.invoke()
         settle(600)
@@ -502,7 +508,7 @@ abstract class RealApp {
 
     /** Types into the field under [label], after whatever it holds. */
     protected fun type(label: String, text: String) {
-        able(label) { find(label) { it.config.getOrNull(SemanticsActions.SetText) != null } }.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
+        able(label) { find(label, ::inFront) { it.config.getOrNull(SemanticsActions.SetText) != null } }.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
         settle(400)
     }
 

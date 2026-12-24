@@ -40,7 +40,7 @@ import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.health.HealthConnectExport
-import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.alerts.Chevron
 import club.touchtech.openmemeband.ui.band.errorNote
 import club.touchtech.openmemeband.ui.band.errorTitle
@@ -82,7 +82,7 @@ internal fun SetupStepThree(
     val c = Omb.colors
     val context = LocalContext.current
     val resources = LocalResources.current
-    val snackbar = LocalSnackbar.current
+    val messages: AppMessages = viewModel()
     val scope = rememberCoroutineScope()
     val tick = rememberSettingsResumeTick()
     val featuresSettings by features.settings.collectAsStateWithLifecycle()
@@ -245,7 +245,7 @@ internal fun SetupStepThree(
                     address = bandAddress,
                     launch = { companionDialog.launch(IntentSenderRequest.Builder(it).build()) },
                     onDone = { companionRefresh++ },
-                    onFailed = { error -> scope.launch { snackbar.showSnackbar(resources.getString(R.string.companion_failed, error?.toString() ?: "?")) } },
+                    onFailed = { error -> messages.show(resources.getString(R.string.companion_failed, error?.toString() ?: "?")) },
                 )
             },
             onDismiss = { askCompanion = false },

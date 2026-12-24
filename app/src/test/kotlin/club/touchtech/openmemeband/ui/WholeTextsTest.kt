@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -35,6 +32,8 @@ import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.features.BandCodes
 import club.touchtech.openmemeband.protocol.features.UserProfile
+import club.touchtech.openmemeband.ui.band.BandMessage
+import club.touchtech.openmemeband.ui.band.undoable
 import club.touchtech.openmemeband.ui.components.OmbSnackbar
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
@@ -399,22 +398,19 @@ class WholeTextsTest : WholeTexts() {
     /** Each kind of message that comes with a button: at the bottom for a few seconds, over whatever is on screen. */
     @Test
     fun `a message at the bottom is whole beside its button`() {
+        fun of(list: Int, text: Int, vararg args: Any) = BandMessage(text, args.asList(), action = R.string.band_retry, about = list)
         val messages = listOf(
-            R.string.band_change_refused to R.string.band_retry, R.string.band_dupes_failed to R.string.band_retry,
-            R.string.day_alarm_moved to R.string.band_undo, R.string.ready_applied to R.string.band_undo, R.string.restore_not_a_backup to null,
+            of(R.string.vib_title, R.string.band_change_refused), of(R.string.vib_title, R.string.band_save_no_answer),
+            of(R.string.band_tasks_title, R.string.band_dupes_failed), of(R.string.band_tasks_title, R.string.band_dupes_partial, 12, 30),
+            undoable(R.string.day_alarm_moved) {}, undoable(R.string.ready_applied) {}, BandMessage(R.string.restore_not_a_backup),
         )
         atEverySize {
-            messages.flatMap { (text, action) ->
-                val host = SnackbarHostState()
-                activity.setContent {
-                    OpenMemeBandTheme(reduceMotion = true) {
-                        LaunchedEffect(host) { host.showSnackbar(app.getString(text), action?.let(app::getString), duration = SnackbarDuration.Indefinite) }
-                        Box(Modifier.padding(16.dp)) { host.currentSnackbarData?.let { OmbSnackbar(it) } }
-                    }
-                }
+            messages.flatMap { message ->
+                val shown = AppMessages().apply { show(message, activity.resources) }.host.currentSnackbarData!!
+                activity.setContent { OpenMemeBandTheme(reduceMotion = true) { Box(Modifier.padding(16.dp)) { OmbSnackbar(shown) } } }
                 settle(300)
-                assertSees(app.getString(text))
-                still().map { "${app.getString(text)}: $it" }
+                assertSees(shown.visuals.message)
+                still().map { "${shown.visuals.message}: $it" }
             }
         }
     }

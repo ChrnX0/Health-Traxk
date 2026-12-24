@@ -14,12 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -28,19 +26,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.ReadinessFeedbackStore
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback
-import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalDate
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /** What each input was worth this morning and how much of the score it makes up, so the number can be checked. */
@@ -81,10 +79,10 @@ internal fun ReadinessParts(score: Readiness.Score) {
 @Composable
 internal fun ReadinessFeedbackRow(date: LocalDate, score: Readiness.Score) {
     val c = Omb.colors
-    val context = LocalContext.current
+    // The app's: the way to undo stays for its time after the row is gone.
+    val context = LocalContext.current.applicationContext
     val resources = LocalResources.current
-    val snackbar = LocalSnackbar.current
-    val scope = rememberCoroutineScope()
+    val messages: AppMessages = viewModel()
     val day = date.toEpochDay()
     val changes by ReadinessFeedbackStore.changes.collectAsStateWithLifecycle()
     val answer = remember(changes, day) { ReadinessFeedbackStore.answer(context, day) }
@@ -135,14 +133,7 @@ internal fun ReadinessFeedbackRow(date: LocalDate, score: Readiness.Score) {
                     PillButton(stringResource(R.string.ready_apply), {
                         val before = ReadinessFeedbackStore.weights(context)
                         setWeights(proposal.weights)
-                        scope.launch {
-                            val result = snackbar.showSnackbar(
-                                resources.getString(R.string.ready_applied),
-                                resources.getString(R.string.band_undo),
-                                duration = SnackbarDuration.Long,
-                            )
-                            if (result == SnackbarResult.ActionPerformed) setWeights(before)
-                        }
+                        messages.show(resources.getString(R.string.ready_applied), resources.getString(R.string.band_undo), SnackbarDuration.Long) { setWeights(before) }
                     })
                     PillButton(
                         stringResource(R.string.ready_not_now),

@@ -78,7 +78,6 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.PairedDevice
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.protocol.keyimport.FoundKey
-import club.touchtech.openmemeband.ui.LocalSnackbar
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.AtTheFoot
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -94,6 +93,7 @@ import club.touchtech.openmemeband.ui.components.corners
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
+import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.ImportStatus
 import club.touchtech.openmemeband.ui.setup.KeyValidation
@@ -119,13 +119,16 @@ internal object SetupSkip {
  * connection and offers the optional essentials; leaves with `finishSetup()`.
  */
 @Composable
-fun SetupFlowScreen(asRoot: Boolean, setup: SetupViewModel = viewModel(), settingsVm: SettingsViewModel = viewModel()) {
+fun SetupFlowScreen(
+    asRoot: Boolean,
+    setup: SetupViewModel = viewModel(),
+    settingsVm: SettingsViewModel = viewModel(),
+    health: HealthViewModel = viewModel(),
+) {
     val navigator = nav
     val saved by settingsVm.saved.collectAsStateWithLifecycle()
     val state by setup.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val snackbar = LocalSnackbar.current
-    val scope = rememberCoroutineScope()
     val totalSteps = if (asRoot) 3 else 2
     var choosing by rememberSaveable { mutableStateOf(false) }
     var onFinishStep by rememberSaveable { mutableStateOf(false) }
@@ -161,10 +164,10 @@ fun SetupFlowScreen(asRoot: Boolean, setup: SetupViewModel = viewModel(), settin
     val onSave = {
         val allowed = PairedDevices.hasPermission(context)
         val input = state.keyInput
-        settingsVm.saveKey(input, connect = allowed, onFailed = { scope.launch { snackbar.showSnackbar(notSavedText) } }) {
+        settingsVm.saveKey(input, connect = allowed, onFailed = { health.tell(notSavedText) }) {
             setup.onKeyInputChanged("")
             setup.dismissImport()
-            scope.launch { snackbar.showSnackbar(savedText) }
+            health.tell(savedText)
             when {
                 !allowed -> after = AfterSave.ASK_NEARBY
                 asRoot -> onFinishStep = true
