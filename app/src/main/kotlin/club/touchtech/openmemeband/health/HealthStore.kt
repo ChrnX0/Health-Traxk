@@ -126,7 +126,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         EXTERNAL_TABLES.forEach(db::execSQL)
         BAND_TABLES.forEach(db::execSQL)
         db.execSQL(ALERTS_TABLE)
-        db.execSQL(USAGE_TABLE)
+        USAGE_TABLES.forEach(db::execSQL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -203,7 +203,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         }
         if (oldVersion < 15) {
             // Only adds a table, for what the band hasn't been asked for before.
-            db.execSQL(USAGE_TABLE)
+            USAGE_TABLES.forEach(db::execSQL)
         }
     }
 
@@ -611,8 +611,12 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
          * Schema 15: the lines a band writes about its own use (UsageRecord), as they came, also those nobody can explain yet: the band
          * throws them away once the phone has them, and no raw file keeps them. All of a line tells it apart, so the same one twice is one.
          */
-        private const val USAGE_TABLE = "CREATE TABLE IF NOT EXISTS band_usage (band INTEGER NOT NULL, at INTEGER NOT NULL, type INTEGER NOT NULL, " +
-            "code TEXT NOT NULL, seconds INTEGER NOT NULL, rest TEXT NOT NULL, PRIMARY KEY (band, at, type, code, seconds, rest)) WITHOUT ROWID"
+        private val USAGE_TABLES = listOf(
+            "CREATE TABLE IF NOT EXISTS band_usage (band INTEGER NOT NULL, at INTEGER NOT NULL, type INTEGER NOT NULL, " +
+                "code TEXT NOT NULL, seconds INTEGER NOT NULL, rest TEXT NOT NULL, PRIMARY KEY (band, at, type, code, seconds, rest)) WITHOUT ROWID",
+            // A few in thousands of lines, asked for over months.
+            "CREATE INDEX IF NOT EXISTS band_usage_changes ON band_usage (band, at) WHERE $USAGE_CHANGES",
+        )
 
         /**
          * Schema 11: every field the band filled in for a workout, by its own number for it, those with a column in

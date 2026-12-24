@@ -103,14 +103,99 @@ class BandUseTest {
         assertEquals(Screen(0, 0, emptyList(), 0), BandUse.total(emptyList()))
     }
 
+    // --- some days, as a page tells them ---
+
+    private val day = 86_400L
+
+    private fun summary(vararg lines: Line, days: Int = 2) = BandUse.summary(lines.toList(), (0L..days).map { t + it * day })
+
+    @Test
+    fun `whole days and the one that goes on are told apart`() {
+        val s = summary(lit(5, -100, 4), lit(5, 3_600, 1_800), lit(7, day + 3_600, 600), lit(5, 2 * day + 60, 30), lit(29, 2 * day + 300, 5))
+        assertEquals(listOf(1_800L, 600L), s.days.map { it?.seconds })
+        assertEquals(Screen(35, 2, listOf(Share(Cause.WRIST, 30, 1), Share(Cause.TOUCH, 5, 1)), 0), s.today)
+        assertEquals(t + 2 * day + 305, s.until)
+    }
+
+    @Test
+    fun `the time on the wrist is that of the days that are known whole`() {
+        val s = summary(lit(5, -100, 4), lit(18, 36_000, 0), lit(17, 43_200, 0), lit(5, day + 9, 4), lit(5, 2 * day + 60, 30))
+        assertEquals(listOf(day - 7_200, day), s.worn)
+        assertEquals(listOf(WearLog.Span(t + 36_000, t + 43_200)), s.off)
+        assertEquals(false, s.offAtLast)
+        // The first day has a stretch with the band turned off.
+        val dark = summary(lit(17, -100, 0), event(15, 600, 0, "1,1,0,0,0,0"), lit(17, 900, 0), lit(5, day + 9, 4), lit(5, 2 * day + 60, 30))
+        assertEquals(listOf(null, day), dark.worn)
+    }
+
+    /** Lines get lost when the band is without the phone for long: then nobody knows what else happened on that day. */
+    @Test
+    fun `a day without a line tells nothing of the wrist either`() {
+        val s = summary(lit(17, -100, 0), lit(5, day + 9, 4), lit(5, 2 * day + 60, 30))
+        assertEquals(listOf(null, 4L), s.days.map { it?.seconds })
+        assertEquals(listOf(null, day), s.worn)
+    }
+
+    @Test
+    fun `a band that is still off counts as off until the last thing it noted`() {
+        val s = summary(lit(17, -100, 0), lit(5, 60, 4), lit(18, 2 * day + 600, 0), lit(15, 2 * day + 900, 100))
+        assertEquals(listOf(WearLog.Span(t + 2 * day + 600, t + 2 * day + 1_000)), s.off)
+        assertEquals(true, s.offAtLast)
+    }
+
+    @Test
+    fun `times off the wrist come newest first, and those before the days stay out`() {
+        val s = summary(lit(18, -900, 0), lit(17, -300, 0), lit(18, 600, 0), lit(17, 1_200, 0), lit(18, day, 0), lit(17, day + 300, 0), lit(5, 2 * day + 60, 30))
+        assertEquals(listOf(t + day, t + 600), s.off.map { it.start })
+    }
+
+    /** Who only takes it off to charge it has no change for more than a week. */
+    @Test
+    fun `whether it was being worn when the days began is known from an older change`() {
+        val lines = listOf(lit(5, 60, 4), lit(5, day + 9, 4), lit(5, 2 * day + 60, 30))
+        val bounds = (0L..2).map { t + it * day }
+        val earlier = listOf(lit(18, -21 * day, 0), lit(17, -20 * day, 0))
+        assertEquals(listOf(null, null), BandUse.summary(lines, bounds).worn)
+        assertEquals(listOf(day, day), BandUse.summary(listOf(lit(5, -100, 4)) + lines, bounds, earlier).worn)
+        // A day that those lines don't cover isn't covered by the older ones either, and one that is in both is no change that got lost.
+        val again = BandUse.summary(listOf(lit(17, 30, 0)) + lines, bounds, earlier + lit(18, 10, 0) + lit(17, 30, 0))
+        assertEquals(listOf(null, day), again.worn)
+        assertEquals(listOf(null, 4L), again.days.map { it?.seconds })
+    }
+
+    @Test
+    fun `without a line there is nothing to tell`() {
+        val s = summary()
+        assertEquals(listOf(null, null), s.days)
+        assertEquals(null, s.until)
+        assertEquals(listOf(null, null), s.worn)
+        // Lines without one of being put on or taken off say nothing of the wrist.
+        assertEquals(listOf(null, null), summary(lit(5, -100, 4), lit(5, 60, 4), lit(5, day + 60, 4), lit(5, 2 * day, 4)).worn)
+    }
+
     // --- on the wrist ---
 
     @Test
     fun `put on and taken off, in the order it happened`() {
         assertEquals(
             listOf(Entry(t, Event.ON), Entry(t + 500, Event.OFF), Entry(t + 900, Event.ON)),
-            BandUse.worn(listOf(lit(18, 500, 0), lit(17, 900, 0), lit(5, 3, 4), lit(17, 0, 0), lit(17, 40, 0))),
+            BandUse.worn(listOf(lit(18, 500, 0), lit(17, 900, 0), lit(5, 3, 4), lit(17, 0, 0))),
         )
+    }
+
+    /** The band only notes a change: with the same one twice, the one between them never came. */
+    @Test
+    fun `a change that was lost leaves a gap, from the line before it`() {
+        val log = BandUse.worn(listOf(lit(18, 0, 0), lit(17, 100, 0), lit(5, 160, 4), lit(17, 900, 0), lit(18, 1_000, 0), lit(18, 1_500, 0)))
+        assertEquals(
+            listOf(
+                Entry(t, Event.OFF), Entry(t + 100, Event.ON), Entry(t + 160, Event.UNKNOWN), Entry(t + 900, Event.ON),
+                Entry(t + 1_000, Event.OFF), Entry(t + 1_000, Event.UNKNOWN), Entry(t + 1_500, Event.OFF),
+            ),
+            log,
+        )
+        assertEquals(listOf(WearLog.Span(t, t + 100), WearLog.Span(t + 1_500, t + 2_000)), WearLog.offSpans(log, t, t + 2_000))
+        assertEquals(null, WearLog.wornSeconds(log, t, t + 1_000))
     }
 
     @Test
@@ -151,6 +236,24 @@ class BandUseTest {
             listOf(Charge(t, t + 2_880, 20, 100, full = true), Charge(t + 9_000, t + 10_800, 40, 71, full = false)),
             BandUse.charges(lines),
         )
+    }
+
+    /** Its magnets let go easily: the band notes each time that it gets power. */
+    @Test
+    fun `a charge that goes on after a pause is one charge`() {
+        val slipped = listOf(event(3, 0, 600, "20,1,40,4,170,0"), event(3, 700, 900, "40,1,71,5,0,0"), event(3, 5_200, 1_000, "70,2,100,6,0,0"))
+        assertEquals(listOf(Charge(t, t + 6_200, 20, 100, full = true)), BandUse.charges(slipped))
+        // An hour and more later it is another, and so is one that finds the band emptier than it was left.
+        val apart = listOf(event(3, 0, 600, "20,1,40,4,170,0"), event(3, 4_201, 900, "40,1,71,5,1,0"), event(3, 5_200, 1_000, "50,2,100,6,0,0"))
+        assertEquals(listOf(40, 71, 100), BandUse.charges(apart).map { it.to })
+    }
+
+    @Test
+    fun `how often it is charged goes by when each charge began`() {
+        fun at(vararg starts: Long) = starts.map { Charge(t + it, t + it + 3_000, 20, 100, full = true) }
+        assertEquals(500_000L, BandUse.chargedEvery(at(0, 400_000, 1_000_000)))
+        assertEquals(null, BandUse.chargedEvery(at(0)))
+        assertEquals(null, BandUse.chargedEvery(emptyList()))
     }
 
     @Test

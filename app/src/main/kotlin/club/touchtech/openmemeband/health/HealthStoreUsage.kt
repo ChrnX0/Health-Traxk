@@ -11,6 +11,9 @@ import club.touchtech.openmemeband.protocol.features.UsageRecord
 /** Nothing the band times goes on for longer. */
 private const val LONGEST_S = 2 * 86_400L
 
+/** When it was put on and taken off, its charges, and when it was turned off. SQLite uses the index of these only for a query with the same words. */
+internal const val USAGE_CHANGES = "type = 1 AND code IN ('17', '18') OR type = 3 AND code IN ('3', '15')"
+
 /** Keeps the [lines] of the [band] and says how many of them are new: it sends the same ones again when the link falls halfway. */
 fun HealthStore.putUsage(lines: List<UsageRecord.Line>, band: Int): Int {
     var new = 0
@@ -38,6 +41,12 @@ fun HealthStore.usage(band: Int, from: Long, to: Long): List<UsageRecord.Line> =
     "SELECT * FROM band_usage WHERE band = ? AND type != ${UsageRecord.UNREAD} AND at >= ? AND at < ? AND (at >= ? OR at + seconds > CAST(? AS INTEGER)) " +
         "ORDER BY at, type, code, seconds, rest",
     arrayOf("$band", "${from - LONGEST_S}", "$to", "$from", "$from"),
+).use { c -> c.map { it.usageLine() } }
+
+/** Of what the [band] noted in [from, to), when it was put on and taken off, its charges and when it was turned off, oldest first. */
+fun HealthStore.usageChanges(band: Int, from: Long, to: Long): List<UsageRecord.Line> = readableDatabase.rawQuery(
+    "SELECT * FROM band_usage WHERE band = ? AND ($USAGE_CHANGES) AND at >= ? AND at < ? ORDER BY at",
+    arrayOf("$band", "$from", "$to"),
 ).use { c -> c.map { it.usageLine() } }
 
 /** The line of `band_usage` this is at. */

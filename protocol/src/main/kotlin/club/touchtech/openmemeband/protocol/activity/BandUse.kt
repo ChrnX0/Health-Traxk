@@ -65,14 +65,50 @@ public object BandUse {
     }
 
     /**
+     * Some whole days, and [today], the one that goes on after them: it is told up to [until], the last thing that the band noted. [days] and
+     * [worn], the seconds on the wrist, have null for a day that the record doesn't cover whole. [off] are the times off the wrist, newest
+     * first; with [offAtLast] the first of them hadn't ended.
+     */
+    public data class Summary(
+        val days: List<Screen?>,
+        val today: Screen,
+        val until: Long?,
+        val worn: List<Long?>,
+        val off: List<WearLog.Span>,
+        val offAtLast: Boolean,
+    )
+
+    /**
+     * What [lines] tell of the days between two of [bounds], and of the time since the last of them. [changes] go further back: they
+     * tell whether the band was being worn when [lines] begin.
+     */
+    public fun summary(lines: List<Line>, bounds: List<Long>, changes: List<Line> = emptyList()): Summary {
+        val days = days(lines, bounds)
+        val until = lines.maxOfOrNull { it.at + it.seconds }
+        val first = lines.minOfOrNull { it.at } ?: Long.MIN_VALUE
+        val log = worn(changes.filter { it.at < first } + lines)
+        val off = WearLog.offSpans(log, bounds.first(), until ?: bounds.first()).asReversed()
+        return Summary(
+            days = days,
+            today = screen(lines, bounds.last(), Long.MAX_VALUE),
+            until = until,
+            worn = bounds.zipWithNext().mapIndexed { i, (from, to) -> if (days[i] == null) null else WearLog.wornSeconds(log, from, to) },
+            off = off,
+            offAtLast = off.firstOrNull()?.end == until && log.lastOrNull()?.event == WearLog.Event.OFF,
+        )
+    }
+
+    /**
      * When it was put on and taken off, to the second. The band notes only the changes, so how it was before the first one is known from
-     * that one: since the record began, or since the band was turned on again. Where it was while turned off nobody knows.
+     * that one: since the record began, or since the band was turned on again. Where it was while turned off nobody knows, nor after the
+     * last line before a change that comes twice: the one between them was lost.
      */
     public fun worn(lines: List<Line>): List<WearLog.Entry> {
         val log = ArrayList<WearLog.Entry>()
         var known = false
         var since: Long? = null
-        for (line in lines.sortedBy { it.at }) {
+        val sorted = lines.sortedBy { it.at }
+        for ((i, line) in sorted.withIndex()) {
             if (powerOf(line) != null) {
                 if (known) log += WearLog.Entry(line.at, WearLog.Event.UNKNOWN)
                 known = false
@@ -87,20 +123,38 @@ public object BandUse {
                 else -> continue
             }
             if (!known && from < line.at) log += WearLog.Entry(from, before)
-            if (!known || log.last().event != event) log += WearLog.Entry(line.at, event)
+            if (known && log.last().event == event) log += WearLog.Entry(sorted[i - 1].at, WearLog.Event.UNKNOWN)
+            log += WearLog.Entry(line.at, event)
             known = true
         }
         return log
     }
 
-    /** Oldest first. */
-    public fun charges(lines: List<Line>): List<Charge> = lines.mapNotNull { line ->
-        if (line.type != EVENT || line.code != CHARGE) return@mapNotNull null
+    /** Oldest first. One that goes on where the last one stopped is the same: the charger holds the band by magnets, and it slips. */
+    public fun charges(lines: List<Line>): List<Charge> {
+        val charges = ArrayList<Charge>()
+        for (next in lines.mapNotNull(::charge).sortedBy { it.start }) {
+            val last = charges.lastOrNull()
+            if (last != null && next.start - last.end <= PAUSE_S && next.from >= last.to - 1) {
+                charges[charges.lastIndex] = Charge(last.start, next.end, last.from, maxOf(last.to, next.to), last.full || next.full)
+            } else {
+                charges += next
+            }
+        }
+        return charges
+    }
+
+    private fun charge(line: Line): Charge? {
+        if (line.type != EVENT || line.code != CHARGE) return null
         val said = numbers(line)
-        val from = said.getOrNull(0)?.takeIf { it in 0..100 } ?: return@mapNotNull null
-        val to = said.getOrNull(2)?.takeIf { it in 0..100 } ?: return@mapNotNull null
-        Charge(line.at, line.at + line.seconds, from, to, full = said[1] == GOT_FULL)
-    }.sortedBy { it.start }
+        val from = said.getOrNull(0)?.takeIf { it in 0..100 } ?: return null
+        val to = said.getOrNull(2)?.takeIf { it in 0..100 } ?: return null
+        return Charge(line.at, line.at + line.seconds, from, to, full = said[1] == GOT_FULL)
+    }
+
+    /** The seconds from the start of one of [charges] to the next, on average. Null with fewer than two. */
+    public fun chargedEvery(charges: List<Charge>): Long? =
+        if (charges.size < 2) null else (charges.last().start - charges.first().start) / (charges.size - 1)
 
     /** Oldest first. */
     public fun power(lines: List<Line>): List<PowerEvent> =
@@ -165,6 +219,9 @@ public object BandUse {
     private const val EVENT = 3
     private const val CHARGE = "3"
     private const val GOT_FULL = 2
+
+    /** Longer off the charger is a charge of its own. */
+    private const val PAUSE_S = 3_600L
     private const val POWER = "15"
     private const val RAN_OUT = 2
 }

@@ -58,6 +58,22 @@ class HealthStoreUsageTest {
         assertEquals(listOf(charge, lit(-9, 10), lit(0, 0), lit(99, 40)), store.usage(1, t, t + 100))
     }
 
+    /** They are a few in thousands of lines, and months of them are asked for at once. */
+    @Test
+    fun `when it was put on, taken off, charged and turned off is found without going through the rest`() {
+        val on = lit(2, 0, code = 17)
+        val off = lit(3, 0, code = 18)
+        val charge = Line(3, "3", t + 5, 2_880, "20,2,100,4,170,0")
+        val dark = Line(3, "15", t + 9_000, 0, "1,1,0,0,0,0")
+        val others = listOf(lit(0, 4), lit(6, 3, code = 3), lit(7, 3, code = 15), Line(3, "17", t + 8, 0, "70,0,0,0,0,0"))
+        store.putUsage(others + dark + charge + off + on, band = 1)
+        store.putUsage(listOf(charge.copy(at = t + 1)), band = 2)
+        assertEquals(listOf(on, off, charge, dark), store.usageChanges(1, t, t + 9_001))
+        assertEquals(listOf(off, charge), store.usageChanges(1, t + 3, t + 9_000))
+        val steps = store.asked { store.usageChanges(1, t, t + 9_001) }.flatMap(store::plan)
+        assertEquals("$steps", listOf(true), steps.map { "band_usage_changes (band=? AND at>? AND at<?)" in it })
+    }
+
     @Test
     fun `reading the files of the band again takes nothing from it`() {
         val lines = listOf(lit(0, 4), Line(3, "15", t + 9, 0, "1,1,0,0,0,0"))
