@@ -54,6 +54,7 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,6 +64,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -181,8 +183,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         _day.value = ShownDay.afterDateChange(_day.value, before, now)
     }
 
-    private val _toast = MutableStateFlow<String?>(null)
-    val toast: StateFlow<String?> = _toast.asStateFlow()
+    private val _toast = Channel<String>(Channel.BUFFERED)
+
+    /** One-shot messages, each delivered once and in order. */
+    val toast: Flow<String> = _toast.receiveAsFlow()
 
     private val days = DayCache(store.changes, ::load)
 
@@ -231,13 +235,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun watchLive(on: Boolean) = hub.watchLive(on)
 
-    fun toastShown() {
-        _toast.value = null
-    }
-
-    /** Tells [message] at the bottom of the screen, whichever is open. */
+    /** Tells [message] over whatever is open. */
     fun tell(message: String) {
-        _toast.value = message
+        _toast.trySend(message)
     }
 
     private val _healthConnectEnabled = MutableStateFlow(hub.healthConnect.enabled)
@@ -286,14 +286,14 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     fun exportAllHistory() {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { hub.healthConnect.exportAll() }
-            _toast.value = localizedHealthExport(getApplication(), result)
+            tell(localizedHealthExport(getApplication(), result))
         }
     }
 
     internal fun exportCategory(permission: String) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { hub.healthConnect.exportCategory(permission) }
-            _toast.value = localizedHealthExport(getApplication(), result)
+            tell(localizedHealthExport(getApplication(), result))
         }
     }
 
@@ -302,7 +302,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             launch { hub.readOthers(minGapSeconds = 0L) }
             val result = withContext(Dispatchers.IO) { hub.healthConnect.export(full) }
-            _toast.value = localizedHealthExport(getApplication(), result)
+            tell(localizedHealthExport(getApplication(), result))
         }
     }
 
@@ -315,7 +315,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             runCatching { RouteExport.share(getApplication(), store, workout, format, trimEndpointsMeters, zones) }.onFailure {
                 LogBook.w("Route export failed", it)
-                _toast.value = getApplication<Application>().getString(R.string.traxk_export_failed)
+                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
             }
         }
     }
@@ -330,7 +330,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
                 throw failure
             } catch (failure: Exception) {
                 LogBook.w("Sleep PDF export failed", failure)
-                _toast.value = getApplication<Application>().getString(R.string.traxk_export_failed)
+                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
             }
         }
     }
@@ -375,7 +375,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             runCatching { HealthDataExport.shareCsv(getApplication(), store, hub.counters.state.value) }.onFailure {
                 LogBook.w("CSV export failed", it)
-                _toast.value = getApplication<Application>().getString(R.string.traxk_export_failed)
+                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
             }
         }
     }
@@ -388,7 +388,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
                 throw error
             } catch (error: Exception) {
                 LogBook.w("JSON export failed", error)
-                _toast.value = getApplication<Application>().getString(R.string.traxk_json_failed)
+                tell(getApplication<Application>().getString(R.string.traxk_json_failed))
             }
         }
     }
@@ -399,7 +399,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun reparse() {
         hub.syncer.reparseAll()
-        _toast.value = getApplication<Application>().getString(R.string.traxk_reparse_started)
+        tell(getApplication<Application>().getString(R.string.traxk_reparse_started))
     }
 
     data class SyncQueueSummary(
@@ -422,14 +422,14 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     fun deleteSleepData(fromSeconds: Long, toSeconds: Long) {
         viewModelScope.launch(Dispatchers.IO) {
             val count = store.deleteSleepRange(fromSeconds, toSeconds)
-            _toast.value = getApplication<Application>().getString(R.string.traxk_delete_done_count, count)
+            tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, count))
         }
     }
 
     fun deleteWorkoutData(fromSeconds: Long, toSeconds: Long) {
         viewModelScope.launch(Dispatchers.IO) {
             val count = store.deleteWorkoutsRange(fromSeconds, toSeconds)
-            _toast.value = getApplication<Application>().getString(R.string.traxk_delete_done_count, count)
+            tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, count))
         }
     }
 

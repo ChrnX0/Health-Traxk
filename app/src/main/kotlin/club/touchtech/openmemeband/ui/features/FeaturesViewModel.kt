@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.features.BandSettingsSync
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.FeatureState
+import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.SettingAnswer
@@ -135,6 +136,18 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** Says how the work on a face or an app of the band ended, unless the card on the page that asked for it is there to tell. */
+    private suspend fun filesEnded(end: FileJob.Finished) {
+        delay(DRAWN_MS)
+        if ((inSight[FILES_JOB] ?: 0) > 0) return
+        val what = getApplication<Application>().getString(if (end.install) R.string.band_install_failed else R.string.band_row_faces)
+        when (end) {
+            is FileJob.Done -> _toast.trySend(end.message)
+            is FileJob.Failed -> say(R.string.control_value, what, end.message.replaceFirstChar(Char::lowercase))
+        }
+        if (hub.files.job.value === end) hub.files.clearResult()
+    }
+
     fun update(change: (FeatureState) -> FeatureState) = hub.update(change)
 
     fun fetchScreenshots() {
@@ -204,13 +217,15 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
             // Each on its own, so that one waiting for the screen doesn't hold the next.
             hub.settingMemory.answers.collect { launch { answered(it) } }
         }
+        viewModelScope.launch { hub.files.job.collect { if (it is FileJob.Finished) filesEnded(it) } }
         viewModelScope.launch {
             hub.calls.saves.collect {
+                val name = getApplication<Application>().getString(R.string.alerts_quick_replies)
                 when (it) {
                     SettingOutcome.CONFIRMED -> say(R.string.traxk_quick_replies_saved)
-                    SettingOutcome.REFUSED -> say(R.string.band_change_refused)
-                    SettingOutcome.KEPT_OTHER -> say(R.string.band_change_kept)
-                    else -> say(R.string.band_save_no_answer)
+                    SettingOutcome.REFUSED -> say(R.string.setting_answer_refused, name)
+                    SettingOutcome.KEPT_OTHER -> say(R.string.setting_answer_kept, name)
+                    else -> say(R.string.setting_answer_silent, name)
                 }
             }
         }
@@ -286,14 +301,17 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
         if (goes) say(R.string.traxk_profile_sent) else if (!near) say(R.string.traxk_profile_waiting)
     }
 
-    private companion object {
-        const val WRITE_SPACING_MS = 400L
+    companion object {
+        /** In [answerInSight], the card of the work on a face or an app. */
+        const val FILES_JOB = "files_job"
+
+        private const val WRITE_SPACING_MS = 400L
 
         /** Long enough for a line to be drawn on a busy phone, and short enough not to be noticed. */
-        const val DRAWN_MS = 300L
+        private const val DRAWN_MS = 300L
 
         /** Settings whose screen doesn't show the band's confirmation. */
-        val TOLD_WHEN_DONE = setOf(
+        private val TOLD_WHEN_DONE = setOf(
             FeatureHub.LANGUAGE, FeatureHub.PROFILE, MiscSettingsFeed.WEARING,
             BandSupport.setting(SettingKind.APP_MENU), BandSupport.setting(SettingKind.WORKOUT_LIST), BandSupport.setting(SettingKind.WIDGETS),
         )

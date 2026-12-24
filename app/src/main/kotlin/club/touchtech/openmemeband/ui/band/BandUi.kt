@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +33,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -51,7 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.PairedDevices
-import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
@@ -69,7 +66,6 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
 
 // ------------------------------------------------------------------ Type
 
@@ -90,27 +86,11 @@ internal object BandType {
 
 // ------------------------------------------------------------------ Messages
 
-/** Shows a screen's one-off messages as snackbars; an action runs the message's retry. */
+/** Has the app show what this page has to say, now and after the page is left. */
 @Composable
 internal fun CollectBandMessages(messages: Flow<BandMessage>) {
-    val host = LocalSnackbar.current
-    val resources = LocalResources.current
-    LaunchedEffect(messages) {
-        messages.collect { m ->
-            launch {
-                val text = if (m.quantity != null) {
-                    resources.getQuantityString(m.text, m.quantity, *m.args.toTypedArray())
-                } else {
-                    resources.getString(m.text, *m.args.toTypedArray())
-                }
-                val duration = if (m.long) SnackbarDuration.Long else SnackbarDuration.Short
-                // Waiting its turn, an "Undo" would come seconds after what it undoes. One already up stays its time.
-                host.currentSnackbarData?.takeIf { it.visuals.actionLabel == null }?.dismiss()
-                val result = host.showSnackbar(text, m.action?.let(resources::getString), duration = duration)
-                if (result == SnackbarResult.ActionPerformed) m.onAction?.invoke()
-            }
-        }
-    }
+    val app: AppMessages = viewModel()
+    LaunchedEffect(messages) { app.follow(messages) }
 }
 
 // ------------------------------------------------------------------ Connection
