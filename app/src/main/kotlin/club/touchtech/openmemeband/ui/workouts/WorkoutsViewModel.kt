@@ -14,14 +14,14 @@ import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.WorkoutFalls
 import club.touchtech.openmemeband.health.WorkoutSuggestionStore
 import club.touchtech.openmemeband.health.addConfirmedWorkout
-import club.touchtech.openmemeband.health.minutes
+import club.touchtech.openmemeband.health.falls
 import club.touchtech.openmemeband.health.readings
 import club.touchtech.openmemeband.health.recordedSpans
 import club.touchtech.openmemeband.health.removeConfirmedWorkout
 import club.touchtech.openmemeband.health.route
-import club.touchtech.openmemeband.health.samples
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.suggestionReadings
 import club.touchtech.openmemeband.health.told
@@ -31,7 +31,8 @@ import club.touchtech.openmemeband.health.workoutFields
 import club.touchtech.openmemeband.health.workoutSummaryFile
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
-import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
+import club.touchtech.openmemeband.protocol.activity.HeartRates
+import club.touchtech.openmemeband.protocol.activity.PulseDrop
 import club.touchtech.openmemeband.protocol.activity.RouteMatch
 import club.touchtech.openmemeband.protocol.activity.SplitReadings
 import club.touchtech.openmemeband.protocol.activity.SportZones
@@ -84,8 +85,8 @@ data class WorkoutExtras(
     val savedToHealthConnect: Boolean,
     /** The workout's own readings, which are what a shared file holds. */
     val samples: List<HealthStore.Sample> = emptyList(),
-    /** How the heart rate fell once the workout ended, from the readings around and after its end. */
-    val recovery: HeartRateRecovery? = null,
+    /** How the heart rate came down in its rests and after its end. */
+    val falls: WorkoutFalls = WorkoutFalls(null, null),
     /** Where in the workout its calories went; null when the band's seconds aren't there or don't add up. */
     val calories: WorkoutCalories? = null,
     /** What the band filled in about the workout, by the name of the field. */
@@ -127,11 +128,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             splits = if (Sports.of(w).distance) splits(route, hr, readings.samples, if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S) else emptyList(),
             savedToHealthConnect = inHealthConnect(w),
             samples = readings.samples,
-            recovery = HeartRateRecovery.compute(
-                (hr + health.store.minutes(w.end, w.end + RECOVERY_S).mapNotNull { m -> m.hr?.let { m.time to it } })
-                    .map { HeartRateRecovery.Sample(it.first, it.second) },
-                w.end,
-            ),
+            falls = health.store.falls(w, HeartRates.of(if (fromMinutes) emptyList() else hr)),
             calories = seconds?.let { WorkoutCalories.of(it, w.start, fields[WorkoutField.ACTIVE_KCAL]?.roundToInt()) },
             fields = fields,
         )
@@ -139,10 +136,10 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     /** How [w] compares with the user's own last ones like it, with its ribbon and the sets written down during it. */
     internal suspend fun story(w: HealthStore.Workout, extras: WorkoutExtras): WorkoutStoryPage = withContext(Dispatchers.IO) {
-        fun effort(x: HealthStore.Workout, drop: Int?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.shownDistance(), x.shownPace(), x.avgHr, drop)
-        val mine = effort(w, extras.recovery?.drop1MinBpm)
+        fun effort(x: HealthStore.Workout, drop: PulseDrop?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.shownDistance(), x.shownPace(), x.avgHr, drop)
+        val mine = effort(w, extras.falls.drop)
         val alike = WorkoutStory.alike(mine, health.store.workouts().map { effort(it, null) }).map { it.start }.toSet()
-        val others = alike.mapNotNull { health.store.workout(it) }.map { x -> effort(health.store.told(x), drop(x)) }
+        val others = alike.mapNotNull { health.store.workout(it) }.map { x -> effort(health.store.told(x), health.store.falls(x).drop) }
         val usual = others.mapNotNull { x -> x.avgHr?.takeIf { it > 0 } }.sorted().takeIf { it.size >= WorkoutStory.MIN_OTHERS }?.let { it[it.size / 2] }
         val moves = extras.samples.associate { it.time to it.cadence }
         val sessions = StrengthLogStore.sessions(getApplication())
@@ -166,13 +163,8 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             usualCalories = UsualCalories.of(
                 alike.map { health.store.workoutFields(it) }.mapNotNull { f -> f[WorkoutField.ACTIVE_KCAL]?.let { kcal -> f[WorkoutField.DURATION]?.let { kcal to it } } },
             ),
+            drops = DropsAlike.of(mine, others),
         )
-    }
-
-    private fun drop(w: HealthStore.Workout): Int? {
-        val own = health.store.samples(w.start).mapNotNull { s -> s.hr?.takeIf { it > 0 }?.let { HeartRateRecovery.Sample(s.time, it) } }
-        val minutes = health.store.minutes(w.end - 60, w.end + RECOVERY_S).mapNotNull { m -> m.hr?.let { HeartRateRecovery.Sample(m.time, it) } }
-        return HeartRateRecovery.compute(own + minutes, w.end)?.drop1MinBpm
     }
 
     /** Other workouts of the same sport that went the same way, newest first (idea 058). */
@@ -273,8 +265,6 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     companion object {
         private const val SUGGEST_DAYS = 14L
 
-        /** Two minutes and the slack around them. */
-        private const val RECOVERY_S = 180L
         private const val SETTLED_S = 15 * 60L
 
         private const val MAX_ROUTES = 40
