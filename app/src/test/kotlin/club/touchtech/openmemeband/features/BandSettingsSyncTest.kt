@@ -157,6 +157,42 @@ class BandSettingsSyncTest {
         assertArrayEquals("the band has the last word", answer, settings.values.value[SettingKind.STRESS])
     }
 
+    private fun shown(vararg goals: Int) = Fields().apply { goals.forEach { message(1, Fields().int(1, it)) } }.encode()
+
+    /** docs/protocol/spec-band-settings-extra.md §7: a Band 10 takes the goals on its screen, and never says that it did. */
+    @Test
+    fun `what the band takes without a word is read back at once`() = runTest {
+        val memory = memory()
+        val settings = sync(memory)
+        settings.onBand(Incoming.Setting(SettingKind.GOALS_SHOWN, shown(1, 2, 3)))
+        assertTrue(settings.write(SettingKind.GOALS_SHOWN, shown(1, 2, 4)))
+        runCurrent()
+        assertEquals("the band drops the second of two sent together", listOf("8/43"), link.commands)
+        advanceTimeBy(1_000)
+        assertEquals(listOf("8/43", "8/42"), link.commands)
+        settings.onBand(Incoming.Setting(SettingKind.GOALS_SHOWN, shown(1, 2, 4)))
+        assertEquals(SettingOutcome.CONFIRMED, memory.records.value.changes.single().outcome)
+        advanceTimeBy(30_000)
+        assertEquals("nothing more to ask", 2, link.sent.size)
+    }
+
+    @Test
+    fun `a reading asked for before such a change says nothing of it`() = runTest {
+        val memory = memory()
+        val settings = sync(memory)
+        settings.onBand(Incoming.Setting(SettingKind.GOALS_SHOWN, shown(1, 2, 3)))
+        settings.refresh(SettingKind.GOALS_SHOWN)
+        assertTrue(settings.write(SettingKind.GOALS_SHOWN, shown(1, 2, 4)))
+        advanceTimeBy(1_000)
+        settings.onBand(Incoming.Setting(SettingKind.GOALS_SHOWN, shown(1, 2, 3)))
+        assertArrayEquals(shown(1, 2, 4), settings.values.value[SettingKind.GOALS_SHOWN])
+        assertEquals(SettingOutcome.WAITING, memory.records.value.changes.single().outcome)
+        advanceTimeBy(5_000)
+        assertEquals(listOf("8/42", "8/43", "8/42"), link.commands)
+        settings.onBand(Incoming.Setting(SettingKind.GOALS_SHOWN, shown(1, 2, 4)))
+        assertEquals(SettingOutcome.CONFIRMED, memory.records.value.changes.single().outcome)
+    }
+
     @Test
     fun `nothing changes on screen when the write can't go out`() = runTest {
         val settings = sync()

@@ -45,7 +45,6 @@ class BandBatteryTest : RealUse() {
     fun `on the charger the level goes up on the screen too`() {
         use()
         everywhere(72)
-        assertTrue("the app didn't ask how the band is", await { app.features.bandState.state.value != null })
         band.charge(true)
         assertTrue("${app.lastSeen.value.value}", await { app.lastSeen.value.value.charging == true })
         band.battery = BatteryStatus(74, true)
@@ -54,10 +53,9 @@ class BandBatteryTest : RealUse() {
         everywhere(74)
     }
 
-    /** Carried to the charger beside the phone: it connects, and is charging before it answered how it is. */
+    /** Carried to the charger beside the phone. A Band 10 doesn't answer how it is, and tells only what changes. */
     @Test
     fun `a band put on the charger as it connects is seen charging`() {
-        band.deafTo += "2/78"
         use()
         everywhere(72)
         band.battery = BatteryStatus(70, false)

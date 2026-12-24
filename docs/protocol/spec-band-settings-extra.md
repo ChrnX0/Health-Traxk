@@ -96,7 +96,7 @@ Health-Traxk: Control tab → Connection and data → last row "Erase and unpair
 
 ## 7. Goals on the band's screen (Health.38, 8/42 and 8/43)
 
-`{1 repeated Goal current, 2 repeated Goal supported}`, with `Goal {1 id}`. Ids: 1 steps, 2 calories, 3 moving time, 4 standing time. The band's own program (firmware 3.2.7, static reading) names the four that way, always lists all of them as supported, and stores whatever set it receives.
+`{1 repeated Goal current, 2 repeated Goal supported}`, with `Goal {1 id}`. Ids: 1 steps, 2 calories, 3 moving time, 4 standing time. The band's own program (firmware 3.2.7, static reading) names the four that way, always lists all of them as supported, stores whatever set it receives, and sends no answer to 8/43. So the app asks for the set again right after it wrote one (`BandSettingsSync`).
 
 The app only swaps 3 and 4, and only when the band shows exactly one of them and lists both as supported. Order, other goals and the supported list go back byte for byte (`GoalsShown.choose`). The Mi Fitness 3.60.0i APK has the same messages, names id 3 "intensity" and always writes 3 in the third place, so writing 4 is known only from Gadgetbridge. The goal **values** are a separate command (8/0). **Not yet confirmed on hardware.**
 
@@ -163,3 +163,36 @@ From a static read of the band's own program (firmware 3.2.7). From a real band 
 - **The low alert rings only while the person is awake.** It starts with the first value under the limit. Every minute after that needs an average under it, and one at or over it starts again. It rings after 10 minutes with at least 3 of these averages. The high stress alert is quiet during sleep too.
 
 `BandMonitors` in the tests is a band with these rules.
+
+## 11. The commands a Band 10 takes
+
+From the same static read. Only a few of them were seen on a real band.
+
+The program has a list of 278 commands that it lets in. Any other gets its own type and subtype back with `Command.100` status 1: the band has no such command. **What is let in isn't always answered.** 187 have a function that handles them, 88 have none, 2 go to the factory service, which wasn't read, and 1 is refused all the same. A command with no function is dropped without a word: waiting for its answer, or sending it again, changes nothing.
+
+| Type | Handled | Let in and dropped |
+|---|---|---|
+| 2 | 0 to 6, 9, 14 to 15, 17 to 18, 21, 29 to 31, 39, 41, 44, 46 to 47, 51 to 53, 58 to 63, 67, 80, 83 to 85, 103 | 7 to 8, 16, 19 to 20, 22 to 28, 32 to 38, 40, 42 to 43, 45, 48 to 50, 54 to 57, 64, 78 |
+| 4 | 0 to 2, 4, 6, 10 to 11 | 3 |
+| 5 | 0 to 22 |  |
+| 7 | 0 to 1, 5 to 7, 9 to 12, 14 to 15 | 3 to 4 |
+| 8 | 0 to 5, 8 to 15, 20 to 22, 26, 29 to 30, 35 to 36, 38 to 43, 45 to 46, 48 to 49, 51 to 52, 61 to 64, 66 to 69, 71 to 78, 83 | 16 to 19, 27, 37, 44, 65 |
+| 9 |  | 1 to 3, 5 to 6, 9 |
+| 10 | 0 to 2, 4 to 10 |  |
+| 11 | 4 | 0 to 3 |
+| 12 | 1 | 0 |
+| 13 | 0 to 1, 4, 6 to 7 | 2 to 3, 8, 10 to 11 |
+| 14 | 0 |  |
+| 16 |  | 2 |
+| 17 | 0 to 6, 10 to 20 | 8 to 9 |
+| 18 | 1, 3 to 11, 13 | 15 to 22 |
+| 19 |  | 0 to 2 |
+| 20 | 0 to 1, 3 to 4, 7 to 8 | 5, 11, 13, 15, 17 |
+| 21 | 3 | 0 to 1, 4 to 7 |
+| 23 | 1, 10, 12, 19, 22 | 3 to 4, 6, 8, 13, 16 |
+
+Types 1 (login) and 22 (uploads) go to other services and aren't in the list. The two factory ones, 13/10 and 13/11, stand here with those dropped.
+
+Of what this app can send, a Band 10 drops 2/7, 2/8, 2/24, 2/25, 2/40, 2/78, 17/8, 17/9, 21/0, 21/1 and 21/7, and refuses 2/10, 2/11, 2/65, 2/66, 2/108 and 2/113. The app keeps back what only another model has (`BandSupport.NEVER`). At each connection it still asks once for the night mode (2/10) and three times for the state (2/78).
+
+`BandCommands` in the tests is this table, and the simulated Band 10 goes by it. A test of the app fails when the app sends that band anything else that it has nothing for (`SimulatedBand.ASKED_ANYWAY`).

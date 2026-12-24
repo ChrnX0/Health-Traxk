@@ -43,6 +43,7 @@ import androidx.work.WorkManager
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
@@ -256,9 +257,16 @@ abstract class RealApp {
         // see the settings go back before its eyes, as a change of the user's.
         leaveNothing()
         Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
+        val bands = SimulatedBand.made.toList()
+        SimulatedBand.made.clear()
         assertTrue("the app would have closed: ${crashes.joinToString("\n")}", crashes.isEmpty())
         assertTrue("a part of the app stopped: ${stopped.joinToString("\n")}", stopped.isEmpty())
         assertTrue("a screen was closed and what it was doing never ended: ${atWork()}", over)
+        bands.forEach { band ->
+            band.failure?.let { throw AssertionError("the simulated band broke", it) }
+            val inVain = band.inVain - SimulatedBand.ASKED_ANYWAY
+            assertTrue("the app sent what a Band 10 has nothing for: ${inVain.sorted()}", inVain.isEmpty())
+        }
     }
 
     /**

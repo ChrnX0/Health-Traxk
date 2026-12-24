@@ -77,8 +77,6 @@ class WakingUpTest : RealUse() {
 
     /** The app is closed, the phone awake, and nothing is due: it synced a moment ago. */
     private fun fallAsleep() {
-        // A band with firmware 3.2.7 doesn't answer how it is (docs/protocol/spec-band-settings-extra.md §8).
-        band.deafTo += "2/78"
         atHour(7)
         use()
         assertTrue("no sync after the login: ${syncer.status.value}", await { syncer.status.value.lastSyncMillis != null })
