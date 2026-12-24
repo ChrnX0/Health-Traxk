@@ -104,11 +104,14 @@ class Emulator:
         if not frame:
             raise SystemExit(f"the app did not open: {said[-400:]}")
         looks = [((float(at) - begun) * 1000, (int(own) + int(system)) * 10) for at, own, system in re.findall(r"at (\S+) (\d+) (\d+)", said)]
-        calm = len(looks) - 1
-        while calm and looks[calm][1] - looks[calm - 1][1] < CALM * (looks[calm][0] - looks[calm - 1][0]):
-            calm -= 1
-        if calm == len(looks) - 1:
-            print(f"the app was still working {looks[calm][0] / 1000:.0f} s after this opening: it settles later than the figures say", flush=True)
+        # Android counts the processor in steps of 10 ms, and two looks are 0.2 s apart: only a whole second says whether it is calm.
+        calm = 0
+        for i, (at, used) in enumerate(looks):
+            second = next((look for look in looks[i:] if look[0] >= at + 1000), looks[-1])
+            if second[1] - used >= CALM * 1000:
+                calm = i + 1
+        if looks[-1][0] - looks[calm][0] < 1000:
+            print(f"the app was still working {looks[-1][0] / 1000:.0f} s after this opening: it settles later than the figures say", flush=True)
         return dict(frame=int(frame[1]), settled=round(looks[calm][0]), processor=looks[calm][1])
 
     def tabs(self):
