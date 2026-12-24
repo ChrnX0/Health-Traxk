@@ -159,10 +159,10 @@ class WholeTextsTest : RealUse() {
         repeat(more) { kept(BandAlertKind.HIGH_HEART_RATE, at(13 + it, 30, day), at(13 + it, 50, day), 100, 128) }
     }
 
-    private fun show(language: String = "pt-rBR", fontScale: Float = 1f, twelve: Boolean = false, bold: Boolean = false) {
+    private fun show(language: String = "pt-rBR", fontScale: Float = 1f, twelve: Boolean = false, bold: Boolean = false, model: String = SimulatedBand.BAND_10) {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, if (twelve) "12" else "24")
         open(language, height = 7000, fontScale = fontScale, width = 384, bold = bold)
-        band.connect()
+        band.connect(model = model)
         settle(1200)
     }
 
@@ -515,10 +515,10 @@ class WholeTextsTest : RealUse() {
     }
 
     /** This page at the usual text size, a little larger and at the largest, with each text whole; [also] goes on from there to what is looked at next. */
-    private fun wholeAtEverySize(page: Any, told: String, also: () -> Unit = {}) {
+    private fun wholeAtEverySize(page: Any, told: String, model: String = SimulatedBand.BAND_10, also: () -> Unit = {}) {
         for (fontScale in listOf(1f, 1.15f, 2f)) {
             if (fontScale > 1f) another()
-            show(fontScale = fontScale)
+            show(fontScale = fontScale, model = model)
             if (page is Tab) go(page) else go(page as Route)
             assertSees(told)
             assertWhole("$page at $fontScale")
@@ -865,6 +865,47 @@ class WholeTextsTest : RealUse() {
             tap("Controle")
             type("Buscar qualquer ajuste", "emoji")
             assertSees("Emojis pelo nome")
+        }
+    }
+
+    /** Controle finds it all the same, to say why it can't be changed there. */
+    @Test
+    fun `why a Band 10 has no such setting is whole where it is looked for`() {
+        wholeAtEverySize(Tab.BAND, "Buscar qualquer ajuste") {
+            for ((word, why) in listOf(
+                "preferidos" to "não tem lista de contatos favoritos", "esportes" to "não deixa o celular mudar a lista de treinos", "print" to "não faz capturas da própria tela",
+                "emergência" to "não respondeu sobre contatos de emergência", "modo noturno" to "não aceita o modo noturno pelo celular",
+            )) {
+                type("Buscar qualquer ajuste", word)
+                assertSees(why)
+                assertWhole("the reason told for $word")
+                tap("Limpar")
+            }
+        }
+    }
+
+    /** Only another band lets the phone choose the workouts it lists. These are among the longest names of sports, and the longest words of one. */
+    @Test
+    fun `the apps and the workouts of another band are whole, with the choice between them`() {
+        band.workoutList.value = Fields().apply {
+            for ((code, shown) in listOf(707 to true, 118 to true, 303 to true, 1001 to false, 710 to false)) message(1, Fields().int(1, code).bool(2, shown))
+        }.encode()
+        wholeAtEverySize(Route.BandLayout, "Raramente usados", model = SimulatedBand.ANOTHER) {
+            tap("Treinos")
+            assertSees("Patinação no gelo em pista coberta")
+            assertSees("Escalada em rocha ao ar livre")
+        }
+    }
+
+    /** All that another band can tell of it: two people, and what the app only shows. */
+    @Test
+    fun `who another band calls in an emergency is whole, with the window that adds one`() {
+        fun contact(name: String, number: String) = Fields().text(1, name).text(2, number)
+        band.sos = Fields().bool(1, true).message(2, contact("Maria Aparecida do Nascimento", "+55 11 98888-7777")).message(4, contact("João", "11 97777-6666"))
+            .int(5, 1).bool(6, true).int(7, 1).encode()
+        wholeAtEverySize(Route.SosContacts, "Maria Aparecida do Nascimento", model = SimulatedBand.ANOTHER) {
+            tap("Digitar um número")
+            assertSees("Adicionar contato")
         }
     }
 

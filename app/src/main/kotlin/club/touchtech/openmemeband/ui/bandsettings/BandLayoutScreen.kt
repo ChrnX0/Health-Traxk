@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.protocol.features.BandMenu
 import club.touchtech.openmemeband.protocol.features.BandMenu.Place
@@ -48,8 +49,8 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.delay
 
 /**
- * The band's app list (order, rarely used, hidden) and its workout list. Dragging rows and the
- * switches change a draft; Save writes each changed list once, Undo drops the draft.
+ * The band's app list (order, rarely used, hidden) and, where the phone can change it, its workout list. Dragging
+ * rows and the switches change a draft; Save writes each changed list once, Undo drops the draft.
  */
 @Composable
 fun BandLayoutScreen() {
@@ -58,6 +59,8 @@ fun BandLayoutScreen() {
     val context = LocalContext.current
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val values by features.bandSettings.collectAsStateWithLifecycle()
+    val support by features.bandSupport.collectAsStateWithLifecycle()
+    val hasWorkouts = support[BandSupport.setting(SettingKind.WORKOUT_LIST)] != false
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val listState = rememberLazyListState()
 
@@ -117,7 +120,7 @@ fun BandLayoutScreen() {
         },
         state = listState,
     ) {
-        item {
+        if (hasWorkouts) item(key = TABS) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Segmented(
                     listOf(0 to stringResource(R.string.bandsettings_layout_tab_apps), 1 to stringResource(R.string.bandsettings_layout_tab_workouts)),
@@ -127,7 +130,7 @@ fun BandLayoutScreen() {
             }
         }
         if (menuDirty || sportsDirty) item { Footnote(stringResource(R.string.bandsettings_layout_unsaved)) }
-        if (tab == 0) {
+        if (tab == 0 || !hasWorkouts) {
             item(key = APPS) {
                 val reorder = rememberReorderScroll(listState, APPS)
                 Box(reorder.itemModifier) {
@@ -167,6 +170,7 @@ internal fun lastSent(now: ByteArray?): ByteArray? {
 }
 
 private const val READ_SPACING_MS = 400L
+private const val TABS = "tabs"
 private const val APPS = "apps"
 private const val WORKOUTS = "workouts"
 

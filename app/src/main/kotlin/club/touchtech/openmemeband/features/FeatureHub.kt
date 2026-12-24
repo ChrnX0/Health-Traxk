@@ -134,7 +134,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         meetings = calendar::meetings,
         offer = { rule, screen -> AutomationNotifier.offer(context, rule, screen) },
     )
-    val contacts = BandContacts(context, connection, scope, current)
+    val contacts = BandContacts(context, connection, scope, current) { !support.never(BandSupport.FAVOURITES) }
     val sos = EmergencyContacts(connection, scope, support)
     val cycle = CycleTracker(context, connection, scope) { cycleAllowed(state.value) }
     val camera = CameraRemoteSwitch(connection, scope, support)
@@ -156,7 +156,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val misc = MiscSettingsFeed(connection, scope, settingMemory)
     val vibrations = VibrationPatterns(context, connection, scope) { edit, outcome -> settingMemory.noted(BandListKeys.VIBRATIONS, edit, outcome) }
     val widgets = WidgetsFeed(connection, scope)
-    val screenshots = BandScreenshots(context, connection, scope, state)
+    val screenshots = BandScreenshots(context, connection, scope, state, support)
 
     internal val lifeModes = LifeModeSwitch(context, scope, alarms, sensorProfiles)
 

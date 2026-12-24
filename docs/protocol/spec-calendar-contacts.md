@@ -36,6 +36,7 @@ Status: not yet confirmed on hardware, except where marked.
 | 5 | P→B | `4` list | Add contacts (not used) |
 | 7 | P→B | `4` list | Replace the favourite contacts |
 
+- **A Band 10 has no favourites.** The program of firmware 3.2.7 asks 21/2 and uses the answer 21/3, but 21/4 to 21/7 have no handler: the list is ignored, with no answer, and none of the band's own texts speaks of contacts. OpenMemeBand still answers 21/2 there, and neither offers nor sends the list (`BandSupport.FAVOURITES`). What follows is for other bands.
 - Limit: up to 10 favourite contacts.
 - OpenMemeBand uses the phone's **starred** contacts (first number, primary first). Turning the feature off, or taking the contacts permission away, sends an empty list, and only to a band that holds a list of ours: another app's list is left alone. That the band accepts an empty list is not yet confirmed.
 - ContactInfo has only a name and a number. There is no per-contact vibration ([spec-vibration.md](spec-vibration.md) §6).

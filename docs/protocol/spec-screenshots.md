@@ -1,6 +1,8 @@
 # Screenshots taken on the band (2/108)
 
-From a static read of the Mi Fitness 3.60.0i APK. **Not yet confirmed on hardware.** It isn't known whether the Band 10 can take a screenshot at all, or how.
+From a static read of the Mi Fitness 3.60.0i APK. **Not yet confirmed on hardware.**
+
+**Not on a Band 10.** The program of firmware 3.2.7 knows neither 2/108 nor 2/113 (it answers them with status 1, not supported), and none of the band's own texts speaks of a screenshot. OpenMemeBand doesn't offer it for that model (`BandSupport.SCREENSHOTS`): the login stays what it was and nothing is requested, also with the switch on from before.
 
 | Step | Direction | What |
 |---|---|---|

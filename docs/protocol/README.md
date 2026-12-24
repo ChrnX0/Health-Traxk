@@ -20,10 +20,10 @@ How OpenMemeBand talks to the Xiaomi Smart Band 10, and the file formats it read
 - [spec-notifications-calls-find.md](spec-notifications-calls-find.md): notifications, app icons, dismissal sync, calls and quick replies, find band, find phone, phone silent mode and DND.
 - [spec-weather-music-schedule.md](spec-weather-music-schedule.md): weather, music control, alarms, the holiday calendar request, and the system and monitoring settings.
 - [weather-providers.md](weather-providers.md): what the band needs from a weather provider, and which providers OpenMemeBand uses.
-- [spec-calendar-contacts.md](spec-calendar-contacts.md): calendar events and favourite contacts.
+- [spec-calendar-contacts.md](spec-calendar-contacts.md): calendar events, whose number calls, and favourite contacts, which a Band 10 has no use for.
 - [spec-camera-remote.md](spec-camera-remote.md): the camera remote as a Bluetooth HID shutter (2/7, 2/8). The Band 10 doesn't offer it.
 - [spec-widgets.md](spec-widgets.md): the widgets beside the watch face (2/83–2/85), read in the band's program and in the official app, unconfirmed on hardware.
-- [spec-screenshots.md](spec-screenshots.md): screenshots taken on the band (2/108), from the official app, unconfirmed on hardware.
+- [spec-screenshots.md](spec-screenshots.md): screenshots taken on the band (2/108), from the official app. The Band 10 has none.
 - [spec-vibration.md](spec-vibration.md): vibration patterns (2/46–2/61). The band picks a vibration per event category, not per app or contact.
 
 ## Health and activity data
@@ -41,7 +41,7 @@ How OpenMemeBand talks to the Xiaomi Smart Band 10, and the file formats it read
 - [spec-watchfaces-apps.md](spec-watchfaces-apps.md): watch faces (type 4) and quick apps (type 20).
 - [spec-face-rpk-formats.md](spec-face-rpk-formats.md): the Band 10 face file (`.face` / `.bin`) and quick-app (`.rpk`) formats.
 - [face-previews.md](face-previews.md): watch face previews without a network.
-- [spec-display-layout.md](spec-display-layout.md): always-on display, app layout, app list, workout list and the button shortcut.
+- [spec-display-layout.md](spec-display-layout.md): always-on display, app layout, app list, workout list (fixed on a Band 10) and the button shortcut.
 
 ## Other band settings
 
