@@ -21,8 +21,8 @@ internal object RepeatAlarm {
         val ring = PendingIntent.getBroadcast(context, 0, Intent(context, Receiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         when {
             at == null -> alarms.cancel(ring)
-            // Only an app that Android doesn't hold back to save battery may ask for the exact moment, as one linked to a band
-            // usually can. For any other the alarm may be some minutes late.
+            // From Android 13 on the app may always ask for the exact moment (USE_EXACT_ALARM). On Android 12 only one that isn't held
+            // back to save battery may, as one linked to a band usually is. For any other the alarm may be some minutes late.
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms() -> alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, ring)
             else -> alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, ring)
         }
