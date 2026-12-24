@@ -18,13 +18,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.backup.AppBackup
-import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.dateTimeText
 import java.time.LocalDate
@@ -34,22 +37,19 @@ import kotlinx.coroutines.withContext
 
 /** Settings → Data: save the app's data to a file. */
 @Composable
-internal fun BackupRow() {
-    val context = LocalContext.current
+internal fun BackupRow(health: HealthViewModel = viewModel()) {
+    val context = LocalContext.current.applicationContext
     val resources = LocalResources.current
-    val snackbar = LocalSnackbar.current
-    val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     val guardExport = rememberSensitiveExport()
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         busy = true
-        scope.launch {
+        // Not of this row: the page may be left meanwhile, and a backup that failed can't go by in silence.
+        health.viewModelScope.launch {
             val files = withContext(Dispatchers.IO) { runCatching { AppBackup.backup(context, uri) }.getOrNull() }
             busy = false
-            snackbar.showSnackbar(
-                if (files != null) resources.getQuantityString(R.plurals.backup_saved, files, files) else resources.getString(R.string.backup_failed),
-            )
+            health.tell(if (files != null) resources.getQuantityString(R.plurals.backup_saved, files, files) else resources.getString(R.string.backup_failed))
         }
     }
     SettingsNavRow(
@@ -85,7 +85,7 @@ internal fun RestoreRow() {
 internal fun rememberRestoreBackupAction(): Pair<Boolean, () -> Unit> {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val snackbar = LocalSnackbar.current
+    val messages: AppMessages = viewModel()
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var staged by remember { mutableStateOf<AppBackup.Summary?>(null) }
@@ -97,8 +97,8 @@ internal fun rememberRestoreBackupAction(): Pair<Boolean, () -> Unit> {
             busy = false
             when (result) {
                 is AppBackup.RestoreResult.Staged -> staged = result.summary
-                AppBackup.RestoreResult.NotABackup -> snackbar.showSnackbar(resources.getString(R.string.restore_not_a_backup))
-                AppBackup.RestoreResult.TooNew -> snackbar.showSnackbar(resources.getString(R.string.restore_too_new))
+                AppBackup.RestoreResult.NotABackup -> messages.show(resources.getString(R.string.restore_not_a_backup))
+                AppBackup.RestoreResult.TooNew -> messages.show(resources.getString(R.string.restore_too_new))
             }
         }
     }

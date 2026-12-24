@@ -137,7 +137,7 @@ class WriteAndDeleteTest : RealApp() {
         tap("Concluir")
         assertTrue("$texts", nodes().any { it.config.getOrNull(SemanticsProperties.StateDescription) == "Concluída" })
         // It never does.
-        val told = await { sees("Não foi possível salvar. A pulseira não respondeu.") }
+        val told = await { sees("Tarefas: não foi possível salvar. A pulseira não respondeu.") }
         assertTrue("$texts", told)
         assertTrue(await { nodes().any { it.config.getOrNull(SemanticsProperties.StateDescription) == "Pendente" } })
     }

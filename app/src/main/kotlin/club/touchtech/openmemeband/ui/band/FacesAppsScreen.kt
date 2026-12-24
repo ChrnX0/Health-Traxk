@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -58,6 +61,8 @@ import club.touchtech.openmemeband.features.TraxkBandApp
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.WatchFace
+import club.touchtech.openmemeband.ui.LocalOpenSheets
+import club.touchtech.openmemeband.ui.appIsSeen
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -72,6 +77,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
@@ -305,7 +311,8 @@ private fun ListHeading(title: String, count: String?) {
 /**
  * Install progress, or how the last install went. A finished result clears itself: its colour
  * drains from right to left as the timer runs (longer for a failure, and as long as the phone's
- * accessibility settings ask for), and the X clears it straight away.
+ * accessibility settings ask for), and the X clears it straight away. When the card can't be seen
+ * as the result comes, the app's short message tells it instead.
  */
 @Composable
 internal fun JobCard(job: FileJob, fileName: String?, onClear: () -> Unit) {
@@ -336,8 +343,18 @@ internal fun JobCard(job: FileJob, fileName: String?, onClear: () -> Unit) {
     }
     // Ran out while you were elsewhere: it's going, so don't flash it.
     if (timed && remaining <= 0) return
+    val features: FeaturesViewModel = viewModel()
+    var whole by remember { mutableStateOf(false) }
+    // Not scrolled away, not under a sheet, and with someone there.
+    if (whole && LocalOpenSheets.current.isEmpty() && appIsSeen()) {
+        DisposableEffect(features) {
+            features.answerInSight(FeaturesViewModel.FILES_JOB, true)
+            onDispose { features.answerInSight(FeaturesViewModel.FILES_JOB, false) }
+        }
+    }
     Column(
         Modifier
+            .onGloballyPositioned { whole = it.boundsInWindow().height >= it.size.height - 1 }
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
             .drawBehind {
