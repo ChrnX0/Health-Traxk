@@ -48,20 +48,20 @@
         <item quantity="other">%d&#160;alarms&#160;on</item>
     </plurals>
     <plurals name="band_faces">
-        <item quantity="one">%d face</item>
-        <item quantity="other">%d faces</item>
+        <item quantity="one">%d\u00A0face</item>
+        <item quantity="other">%d\u00A0faces</item>
     </plurals>
     <plurals name="band_apps">
-        <item quantity="one">%d app</item>
-        <item quantity="other">%d apps</item>
+        <item quantity="one">%d\u00A0app</item>
+        <item quantity="other">%d\u00A0apps</item>
     </plurals>
     <plurals name="band_tasks_open">
-        <item quantity="one">%d open</item>
-        <item quantity="other">%d open</item>
+        <item quantity="one">%d\u00A0open</item>
+        <item quantity="other">%d\u00A0open</item>
     </plurals>
     <plurals name="band_attempts">
-        <item quantity="one">%d attempt</item>
-        <item quantity="other">%d attempts</item>
+        <item quantity="one">%d\u00A0attempt</item>
+        <item quantity="other">%d\u00A0attempts</item>
     </plurals>
 
     <!-- Connection errors sheet -->
@@ -120,9 +120,9 @@
     <string name="band_alarm_deleted">Alarm deleted</string>
     <string name="band_alarm_restored">Alarm put back</string>
     <string name="band_once">Once</string>
-    <string name="band_once_on">Once · %1$s</string>
+    <string name="band_once_on">Once\u00A0· %1$s</string>
     <string name="band_custom">Custom</string>
-    <string name="band_smart_sub">Wakes you up to 30 minutes early, in light sleep</string>
+    <string name="band_smart_sub">Wakes you up to 30\u00A0minutes early, in light sleep</string>
     <string name="band_alarm_other_note">This alarm was set in another app. Saving keeps its repeat unless you pick a new one.</string>
     <string name="band_delete_alarm_q">Delete the %1$s alarm?</string>
 
@@ -160,7 +160,7 @@
     <string name="band_dupes_remove">Remove</string>
     <string name="band_dupes_removing">Removing…</string>
     <string name="band_dupes_explain">Tasks count as copies when their text, time, repeat and done state match. For ones that repeat, the start date doesn’t matter: the copy that starts first stays, and it already rings on every day the others would.</string>
-    <string name="band_dupes_group">%1$d copies → 1</string>
+    <string name="band_dupes_group">%1$d copies\u00A0→ 1</string>
     <string name="band_dupes_more">and %1$d more</string>
     <string name="band_dupes_partial">Removed %1$d of %2$d duplicates. The rest are still on the band.</string>
     <string name="band_dupes_failed">Couldn’t remove the duplicates. The band didn’t answer.</string>
@@ -182,7 +182,7 @@
     </plurals>
 
     <!-- World clocks -->
-    <string name="band_here">Here · %1$s</string>
+    <string name="band_here">Here\u00A0· %1$s</string>
     <string name="band_ahead">%1$s ahead</string>
     <string name="band_behind">%1$s behind</string>
     <string name="band_same_time">same time</string>
@@ -211,11 +211,11 @@
     <string name="band_installing_named">Installing %1$s</string>
     <string name="band_install_done">Installed</string>
     <string name="band_install_failed">Couldn’t install</string>
-    <string name="band_step_percent">%1$s · %2$d%%</string>
+    <string name="band_step_percent">%1$s\u00A0· %2$d%%</string>
     <string name="band_suggested">Suggested</string>
     <string name="band_nav_app_name">Navigate</string>
     <string name="band_nav_app_desc">Google Maps turn-by-turn directions on your band</string>
-    <string name="band_nav_app_settings">Directions from Google Maps · Settings</string>
+    <string name="band_nav_app_settings">Directions from Google Maps\u00A0· Settings</string>
     <string name="band_nav_app_update">Update available: %1$s</string>
     <string name="band_install">Install</string>
     <string name="band_update">Update</string>

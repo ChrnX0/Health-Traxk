@@ -16,7 +16,7 @@
     <string name="rules_when_asleep">dormir</string>
     <string name="rules_when_off">tirar a pulseira</string>
     <string name="rules_when_workout">começar um treino</string>
-    <string name="rules_minutes">%1$d minutos</string>
+    <string name="rules_minutes">%1$d\u00A0minutos</string>
     <string name="rules_bpm">%1$d\u00A0bpm</string>
     <string name="rules_do_calls">deixe passar só chamadas</string>
     <string name="rules_do_nobody">não deixe passar nada</string>
@@ -50,15 +50,15 @@
     <string name="rules_hint_open">Abrir</string>
     <string name="rules_note_held">O que uma regra segura continua no celular. As regras não mudam nenhum ajuste da pulseira.</string>
     <string name="rules_note_trial">Dormir e tirar a pulseira só valem depois que esta pulseira provar que avisa. Durma três noites com o celular conectado, sincronize de manhã e carregue a pulseira três vezes com o celular por perto.</string>
-    <string name="rules_note_meeting">Reunião é um evento da agenda com hora marcada. Não contam os de dia inteiro, cancelados, recusados, marcados como livre ou com mais de 8 horas.</string>
+    <string name="rules_note_meeting">Reunião é um evento da agenda com hora marcada. Não contam os de dia inteiro, cancelados, recusados, marcados como livre ou com mais de 8\u00A0horas.</string>
     <string name="rules_note_heart">A regra do coração precisa de leituras ao vivo, que a pulseira só envia com uma tela de batimentos ao vivo aberta no app. Não é um alerta médico.</string>
     <string name="rules_heart_title">Coração acelerado</string>
-    <string name="rules_heart_body">Acima de %1$d\u00A0bpm por %2$d minutos com você parado. Toque para ver os batimentos.</string>
-    <string name="rules_heart_breathe_body">Acima de %1$d\u00A0bpm por %2$d minutos com você parado. Toque para respirar um pouco.</string>
+    <string name="rules_heart_body">Acima de %1$d\u00A0bpm por %2$d\u00A0minutos com você parado. Toque para ver os batimentos.</string>
+    <string name="rules_heart_breathe_body">Acima de %1$d\u00A0bpm por %2$d\u00A0minutos com você parado. Toque para respirar um pouco.</string>
     <plurals name="rules_row_on">
-        <item quantity="one">%1$d ligada</item>
+        <item quantity="one">%1$d\u00A0ligada</item>
         <item quantity="many">%1$d de regras ligadas</item>
-        <item quantity="other">%1$d ligadas</item>
+        <item quantity="other">%1$d\u00A0ligadas</item>
     </plurals>
     <plurals name="rules_proof_done">
         <item quantity="one">Agiu %1$d vez.</item>

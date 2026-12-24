@@ -147,7 +147,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     val baseSubtitle = stringResource(R.string.workouts_detail_when, dayName(w.start, displayZone), timeOfDay(w.start, displayZone), timeOfDay(w.end, displayZone))
     PushedScreen(
         title = stringResource(sport.nameRes),
-        subtitle = if (tzContext.differsFromCurrent) "$baseSubtitle · ${tzContext.activeLabel(zoneMode)}" else baseSubtitle,
+        subtitle = if (tzContext.differsFromCurrent) "$baseSubtitle\u00A0· ${tzContext.activeLabel(zoneMode)}" else baseSubtitle,
         onBack = { n.back() },
     ) {
         item(key = "hero") { Hero(w, sport) }
@@ -491,7 +491,7 @@ private fun SplitsCard(splits: List<Split>, sport: Sports.Sport) {
                     split.ascentM?.takeIf { more && it > 0 }?.let { stringResource(R.string.traxk_splits_climb, it) },
                 )
                 if (readings.isNotEmpty()) {
-                    Text(readings.joinToString(" · "), Modifier.padding(start = nameWidth + 12.dp), style = Omb.text.meta, color = c.textSecondary)
+                    Text(readings.joinToString("\u00A0· "), Modifier.padding(start = nameWidth + 12.dp), style = Omb.text.meta, color = c.textSecondary)
                 }
             }
         }

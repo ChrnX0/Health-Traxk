@@ -285,7 +285,7 @@ private fun lastChangeText(change: SettingChange?): String =
         stringResource(R.string.control_history_none)
     } else {
         // The band's byte settings may have moved several values at once; those are for the history itself.
-        val now = if (settingKind(change.key) == null) plainValue(change.key, change.after) + " · " else ""
+        val now = if (settingKind(change.key) == null) plainValue(change.key, change.after) + "\u00A0· " else ""
         stringResource(R.string.control_value, stringResource(changeTitle(change)), now + changeLine(change).text)
     }
 

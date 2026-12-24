@@ -21,25 +21,25 @@
     <string name="active_was_within">Ficou dentro do recomendado, de %1$d a %2$d\u00A0min por semana.</string>
     <string name="active_was_above">Passou de %1$d\u00A0min, o topo do recomendado.</string>
     <plurals name="active_unread">
-        <item quantity="one">Sem leituras em %1$d dia, então a semana teve pelo menos isso.</item>
-        <item quantity="many">Sem leituras em %1$d dias, então a semana teve pelo menos isso.</item>
-        <item quantity="other">Sem leituras em %1$d dias, então a semana teve pelo menos isso.</item>
+        <item quantity="one">Sem leituras em %1$d\u00A0dia, então a semana teve pelo menos isso.</item>
+        <item quantity="many">Sem leituras em %1$d\u00A0dias, então a semana teve pelo menos isso.</item>
+        <item quantity="other">Sem leituras em %1$d\u00A0dias, então a semana teve pelo menos isso.</item>
     </plurals>
     <string name="active_few">Poucas leituras</string>
     <string name="active_not_enough">Poucas leituras nesta semana para somar os minutos.</string>
-    <string name="active_usual">Sua média nas %1$d semanas anteriores com leituras: %2$s\u00A0min.</string>
+    <string name="active_usual">Sua média nas %1$d\u00A0semanas anteriores com leituras: %2$s\u00A0min.</string>
     <string name="active_meter">Barra de 0 a %1$d\u00A0min, com o mínimo em %2$d</string>
     <string name="active_moderate">Moderados</string>
     <string name="active_vigorous">Intensos, valem 2×</string>
     <plurals name="active_n_moderate">
-        <item quantity="one">%1$d moderado</item>
-        <item quantity="many">%1$d moderados</item>
-        <item quantity="other">%1$d moderados</item>
+        <item quantity="one">%1$d\u00A0moderado</item>
+        <item quantity="many">%1$d\u00A0moderados</item>
+        <item quantity="other">%1$d\u00A0moderados</item>
     </plurals>
     <plurals name="active_n_vigorous">
-        <item quantity="one">%1$d intenso</item>
-        <item quantity="many">%1$d intensos</item>
-        <item quantity="other">%1$d intensos</item>
+        <item quantity="one">%1$d\u00A0intenso</item>
+        <item quantity="many">%1$d\u00A0intensos</item>
+        <item quantity="other">%1$d\u00A0intensos</item>
     </plurals>
     <string name="active_and">%1$s, %2$s</string>
     <string name="active_none">Nenhum minuto ativo</string>
@@ -48,14 +48,14 @@
     <string name="active_strength">Treino de força</string>
     <string name="active_strength_none">Nenhum treino de força nesta semana. O recomendado são 2\u00A0dias ou mais.</string>
     <plurals name="active_strength_some">
-        <item quantity="one">Treino de força em %1$d dia. O recomendado são 2 ou mais.</item>
-        <item quantity="many">Treino de força em %1$d dias. O recomendado são 2 ou mais.</item>
-        <item quantity="other">Treino de força em %1$d dias. O recomendado são 2 ou mais.</item>
+        <item quantity="one">Treino de força em %1$d\u00A0dia. O recomendado são 2 ou mais.</item>
+        <item quantity="many">Treino de força em %1$d\u00A0dias. O recomendado são 2 ou mais.</item>
+        <item quantity="other">Treino de força em %1$d\u00A0dias. O recomendado são 2 ou mais.</item>
     </plurals>
     <plurals name="active_strength_done">
-        <item quantity="one">Treino de força em %1$d dia, como é recomendado.</item>
-        <item quantity="many">Treino de força em %1$d dias, como é recomendado.</item>
-        <item quantity="other">Treino de força em %1$d dias, como é recomendado.</item>
+        <item quantity="one">Treino de força em %1$d\u00A0dia, como é recomendado.</item>
+        <item quantity="many">Treino de força em %1$d\u00A0dias, como é recomendado.</item>
+        <item quantity="other">Treino de força em %1$d\u00A0dias, como é recomendado.</item>
     </plurals>
     <string name="active_sources">De onde vieram</string>
     <string name="active_elsewhere">Fora dos treinos</string>
@@ -70,10 +70,10 @@
         <item quantity="other">%1$d\u00A0min foram estimados pelos passos e pelo batimento, porque a pulseira não mandou a intensidade deles.</item>
     </plurals>
     <string name="active_by_week">Semana a semana</string>
-    <string name="active_by_week_spoken">Minutos ativos das últimas %1$d semanas</string>
+    <string name="active_by_week_spoken">Minutos ativos das últimas %1$d\u00A0semanas</string>
     <string name="active_minimum">Mínimo de %1$d\u00A0min</string>
     <string name="active_how_band" formatted="false">A pulseira classifica cada minuto. Num treino gravado vale o batimento: moderado a partir de uns 64% do seu máximo e intenso a partir de uns 77%. Fora do treino vale o passo firme, de uns 100 passos por minuto ou mais. O minuto intenso conta em dobro, a regra usada para somar os dois.</string>
-    <string name="active_how_who">A Organização Mundial da Saúde recomenda a adultos de 150 a 300 minutos moderados por semana, ou de 75 a 150 intensos, ou uma mistura dos dois, e treino de força em 2\u00A0dias ou mais (diretrizes de 2020). Qualquer minuto conta, mesmo solto.</string>
+    <string name="active_how_who">A Organização Mundial da Saúde recomenda a adultos de 150 a 300\u00A0minutos moderados por semana, ou de 75 a 150 intensos, ou uma mistura dos dois, e treino de força em 2\u00A0dias ou mais (diretrizes de 2020). Qualquer minuto conta, mesmo solto.</string>
     <string name="active_how_strength">No treino de força o coração acelera mais do que o corpo gasta de oxigênio. Por isso esses minutos valem menos como exercício aeróbico do que os de corrida ou bicicleta (Collins e outros, 1991). O dia de força conta com o treino gravado na pulseira ou com as séries anotadas no app.</string>
     <string name="active_how_gaps">Sem a pulseira no pulso nada é contado. O selo mostra quanto dos dias foi medido. Quando falta a intensidade de um minuto, o app a estima pelos passos e pelo batimento e avisa quantos foram.</string>
     <string name="today_card_energy_note">Só aparece quando a pulseira envia</string>

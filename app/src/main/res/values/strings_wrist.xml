@@ -16,8 +16,8 @@
     <string name="wrist_yes">Yes</string>
     <string name="wrist_no">No</string>
     <string name="wrist_unanswered">No answer</string>
-    <string name="wrist_none_yet">No answers in the last 7 days.</string>
-    <string name="wrist_week">Last 7 days: %2$s answered, yes on %1$d.</string>
+    <string name="wrist_none_yet">No answers in the last 7\u00A0days.</string>
+    <string name="wrist_week">Last 7\u00A0days: %2$s answered, yes on %1$d.</string>
     <string name="wrist_delete">Delete this question and its answers?</string>
     <string name="wrist_no_permission">Notifications are off for this app, so the question can only appear on the band.</string>
     <string name="wrist_how">The question arrives as a notification on the phone and on the band. On the band, tap “Open on phone” to say yes; nothing opens. To say no, use the phone. A day without an answer stays unknown, never a no. The hour can slip some minutes when the phone is asleep. The answer from the band is being tested.</string>
@@ -73,12 +73,12 @@
     </plurals>
     <string name="live_workout_no_pulse_since">No heart rate since %1$s</string>
     <string name="live_workout_lost_since">Out of touch with the band since %1$s</string>
-    <string name="live_workout_title_paused">Paused · %1$s</string>
-    <string name="live_workout_title_lost">No contact · %1$s</string>
+    <string name="live_workout_title_paused">Paused\u00A0· %1$s</string>
+    <string name="live_workout_title_lost">No contact\u00A0· %1$s</string>
     <string name="live_workout_battery">Band %1$d%%</string>
     <string name="live_workout_gps">Phone GPS on</string>
     <string name="live_workout_time">Time %1$s</string>
-    <string name="live_workout_zone">bpm · Z%1$d</string>
+    <string name="live_workout_zone">bpm\u00A0· Z%1$d</string>
     <string name="live_workout_time_label">Time</string>
     <string name="live_workout_band">Band</string>
     <string name="live_workout_percent">%1$d%%</string>

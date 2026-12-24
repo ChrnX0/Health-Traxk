@@ -130,7 +130,7 @@ private fun ConnectionHistoryRow() {
         val label = if (ev.connected) connectedLabel else disconnectedLabel
         // The app's own notes only repeat the state, in English.
         val note = ev.note.takeUnless { it.isBlank() || it in ConnectionHistoryStore.PLAIN_NOTES }
-        return "${fmt.format(java.util.Date(ev.timestampMillis)).wholeHours()} · $label" + if (note != null) " ($note)" else ""
+        return "${fmt.format(java.util.Date(ev.timestampMillis)).wholeHours()}\u00A0· $label" + if (note != null) " ($note)" else ""
     }
     SettingsNavRow(
         stringResource(R.string.settings_conn_history_row),

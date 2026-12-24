@@ -89,7 +89,7 @@ internal fun ruleSummary(r: AppRule): String {
         if (r.cooldownSeconds > 0) add(stringResource(R.string.alerts_rules_s_cooldown, durationLabel(r.cooldownSeconds)))
         if (r.repeatTimes > 0) add(stringResource(R.string.alerts_rules_s_repeat, r.repeatTimes, r.repeatEveryMinutes))
     }
-    return parts.joinToString(" · ").replaceFirstChar { it.uppercase() }
+    return parts.joinToString("\u00A0· ").replaceFirstChar { it.uppercase() }
 }
 
 @Composable

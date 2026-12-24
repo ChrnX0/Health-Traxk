@@ -28,7 +28,7 @@
     <!-- Values -->
     <string name="control_on">Ativado</string>
     <string name="control_value">%1$s: %2$s</string>
-    <string name="control_from_to">%1$s → %2$s</string>
+    <string name="control_from_to">%1$s\u00A0→ %2$s</string>
     <string name="control_reordered">Nova ordem</string>
     <string name="control_list_saved">Salvo</string>
     <string name="control_list_deleted">Excluído</string>
@@ -46,22 +46,22 @@
     <!-- Where a value comes from, and how a change ended -->
     <string name="control_on_phone">No celular</string>
     <string name="control_not_allowed">Falta permitir no Android</string>
-    <string name="control_on_band">Na pulseira · lido %1$s</string>
-    <string name="control_last_read">Último valor lido · %1$s</string>
+    <string name="control_on_band">Na pulseira\u00A0· lido\u00A0%1$s</string>
+    <string name="control_last_read">Último valor lido\u00A0· %1$s</string>
     <string name="control_never_read">Ainda não foi lido da pulseira</string>
     <string name="control_not_answered">A pulseira ainda não respondeu sobre isso</string>
     <string name="control_sending">Enviado, esperando a pulseira</string>
-    <string name="control_confirmed">Confirmado pela pulseira · %1$s</string>
-    <string name="control_refused">A pulseira recusou · %1$s. O valor voltou ao que era.</string>
-    <string name="control_kept_other">A pulseira ficou com outro valor · %1$s</string>
-    <string name="control_no_reply">Enviado · %1$s, sem resposta</string>
-    <string name="control_on_phone_at">Mudado no celular · %1$s</string>
-    <string name="control_no_reply_again">Enviado · %1$s, sem resposta. Vai de novo na próxima conexão.</string>
-    <string name="control_not_confirmed">Enviado · %1$s. A pulseira não confirma este envio.</string>
+    <string name="control_confirmed">Confirmado pela pulseira\u00A0· %1$s</string>
+    <string name="control_refused">A pulseira recusou\u00A0· %1$s. O valor voltou ao que era.</string>
+    <string name="control_kept_other">A pulseira ficou com outro valor\u00A0· %1$s</string>
+    <string name="control_no_reply">Enviado\u00A0· %1$s, sem resposta</string>
+    <string name="control_on_phone_at">Mudado no celular\u00A0· %1$s</string>
+    <string name="control_no_reply_again">Enviado\u00A0· %1$s, sem resposta. Vai de novo na próxima conexão.</string>
+    <string name="control_not_confirmed">Enviado\u00A0· %1$s. A pulseira não confirma este envio.</string>
     <string name="control_never_sent">Ainda não foi enviado</string>
     <string name="control_never_on">Nunca ligado por este app</string>
-    <string name="control_accepted">Enviado · %1$s. A pulseira aceitou, mas não devolve o valor.</string>
-    <string name="control_delivery_refused">A pulseira recusou · %1$s</string>
+    <string name="control_accepted">Enviado\u00A0· %1$s. A pulseira aceitou, mas não devolve o valor.</string>
+    <string name="control_delivery_refused">A pulseira recusou\u00A0· %1$s</string>
     <string name="control_testing">em teste</string>
 
     <!-- Why a setting is missing -->

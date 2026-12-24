@@ -214,7 +214,7 @@ internal fun BandConditionPage() {
 
     PushedScreen(stringResource(R.string.traxk_band_state_title), onBack = { navigator.back() }) {
         settingsSection(R.string.traxk_band_state_now) {
-            row { ListRow(stringResource(R.string.traxk_band_state_model), listOfNotNull(seen.model, serialTail(seen.serialTail)).joinToString(" · ").ifEmpty { unknown }) }
+            row { ListRow(stringResource(R.string.traxk_band_state_model), listOfNotNull(seen.model, serialTail(seen.serialTail)).joinToString("\u00A0· ").ifEmpty { unknown }) }
             row { ListRow(stringResource(R.string.traxk_firmware_title), seen.firmware ?: unknown) }
             row {
                 val level = seen.battery
@@ -329,10 +329,10 @@ internal fun FirmwareMapPage() {
         if (firmwares?.isEmpty() == true) item { Footnote(stringResource(R.string.traxk_fwmap_empty)) }
         firmwares?.forEach { firmware ->
             item {
-                SettingsCard("${firmware.model} · ${firmware.version}") {
+                SettingsCard("${firmware.model}\u00A0· ${firmware.version}") {
                     firmware.answers.forEach { a ->
                         val name = answerName(a.key)?.let { stringResource(it) } ?: a.key
-                        BodyNote("$name: ${if (a.offered) yes else no} · ${dateTime(context, a.at)}")
+                        BodyNote("$name: ${if (a.offered) yes else no}\u00A0· ${dateTime(context, a.at)}")
                     }
                 }
             }

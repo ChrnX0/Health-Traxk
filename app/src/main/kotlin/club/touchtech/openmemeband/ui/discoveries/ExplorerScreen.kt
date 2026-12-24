@@ -322,7 +322,7 @@ internal fun PairChart(pair: MeasurePair) {
         slots = pair.a.size,
         tip = { i ->
             val parts = listOfNotNull(pair.a[i]?.let { measureText(pair.first, it) }, pair.b[i]?.let { measureText(pair.second, it) })
-            if (parts.isEmpty()) null else "${pair.day(i).format(format)} · ${parts.joinToString(" · ")}"
+            if (parts.isEmpty()) null else "${pair.day(i).format(format)}\u00A0· ${parts.joinToString("\u00A0· ")}"
         },
         // Room for the words over the finger, or they would hide the choice of days. Of the card's own 12 dp they take 8, and 4 stay free.
         modifier = Modifier.fillMaxWidth().padding(top = bubbleReach() - 8.dp).semantics { contentDescription = about },
@@ -370,7 +370,7 @@ private fun LineTitle(measure: Measure, values: List<Double?>) {
         stringResource(R.string.trends_no_data)
     } else {
         // Two readings that round to the same are one value to whoever reads them.
-        listOf(measureText(measure, known.min()), measureText(measure, known.max())).distinct().joinToString(" – ")
+        listOf(measureText(measure, known.min()), measureText(measure, known.max())).distinct().joinToString("\u00A0– ")
     }
     LegendItem(measureInk(measure), "${measureName(measure)}: $range", line = true)
 }

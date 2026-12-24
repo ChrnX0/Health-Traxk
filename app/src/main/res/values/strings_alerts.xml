@@ -6,10 +6,10 @@
     <!-- Hero -->
     <string name="alerts_hero_title">Send notifications to the band</string>
     <string name="alerts_access_ok">Notification access allowed</string>
-    <string name="alerts_access_missing">Notification access needed · tap to allow</string>
+    <string name="alerts_access_missing">Notification access needed\u00A0· tap to allow</string>
     <plurals name="alerts_apps_count">
-        <item quantity="one">%1$d app</item>
-        <item quantity="other">%1$d apps</item>
+        <item quantity="one">%1$d\u00A0app</item>
+        <item quantity="other">%1$d\u00A0apps</item>
     </plurals>
     <string name="alerts_no_apps">No apps yet</string>
 
@@ -22,7 +22,7 @@
     <string name="alerts_clear_phone">Clear on phone too</string>
     <string name="alerts_clear_phone_sub">Dismissing on the band clears it here</string>
     <string name="alerts_quiet">Quiet hours</string>
-    <string name="alerts_quiet_sub">%1$s – %2$s · priority apps still get through</string>
+    <string name="alerts_quiet_sub">%1$s\u00A0– %2$s\u00A0· priority apps still get through</string>
     <string name="alerts_quiet_off_sub">Priority apps still get through</string>
     <string name="alerts_follow_dnd">Follow Do Not Disturb</string>
     <string name="alerts_follow_dnd_sub">Priority apps still get through</string>
@@ -39,10 +39,10 @@
     <string name="alerts_answer_sub">Uses earbuds if connected</string>
     <string name="alerts_quick_replies">Quick SMS replies</string>
     <plurals name="alerts_replies_count">
-        <item quantity="one">%1$d reply</item>
-        <item quantity="other">%1$d replies</item>
+        <item quantity="one">%1$d\u00A0reply</item>
+        <item quantity="other">%1$d\u00A0replies</item>
     </plurals>
-    <string name="alerts_replies_answer_first">%1$s · “Answer call” first</string>
+    <string name="alerts_replies_answer_first">%1$s\u00A0· “Answer call” first</string>
     <string name="alerts_replies_not_read">Read from the band once it’s connected</string>
     <string name="alerts_replies_unsupported">Not offered by this band</string>
     <string name="alerts_phone">Phone</string>
@@ -100,8 +100,8 @@
     <string name="alerts_rules_minutes">%1$d\u00A0min</string>
     <string name="alerts_rules_seconds">%1$d\u00A0s</string>
     <plurals name="alerts_rules_times">
-        <item quantity="one">%1$d time</item>
-        <item quantity="other">%1$d times</item>
+        <item quantity="one">%1$d\u00A0time</item>
+        <item quantity="other">%1$d\u00A0times</item>
     </plurals>
     <string name="alerts_rules_decrease">Less</string>
     <string name="alerts_rules_increase">More</string>
@@ -184,8 +184,8 @@
 
     <!-- Per-app rules -->
     <string name="alerts_rules_row_title">Per-app rules</string>
-    <string name="alerts_rules_row_default">%1$s · all using default</string>
-    <string name="alerts_rules_row_custom">%1$s · %2$d custom</string>
+    <string name="alerts_rules_row_default">%1$s\u00A0· all using default</string>
+    <string name="alerts_rules_row_custom">%1$s\u00A0· %2$d custom</string>
     <string name="alerts_rules_list_custom">Custom rules</string>
     <string name="alerts_rules_list_default">Using default</string>
     <string name="alerts_rules_list_empty">Choose apps first to set per-app rules.</string>

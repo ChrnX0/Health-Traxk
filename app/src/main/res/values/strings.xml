@@ -5,8 +5,8 @@
         <item quantity="one">%1$s reading across %2$d of %3$s</item>
         <item quantity="other">%1$s readings across %2$d of %3$s</item>
     </plurals>
-    <string name="traxk_readings_hour">%1$s · %2$s</string>
-    <string name="traxk_readings_latest">Latest at %1$s · %2$s</string>
+    <string name="traxk_readings_hour">%1$s\u00A0· %2$s</string>
+    <string name="traxk_readings_latest">Latest at %1$s\u00A0· %2$s</string>
     <string name="traxk_readings_source_count">%1$s (%2$s)</string>
     <string name="traxk_readings_source_band">Band sync</string>
     <string name="traxk_readings_source_import">Mi Fitness import</string>
@@ -15,12 +15,12 @@
     <string name="traxk_sleep_reading_source">Readings: band all-day file, type %1$d, version %2$d; %3$d\u00A0s interval.</string>
     <string name="traxk_sleep_evidence_missing">%1$s: no readings available for this night.</string>
     <string name="traxk_readings_single_hours">Hours with only one reading: %1$d. This describes coverage, not measurement accuracy.</string>
-    <string name="traxk_sleep_week_pattern">Typical times by wake day · last 2 weeks</string>
+    <string name="traxk_sleep_week_pattern">Typical times by wake day\u00A0· last 2\u00A0weeks</string>
     <string name="traxk_sleep_weekdays">Monday to Friday</string>
     <string name="traxk_sleep_weekends">Saturday and Sunday</string>
-    <string name="traxk_sleep_week_pattern_row">%1$s (%2$s): bed %3$s · midpoint %4$s · wake %5$s</string>
+    <string name="traxk_sleep_week_pattern_row">%1$s (%2$s): bed %3$s\u00A0· midpoint\u00A0%4$s\u00A0· wake\u00A0%5$s</string>
     <string name="traxk_band_morning_days">Days for wake-up sync</string>
-    <string name="traxk_band_morning_days_selected">%1$d of 7 days selected</string>
+    <string name="traxk_band_morning_days_selected">%1$d of 7\u00A0days selected</string>
     <string name="traxk_band_morning_days_hint">Choose the days when the app should try to sync at your wake time.</string>
     <string name="traxk_sleep_briefing_days">Days for the morning summary</string>
     <string name="traxk_sleep_briefing_days_hint">Choose the days when you want a summary if sleep has synced.</string>
@@ -48,8 +48,8 @@
     <string name="traxk_sleep_hrv_series">Heart rate variability (ms)</string>
     <string name="traxk_sleep_hrv_source">RMSSD calculated from the band’s pulse intervals in usable five-minute windows.</string>
     <string name="traxk_sleep_no_series">No timed heart rate or oxygen samples are available for this night.</string>
-    <string name="traxk_sleep_sample_range">%1$s · %2$d–%3$d</string>
-    <string name="traxk_sleep_sample_at">%1$s · %2$d at %3$s</string>
+    <string name="traxk_sleep_sample_range">%1$s\u00A0· %2$d–%3$d</string>
+    <string name="traxk_sleep_sample_at">%1$s\u00A0· %2$d at %3$s</string>
     <string name="app_name">Health-Traxk</string>
 
 
@@ -102,11 +102,11 @@
     <string name="err_protocol">The band sent something unexpected. The log has details.</string>
 
     <string name="import_working">Looking for the key…</string>
-    <string name="import_nothing">No band key in that file. Pick the zip from Mi Fitness\'s Share logs (Profile → About, tap the logo 10 times).</string>
+    <string name="import_nothing">No band key in that file. Pick the zip from Mi Fitness\'s Share logs (Profile\u00A0→ About, tap the logo 10 times).</string>
     <string name="import_error">Couldn\'t read that file: %1$s</string>
     <string name="import_choose_title">Several devices found</string>
     <string name="import_choose_text">Pick the one to use:</string>
-    <string name="import_device">%1$s · %2$s</string>
+    <string name="import_device">%1$s\u00A0· %2$s</string>
     <string name="import_unknown_device">Unknown device</string>
     <string name="inspector_title">Band messages</string>
     <string name="inspector_hint">Messages from the band that Health-Traxk doesn\'t handle yet, decoded field by field. For working out new features.</string>
@@ -246,7 +246,7 @@
     <string name="h_workouts">Workouts</string>
     <string name="h_never_synced">Not synced yet</string>
     <string name="h_no_data_title">Nothing for this day</string>
-    <string name="h_no_data_body">Steps, heart rate, stress and SpO2 come off the band when it syncs: after connecting, when you open this tab (at most every 5 minutes) and every hour.</string>
+    <string name="h_no_data_body">Steps, heart rate, stress and SpO₂ come off the band when it syncs: after connecting, when you open this tab (at most every 5\u00A0minutes) and every hour.</string>
     <string name="h_steps_of">of %1$s steps</string>
     <string name="h_distance">Distance</string>
     <string name="h_steps_by_hour">Steps by hour</string>
@@ -275,7 +275,7 @@
     <string name="h_trend_week">Week</string>
     <string name="h_trend_month">Month</string>
     <string name="h_import_title">Import from Mi Fitness</string>
-    <string name="h_import_body">Fills in history the band no longer has. Ask Xiaomi for a copy of your data at account.xiaomi.com → Privacy → Manage your data → Mi Fitness. You get one or more zips and a password by email. Pick the zips here; everything is read on this phone. Data synced from the band always wins over imported data. Routes aren\'t imported: the export only links to them on Xiaomi\'s servers.</string>
+    <string name="h_import_body">Fills in history the band no longer has. Ask Xiaomi for a copy of your data at account.xiaomi.com\u00A0→ Privacy\u00A0→ Manage your data\u00A0→ Mi Fitness. You get one or more zips and a password by email. Pick the zips here; everything is read on this phone. Data synced from the band always wins over imported data. Routes aren\'t imported: the export only links to them on Xiaomi\'s servers.</string>
     <string name="h_import_choose">Choose export files</string>
     <plurals name="h_import_progress">
         <item quantity="one">%1$d record so far</item>

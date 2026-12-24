@@ -160,7 +160,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     workout.kcal?.takeIf { it > 0 && ReportWorkoutField.CALORIES in workoutFields }
                         ?.let { resources.getString(R.string.today_kcal, it.toString()) },
                 )
-                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), parts.joinToString(" · "))
+                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), parts.joinToString("\u00A0· "))
             }
             sections += resources.getString(R.string.phase9_report_workout_limit)
         }
@@ -182,7 +182,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             }
             readings.forEach { row ->
                 val parts = fields.mapNotNull { field -> row.values[field]?.let { "${resources.getString(field.label)} $it" } }
-                val text = if (parts.isEmpty()) resources.getString(R.string.traxk_table_nothing) else parts.joinToString(" · ")
+                val text = if (parts.isEmpty()) resources.getString(R.string.traxk_table_nothing) else parts.joinToString("\u00A0· ")
                 sections += resources.getString(R.string.phase9_report_day, dateFormat.format(row.date), text)
             }
             sections += resources.getString(R.string.traxk_report_reading_note)
@@ -198,11 +198,11 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             episodes.groupBy { it.kind }.toSortedMap().forEach { (kind, all) ->
                 val times = resources.counted(R.plurals.alerts_rules_times, all.size)
                 val often = resources.getString(R.string.occ_times_in_days, times, resources.counted(R.plurals.count_days, all.distinctBy(::day).size))
-                sections += resources.getString(R.string.phase9_report_day, words.kind(kind), listOfNotNull(often, words.furthest(all)).joinToString(" · "))
+                sections += resources.getString(R.string.phase9_report_day, words.kind(kind), listOfNotNull(often, words.furthest(all)).joinToString("\u00A0· "))
             }
             episodes.forEach { e ->
                 val parts = listOfNotNull(words.kind(e.kind), words.hoursAndLimit(e), words.furthest(listOf(e)))
-                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(day(e)), parts.joinToString(" · "))
+                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(day(e)), parts.joinToString("\u00A0· "))
             }
             sections += resources.getString(R.string.occ_report_note)
             if (episodes.any { it.kind == BandAlertKind.IRREGULAR_RHYTHM }) {
@@ -219,7 +219,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             entries.forEach { (date, entry) ->
                 val factors = SleepDiaryStore.Factor.entries.filter { it.key in entry.factors }.map { resources.getString(diaryFactorLabel(it)) }
                 val quality = entry.quality?.let { resources.getString(R.string.traxk_report_quality, it) }
-                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), (listOfNotNull(quality) + factors).joinToString(" · ").ifEmpty { resources.getString(R.string.traxk_report_no_grade) })
+                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), (listOfNotNull(quality) + factors).joinToString("\u00A0· ").ifEmpty { resources.getString(R.string.traxk_report_no_grade) })
             }
         }
         if (note.isNotBlank()) sections += "\n" + resources.getString(R.string.phase9_report_context_label, note.trim())

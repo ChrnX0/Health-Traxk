@@ -79,6 +79,15 @@ class WordingTest : RealApp() {
         assertEquals("38\u00A0min", formatMinutes(38))
     }
 
+    /** "7:05 de 8 h" among lengths written "7h 05m" reads as an hour of the day. */
+    @Test
+    fun `the goal of sleep tells the night as the rest of the page does`() {
+        nights(1)
+        open()
+        assertSees("7h 05m de 8 h")
+        assertGone("7:05")
+    }
+
     @Test
     fun `air quality speaks the language of the app`() {
         open()

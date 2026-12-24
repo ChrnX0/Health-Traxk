@@ -116,7 +116,7 @@ private fun morningEvidenceText(obs: MorningSummary.Observation): String? = when
 internal fun diaryGrades(entry: SleepDiaryStore.Entry): String? = listOfNotNull(
     entry.quality?.let { stringResource(R.string.traxk_diary_quality_grade, it) },
     entry.energy?.let { stringResource(R.string.traxk_diary_energy_grade, it) },
-).takeIf { it.isNotEmpty() }?.joinToString(" · ")
+).takeIf { it.isNotEmpty() }?.joinToString("\u00A0· ")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

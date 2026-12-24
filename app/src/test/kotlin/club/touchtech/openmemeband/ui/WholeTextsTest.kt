@@ -30,7 +30,9 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.ReadinessDay
+import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Training
@@ -412,6 +414,17 @@ class WholeTextsTest : WholeTexts() {
             tap("Controle")
             type("Buscar qualquer ajuste", "emoji")
             assertSees("Emojis pelo nome")
+        }
+    }
+
+    @Test
+    fun `how long ago it was keeps its number with its word`() {
+        val then = System.currentTimeMillis() / 1000 - 19 * 3600
+        app.features.health.store.putExternal(listOf(ExternalRow("p", "pressure", then, then, null, 121.0, 78.0, app = "com.cuff")), 1)
+        atEverySize {
+            go(Route.SettingsSub(SettingsPage.OTHER_APPS))
+            await { sees("há 19 horas") || sees("19 hours ago") }
+            badTexts()
         }
     }
 

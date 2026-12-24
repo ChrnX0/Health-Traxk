@@ -217,7 +217,7 @@ private fun FoundRow(found: TrackImport.Found, chosen: Boolean, onToggle: () -> 
     val new = found.match == SessionOverlap.Match.NEW
     ListRow(
         stringResource(Sports.of(w).nameRes),
-        parts.joinToString(" · "),
+        parts.joinToString("\u00A0· "),
         Modifier.ticked(chosen),
         enabled = new,
         onClick = if (new) onToggle else null,
@@ -317,7 +317,7 @@ internal fun CompareSourcesPage() {
         item {
             RowGroup {
                 result.hours.filter { it.first != null || it.second != null }.forEach { hour ->
-                    row { ListRow(hourName(hour.start), "${sourceName(first)}: ${amount(d.measure, hour.first)} · ${sourceName(other)}: ${amount(d.measure, hour.second)}") }
+                    row { ListRow(hourName(hour.start), "${sourceName(first)}: ${amount(d.measure, hour.first)}\u00A0· ${sourceName(other)}: ${amount(d.measure, hour.second)}") }
                 }
             }
         }
@@ -333,7 +333,7 @@ private fun ComparisonCard(measure: HealthConnectSources.Measure, result: Source
     SettingsCard(stringResource(R.string.traxk_sources_result)) {
         if (result.both > 0) {
             Text(
-                "$first: ${amount(measure, result.firstShared)} · $second: ${amount(measure, result.secondShared)}",
+                "$first: ${amount(measure, result.firstShared)}\u00A0· $second: ${amount(measure, result.secondShared)}",
                 style = Omb.text.rowTitle,
                 color = Omb.colors.text,
             )

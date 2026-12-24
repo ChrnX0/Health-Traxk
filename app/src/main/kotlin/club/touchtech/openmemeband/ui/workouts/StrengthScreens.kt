@@ -83,7 +83,7 @@ internal fun StrengthLogScreen() {
                                     stringResource(R.string.traxk_strength_sets, s.setCount),
                                     volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) },
                                     if (s.estimated) stringResource(R.string.traxk_strength_estimated) else null,
-                                ).joinToString(" · "),
+                                ).joinToString("\u00A0· "),
                                 icon = R.drawable.ic_fitness_center,
                             ) { n.push(Route.StrengthSession(s.start)) }
                         }
@@ -133,7 +133,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                 }
                 if (previous != null) {
                     Text(
-                        stringResource(R.string.traxk_strength_last, previous.sets.map { setText(it) }.joinToString(" · ")),
+                        stringResource(R.string.traxk_strength_last, previous.sets.map { setText(it) }.joinToString("\u00A0· ")),
                         style = Omb.text.rowSub,
                         color = Omb.colors.textSecondary,
                     )
@@ -159,7 +159,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
         session.exercises.forEachIndexed { i, e ->
             item(key = "ex-$i") {
                 val volume = StrengthLog.volumeKg(e.sets)
-                SectionTitle(listOfNotNull(e.name, volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) }).joinToString(" · "))
+                SectionTitle(listOfNotNull(e.name, volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) }).joinToString("\u00A0· "))
             }
             item(key = "sets-$i") {
                 RowGroup {
@@ -175,7 +175,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                                     } else {
                                         hearts[set.at]?.let { stringResource(R.string.workouts_value_bpm, it) } ?: stringResource(R.string.traxk_strength_no_heart)
                                     },
-                                ).joinToString(" · "),
+                                ).joinToString("\u00A0· "),
                                 trailing = {
                                     RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.traxk_strength_remove_set)) {
                                         StrengthLogStore.save(context, StrengthLog.remove(session, i, k))

@@ -17,8 +17,8 @@
     <string name="alerts_answer_sub">Usa os fones de ouvido, se estiverem conectados</string>
     <string name="alerts_app_rules">Regras por app</string>
     <plurals name="alerts_apps_count">
-        <item quantity="one">%1$d app</item>
-        <item quantity="other">%1$d apps</item>
+        <item quantity="one">%1$d\u00A0app</item>
+        <item quantity="other">%1$d\u00A0apps</item>
     </plurals>
     <string name="alerts_calendar">Calendário na pulseira</string>
     <string name="alerts_calendar_contacts">Calendário e contatos</string>
@@ -121,11 +121,11 @@
     <string name="alerts_quick_replies">Respostas rápidas por SMS</string>
     <string name="alerts_quiet">Horário silencioso</string>
     <string name="alerts_quiet_off_sub">Os apps prioritários continuam avisando</string>
-    <string name="alerts_quiet_sub">%1$s – %2$s · apps prioritários continuam avisando</string>
-    <string name="alerts_replies_answer_first">%1$s · “Atender” primeiro</string>
+    <string name="alerts_quiet_sub">%1$s\u00A0– %2$s\u00A0· apps prioritários continuam avisando</string>
+    <string name="alerts_replies_answer_first">%1$s\u00A0· “Atender” primeiro</string>
     <plurals name="alerts_replies_count">
-        <item quantity="one">%1$d resposta</item>
-        <item quantity="other">%1$d respostas</item>
+        <item quantity="one">%1$d\u00A0resposta</item>
+        <item quantity="other">%1$d\u00A0respostas</item>
     </plurals>
     <string name="alerts_replies_not_read">Lidas da pulseira quando ela se conectar</string>
     <string name="alerts_replies_unsupported">Indisponível nesta pulseira</string>
@@ -145,8 +145,8 @@
     <string name="alerts_rules_priority">Prioridade</string>
     <string name="alerts_rules_priority_sub">Avisa mesmo no horário silencioso, no Não perturbe e com a tela ligada</string>
     <string name="alerts_rules_repeat">Vibrar de novo enquanto não for lida</string>
-    <string name="alerts_rules_row_custom">%1$s · personalizados: %2$d</string>
-    <string name="alerts_rules_row_default">%1$s · todos no padrão</string>
+    <string name="alerts_rules_row_custom">%1$s\u00A0· personalizados:\u00A0%2$d</string>
+    <string name="alerts_rules_row_default">%1$s\u00A0· todos no padrão</string>
     <string name="alerts_rules_row_title">Regras por app</string>
     <string name="alerts_rules_s_cooldown">no máximo a cada %1$s</string>
     <string name="alerts_rules_s_never">bloqueada por palavras: %1$d</string>
@@ -156,8 +156,8 @@
     <string name="alerts_rules_s_title_only">só o título</string>
     <string name="alerts_rules_seconds">%1$d\u00A0s</string>
     <plurals name="alerts_rules_times">
-        <item quantity="one">%1$d vez</item>
-        <item quantity="other">%1$d vezes</item>
+        <item quantity="one">%1$d\u00A0vez</item>
+        <item quantity="other">%1$d\u00A0vezes</item>
     </plurals>
     <string name="alerts_rules_title">Regras de %1$s</string>
     <string name="alerts_rules_title_only">Somente o título</string>
@@ -186,13 +186,13 @@
         <item quantity="other">%d alarmes ativados</item>
     </plurals>
     <plurals name="band_apps">
-        <item quantity="one">%d app</item>
-        <item quantity="other">%d apps</item>
+        <item quantity="one">%d\u00A0app</item>
+        <item quantity="other">%d\u00A0apps</item>
     </plurals>
     <string name="band_at">Horário</string>
     <plurals name="band_attempts">
-        <item quantity="one">%d tentativa</item>
-        <item quantity="other">%d tentativas</item>
+        <item quantity="one">%d\u00A0tentativa</item>
+        <item quantity="other">%d\u00A0tentativas</item>
     </plurals>
     <string name="band_battery_note" formatted="false">Arquivos grandes exigem mais de 20% de bateria na pulseira, aproximadamente.</string>
     <string name="band_behind">%1$s atrás</string>
@@ -216,7 +216,7 @@
     </plurals>
     <string name="band_dupes_explain">Tarefas são consideradas cópias quando o texto, o horário, a repetição e o estado são iguais. Nas que se repetem, a data de início não importa: a cópia que começa primeiro permanece e já avisa em todos os dias das outras.</string>
     <string name="band_dupes_failed">Não foi possível remover as cópias. A pulseira não respondeu.</string>
-    <string name="band_dupes_group">%1$d cópias → 1</string>
+    <string name="band_dupes_group">%1$d cópias\u00A0→ 1</string>
     <string name="band_dupes_more">e mais %1$d</string>
     <string name="band_dupes_partial">%1$d de %2$d cópias removidas. As demais continuam na pulseira.</string>
     <plurals name="band_dupes_q">
@@ -258,13 +258,13 @@
     <string name="band_face_no_name">Sem nome na pulseira</string>
     <string name="band_face_unnamed">Mostrador %1$s</string>
     <plurals name="band_faces">
-        <item quantity="one">%d mostrador</item>
-        <item quantity="other">%d mostradores</item>
+        <item quantity="one">%d\u00A0mostrador</item>
+        <item quantity="other">%d\u00A0mostradores</item>
     </plurals>
     <string name="band_find_phone_silent">Tocando mesmo com o celular no silencioso</string>
     <string name="band_find_stop">Parar de vibrar</string>
     <string name="band_full">A pulseira está cheia (limite: %1$d).</string>
-    <string name="band_here">Aqui · %1$s</string>
+    <string name="band_here">Aqui\u00A0· %1$s</string>
     <string name="band_how_to">Como fazer</string>
     <string name="band_in_use">Em uso</string>
     <string name="band_last_tried">Última tentativa: %1$s</string>
@@ -286,10 +286,10 @@
     <string name="band_notif_hide">Ocultar</string>
     <string name="band_on_band">%1$d na pulseira</string>
     <string name="band_once">Uma vez</string>
-    <string name="band_once_on">Uma vez · %1$s</string>
+    <string name="band_once_on">Uma vez\u00A0· %1$s</string>
     <string name="band_picker_recommended">Mi Band 10</string>
     <string name="band_preview_of">Prévia de %1$s</string>
-    <string name="band_quiet_range">silencioso %1$s – %2$s</string>
+    <string name="band_quiet_range">silencioso %1$s\u00A0– %2$s</string>
     <string name="band_repeat">Repetir</string>
     <string name="band_restore_no_answer">Não foi possível restaurar. A pulseira não respondeu.</string>
     <string name="band_retry">Tentar de novo</string>
@@ -299,13 +299,13 @@
     <string name="band_save_no_answer">Não foi possível salvar. A pulseira não respondeu.</string>
     <string name="band_save_to_band">Salvar na pulseira</string>
     <string name="band_search_city">Buscar cidades</string>
-    <string name="band_smart_sub">Desperta até 30 minutos antes, em sono leve</string>
+    <string name="band_smart_sub">Desperta até 30\u00A0minutos antes, em sono leve</string>
     <string name="band_starts">Início</string>
     <string name="band_state_connect">Conecte para ver</string>
     <string name="band_state_connect_sub">Os dados ficam na pulseira. O app os lê quando ela está conectada.</string>
     <string name="band_state_loading_sub">Só um momento.</string>
     <string name="band_state_no_answer_sub">Ela pode estar ocupada. Tente novamente.</string>
-    <string name="band_step_percent">%1$s · %2$d%%</string>
+    <string name="band_step_percent">%1$s\u00A0· %2$d%%</string>
     <string name="band_styles_note">Alguns mostradores têm estilos de cor. Escolha o estilo na própria pulseira.</string>
     <string name="band_task_checklist">Subitens: %d</string>
     <string name="band_task_checklist_note">Os subitens continuam na pulseira como estão.</string>
@@ -328,8 +328,8 @@
     <string name="band_tasks_done">Concluídas</string>
     <string name="band_tasks_none">Nenhuma tarefa na pulseira.</string>
     <plurals name="band_tasks_open">
-        <item quantity="one">%d pendente</item>
-        <item quantity="other">%d pendentes</item>
+        <item quantity="one">%d\u00A0pendente</item>
+        <item quantity="other">%d\u00A0pendentes</item>
     </plurals>
     <string name="band_tomorrow">Amanhã</string>
     <string name="band_undo">Desfazer</string>
@@ -348,7 +348,7 @@
     <string name="bandsettings_aod_sub">Mantém a hora na tela quando a pulseira está inativa. Gasta mais bateria.</string>
     <string name="bandsettings_aod_title">Tela sempre ativa</string>
     <string name="bandsettings_aod_unknown">A opção atual não é reconhecida pelo app (%1$d). Escolha outra para alterá-la.</string>
-    <string name="bandsettings_language_sub">Igual ao celular (%1$s) · muda junto com ele</string>
+    <string name="bandsettings_language_sub">Igual ao celular (%1$s)\u00A0· muda junto com ele</string>
     <string name="bandsettings_layout_apps">Apps na pulseira</string>
     <string name="bandsettings_layout_apps_note">Os nomes vêm da pulseira. Arraste pela alça ou mantenha um app pressionado para movê-lo. Se a pasta “Raramente usados” estiver disponível, arraste o app para baixo dela.</string>
     <string name="bandsettings_layout_full">A lista está cheia. Remova um treino para adicionar outro.</string>
@@ -362,7 +362,7 @@
     <string name="bandsettings_layout_not_shown">Fora da pulseira</string>
     <string name="bandsettings_layout_rare">Raramente usados</string>
     <string name="bandsettings_layout_save">Salvar</string>
-    <string name="bandsettings_layout_shown">Na pulseira · %1$d de %2$d</string>
+    <string name="bandsettings_layout_shown">Na pulseira\u00A0· %1$d de %2$d</string>
     <string name="bandsettings_layout_sport_code">Treino %1$d</string>
     <string name="bandsettings_layout_tab_apps">Apps</string>
     <string name="bandsettings_layout_undo">Desfazer</string>
@@ -373,7 +373,7 @@
     <string name="bandsettings_music_needs_access">Precisa do acesso às notificações para ver o que está tocando.</string>
     <string name="bandsettings_music_next">Próxima</string>
     <string name="bandsettings_music_nothing">Nada tocando agora</string>
-    <string name="bandsettings_music_now">%1$s · %2$s · vol.\u00A0%3$d%%</string>
+    <string name="bandsettings_music_now">%1$s\u00A0· %2$s\u00A0· vol.\u00A0%3$d%%</string>
     <string name="bandsettings_music_pause">Pausar</string>
     <string name="bandsettings_music_paused">pausado</string>
     <string name="bandsettings_music_play">Reproduzir</string>
@@ -383,8 +383,8 @@
     <string name="bandsettings_music_unknown_title">Faixa desconhecida</string>
     <string name="bandsettings_nav_active">Navegando</string>
     <string name="bandsettings_nav_app">Na pulseira</string>
-    <string name="bandsettings_nav_app_sub">Miniapp da pulseira · %1$s</string>
-    <string name="bandsettings_nav_app_sub_build">Miniapp da pulseira · versão %1$d</string>
+    <string name="bandsettings_nav_app_sub">Miniapp da pulseira\u00A0· %1$s</string>
+    <string name="bandsettings_nav_app_sub_build">Miniapp da pulseira\u00A0· versão\u00A0%1$d</string>
     <string name="bandsettings_nav_app_sub_missing">Miniapp da pulseira ainda não instalado</string>
     <string name="bandsettings_nav_auto">Abrir a navegação automaticamente</string>
     <string name="bandsettings_nav_auto_sub">Mantém a tela da pulseira ligada e fecha alguns segundos depois da chegada</string>
@@ -405,7 +405,7 @@
     <string name="bandsettings_nav_no_access">Precisa de acesso</string>
     <string name="bandsettings_nav_note_access">Usa o acesso às notificações para ler as rotas do Maps</string>
     <string name="bandsettings_nav_preview_distance">120\u00A0m</string>
-    <string name="bandsettings_nav_preview_eta">14:52 · 2,4\u00A0km</string>
+    <string name="bandsettings_nav_preview_eta">14:52\u00A0· 2,4\u00A0km</string>
     <string name="bandsettings_nav_preview_street">Próxima rua</string>
     <string name="bandsettings_nav_ready">Pronto</string>
     <string name="bandsettings_nav_remove">Remover da pulseira</string>
@@ -430,7 +430,7 @@
     <string name="bandsettings_perm_bg_body">Para o clima acompanhar você com o app fechado, o Android precisa da localização em “Permitir o tempo todo”. Escolha essa opção na próxima tela.</string>
     <string name="bandsettings_perm_bg_title">Acompanhar você o tempo todo</string>
     <string name="bandsettings_perm_bg_why1">O clima da pulseira muda quando você viaja</string>
-    <string name="bandsettings_perm_bg_why2">Verificado a cada 30 minutos, aproximadamente, com a pulseira conectada</string>
+    <string name="bandsettings_perm_bg_why2">Verificado a cada 30\u00A0minutos, aproximadamente, com a pulseira conectada</string>
     <string name="bandsettings_perm_loc_body">Encontra a cidade em que você está para a pulseira mostrar o clima. A localização aproximada é suficiente.</string>
     <string name="bandsettings_perm_loc_eyebrow">Para o clima</string>
     <string name="bandsettings_perm_loc_privacy">Arredondada para cerca de 1\u00A0km, nunca registrada</string>
@@ -442,10 +442,10 @@
     <string name="bandsettings_place_current_fallback">Localização atual</string>
     <string name="bandsettings_place_fixed_sub">Local fixo</string>
     <string name="bandsettings_place_follow">Localização atual</string>
-    <string name="bandsettings_place_follow_open_only">Somente com o app aberto · toque para permitir o tempo todo</string>
+    <string name="bandsettings_place_follow_open_only">Somente com o app aberto\u00A0· toque para permitir o tempo todo</string>
     <string name="bandsettings_place_follow_sub">Atualiza conforme você se desloca</string>
-    <string name="bandsettings_place_following">%1$s · acompanha você</string>
-    <string name="bandsettings_place_following_wait">Acompanha você · aguardando a localização</string>
+    <string name="bandsettings_place_following">%1$s\u00A0· acompanha você</string>
+    <string name="bandsettings_place_following_wait">Acompanha você\u00A0· aguardando a localização</string>
     <string name="bandsettings_place_here">Usar minha localização</string>
     <string name="bandsettings_place_here_sub">Salva a cidade em que você está agora</string>
     <string name="bandsettings_place_locating">Buscando sua localização…</string>
@@ -455,23 +455,23 @@
     <string name="bandsettings_place_search">Buscar uma cidade</string>
     <string name="bandsettings_place_sheet_title">Local do clima</string>
     <string name="bandsettings_raise_sub">Levante o pulso para acender a tela</string>
-    <string name="bandsettings_weather_aqi">IQA %1$d · %2$s</string>
+    <string name="bandsettings_weather_aqi">IQA\u00A0%1$d\u00A0· %2$s</string>
     <string name="bandsettings_weather_f">Mostrar °F na pulseira</string>
-    <string name="bandsettings_weather_f_off">Desativado · o clima vai para a pulseira em °C</string>
-    <string name="bandsettings_weather_f_on">Ativado · o clima vai para a pulseira em °F</string>
+    <string name="bandsettings_weather_f_off">Desativado\u00A0· o clima vai para a pulseira em °C</string>
+    <string name="bandsettings_weather_f_on">Ativado\u00A0· o clima vai para a pulseira em °F</string>
     <string name="bandsettings_weather_f_later">Vale no app agora, e na pulseira quando o clima estiver ligado com um lugar</string>
     <string name="bandsettings_weather_failed">A última atualização falhou</string>
     <string name="bandsettings_weather_humidity">Umidade %1$d%%</string>
     <string name="bandsettings_weather_no_temp">–°</string>
     <string name="bandsettings_weather_on">Clima na pulseira</string>
-    <string name="bandsettings_weather_on_sub">Agora, por hora e 7 dias · atualizado a cada 30\u00A0min</string>
+    <string name="bandsettings_weather_on_sub">Agora, por hora e 7\u00A0dias\u00A0· atualizado a cada 30\u00A0min</string>
     <string name="bandsettings_weather_pick_place">Escolha um lugar para ver o clima na pulseira</string>
     <string name="bandsettings_weather_place">Local</string>
-    <string name="bandsettings_weather_place_now">%1$s · agora</string>
-    <string name="bandsettings_weather_place_sub">%1$s · atualizado %2$s</string>
+    <string name="bandsettings_weather_place_now">%1$s\u00A0· agora</string>
+    <string name="bandsettings_weather_place_sub">%1$s\u00A0· atualizado %2$s</string>
     <string name="bandsettings_weather_privacy_short">Dados do clima de Open-Meteo.com (CC BY 4.0) e qualidade do ar do CAMS. O Open-Meteo recebe apenas as coordenadas das cidades, arredondadas para cerca de 1\u00A0km, e o texto digitado na busca de cidades. Outros locais de clima da pulseira são removidos.</string>
-    <string name="bandsettings_weather_range">Máx.\u00A0%1$d° · mín.\u00A0%2$d° · umidade\u00A0%3$d%%</string>
-    <string name="bandsettings_weather_range_only">Máx.\u00A0%1$d° · mín.\u00A0%2$d°</string>
+    <string name="bandsettings_weather_range">Máx.\u00A0%1$d°\u00A0· mín.\u00A0%2$d°\u00A0· umidade\u00A0%3$d%%</string>
+    <string name="bandsettings_weather_range_only">Máx.\u00A0%1$d°\u00A0· mín.\u00A0%2$d°</string>
     <string name="bandsettings_weather_no_forecast">Sem previsão para hoje</string>
     <string name="bandsettings_weather_send">Enviar agora</string>
     <string name="bandsettings_weather_temp">%1$d°</string>
@@ -490,7 +490,7 @@
     <string name="cycle_band_profile">Não é enviado à pulseira por causa do sexo informado no perfil. O registro fica no celular.</string>
     <string name="cycle_band_reading">Lendo o histórico da pulseira…</string>
     <string name="cycle_band_reminders">Lembretes na pulseira</string>
-    <string name="cycle_band_reminders_sub">3 dias antes da menstruação e 1 dia antes da ovulação e da janela fértil</string>
+    <string name="cycle_band_reminders_sub">3\u00A0dias antes da menstruação e 1\u00A0dia antes da ovulação e da janela fértil</string>
     <string name="cycle_band_sent">Enviado à pulseira.</string>
     <string name="cycle_band_took">A pulseira tinha alterações mais recentes. Elas já estão aqui.</string>
     <string name="cycle_clear">Excluir todos os dados do ciclo</string>
@@ -498,8 +498,8 @@
     <string name="cycle_cleared">Dados do ciclo excluídos</string>
     <string name="cycle_cycle_length">Duração do ciclo</string>
     <plurals name="cycle_days">
-        <item quantity="one">%d dia</item>
-        <item quantity="other">%d dias</item>
+        <item quantity="one">%d\u00A0dia</item>
+        <item quantity="other">%d\u00A0dias</item>
     </plurals>
     <string name="cycle_delete">Excluir</string>
     <string name="cycle_delete_q">Excluir esta menstruação?</string>
@@ -509,15 +509,15 @@
     <string name="cycle_fertile">Janela fértil</string>
     <string name="cycle_history">Histórico</string>
     <string name="cycle_lengths">Ciclo e menstruação</string>
-    <string name="cycle_lengths_value">Ciclo: %1$d dias · menstruação: %2$d dias</string>
+    <string name="cycle_lengths_value">Ciclo: %1$d\u00A0dias\u00A0· menstruação: %2$d\u00A0dias</string>
     <plurals name="cycle_next_in">
-        <item quantity="one">Próxima menstruação em %1$d dia · %2$s</item>
-        <item quantity="other">Próxima menstruação em %1$d dias · %2$s</item>
+        <item quantity="one">Próxima menstruação em %1$d\u00A0dia\u00A0· %2$s</item>
+        <item quantity="other">Próxima menstruação em %1$d\u00A0dias\u00A0· %2$s</item>
     </plurals>
     <string name="cycle_nothing">Nenhum registro ainda</string>
     <string name="cycle_nothing_sub">Registre o dia em que a menstruação começou.</string>
     <string name="cycle_off_note">Desativado por padrão. Quando ativado, seus registros ficam neste celular e são enviados apenas à pulseira. Nada é enviado enquanto estiver desativado.</string>
-    <string name="cycle_ongoing">Em curso · dia %d</string>
+    <string name="cycle_ongoing">Em curso\u00A0· dia\u00A0%d</string>
     <string name="cycle_overlaps">Essa data faz parte de uma menstruação já registrada.</string>
     <string name="cycle_ovulation">Ovulação</string>
     <string name="cycle_period_deleted">Menstruação excluída</string>
@@ -532,7 +532,7 @@
     <string name="cycle_today_day">Dia %d do seu ciclo</string>
     <string name="cycle_today_fertile">Janela fértil (estimativa)</string>
     <string name="cycle_today_ovulation">Dia da ovulação (estimativa)</string>
-    <string name="cycle_today_period">Menstruação · dia %d</string>
+    <string name="cycle_today_period">Menstruação\u00A0· dia\u00A0%d</string>
     <string name="fa_delete_face_q">Excluir o mostrador “%1$s” da pulseira?</string>
     <string name="fa_faces">Mostradores</string>
     <string name="fa_none">Nenhum.</string>
@@ -555,7 +555,7 @@
     <string name="find_phone_text">Toque em “Encontrei” para parar o som.</string>
     <string name="find_phone_title">Procurando este celular</string>
     <string name="h_data_csv_note">Um ZIP com uma planilha para cada tipo de dado. A days_as_shown traz cada dia com os números que você vê no app. As outras trazem o que foi gravado: totais diários, minuto a minuto, sono com as suas correções ao lado, treinos e percursos.</string>
-    <string name="h_import_body">Importe registros que a pulseira já não mantém. Na conta Xiaomi, solicite uma cópia dos dados em Privacidade → Gerenciar seus dados → Mi Fitness. Você recebe os arquivos ZIP e a senha por e-mail. O Health-Traxk lê os arquivos no celular e dá prioridade às medições sincronizadas da pulseira. O arquivo do Mi Fitness inclui links para as rotas, sem as coordenadas necessárias para importá-las.</string>
+    <string name="h_import_body">Importe registros que a pulseira já não mantém. Na conta Xiaomi, solicite uma cópia dos dados em Privacidade\u00A0→ Gerenciar seus dados\u00A0→ Mi Fitness. Você recebe os arquivos ZIP e a senha por e-mail. O Health-Traxk lê os arquivos no celular e dá prioridade às medições sincronizadas da pulseira. O arquivo do Mi Fitness inclui links para as rotas, sem as coordenadas necessárias para importá-las.</string>
     <string name="h_import_password_body">A senha enviada por e-mail pela Xiaomi. Ela é usada apenas nesta importação e não é salva. Deixe em branco se os arquivos CSV já estiverem descompactados.</string>
     <string name="h_import_password_title">Senha da exportação</string>
     <plurals name="h_import_progress">
@@ -564,19 +564,19 @@
         <item quantity="other">%1$d registros até agora</item>
     </plurals>
     <string name="hc_privacy_title">Como o Health-Traxk usa dados de saúde</string>
-    <string name="import_device">%1$s · %2$s</string>
-    <string name="info_form_how">Um número negativo não é ruim. Ele indica que esta semana foi mais intensa do que sua média de 6 semanas, o que é normal quando você aumenta o ritmo. Um número positivo indica um período mais leve ou de descanso. Use como contexto, junto com o que você sente, e não como nota.</string>
-    <string name="info_form_what">A forma física compara duas médias móveis da carga de treino: o condicionamento (cerca de 6 semanas) menos a fadiga (cerca de 1 semana).</string>
+    <string name="import_device">%1$s\u00A0· %2$s</string>
+    <string name="info_form_how">Um número negativo não é ruim. Ele indica que esta semana foi mais intensa do que sua média de 6\u00A0semanas, o que é normal quando você aumenta o ritmo. Um número positivo indica um período mais leve ou de descanso. Use como contexto, junto com o que você sente, e não como nota.</string>
+    <string name="info_form_what">A forma física compara duas médias móveis da carga de treino: o condicionamento (cerca de 6\u00A0semanas) menos a fadiga (cerca de 1\u00A0semana).</string>
     <string name="info_hrv_how">Não existe um número “bom” universal. A VFC normal varia muito entre pessoas (cerca de 20 a mais de 100\u00A0ms) e muda com a idade. Compare apenas com sua faixa habitual e observe a tendência de vários dias, não uma única noite. É comum ela cair depois de uma refeição tardia, sono ruim, viagem, álcool ou treino pesado, e ela costuma voltar sozinha.</string>
     <string name="info_hrv_what">A VFC noturna (RMSSD, em milissegundos) mede as pequenas variações naturais no tempo entre os batimentos durante o sono, estimadas pelo sensor de pulso da pulseira.</string>
     <string name="info_load_how">A pulseira classifica o total em relação às suas últimas semanas. Mais alto não é sempre melhor: uma carga constante, com dias de recuperação, costuma ser mais sustentável do que grandes picos.</string>
-    <string name="info_load_what">O total da carga de treino dos últimos 7 dias, estimado pela pulseira com a frequência cardíaca e a duração dos treinos registrados.</string>
+    <string name="info_load_what">O total da carga de treino dos últimos 7\u00A0dias, estimado pela pulseira com a frequência cardíaca e a duração dos treinos registrados.</string>
     <string name="info_readiness_how">Considere um resumo aproximado, não uma regra. Sensores de pulso têm ruído, e uma única manhã mais baixa não significa que você precise deixar de se exercitar. Confie no que você sente mais do que em uma pontuação calculada.</string>
     <string name="info_readiness_what">Uma pontuação de 0 a 100 que combina a VFC noturna e a frequência cardíaca em repouso, cada uma comparada com o que é normal para você, com a pontuação do sono e a carga de treino recente.</string>
     <string name="info_recovery_how">É uma estimativa aproximada, baseada na frequência cardíaca dos treinos. Você não precisa ficar parado até chegar a zero: movimento leve, alongamento ou treinos leves costumam ser adequados.</string>
     <string name="info_recovery_what">A estimativa da pulseira de quantas horas faltam para o corpo se recuperar dos treinos recentes.</string>
     <string name="info_vitality_how">Os pontos vêm do movimento diário e dos treinos, então caminhadas e tarefas de casa também contam. É uma referência semanal, não algo que você precise levar ao máximo todos os dias.</string>
-    <string name="info_vitality_what">Os pontos de atividade dos últimos 7 dias, obtidos com movimento de intensidade baixa, média e alta. A meta semanal é 100.</string>
+    <string name="info_vitality_what">Os pontos de atividade dos últimos 7\u00A0dias, obtidos com movimento de intensidade baixa, média e alta. A meta semanal é 100.</string>
     <string name="info_vo2_how">Estimativas feitas no pulso variam com calor, subidas, fadiga ou ruído do GPS. Observe a mudança ao longo de meses, não de uma semana para outra, e lembre que as faixas de idade são médias amplas.</string>
     <string name="info_vo2_what">A estimativa da pulseira para sua capacidade aeróbica (consumo máximo de oxigênio), atualizada com corridas ao ar livre e caminhadas rápidas que tenham frequência cardíaca e ritmo.</string>
     <string name="inspector_clear">Limpar</string>
@@ -612,7 +612,7 @@
     <string name="qrc_add">Adicionar código</string>
     <string name="qrc_address_bad">Um endereço da web não tem espaços.</string>
     <string name="qrc_address_hint">exemplo.com/pagina</string>
-    <string name="qrc_app_open">Seus códigos · Gerenciar</string>
+    <string name="qrc_app_open">Seus códigos\u00A0· Gerenciar</string>
     <string name="qrc_delete_q">Excluir “%1$s”? O código também sai da pulseira.</string>
     <string name="qrc_deleted">Código excluído</string>
     <string name="qrc_edit_title">Editar código</string>
@@ -640,8 +640,8 @@
     <string name="qrc_remove_q">Remover os códigos QR da pulseira? Seus códigos continuam no celular.</string>
     <string name="qrc_remove_sub">Seus códigos continuam aqui; você pode instalar de novo</string>
     <plurals name="qrc_row_count">
-        <item quantity="one">%1$d código</item>
-        <item quantity="other">%1$d códigos</item>
+        <item quantity="one">%1$d\u00A0código</item>
+        <item quantity="other">%1$d\u00A0códigos</item>
     </plurals>
     <string name="qrc_save">Salvar</string>
     <string name="qrc_saved">Salvo. O código chega à pulseira na próxima vez que você abrir os códigos QR nela.</string>
@@ -668,12 +668,12 @@
     <string name="qrc_version">Versão</string>
     <string name="readiness_no_hrv">Sem VFC nesta noite, então não há pontuação.</string>
     <plurals name="readiness_few_nights">
-        <item quantity="one">Seu normal vem de só %1$d noite com VFC. A pontuação fica mais certa a partir de %2$d.</item>
-        <item quantity="other">Seu normal vem de só %1$d noites com VFC. A pontuação fica mais certa a partir de %2$d.</item>
+        <item quantity="one">Seu normal vem de só %1$d\u00A0noite com VFC. A pontuação fica mais certa a partir de %2$d.</item>
+        <item quantity="other">Seu normal vem de só %1$d\u00A0noites com VFC. A pontuação fica mais certa a partir de %2$d.</item>
     </plurals>
     <plurals name="readiness_pending">
-        <item quantity="one">A pontuação aparece após %2$d noites com VFC (%1$d até agora)</item>
-        <item quantity="other">A pontuação aparece após %2$d noites com VFC (%1$d até agora)</item>
+        <item quantity="one">A pontuação aparece após %2$d\u00A0noites com VFC (%1$d até agora)</item>
+        <item quantity="other">A pontuação aparece após %2$d\u00A0noites com VFC (%1$d até agora)</item>
     </plurals>
     <string name="rem_monthly">Mensal</string>
     <string name="rem_weekly">Semanal</string>
@@ -696,8 +696,8 @@
     <string name="set_try_again">Tentar novamente</string>
     <string name="set_until">Até</string>
     <string name="settings_band_and_key">Pulseira e chave de autenticação</string>
-    <string name="settings_band_key">%1$s · chave …\uFEFF%2$s</string>
-    <string name="settings_band_no_key">%1$s · sem chave</string>
+    <string name="settings_band_key">%1$s\u00A0· chave …\uFEFF%2$s</string>
+    <string name="settings_band_no_key">%1$s\u00A0· sem chave</string>
     <string name="settings_band_none">Nenhuma pulseira configurada</string>
     <string name="settings_cm">%1$d\u00A0cm</string>
     <string name="settings_companion_sub">Reconecta quando a pulseira está por perto</string>
@@ -708,36 +708,36 @@
     <string name="settings_data_files_title">Arquivos da pulseira</string>
     <string name="settings_data_minutes">minutos</string>
     <string name="settings_data_sleeps">sono</string>
-    <string name="settings_data_summary">Arquivos: %1$d · sono: %2$d · treinos: %3$d</string>
+    <string name="settings_data_summary">Arquivos:\u00A0%1$d\u00A0· sono:\u00A0%2$d\u00A0· treinos:\u00A0%3$d</string>
     <plurals name="settings_developer_hub_sub_count">
-        <item quantity="one">Compartilhar registros · %1$d mensagem não tratada</item>
-        <item quantity="other">Compartilhar registros · %1$d mensagens não tratadas</item>
+        <item quantity="one">Compartilhar registros\u00A0· %1$d mensagem não tratada</item>
+        <item quantity="other">Compartilhar registros\u00A0· %1$d mensagens não tratadas</item>
     </plurals>
-    <string name="settings_footer">Health-Traxk %1$s · código aberto (GPLv3)</string>
+    <string name="settings_footer">Health-Traxk %1$s\u00A0· código aberto (GPLv3)</string>
     <string name="settings_goal_calories">%1$s\u00A0kcal</string>
     <string name="settings_goal_distance">%1$d\u00A0km</string>
     <string name="settings_goal_sleep">%1$d\u00A0h de sono</string>
     <string name="settings_goal_standing">%1$d\u00A0h em pé</string>
     <string name="settings_goal_steps">%1$s passos</string>
     <plurals name="settings_goal_workouts">
-        <item quantity="one">%1$d treino</item>
-        <item quantity="other">%1$d treinos</item>
+        <item quantity="one">%1$d\u00A0treino</item>
+        <item quantity="other">%1$d\u00A0treinos</item>
     </plurals>
     <string name="settings_goals_none">Nenhuma definida</string>
     <string name="settings_gps_always">Localização permitida o tempo todo</string>
-    <string name="settings_gps_in_use">Permitido durante o uso · toque para permitir o tempo todo</string>
+    <string name="settings_gps_in_use">Permitido durante o uso\u00A0· toque para permitir o tempo todo</string>
     <string name="settings_hc_open_sub">Gerenciar permissões ou ver os registros exportados</string>
     <string name="settings_hc_status_exporting">Exportando…</string>
     <string name="settings_hc_status_off">Desativado</string>
-    <string name="settings_hc_status_on">Ativado · %1$s</string>
-    <string name="settings_hc_status_on_partial">Ativado · %1$d/%2$d permissões · %3$s</string>
-    <string name="settings_hc_status_setup">Desativado · toque para configurar</string>
+    <string name="settings_hc_status_on">Ativado\u00A0· %1$s</string>
+    <string name="settings_hc_status_on_partial">Ativado\u00A0· %1$d/%2$d permissões\u00A0· %3$s</string>
+    <string name="settings_hc_status_setup">Desativado\u00A0· toque para configurar</string>
     <string name="settings_hc_unavailable">A Conexão Saúde não está neste celular</string>
     <string name="settings_hide_notification">Ocultar notificação de conexão</string>
     <string name="settings_hide_notification_sub">O app continua conectado</string>
     <string name="settings_hr_every">A cada %1$d\u00A0min</string>
     <string name="settings_hr_smart_summary">Intervalo inteligente</string>
-    <string name="settings_hr_summary_alert">%1$s · alerta acima de %2$d\u00A0bpm</string>
+    <string name="settings_hr_summary_alert">%1$s\u00A0· alerta acima de %2$d\u00A0bpm</string>
     <string name="settings_import_lead">Traga seu histórico antigo uma única vez</string>
     <string name="settings_import_privacy">A senha da exportação é usada somente nesta importação. Ela não é salva nem registrada.</string>
     <string name="settings_import_running">Importando…</string>
@@ -797,11 +797,11 @@
     <string name="settings_perms_title">Primeiro, algumas permissões</string>
     <string name="settings_probe_display">Teste de tela</string>
     <string name="settings_probe_display_run">Executar teste</string>
-    <string name="settings_probe_display_started">Em execução. Compartilhe o registro em cerca de 40 segundos.</string>
+    <string name="settings_probe_display_started">Em execução. Compartilhe o registro em cerca de 40\u00A0segundos.</string>
     <string name="settings_probe_display_sub">Consulta de novo a tela sempre ativa, o levantar para ativar e o modo Sono, um por vez, e grava no registro apenas os códigos de resposta. Não muda nada na pulseira.</string>
     <string name="settings_profile_band_goals">Metas na pulseira</string>
-    <string name="settings_profile_none">Não definido · fica no celular e na pulseira</string>
-    <string name="settings_profile_summary">%1$d\u00A0cm · %2$s\u00A0kg · fica no celular e na pulseira</string>
+    <string name="settings_profile_none">Não definido\u00A0· fica no celular e na pulseira</string>
+    <string name="settings_profile_summary">%1$d\u00A0cm\u00A0· %2$s\u00A0kg\u00A0· fica no celular e na pulseira</string>
     <string name="settings_profile_where">No celular e na pulseira</string>
     <string name="settings_profile_you">Você</string>
     <string name="settings_share_logs_sub">Sem mensagens, nomes ou valores de saúde</string>
@@ -809,18 +809,18 @@
     <string name="settings_sleep_breathing_off">Monitoramento respiratório desativado</string>
     <string name="settings_sleep_breathing_on">Monitoramento respiratório ativado</string>
     <string name="settings_sleep_standard_short">Padrão</string>
-    <string name="settings_spo2_summary_alert">%1$s · alerta abaixo de %2$d%%</string>
-    <string name="settings_stress_summary_relax">Dia todo · lembretes para relaxar ativados</string>
-    <string name="settings_time_range">%1$s – %2$s</string>
+    <string name="settings_spo2_summary_alert">%1$s\u00A0· alerta abaixo de %2$d%%</string>
+    <string name="settings_stress_summary_relax">Dia todo\u00A0· lembretes para relaxar ativados</string>
+    <string name="settings_time_range">%1$s\u00A0– %2$s</string>
     <string name="settings_upd_section_auto">Verificação automática</string>
     <string name="settings_upd_section_channel">Canal de atualização</string>
     <string name="settings_upd_section_version">Versão instalada</string>
-    <string name="settings_updates_sub_channel">%1$s · %2$s</string>
+    <string name="settings_updates_sub_channel">%1$s\u00A0· %2$s</string>
     <string name="sleep_bpm">%1$d\u00A0bpm</string>
     <string name="sleep_hrv_value">%1$d\u00A0ms</string>
     <plurals name="sleep_naps_count">
-        <item quantity="one">%1$d cochilo · %2$s</item>
-        <item quantity="other">%1$d cochilos · %2$s</item>
+        <item quantity="one">%1$d cochilo\u00A0· %2$s</item>
+        <item quantity="other">%1$d cochilos\u00A0· %2$s</item>
     </plurals>
     <string name="sleep_no_beats_sub">O arquivo consultado não contém intervalos entre batimentos para esta noite.</string>
     <string name="sleep_no_stages">A pulseira não registrou os estágios deste sono.</string>
@@ -829,7 +829,7 @@
         <item quantity="one">+%d cochilo</item>
         <item quantity="other">+%d cochilos</item>
     </plurals>
-    <string name="sleep_stage_tip">%1$s · %2$s – %3$s · %4$s</string>
+    <string name="sleep_stage_tip">%1$s\u00A0· %2$s\u00A0– %3$s\u00A0· %4$s</string>
     <string name="sos_add">Adicionar</string>
     <string name="sos_add_first">Adicione primeiro um contato de emergência.</string>
     <string name="sos_already">Esse número já é um contato de emergência.</string>
@@ -839,7 +839,7 @@
     <string name="sos_contact_saved">Contatos de emergência salvos na pulseira</string>
     <string name="sos_contacts">Contatos de emergência</string>
     <string name="sos_fall">Detecção de quedas</string>
-    <string name="sos_first">Primeiro a ser chamado · %s</string>
+    <string name="sos_first">Primeiro a ser chamado\u00A0· %s</string>
     <string name="sos_full">A pulseira aceita até %d contatos de emergência.</string>
     <string name="sos_name">Nome</string>
     <string name="sos_no_contacts">Nenhum contato de emergência. Adicione até três pessoas para a pulseira chamar.</string>
@@ -870,8 +870,8 @@
     <string name="today_bpm">bpm</string>
     <string name="today_bpm_value">%1$d\u00A0bpm</string>
     <string name="today_celsius">%1$s\u00A0°C</string>
-    <string name="today_date_range">%1$s – %2$s</string>
-    <string name="today_day_range">%1$s – %2$s</string>
+    <string name="today_date_range">%1$s\u00A0– %2$s</string>
+    <string name="today_day_range">%1$s\u00A0– %2$s</string>
     <string name="today_goals_send_later">Metas salvas. Elas serão enviadas à pulseira quando ela se conectar.</string>
     <plurals name="today_hr_every">
         <item quantity="one">A cada %d\u00A0min</item>
@@ -880,14 +880,14 @@
     <string name="today_kcal">%1$s\u00A0kcal</string>
     <string name="today_km">%1$s\u00A0km</string>
     <string name="today_percent">%1$d%%</string>
-    <string name="today_percent_scale">%1$d – 100%%</string>
-    <string name="today_range">%1$d – %2$d\u00A0bpm</string>
+    <string name="today_percent_scale">%1$d\u00A0– 100%%</string>
+    <string name="today_range">%1$d\u00A0– %2$d\u00A0bpm</string>
     <string name="today_reading_at">%1$s, %2$s</string>
-    <string name="today_spo2_scale" formatted="false">85 – 100%</string>
-    <string name="today_steps_to_go">Faltam %1$s · cerca de %2$s de caminhada</string>
-    <string name="today_stress_range_meta">%1$s · %2$d – %3$d</string>
-    <string name="today_sub">%1$s · %2$s</string>
-    <string name="today_time_range">%1$s – %2$s</string>
+    <string name="today_spo2_scale" formatted="false">85\u00A0– 100%</string>
+    <string name="today_steps_to_go">Faltam\u00A0%1$s\u00A0· cerca de %2$s de caminhada</string>
+    <string name="today_stress_range_meta">%1$s\u00A0· %2$d\u00A0– %3$d</string>
+    <string name="today_sub">%1$s\u00A0· %2$s</string>
+    <string name="today_time_range">%1$s\u00A0– %2$s</string>
     <string name="trends_above_last_month">%1$d acima do mês anterior</string>
     <string name="trends_above_last_week">%1$d acima da semana anterior</string>
     <string name="trends_as_of">Às %1$s</string>
@@ -898,20 +898,20 @@
     <string name="trends_dur_hm">%1$dh\u00A0%2$02dm</string>
     <string name="trends_dur_m">%1$d\u00A0min</string>
     <string name="trends_form_building">Carga mais elevada</string>
-    <string name="trends_form_building_about">A carga recente é maior do que a média de 6 semanas.</string>
+    <string name="trends_form_building_about">A carga recente é maior do que a média de 6\u00A0semanas.</string>
     <string name="trends_form_fresh">Descansado</string>
-    <string name="trends_form_fresh_about">A carga recente é mais leve do que sua média de 6 semanas.</string>
+    <string name="trends_form_fresh_about">A carga recente é mais leve do que sua média de 6\u00A0semanas.</string>
     <string name="trends_form_neutral">Carga habitual</string>
-    <string name="trends_form_neutral_about">A carga recente corresponde à sua média de 6 semanas.</string>
-    <string name="trends_form_note">Diferença entre as médias de carga de 6 semanas e 1 semana</string>
+    <string name="trends_form_neutral_about">A carga recente corresponde à sua média de 6\u00A0semanas.</string>
+    <string name="trends_form_note">Diferença entre as médias de carga de 6\u00A0semanas e 1\u00A0semana</string>
     <string name="trends_form_overreaching">Carga muito elevada</string>
-    <string name="trends_form_overreaching_about">A carga recente está bem acima da sua média de 6 semanas. Isso é normal em uma semana intensa; equilibre com descanso se sentir cansaço.</string>
+    <string name="trends_form_overreaching_about">A carga recente está bem acima da sua média de 6\u00A0semanas. Isso é normal em uma semana intensa; equilibre com descanso se sentir cansaço.</string>
     <plurals name="trends_form_pending">
-        <item quantity="one">%1$d dia de histórico · estabiliza após %2$d</item>
-        <item quantity="other">%1$d dias de histórico · estabiliza após %2$d</item>
+        <item quantity="one">%1$d\u00A0dia de histórico\u00A0· estabiliza após %2$d</item>
+        <item quantity="other">%1$d\u00A0dias de histórico\u00A0· estabiliza após %2$d</item>
     </plurals>
     <string name="trends_form_very_fresh">Carga muito leve</string>
-    <string name="trends_form_very_fresh_about">A carga recente está bem abaixo da sua média de 6 semanas.</string>
+    <string name="trends_form_very_fresh_about">A carga recente está bem abaixo da sua média de 6\u00A0semanas.</string>
     <string name="trends_goal_count">%1$d de %2$d</string>
     <string name="trends_goal_hours">%1$d\u00A0h</string>
     <string name="trends_goal_row_desc">%1$s: meta atingida em %2$d de %3$s</string>
@@ -922,25 +922,25 @@
     <string name="trends_hrv_night">Noite de %1$s</string>
     <string name="trends_hrv_note">Tendência pessoal do pulso durante o sono</string>
     <plurals name="trends_hrv_range_pending">
-        <item quantity="one">%1$d noite até agora · seu normal aparece após %2$d</item>
-        <item quantity="other">%1$d noites até agora · seu normal aparece após %2$d</item>
+        <item quantity="one">%1$d\u00A0noite até agora\u00A0· seu normal aparece após %2$d</item>
+        <item quantity="other">%1$d\u00A0noites até agora\u00A0· seu normal aparece após %2$d</item>
     </plurals>
     <string name="trends_hrv_unit">ms</string>
-    <string name="trends_load_day">%1$s · carga %2$d</string>
-    <string name="trends_lowest_on">Menor valor em %2$s · %1$d</string>
+    <string name="trends_load_day">%1$s\u00A0· carga\u00A0%2$d</string>
+    <string name="trends_lowest_on">Menor valor em %2$s\u00A0· %1$d</string>
     <string name="trends_mixed_month">As metas variaram ao longo do mês.</string>
     <string name="trends_mixed_week">As metas variaram ao longo da semana.</string>
     <plurals name="trends_nights">
-        <item quantity="one">%1$d noite</item>
-        <item quantity="other">%1$d noites</item>
+        <item quantity="one">%1$d\u00A0noite</item>
+        <item quantity="other">%1$d\u00A0noites</item>
     </plurals>
     <string name="trends_none">—</string>
     <string name="trends_on_track">%1$s dentro da meta.</string>
     <string name="trends_percent">%1$d%%</string>
-    <string name="trends_period_sub">%1$s · %2$s</string>
-    <string name="trends_range">%1$s – %2$s</string>
+    <string name="trends_period_sub">%1$s\u00A0· %2$s</string>
+    <string name="trends_range">%1$s\u00A0– %2$s</string>
     <string name="trends_readiness_note">VFC e frequência em repouso comparadas com o que é normal para você, mais o sono e a carga recente.</string>
-    <string name="trends_readiness_week">Média de 7 dias: %1$d</string>
+    <string name="trends_readiness_week">Média de 7\u00A0dias: %1$d</string>
     <string name="trends_rem_chip">REM %1$s</string>
     <string name="trends_same_last_month">Igual ao mês anterior</string>
     <string name="trends_same_last_week">Igual à semana passada</string>
@@ -949,14 +949,14 @@
     <string name="trends_spo2_range">Entre %1$d%% e %2$d%%</string>
     <string name="trends_steady_month">Estável durante todo o mês</string>
     <string name="trends_steady_week">Estável durante toda a semana</string>
-    <string name="trends_steps_meta">%1$s no total · %2$s</string>
+    <string name="trends_steps_meta">%1$s no total\u00A0· %2$s</string>
     <string name="trends_steps_total">%1$s no total</string>
     <plurals name="trends_vitality_day">
         <item quantity="one">%1$s: +%2$d ponto</item>
         <item quantity="other">%1$s: +%2$d pontos</item>
     </plurals>
-    <string name="trends_vitality_split">Intensidade baixa %1$d · média %2$d · alta %3$d</string>
-    <string name="trends_vo2">VO2 máximo</string>
+    <string name="trends_vitality_split">Intensidade baixa %1$d\u00A0· média\u00A0%2$d\u00A0· alta\u00A0%3$d</string>
+    <string name="trends_vo2">VO₂ máximo</string>
     <string name="trends_vo2_excellent">Excelente</string>
     <string name="trends_vo2_fair">Regular</string>
     <string name="trends_vo2_good">Bom</string>
@@ -965,8 +965,8 @@
     <string name="trends_vo2_superior">Superior</string>
     <string name="trends_vo2_unit">ml/kg/min</string>
     <plurals name="trends_weeks_back">
-        <item quantity="one">%1$d semana atrás</item>
-        <item quantity="other">%1$d semanas atrás</item>
+        <item quantity="one">%1$d\u00A0semana atrás</item>
+        <item quantity="other">%1$d\u00A0semanas atrás</item>
     </plurals>
     <string name="upd_auto_sub">Uma vez por dia, com o app aberto, ele consulta a versão mais recente no GitHub. Nada sobre você ou sua pulseira é enviado.</string>
     <string name="upd_auto_title">Verificar automaticamente</string>
@@ -1017,11 +1017,11 @@
     <string name="wc_remove">Remover</string>
     <string name="wc_search">Buscar</string>
     <string name="workouts_day_at">%1$s, %2$s</string>
-    <string name="workouts_detail_when">%1$s · %2$s – %3$s</string>
-    <string name="workouts_fastest_km">Km mais rápido: %1$d · %2$s</string>
+    <string name="workouts_detail_when">%1$s\u00A0· %2$s\u00A0– %3$s</string>
+    <string name="workouts_fastest_km">Km mais rápido: %1$d\u00A0· %2$s</string>
     <string name="workouts_fit">FIT</string>
     <string name="workouts_gpx">GPX</string>
-    <string name="workouts_hr_avg_max">média %1$d · máx. %2$d</string>
+    <string name="workouts_hr_avg_max">média\u00A0%1$d\u00A0· máx.\u00A0%2$d</string>
     <string name="workouts_live_bpm">bpm</string>
     <string name="workouts_none">–</string>
     <string name="workouts_not_found">Este treino não está mais guardado no celular.</string>
@@ -1041,7 +1041,7 @@
     <string name="workouts_value_hours">%1$d\u00A0h</string>
     <string name="workouts_value_kcal">%1$s\u00A0kcal</string>
     <string name="workouts_value_km">%1$s\u00A0km</string>
-    <string name="workouts_value_level">%1$s · %2$s</string>
+    <string name="workouts_value_level">%1$s\u00A0· %2$s</string>
     <string name="workouts_value_m">%1$s\u00A0m</string>
     <string name="workouts_value_pace">%1$s\u00A0/km</string>
     <plurals name="workouts_value_points">
@@ -1066,10 +1066,10 @@
     <string name="workouts_zone_light">Leve</string>
     <string name="workouts_zone_marathon">Maratona</string>
     <string name="workouts_zone_percent">%1$d%%</string>
-    <string name="workouts_zone_range">%1$d – %2$d\u00A0bpm</string>
+    <string name="workouts_zone_range">%1$d\u00A0– %2$d\u00A0bpm</string>
     <string name="workouts_zone_range_above">%1$d+\u00A0bpm</string>
     <string name="workouts_zone_threshold">Limiar</string>
-    <string name="workouts_zone_vo2max">VO2 máximo</string>
+    <string name="workouts_zone_vo2max">VO₂ máximo</string>
     <string name="workouts_zone_warm_up">Aquecimento</string>
     <string name="workouts_zones_by_band">Conforme a contagem da pulseira</string>
     <string name="workouts_zones_by_max">Por %% da frequência cardíaca máxima (%1$d\u00A0bpm)</string>

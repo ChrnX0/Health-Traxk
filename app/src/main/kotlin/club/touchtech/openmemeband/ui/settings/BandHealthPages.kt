@@ -90,7 +90,7 @@ internal fun sleepTrackingSummary(raw: ByteArray): String {
         s.advanced?.let { stringResource(if (it) R.string.settings_sleep_advanced_short else R.string.settings_sleep_standard_short) },
         s.breathingQuality?.let { stringResource(if (it) R.string.settings_sleep_breathing_on else R.string.settings_sleep_breathing_off) },
     )
-    return parts.joinToString(" · ").ifEmpty { stringResource(R.string.set_sleep_resp_rate) }
+    return parts.joinToString("\u00A0· ").ifEmpty { stringResource(R.string.set_sleep_resp_rate) }
 }
 
 @Composable

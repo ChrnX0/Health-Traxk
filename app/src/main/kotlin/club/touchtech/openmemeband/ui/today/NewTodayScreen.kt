@@ -478,10 +478,10 @@ private fun normalText(h: TodayStory.Headline, page: TodayPage, today: Boolean):
     val n = h.normal
     return when (h.kind) {
         TodayStory.Kind.SLEPT_LESS, TodayStory.Kind.SLEPT_USUAL, TodayStory.Kind.SLEPT_MORE ->
-            n?.let { stringResource(R.string.day_normal, "${formatMinutes(it.low.roundToInt())} – ${formatMinutes(it.high.roundToInt())}") }
+            n?.let { stringResource(R.string.day_normal, "${formatMinutes(it.low.roundToInt())}\u00A0– ${formatMinutes(it.high.roundToInt())}") }
         TodayStory.Kind.SLEEP_LEFT, TodayStory.Kind.BEDTIME -> page.facts.usualSleepMinutes?.let { stringResource(R.string.day_normal_sleep, formatMinutes(it)) }
         TodayStory.Kind.MOVED_LESS, TodayStory.Kind.MOVED_USUAL, TodayStory.Kind.MOVED_MORE ->
-            n?.let { stringResource(if (today) R.string.day_normal_steps else R.string.day_normal, "${formatInt(it.low.roundToInt())} – ${formatInt(it.high.roundToInt())}") }
+            n?.let { stringResource(if (today) R.string.day_normal_steps else R.string.day_normal, "${formatInt(it.low.roundToInt())}\u00A0– ${formatInt(it.high.roundToInt())}") }
         TodayStory.Kind.SLEPT -> (PersonalRange.MIN_NIGHTS - page.nights).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_nights_missing, it, it) }
         else -> null
     }
@@ -531,7 +531,7 @@ internal fun VitalRow(v: Vital, onClick: (() -> Unit)? = null) {
     val high = range?.high?.let { if (v.metric == NightMetric.SPO2) minOf(it, 100.0) else it }
     RangeRow(
         stringResource(v.metric.title), v.metric.text(v.value), v.value, range?.low, high,
-        if (range != null && high != null) "${v.metric.text(range.low)} – ${v.metric.text(high)}" else null,
+        if (range != null && high != null) "${v.metric.text(range.low)}\u00A0– ${v.metric.text(high)}" else null,
         inside = v.position == PersonalRange.Position.WITHIN, onClick = onClick,
     )
 }

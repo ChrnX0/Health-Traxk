@@ -665,7 +665,7 @@ internal fun sessionText(s: HealthStore.Sleep, clock: DateTimeFormatter): String
     val to = dates.format(zoned(s.end, zone))
     val start = clock.format(zoned(s.start, zone))
     val end = clock.format(zoned(s.end, zone))
-    return if (from == to) "$from · $start → $end" else "$from, $start → $to, $end"
+    return if (from == to) "$from\u00A0· $start\u00A0→ $end" else "$from, $start\u00A0→ $to, $end"
 }
 
 @Composable
@@ -945,10 +945,10 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
             val hasDetails = nap.stages.isNotEmpty()
             val label = stringResource(if (s.nap) R.string.sleep_nap else R.string.sleep_extra)
             val metaParts = buildList {
-                add("${clock(s.start, napZone)} → ${clock(s.end, napZone)}")
+                add("${clock(s.start, napZone)}\u00A0→ ${clock(s.end, napZone)}")
                 if (!s.nap && s.recordedSleepMinutes == null) add(stringResource(R.string.day_in_bed))
                 s.avgHr?.let { add(stringResource(R.string.sleep_nap_hr, it)) }
-            }.joinToString(" · ")
+            }.joinToString("\u00A0· ")
             Column(
                 Modifier
                     .fillMaxWidth()

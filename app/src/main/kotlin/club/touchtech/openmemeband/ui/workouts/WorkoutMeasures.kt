@@ -41,7 +41,7 @@ private fun measures(w: HealthStore.Workout, fields: Map<WorkoutField, Double>):
     /** "28 a minute · max 34", for what goes under how many there were. */
     @Composable
     fun rates(average: WorkoutField, most: WorkoutField): String? =
-        listOfNotNull(sent(average)?.let { stringResource(R.string.wmeasure_per_min, count(it)) }, highest(sent(most), sent(average))).joinToString(" · ").ifEmpty { null }
+        listOfNotNull(sent(average)?.let { stringResource(R.string.wmeasure_per_min, count(it)) }, highest(sent(most), sent(average))).joinToString("\u00A0· ").ifEmpty { null }
 
     val swolf = sent(WorkoutField.AVG_SWOLF)
     val stride = if (distance != null && sport.pace) w.steps?.takeIf { it > 0 }?.let { distance.toDouble() / it } else null

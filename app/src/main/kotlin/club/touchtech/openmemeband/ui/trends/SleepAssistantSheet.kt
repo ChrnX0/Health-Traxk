@@ -361,7 +361,7 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
                         if (entry.includedDates) R.string.traxk_ai_log_dates_yes else R.string.traxk_ai_log_dates_no,
                     )
                     Text(
-                        stringResource(R.string.traxk_ai_log_entry, whenText, entry.provider, entry.model, "$category · $dates"),
+                        stringResource(R.string.traxk_ai_log_entry, whenText, entry.provider, entry.model, "$category\u00A0· $dates"),
                         style = Omb.text.meta,
                         color = Omb.colors.textSecondary,
                     )

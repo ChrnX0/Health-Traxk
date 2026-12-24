@@ -2,7 +2,7 @@
 <resources>
     <!-- A workout's page: its calories along the way, the numbers of its own sport and the race times the band forecasts. -->
     <string name="wcal_title">Calories per minute</string>
-    <string name="wcal_avg_max">avg %1$s · max %2$s</string>
+    <string name="wcal_avg_max">avg\u00A0%1$s\u00A0· max\u00A0%2$s</string>
     <string name="wcal_rate">%1$s\u00A0kcal/min</string>
     <string name="wcal_usual">Dashed line: your usual, %1$s (workouts compared:\u00A0%2$d)</string>
     <string name="wcal_of_total">%1$s\u00A0kcal from activity, out of the workout\'s %2$s\u00A0kcal</string>
