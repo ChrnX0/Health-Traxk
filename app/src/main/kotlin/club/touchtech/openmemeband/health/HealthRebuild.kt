@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.health
 
 import android.database.sqlite.SQLiteDatabase
-import club.touchtech.openmemeband.protocol.activity.SleepOverlap
 
 /**
  * Rebuilds the derived tables from the raw files without losing what no raw file can bring back:
@@ -123,11 +122,8 @@ internal object HealthRebuild {
         // Sessions no raw file accounts for come back, unless a rebuilt one is a better record of that time.
         fun missing(table: String) = "SELECT o.* FROM temp.old_$table o WHERE ${unaccounted("o")} " +
             "AND NOT EXISTS (SELECT 1 FROM $table n WHERE n.start < o.end_ts AND n.end_ts > o.start)"
-        val old = db.rawQuery(
-            "SELECT start, end_ts, source, COALESCE(deep_min, 0) + COALESCE(light_min, 0) + COALESCE(rem_min, 0) " +
-                "FROM temp.old_sleep o WHERE ${unaccounted("o")} ORDER BY start",
-            null,
-        ).use { c -> c.map { SleepOverlap.Session(it.getLong(0), it.getLong(1), rank(it.getInt(2)), it.getInt(3) > 0) } }
+        val old = db.rawQuery("SELECT $SLEEP_FOR_OVERLAP FROM temp.old_sleep s WHERE ${unaccounted("s")} ORDER BY s.start", null)
+            .use { c -> c.map { it.overlapSession() } }
         for (session in old) {
             if (!settleSleep(db, session, newer = false)) continue
             val start = arrayOf(session.start.toString())

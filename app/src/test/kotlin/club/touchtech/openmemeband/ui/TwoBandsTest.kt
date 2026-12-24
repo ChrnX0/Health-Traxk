@@ -2,11 +2,13 @@ package club.touchtech.openmemeband.ui
 
 import android.content.Context
 import club.touchtech.openmemeband.data.BandMinute
+import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.today.formatMinutes
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertTrue
@@ -79,6 +81,25 @@ class TwoBandsTest : RealUse() {
         band.counters = Counters(steps = 2_810, kcal = 140, heartRate = 88, standingHours = 3)
         band.takesOver(spare)
         assertDay(today, "8.810", "6,6", "440")
+    }
+
+    @Test
+    fun `a night that the band on the desk made up doesn't take the place of the one slept`() {
+        atHour(8)
+        val now = System.currentTimeMillis() / 1000
+        fun assertSlept(minutes: Int) {
+            go(Route.Sleep())
+            assertSees(formatMinutes(minutes).replace('\u00a0', ' '))
+            back()
+        }
+        band.memory.sleep = listOf(BandSleep(now - 8 * 3600, listOf(1 to 60, 2 to 90, 1 to 120, 3 to 60, 0 to 5, 1 to 115)))
+        use()
+        read(null)
+        assertSlept(7 * 60 + 25)
+        spare.memory.sleep = listOf(BandSleep(now - 9 * 3600, listOf(1 to 530)))
+        spare.memory.sleepPulse = 0
+        spare.takesOver(band)
+        assertSlept(7 * 60 + 25)
     }
 
     /** The database as the version before left it, which took every band for the same one. */

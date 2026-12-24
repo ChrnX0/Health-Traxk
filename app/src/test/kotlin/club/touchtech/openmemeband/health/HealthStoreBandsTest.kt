@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.health
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.data.BandFiles
 import club.touchtech.openmemeband.data.BandMinute
+import club.touchtech.openmemeband.data.BandMotion
+import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
@@ -329,6 +331,56 @@ class HealthStoreBandsTest {
         assertEquals("7", rows("minutes").single()["intensity"])
         store.putMinutes(tz, listOf(walk, desk.copy(heartRate = 60)))
         assertEquals("7", rows("minutes").single()["intensity"])
+    }
+
+    // --- nights ---
+
+    private fun file(band: Int, sleeps: List<BandSleep>, pulse: Int, breaths: Int): ActivityFile {
+        // Turning over every half an hour, each time in stillness enough for the band to count breaths.
+        val moves = (sleeps.first().start + 1_800 until sleeps.last().end step 1_800).map { it until it + 20 }
+        return BandFiles.sleep(sleeps, pulse, BandMotion(moves) { breaths }).let { ActivityFile(it.id, it.raw, band) }
+    }
+
+    /** What the pages tell of the nights: each with its pulse, how it was slept, its movement and its breathing. */
+    private fun nights() = store.sleeps(0, Long.MAX_VALUE).map { night ->
+        listOf(night.start, night.end, night.avgHr, night.deepMin, store.stages(night), store.motion(night.start, night.end), store.breathing(night.start, night.end))
+    }
+
+    @Test
+    fun `a night that a band made up on the desk takes nothing from the one slept, whichever comes first`() {
+        val whole = listOf(BandSleep(at(-1), listOf(1 to 120, 2 to 90, 3 to 60, 0 to 10, 1 to 140)))
+        val parts = listOf(BandSleep(at(-1), listOf(1 to 120, 2 to 60)), BandSleep(at(3), listOf(1 to 100, 3 to 80)))
+        val madeUp = listOf(
+            "as long" to BandSleep(at(-1, 10), listOf(2 to 430)),
+            "twice as long" to BandSleep(at(-5), listOf(1 to 900)),
+            "a piece" to BandSleep(at(4), listOf(1 to 90)),
+        )
+        for (night in listOf(whole, parts)) {
+            val slept = file(1, night, pulse = 52, breaths = 13)
+            startAgain()
+            read(listOf(slept))
+            val alone = nights()
+            assertEquals(night.map { listOf<Any?>(it.start, it.end, 52) }, alone.map { it.take(3) }.asReversed())
+            for ((length, made) in madeUp) for (order in listOf(slept, file(2, listOf(made), pulse = 0, breaths = 9)).orders()) {
+                val what = "${night.size} slept, one made up $length, read as ${order.map { it.band }}"
+                startAgain()
+                read(order)
+                assertEquals(what, alone, nights())
+                store.rebuild(ingest::ingest)
+                assertEquals("$what, and read again", alone, nights())
+            }
+        }
+    }
+
+    @Test
+    fun `a night that only a band without a pulse has is shown`() {
+        read(listOf(file(2, listOf(BandSleep(at(-1), listOf(1 to 420))), pulse = 0, breaths = 13)))
+        assertEquals(listOf(at(-1), at(6), null), nights().single().take(3))
+    }
+
+    private fun read(files: List<ActivityFile>) = files.forEach {
+        store.putRaw(it)
+        ingest.ingest(it)
     }
 
     // --- the files, and reading them again ---

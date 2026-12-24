@@ -20,6 +20,9 @@ class BandMemory {
 
     /** The night or nap being written; the pieces of one night share a file. */
     var sleep = listOf<BandSleep>()
+
+    /** What it felt all through that night, 0 for nothing. */
+    var sleepPulse = 54
     private val workouts = mutableListOf<BandWorkout>()
     private val delivered = mutableSetOf<String>()
 
@@ -51,7 +54,7 @@ class BandMemory {
     fun listed(today: Boolean): List<ActivityFile> {
         val ran = workouts.filter { (day(it.start) == today()) == today }.flatMap(BandFiles::workout)
         val files = if (today) filesOf(today()) else minutes.keys.map(::day).distinct().filter { it < today() }.flatMap(::filesOf)
-        val night = if (today || sleep.isEmpty()) emptyList() else listOf(BandFiles.sleep(sleep))
+        val night = if (today || sleep.isEmpty()) emptyList() else listOf(BandFiles.sleep(sleep, sleepPulse))
         return (files + ran + night).filterNot { it.id.key() in delivered }
     }
 

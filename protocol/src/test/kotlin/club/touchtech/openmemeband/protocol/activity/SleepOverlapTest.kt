@@ -43,4 +43,23 @@ class SleepOverlapTest {
         assertTrue(SleepOverlap.replaces(staged, bed))
         assertTrue(SleepOverlap.replaces(bed, sleep(hour, 2 * hour, staged = false)))
     }
+
+    @Test
+    fun `of two bands' nights the one that felt a pulse stays, whatever the length and the source`() {
+        val worn = night.copy(band = 1, pulse = true)
+        for (desk in listOf(sleep(0, 8 * hour), sleep(-9 * hour, 9 * hour), sleep(hour, 7 * hour, rank = 3), sleep(2 * hour, 3 * hour)).map { it.copy(band = 2) }) {
+            assertFalse(SleepOverlap.replaces(desk, worn), "$desk")
+            assertTrue(SleepOverlap.replaces(worn, desk), "$desk")
+        }
+    }
+
+    @Test
+    fun `a pulse decides nothing between a band's own records, nor against an import`() {
+        val first = night.copy(band = 1, pulse = true)
+        assertTrue(SleepOverlap.replaces(sleep(300, 8 * hour).copy(band = 1), first), "the same band corrects its night")
+        assertTrue(SleepOverlap.replaces(sleep(300, 8 * hour, rank = 3), first), "an import with a better source")
+        assertFalse(SleepOverlap.replaces(first, sleep(300, 8 * hour, rank = 3)))
+        assertTrue(SleepOverlap.replaces(sleep(300, 8 * hour).copy(band = 2, pulse = true), first), "both felt one: the later")
+        assertTrue(SleepOverlap.replaces(sleep(300, 8 * hour).copy(band = 2), first.copy(pulse = false)), "neither did: the later")
+    }
 }
