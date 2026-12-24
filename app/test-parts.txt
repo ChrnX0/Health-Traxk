@@ -1,0 +1,35 @@
+# The slowest test classes, longest first, each after the part it runs in on GitHub (.github/workflows/tests.yml).
+# Every class that isn't here runs in the last part. When one part takes much longer than the others, replace the list
+# with the one that the job "tests / all" prints from the times of its run.
+1 WholeTextsTest
+1 EveryScreenTest
+1 WholeWorkoutTest
+1 ChangedOnTheWristTest
+2 CoveredByThePhoneTest
+2 WakingUpTest
+2 LiveStreamTest
+2 TwoBandsTest
+2 MessagesAreSeenTest
+2 BandAnswersTest
+2 OccurrencesInUseTest
+2 DaysOffScreenTest
+2 TakenWithoutAWordTest
+2 BandWidgetsScreenTest
+3 AlertsThatRingTest
+3 TurnedPhoneTest
+3 PhoneAlarmInUseTest
+3 PhoneWorkoutByHandTest
+3 BandAppsInUseTest
+3 VibrationsScreenTest
+3 WriteAndDeleteTest
+3 HeldChartTest
+3 WeatherCitiesScreenTest
+3 WeightTest
+3 IrregularRhythmSettingTest
+3 SamsungAlarmInUseTest
+3 HeartAlertTest
+3 BandBatteryTest
+3 PhoneAlarmScreenTest
+3 PhoneWorkoutInUseTest
+3 WorkoutMeasuresTest
+3 ActiveScreenTest
