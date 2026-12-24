@@ -31,6 +31,7 @@ These are only the fields this file touches. The full table is in [spec-weather-
 | 8 | u32 | **Error code.** Present when a create reply has no field 4. Treat a missing field 8 as 1. The value meanings are not yet known |
 | 10 | Reminders | 17/14 reply. Also the **17/19** to-do push (§4) |
 | 11 | WorldClocks `{1 repeated string code}` | 17/10 reply, 17/11 add, **17/13 delete** |
+| 12 | string code | 17/12, delete one |
 | 12 | string | Unknown use |
 | 13 | u32 | **World-clock status** in the 17/11 and 17/13 replies (§2.3) |
 | 14 | ReminderDetails | 17/15 create |
@@ -48,9 +49,10 @@ These are only the fields this file touches. The full table is in [spec-weather-
 |---|---|---|---|---|
 | 10 | P→B | none | `Schedule.11 {codes}` in the band's display order | Show codes missing from your city table as the bare code, so they can still be deleted |
 | 11 | P→B | `Schedule.11 {only the codes being added}` | `Schedule.13` status | Several codes may go in one add |
-| 13 | P→B | `Schedule.11 {codes to remove}` | `Schedule.13` status | |
+| 12 | P→B | `Schedule.12` one code | `Schedule.13` status: 1 for a code the band doesn't know | Read in the program of firmware 3.2.7. The app uses 17/13 |
+| 13 | P→B | `Schedule.11 {codes to remove}` | `Schedule.13` status | By that program the reply is always 0, also for a code that isn't there |
 
-**17/11 is "add", not "set the full list".** If the phone resends codes the band already has, the band will probably reject them (status 1) or show duplicates (not yet confirmed on hardware). Always diff against a fresh 17/10 reply.
+**17/11 is "add", not "set the full list".** By the program of firmware 3.2.7 a code that the band already has stays as it is and counts as added, and codes it doesn't know are left out without a word: status 1 comes only when it knows none of them. Always diff against a fresh 17/10 reply.
 
 There is **no reorder command**. The order is the band's own.
 
@@ -70,7 +72,7 @@ Only the code string, for example `C173`. The phone sends no time zone ID, offse
 
 ### 2.4 Limits
 
-- **Max count:** cap the phone's add button at **20** clocks. The Band 10's own cap is not yet confirmed. Trust status 2 over the constant.
+- **Max count:** cap the phone's add button at **20** clocks. By the program of firmware 3.2.7 the band's own cap is 20 too, and it looks at it only once per 17/11, before the first of the codes. So send one at a time. Trust status 2 over the constant.
 - **Duplicates:** don't offer a city that is already listed.
 - **Empty list:** 17/10 with an empty or missing field 11 means no clocks.
 
@@ -178,7 +180,7 @@ The band sends these type-17 packets on its own:
 
 An empty `Schedule.10 {}` in 17/19 means "Notes sync is off". A phone without Notes sync sends nothing at all, so the band copes with silence.
 
-Whether 17/19 replaces only the source = 1 entries or the band's whole reminder list is not yet confirmed. **Don't send 17/19.**
+By the program of firmware 3.2.7, 17/19 deletes every reminder on the band whose source isn't 3, and then adds the ones it brought. An empty one only deletes. **Don't send 17/19.**
 
 ---
 

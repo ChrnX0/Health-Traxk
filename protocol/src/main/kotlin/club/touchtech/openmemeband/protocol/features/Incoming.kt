@@ -215,6 +215,9 @@ public sealed interface Incoming {
     /** Reply to 2/85: every widget the band can show, by app. */
     public data class WidgetCatalogue(val widgets: List<BandWidget>) : Incoming
 
+    /** 23/17, 23/18, 23/20 and 23/21: while its wearer may be falling asleep, the band asks about the phone, see [PhoneUse]. */
+    public data class PhoneUseAsked(val ask: PhoneUse.Ask) : Incoming
+
     /** The band answered a request for [list] with an error and no list: what it holds is unknown, not empty. */
     public data class ListRefused(val list: BandList, val status: Int) : Incoming
 
@@ -331,6 +334,7 @@ public sealed interface Incoming {
                         else -> null
                     }
                 }
+                PhoneUse.TYPE -> PhoneUse.Ask.entries.firstOrNull { it.subtype == subtype }?.let(::PhoneUseAsked)
                 TYPE_SCHEDULE -> when (subtype) {
                     HolidayCalendar.SUB_ASK -> cmd.message(F_SCHEDULE)?.message(HolidayCalendar.F_CALENDAR)?.int(1)?.let(::HolidayCalendarRequest)
                     HolidayCalendar.SUB_ANSWER -> Ack(type, subtype, cmd.int(STATUS) ?: 0)
