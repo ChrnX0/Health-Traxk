@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.fillMotion
 import club.touchtech.openmemeband.health.recording
+import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.FaceStyles
@@ -157,6 +158,7 @@ class ScreenTour {
                 step == "live" -> run(app)
                 step == "lost" -> app.features.health.gps.onDisconnected()
                 step == "nights" -> nights(app)
+                step == "lifts" -> lifts(app)
                 step.startsWith("wrist:") -> band!!.startWorkout(step.drop(6).toInt(), SimulatedBand.Telling.NUMBERS)
                 step == "away" -> band!!.disconnect()
                 step.startsWith("cities:") -> cities(app, step.drop(7))
@@ -224,6 +226,15 @@ class ScreenTour {
         RecordingStore.keep(app, night, now = System.currentTimeMillis() / 1000)
     }
 
+    /** Three exercises written down in each strength workout of the database, most of them a little heavier than the time before. */
+    private fun lifts(app: OpenMemeBandApp) = app.features.health.store.workouts().filter { it.sport == 308 }.sortedBy { it.start }.forEachIndexed { i, w ->
+        val more = listOf(0.0, 2.5, 0.0, 5.0, 2.5, 7.5, 7.5, 5.0, 10.0)[i % 9] + 5 * (i / 9)
+        app.putSession(
+            w.start + 240, "Supino reto" to "10x${50 + more} 8x${55 + more} 6x${60 + more}", "Agachamento" to "10x${70 + 2 * more} 8x${80 + 2 * more} 5x${90 + 2 * more}",
+            "Barra fixa" to "${6 + i % 4} ${6 + i % 3} 5",
+        )
+    }
+
     /**
      * "120917355543=Gravado;365001234=Mãos": the faces of the band, with the first in use and those that come with it as it has them. Any other came in
      * a file, with two looks.
@@ -249,6 +260,8 @@ class ScreenTour {
             "Settings" -> Route.SettingsSub(SettingsPage.valueOf(arg))
             "Tips" -> Route.Tips()
             "Workout" -> Route.Workout(arg.toLong())
+            "StrengthSession" -> Route.StrengthSession(arg.toLong())
+            "StrengthExercise" -> Route.StrengthExercise(arg)
             "ActiveMinutes" -> Route.ActiveMinutes()
             "OtherApp" -> Route.OtherAppMetric(arg)
             "AppRules" -> Route.AppRules(arg)
