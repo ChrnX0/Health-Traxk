@@ -82,6 +82,10 @@ public enum class SensorField(public val kind: SettingKind) {
         return patch.toByteArray()
     }
 
+    /** [value], or the closest to it that the band which sent [raw] has: blood oxygen can be missing "during sleep", or "all day". */
+    internal fun closest(raw: ByteArray, value: Int): Int =
+        if (this == SPO2_MODE) SpO2Settings.modes(raw).let { if (value in it) value else it.last() } else value
+
     private fun Boolean.toInt() = if (this) 1 else 0
 
     public companion object {
@@ -92,6 +96,9 @@ public enum class SensorField(public val kind: SettingKind) {
 public object SensorProfiles {
     public data class Change(val field: SensorField, val from: Int, val to: Int)
 
+    /** The settings of the band that a profile changes. */
+    public val kinds: Set<SettingKind> = SensorField.entries.map { it.kind }.toSet()
+
     /** Every profile field the band reports now, to save before a profile is applied. */
     public fun snapshot(current: Map<SettingKind, ByteArray>): Map<SensorField, Int> =
         SensorField.entries.mapNotNull { f -> current[f.kind]?.let(f::read)?.let { f to it } }.toMap()
@@ -100,8 +107,8 @@ public object SensorProfiles {
     public fun changes(targets: Map<SensorField, Int>, current: Map<SettingKind, ByteArray>): List<Change> {
         val now = snapshot(current)
         return SensorField.entries.mapNotNull { f ->
-            val to = targets[f] ?: return@mapNotNull null
             val from = now[f] ?: return@mapNotNull null
+            val to = f.closest(current.getValue(f.kind), targets[f] ?: return@mapNotNull null)
             if (from == to) null else Change(f, from, to)
         }
     }

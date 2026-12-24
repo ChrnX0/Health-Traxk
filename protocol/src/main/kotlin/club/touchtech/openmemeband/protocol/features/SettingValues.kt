@@ -13,12 +13,15 @@ public object SettingValues {
     /** Every value the app knows how to read in [raw]. Throws when the bytes can't be read. */
     public fun read(kind: SettingKind, raw: ByteArray): List<Any?> = when (kind) {
         SettingKind.HEART_RATE -> listOf(
-            HeartRateSettings.read(raw),
-            WorkoutHeartRateAlert.read(raw),
+            HeartRateSettings.read(raw).inUse(),
+            WorkoutHeartRateAlert.read(raw)?.let { if (it.enabled) it else it.copy(threshold = 0) },
             SleepTrackingSettings.read(raw),
             IrregularRhythmSettings.read(raw),
         )
-        SettingKind.SPO2 -> listOf(SpO2Settings.read(raw), SpO2Frequency.read(raw))
+        SettingKind.SPO2 -> listOf(
+            SpO2Settings.read(raw).let { if (it.lowAlert) it else it.copy(lowThreshold = 0) },
+            SpO2Frequency.read(raw),
+        )
         SettingKind.STRESS -> listOf(StressSettings.read(raw))
         SettingKind.STANDING -> listOf(StandingSettings.read(raw), StandingPause.read(raw))
         SettingKind.RAISE_TO_WAKE -> listOf(RaiseToWakeSettings.read(raw))
@@ -34,6 +37,16 @@ public object SettingValues {
         SettingKind.GOALS_SHOWN -> listOf(GoalsShown.read(raw))
         SettingKind.SCREEN_ON_NOTIFICATIONS -> listOf(ScreenOnSettings.read(raw))
     }
+
+    /**
+     * Without what the band doesn't look at: how often while it isn't measuring, and the limit of an alert that is off. It keeps,
+     * or tells, any number there.
+     */
+    private fun HeartRateSettings.inUse() = copy(
+        intervalMinutes = if (enabled) intervalMinutes else 0,
+        highThreshold = if (highAlert) highThreshold else 0,
+        lowThreshold = if (lowAlert) lowThreshold else 0,
+    )
 
     public fun readable(kind: SettingKind, raw: ByteArray): Boolean = runCatching { read(kind, raw) }.isSuccess
 

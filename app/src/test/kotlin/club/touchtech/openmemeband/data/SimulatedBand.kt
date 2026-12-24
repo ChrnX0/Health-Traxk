@@ -145,10 +145,34 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         val set: Int,
         val outer: Int,
         val inner: Int,
-        var value: ByteArray,
-        /** What a Band 10 does with a write it can't use: it says yes and keeps [value]. Given the old value and the new one. */
-        val takes: (old: Message, new: Message) -> Boolean = { _, _ -> true },
-    )
+        value: ByteArray,
+        /** What a Band 10 does with this one, where its program was read. Any other band has what it was sent, and tells it back. */
+        private val ways: BandMonitors.Ways? = null,
+    ) {
+        /** What the band has. Set by a test, it is what someone left on the wrist. */
+        @Volatile
+        var value = value
+            set(new) {
+                field = new
+                inUse = new
+            }
+
+        /** What its sensors go by: a write turned down halfway changes only [value]. */
+        @Volatile
+        var inUse = value
+            private set
+
+        /** True when it says yes. */
+        internal fun take(asked: ByteArray, band10: Boolean): Boolean {
+            val kept = ways?.takeIf { band10 }?.take(Message(value), Message(asked)) ?: BandMonitors.Kept(true, asked)
+            val used = if (kept.ok) kept.value else inUse
+            value = kept.value
+            inUse = used
+            return kept.ok
+        }
+
+        internal fun tell(band10: Boolean) = ways?.takeIf { band10 }?.tell(Message(value)) ?: value
+    }
 
     val nightMode = Setting(2, 10, 11, 4, 23, Fields().int(1, 2).message(2, time(22, 0)).message(3, time(7, 0)).encode())
     val stress = Setting(8, 14, 15, 10, 10, Fields().bool(1, true).message(2, Fields().bool(1, false)).encode())
@@ -159,24 +183,22 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     val workoutList = Setting(2, 39, 40, 4, 14, Fields().apply { listOf(1, 3, 6).forEach { message(1, Fields().int(1, it).bool(2, true)) } }.encode())
     val alwaysOn = Setting(2, 65, 66, 4, 11, Fields().int(1, 1).message(2, time(8, 0)).message(3, time(20, 0)).encode())
     val raiseToWake = Setting(2, 24, 25, 4, 7, Fields().int(1, 0).message(2, time(7, 0)).message(3, time(23, 0)).encode())
-    /**
-     * Seen on a real Band 10 (firmware 3.2.7, 2026-12-23): 100, 110, 120, 130, 140 and 150 bpm are kept; 105, 115, 125, 135
-     * and 145 are acknowledged and the old limit stays. No other option of this message has been tried on a band, so nothing
-     * else is turned down here: docs/handoff-codex.md says what still needs a real test.
-     */
     val heartRate = Setting(
         8, 10, 11, 10, 8, Fields().bool(1, false).int(2, 10).bool(3, false).int(4, 120).message(8, Fields().bool(1, false).int(2, 40)).encode(),
-        takes = { old, new -> new.int(4) in HIGH_LIMITS || new.int(4) == old.int(4) },
+        BandMonitors.heart,
     )
-    val spo2 = Setting(8, 8, 9, 10, 7, Fields().bool(1, true).int(2, 2).int(3, 30).message(4, Fields().bool(1, true).int(2, 90)).encode())
+
+    /** Every 30 minutes, for a band that has a choice of how often: a Band 10 hasn't. */
+    val spo2 = Setting(8, 8, 9, 10, 7, Fields().bool(1, true).int(2, 2).int(3, 30).message(4, Fields().bool(1, true).int(2, 90)).encode(), BandMonitors.oxygen)
     val standing = Setting(
         8, 12, 13, 10, 9,
         Fields().bool(1, true).message(2, time(8, 0)).message(3, time(22, 0)).bool(4, true).message(6, time(12, 0)).message(7, time(14, 0)).encode(),
     )
     private val settings = listOf(nightMode, stress, appMenu, workoutList, alwaysOn, raiseToWake, heartRate, spo2, standing)
 
-    /** The model the band said it is: what a Band 10 won't do, another may. */
-    private var model = BAND_10
+    /** The model it says it is. What a Band 10 does with its settings is known from its program ([BandMonitors]); [ANOTHER] just has what it was sent. */
+    @Volatile
+    var model = BAND_10
 
     /** False for a band that keeps an alarm's time and loses its days. */
     @Volatile
@@ -495,9 +517,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         else -> send(type, subtype, body)
     }
 
-    private fun write(type: Int, subtype: Int, ok: (Fields) -> Unit = { it.int(STATUS, 0) }, change: () -> Unit) {
+    private fun write(type: Int, subtype: Int, ok: (Fields) -> Unit = { it.int(STATUS, 0) }, no: (Fields) -> Unit = { it.int(STATUS, 1) }, change: () -> Unit) {
         when (writes) {
-            Answers.NO -> return send(type, subtype) { it.int(STATUS, 1) }
+            Answers.NO -> return send(type, subtype, no)
             Answers.SILENCE -> return
             Answers.YES -> change()
             Answers.YES_BUT_KEEPS -> Unit
@@ -512,13 +534,16 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                 nightMode, alwaysOn -> return send(type, subtype) { it.int(STATUS, 1) }
                 raiseToWake -> return
             }
-            return read(type, subtype) { it.message(s.outer, Fields().bytes(s.inner, s.value)) }
+            return read(type, subtype) { it.message(s.outer, Fields().bytes(s.inner, s.tell(model == BAND_10))) }
         }
         settings.firstOrNull { it.type == type && it.set == subtype }?.let { s ->
             val now = System.nanoTime() / 1_000_000
             if (now - (lastWrite.put(type, now) ?: -busyMs) < busyMs) return
-            return write(type, subtype) {
-                r.message(s.outer)?.bytes(s.inner)?.let { if (s.takes(Message(s.value), Message(it))) s.value = it }
+            var taken = true
+            val yes: (Fields) -> Unit = { if (s.outer == HEALTH) it.message(HEALTH, Fields()) else it.int(STATUS, 0) }
+            val no: (Fields) -> Unit = { if (s.outer == HEALTH) it.message(HEALTH, Fields().text(3, "")) else it.int(STATUS, 1) }
+            return write(type, subtype, ok = { if (taken) yes(it) else no(it) }, no = no) {
+                r.message(s.outer)?.bytes(s.inner)?.let { taken = s.take(it, model == BAND_10) }
             }
         }
         if (weather.hears("$type/$subtype", r)) return
@@ -654,15 +679,18 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
 
     companion object {
         const val STATUS = 100
+
+        /** The field with everything about health. The band answers a write to it with this field, empty for a yes, and without a [STATUS]. */
+        private const val HEALTH = 10
         const val BAND_10 = "M2459B1"
+
+        /** No model that there is. */
+        const val ANOTHER = "M0000B1"
         const val ADDRESS = "AA:BB:CC:DD:EE:FF"
         const val CAPABILITIES = 0xF7EEFF3FL
 
         /** Bytes of a file in one frame. What a Band 10 picks isn't known; it only has to fit a frame. */
         private const val PIECE = 4_000
-
-        /** The high heart rate limits a real Band 10 keeps. */
-        val HIGH_LIMITS = listOf(100, 110, 120, 130, 140, 150)
 
         fun time(hour: Int, minute: Int) = Fields().int(1, hour).int(2, minute)
 

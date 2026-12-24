@@ -42,7 +42,7 @@
     <string name="mode_measure">Change what is measured</string>
     <string name="mode_measure_any">Depends on what is going on: choose it above. Being tested.</string>
     <string name="mode_measure_sick">Heart rate every minute, oxygen and stress all day. Uses more battery. Being tested.</string>
-    <string name="mode_measure_travel">Measures less so that the battery lasts longer. Being tested.</string>
+    <string name="mode_measure_travel">Measures less so that the battery lasts longer, and heart rate alerts stop. Being tested.</string>
     <string name="mode_measure_shift">The most detail during sleep, at whatever hour. Being tested.</string>
     <string name="mode_goals_only">Goals don’t count on these days.</string>
     <string name="mode_goals_and_silence">Goals don’t count on these days, and app notifications don’t reach the band.</string>

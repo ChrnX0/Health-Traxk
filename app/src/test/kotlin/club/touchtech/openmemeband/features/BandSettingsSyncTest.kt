@@ -2,11 +2,13 @@ package club.touchtech.openmemeband.features
 
 import android.content.Context
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -42,10 +44,12 @@ class BandSettingsSyncTest {
         context.getSharedPreferences("band_support", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
-    private fun TestScope.sync(): BandSettingsSync {
+    private fun TestScope.sync(memory: SettingMemory? = null): BandSettingsSync {
         val support = BandSupport(context, backgroundScope, flowOf("AA:BB"), flowOf(null))
-        return BandSettingsSync(link, backgroundScope, support) { null }.also { runCurrent() }
+        return BandSettingsSync(link, backgroundScope, support, memory) { null }.also { runCurrent() }
     }
+
+    private fun TestScope.memory() = SettingMemory(context, backgroundScope, flowOf("AA:BB")).also { runCurrent() }
 
     @Test
     fun `a silent setting is asked twice, then hidden`() = runTest {
@@ -115,6 +119,30 @@ class BandSettingsSyncTest {
     }
 
     @Test
+    fun `a setting is unknown until the band tells it, turns it down or stays silent`() = runTest {
+        val settings = sync()
+        fun unknown(kind: SettingKind): Boolean {
+            runCurrent()
+            return kind in settings.unknown.value
+        }
+        assertTrue(unknown(SettingKind.STRESS))
+        listOf(SettingKind.STRESS, SettingKind.SPO2, SettingKind.STANDING).forEach(settings::refresh)
+        settings.onBand(Incoming.Setting(SettingKind.STRESS, answer))
+        settings.onBand(Incoming.Ack(8, 8, status = 1))
+        assertFalse("told", unknown(SettingKind.STRESS))
+        assertFalse("turned down", unknown(SettingKind.SPO2))
+        assertTrue("asked", unknown(SettingKind.STANDING))
+        advanceTimeBy(10_001)
+        assertFalse("no answer to any try", unknown(SettingKind.STANDING))
+        settings.onDisconnected()
+        assertTrue("it can be another by the next connection", unknown(SettingKind.STRESS))
+        assertFalse("this band hasn't got it", unknown(SettingKind.SPO2))
+        settings.refresh(SettingKind.STRESS)
+        advanceTimeBy(10_001)
+        assertFalse("it answered on another day, and not on this one", unknown(SettingKind.STRESS))
+    }
+
+    @Test
     fun `a write shows at once and what the band kept is read back`() = runTest {
         val settings = sync()
         val changed = byteArrayOf(8, 1)
@@ -164,10 +192,8 @@ class BandSettingsSyncTest {
 
     @Test
     fun `a change goes out on top of what was changed on the wrist`() = runTest {
-        val memory = SettingMemory(context, backgroundScope, flowOf("AA:BB"))
-        val support = BandSupport(context, backgroundScope, flowOf("AA:BB"), flowOf(null))
-        val settings = BandSettingsSync(link, backgroundScope, support, memory) { null }
-        runCurrent()
+        val memory = memory()
+        val settings = sync(memory)
         settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, heart))
         ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
         assertTrue(settings.write(SettingKind.HEART_RATE, highAlert(heart)))
@@ -261,5 +287,126 @@ class BandSettingsSyncTest {
         advanceTimeBy(20_000)
         assertEquals(listOf("8/10"), link.commands)
         assertArrayEquals(onWrist, settings.values.value[SettingKind.HEART_RATE])
+    }
+
+    /** Blood oxygen as a Band 10 tells it: all day, no choice of how often, and 0 for the limit of an alert that is off. */
+    private fun oxygen(alert: Boolean, limit: Int) =
+        Fields().bool(1, true).int(2, 2).int(3, 0).message(4, Fields().bool(1, alert).int(2, limit)).encode()
+
+    private val oxygenKey = BandSupport.setting(SettingKind.SPO2)
+
+    /** It has already taken what comes before the limit: the alert is on by then, with a limit that nothing on it goes by. */
+    @Test
+    fun `after a no the band gets back what it had`() = runTest {
+        val memory = memory()
+        val settings = sync(memory)
+        val had = oxygen(alert = false, limit = 0)
+        settings.onBand(Incoming.Setting(SettingKind.SPO2, had))
+        settings.write(SettingKind.SPO2, SpO2Settings(mode = 2, lowAlert = true, lowThreshold = 70).applyTo(had))
+        settings.onBand(Incoming.Ack(8, 9, Incoming.NOT_TAKEN))
+        assertEquals("put back, and only then read", listOf("8/9", "8/9", "8/8"), link.commands)
+        assertArrayEquals(DeviceSettings.write(SettingKind.SPO2, had), link.sent[1])
+        assertArrayEquals(had, settings.values.value[SettingKind.SPO2])
+        assertEquals(SettingOutcome.REFUSED, memory.records.value.changes.single().outcome)
+
+        settings.onBand(Incoming.Ack(8, 9, Incoming.NOT_TAKEN))
+        assertEquals("tried only once", 2, link.count("8/9"))
+        assertEquals("nobody asked for that one", 1, memory.records.value.changes.size)
+    }
+
+    @Test
+    fun `a change made right after a no isn't taken for what the band goes back to`() = runTest {
+        val memory = memory()
+        val settings = sync(memory)
+        val old = oxygen(alert = false, limit = 0)
+        val wanted = oxygen(alert = true, limit = 85)
+        settings.onBand(Incoming.Setting(SettingKind.SPO2, old))
+        settings.write(SettingKind.SPO2, oxygen(alert = true, limit = 70))
+        settings.onBand(Incoming.Ack(8, 9, Incoming.NOT_TAKEN))
+        settings.write(SettingKind.SPO2, wanted)
+        assertEquals(listOf("8/9", "8/9", "8/8", "8/9"), link.commands)
+        settings.onBand(Incoming.Ack(8, 9, status = 0)) // it went back
+        settings.onBand(Incoming.Setting(SettingKind.SPO2, old)) // asked for before the change
+        assertArrayEquals("the change is still on its way", wanted, settings.values.value[SettingKind.SPO2])
+        assertEquals(SettingOutcome.WAITING, memory.records.value.lastChange(oxygenKey)?.outcome)
+        settings.onBand(Incoming.Ack(8, 9, status = 0))
+        settings.onBand(Incoming.Setting(SettingKind.SPO2, wanted))
+        assertEquals(SettingOutcome.CONFIRMED, memory.records.value.lastChange(oxygenKey)?.outcome)
+    }
+
+    @Test
+    fun `a setting the band says it doesn't have isn't sent twice`() = runTest {
+        val settings = sync()
+        settings.onBand(Incoming.Setting(SettingKind.SPO2, oxygen(alert = false, limit = 0)))
+        settings.write(SettingKind.SPO2, oxygen(alert = true, limit = 90))
+        settings.onBand(Incoming.Ack(8, 9, status = 1))
+        assertEquals(listOf("8/9", "8/8"), link.commands)
+    }
+
+    /** How the app was until December 2026: it turned the alert on with the limit 0, and took the band's no for a yes. */
+    private fun leftHalfOn(memory: SettingMemory, asked: ByteArray) {
+        memory.sent(oxygenKey, oxygen(alert = false, limit = 0).toHexString(), asked.toHexString())
+        memory.read(oxygenKey, oxygen(alert = true, limit = 80).toHexString(), settles = true, same = { a, b -> a == b }, proves = { _, _ -> emptySet() })
+        assertEquals(SettingOutcome.KEPT_OTHER, memory.records.value.changes.single().outcome)
+    }
+
+    @Test
+    fun `an oxygen alert that an older version left half on is turned on for good`() = runTest {
+        val memory = memory()
+        val settings = sync(memory)
+        leftHalfOn(memory, asked = oxygen(alert = true, limit = 0))
+        val told = oxygen(alert = true, limit = 80)
+        settings.onBand(Incoming.Setting(SettingKind.SPO2, told))
+        assertEquals(listOf("8/9"), link.commands)
+        assertArrayEquals("the same values, which the band can use", DeviceSettings.write(SettingKind.SPO2, told), link.sent.single())
+        settings.onBand(Incoming.Ack(8, 9, status = 0))
+        settings.onBand(Incoming.Setting(SettingKind.SPO2, told))
+        settings.onDisconnected()
+        settings.onBand(Incoming.Setting(SettingKind.SPO2, told))
+        assertEquals("only once", 1, link.count("8/9"))
+    }
+
+    @Test
+    fun `one left half on as the connection fell is turned on for good too`() = runTest {
+        val memory = memory()
+        val settings = sync(memory)
+        memory.sent(oxygenKey, oxygen(alert = false, limit = 0).toHexString(), oxygen(alert = true, limit = 0).toHexString())
+        memory.onDisconnected()
+        val told = oxygen(alert = true, limit = 80)
+        settings.onBand(Incoming.Setting(SettingKind.SPO2, told))
+        assertEquals(listOf("8/9"), link.commands)
+        assertArrayEquals(DeviceSettings.write(SettingKind.SPO2, told), link.sent.single())
+    }
+
+    @Test
+    fun `an oxygen alert that the band itself tells without a limit is left alone`() = runTest {
+        val memory = memory()
+        val settings = sync(memory)
+        val told = oxygen(alert = true, limit = 0)
+        memory.sent(oxygenKey, oxygen(alert = false, limit = 0).toHexString(), told.toHexString())
+        memory.onDisconnected()
+        repeat(2) { settings.onBand(Incoming.Setting(SettingKind.SPO2, told)) }
+        assertEquals("sent again it would say no more than before", emptyList<String>(), link.commands)
+    }
+
+    @Test
+    fun `an oxygen alert that isn't half on is left alone`() = runTest {
+        val memory = memory()
+        val settings = sync(memory)
+        settings.onBand(Incoming.Setting(SettingKind.SPO2, oxygen(alert = true, limit = 80)))
+        assertEquals("nothing was changed from here", emptyList<String>(), link.commands)
+
+        leftHalfOn(memory, asked = oxygen(alert = true, limit = 0))
+        settings.onBand(Incoming.Setting(SettingKind.SPO2, oxygen(alert = false, limit = 0)))
+        assertEquals("the band started again and it is off", emptyList<String>(), link.commands)
+    }
+
+    @Test
+    fun `a limit the band changed by itself is left alone`() = runTest {
+        val memory = memory()
+        val settings = sync(memory)
+        leftHalfOn(memory, asked = oxygen(alert = true, limit = 90))
+        settings.onBand(Incoming.Setting(SettingKind.SPO2, oxygen(alert = true, limit = 80)))
+        assertEquals(emptyList<String>(), link.commands)
     }
 }

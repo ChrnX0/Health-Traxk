@@ -153,6 +153,7 @@
     <string name="today_alert_below">alert below %1$d</string>
     <string name="today_alert_below_percent">alert below %1$d%%</string>
     <string name="today_alerts_off">no alerts</string>
+    <string name="today_alerts_stopped">alerts stopped</string>
     <string name="today_stress_relaxed_cap">Relaxed</string>
     <string name="today_stress_normal_cap">Normal</string>
     <string name="today_stress_medium_cap">Medium</string>

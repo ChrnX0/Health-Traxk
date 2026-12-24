@@ -224,6 +224,7 @@
     <string name="today_alert_below">alerta abaixo de %1$d</string>
     <string name="today_alert_below_percent">alerta abaixo de %1$d%%</string>
     <string name="today_alerts_off">sem alertas</string>
+    <string name="today_alerts_stopped">alertas parados</string>
     <string name="today_stress_latest">Último</string>
     <string name="today_stress_highest">Máxima</string>
     <string name="today_stress_levels">Tempo em cada nível de estresse</string>

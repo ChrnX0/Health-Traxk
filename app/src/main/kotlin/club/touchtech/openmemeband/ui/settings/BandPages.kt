@@ -100,8 +100,6 @@ private fun fieldValue(field: SensorField, value: Int): String = when (field) {
     else -> stringResource(if (value == 1) R.string.traxk_sensor_on else R.string.settings_off)
 }
 
-private val SENSOR_KINDS = SensorField.entries.map { it.kind }.distinct().toTypedArray()
-
 /** What the open sheet would send: a profile, or null for the values from before it. */
 private data class Pending(val profile: SensorProfile?, val changes: List<SensorProfiles.Change>)
 
@@ -113,6 +111,7 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val seen by context.lastSeen.value.collectAsStateWithLifecycle()
     val values by features.bandSettings.collectAsStateWithLifecycle()
+    val unknown by features.unknownSettings.collectAsStateWithLifecycle()
     val status by features.sensorProfiles.status.collectAsStateWithLifecycle()
     val saves by SensorProfileStore.changes.collectAsStateWithLifecycle()
     val key = seen.bandKey
@@ -121,8 +120,9 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
     }
     var pending by remember { mutableStateOf<Pending?>(null) }
     val connected = link is LinkState.Connected
-    ReadWhileOpen(connected, READ_SETTING_MS) { features.readAgain(*SENSOR_KINDS) }
-    val readable = connected && SensorProfiles.snapshot(values).isNotEmpty()
+    ReadWhileOpen(connected, READ_SETTING_MS) { features.readAgain(*SensorProfiles.kinds.toTypedArray()) }
+    // With part of the settings still to come, a profile would show as in use, or go out in part.
+    val readable = connected && SensorProfiles.snapshot(values).isNotEmpty() && SensorProfiles.kinds.none { it in unknown }
     val writing = status == SensorProfileSwitch.Status.WRITING
     val failed = stringResource(R.string.traxk_sensor_failed)
     val scope = rememberCoroutineScope()

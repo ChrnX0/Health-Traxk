@@ -817,11 +817,11 @@
     <string name="traxk_sensor_row_sub">Sono, treino ou autonomia</string>
     <string name="traxk_sensor_intro">Um perfil muda vários ajustes de sensores de uma vez. Você vê cada mudança antes de enviar à pulseira.</string>
     <string name="traxk_sensor_sleep">Sono</string>
-    <string name="traxk_sensor_sleep_body">Frequência cardíaca a cada 10 minutos, sono detalhado e oxigênio no sangue durante o sono.</string>
+    <string name="traxk_sensor_sleep_body">Frequência cardíaca a cada 10 minutos, sono detalhado e oxigênio no sangue ligado.</string>
     <string name="traxk_sensor_training">Treino</string>
     <string name="traxk_sensor_training_body">Frequência cardíaca a cada minuto, com oxigênio no sangue e estresse o dia todo. É o que mais gasta bateria.</string>
     <string name="traxk_sensor_endurance">Autonomia</string>
-    <string name="traxk_sensor_endurance_body">Frequência cardíaca a cada 30 minutos. Oxigênio no sangue, estresse e sono detalhado ficam desligados, e esses registros param.</string>
+    <string name="traxk_sensor_endurance_body">Frequência cardíaca a cada 30 minutos, sem os alertas de frequência alta e baixa. Oxigênio no sangue, estresse e sono detalhado ficam desligados, e esses registros param.</string>
     <string name="traxk_sensor_on">Ativado</string>
     <string name="traxk_sensor_use">Ver mudanças</string>
     <string name="traxk_sensor_in_use">Em uso</string>
@@ -833,7 +833,7 @@
     <string name="traxk_sensor_from_to">%1$s → %2$s</string>
     <string name="traxk_sensor_send">Enviar à pulseira</string>
     <string name="traxk_sensor_failed">O perfil não foi enviado por completo. Seus ajustes anteriores continuam guardados.</string>
-    <string name="traxk_sensor_note">Os alertas de frequência cardíaca e oxigênio mantêm os limites. Com o oxigênio desligado, o alerta dele não funciona.</string>
+    <string name="traxk_sensor_note">Os alertas de frequência cardíaca e oxigênio mantêm os limites. Os de frequência cardíaca param com medições a cada 30 minutos, e o de oxigênio, com o oxigênio desligado.</string>
     <string name="traxk_band_state_title">Saúde da pulseira</string>
     <string name="traxk_band_state_row_sub">Autonomia, sincronização e conexão</string>
     <string name="traxk_band_state_now">Agora</string>

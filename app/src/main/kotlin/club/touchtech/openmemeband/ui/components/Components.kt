@@ -679,6 +679,7 @@ private fun Tone.colors(): Pair<Color, Color> = when (this) {
 /**
  * A status banner (connection states): disc, title and sub, one action. INFO banners have an
  * outlined action unless [actionFilled]; WARN and ERROR banners a filled one in the on-colour.
+ * [under] puts the action under the texts, when they need the whole width.
  */
 @Composable
 fun StatusBanner(
@@ -691,6 +692,7 @@ fun StatusBanner(
     modifier: Modifier = Modifier,
     actionFilled: Boolean = tone != Tone.INFO,
     count: String? = null,
+    under: Boolean = largeText,
     onClick: (() -> Unit)? = null,
 ) {
     val (bg, fg) = tone.colors()
@@ -718,12 +720,12 @@ fun StatusBanner(
         Column(Modifier.weight(1f)) {
             Text(title, style = Omb.text.tileLabel, color = fg)
             if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = fg)
-            if (largeText) {
+            if (under) {
                 Spacer(Modifier.height(8.dp))
                 button()
             }
         }
-        if (!largeText) button()
+        if (!under) button()
     }
 }
 

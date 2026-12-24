@@ -166,6 +166,7 @@ class ChangedOnTheWristTest : RealUse() {
 
     @Test
     fun `a switch of Controle leaves alone what was just changed on the wrist`() {
+        band.model = SimulatedBand.ANOTHER // a Band 10 never tells whether it checks the rhythm
         band.heartRate.value = band.heartRate.value + Fields().int(10, 2).encode()
         use()
         tap("Controle")

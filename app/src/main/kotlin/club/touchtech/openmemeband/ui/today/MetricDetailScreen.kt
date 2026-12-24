@@ -833,6 +833,7 @@ private fun heartSettingsLine(s: HeartRateSettings?): String {
     if (!s.enabled) return stringResource(R.string.today_hr_off)
     val every = if (s.intervalMinutes == 0) stringResource(R.string.today_hr_smart) else pluralStringResource(R.plurals.today_hr_every, s.intervalMinutes, s.intervalMinutes)
     val alerts = when {
+        s.alertsStopped -> stringResource(R.string.today_alerts_stopped)
         s.highAlert && s.lowAlert -> stringResource(R.string.today_alert_both, s.highThreshold, s.lowThreshold)
         s.highAlert -> stringResource(R.string.today_alert_above, s.highThreshold)
         s.lowAlert -> stringResource(R.string.today_alert_below, s.lowThreshold)
@@ -1184,7 +1185,11 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
                     else -> R.string.today_all_day
                 },
             )
-            val alert = if (s.lowAlert) stringResource(R.string.today_alert_below_percent, s.lowThreshold) else stringResource(R.string.today_alerts_off)
+            val alert = when {
+                !s.lowAlert -> stringResource(R.string.today_alerts_off)
+                s.mode == 0 -> stringResource(R.string.today_alerts_stopped)
+                else -> stringResource(R.string.today_alert_below_percent, s.lowThreshold)
+            }
             stringResource(R.string.today_sub, mode, alert)
         }
         SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_spo2_settings), line) {

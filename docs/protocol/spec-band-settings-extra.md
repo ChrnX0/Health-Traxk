@@ -120,6 +120,35 @@ From a static read of the Mi Fitness 3.60.0i APK. Field numbers and types come f
 | Stand-up pause | Health.9 (8/12, 8/13) | 4 on; 6 start, 7 end `{1 hour, 2 minute}` | the band sent both 6 and 7 |
 
 - The pause ends the same day and lasts at least an hour. Mi Fitness refuses anything else; the app moves the other end (`StandingPause`).
-- Health.7 field 1 says whether the band has SpO₂ mode 2. The app doesn't act on it.
+- Health.7 field 1 says whether the band has SpO₂ mode 2 (all day). Without a frequency (field 3 = 0) Mi Fitness shows a plain switch, all day or never. The app offers what is left (`SpO2Settings.modes`).
 - Health.9 field 5 is a "stretch" switch (0 hidden, 1 on, 2 off). What the band does with it isn't known, so the app doesn't offer it.
 - Each write patches only its own fields in the bytes the band sent. Code: `IrregularRhythmSettings`, `SpO2Frequency`, `StandingPause`.
+
+## 10. What a Band 10 does with the health settings
+
+From a static read of the band's own program (firmware 3.2.7). From a real band come only the two answers in the first list and the limits of the high heart-rate alert.
+
+**The answer to a write.** It has no `Command.100` status:
+
+- Yes is an empty body, `10 {}` (`52 00`). No is an empty field 3 in it, `10 {3: ""}` (`52 02 1a 00`). `Incoming.Ack` tells the second as `NOT_TAKEN`.
+- 8/9 (oxygen) and 8/11 (heart rate) say no to a value they can't use. 8/62, 8/69 and 8/76 say no only when they can't store it. 8/13, 8/15, 8/22 and 8/36 always say yes.
+- 2/30 (order of the apps) says yes with the list, `4 {10: …}`, and no with `4 {3: …}`: another number of apps than it has, or one it doesn't know. Nothing of the new order is kept then.
+- 8/0 (profile and goals) gets no answer at all.
+
+**A no leaves the first half.** 8/9 and 8/11 go through the fields in order and stop at the first value they can't use. What came before it is already in memory: the next read tells it, though it isn't stored and the sensors don't go by it. So after a no the app sends what the band had once more (`BandSettingsSync.putBack`).
+
+**Heart rate (8/11).**
+
+- Field 1: 1 is off, and then the interval isn't looked at. With 0, field 2 has to be 0 (smart), 1, 10 or 30.
+- Field 3 on needs a limit in field 4 of 100 to 150, in steps of 10. Field 8 `{1 on, 2 limit}` needs 40, 45 or 50. The limit of an alert that is off is neither checked nor stored.
+- Fields 6, 7 and 9 aren't looked at. The answer to 8/10 has fields 1 to 5, 7, 8 and 11, and never 6, 9 or 10.
+- **The high and low alerts ring only while the band measures, and with the interval on smart, 1 or 10 minutes.** With 30 minutes, or without measuring, none rings. Mi Fitness hides them in the same cases. The app says so and offers the change (`HeartRateSettings.alertsStopped`).
+
+**Oxygen (8/9).**
+
+- Field 2: 2 is all day, and any other value is off. "During sleep" (1) is kept as off. Fields 1 and 3 aren't looked at.
+- Field 4 `{1 on, 2 limit}` needs both. On needs 80, 85 or 90; the limit of an alert that is off is neither checked nor stored.
+- The answer to 8/8 has 1 in field 1, 0 or 2 in field 2, 0 in field 3, and 0 for the limit while the alert is off.
+- **The low alert rings only while the person is awake.** It starts with the first value under the limit. Every minute after that needs an average under it, and one at or over it starts again. It rings after 10 minutes with at least 3 of these averages. The high stress alert is quiet during sleep too.
+
+`BandMonitors` in the tests is a band with these rules.

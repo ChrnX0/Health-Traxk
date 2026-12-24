@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.data.Answers
+import club.touchtech.openmemeband.data.BandMonitors
 import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.data.SimulatedBand
@@ -19,9 +20,9 @@ import org.junit.Test
 class HeartAlertTest : RealApp() {
     private val band by lazy { SimulatedBand(app) }
 
-    private fun openPage(page: SettingsPage = SettingsPage.HEART_RATE, height: Int = 3600) {
+    private fun openPage(page: SettingsPage = SettingsPage.HEART_RATE, height: Int = 3600, model: String = SimulatedBand.BAND_10) {
         open(height = height)
-        band.connect()
+        band.connect(model = model)
         settle(1500)
         go(Route.SettingsSub(page))
     }
@@ -59,13 +60,13 @@ class HeartAlertTest : RealApp() {
             highOnBand() == label.removeSuffix(" bpm").toInt()
         }
         assertEquals("offered and not kept", emptyList<String>(), refused)
-        assertEquals(SimulatedBand.HIGH_LIMITS.map { "$it bpm" }, offered)
+        assertEquals(BandMonitors.HIGH_LIMITS.map { "$it bpm" }, offered)
     }
 
     @Test
     fun `a limit the list no longer has still shows while the band has it`() {
         band.heartRate.value = heart(high = 125)
-        openPage()
+        openPage(model = SimulatedBand.ANOTHER) // a Band 10 never has such a limit
         assertSees("125 bpm")
         assertTrue("${chosen()}", "125 bpm" in chosen())
         // Another alert on the same message still goes through.
@@ -105,7 +106,7 @@ class HeartAlertTest : RealApp() {
 
     @Test
     fun `blood oxygen tells it beside what was tapped too`() {
-        openPage(SettingsPage.BLOOD_OXYGEN)
+        openPage(SettingsPage.BLOOD_OXYGEN, model = SimulatedBand.ANOTHER) // a Band 10 has no choice of how often
         assertSees("85%")
         band.writes = Answers.NO
         tap("Durante o sono")
