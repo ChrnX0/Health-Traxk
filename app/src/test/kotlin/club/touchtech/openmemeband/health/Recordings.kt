@@ -13,8 +13,8 @@ internal fun recordingId(start: Long, quarterHours: Int = -12) =
 
 /**
  * A night asleep from ten minutes after [start] to [awake], with [blocks] of ten minutes in which every light saw a beat a second and the arm
- * lay still. [seen]: for how many seconds of each block the green, the red and the infrared light had the pulse. [cut]: only the first bytes
- * the band wrote, with the CRC of what there is.
+ * lay still. [seen]: for how many seconds of each block the green, the red and the infrared light had the pulse. [heart]: the band's own heart
+ * rate, a minute each from falling asleep on. [cut]: only the first bytes the band wrote, with the CRC of what there is.
  */
 internal fun recording(
     start: Long,
@@ -25,11 +25,12 @@ internal fun recording(
     seen: List<Int> = listOf(600, 600, 600),
     cut: Int? = null,
     quarterHours: Int = -12,
+    heart: List<Int> = listOf(58, 57, 56),
 ): StudyFile {
     val asleep = start + 600
     val content = ByteArrayOutputStream().apply {
         write(0); write(if (finished) 1 else 0); le(asleep, 4); le(awake, 4)
-        le(60, 2); le(3, 2); le(asleep, 4); write(byteArrayOf(58, 57, 56))
+        le(60, 2); le(heart.size.toLong(), 2); le(asleep, 4); heart.forEach { write(it) }
         le(awake - asleep, 4)
         packet(0x65, start * 1000, byteArrayOf(0x02, 0, 0, 1))
         packet(4, start * 1000)

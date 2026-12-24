@@ -12,6 +12,8 @@ import club.touchtech.openmemeband.protocol.activity.StudySync
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.session.BandEvent
 import java.io.IOException
+import java.util.Locale
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +54,7 @@ class RecordingSyncer(
     @Volatile
     private var switchedOn: String? = null
 
-    /** Told of each night from the band that the app could read. Given by the feature hub, which remembers what a band has shown to work. */
+    /** Told of each night from the band that the app read right. Given by the feature hub, which remembers what a band has shown to work. */
     var onRead: () -> Unit = {}
 
     // Counters for the diagnostics report.
@@ -96,7 +98,7 @@ class RecordingSyncer(
                 val list = list(today)
                 if (list == null) {
                     LogBook.w("Recording: no ${if (today) "today" else "earlier"} list from the band")
-                    problem = Problem.NO_ANSWER
+                    if (connection.readyAddress == address) problem = Problem.NO_ANSWER
                     break
                 }
                 LogBook.i("Recording: ${if (today) "today" else "earlier"} list: ${list.size} files ${list.joinToString { "type ${it.type} part ${it.part} v${it.version}" }}")
@@ -171,8 +173,12 @@ class RecordingSyncer(
         val kept = RecordingStore.keep(context, file, clock())
         stored++
         val night = NightRecording.parse(file)
-        LogBook.i("Recording: stored, ${file.raw.size} bytes, ${night?.shape() ?: "cut before its head ended"}")
-        if (night != null && night.readings > 0) onRead()
+        val off = night?.againstHeartRate()?.sorted()?.let { it.getOrNull(it.size / 2) }
+        LogBook.i(
+            "Recording: stored, ${file.raw.size} bytes, ${night?.shape() ?: "cut before its head ended"}" +
+                off?.let { ", beats %+.1f a minute from the band's own".format(Locale.ROOT, it) }.orEmpty(),
+        )
+        if (off != null && abs(off) <= TOO_FAR) onRead()
         if (kept.next(clock()) == Step.CONFIRM) confirm(file.id)
     }
 
@@ -180,9 +186,9 @@ class RecordingSyncer(
         connection.send(StudySync.ack(id), "night recording stored")
     }
 
-    /** Enough to tell from a diagnostic whether the format is read right. */
-    private fun NightRecording.shape() = "${if (head.finished) "closed" else "open"}, ${if (whole) "whole" else "cut"}, " +
-        "${readings / NightRecording.READINGS_A_SECOND / 60} minutes, ${green.size}/${red.size}/${infrared.size} beats"
+    /** Enough to tell from a diagnostic whether the format is read right, and nothing of how the heart was. */
+    private fun NightRecording.shape() = "${if (head.finished) "closed" else "open"}, ${if (whole) "whole" else "cut"}, $minutes minutes, " +
+        (inSight()?.joinToString("/", "pulse in sight ", "%") ?: "no pulse")
 
     fun report(): List<String> {
         val here = RecordingStore.list(context)
@@ -193,7 +199,7 @@ class RecordingSyncer(
     }
 
     companion object {
-        /** Among [club.touchtech.openmemeband.features.SettingRecords.proven]: the band recorded a night, and the app could read it. */
+        /** Among [club.touchtech.openmemeband.features.SettingRecords.proven]: the band recorded a night, and the app read it right. */
         const val PROOF = "night_recorded"
 
         /** Seconds. How long the band is still asked after its switch was last seen on, or after it last listed a recording. */
@@ -201,5 +207,8 @@ class RecordingSyncer(
         private const val LIST_TIMEOUT_MS = 20_000L
         private const val MORE_TIMEOUT_MS = 3_000L
         private const val FILE_TIMEOUT_MS = 20_000L
+
+        /** Beats a minute. Further than this from the band's own heart rate, what was read as beats is something else. */
+        private const val TOO_FAR = 10.0
     }
 }

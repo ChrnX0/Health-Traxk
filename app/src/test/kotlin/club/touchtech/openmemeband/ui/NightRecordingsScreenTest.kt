@@ -13,12 +13,15 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 /** The nights the band recorded, as the person sees them, takes them out of the app and deletes them. */
 class NightRecordingsScreenTest : RealRecordings() {
@@ -67,6 +70,19 @@ class NightRecordingsScreenTest : RealRecordings() {
         assertSees("Noites gravadas")
         val rows = texts().filter { "23:40 – 07:30" in it }.map { it.substring(it.indexOf("23:40")) }
         assertEquals(listOf("23:40 – 07:30 · 12 kB · pode faltar o fim", "23:40 – 07:30 · 12 kB"), rows)
+    }
+
+    @Test
+    fun `a month has its name on the page once there is another one`() {
+        fun month(ago: Long) = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag("pt-BR")).format(LocalDate.now().minusDays(ago)).replaceFirstChar(Char::titlecase)
+        kept(ago = 1)
+        open()
+        go(Route.NightRecordings)
+        assertSees("23:40 – 07:30")
+        assertFalse(sees(month(1)))
+        kept(ago = 40)
+        assertSees(month(40))
+        assertSees(month(1))
     }
 
     @Test
@@ -123,28 +139,30 @@ class NightRecordingsScreenTest : RealRecordings() {
         assertGone("Falta ")
     }
 
+    /** Leaves the page and comes back to it [hours] from now. */
+    private fun comeBackIn(hours: Long) {
+        back()
+        val real = System.currentTimeMillis()
+        ScreenClock.millis = { real + hours * 3_600_000 }
+        go(Route.NightRecordings)
+        assertSees("Gravar enquanto durmo")
+    }
+
     @Test
     fun `two days without a night say that this band may not record`() {
         kept(ago = 1)
         open()
         band.connect()
-        fun after(hours: Long) {
-            back()
-            val real = System.currentTimeMillis()
-            ScreenClock.millis = { real + hours * 3_600_000 }
-            go(Route.NightRecordings)
-            assertSees("Gravar enquanto durmo")
-        }
         go(Route.NightRecordings)
         assertSees("Gravar enquanto durmo")
-        after(hours = 60)
+        comeBackIn(hours = 60)
         assertFalse("nobody turned it on", sees("Nenhuma noite chegou"))
         ScreenClock.millis = System::currentTimeMillis
         flip(0)
         assertSees("Confirmado pela pulseira")
-        after(hours = 47)
+        comeBackIn(hours = 47)
         assertFalse("too soon to say", sees("Nenhuma noite chegou"))
-        after(hours = 49)
+        comeBackIn(hours = 49)
         assertSees("Nenhuma noite chegou até agora")
         // The one it recorded since then is the answer; the one of before wasn't.
         val now = System.currentTimeMillis() / 1000
@@ -160,12 +178,28 @@ class NightRecordingsScreenTest : RealRecordings() {
         flip(0)
         assertSees("Confirmado pela pulseira")
         app.features.settingMemory.proved(RecordingSyncer.PROOF)
-        back()
-        val real = System.currentTimeMillis()
-        ScreenClock.millis = { real + 49 * 3_600_000L }
-        go(Route.NightRecordings)
-        assertSees("Gravar enquanto durmo")
+        comeBackIn(hours = 49)
         assertFalse(sees("Nenhuma noite chegou"))
+    }
+
+    @Test
+    fun `nights that had no way to come are not said to be late`() {
+        band.spo2.value = Fields().bool(1, true).int(2, 0).encode()
+        open()
+        band.connect()
+        go(Route.NightRecordings)
+        flip(0)
+        assertSees("Confirmado pela pulseira")
+        comeBackIn(hours = 49)
+        assertSees("Falta medir o oxigênio no sangue")
+        assertFalse("the reason is another", sees("Nenhuma noite chegou"))
+
+        // Another phone turned it off since then.
+        band.recordings.study = band.recordings.study!!.copy(on = false)
+        comeBackIn(hours = 50)
+        assertGone("Falta medir o oxigênio no sangue")
+        settle(1200)
+        assertFalse("it isn't recording", sees("Nenhuma noite chegou"))
     }
 
     @Test
@@ -208,12 +242,16 @@ class NightRecordingsScreenTest : RealRecordings() {
         assertSees("Exportar todas as noites")
         // Whoever reads a recording waits for this one to let go.
         synchronized(RecordingStore) {
-            tap("Exportar todas as noites")
+            // Twice before the page has drawn that it heard the first.
+            val export = find("Exportar todas as noites") { SemanticsActions.OnClick in it.config }.config[SemanticsActions.OnClick].action!!
+            repeat(2) { export() }
             assertSees("Exportando…")
             assertTrue("it can be asked again", SemanticsProperties.Disabled in find("Exportando…") { SemanticsActions.OnClick in it.config }.config)
         }
         assertSees("Exportar todas as noites")
         assertEquals(1, shared().size)
+        settle(1200)
+        assertNull("packed twice", shadowOf(app).nextStartedActivity)
     }
 
     // ------------------------------------------------------------------ Deleting

@@ -43,9 +43,6 @@ public data class RecordedBeat(
     val level: Int? = null,
 )
 
-/** How long, in seconds, a light had the pulse in sight. */
-public fun List<RecordedBeat>.followedSeconds(): Int = filter { it.height != null }.sumOf { it.interval } / NightRecording.READINGS_A_SECOND
-
 /** One second of the wrist: the [angle] of the arm in degrees, 0 to 180, and how much it moved, from 0 to 255. */
 public data class WristSecond(val reading: Int, val angle: Int, val movement: Int)
 
@@ -80,8 +77,33 @@ public class NightRecording private constructor(
     public val whole: Boolean,
     private val clock: RecordingClock,
 ) {
+    /** How long the recording is. */
+    public val minutes: Int get() = readings / READINGS_A_SECOND / 60
+
+    /** For how much of the recording, in percent, the green, the red and the infrared light had the pulse. Null when none of them ever did. */
+    public fun inSight(): List<Int>? = listOf(green, red, infrared).takeIf { lights -> lights.any { it.isNotEmpty() } }
+        ?.map { beats -> (beats.filter { it.height != null }.sumOf { it.interval } * 100L / maxOf(readings, 1)).toInt().coerceAtMost(100) }
+
     /** When a reading was taken, Unix ms, right to a few seconds. Null when the file has no time to go by. */
     public fun timeOf(reading: Int): Long? = clock.timeOf(reading)
+
+    /**
+     * How many beats a minute the green light's beats make over what the band wrote down as its own heart rate, for each minute that has
+     * both. The two come from different parts of the file, so a night of them close to 0 says that it is read right.
+     */
+    public fun againstHeartRate(): List<Double> {
+        // A damaged file can say that there are 0 seconds between one and the next.
+        val own = heartRate?.takeIf { it.intervalSeconds > 0 } ?: return emptyList()
+        val minute = own.intervalSeconds
+        val first = own.samples.first().time
+        val beats = green.filter { it.height != null }.groupBy { beat -> timeOf(beat.reading)?.let { Math.floorDiv(it / 1000 - first, minute) } }
+        return own.samples.mapNotNull { (time, rate) ->
+            val seen = beats[(time - first) / minute].orEmpty()
+            val readings = seen.sumOf { it.interval }
+            // From less than half of it, a beat more or less would say too much.
+            if (readings * 2 < minute * READINGS_A_SECOND) null else seen.size * 60.0 * READINGS_A_SECOND / readings - rate
+        }
+    }
 
     public companion object {
         public const val READINGS_A_SECOND: Int = 25

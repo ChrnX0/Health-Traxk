@@ -169,7 +169,6 @@ class NightRecordingTest {
             recordingPacket(0, startMs, recordingBlock(green = listOf(GreenRow(25, 5, 100), GreenRow(255), GreenRow(255), GreenRow(30, 6, 110))))
         }
         assertEquals(listOf(RecordedBeat(25, 25, 100, 5), RecordedBeat(535, 510, null), RecordedBeat(565, 30, 110, 6)), r.green)
-        assertEquals(2, r.green.followedSeconds())
     }
 
     @Test
@@ -183,10 +182,17 @@ class NightRecordingTest {
     }
 
     @Test
-    fun `counts only the time in which a light followed the pulse`() {
-        val beats = listOf(RecordedBeat(25, 25, 100, 5), RecordedBeat(575, 550, null), RecordedBeat(625, 50, 100, 5))
-        assertEquals(3, beats.followedSeconds())
-        assertEquals(0, emptyList<RecordedBeat>().followedSeconds())
+    fun `tells for how much of the time each light had the pulse in sight`() {
+        val r = recordingOf {
+            recordingPacket(0x65, startMs, version)
+            // The red light loses it for 5 of the 10 minutes, and for good 50 seconds later.
+            val beat = DeepRow(25, 1, 2, 3)
+            recordingPacket(0, startMs, recordingBlock(green = List(600) { GreenRow(25, 5, 100) }, red = List(100) { beat } + List(29) { DeepRow(255) } + DeepRow(105) + List(50) { beat }))
+        }
+        assertEquals(10, r.minutes)
+        assertEquals(listOf(100, 25, 0), r.inSight())
+        assertEquals(listOf(100, 0, 0), recordingOf { recordingPacket(0, startMs, recordingBlock(green = List(600) { GreenRow(26, 5, 100) })) }.inSight(), "more beats than fit in the time")
+        assertNull(recordingOf { recordingPacket(0x65, startMs, version) }.inSight())
     }
 
     @Test
@@ -272,6 +278,34 @@ class NightRecordingTest {
         assertFalse(r.whole)
     }
 
+    private fun beats(count: Int, interval: Int) = List(count) { GreenRow(interval, 5, 100) }
+
+    /** What a recording that begins at [from] says when it holds these [green] beats and this [heart] rate, one every so many [seconds] since [start]. */
+    private fun compared(green: List<GreenRow>, heart: List<Int>, seconds: Int = 60, from: Long = startMs) = recording {
+        recordingHead(true, start, awake, heart, seconds = seconds)
+        recordingPacket(0x65, from, version)
+        recordingPacket(0, from + green.take(8).sumOf { it.interval } * 40L, recordingBlock(green = green))
+    }.againstHeartRate()
+
+    @Test
+    fun `the beats are held against the heart rate that the band wrote down by itself`() {
+        // At 25 readings a second, a beat every 20 of them makes 75 a minute.
+        assertEquals(listOf(0.0, 15.0, -45.0), compared(beats(225, 20), heart = listOf(75, 60, 120)))
+        assertEquals(listOf(0.0), compared(beats(59, 25) + beats(76, 20), heart = listOf(75), from = startMs - 60_000), "slower a minute before the first")
+        assertEquals(listOf(0.0, 0.0), compared(beats(37, 20) + beats(30, 25), heart = listOf(75, 60), seconds = 30))
+    }
+
+    @Test
+    fun `a minute without both, or in which the light hardly saw the pulse, is not compared`() {
+        assertEquals(listOf(0.0), compared(beats(80, 25), heart = List(10) { 60 }), "20 seconds of the second minute")
+        assertEquals(listOf(0.0), compared(beats(120, 25), heart = listOf(60, 0)), "no heart rate in the second")
+        // Two minutes in which the light sees nothing, and the beat that ends them.
+        val hole = List(11) { GreenRow(255) } + GreenRow(195)
+        assertEquals(listOf(0.0, 0.0), compared(beats(60, 25) + hole + beats(60, 25), heart = List(4) { 60 }))
+        assertEquals(emptyList(), compared(beats(60, 25), heart = emptyList()))
+        assertEquals(emptyList(), compared(beats(60, 20), heart = listOf(75), seconds = 0), "a damaged file")
+    }
+
     @Test
     fun `a file cut anywhere is read up to there`() {
         val ends = ArrayList<Int>()
@@ -308,6 +342,7 @@ class NightRecordingTest {
             repeat(random.nextInt(1, 6)) { damaged[random.nextInt(damaged.size)] = random.nextInt().toByte() }
             val r = NightRecording.parse(studyFile(recordingId(start), damaged)) ?: return@repeat
             r.green.lastOrNull()?.let { r.timeOf(it.reading) }
+            r.againstHeartRate()
         }
         for (odd in 1..41) recordingOf { recordingPacket(0, startMs, ByteArray(odd) { 1 }) }
     }

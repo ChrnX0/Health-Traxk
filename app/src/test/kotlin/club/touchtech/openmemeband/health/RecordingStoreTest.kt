@@ -4,6 +4,8 @@ import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.KeptRecording.Step
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,6 +60,7 @@ class RecordingStoreTest {
         listOf(night - 86_400, night + 86_400, night).forEach { RecordingStore.keep(context, recording(it), now = woke) }
         File(folder, "notes.txt").writeText("not ours")
         File(folder, "zz.bin").writeText("too short")
+        File(folder, "${recordingId(night - 2 * 86_400).key(band = 1)}.bin").writeBytes(recording(night).raw)
         assertEquals(listOf(night + 86_400, night, night - 86_400), RecordingStore.list(context).map { it.id.timestamp })
     }
 
@@ -135,12 +138,12 @@ class RecordingStoreTest {
         val early = recording(night, finished = false)
         RecordingStore.keep(context, early, now = woke + 60)
         val before = RecordingStore.changes.value
-        // A folder where the new bytes would go: like a full disk, writing them fails.
-        val inTheWay = File(folder, "${early.key}.part").also { File(it, "x").mkdirs() }
+        // The new bytes go to a disk that is always full.
+        Files.createSymbolicLink(File(folder, "${early.key}.part").toPath(), Path.of("/dev/full"))
         assertThrows(IOException::class.java) { RecordingStore.keep(context, recording(night), now = woke + 4_000) }
         assertArrayEquals(early.raw, bytes(early.key))
         assertEquals(before, RecordingStore.changes.value)
-        inTheWay.deleteRecursively()
+        assertEquals("half a night fills the disk even more", listOf("${early.key}.bin"), folder.list()?.toList())
 
         folder.deleteRecursively()
         folder.writeText("a file where the folder goes")

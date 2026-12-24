@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.ui.nav.Route
 import java.io.File
@@ -91,7 +92,7 @@ class NightRecordingScreenTest : RealRecordings() {
     @Test
     fun `it leads to the sleep of that night when there is one`() {
         val night = kept(ago = 2)
-        slept(ago = 4)
+        slept(ago = 3)
         open()
         go(Route.NightRecording(night.key))
         assertSees("Tempo gravado")
@@ -142,9 +143,11 @@ class NightRecordingScreenTest : RealRecordings() {
         tap("Cancelar")
         assertEquals(listOf(night.key, other.key), nights())
         tap("Excluir esta gravação")
-        tap("Excluir")
+        find("Excluir", ::inFront) { SemanticsActions.OnClick in it.config }.config[SemanticsActions.OnClick].action?.invoke()
+        val onTheWayOut = (1..12).flatMap { texts().also { settle(60) } }
         assertSees("Gravação excluída.")
         assertSees("Noites gravadas")
+        assertFalse("whoever deleted it is told that it is gone", onTheWayOut.any { "não está mais no celular" in it })
         assertEquals(listOf(other.key), nights())
         assertTrue("the band would bring it back", RecordingStore.isDeleted(app, night.id, night.band))
     }

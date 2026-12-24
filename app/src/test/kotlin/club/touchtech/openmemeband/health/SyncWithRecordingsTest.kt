@@ -165,4 +165,17 @@ class SyncWithRecordingsTest {
         assertEquals(listOf("8/1", "8/2"), link.commands)
         assertFalse(syncer.status.value.running)
     }
+
+    @Test
+    fun `another band in the place of this one isn't asked for its recordings`() = runTest {
+        nights = listOf(recording(now - 40_000))
+        start()
+        link.onSend = { sent ->
+            answer(sent)
+            if (FakeBandLink.commandOf(sent) == "8/2") link.address = "11:22:33:44:55:66"
+        }
+        syncer.sync(background = true)
+        advanceTimeBy(60_000)
+        assertEquals(listOf("8/1", "8/2"), link.commands)
+    }
 }

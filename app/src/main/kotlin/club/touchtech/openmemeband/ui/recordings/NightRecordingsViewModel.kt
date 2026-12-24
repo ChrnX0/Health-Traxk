@@ -10,8 +10,6 @@ import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.protocol.activity.KeptRecording
-import club.touchtech.openmemeband.protocol.activity.NightRecording
-import club.touchtech.openmemeband.protocol.activity.followedSeconds
 import club.touchtech.openmemeband.ui.band.BandScreenViewModel
 import java.time.LocalDate
 import java.time.ZoneId
@@ -68,14 +66,13 @@ class NightRecordingsViewModel(application: Application) : BandScreenViewModel(a
     suspend fun night(key: String): RecordedNight? = withContext(Dispatchers.IO) {
         val kept = RecordingStore.kept(getApplication(), key) ?: return@withContext null
         val read = RecordingStore.read(getApplication(), key)
-        val seconds = (read?.readings ?: 0) / NightRecording.READINGS_A_SECOND
-        val beats = read?.run { listOf(green, red, infrared) }.orEmpty()
+        val minutes = read?.minutes ?: 0
         RecordedNight(
             kept,
-            minutes = seconds / 60,
-            lights = beats.map { (it.followedSeconds() * 100L / maxOf(seconds, 1)).toInt().coerceAtMost(100) }.takeIf { beats.any { it.isNotEmpty() } },
+            minutes,
+            lights = read?.inSight(),
             whole = read?.whole == true,
-            sleepDay = sleepDay(kept.began, maxOf(kept.head?.awake ?: 0, kept.began + seconds)),
+            sleepDay = sleepDay(kept.began, maxOf(kept.head?.awake ?: 0, kept.began + minutes * 60)),
         )
     }
 

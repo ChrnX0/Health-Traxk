@@ -39,7 +39,7 @@
     <string name="rec_gone">Esta gravação não está mais no celular.</string>
     <string name="rec_note_lights">A pulseira acende as três luzes enquanto você dorme. Uma luz perde o pulso quando o braço se mexe ou quando a pulseira está frouxa.</string>
     <string name="rec_note_needs">A pulseira só grava com o monitoramento avançado do sono e a medição de oxigênio no sangue ligados. No modo de economia de bateria, é provável que não grave.</string>
-    <string name="rec_note_unseen">O app aprendeu este formato lendo o programa 3.2.7 da pulseira. Nenhuma gravação feita por uma pulseira de verdade passou por aqui ainda.</string>
+    <string name="rec_note_unseen">O app aprendeu este formato lendo o programa 3.2.7 da pulseira. Nenhuma noite de verdade provou ainda que ele lê certo.</string>
     <string name="rec_note_room">Cada noite ocupa até 1,2\u00A0MB, só neste celular: não entra nos backups nem na troca de celular. Para levar as noites com você, exporte.</string>
     <string name="rec_note_file">O arquivo exportado é um ZIP com uma pasta para cada noite: a gravação como a pulseira mandou e tabelas com as batidas, os movimentos e os horários.</string>
     <string name="rec_note_doctor">Isto não é um exame. Ronco alto, pausas na respiração e sono durante o dia são motivo para procurar um médico, com ou sem gravação.</string>

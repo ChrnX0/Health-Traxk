@@ -73,7 +73,7 @@ class NightRecordingInUseTest : RealUse() {
         turn(on = true)
         go(Route.NightRecordings)
         tap("Como é calculado")
-        val unseen = "Nenhuma gravação feita por uma pulseira de verdade passou por aqui ainda."
+        val unseen = "Nenhuma noite de verdade provou ainda que ele lê certo."
         assertSees(unseen)
         assertTrue(sees("em teste"))
         band.recordings.nights += night(finished = true)

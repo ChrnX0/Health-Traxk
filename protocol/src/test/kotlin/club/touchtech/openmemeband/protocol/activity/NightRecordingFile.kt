@@ -16,10 +16,17 @@ internal fun studyFile(id: StudyFileId, content: ByteArray, band: Int = 1): Stud
 internal fun recordingId(start: Long) =
     StudyFileId(start, zoneQuarterHours = -12, version = 1, StudyFileId.TYPE_NIGHT_RECORDING, StudyFileId.PART_REPORT, study = 1)
 
-/** What the report says before its packets: times in Unix seconds, one [heart] rate a minute from [asleep] on. */
-internal fun ByteArrayOutputStream.recordingHead(finished: Boolean, asleep: Long, awake: Long, heart: List<Int> = emptyList(), slept: Long = 0) {
+/** What the report says before its packets: times in Unix seconds, a [heart] rate every so many [seconds] from [asleep] on. */
+internal fun ByteArrayOutputStream.recordingHead(
+    finished: Boolean,
+    asleep: Long,
+    awake: Long,
+    heart: List<Int> = emptyList(),
+    slept: Long = 0,
+    seconds: Int = 60,
+) {
     write(0); write(if (finished) 1 else 0); le(asleep, 4); le(awake, 4)
-    le(60, 2); le(heart.size.toLong(), 2); le(asleep, 4); heart.forEach { write(it) }
+    le(seconds.toLong(), 2); le(heart.size.toLong(), 2); le(asleep, 4); heart.forEach { write(it) }
     le(slept, 4)
 }
 

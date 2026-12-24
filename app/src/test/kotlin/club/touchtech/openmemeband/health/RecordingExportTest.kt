@@ -64,6 +64,13 @@ class RecordingExportTest {
     }
 
     @Test
+    fun `a night away from home goes by the clock of that place`() {
+        // 2 hours east of UTC it was already 4:40 of the next day.
+        val zip = zip(recording(start, quarterHours = 8))
+        assertEquals("green,2026-12-24T04:40:01.000+02:00,25,1000,40,240,,", zip.table("20261224-044000/beats.csv")[1])
+    }
+
+    @Test
     fun `what the file says of the whole night is in a table of its own`() {
         val zip = zip(recording(start, finished = false, awake = start + 7 * 3_600, blocks = 2, cut = 24_120))
         assertEquals(

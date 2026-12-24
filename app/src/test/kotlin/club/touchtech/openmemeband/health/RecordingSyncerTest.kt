@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.StudyFile
 import club.touchtech.openmemeband.protocol.activity.StudyFileId
 import club.touchtech.openmemeband.protocol.activity.StudySync
@@ -188,6 +189,21 @@ class RecordingSyncerTest {
     }
 
     @Test
+    fun `a piece of today's list that comes late isn't taken for the earlier one`() = runTest {
+        val before = recording(night - 86_400)
+        today = (0..9).map { recording(night - it * 3_600) }
+        earlier = listOf(before)
+        start()
+        link.onSend = { sent ->
+            if (FakeBandLink.commandOf(sent) == "8/72") syncer.onBand(Incoming.StudyFileIds(today = true, listOf(recordingId(night - 40_000))))
+            answer(sent)
+        }
+        sync()
+        assertEquals(1, requested(before))
+        assertEquals(11, stored().size)
+    }
+
+    @Test
     fun `a band that doesn't answer the list isn't asked for more, and the page can say so`() = runTest {
         start()
         link.onSend = {}
@@ -197,6 +213,24 @@ class RecordingSyncerTest {
         assertEquals(RecordingSyncer.Problem.NO_ANSWER, syncer.state.value.problem)
         link.onSend = ::answer
         sync()
+        assertNull(syncer.state.value.problem)
+    }
+
+    @Test
+    fun `a list that can't be read isn't taken for an empty one`() = runTest {
+        start()
+        link.onSend = { syncer.onBand(Incoming.StudyFileIds(today = true, ids = null)) }
+        sync()
+        assertEquals(listOf("8/71"), link.commands)
+        assertEquals(RecordingSyncer.Problem.NO_ANSWER, syncer.state.value.problem)
+    }
+
+    @Test
+    fun `a band that went out of reach is not one that doesn't answer`() = runTest {
+        start()
+        link.onSend = { link.isReady = false }
+        sync()
+        assertEquals(listOf("8/71"), link.commands)
         assertNull(syncer.state.value.problem)
     }
 
@@ -297,6 +331,24 @@ class RecordingSyncerTest {
     }
 
     @Test
+    fun `a night deleted while the band sends it again stays deleted`() = runTest {
+        val closed = recording(night)
+        RecordingStore.keep(context, recording(night, finished = false), now)
+        now = woke + 70 * 60
+        earlier = listOf(closed)
+        mute += closed.id
+        start()
+        val pass = launch { sync() }
+        runCurrent()
+        assertEquals(closed.id, syncer.state.value.receiving)
+        RecordingStore.delete(context, listOf(closed.key))
+        link.studies.tryEmit(BandEvent.StudyFileReceived(closed))
+        pass.join()
+        assertEquals(emptyList<Long>(), stored())
+        assertEquals("the band can drop it", 1, confirmed(closed))
+    }
+
+    @Test
     fun `what isn't a night we can read stays on the band`() = runTest {
         val file = recording(night)
         fun other(change: StudyFileId.() -> StudyFileId) = StudyFile(file.id.change(), file.id.change().toBytes() + file.raw.drop(StudyFileId.SIZE).toByteArray())
@@ -317,20 +369,42 @@ class RecordingSyncerTest {
         assertEquals(1, link.count("8/75"))
     }
 
+    // Every light of these nights saw a beat a second.
+
     @Test
-    fun `only a night that can be read proves that this band records`() = runTest {
+    fun `only a night that goes with the band's own heart rate proves that the app reads them right`() = runTest {
         val noHead = recording(night - 86_400, cut = 5)
         val nothingAfterTheHead = recording(night - 2 * 86_400, cut = 25)
-        earlier = listOf(noHead, nothingAfterTheHead)
+        val nothingToGoBy = recording(night - 3 * 86_400, blocks = 2, heart = emptyList())
+        val far = recording(night - 4 * 86_400, blocks = 2, heart = listOf(119, 120, 121))
+        earlier = listOf(noHead, nothingAfterTheHead, nothingToGoBy, far)
         start()
         var proofs = 0
         syncer.onRead = { proofs++ }
         sync()
-        assertEquals(2, stored().size)
+        assertEquals(4, stored().size)
         assertEquals(0, proofs)
-        earlier = listOf(recording(night))
+        earlier = listOf(recording(night, blocks = 2))
         sync()
         assertEquals(1, proofs)
+    }
+
+    @Test
+    fun `the diagnostic tells whether a night is read right, and not how fast the heart beat`() = runTest {
+        earlier = listOf(
+            recording(night, blocks = 2),
+            recording(night - 86_400, blocks = 2, finished = false, heart = listOf(119, 120, 121)),
+            recording(night - 2 * 86_400, blocks = 2, seen = listOf(600, 300, 150), heart = emptyList()),
+        )
+        start()
+        sync()
+        val told = LogBook.tail.value.filter { "Recording: stored" in it }.takeLast(3).map { it.substringAfter(" bytes, ") }
+        val expected = listOf(
+            "closed, whole, 20 minutes, pulse in sight 100/100/100%, beats +3.0 a minute from the band's own",
+            "open, whole, 20 minutes, pulse in sight 100/100/100%, beats -60.0 a minute from the band's own",
+            "closed, whole, 20 minutes, pulse in sight 100/50/25%",
+        )
+        assertEquals(expected, told)
     }
 
     @Test
@@ -383,6 +457,9 @@ class RecordingSyncerTest {
         val steps = mutableListOf<Pair<Int, Int>>()
         syncer.run(link.address) { done, total -> steps += done to total }
         assertEquals(emptyList<Pair<Int, Int>>(), steps)
+        earlier = listOf(recording(night - 86_400))
+        syncer.run(link.address) { done, total -> steps += done to total }
+        assertEquals(listOf(0 to 1, 1 to 1), steps)
     }
 
     @Test

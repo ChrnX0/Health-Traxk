@@ -140,6 +140,10 @@ Rows of 20 bytes, 600 to 1260 of them. **A row is not a moment.** It holds four 
 
 All lists count the same readings from the version packet on, with the lights on or off. Adding up a light's intervals gives the reading that each beat fell on, and second k of block n goes from reading 15,000n + 25k on. What has the same number happened at the same time. The app takes the hours from the version packet and from each block (its eighth green beat), and shares out what lies between, right to a few seconds (`RecordingClock`).
 
+### 4.4 Whether it is read right
+
+The beats and the band's own heart rate come from different parts of the file, so they check each other. For each minute that has both, `NightRecording.againstHeartRate` gives how many beats a minute the green light makes over what the band wrote down. The app logs the middle of a night of them (`Recording: stored … from the band's own`), which says nothing of the person. Close to 0, the format is read right. Only a night within 10 beats takes the "in testing" seal off: one that has nothing to compare proves nothing.
+
 ---
 
 ## 5. The exported ZIP
