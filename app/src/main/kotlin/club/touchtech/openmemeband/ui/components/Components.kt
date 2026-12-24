@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -52,8 +53,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -124,6 +129,7 @@ fun TabScreen(
     state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
+    StayAtTop(state, content)
     LazyColumn(
         modifier = modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars),
         state = state,
@@ -311,16 +317,56 @@ fun PushedScreen(
 ) {
     Column(Modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         OmbTopBar(title, onBack, subtitle, actions)
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = state,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = {
-                content()
-                item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
-            },
-        )
+        PageCards(state, content)
+    }
+}
+
+/** The cards under the bar of a pushed screen, or of one of its pages: a lazy column with the 16 dp gutter, clear of the phone's own bar at the end. */
+@Composable
+internal fun PageCards(state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
+    StayAtTop(state, content)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        state = state,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = {
+            content()
+            item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
+        },
+    )
+}
+
+/**
+ * Keeps a list that is at its top there when another card becomes its first. By itself a list holds on to the card that it was showing, by its key:
+ * one that comes in above it, as the data is read or something happens, would be out of sight. Further down, what is being read stays in its place.
+ */
+@Composable
+private fun StayAtTop(state: LazyListState, content: LazyListScope.() -> Unit) {
+    val cards by rememberUpdatedState(content)
+    val first by remember { derivedStateOf { FirstCard().apply(cards).key } }
+    // Runs once the cards have changed and before the list lays them out.
+    DisposableEffect(first) {
+        if (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
+        onDispose {}
+    }
+}
+
+/** Finds the key of the first card of a list. */
+private class FirstCard : LazyListScope {
+    var key: Any? = null
+        private set
+    private var found = false
+
+    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) = note { key }
+
+    override fun items(count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?, itemContent: @Composable LazyItemScope.(index: Int) -> Unit) {
+        if (count > 0) note { key?.invoke(0) }
+    }
+
+    private fun note(read: () -> Any?) {
+        if (!found) key = read()
+        found = true
     }
 }
 

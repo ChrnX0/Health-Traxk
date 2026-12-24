@@ -6,18 +6,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
@@ -55,6 +52,7 @@ import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
+import club.touchtech.openmemeband.ui.components.PageCards
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.counted
@@ -117,12 +115,8 @@ private fun WeekPage(vm: ActiveViewModel, first: LocalDate, onWeek: (LocalDate) 
     val flow = remember(first) { vm.page(first) }
     val page by flow.collectAsStateWithLifecycle(remember(first) { vm.cached(first) })
     var table by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        val p = page ?: return@LazyColumn
+    PageCards {
+        val p = page ?: return@PageCards
         val read = p.week.past.any { it.minutes != null }
         val usable = read && p.week.quality.usable
         if (read) item(key = "total") { TotalCard(p) } else item(key = "empty") { NoDataCard(stringResource(R.string.today_no_data_week)) }
@@ -132,7 +126,6 @@ private fun WeekPage(vm: ActiveViewModel, first: LocalDate, onWeek: (LocalDate) 
         }
         if (p.weeks.dropLast(1).any { it.quality.usable }) item(key = "weeks") { WeeksCard(p.weeks, onWeek) }
         if (usable) item(key = "table") { TableButton({ table = true }) }
-        item(key = "nav-bar") { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
     }
     val shown = page
     if (table && shown != null) {

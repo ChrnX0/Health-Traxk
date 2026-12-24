@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -32,13 +31,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -92,6 +89,7 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
+import club.touchtech.openmemeband.ui.components.PageCards
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
@@ -251,8 +249,8 @@ fun MetricDetailScreen(
                 if (period == Period.DAY) {
                     val d = dayDataOf(health, start)
                     val ex = dayExtrasOf(vm, start)
-                    DetailList {
-                        if (d == null) return@DetailList
+                    PageCards {
+                        if (d == null) return@PageCards
                         val isToday = start == today
                         val ctx = DetailContext(start, isToday, d, ex, live, counted, vm, bandSettings)
                         when (metric) {
@@ -282,8 +280,8 @@ fun MetricDetailScreen(
                     val flow = remember(period, start) { periods.data(period, start) }
                     val initial = remember(period, start) { periods.cached(period, start) }
                     val pd by flow.collectAsStateWithLifecycle(initial)
-                    DetailList {
-                        val p = pd ?: return@DetailList
+                    PageCards {
+                        val p = pd ?: return@PageCards
                         val x = PeriodContext(p, today, day, live, counted, vm, openDay)
                         when (metric) {
                             Metric.STEPS -> stepsPeriod(x)
@@ -495,19 +493,6 @@ private fun ReadingOrigin.label(): Int = when (this) {
     ReadingOrigin.BAND -> R.string.traxk_readings_source_band
     ReadingOrigin.MI_FITNESS -> R.string.traxk_readings_source_import
     ReadingOrigin.UNKNOWN -> R.string.traxk_readings_source_unknown
-}
-
-/** One page of a detail screen: the 16 dp gutter of a pushed screen, clear of the navigation bar. */
-@Composable
-private fun DetailList(content: LazyListScope.() -> Unit) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        content()
-        item(key = "nav-bar") { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
-    }
 }
 
 /** "Today · updates live", "This week · 24–30 Nov", "October 2026". Connected isn't enough for a live heart rate: the band may be off the wrist. */
