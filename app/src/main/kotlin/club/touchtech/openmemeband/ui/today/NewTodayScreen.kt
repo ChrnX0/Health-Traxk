@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +58,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.protocol.activity.AlarmDrag
+import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import club.touchtech.openmemeband.protocol.activity.DayAhead
 import club.touchtech.openmemeband.protocol.activity.DayRibbon.MomentKind
 import club.touchtech.openmemeband.protocol.activity.TodayStory
@@ -116,8 +118,9 @@ internal fun NewTodayTab(
     val day by health.day.collectAsStateWithLifecycle()
     val today by health.today.collectAsStateWithLifecycle()
     val isToday = day == today
-    val live by health.live.collectAsStateWithLifecycle()
-    val counted by health.counted.collectAsStateWithLifecycle()
+    // Another one every second with the band near: read only where they are shown, or the whole page would be done again for each.
+    val live = health.live.collectAsStateWithLifecycle()
+    val counted = health.counted.collectAsStateWithLifecycle()
     LaunchedEffect(day) { vm.setDay(day) }
     LiveWatch(health, connected && isToday)
 
@@ -126,9 +129,16 @@ internal fun NewTodayTab(
     val effortFlow = remember(model, day) { model.effort(day) }
     val effort by effortFlow.collectAsStateWithLifecycle(remember(model, day) { model.cachedEffort(day) })
     val extras = dayExtrasOf(vm, day)
-    val dayLive = live.takeIf { isToday }
-    val steps = extras?.inputs?.let { if (isToday) it.withLive(dayLive) else it }?.steps
+    fun dayLive() = live.value.takeIf { isToday }
+    fun steps() = extras?.inputs?.let { if (isToday) it.withLive(dayLive()) else it }?.steps
     val now = rememberMillis(60_000L) / 1000
+
+    // The cards of the detail wait for the story. Theirs also changes with each count of the band.
+    val data = if (page == null) null else dayDataState(health, day)
+    val empty by remember(data, extras, isToday) { derivedStateOf { data?.value?.hasData == false && extras?.night == null && dayLive() == null } }
+    val tiles by remember(data, settings) {
+        derivedStateOf { data?.value?.let { tileRows(settings.todayCardOrder, settings.hiddenTodayCards, BodyEnergy.of(it.energy) != null) }.orEmpty() }
+    }
 
     val ring = page?.takeIf { it.bandAlarm != null }?.ahead?.firstOrNull { it.kind == DayAhead.Kind.ALARM }?.start
     var alarmSteps by remember(ring) { mutableIntStateOf(0) }
@@ -160,25 +170,31 @@ internal fun NewTodayTab(
         } else {
             if (p.rhythm.isNotEmpty()) item(key = "rhythm") { RhythmRow(p.rhythm) { navigator.push(Route.MetricDetail(Metric.HEART_RATE, p.date)) } }
             item(key = "story") {
-                StoryCard(p, extras, steps, counted?.takeIf { it.date == day && it.stats.steps != null }?.at, now.takeIf { isToday }, settings.todayTone)
+                StoryCard(p, extras, steps(), counted.value?.takeIf { it.date == day && it.stats.steps != null }?.at, now.takeIf { isToday }, settings.todayTone)
             }
             item(key = "day") {
-                val shown = if (isToday) p.ribbon.until(now) else p.ribbon
-                val pulse = dayLive?.heartRate?.takeIf { it > 0 }
+                val shown = remember(p, now, isToday) { if (isToday) p.ribbon.until(now) else p.ribbon }
+                val steps = steps()
+                val pulse = dayLive()?.heartRate?.takeIf { it > 0 }
                 val nowText = if (pulse != null) stringResource(R.string.day_now_pulse, pulse) else stringResource(R.string.day_now)
                 val movedTo = ring?.let { AlarmDrag.move(it, alarmSteps, now, ZoneId.systemDefault()) }
                 val move = if (ring == null || movedTo == null || !isToday || !connected || settings.todayList) {
                     null
                 } else {
-                    AlarmMove(
-                        note = if (movedTo == ring) null else sleepLeft(p, movedTo, now, short = true),
-                        onSteps = { alarmSteps = it },
-                        onDrop = { if (AlarmDrag.move(ring, alarmSteps, now, ZoneId.systemDefault()) != ring) askAlarm = true else alarmSteps = 0 },
-                        onCancel = { alarmSteps = 0 },
-                    )
+                    val note = if (movedTo == ring) null else sleepLeft(p, movedTo, now, short = true)
+                    remember(ring, note, now) {
+                        AlarmMove(
+                            note = note,
+                            onSteps = { alarmSteps = it },
+                            onDrop = { if (AlarmDrag.move(ring, alarmSteps, now, ZoneId.systemDefault()) != ring) askAlarm = true else alarmSteps = 0 },
+                            onCancel = { alarmSteps = 0 },
+                        )
+                    }
                 }
-                val ahead = p.ahead.filter { it.start > now }
-                    .map { if (it.kind == DayAhead.Kind.ALARM && movedTo != null) it.copy(start = movedTo) else it }.sortedBy { it.start }
+                val ahead = remember(p, now, movedTo) {
+                    p.ahead.filter { it.start > now }
+                        .map { if (it.kind == DayAhead.Kind.ALARM && movedTo != null) it.copy(start = movedTo) else it }.sortedBy { it.start }
+                }
                 val open = { item: DayItem -> openItem(item, day, navigator) { context.startActivity(it) } }
                 Column(
                     Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer)
@@ -230,12 +246,12 @@ internal fun NewTodayTab(
             }
         }
         if (extras != null) item(key = "goals") {
-            val inputs = extras.inputs.let { if (isToday) it.withLive(dayLive) else it }
+            val inputs = extras.inputs.let { if (isToday) it.withLive(dayLive()) else it }
             val progress = inputs.progress(settings.dailyGoals)
             val changed by WellbeingStore.changes.collectAsStateWithLifecycle()
             val paused = remember(changed, day) { Wellbeing.isPaused(WellbeingStore.pauses(context), day.toEpochDay()) }
             // On a paused day what is missing is not asked for: the title says the goals don't count.
-            val headline = if (paused) stringResource(R.string.traxk_pause_today) else goalHeadline(progress, isToday, inputs.hasData || dayLive != null)
+            val headline = if (paused) stringResource(R.string.traxk_pause_today) else goalHeadline(progress, isToday, inputs.hasData || dayLive() != null)
             GoalBars(progress, headline) { sheet = TodaySheet.GOALS }
         }
         item(key = "tools") {
@@ -245,12 +261,21 @@ internal fun NewTodayTab(
             )
         }
         item(key = "cards") {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle(stringResource(R.string.ux_details_section), Modifier.weight(1f))
+                TextButton(onClick = { sheet = TodaySheet.CARDS }) { Text(stringResource(R.string.ux_goals_edit)) }
+            }
+        }
+        // Each row by itself, made as it comes into sight: all of them at once held the list up while it scrolled.
+        if (empty) item(key = "empty") { EmptyDay() } else tiles.forEach { row ->
+            item(key = "cards ${row.first()}") {
+                data?.value?.let { TileRow(row, TileData(it, extras, dayLive(), counted.value, isToday, vm.target(GoalKind.STANDING))) }
+            }
+        }
+        if (isToday) item(key = "notes") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    SectionTitle(stringResource(R.string.ux_details_section), Modifier.weight(1f))
-                    TextButton(onClick = { sheet = TodaySheet.CARDS }) { Text(stringResource(R.string.ux_goals_edit)) }
-                }
-                TodayDayCards(health, vm, day, today, alone = false) { sheet = it }
+                extras?.let { PersonalPatternsCard(it) }
+                OtherAppsAndTip(health, settings.weights, today)
             }
         }
         if (connected) item(key = "sync") { syncCard() }

@@ -146,6 +146,28 @@ class MiFitnessImportAuditTest {
     }
 
     @Test
+    fun `a year of minutes takes little memory, whatever the order of its rows`() {
+        fun used(): Long {
+            repeat(3) { System.gc() }
+            return Runtime.getRuntime().run { totalMemory() - freeMemory() }
+        }
+        val acc = MiFitnessImportAudit.Accumulator(FakeLookup()) { it }
+        val year = 525_600
+        val before = used()
+        // All of one kind, then all of another, and the first again, as a file ordered by kind and saved twice.
+        repeat(year) { acc.inspect(ExportRecord.Minute(it * 60L, heartRate = 60)) }
+        repeat(year) { acc.inspect(ExportRecord.Minute(it * 60L, steps = it % 90 + 1, distanceM = it % 70, kcal = it % 7)) }
+        repeat(year) { acc.inspect(ExportRecord.Minute(it * 60L, heartRate = 61)) }
+        repeat(year) { acc.inspect(ExportRecord.Minute(it * 60L, steps = it % 90 + 1 + it % 2)) }
+        val kept = (used() - before) / 1_000_000
+        // Every heart rate and every count is new once, and half of the counts are larger the second time.
+        val minutes = acc.build(MiFitnessExport.Stats()).categories.single()
+        assertEquals(2 * year + year / 2, minutes.pending)
+        assertEquals(year + year / 2, minutes.duplicate)
+        assertTrue(kept < 20, "a year of minutes kept $kept MB")
+    }
+
+    @Test
     fun `all-duplicate export reports hasPending false`() {
         val acc = MiFitnessImportAudit.Accumulator(
             FakeLookup(manual = setOf(1_000L to ManualKind.HEART_RATE.ordinal)),

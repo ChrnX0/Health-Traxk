@@ -145,23 +145,6 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
         return EffortCalc.day(store, date, zone, limits, past.days, past.level, now)
     }
 
-    private class History(val anchor: LocalDate, val version: Long, val of: RibbonSource.History)
-
-    private val histories = ArrayDeque<History>()
-
-    /** Kept by week, so only one in seven steps has to read it again. */
-    private fun history(date: LocalDate): RibbonSource.History {
-        val anchor = RibbonSource.anchor(date)
-        val now = version.value
-        synchronized(histories) { histories.firstOrNull { it.anchor == anchor && it.version == now } }?.let { return it.of }
-        return RibbonSource.history(store, anchor, zone).also {
-            synchronized(histories) {
-                histories.addFirst(History(anchor, now, it))
-                while (histories.size > 3) histories.removeLast()
-            }
-        }
-    }
-
     private fun load(date: LocalDate): TodayPage {
         val context = getApplication<Application>()
         val now = Instant.now().atZone(zone)
@@ -178,7 +161,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
 
         val (dayStart, dayEnd) = LocalDayWindow.bounds(date, zone)
         val from = dayStart - 86_400
-        val history = history(date)
+        val history = RibbonSource.history(store, RibbonSource.anchor(date), zone)
         val workouts = store.workoutsIn(from, dayEnd)
         val whole = RibbonSource.day(store, date, zone, history.normal)
 

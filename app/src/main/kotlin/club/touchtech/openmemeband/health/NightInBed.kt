@@ -29,7 +29,7 @@ internal fun HealthStore.nightInBed(date: LocalDate, sleep: HealthStore.Sleep, b
     }
     return NightInBed(
         night,
-        MetricQuality.ofReadings(minuteHeartRates(night.lay, night.up).map { it.first }, night.lay, night.up).takeIf { it.usable },
+        MetricQuality.ofReadings(minuteHeartRates(night.lay, night.up).times.asList(), night.lay, night.up).takeIf { it.usable },
         usual { it.untilAsleep },
         usual { it.efficiency },
     )

@@ -50,6 +50,7 @@ import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.activity.LiveSession
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
+import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.LabelsAlong
@@ -63,10 +64,12 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
+import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberMillis
+import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -144,21 +147,21 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
         health.phone.heardNews()
     }
 
-    TabScreen {
+    TabScreen(gap = 0.dp) {
         item(key = "header") {
             TabHeader(title = stringResource(R.string.tab_workouts), subtitle = syncedText(sync)) {
                 if (types.size > 1) FilterChip(active?.let { name -> stringResource(sports.first { it.name == name }.nameRes) } ?: stringResource(R.string.workouts_filter_all)) { picking = true }
             }
         }
         phone.told?.takeIf { it.news == News.CUT }?.start?.let { start ->
-            item(key = "cut") {
+            card("cut") {
                 CutCard(all?.find { it.start == start }, onOpen = {
                     health.phone.heardNews()
                     n.push(Route.Workout(start))
                 }, onClose = health.phone::heardNews)
             }
         }
-        item(key = "live") {
+        card("live") {
             if (live) {
                 LiveCard(gps, lostAt, health.phone::pause, health.phone::resume) {
                     ended = true
@@ -169,10 +172,10 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
             }
         }
         suggestions.take(MAX_SUGGESTIONS).forEach { s ->
-            item(key = "suggest-${s.start}") { SuggestionCard(s, sports.map { it.code }, onAdd = { vm.confirm(s, it) }, onDismiss = { vm.dismiss(s) }) }
+            card("suggest-${s.start}") { SuggestionCard(s, sports.map { it.code }, onAdd = { vm.confirm(s, it) }, onDismiss = { vm.dismiss(s) }) }
         }
-        if (log.isNotEmpty()) item(key = "week") { WeekCard(log) }
-        item(key = "tools") {
+        if (log.isNotEmpty()) card("week") { WeekCard(log) }
+        card("tools") {
             Shortcuts(
                 listOf(
                     Triple(R.drawable.ic_calendar_today, R.string.ux_workouts_plan) { n.push(Route.TrainingCalendar) },
@@ -181,14 +184,10 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 ),
             )
         }
-        if (all != null && all.isEmpty()) item(key = "empty") { EmptyCard() }
+        if (all != null && all.isEmpty()) card("empty") { EmptyCard() }
         months.forEach { month ->
-            item(key = month.month.toString()) { MonthHead(month) }
-            item(key = "${month.month}-list") {
-                RowGroup {
-                    month.ids.mapNotNull(byStart::get).forEach { w -> row { WorkoutRow(w) { n.push(Route.Workout(w.start)) } } }
-                }
-            }
+            card(month.month.toString()) { MonthHead(month) }
+            rowItems(month.ids.mapNotNull(byStart::get), key = { it.start }, gap = CARD_GAP) { w -> WorkoutRow(w) { n.push(Route.Workout(w.start)) } }
         }
     }
 

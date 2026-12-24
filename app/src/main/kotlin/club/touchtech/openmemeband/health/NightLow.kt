@@ -30,19 +30,17 @@ internal data class NightLow(
  * Null when the minutes hold too little of the night. Call off the main thread.
  */
 internal fun HealthStore.nightLow(date: LocalDate, sleep: HealthStore.Sleep, before: List<Pair<LocalDate, HealthStore.Sleep>>, unusual: Set<Long>): NightLow? {
-    val tonight = minutesOf(sleep)
-    val heart = nightHeart(sleep.start, tonight) ?: return null
+    val tonight = minuteHeartRates(sleep.start, sleep.end)
+    val heart = nightHeart(sleep.start, List(tonight.size) { SleepReading(tonight.times[it], tonight.bpm[it]) }) ?: return null
     val lows = before.filter { (day, s) -> !s.nap && day < date && day >= date.minusDays(PersonalRange.WINDOW_DAYS.toLong()) }
         .mapNotNull { (day, s) -> lowestOf(s)?.let { day to it } }.toMap()
     return NightLow(
         heart,
-        MetricQuality.ofReadings(tonight.map { it.time }, sleep.start, sleep.end),
+        MetricQuality.ofReadings(tonight.times.asList(), sleep.start, sleep.end),
         PersonalRange.before(NightMetric.RESTING_HR, lows.map { (day, low) -> Reading(day.toEpochDay(), low.toDouble()) }, date.toEpochDay(), unusual = unusual),
         (NightLow.SHOWN_NIGHTS - 1 downTo 1).map { lows[date.minusDays(it.toLong())] } + heart.lowest,
     )
 }
 
 /** The lowest heart rate of the night [sleep], as [nightLow] has it. Null when the minutes hold too little of it. */
-internal fun HealthStore.lowestOf(sleep: HealthStore.Sleep): Int? = NightHeart.compute(minutesOf(sleep), emptyList())?.lowest
-
-private fun HealthStore.minutesOf(sleep: HealthStore.Sleep) = minuteHeartRates(sleep.start, sleep.end).map { (at, hr) -> SleepReading(at, hr) }
+internal fun HealthStore.lowestOf(sleep: HealthStore.Sleep): Int? = NightHeart.lowest(minuteHeartRates(sleep.start, sleep.end))

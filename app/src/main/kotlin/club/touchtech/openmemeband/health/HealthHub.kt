@@ -125,7 +125,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 val generation = syncPreferences.getLong("generation", 0L) + 1L
                 syncPreferences.edit().putLong("generation", generation).apply()
                 if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
-                club.touchtech.openmemeband.backup.DriveBackup.get(context).enqueueNow()
+                club.touchtech.openmemeband.backup.DriveBackup.get(context).onNewData()
                 scope.launch(Dispatchers.IO) { runCatching { PersonalAlertNotifier.check(context, store) } }
                 scope.launch(Dispatchers.IO) { runCatching { IrregularRhythmNotice.check(context, store, onWrist = rhythmOnWrist) } }
                 if (SleepBriefing.coversToday(context)) {

@@ -1,3 +1,4 @@
+import java.util.zip.ZipFile
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
@@ -57,6 +58,15 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
+        // What the latest-debug release offers: the same app as debug, so that each one installs over the other and keeps the
+        // data. Android never compiles an app that can be debugged: that one opens later and takes twice the processor.
+        create("published") {
+            initWith(getByName("debug"))
+            versionNameSuffix = null
+            isDebuggable = false
+            // Lets a computer on the cable measure where the time goes (simpleperf, perfetto), without opening the app's files.
+            isProfileable = true
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
@@ -81,6 +91,8 @@ android {
             // Filled by bundleLicenses below.
             assets.directories.add("build/generated/licenses")
         }
+        // The app's name on the phone.
+        getByName("published") { res.directories.add("src/debug/res") }
     }
 
     testOptions {
@@ -123,6 +135,30 @@ val bundleLicenses = tasks.register<Sync>("bundleLicenses") {
 }
 
 tasks.named("preBuild") { dependsOn(bundleLicenses) }
+
+// While Android installs an app it compiles what the APK lists in assets/art-profile/baseline.prof (since the last update of Android 14).
+// Without the list, each new version runs slowly until the phone compiles it, at night. The Android plugin makes the list, from the
+// libraries' own and src/published/baselineProfiles, and leaves it beside the APK, where only an install from a computer finds it.
+abstract class EmbedProfile : DefaultTask() {
+    @get:InputFiles abstract val made: ConfigurableFileCollection
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+
+    @TaskAction
+    fun embed() {
+        // The plugin writes one list for each version of the format: 0 is the one since Android 12.
+        val metadata = made.asFileTree.single { it.name == ".dm" && it.parentFile.name == "0" }
+        val list = assets.file("art-profile/baseline.prof").get().asFile
+        list.parentFile.mkdirs()
+        ZipFile(metadata).use { zip -> list.writeBytes(zip.getInputStream(zip.getEntry("primary.prof")).readBytes()) }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("published")) { variant ->
+        val embed = tasks.register<EmbedProfile>("embedPublishedProfile") { made.from(tasks.named("compilePublishedArtProfile")) }
+        variant.sources.assets!!.addGeneratedSourceDirectory(embed, EmbedProfile::assets)
+    }
+}
 
 dependencies {
     implementation(project(":protocol"))
