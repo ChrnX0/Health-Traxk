@@ -97,7 +97,8 @@ class OccurrencesInUseTest : RealUse() {
         assertTrue("not on the wrist: ${band.commands}", await { band.notices.size == 1 })
         val (id, notice) = band.notices.entries.single()
         assertEquals("Ritmo irregular", notice.title)
-        assertTrue(notice.body, "14:02 – 14:20" in notice.body && "Não é um diagnóstico" in notice.body)
+        val said = notice.body.replace('\u00a0', ' ')
+        assertTrue(said, "14:02 – 14:20" in said && "Não é um diagnóstico" in said)
         while (shadowOf(app).nextStartedActivity != null) Unit
         band.openOnPhone(id)
         val opened = mutableListOf<Intent>()

@@ -26,8 +26,8 @@
     <string name="day_normal_steps">Seu normal até esta hora: %1$s</string>
     <string name="day_normal_sleep">Você costuma dormir %1$s</string>
     <plurals name="day_nights_missing">
-        <item quantity="one">Falta %1$d noite para saber seu normal</item>
-        <item quantity="other">Faltam %1$d noites para saber seu normal</item>
+        <item quantity="one">Falta %1$d\u00A0noite para saber seu normal</item>
+        <item quantity="other">Faltam %1$d\u00A0noites para saber seu normal</item>
     </plurals>
     <string name="day_why_readiness">Recuperação em %1$d.</string>
     <string name="day_why_above">O que destoou: %1$s acima do seu normal, %2$s.</string>
@@ -69,8 +69,8 @@
     <string name="day_set_classic_sub">Metas e cartões primeiro, sem a fita</string>
     <string name="day_alarm_moved">Despertador mudado na pulseira</string>
     <string name="day_alarm_hint">Segure o despertador e deslize para mudar a hora. Em teste: confira na pulseira.</string>
-    <string name="day_alarm_earlier">15 minutos mais cedo</string>
-    <string name="day_alarm_later">15 minutos mais tarde</string>
+    <string name="day_alarm_earlier">15\u00A0minutos mais cedo</string>
+    <string name="day_alarm_later">15\u00A0minutos mais tarde</string>
     <string name="day_alarm_ask">Mudar o despertador da pulseira de %1$s para %2$s?</string>
     <string name="day_alarm_ask_repeats">Muda em todos os dias em que esse despertador toca.</string>
     <string name="day_alarm_ask_testing">Isto está em teste: depois confira a hora na pulseira.</string>

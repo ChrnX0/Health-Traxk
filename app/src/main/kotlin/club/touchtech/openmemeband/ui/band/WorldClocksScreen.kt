@@ -192,7 +192,7 @@ private fun ClockRow(code: String, city: City?, now: ZonedDateTime, onRemove: ()
                 Text(city?.name ?: code, style = Omb.text.rowTitle, color = c.text)
                 if (city != null) {
                     val diff = zoneDifference(city.zone, home)
-                    val sub = utcOffsetLabel(city.zone) + " · " + when {
+                    val sub = utcOffsetLabel(city.zone) + "\u00A0· " + when {
                         diff == null -> stringResource(R.string.band_same_time)
                         diff.second -> stringResource(R.string.band_ahead, diff.first)
                         else -> stringResource(R.string.band_behind, diff.first)
@@ -290,7 +290,7 @@ private fun CityRow(city: City, onAdd: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(city.name, style = Omb.text.rowTitle, color = c.text)
-            Text(utcOffsetLabel(city.zone) + " · " + city.zone.id, style = Omb.text.rowSub.copy(hyphens = Hyphens.None), color = c.textSecondary)
+            Text(utcOffsetLabel(city.zone) + "\u00A0· " + city.zone.id, style = Omb.text.rowSub.copy(hyphens = Hyphens.None), color = c.textSecondary)
         }
         Box(Modifier.size(36.dp).clip(CircleShape).background(c.primaryContainer), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp), tint = c.onPrimaryContainer)

@@ -44,17 +44,24 @@ class VibrationsScreenTest : RealApp() {
         assertGone("Testar na pulseira")
     }
 
+    /** When the finger moves next. Not read from the clock of the test, which each frame drawn meanwhile puts forward by another 15 ms. */
+    private var next = 0L
+
     /** Holds a finger on each zone in turn, sliding from one to the next, lifts it, and waits [rest]. All in milliseconds. */
     private fun hold(vararg zones: Pair<String, Long>, rest: Long = 0) {
         val nodes = zones.map { (label, _) -> find(label) { it.config.getOrNull(SemanticsActions.OnLongClick) != null } }
         val view = nodes.first().root as View
-        val down = SystemClock.uptimeMillis()
+        if (next == 0L) next = SystemClock.uptimeMillis()
+        val down = next
         fun send(action: Int, zone: Int) = nodes[zone].boundsInRoot.center.let { at ->
-            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, at.x, at.y, 0)
+            val event = MotionEvent.obtain(down, next, action, at.x, at.y, 0)
             view.dispatchTouchEvent(event)
             event.recycle()
         }
-        fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+        fun pass(ms: Long) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+            next += ms
+        }
         zones.forEachIndexed { i, (_, ms) ->
             send(if (i == 0) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_MOVE, i)
             pass(ms)

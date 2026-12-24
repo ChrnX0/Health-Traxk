@@ -494,7 +494,7 @@ private fun NowPlaying(now: NowPlayingUi, onPrevious: () -> Unit, onPlayPause: (
                         now.artist,
                         stringResource(if (now.playing) R.string.bandsettings_music_playing else R.string.bandsettings_music_paused),
                         now.volumePercent,
-                    ).removePrefix(" · "),
+                    ).removePrefix("\u00A0· "),
                     style = Omb.text.rowSub,
                     color = c.textSecondary,
                 )

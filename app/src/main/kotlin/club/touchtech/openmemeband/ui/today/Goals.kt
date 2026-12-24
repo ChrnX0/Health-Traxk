@@ -138,6 +138,9 @@ fun GoalProgress.figure(): String = if (!known) "—" else when (goal.kind) {
     else -> formatInt(value.toInt())
 }
 
+/** [figure] in a line of text, where a length of sleep reads as everywhere else ("7h 24m"): "7:24" would be an hour of the day. */
+fun GoalProgress.figureInText(): String = if (known && goal.kind == GoalKind.SLEEP) formatMinutes((value * 60).roundToInt()) else figure()
+
 /** "of 600 kcal", "of 8 h", "of 1 session" under the figure. */
 @Composable
 fun goalOf(goal: DailyGoal): String {

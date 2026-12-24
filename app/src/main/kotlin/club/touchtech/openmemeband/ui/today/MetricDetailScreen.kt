@@ -385,7 +385,7 @@ private fun dayRows(metric: Metric, past: List<PeriodDay>): List<TableRow> = pas
         low?.let { stringResource(R.string.traxk_table_low, written(metric, it)) },
         high?.let { stringResource(R.string.traxk_table_high, written(metric, it)) },
     )
-    TableRow(dayName(day.date), if (parts.isEmpty()) stringResource(R.string.traxk_table_nothing) else parts.joinToString(" · "))
+    TableRow(dayName(day.date), if (parts.isEmpty()) stringResource(R.string.traxk_table_nothing) else parts.joinToString("\u00A0· "))
 }
 
 @Composable
@@ -424,9 +424,9 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
                 val base = stringResource(R.string.traxk_readings_hour, clock.ofDay(day.date, hour * 3600), counted(R.plurals.count_readings, counts[hour] ?: 0))
                 when {
                     quality != null && hour in quality.isolatedHourIndices ->
-                        "$base · ${stringResource(R.string.traxk_quality_tag_isolated)}"
+                        "$base\u00A0· ${stringResource(R.string.traxk_quality_tag_isolated)}"
                     quality != null && hour in quality.sparseHourIndices ->
-                        "$base · ${stringResource(R.string.traxk_quality_tag_sparse)}"
+                        "$base\u00A0· ${stringResource(R.string.traxk_quality_tag_sparse)}"
                     else -> base
                 }
             },
@@ -465,7 +465,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
                     if (q.longestGapMinutes >= 60) {
                         add(stringResource(R.string.traxk_quality_longest_gap, formatMinutes(q.longestGapMinutes)))
                     }
-                }.joinToString(" · ")
+                }.joinToString("\u00A0· ")
                 val noteText = stringResource(R.string.traxk_quality_unchanged_note)
                 val a11y = listOf(levelText, details, noteText).filter { it.isNotBlank() }.joinToString(". ")
                 Column(
@@ -491,7 +491,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
             Text(
                 ReadingOrigin.entries.mapNotNull { origin ->
                     sources[origin]?.let { stringResource(R.string.traxk_readings_source_count, stringResource(origin.label()), formatInt(it)) }
-                }.joinToString(" · "),
+                }.joinToString("\u00A0· "),
                 style = Omb.text.meta,
                 color = c.textSecondary,
             )
@@ -985,7 +985,7 @@ private fun StressChartCard(d: DayData) {
                         listOf(LineSeries(d.stress, c.energy, width = 3.dp, fill = c.sunContainer.copy(alpha = 0.7f), gap = readingGap(d.stress), range = c.energy.copy(alpha = 0.3f))),
                         0f, 100f, 140.dp, stringResource(R.string.h_stress),
                         grid = c.textSecondary.copy(alpha = 0.2f),
-                    ) { second, value -> stringResource(R.string.today_sub, clock.ofDay(d.date, second), "$value · " + stressLevel(value)) }
+                    ) { second, value -> stringResource(R.string.today_sub, clock.ofDay(d.date, second), "$value\u00A0· " + stressLevel(value)) }
                 }
             }
         }

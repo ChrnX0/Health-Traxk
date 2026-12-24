@@ -33,7 +33,7 @@
     <string name="ux_fold_open">Aberto</string>
     <string name="ux_fold_closed">Fechado</string>
     <string name="ux_sleep_compare">Comparar com outras noites</string>
-    <string name="ux_sleep_compare_sub">Seu padrão, fins de semana, últimas 4 semanas e o que muda seu sono</string>
+    <string name="ux_sleep_compare_sub">Seu padrão, fins de semana, últimas 4\u00A0semanas e o que muda seu sono</string>
     <string name="ux_sleep_readings">Leituras da noite</string>
     <string name="ux_sleep_readings_sub">Respiração, despertares e quanto foi registrado</string>
     <string name="ux_diary_more">Adicionar detalhes</string>
@@ -43,7 +43,7 @@
     <string name="ux_workouts_zones">Zonas de batimentos</string>
     <string name="ux_workouts_week_none">Nenhum treino ainda</string>
     <string name="ux_workouts_usual">Sua semana habitual: %1$s</string>
-    <string name="ux_workouts_weeks">Últimas %1$d semanas</string>
+    <string name="ux_workouts_weeks">Últimas %1$d\u00A0semanas</string>
     <string name="ux_workout_compare">Comparar</string>
     <string name="ux_workout_export">Exportar e privacidade da rota</string>
     <string name="ux_workout_export_sub">GPX, TCX ou FIT, escondendo o início e o fim</string>
@@ -81,7 +81,7 @@
     <string name="ux_symptom_cold">Nariz entupido</string>
     <string name="ux_symptom_anxious">Ansiedade</string>
     <string name="ux_symptom_why">O que o diário mostra</string>
-    <string name="ux_symptom_why_sub">Com %1$d dias anotados, o app põe lado a lado o sono, o coração em repouso e o treino dos dias com e sem o sintoma.</string>
+    <string name="ux_symptom_why_sub">Com %1$d\u00A0dias anotados, o app põe lado a lado o sono, o coração em repouso e o treino dos dias com e sem o sintoma.</string>
     <string name="ux_mode_what">O que está acontecendo?</string>
     <string name="ux_mode_sick_sub">Gripe, febre ou recuperação</string>
     <string name="ux_mode_travel_sub">Outro fuso ou fora da rotina</string>
