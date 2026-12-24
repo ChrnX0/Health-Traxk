@@ -2,9 +2,12 @@ package club.touchtech.openmemeband.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import club.touchtech.openmemeband.data.SensitiveLock
 import kotlinx.coroutines.flow.first
@@ -45,9 +48,10 @@ internal fun OwnWindow(onDismiss: () -> Unit, window: @Composable () -> Unit) {
         onDispose { tab?.closed(close) }
     }
     // One already up stays: the lock comes in front of it, and what was being written in it is still there afterwards.
-    val unlocked by produceState(!SensitiveLock.locked.value) {
+    var unlocked by remember { mutableStateOf(!SensitiveLock.locked.value) }
+    LaunchedEffect(Unit) {
         SensitiveLock.locked.first { !it }
-        value = true
+        unlocked = true
     }
     if (unlocked && tab?.wait != true) window()
 }
