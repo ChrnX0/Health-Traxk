@@ -203,6 +203,21 @@ class PhotoFacesTest {
     }
 
     @Test
+    fun `the face from before is still known the next time`() = runTest {
+        val faces = faces()
+        assertNull(faces.former.value)
+        faces.tookThePlaceOf("120917353403")
+        assertEquals("120917353403", faces.former.value)
+        runCurrent()
+        // Nor does it go with the next change to the photos.
+        faces.add(listOf(picture(halves(Color.RED, Color.BLUE))))
+        advanceTimeBy(5_000)
+        val again = faces()
+        assertEquals("120917353403", again.former.value)
+        assertEquals(1, again.draft.value!!.photos.size)
+    }
+
+    @Test
     fun `nothing is made of no photos`() = runTest {
         assertNull(faces().file())
     }

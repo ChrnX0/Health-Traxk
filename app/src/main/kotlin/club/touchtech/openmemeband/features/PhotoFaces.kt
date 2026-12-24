@@ -85,6 +85,7 @@ class PhotoFaces(
 
     fun tookThePlaceOf(face: String) {
         _former.value = face
+        scope.launch(io) { saved.edit(context) { it.put("former", face) } }
     }
 
     init {
@@ -180,6 +181,7 @@ class PhotoFaces(
 
     private fun load(): PhotoDraft {
         val root = saved.read(context)
+        _former.value = root.optString("former").ifEmpty { null }
         val first = PhotoDraft()
         val extras = root.optJSONArray("extras")
         return PhotoDraft(
