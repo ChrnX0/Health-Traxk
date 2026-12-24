@@ -200,6 +200,13 @@ class AfterWorkoutTest {
         runCurrent()
     }
 
+    /** How many heart rates the hub kept of what came after a workout. It writes them from a thread of its own, which can take a moment. */
+    private fun HealthHub.kept(): Int {
+        val patience = System.nanoTime() + 10_000_000_000
+        while (store.samples(0).isEmpty() && System.nanoTime() < patience) Thread.sleep(10)
+        return store.samples(0).size
+    }
+
     private val on get() = link.count("8/45")
     private val off get() = link.count("8/46")
 
@@ -279,7 +286,7 @@ class AfterWorkoutTest {
         assertEquals("asked again without waiting for a screen or a sync", 1, on)
         pass(104, hub) { 118 - it / 8 }
         assertEquals(1, off)
-        assertEquals(124, hub.store.samples(0).size)
+        assertEquals(124, hub.kept())
     }
 
     @Test
