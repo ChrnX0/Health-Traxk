@@ -11,6 +11,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,10 +19,12 @@ import org.junit.Test
 class CoveredTabTest : RealApp() {
     private val store get() = app.features.health.store
 
+    /** The same for every sync of a test: of a minute sent again the larger count stays, but those of two minutes add up. */
+    private val minute = Instant.now().truncatedTo(ChronoUnit.MINUTES)
+
     /** The steps of a minute that has just gone by, as a sync brings them. */
     private fun sync(steps: Int) {
-        val now = Instant.now()
-        store.putMinutes(ZoneId.systemDefault().rules.getOffset(now).totalSeconds, listOf(MinuteSample(now.epochSecond / 60 * 60, steps = steps)))
+        store.putMinutes(ZoneId.systemDefault().rules.getOffset(minute).totalSeconds, listOf(MinuteSample(minute.epochSecond, steps = steps)))
         store.notifyChanged()
     }
 
