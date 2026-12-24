@@ -5,7 +5,10 @@ import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.features.SensorProfileSwitch.End
+import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.SensorProfileStore
+import club.touchtech.openmemeband.protocol.activity.LifeMode
+import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.SensorField
 import club.touchtech.openmemeband.protocol.features.SensorProfile
@@ -42,7 +45,10 @@ class SensorProfileSwitchTest {
     private val link = FakeBandLink()
     private val memory = SettingMemory(context, scope, flowOf(BAND))
     private val sync = BandSettingsSync(link, scope, BandSupport(context, scope, flowOf(BAND), flowOf(null)), memory) { null }
-    private val profiles = SensorProfileSwitch(context, scope, sync, memory) { BAND }
+
+    /** The band by the name that the app has for it. */
+    @Volatile private var name = BAND
+    private val profiles = SensorProfileSwitch(context, scope, sync, memory) { name }
 
     /** The band's own: every 10 minutes, oxygen all day, stress on. */
     private val has = mutableMapOf(
@@ -123,6 +129,29 @@ class SensorProfileSwitchTest {
         assertEquals(End.DONE, soon { profiles.restore()?.await() })
         assertEquals(1, Message(has.getValue(SettingKind.STRESS)).int(1))
         assertNull(kept())
+    }
+
+    /** Until a band has told its own name, the app goes on with that of the one before. */
+    @Test
+    fun `a mode doesn't put back on another band what it changed on the one before`() {
+        readAll()
+        assertEquals(End.DONE, soon { profiles.apply(SensorProfile.ENDURANCE)?.await() })
+        val period = LifeModes.Period("p", LifeMode.TRAVEL, 1, 2, sensors = true, band = BAND)
+        LifeModeStore.save(context, period)
+        sync.onDisconnected()
+        has[SettingKind.HEART_RATE] = Fields().bool(1, false).int(2, 5).encode()
+        val modes = LifeModeSwitch(context, scope, BandAlarms(link, scope), profiles) { name }
+        val end = soon {
+            val change = modes.putBack(period)
+            delay(500)
+            name = "AA:BB:CC:DD:EE:02"
+            readAll()
+            change?.await()
+        }
+        assertEquals(LifeModeSwitch.Status.NOT_CONFIRMED, end)
+        assertEquals("what the other one had", 5, minutes())
+        assertEquals("still owed", listOf(period), LifeModeStore.periods(context))
+        assertEquals("what it was before", 10, kept())
     }
 
     private companion object {

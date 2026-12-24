@@ -178,7 +178,7 @@ class BandAnswersTest : RealApp() {
         tap("Salvar")
         assertTrue(await { "17/2" in band.commands })
         settle(600)
-        assertFalse(band.alarmOn(2))
+        assertFalse(band.alarmOn(band.alarmAt(9, 0)!!))
     }
 
     @Test

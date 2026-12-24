@@ -303,7 +303,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
             val end = hub.lifeModes.change()?.await() ?: return@launch
             delay(DRAWN_MS)
             if (isInSight(LIFE_MODE)) return@launch
-            if (end == LifeModeSwitch.Status.NOT_CONFIRMED) sayOf(R.string.mode_title, R.string.mode_not_confirmed)
+            end.problem?.let { sayOf(R.string.mode_title, it) }
             hub.lifeModes.shown()
         }
     }

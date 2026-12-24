@@ -57,6 +57,8 @@
     <string name="mode_working">Falando com a pulseira…</string>
     <string name="mode_confirmed">A pulseira confirmou.</string>
     <string name="mode_not_confirmed">A pulseira não confirmou tudo. Confira os despertadores e a medição.</string>
+    <string name="mode_alarms_changed">A pulseira confirmou, mas nem todo despertador que o modo desligou continua lá como era. Confira seus despertadores.</string>
+    <string name="mode_other_band">O modo mudou outra pulseira. Conecte aquela para voltar como estava.</string>
     <string name="mode_about">Metas e avisos voltam ao normal sozinhos depois do último dia. Despertadores e medição ficam na pulseira, então voltam com um toque seu: o app lembra você às 19h do último dia. As noites ficam marcadas para as descobertas e fora do seu normal.</string>
     <string name="mode_ends_title">%1$s: último dia</string>
     <string name="mode_ends_alarms">Os despertadores da pulseira continuam desligados. Toque para ligar de novo.</string>

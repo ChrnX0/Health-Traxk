@@ -110,7 +110,7 @@ class NotificationTextsTest : InTheMorning() {
             WristClock.check(app)
         }
         for (mode in LifeMode.entries) for (alarms in listOf(emptyList(), listOf(1))) keep("last day of $mode, alarms off: $alarms") {
-            LifeModeStore.save(app, LifeModes.Period("$mode$alarms", mode, today - 3, today - 1, alarms = alarms, sensors = true))
+            LifeModeStore.save(app, LifeModes.Period("$mode$alarms", mode, today - 3, today - 1, alarms = alarms.map { LifeModes.Off(it) }, sensors = true))
             WristClock.check(app)
         }
         for (ringer in listOf(AudioManager.RINGER_MODE_NORMAL, AudioManager.RINGER_MODE_SILENT)) {

@@ -84,7 +84,7 @@ class WriteAndDeleteTest : RealApp() {
         tap("Seg. a sex.")
         tap("Salvar")
         assertSees("Alarme salvo na pulseira")
-        assertEquals(5 to 31, band.alarmRepeat(1))
+        assertEquals(5 to 31, band.alarmRepeat(band.alarmAt(6, 30)!!))
         assertSees("06:30 Seg. a sex.")
     }
 
@@ -108,7 +108,7 @@ class WriteAndDeleteTest : RealApp() {
         tap("Excluir")
         tap("Excluir")
         assertSees("Alarme excluído")
-        assertTrue(band.alarms.none { it.first == 1 })
+        assertEquals(null, band.alarmAt(6, 30))
         tap("Desfazer")
         assertTrue(await { band.alarms.size == 2 })
         assertSees("06:30")
