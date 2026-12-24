@@ -84,7 +84,7 @@ The same 7 bytes identify a file in ID lists, in requests, at the start of every
 | 6 | manual measurement | 0 | On-demand SpO₂, stress, HR and similar readings |
 | 7 | sleep (alternative algorithm) | 0 | Probably not produced by the Band 10 |
 | 8 | all-day sleep | any | HR, SpO₂ and snore series during sleep, plus raw sleep-algorithm packets. **Confirmed on a Band 10** (v5, detail type 1). |
-| 9 | abnormal-event record | 0 | For example HR alerts. Not seen on a test Band 10. |
+| 9 | abnormal-event record | 0 | What the alerts and the check for an irregular rhythm wrote down ([spec-activity-daily.md](spec-activity-daily.md) §9). Not seen on a test Band 10. |
 | 10 | weight record | 0 | For scales |
 | 11 | ECG measurement | 0 | Not a Band 10 feature |
 | 31 | ECG | 0, 1 | Not a Band 10 feature |
@@ -162,7 +162,7 @@ All four are made-up IDs that show the shape.
 |---|---|---|---|
 | 2 | bytes | 8/1 and 8/2 replies (band → phone); 8/3 request (phone → band) | A packed list of file IDs: N × 7 bytes, no separators, no count |
 | 3 | bytes | 8/5 ack (phone → band); 8/4 request; possibly also in 8/1 and 8/2 replies | One file ID, exactly 7 bytes |
-| 5 | message `{1 reason u32}` | 8/1 request | 1 for a background (automatic) sync, 0 otherwise |
+| 5 | message `{1 reason u32}` | 8/1 request | 1 for a background (automatic) sync, 0 for one the user asked for, which may end the night the band is recording (§7.1) |
 | 39 | message RealTimeStats | 8/47 event | §6 |
 
 ---
@@ -447,11 +447,19 @@ Whether the band replies to 45 or 46 is **Not yet confirmed on hardware**. OpenM
 - The end of a workout is announced: the band sends 8/26 with status 3 and the workout's file IDs ([spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md) §7.4).
 - OpenMemeBand syncs:
   1. 8 s after login, so the connect-time burst (weather, music, alarms, settings) finishes first;
-  2. when the user opens a health screen, at most every 5 minutes;
-  3. every hour in the background while connected, with reason = 1 in 8/1;
+  2. when the user presses the button, and when they open the app or a health screen, at most every 5 minutes;
+  3. every hour in the background while connected;
   4. 5 s after the band reports a finished workout (8/26 status 3), so the workout files exist;
-  5. every 5 minutes while a screen watches the live stream (8/45), because the stream's calories don't match the band's own figure and the screens show the daily summary's instead.
+  5. every 5 minutes while a screen watches the live stream (8/45), because the stream's calories don't match the band's own figure and the screens show the daily summary's instead;
+  6. 10 s after the band says that its wearer woke up (2/79, [spec-band-settings-extra.md](spec-band-settings-extra.md) §8). By its program, 3.2.7 never says it that way, so there the night comes with the hourly sync.
+- Only the second kind goes with reason 0 in 8/1, and not in the middle of the night (§7.1).
 - Avoid syncing while a file upload (watch face, icons) is using the link.
+
+### 7.1 A sync that ends the night
+
+Static reading of firmware 3.2.7; **not yet confirmed on hardware**. With either reason the band lists the same files and writes down what it holds of the day. But to an 8/1 with reason 0 it adds that its wearer is up: if they are asleep, the night's sleep ends at that moment, and if they are falling asleep, they count as awake. The hour makes no difference. The band made its list before that, so the night that just ended isn't in it; it may be in the answer to 8/2.
+
+So opening the app at 3 in the morning would cut the night in two. In the middle of the night the app always asks with reason 1, also when the user pressed the button: from the usual bedtime until an hour before the usual waking up (`MiddleOfTheNight` and `inTheMiddleOfTheNight`). Those hours come from the nights of the last two weeks, first from those before a day of the same kind, off or not. Until there are three of them it is from 23:00 to 05:00. From then on reason 0 is welcome: the whole night is there as soon as the app is opened.
 
 ---
 
@@ -465,7 +473,7 @@ Whether the band replies to 45 or 46 is **Not yet confirmed on hardware**. OpenM
 6. Does the band delete acked files at once? Is there a cap on unacked files, and does it drop the oldest when full?
 7. Does the band push anything when new daily data exists that could replace polling?
 8. The RealTimeStats update rate, and the meaning of fields 3 and 5.
-9. Whether 8/1 with reason 1 (background) changes what the band returns.
+9. Whether 8/1 with reason 0 ends the night on a real band as its program says (§7.1), and how long the band then takes to write that night down.
 
 ---
 
@@ -477,9 +485,9 @@ From a static reading of the official app; **not yet confirmed on hardware**. Th
 37 {1: repeated night, 2: animal?}
 night  {1: {1: sint32 zone in quarter hours}, 2: seconds asleep, 3: start, 4: end (epoch seconds),
         5: average heart rate, 6: average SpO2, 7: detail}
-detail {1: seconds in bed, 2: seconds to fall asleep, 3: score, 4: efficiency, 5: breathing rate}
+detail {1: seconds in bed, 2: seconds to fall asleep, 3: score, 4: efficiency, 5: breathing score}
 ```
 
 0 means "no data". Sleep stages are not part of it. The official app sends it after each sync: the current day, or the last seven days when the band has a certain capability.
 
-Health-Traxk sends only the longest night that ended today, and only when the user turns on "Send last night to the band" (off by default). It leaves out the animal and writes 0 for the values it doesn't work out. Unknown: whether the Band 10 shows any of it, and whether it replaces the band's own sleep record.
+Health-Traxk sends only the longest night that ended today, and only when the user turns on "Send last night to the band" (off by default). It leaves out the animal and writes 0 for the values it doesn't work out. **On firmware 3.2.7 (static reading of the band's program) none of it shows.** The band takes the last night of the list that has a detail, looks for one of its own with exactly the same start and end, and copies one value into it: detail field 5, which there is a breathing score and not a rate. The rest is only written to its log, and it never answers. The app has no such score, so on a Band 10 it neither offers this nor sends it.

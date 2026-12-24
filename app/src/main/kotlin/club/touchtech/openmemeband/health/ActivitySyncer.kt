@@ -339,6 +339,18 @@ class ActivitySyncer(
             .onFailure { LogBook.w("Activity: recovering minutes failed", it) }
     }
 
+    /** Once after the schema-14 upgrade: see [readAlertFiles]. */
+    fun readAlertsOnce() = scope.launch(io) {
+        if (prefs.getBoolean("alerts_read", false)) return@launch
+        runCatching { store.readAlertFiles(ingest::ingest) }
+            .onSuccess {
+                prefs.edit { putBoolean("alerts_read", true) }
+                LogBook.i("Activity: read $it stored files of occurrences")
+                if (it > 0) store.notifyChanged()
+            }
+            .onFailure { LogBook.w("Activity: reading the stored files of occurrences failed", it) }
+    }
+
     private suspend fun run(background: Boolean, address: String) {
         while (inbox.tryReceive().isSuccess) Unit
         _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0, savedFiles = 0, deferredCount = 0) }
@@ -359,8 +371,11 @@ class ActivitySyncer(
             val current = linkedSetOf<ActivityFileId>()
             val earlier = linkedSetOf<ActivityFileId>()
             var missingList = false
+            // To the band, someone who asks for the files is up, and it ends the night it is recording.
+            val asleep = !background && store.inTheMiddleOfTheNight(appContext)
+            if (asleep) LogBook.i("Activity: asked for in the middle of the night, so the band isn't told")
             for (today in listOf(true, false)) {
-                val sent = connection.send(if (today) ActivitySync.todayIds(background) else ActivitySync.pastIds(), if (today) "today's file list" else "earlier file list")
+                val sent = connection.send(if (today) ActivitySync.todayIds(background || asleep) else ActivitySync.pastIds(), if (today) "today's file list" else "earlier file list")
                 if (!sent) return
                 val list = awaitList(today)
                 if (list == null) {

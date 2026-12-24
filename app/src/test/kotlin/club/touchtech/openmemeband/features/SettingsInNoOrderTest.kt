@@ -11,7 +11,10 @@ import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.WorkoutHeartRateAlert
 import java.time.Duration
 import kotlin.random.Random
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -45,15 +48,25 @@ class SettingsInNoOrderTest {
 
     private val context: Context get() = RuntimeEnvironment.getApplication()
 
-    private inner class Life(private val test: TestScope, seed: Int) {
+    /** The app while it runs, with what it keeps when it closes. [model] is the band's, null when nobody knows it. */
+    private inner class Running(test: TestScope, link: FakeBandLink, band: String, model: String?) {
+        val scope = CoroutineScope(test.backgroundScope.coroutineContext + Job(test.backgroundScope.coroutineContext[Job]))
+        val memory = SettingMemory(context, scope, flowOf(band))
+        val sync = BandSettingsSync(link, scope, BandSupport(context, scope, flowOf(band), flowOf(model)), memory) { null }.also { test.runCurrent() }
+    }
+
+    /** A band that [hides] takes the choice about the irregular rhythm and never says a word of it, as a Band 10 does. */
+    private inner class Life(private val test: TestScope, seed: Int, private val hides: Boolean) {
         private val random = Random(seed)
         private val link = FakeBandLink()
-        private val sync = BandSettingsSync(link, test.backgroundScope, BandSupport(context, test.backgroundScope, flowOf("AA:BB"), flowOf(null))) { null }
+        private val start = { Running(test, link, "AA:$seed", if (hides) "M2459B1" else null) }
+        private var app = start()
+        private val sync get() = app.sync
         private val done = mutableListOf<String>()
         private var now = 0L
 
-        /** What the band has, and what each part was last set to, wherever that was. */
-        private var has = Part.entries.fold(ByteArray(0)) { raw, part -> part.put(raw, 0) }
+        /** What the band has, and what each part was last set to, wherever that was. What it hides is off until the app turns it on. */
+        private var has = Part.entries.fold(ByteArray(0)) { raw, part -> part.put(raw, if (hides && part == Part.RHYTHM) 1 else 0) }
         private val wanted = Part.entries.associateWith { it.get(has) }.toMutableMap()
 
         /** Changed in the app, and the band hasn't got it yet: not before the last of the writes that are still flying. */
@@ -69,7 +82,10 @@ class SettingsInNoOrderTest {
         /** Changed on the wrist, and not told to the app yet. */
         private var untold = false
 
-        private val shown get() = sync.values.value[SettingKind.HEART_RATE]
+        private val told
+            get() = if (hides) HeartRateSettings.read(has).applyTo(checkNotNull(WorkoutHeartRateAlert.read(has)).applyTo(ByteArray(0))) else has
+
+        private val chosen get() = IrregularRhythmSettings(app.memory.records.value.chosen(BandSettingsSync.IRREGULAR_RHYTHM).toBoolean())
 
         private fun onRadio(least: Int, most: Int, act: () -> Unit) {
             radio += maxOf(radio.lastOrNull()?.first ?: 0, now + random.nextInt(least, most)) to act
@@ -87,9 +103,11 @@ class SettingsInNoOrderTest {
 
         private fun arrived(bytes: ByteArray) {
             when (FakeBandLink.commandOf(bytes)) {
-                "8/10" -> answer(Incoming.Setting(SettingKind.HEART_RATE, has))
+                "8/10" -> answer(Incoming.Setting(SettingKind.HEART_RATE, told))
                 "8/11" -> {
-                    has = checkNotNull(Message(bytes).message(10)?.bytes(8))
+                    val got = checkNotNull(Message(bytes).message(10)?.bytes(8))
+                    // What a message leaves out stays as it was.
+                    has = (IrregularRhythmSettings.read(got) ?: checkNotNull(IrregularRhythmSettings.read(has))).applyTo(got)
                     val undone = Part.entries.filter { it.get(has) != wanted[it] && it !in onTheWay }
                     assertTrue("$undone undone after\n${done.joinToString("\n")}", undone.isEmpty())
                     if (--flying == 0) onTheWay.removeAll { it.get(has) == wanted[it] }
@@ -102,7 +120,7 @@ class SettingsInNoOrderTest {
             if (now < silentUntil) return
             onRadio(20, 700) {
                 sync.onBand(event)
-                if (event is Incoming.Setting && event.raw.contentEquals(has)) untold = false
+                if (event is Incoming.Setting && event.raw.contentEquals(told)) untold = false
             }
         }
 
@@ -115,13 +133,20 @@ class SettingsInNoOrderTest {
         }
 
         private fun tap() {
-            val raw = shown ?: return
+            val raw = sync.values.value[SettingKind.HEART_RATE] ?: return
             val part = Part.entries.random(random)
+            onTheWay += part
+            tappedAt = now
+            if (hides && part == Part.RHYTHM) {
+                val on = !chosen.enabled
+                wanted[part] = IrregularRhythmSettings(on)
+                done += "$now app: $part ${wanted[part]}"
+                assertTrue(sync.writeRhythm(on))
+                return
+            }
             // Choosing what is already chosen changes nothing, and the screen doesn't send it.
             val new = generateSequence { part.put(raw, random.nextInt(90)) }.first { part.get(it) != part.get(raw) }
             wanted[part] = part.get(new)
-            onTheWay += part
-            tappedAt = now
             done += "$now app: $part ${wanted[part]}"
             assertTrue(sync.write(SettingKind.HEART_RATE, new))
         }
@@ -133,7 +158,7 @@ class SettingsInNoOrderTest {
                     pass(random.nextInt(50, 900))
                 }
                 in 4..6 -> if (now - tappedAt >= SWITCH_SIDES_MS && now >= silentUntil) {
-                    val part = Part.entries.random(random)
+                    val part = Part.entries.filterNot { hides && it == Part.RHYTHM }.random(random)
                     has = part.put(has, random.nextInt(90))
                     wanted[part] = part.get(has)
                     onTheWay -= part
@@ -143,14 +168,21 @@ class SettingsInNoOrderTest {
                 }
                 7 -> sync.readAgain(listOf(SettingKind.HEART_RATE)).also { done += "$now the page reads" }
                 8 -> {
-                    done += "$now out of reach"
+                    val closes = hides && random.nextBoolean()
+                    done += if (closes) "$now the app is closed" else "$now out of reach"
                     link.isReady = false
                     radio.clear()
                     flying = 0
-                    sync.onDisconnected()
+                    if (closes) {
+                        app.scope.cancel()
+                        app = start()
+                    } else {
+                        sync.onDisconnected()
+                        app.memory.onDisconnected()
+                    }
                     pass(random.nextInt(500, 20_000))
-                    // What never got there is gone, and the app shows what the band has.
-                    onTheWay.forEach { wanted[it] = it.get(has) }
+                    // What never got there is gone, and the app shows what the band has. What the band never tells is the app's to know.
+                    onTheWay.filterNot { hides && it == Part.RHYTHM }.forEach { wanted[it] = it.get(has) }
                     onTheWay.clear()
                     link.isReady = true
                     done += "$now back"
@@ -172,20 +204,26 @@ class SettingsInNoOrderTest {
             pass(3_000)
             val story = "after\n${done.joinToString("\n")}"
             assertEquals("on the band, $story", wanted.toMap(), Part.entries.associateWith { it.get(has) })
-            assertEquals("in the app, $story", wanted.toMap(), Part.entries.associateWith { it.get(shown!!) })
+            val shown = checkNotNull(sync.values.value[SettingKind.HEART_RATE])
+            assertEquals("in the app, $story", wanted.toMap(), Part.entries.associateWith { if (hides && it == Part.RHYTHM) chosen else it.get(shown) })
         }
     }
 
-    @Test
-    fun `the last choice for each setting stays`() = repeat(SEEDS) { seed ->
+    private fun live(hides: Boolean) = repeat(SEEDS) { seed ->
         runTest {
-            val life = Life(this, seed)
+            val life = Life(this, seed, hides)
             repeat(5) {
                 repeat(10) { life.act() }
                 life.check()
             }
         }
     }
+
+    @Test
+    fun `the last choice for each setting stays`() = live(hides = false)
+
+    @Test
+    fun `so it does with one that the band never tells, even when the app closes`() = live(hides = true)
 
     private companion object {
         const val SEEDS = 200

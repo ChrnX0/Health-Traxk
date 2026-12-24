@@ -5,13 +5,17 @@ import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import kotlinx.coroutines.async
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 /**
  * A phone nobody touches sleeps, and delay() stands still with it. Whatever the app counts that way is as old as the night in the
@@ -59,6 +63,103 @@ class WakingUpTest : RealUse() {
         val sync = app.features.scope.async { app.features.health.syncNearWake() }
         assertTrue("${syncer.status.value}", await { sync.isCompleted })
         assertTrue("done, and still fetching: ${syncer.status.value}", app.features.health.store.sleeps(0, Long.MAX_VALUE).isNotEmpty())
+    }
+
+    /** Whether the sync that comes some seconds after a login is over. */
+    private val loginSynced
+        get() = HealthHub::class.java.getDeclaredField("loginSynced").apply { isAccessible = true }.getBoolean(app.features.health)
+
+    /** The app is closed, the phone awake, and nothing is due: it synced a moment ago. */
+    private fun fallAsleep() {
+        // A band with firmware 3.2.7 tells what changes, but doesn't answer how it is (docs/protocol/spec-band-settings-extra.md §8).
+        band.deafTo += "2/78"
+        atHour(7)
+        use()
+        assertTrue("no sync after the login: ${syncer.status.value}", await { syncer.status.value.lastSyncMillis != null })
+        leave()
+        band.sleep(true)
+        assertTrue("${app.features.bandState.state.value}", await { app.features.bandState.state.value?.asleep == true })
+    }
+
+    /** The night is there within a minute, which is before any other sync is due. */
+    private fun assertWakingUpIsHeard() {
+        sleepWell()
+        band.sleep(false)
+        var seconds = 0
+        val arrived = await {
+            if (seconds++ < 60) ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+            app.features.health.store.sleeps(0, Long.MAX_VALUE).isNotEmpty()
+        }
+        assertTrue("${syncer.status.value}, asked ${band.commands.takeLast(8)}", arrived)
+    }
+
+    @Test
+    fun `last night arrives when the band says that its wearer woke up`() {
+        fallAsleep()
+        assertWakingUpIsHeard()
+    }
+
+    @Test
+    fun `last night arrives like that although the band was out of reach for a while`() {
+        fallAsleep()
+        band.carryAway()
+        assertTrue("$link", await { link !is LinkState.Connected })
+        band.turnOn()
+        connected()
+        assertTrue("no sync after the login: ${syncer.status.value}", await { loginSynced })
+        assertWakingUpIsHeard()
+    }
+
+    @Test
+    fun `the band isn't asked again for each thing it says while its wearer is up`() {
+        fallAsleep()
+        assertWakingUpIsHeard()
+        val before = band.commands.size
+        band.charge(true)
+        assertTrue("not heard", await { app.features.bandState.state.value?.charging == true })
+        repeat(20) {
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+            Thread.sleep(100)
+        }
+        assertFalse("asked ${band.commands.drop(before)}", "8/1" in band.commands.drop(before))
+    }
+
+    /** The band sees someone sleep who opens the app at [hour]. */
+    private fun awakeAt(hour: Int) {
+        atHour(hour)
+        use()
+        assertTrue("no sync after the login: ${syncer.status.value}", await { syncer.status.value.lastSyncMillis != null })
+        leave()
+        band.sleep(true)
+        asleep(hours = 1)
+        val before = band.commands.size
+        comeBack()
+        assertSyncedAgain(before)
+    }
+
+    private fun assertSyncedAgain(before: Int) =
+        assertTrue("asked ${band.commands.drop(before)}", await { "8/1" in band.commands.drop(before) && !syncer.status.value.running })
+
+    @Test
+    fun `the night goes on for the band when the app is opened in the middle of it`() {
+        awakeAt(hour = 3)
+        assertTrue("the band takes the night for over", band.asleep)
+    }
+
+    @Test
+    fun `the night goes on for the band when a sync is asked for in the middle of it`() {
+        awakeAt(hour = 3)
+        val before = band.commands.size
+        tap("Sincronizar")
+        assertSyncedAgain(before)
+        assertTrue("the band takes the night for over", band.asleep)
+    }
+
+    /** That is how the whole night is there at once. */
+    @Test
+    fun `the night is over for the band when the app is opened in the morning`() {
+        awakeAt(hour = 7)
+        assertFalse("the band goes on recording the night", band.asleep)
     }
 
     @Test

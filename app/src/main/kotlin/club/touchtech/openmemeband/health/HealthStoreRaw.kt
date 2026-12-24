@@ -130,6 +130,10 @@ internal fun HealthStore.rereadSleepFiles(ingest: (ActivityFile) -> Unit): Int =
     queueHealthExport(it.id, it.band)
 }.count()
 
+/** Passes the stored files of what the bands noticed to [ingest]: before schema 14 they were kept unread. Returns how many there were. */
+internal fun HealthStore.readAlertFiles(ingest: (ActivityFile) -> Unit): Int =
+    stored("type = 0 AND subtype = 9 AND detail = 0", order = "ts, rowid").onEach(ingest).count()
+
 /** Raw daily summaries, workout summaries and all-day sleep files, oldest first and one at a time, with when each arrived (Unix s). */
 fun HealthStore.trainingRawFiles(): Sequence<Pair<ActivityFile, Long>> = stored(
     "(type = 0 AND subtype = 0 AND detail = 1) OR (type = 1 AND detail = 1) OR (type = 0 AND subtype = 8)", order = "ts, rowid",

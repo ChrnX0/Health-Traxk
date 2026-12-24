@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import android.app.Notification
 import android.content.Context
 import android.os.SystemClock
 import club.touchtech.openmemeband.data.BandLink
@@ -52,6 +53,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** The profile's highest heart rate, given by the feature hub, which holds the profile. */
     var maxHeartRate: () -> Int? = { null }
 
+    /** Shows on the wrist a notice that is on the phone under this id, on a band that says nothing by itself. Given by the feature hub. */
+    var rhythmOnWrist: (id: Int, notice: Notification) -> Unit = { _, _ -> }
+
     /** Follows a workout begun on the wrist. */
     val gps = PhoneGps(context, connection, scope, store, zones = ::zones, onNeedsPulse = { workoutPulse(WRIST, it) }) { syncer.sync(background = true) }
 
@@ -82,6 +86,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     /** Whether the sync that follows a login, a few seconds later, has had its turn on this connection. */
     @Volatile private var loginSynced = false
+
+    /** What the band last said of its wearer. It may have been out of reach since. */
+    @Volatile private var asleep = false
 
     @Volatile
     private var liveWatchers = 0
@@ -120,6 +127,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
                 club.touchtech.openmemeband.backup.DriveBackup.get(context).enqueueNow()
                 scope.launch(Dispatchers.IO) { runCatching { PersonalAlertNotifier.check(context, store) } }
+                scope.launch(Dispatchers.IO) { runCatching { IrregularRhythmNotice.check(context, store, onWrist = rhythmOnWrist) } }
                 if (SleepBriefing.coversToday(context)) {
                     SleepBriefing.onNewData(context)
                 } else {
@@ -144,6 +152,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.fillSummaryFieldsOnce()
         syncer.fillMotionOnce()
         syncer.recoverMinutesOnce()
+        syncer.readAlertsOnce()
         gps.start()
         phone.takeUp()
         scope.launch { syncer.completedWithData.collect { gps.onSynced() } }
@@ -323,6 +332,17 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.awaitSync()
     }
 
+    /** The band says that its wearer fell asleep or woke up, and once they are up the night is fetched without anyone opening the app. */
+    fun onAsleep(now: Boolean) {
+        val wokeUp = asleep && !now
+        asleep = now
+        if (!wokeUp) return
+        scope.launch {
+            delayWithSleep(NIGHT_KEPT_MS, lookMillis = NIGHT_KEPT_MS / 10)
+            syncAutomatically()
+        }
+    }
+
     private fun syncAutomatically(minGapMillis: Long = 0L): Boolean =
         syncer.sync(background = true, minGapMillis = minGapMillis)
 
@@ -338,6 +358,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         const val SYNC_AFTER_LOGIN_MS = 8_000L
         const val BACKGROUND_SYNC_MS = 60 * 60_000L
         const val SCREEN_SYNC_GAP_MS = 5 * 60_000L
+
+        /** Room for the band to write down the night that it says is over. Nobody has timed that. */
+        const val NIGHT_KEPT_MS = 10_000L
         const val OTHERS_GAP_S = 5 * 60L
         const val LIVE_SYNC_MS = 5 * 60_000L
         const val LIVE_CHECK_MS = 5_000L

@@ -14,6 +14,8 @@ class AppBackupPolicyTest {
         assertTrue(AppBackup.covered("files/traxk_band.json"))
         // The band never sends a rhythm back, so this is the only copy.
         assertTrue(AppBackup.covered("files/vibrations.json"))
+        // Or a phone restored from it would tell again of what was told before.
+        assertTrue(AppBackup.covered("files/irregular_rhythm.json"))
         // Nor does it send the days off back.
         assertTrue(AppBackup.covered("files/days_off.json"))
         assertTrue(AppBackup.covered("files/face-previews/face1.png"))

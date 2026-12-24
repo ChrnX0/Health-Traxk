@@ -128,7 +128,7 @@ fun DisplayLockScreen() {
                 row {
                     ListRow(
                         title = stringResource(R.string.set_language),
-                        subtitle = stringResource(R.string.bandsettings_language_sub, locale.getDisplayName(locale)) + "\n" + deliveryLine(records.deliveries[FeatureHub.LANGUAGE]).text,
+                        subtitle = stringResource(R.string.bandsettings_language_sub, locale.getDisplayName(locale)) + "\n" + deliveryLine(FeatureHub.LANGUAGE, records.deliveries[FeatureHub.LANGUAGE]).text,
                         enabled = connected,
                         onClick = viewModel::matchPhoneLanguage,
                         leading = { RowIcon(R.drawable.ic_translate) },

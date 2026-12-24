@@ -67,8 +67,7 @@ internal class ControlFacts(
     val denied: Set<Access>,
 ) {
     /** What the band has now, or had when it was last read. */
-    fun raw(kind: SettingKind): ByteArray? =
-        live[kind] ?: records.values[BandSupport.setting(kind)]?.let { hexBytes(it.value) }?.takeIf { SettingValues.readable(kind, it) }
+    fun raw(kind: SettingKind): ByteArray? = live[kind] ?: records.lastRead(kind)
 
     /** The band's value as sent on this connection: the only thing a switch may write over. */
     fun now(kind: SettingKind): ByteArray? = live[kind]?.takeIf { connected }
@@ -324,6 +323,14 @@ internal object ControlCatalog {
             flip = bandFlip(SettingKind.HEART_RATE, { IrregularRhythmSettings.read(it)?.enabled }) { raw, on -> IrregularRhythmSettings(on).applyTo(raw) },
             value = bandValue(SettingKind.HEART_RATE) { onOff(IrregularRhythmSettings.read(it)?.enabled == true) },
         ),
+        // The same on a band that takes it and never says whether it is on: what shows is the last choice made here.
+        ControlItem(
+            "rhythm_untold", R.string.set_hr_irregular, ControlGroup.MEASURES, R.drawable.ic_monitor_heart, R.string.control_words_rhythm, page(SettingsPage.HEART_RATE),
+            key = BandSettingsSync.IRREGULAR_RHYTHM, delivery = BandSettingsSync.IRREGULAR_RHYTHM, proof = BandSettingsSync.IRREGULAR_RHYTHM,
+            visible = { f -> checksUntold(f.support, f.raw(SettingKind.HEART_RATE)) },
+            flip = Flip({ f -> f.now(SettingKind.HEART_RATE)?.let { f.records.chosen(BandSettingsSync.IRREGULAR_RHYTHM).toBoolean() } }) { vm, _, on -> vm.writeRhythm(on) },
+            value = { f -> f.records.chosen(BandSettingsSync.IRREGULAR_RHYTHM)?.let { onOff(it.toBoolean()) } ?: stringResource(R.string.control_never_on) },
+        ),
         ControlItem(
             "sleep", R.string.set_sleep_tracking_title, ControlGroup.MEASURES, R.drawable.ic_bedtime, R.string.control_words_sleep, page(SettingsPage.SLEEP_TRACKING),
             kind = SettingKind.HEART_RATE, part = { SleepTrackingSettings.read(it) }, value = bandValue(SettingKind.HEART_RATE) { sleepTrackingSummary(it) },
@@ -358,7 +365,8 @@ internal object ControlCatalog {
             "sleep_mode", R.string.set_sleep_on, ControlGroup.MEASURES, R.drawable.ic_dark_mode, R.string.control_words_sleep_mode, Opens.SleepMode,
             kind = SettingKind.SLEEP_MODE, visible = offers(SettingKind.SLEEP_MODE), missing = R.string.control_no_sleep_mode, value = oneValue(SettingKind.SLEEP_MODE),
         ),
-        phoneSwitch("send_sleep", R.string.sleep_to_band_title, ControlGroup.MEASURES, R.drawable.ic_bedtime, R.string.control_words_send_sleep, PhoneSettings.SEND_SLEEP, Route.SettingsSub(SettingsPage.SLEEP_TRACKING), proof = "send_sleep"),
+        phoneSwitch("send_sleep", R.string.sleep_to_band_title, ControlGroup.MEASURES, R.drawable.ic_bedtime, R.string.control_words_send_sleep, PhoneSettings.SEND_SLEEP, Route.SettingsSub(SettingsPage.SLEEP_TRACKING), proof = "send_sleep",
+            visible = { it.support[BandSupport.SLEEP_BACK] != false }, missing = R.string.control_no_sleep_back),
         ControlItem("briefing", R.string.traxk_sleep_briefing_title, ControlGroup.MEASURES, R.drawable.ic_notifications, R.string.control_words_briefing, page(SettingsPage.SLEEP_TRACKING), listed = false),
         ControlItem("sensors", R.string.traxk_sensor_title, ControlGroup.MEASURES, R.drawable.ic_tune, R.string.control_words_sensors, page(SettingsPage.SENSOR_PROFILES), value = { stringResource(R.string.traxk_sensor_row_sub) }),
 
@@ -453,8 +461,10 @@ internal object ControlCatalog {
         .values
         .map { same -> same.firstOrNull { it.visible(f) } ?: same.first() }
 
-    private fun phoneSwitch(id: String, title: Int, group: ControlGroup, icon: Int, words: Int, key: String, route: Route, proof: String? = null) =
-        ControlItem(id, title, group, icon, words, Opens.Screen(route), listed = false, key = key, proof = proof, flip = phoneFlip(key))
+    private fun phoneSwitch(
+        id: String, title: Int, group: ControlGroup, icon: Int, words: Int, key: String, route: Route, proof: String? = null,
+        visible: (ControlFacts) -> Boolean = { true }, missing: Int = R.string.control_missing,
+    ) = ControlItem(id, title, group, icon, words, Opens.Screen(route), listed = false, key = key, proof = proof, visible = visible, missing = missing, flip = phoneFlip(key))
 
     private fun phoneValue(
         id: String, title: Int, group: ControlGroup, icon: Int, words: Int, key: String, route: Route, proof: String? = null, blocked: (ControlFacts) -> Boolean = { false },

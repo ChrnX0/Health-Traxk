@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.os.PowerManager
+import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
@@ -133,28 +134,46 @@ class NotificationForwarder(
     fun onPosted(sbn: StatusBarNotification) {
         seen(sbn)
         if (!isWanted(sbn)) return
+        judged = maxOf(judged ?: 0, sbn.postTime)
+        forward(sbn, clock())
+        keep()
+    }
+
+    /**
+     * Shows on the band one of the app's own that was just put in the phone's shade, under the [id] it has there. The user's rules
+     * hold it back like any other, and from then on it is like any other: it waits for the band, opens on the phone and leaves with
+     * the phone's.
+     */
+    @Synchronized
+    fun tell(id: Int, notice: Notification) {
+        // Android takes a moment to list a new one among the active, so it is put together here, with the same key.
+        @Suppress("DEPRECATION") // the only public constructor
+        val sbn = StatusBarNotification(
+            context.packageName, context.packageName, id, null, Process.myUid(), Process.myPid(), 0, notice, Process.myUserHandle(), System.currentTimeMillis(),
+        )
         forward(sbn, clock())
         keep()
     }
 
     /** For the app picker: who says something on this phone. */
     private fun seen(sbn: StatusBarNotification) {
-        if (sbn.packageName == context.packageName || sbn.isOngoing || sbn.isSummary) return
+        if (sbn.isOwn || sbn.isOngoing || sbn.isSummary) return
         _recentApps.update { (listOf(sbn.packageName) + (it - sbn.packageName)).take(MAX_RECENT_APPS) }
     }
 
     private val StatusBarNotification.isSummary get() = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
 
+    private val StatusBarNotification.isOwn get() = packageName == context.packageName
+
     /** Whether it is a message of an app the user picked. The rules come after, in [forward]. */
     private fun isWanted(sbn: StatusBarNotification): Boolean {
         val s = settings()
-        return s.notificationsOn && sbn.packageName in s.allowedApps && sbn.packageName != context.packageName &&
+        return s.notificationsOn && sbn.packageName in s.allowedApps && !sbn.isOwn &&
             !sbn.isOngoing && !sbn.isSummary && sbn.notification.category != Notification.CATEGORY_CALL
     }
 
     /** [came] is when the phone got it, on [clock]. */
     private fun forward(sbn: StatusBarNotification, came: Long) {
-        judged = maxOf(judged ?: 0, sbn.postTime)
         val pkg = sbn.packageName
         val n = sbn.notification
         val s = settings()
@@ -359,7 +378,8 @@ class NotificationForwarder(
         byKey.values.toList().forEach { sent -> there[sent.sbnKey]?.let { remember(sent.copy(open = it.notification.contentIntent)) } }
         missed.keys.retainAll(there.keys)
         val now = System.currentTimeMillis()
-        val late = there.values.filter { (it.key in waiting || it.postTime > since) && isWanted(it) }.sortedBy { it.postTime }
+        val late = there.values.filter { if (it.isOwn) it.key in waiting else (it.key in waiting || it.postTime > since) && isWanted(it) }
+            .sortedBy { it.postTime }
         late.forEach { miss(Missed(it, clock() - (now - it.postTime))) }
         waiting = emptySet()
         judged = maxOf(judged ?: since, late.lastOrNull()?.postTime ?: since)
@@ -406,7 +426,8 @@ class NotificationForwarder(
         // Of an app that buzzes only now and then just one gets through: from the newest back, the first that its rules let by.
         val (spaced, free) = late.partition { settings().ruleFor(it.sbn.packageName).cooldownSeconds > 0 }
         val tries = free.map(::listOf) + spaced.groupBy { it.sbn.packageName }.values.map { it.asReversed() }
-        tries.sortedBy { it.first().at }.flatten().forEach { if (isWanted(it.sbn)) forward(it.sbn, it.at) }
+        // One of the app's own waits only when it was told to, see [tell].
+        tries.sortedBy { it.first().at }.flatten().forEach { if (it.sbn.isOwn || isWanted(it.sbn)) forward(it.sbn, it.at) }
     }
 
     @Synchronized

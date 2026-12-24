@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.SleepPdfReport
 import club.touchtech.openmemeband.health.SleepReportExport
+import club.touchtech.openmemeband.health.alerts
 import club.touchtech.openmemeband.health.deleteSleepRange
 import club.touchtech.openmemeband.health.deleteWorkoutsRange
 import club.touchtech.openmemeband.health.external
@@ -37,6 +38,7 @@ import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.health.told
 import club.touchtech.openmemeband.health.unparsedRawCount
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.protocol.activity.AlertEpisode
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.Extreme
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
@@ -100,6 +102,8 @@ data class DayData(
     val energyReadings: List<VitalReading>,
     val daySeconds: Int,
     val extremes: DayExtremes,
+    /** What the band noticed by itself, by when it began. */
+    val alerts: List<AlertEpisode>,
 ) {
     val minHr: Int? = extremes.lowestHr?.value
     val maxHr: Int? = extremes.highestHr?.value
@@ -500,6 +504,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             energyReadings = minutes.mapNotNull { m -> m.energy?.let { VitalReading(rel(m.time), it, HealthStore.ReadingOrigin.BAND) } },
             daySeconds = (end - start).toInt(),
             extremes = DayExtremes.of(hrs, spo2, stress, summary, start, (end - start).toInt()),
+            alerts = store.alerts(start, end),
         )
     }
 }

@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.data.BandFiles
+import club.touchtech.openmemeband.data.BandOccurrence
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
@@ -8,6 +10,8 @@ import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.session.BandEvent
 import java.io.ByteArrayOutputStream
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.zip.CRC32
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -154,6 +158,36 @@ class ActivitySyncerTest {
         runCurrent()
         assertEquals("once is enough", listOf(15.3), store.breathing(0, Long.MAX_VALUE).map { it.average })
         assertEquals(before + 1, store.changes.value)
+    }
+
+    @Test
+    fun `occurrences that an earlier version kept unread are read once, and the screens hear of it`() = runTest {
+        val day = LocalDate.of(2026, 12, 10)
+        val at = day.atTime(14, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+        val file = BandFiles.occurrences(day, listOf(BandOccurrence(1, at, at + 600, 100, listOf(104, 118))))
+        store.putRaw(file)
+        store.markParsed(file.id, ok = false, note = "no parser")
+        start()
+        val before = store.changes.value
+        syncer.readAlertsOnce()
+        runCurrent()
+        assertEquals(listOf(118), store.alerts(at, at + 1).map { it.highest })
+        assertEquals(before + 1, store.changes.value)
+
+        store.writableDatabase.execSQL("DELETE FROM band_alerts")
+        syncer.readAlertsOnce()
+        runCurrent()
+        assertEquals("once is enough", 0, store.alerts(at, at + 1).size)
+        assertEquals(before + 1, store.changes.value)
+    }
+
+    @Test
+    fun `with no occurrence stored the screens are left alone`() = runTest {
+        start()
+        val before = store.changes.value
+        syncer.readAlertsOnce()
+        runCurrent()
+        assertEquals(before, store.changes.value)
     }
 
     @Test
