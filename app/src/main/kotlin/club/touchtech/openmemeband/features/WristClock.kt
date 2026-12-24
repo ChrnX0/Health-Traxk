@@ -86,7 +86,7 @@ internal object WristClock {
             NotificationCompat.Builder(context, CHANNEL_QUESTIONS)
                 .setContentTitle(context.getString(R.string.wrist_ask_phone))
                 .says(q.text)
-                .setContentIntent(open(context, RouteRequest.QUESTIONS))
+                .setContentIntent(RouteRequest.onTap(context, ID_QUESTION, RouteRequest.QUESTIONS))
                 .addAction(0, context.getString(R.string.wrist_yes), action(true))
                 .addAction(0, context.getString(R.string.wrist_no), action(false)),
         )
@@ -117,12 +117,9 @@ internal object WristClock {
             NotificationCompat.Builder(context, CHANNEL_MODES)
                 .setContentTitle(context.getString(R.string.mode_ends_title, context.getString(LifeModeSwitch.name(p.mode))))
                 .says(context.getString(if (p.alarms.isNotEmpty()) R.string.mode_ends_alarms else R.string.mode_ends_sensors))
-                .setContentIntent(open(context, RouteRequest.LIFE_MODE)),
+                .setContentIntent(RouteRequest.onTap(context, ID_MODE, RouteRequest.LIFE_MODE)),
         )
     }
-
-    private fun open(context: Context, action: String) =
-        PendingIntent.getActivity(context, 0, RouteRequest.intent(context, action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     private fun channel(context: Context, id: String, name: Int, importance: Int) {
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(NotificationChannel(id, context.getString(name), importance))

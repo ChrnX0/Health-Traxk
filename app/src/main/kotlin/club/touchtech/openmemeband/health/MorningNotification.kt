@@ -4,26 +4,20 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.protocol.activity.Guidance
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
 import club.touchtech.openmemeband.says
 import club.touchtech.openmemeband.ui.today.formatMinutes
-
-/** What a notification without a screen of its own opens. */
-internal fun openApp(context: Context, id: Int): PendingIntent = PendingIntent.getActivity(
-    context, id, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
-)
+import java.time.LocalDate
 
 /** Minutes more of sleep that make a night worth telling again after its notice was dismissed. */
 private const val GREW_MIN = 30
@@ -81,7 +75,7 @@ internal object MorningNotification {
             val minutes = latest.sleptMinutes ?: return
             context.getString(R.string.traxk_morning_notif_fallback, formatHm(context, minutes))
         }
-        postIfNew(context, night.start, night.end, body, latest.sleptMinutes)
+        postIfNew(context, night.start, night.end, body, latest.sleptMinutes, latest.date)
     }
 
     private fun formatHm(context: Context, minutes: Int): String =
@@ -115,7 +109,8 @@ internal object MorningNotification {
         return start == lastStart || (start < lastEnd && end > lastStart)
     }
 
-    fun postIfNew(context: Context, nightStartSeconds: Long, nightEndSeconds: Long, body: String, minutes: Int? = null) {
+    /** Opens on [day], the night's own; without one, on the newest night. */
+    fun postIfNew(context: Context, nightStartSeconds: Long, nightEndSeconds: Long, body: String, minutes: Int? = null, day: LocalDate? = null) {
         if (!isEnabled(context)) return
         val told = alreadyTold(context, nightStartSeconds, nightEndSeconds)
         if (told && !nightMoved(context, NOTIFICATION_ID, body, prefs(context).getInt(KEY_LAST_NIGHT_MINUTES, 0), minutes)) return
@@ -130,7 +125,7 @@ internal object MorningNotification {
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.traxk_morning_title))
             .says(body)
-            .setContentIntent(openApp(context, NOTIFICATION_ID))
+            .setContentIntent(RouteRequest.onTap(context, NOTIFICATION_ID, RouteRequest.SLEEP, day))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOnlyAlertOnce(told)
             .setAutoCancel(true)

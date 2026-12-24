@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -121,17 +122,16 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
 
     // The band's app list is read on demand; read it here so Install / Update show.
     LaunchedEffect(connected) { if (connected && apps == null) files.refresh() }
-    // Shared from another app.
+    // Shared from another app: it takes the place of what was open here, also of what was shared before.
     val shared by SharedToApp.pending.collectAsStateWithLifecycle()
     LaunchedEffect(shared) {
-        when (val s = SharedToApp.consume()) {
-            is Shared.Picture -> vm.readPicture(s.uri)
-            is Shared.Text -> {
-                sharedText = s.text
-                adding = true
-            }
-            null -> Unit
-        }
+        val s = SharedToApp.consume() ?: return@LaunchedEffect
+        editingId = null
+        confirmRemove = false
+        vm.dismissFound()
+        sharedText = (s as? Shared.Text)?.text
+        adding = s is Shared.Text
+        if (s is Shared.Picture) vm.readPicture(s.uri)
     }
 
     val subtitle = when {
@@ -179,20 +179,23 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
         )
     }
 
+    // With a key of its own: a second text shared would go on with the fields of the first.
     if (adding) {
-        AddCodeSheet(
-            initial = sharedText,
-            vm = vm,
-            onPicture = {
-                adding = false
-                sharedText = null
-                pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            },
-            onDone = {
-                adding = false
-                sharedText = null
-            },
-        )
+        key(sharedText) {
+            AddCodeSheet(
+                initial = sharedText,
+                vm = vm,
+                onPicture = {
+                    adding = false
+                    sharedText = null
+                    pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onDone = {
+                    adding = false
+                    sharedText = null
+                },
+            )
+        }
     }
     found?.let { draft -> FoundSheet(draft, vm, onDone = { vm.dismissFound() }) }
     editing?.let { code ->

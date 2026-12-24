@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.KeepFirst
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
+import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
@@ -185,7 +186,7 @@ internal fun RowIconButton(@DrawableRes icon: Int, description: String, onClick:
 internal fun PickDateDialog(
     initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit, earliest: LocalDate? = null, latest: LocalDate? = null,
     years: IntRange = DatePickerDefaults.YearRange,
-) {
+) = OwnWindow(onDismiss) {
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
         yearRange = years,

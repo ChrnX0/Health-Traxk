@@ -4,9 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.work.CoroutineWorker
@@ -14,8 +12,8 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.protocol.activity.SleepEvidence
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.WakeSchedule
@@ -114,10 +112,6 @@ internal object SleepBriefing {
             CHANNEL, context.getString(R.string.traxk_sleep_briefing_title), NotificationManager.IMPORTANCE_LOW,
         ))
         if (notifications.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return
-        val open = PendingIntent.getActivity(
-            context, NOTIFICATION_ID, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
         val title = context.getString(R.string.traxk_sleep_briefing_ready)
         val publicVersion = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
@@ -127,7 +121,7 @@ internal object SleepBriefing {
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(title)
             .says(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(minutes)), whole = text)
-            .setContentIntent(open)
+            .setContentIntent(RouteRequest.onTap(context, NOTIFICATION_ID, RouteRequest.SLEEP, day))
             .setOnlyAlertOnce(told)
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)

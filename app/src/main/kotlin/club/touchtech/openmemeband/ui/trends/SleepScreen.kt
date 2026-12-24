@@ -153,6 +153,7 @@ import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -806,7 +807,7 @@ private fun SleepDiaryCard(
             Text(stringResource(R.string.traxk_sleep_diary_building), style = Omb.text.rowSub, color = c.textSecondary)
         }
     }
-    if (editTag) {
+    if (editTag) OwnWindow({ editTag = false }) {
         var label by rememberSaveable(date.toEpochDay()) { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { editTag = false },

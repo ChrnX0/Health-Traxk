@@ -16,6 +16,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.protocol.activity.BedtimeWindow
 import club.touchtech.openmemeband.says
 import java.time.ZonedDateTime
@@ -71,7 +72,7 @@ internal object BedtimeReminder {
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.phase9_routine_notification))
             .says(context.getString(R.string.phase9_routine_notification_body))
-            .setContentIntent(openApp(context, ID))
+            .setContentIntent(RouteRequest.onTap(context, ID))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true).build()

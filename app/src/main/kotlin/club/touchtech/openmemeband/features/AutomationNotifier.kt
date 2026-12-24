@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.features
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -13,6 +12,7 @@ import club.touchtech.openmemeband.protocol.rules.Screen
 import club.touchtech.openmemeband.protocol.rules.Trigger
 import club.touchtech.openmemeband.says
 import club.touchtech.openmemeband.showsNotices
+import java.time.LocalDate
 
 /**
  * Offers the screen a rule asks for. Android doesn't let an app open one by itself from the background,
@@ -30,12 +30,8 @@ internal object AutomationNotifier {
         val system = context.getSystemService(NotificationManager::class.java) ?: return false
         system.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.rules_title), NotificationManager.IMPORTANCE_HIGH))
         val breathe = screen == Screen.BREATHING
-        val open = PendingIntent.getActivity(
-            context,
-            NOTIFICATION_ID + screen.ordinal,
-            RouteRequest.intent(context, if (breathe) RouteRequest.BREATHING else RouteRequest.HEART),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val open = if (breathe) RouteRequest.onTap(context, NOTIFICATION_ID, RouteRequest.BREATHING)
+        else RouteRequest.onTap(context, NOTIFICATION_ID, RouteRequest.HEART, LocalDate.now())
         val body = context.getString(if (breathe) R.string.rules_heart_breathe_body else R.string.rules_heart_body, trigger.bpm, trigger.minutes)
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)

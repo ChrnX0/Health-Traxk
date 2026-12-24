@@ -52,6 +52,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -116,8 +117,10 @@ import club.touchtech.openmemeband.ui.components.ChartFocus
 import club.touchtech.openmemeband.ui.components.LocalChartFocus
 import club.touchtech.openmemeband.ui.components.LocalChartLayer
 import club.touchtech.openmemeband.ui.components.LocalFootHeights
+import club.touchtech.openmemeband.ui.components.LocalTabWindows
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
+import club.touchtech.openmemeband.ui.components.TabWindows
 import club.touchtech.openmemeband.ui.components.drawnAt
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.control.ControlHistoryScreen
@@ -159,6 +162,7 @@ import club.touchtech.openmemeband.ui.workouts.StrengthSessionScreen
 import club.touchtech.openmemeband.ui.workouts.TrainingCalendarScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutDetailScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutsTab
+import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 
@@ -166,7 +170,31 @@ import kotlinx.coroutines.delay
 internal val LocalOpenSheets = staticCompositionLocalOf<SnapshotStateList<Any>> { error("No list of sheets") }
 
 /** A pushed screen and how deep in the stack it is (1 = right on top of a tab). */
-private data class PushedEntry(val depth: Int, val route: Route)
+private data class PushedEntry(val depth: Int, val route: Route) {
+    /** The name [Places] keeps it by. */
+    val place get() = "route:$depth:$route"
+
+    /** Whether it can begin again with nothing of the person's lost: no exercise under way, nothing half written. */
+    val beginsAgain get() = route is Route.Sleep || route is Route.MetricDetail || route == Route.Discoveries
+}
+
+private val Tab.place get() = "tab:$name"
+
+/** What each tab and page goes on from: its scroll position, its day, its open cards. */
+private class Places(private val saved: SaveableStateHolder) {
+    private val starts = mutableStateMapOf<String, Int>()
+
+    @Composable
+    fun Keep(place: String, content: @Composable () -> Unit) = key(starts[place]) { saved.SaveableStateProvider(place, content) }
+
+    fun forget(place: String) = saved.removeState(place)
+
+    /** Forgets it even while it is on screen, where it is made anew. */
+    fun startOver(place: String) {
+        forget(place)
+        starts[place] = (starts[place] ?: 0) + 1
+    }
+}
 
 /** How often the open app looks whether the date changed; a check is one comparison. */
 private const val DATE_CHECK_MS = 15_000L
@@ -292,28 +320,38 @@ fun AppShell(startOnSetup: Boolean) {
     val messages: AppMessages = viewModel()
     val sheets = remember { mutableStateListOf<Any>() }
     val feet = remember { mutableStateMapOf<Any, Int>() }
-    val saveable = rememberSaveableStateHolder()
+    val saved = rememberSaveableStateHolder()
+    val places = remember(saved) { Places(saved) }
+    val windows = remember(navigator) { TabWindows(covered = { navigator.top != null }) }
+    val health: HealthViewModel = viewModel()
     SnackbarBridge(messages)
     UpdateHost()
     // Shared from another app: open QR codes, which takes the picture or text.
     val shared by SharedToApp.pending.collectAsState()
     LaunchedEffect(shared, navigator.setupRoot) {
         if (shared != null && !navigator.setupRoot && navigator.top != Route.QrCodes) {
+            windows.giveWay()
             navigator.select(Tab.BAND)
             navigator.push(Route.QrCodes)
         }
     }
+    // Asked for by a notification or a widget: it opens as new, however the app was left.
     val requested by RouteRequest.pending.collectAsState()
     LaunchedEffect(requested, navigator.setupRoot) {
         if (!navigator.setupRoot) requested?.let {
             RouteRequest.consume()
-            navigator.push(it)
+            windows.giveWay()
+            PushedEntry(navigator.stack.size, it).let { top -> if (navigator.top == it && top.beginsAgain) places.startOver(top.place) }
+            navigator.open(it)
         }
     }
     val requestedTab by RouteRequest.tab.collectAsState()
     LaunchedEffect(requestedTab, navigator.setupRoot) {
         if (!navigator.setupRoot) requestedTab?.let {
             RouteRequest.consume()
+            windows.giveWay()
+            places.startOver(it.place)
+            if (it == Tab.TODAY) health.showDay(LocalDate.now())
             navigator.select(it)
         }
     }
@@ -325,7 +363,7 @@ fun AppShell(startOnSetup: Boolean) {
     val chartFocus = remember { ChartFocus() }
     // How far a back swipe has got, 0..1; below zero while there is none.
     var backSwipe by remember { mutableFloatStateOf(-1f) }
-    FollowDate()
+    FollowDate(health)
     FollowBand()
     BackHandler(enabled = navigator.backGoesToToday) { navigator.select(Tab.TODAY) }
     PredictiveBackHandler(enabled = navigator.stack.isNotEmpty()) { swipe ->
@@ -392,8 +430,8 @@ fun AppShell(startOnSetup: Boolean) {
                     } else {
                         // Each tab keeps its saveable state (scroll position, expanded rows) when you switch away.
                         val tab = navigator.tab
-                        saveable.SaveableStateProvider("tab:${tab.name}") {
-                            CompositionLocalProvider(LocalLifecycleOwner provides tabLife) {
+                        places.Keep(tab.place) {
+                            CompositionLocalProvider(LocalTabWindows provides windows, LocalLifecycleOwner provides tabLife) {
                                 when (tab) {
                                     Tab.TODAY -> TodayTab()
                                     Tab.TRENDS -> TrendsTab()
@@ -423,7 +461,7 @@ fun AppShell(startOnSetup: Boolean) {
                             .imePadding(),
                     ) {
                         // Keyed by stack position, so a screen you come back to keeps its scroll position.
-                        saveable.SaveableStateProvider("route:${shown.depth}:${shown.route}") {
+                        places.Keep(shown.place) {
                             CompositionLocalProvider(LocalChartLayer provides shown) { RouteScreen(shown.route) }
                         }
                         // A screen on its way out (or being covered) takes no taps: a second Back on one
@@ -443,13 +481,13 @@ fun AppShell(startOnSetup: Boolean) {
             // Forget the saved state of screens that were popped, so reopening one starts fresh. Waits
             // until the slide has caught up with the stack and stopped, so the popped screen is gone
             // (it saves its state once more as it goes) and one pushed again meanwhile is left alone.
-            val live = navigator.stack.mapIndexed { i, r -> "route:${i + 1}:$r" }.toSet()
+            val live = navigator.stack.mapIndexed { i, route -> PushedEntry(i + 1, route).place }.toSet()
             val seen = remember { mutableSetOf<String>() }
             val settled = !slide.moving && slide.to == entry
             LaunchedEffect(live, settled) {
                 seen.addAll(live)
                 if (!settled) return@LaunchedEffect
-                (seen - live).forEach { saveable.removeState(it) }
+                (seen - live).forEach(places::forget)
                 seen.retainAll(live)
             }
             ChartBackdrop(chartFocus)
@@ -474,7 +512,7 @@ private val WindowInsets.Companion.sides @Composable get() = safeDrawing.only(Wi
 
 /** Keeps "today" right while the app is open: past midnight, after a clock change and on coming back to it. */
 @Composable
-private fun FollowDate(health: HealthViewModel = viewModel()) {
+private fun FollowDate(health: HealthViewModel) {
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {

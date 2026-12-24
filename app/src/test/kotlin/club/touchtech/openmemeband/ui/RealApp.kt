@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.Context
+import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -78,6 +80,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowChoreographer
+import org.robolectric.shadows.ShadowSystemClock
 
 /**
  * Puts over [window] what a phone does, in dp: its [bars], its [camera], and its [keyboard], which comes from the bottom. Robolectric has
@@ -121,8 +124,19 @@ abstract class RealApp {
         Thread.setDefaultUncaughtExceptionHandler { thread, error -> crashes += "${thread.name}: ${error.stackTraceToString()}" }
     }
 
-    /** [bold] is Android's own choice of heavier letters, which are also wider. A [width] above the [height] is a phone lying down. */
-    protected fun open(language: String = "pt-rBR", height: Int = 3600, fontScale: Float = 1f, setup: Boolean = false, width: Int = 411, bold: Boolean = false) {
+    /**
+     * [bold] is Android's own choice of heavier letters, which are also wider. A [width] above the [height] is a phone lying down. [by] is
+     * what was tapped to open the app: its icon, if nothing else is said.
+     */
+    protected fun open(
+        language: String = "pt-rBR",
+        height: Int = 3600,
+        fontScale: Float = 1f,
+        setup: Boolean = false,
+        width: Int = 411,
+        bold: Boolean = false,
+        by: Intent? = app.packageManager.getLaunchIntentForPackage(app.packageName),
+    ) {
         endScreen()
         app.resources.configuration.fontWeightAdjustment = if (bold) 300 else 0
         RuntimeEnvironment.setFontScale(fontScale)
@@ -141,7 +155,7 @@ abstract class RealApp {
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         // A loading circle that never stops would keep the clock of the test busy.
         Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        controller = Robolectric.buildActivity(MainActivity::class.java, by).setup()
         activity = controller.get()
         settle(1200)
     }
@@ -288,6 +302,38 @@ abstract class RealApp {
     protected fun comeBack() {
         controller.restart().start().resume()
         settle(600)
+    }
+
+    /**
+     * Something outside the app starts [intent], with the app in the background as it was left [away] ago: a notice, a widget, the icon on
+     * the home screen, another app that shares. What comes of it is Android's choice (`ActivityStarter` of Android 15): a screen that is the
+     * only one of its kind takes the intent, any other only if the intent asks not to open a second one. An intent like the one that opened
+     * the app just brings it back. Every other one opens a second copy of the app on top of the first, or in a window of its own.
+     */
+    protected fun openFrom(intent: Intent, away: Duration = Duration.ZERO) {
+        controller.pause().stop()
+        settle(300)
+        ShadowSystemClock.advanceBy(away)
+        val only = app.packageManager.getActivityInfo(activity.componentName, 0).launchMode == ActivityInfo.LAUNCH_SINGLE_TASK
+        val apart = intent.flags and Intent.FLAG_ACTIVITY_NEW_DOCUMENT != 0
+        val takes = only || !apart && intent.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP != 0
+        assertTrue("$intent opens a second copy of the app", takes || !apart && intent.filterEquals(activity.intent))
+        controller.restart().start()
+        if (takes) controller.newIntent(intent)
+        controller.resume()
+        settle(600)
+    }
+
+    /** As [openFrom], after Android ended the app in the background: its screen is made again from what was kept of it, and then told. */
+    protected fun openAgainFrom(intent: Intent) {
+        controller.pause().stop()
+        val kept = Bundle().also(controller::saveInstanceState)
+        val first = activity.intent
+        dropScreen()
+        controller = Robolectric.buildActivity(MainActivity::class.java, first).create(kept).start().restoreInstanceState(kept).postCreate(kept)
+        controller.newIntent(intent).resume().visible().topActivityResumed(true)
+        activity = controller.get()
+        settle(1200)
     }
 
     /** The app is gone, and its screen with it, without the calls that end a screen in order. [open] makes another. */
