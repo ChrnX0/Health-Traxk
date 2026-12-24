@@ -634,6 +634,10 @@ abstract class RealApp {
         settle(400)
     }
 
+    /** What the field under [label] holds. */
+    protected fun typed(label: String): String =
+        find(label) { it.config.getOrNull(SemanticsActions.SetText) != null }.config[SemanticsProperties.EditableText].text
+
     /** A finger on what can be pressed and is called [label], moved by [dy] dp before it lifts. */
     protected fun touch(label: String, dy: Float = 0f) = finger(find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }, dy)
 

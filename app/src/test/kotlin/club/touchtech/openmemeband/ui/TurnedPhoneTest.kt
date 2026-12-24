@@ -1,5 +1,9 @@
 package club.touchtech.openmemeband.ui
 
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.view.ViewConfiguration
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -13,8 +17,10 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -220,7 +226,90 @@ class TurnedPhoneTest : RealApp() {
         assertFalse("segredo-do-wifi" in savedState())
         rotate()
         assertSees("Rede da casa")
-        assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.EditableText)?.text == "segredo-do-wifi" })
+        assertEquals("segredo-do-wifi", typed("Senha"))
+    }
+
+    /** Whoever has it can write to it, so it is a secret as a password is. */
+    @Test
+    fun `the address of a webhook survives turning, but is never written to disk`() {
+        open()
+        go(Route.SettingsSub(SettingsPage.SYNC_INTEGRATIONS))
+        tap("Webhook HTTPS")
+        type("Endereço HTTPS do webhook", "https://casa.example/segredo")
+        assertFalse("segredo" in savedState())
+        rotate()
+        assertEquals("https://casa.example/segredo", typed("Endereço HTTPS do webhook"))
+    }
+
+    @Test
+    fun `the password of a file of Mi Fitness survives turning, but is never written to disk`() {
+        open()
+        go(Route.SettingsSub(SettingsPage.IMPORT_MI_FITNESS))
+        tap("Selecionar os arquivos")
+        val asked = shadowOf(activity).nextStartedActivityForResult.intent
+        shadowOf(activity).receiveResult(asked, Activity.RESULT_OK, Intent().setData(Uri.parse("content://files/export.zip")))
+        type("Senha", "segredo-do-arquivo")
+        assertFalse("segredo-do-arquivo" in savedState())
+        rotate()
+        assertEquals("segredo-do-arquivo", typed("Senha"))
+    }
+
+    /** Its question is a screen of its own, over that of the app: the answer comes to whatever screen is there by then. */
+    @Test
+    fun `what Android asked may be answered on the other side`() {
+        open()
+        go(Route.Alerts)
+        tap("Calendário na pulseira")
+        tap("Permitir")
+        val asked = shadowOf(activity).lastRequestedPermission
+        rotate()
+        shadowOf(app).grantPermissions(*asked.requestedPermissions)
+        activity.onRequestPermissionsResult(asked.requestCode, asked.requestedPermissions, intArrayOf(PackageManager.PERMISSION_GRANTED))
+        assertTrue("allowed, the calendar still doesn't go to the band", await { app.features.state.value.calendarOn })
+    }
+
+    /** Back in without a word, it would be shared with the rest. */
+    @Test
+    fun `a part taken out of the diagnostics stays out`() {
+        open()
+        go(Route.SettingsSub(SettingsPage.DIAGNOSTICS))
+        fun state() = find("Avisos do sistema") { SemanticsProperties.ToggleableState in it.config }.config[SemanticsProperties.ToggleableState]
+        val before = state()
+        tap("Avisos do sistema")
+        val chosen = state()
+        assertNotEquals(before, chosen)
+        rotate()
+        assertEquals(chosen, state())
+    }
+
+    @Test
+    fun `what two apps are being compared on`() {
+        open()
+        go(Route.SettingsSub(SettingsPage.COMPARE_SOURCES))
+        tap("Sono")
+        tap("Dia")
+        val yesterday = LocalDate.now().minusDays(1)
+        val other = if (yesterday.dayOfMonth > 1) yesterday.minusDays(1) else yesterday.plusDays(1)
+        tap(", ${other.dayOfMonth} de ")
+        tap("OK")
+        fun chosen() = nodes().filter { it.config.getOrNull(SemanticsProperties.Selected) == true || "Dia" in words(it) }.map(::words)
+        val before = chosen()
+        assertTrue(before.toString(), "Sono" in before && before.any { it.startsWith("Dia ${other.dayOfMonth} ") })
+        rotate()
+        assertEquals(before, chosen())
+    }
+
+    /** It says how someone is. What was chosen for it is kept, and it can be written again. */
+    @Test
+    fun `a health report being read survives turning, but is never written to disk`() {
+        open(height = 7000)
+        tap("Todas")
+        tap("Relatório de saúde em PDF")
+        tap("Revisar relatório")
+        assertSees("Revise antes de compartilhar")
+        assertFalse("Relatório de saúde em PDF\n" in savedState())
+        rotate()
+        assertSees("Revise antes de compartilhar")
     }
 
     @Test

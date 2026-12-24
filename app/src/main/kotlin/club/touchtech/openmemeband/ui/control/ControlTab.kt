@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -149,7 +150,7 @@ fun ControlTab(
     var query by rememberSaveable { mutableStateOf("") }
     var open by rememberSaveable { mutableStateOf(listOf(ControlGroup.ALERTS.name)) }
     var showErrors by rememberSaveable { mutableStateOf(false) }
-    var sheet by remember { mutableStateOf<Opens?>(null) }
+    var sheet by retain { mutableStateOf<Opens?>(null) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val searching = query.isNotBlank()

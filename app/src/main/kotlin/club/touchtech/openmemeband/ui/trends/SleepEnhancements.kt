@@ -71,7 +71,7 @@ import kotlin.math.roundToInt
 internal fun MorningSummaryCard(observations: List<MorningSummary.Observation>) {
     if (observations.isEmpty()) return
     val c = Omb.colors
-    var showEvidence by remember { mutableStateOf(false) }
+    var showEvidence by rememberSaveable { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -485,12 +485,12 @@ internal fun SleepInterruptionsCard(interruptions: SleepInterruptions, offWrist:
 internal fun FactorComparisonCard(nights: List<RoutineExperiment.NightRow>) {
     val c = Omb.colors
     val locale = uiLocale()
-    var selectedKey by remember { mutableStateOf(SleepDiaryStore.Factor.CAFFEINE.key) }
+    var selectedKey by rememberSaveable { mutableStateOf(SleepDiaryStore.Factor.CAFFEINE.key) }
     val automatic = selectedKey in AUTOMATIC_FACTORS
     // A night with an empty diary doesn't say there was no coffee; workouts are recorded either way.
     val used = remember(selectedKey, nights) { nights.filter { it.logged || automatic } }
     val experiment = remember(selectedKey, used) { RoutineExperiment.evaluate(selectedKey, used) }
-    var showNights by remember(selectedKey) { mutableStateOf(false) }
+    var showNights by rememberSaveable(selectedKey) { mutableStateOf(false) }
     val strengthLabel = stringResource(
         when (experiment.strength) {
             RoutineExperiment.Strength.INSUFFICIENT -> R.string.traxk_exp_strength_low

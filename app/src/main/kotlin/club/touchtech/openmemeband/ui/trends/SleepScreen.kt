@@ -67,6 +67,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -219,7 +220,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     val context = LocalContext.current
     val still = LocalReduceMotion.current
     var showHrvInfo by rememberSaveable { mutableStateOf(false) }
-    var stageTable by remember { mutableStateOf<List<TableRow>?>(null) }
+    var stageTable by retain { mutableStateOf<List<TableRow>?>(null) }
     // The open sheet, by the start of its session: a turned phone comes back to it with what was typed.
     var assistantStart by rememberSaveable { mutableStateOf<Long?>(null) }
     var diaryDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -678,7 +679,7 @@ internal fun sessionText(s: HealthStore.Sleep, clock: DateTimeFormatter): String
 @Composable
 private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, maximum: Int) {
     val c = Omb.colors
-    var offset by remember(current.start) { mutableStateOf(1) }
+    var offset by rememberSaveable(current.start) { mutableStateOf(1) }
     val otherStart = current.period.shift(current.start, -offset.toLong())
     val flow = remember(current.period, otherStart) { vm.period(current.period, otherStart) }
     val other by flow.collectAsStateWithLifecycle(vm.cachedPeriod(current.period, otherStart))
@@ -940,7 +941,7 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
             val napZone = remember(s.start, s.tz, zoneMode, currentZone()) {
                 ZoneOffset.ofTotalSeconds(s.timelineZoneContext().effectiveOffsetSeconds(zoneMode))
             }
-            var expanded by remember(s.start) { mutableStateOf(false) }
+            var expanded by rememberSaveable(s.start) { mutableStateOf(false) }
             val hasDetails = nap.stages.isNotEmpty()
             val label = stringResource(if (s.nap) R.string.sleep_nap else R.string.sleep_extra)
             val metaParts = buildList {

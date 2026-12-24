@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.Hyphens
@@ -173,14 +172,11 @@ class TypedTextsTest : WholeTexts() {
 
     private fun assertKeeps(label: String, letters: Int) {
         type(label, "a".repeat(letters + 1))
-        assertEquals(label, letters, inField(label).length)
+        assertEquals(label, letters, typed(label).length)
         // It takes two characters, and half of one is a box with a question mark.
         type(label, "a".repeat(letters - 1) + "\uD83C\uDF89")
-        assertEquals("half an emoji in $label", "a".repeat(letters - 1), inField(label))
+        assertEquals("half an emoji in $label", "a".repeat(letters - 1), typed(label))
     }
-
-    private fun inField(label: String): String =
-        find(label) { it.config.getOrNull(SemanticsActions.SetText) != null }.config[SemanticsProperties.EditableText].text
 
     /** A name that ends in the middle of a word looks cut. */
     @Test
@@ -189,13 +185,13 @@ class TypedTextsTest : WholeTexts() {
         go(Route.QrCodes)
         tap("Adicionar código")
         type("Endereço da web", "restaurante-do-porto.example.com/cardapio")
-        assertEquals("restaurante-do-porto", inField("Nome na pulseira"))
+        assertEquals("restaurante-do-porto", typed("Nome na pulseira"))
         tap("Wi-Fi")
         type("Nome da rede", "Visitantes do restaurante Porto")
-        assertEquals("Visitantes do", inField("Nome na pulseira"))
+        assertEquals("Visitantes do", typed("Nome na pulseira"))
         tap("Texto")
         type("Texto", "Reunião de condomínio na quinta-feira às 19h no salão de festas do bloco B")
-        assertEquals("Reunião de condomínio na", inField("Nome na pulseira"))
+        assertEquals("Reunião de condomínio na", typed("Nome na pulseira"))
         tap("Salvar")
         assertSees("Reunião de condomínio na")
         assertSees("Reunião de condomínio na quinta-feira às 19h no salão de…")

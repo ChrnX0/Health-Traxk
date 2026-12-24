@@ -13,7 +13,9 @@ import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -100,6 +102,31 @@ class OpenDuringASyncTest : InTheMorning() {
             route(at("18:00", 2))
         }
         assertSees("No mesmo percurso")
+    }
+
+    @Test
+    fun `the workout picked to compare with stays when another one comes, and when the phone is turned`() {
+        for (back in 1L..3) {
+            aRun(at("18:00", back))
+            route(at("18:00", back))
+        }
+        see(Route.Workout(at("18:00", 1)))
+        fun picked() = nodes().filter { it.config.getOrNull(SemanticsProperties.Selected) == true }.map(::words)
+        tap("Comparar")
+        val first = picked().single()
+        val other = nodes().first { it.config.getOrNull(SemanticsProperties.Selected) == false }
+        val chosen = words(other)
+        assertNotEquals(first, chosen)
+        tap(chosen)
+        assertTrue("${picked()}", await { picked() == listOf(chosen) })
+        sync {
+            aRun(at("18:00", 4))
+            route(at("18:00", 4))
+        }
+        assertTrue("the third one isn't there: ${texts()}", await { nodes().count { SemanticsProperties.Selected in it.config } == 3 })
+        assertEquals(listOf(chosen), picked())
+        rotate()
+        assertTrue("${picked()}", await { picked() == listOf(chosen) })
     }
 
     @Test

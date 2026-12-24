@@ -59,6 +59,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
+import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -168,8 +169,8 @@ internal fun MovePhonePage(vm: PhoneMoveViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val guardExport = rememberSensitiveExport()
     var typed by rememberSaveable { mutableStateOf("") }
-    var denied by remember { mutableStateOf(false) }
-    var after by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var denied by rememberSaveable { mutableStateOf(false) }
+    var after by retain { mutableStateOf<(() -> Unit)?>(null) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         denied = !granted
         if (granted) after?.invoke()
@@ -264,7 +265,8 @@ internal fun MovePhonePage(vm: PhoneMoveViewModel = viewModel()) {
 internal fun SharedAccessPage() {
     val navigator = nav
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    // An access whose key nobody saw would be of no use to anyone, and stand in the list.
+    val scope = retainScope()
     val guardExport = rememberSensitiveExport()
     val tick = rememberSettingsResumeTick()
     val changes by SharedAccess.changes.collectAsStateWithLifecycle()
@@ -277,8 +279,8 @@ internal fun SharedAccessPage() {
     var making by rememberSaveable { mutableStateOf(false) }
     // Shown once: turning the phone keeps it, and it never goes to the saved state on disk.
     var key by retain { mutableStateOf<String?>(null) }
-    var open by remember { mutableStateOf<AccessGrant?>(null) }
-    var revoking by remember { mutableStateOf<AccessGrant?>(null) }
+    var open by retain { mutableStateOf<AccessGrant?>(null) }
+    var revoking by retain { mutableStateOf<AccessGrant?>(null) }
     val now = System.currentTimeMillis() / 1000
 
     PushedScreen(stringResource(R.string.traxk_share_title), onBack = { navigator.back() }) {

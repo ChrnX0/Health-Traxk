@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.semantics
@@ -208,7 +207,7 @@ internal fun ProfileEditorSheet(
     var calories by rememberSaveable { mutableStateOf(start(current?.goalCalories, GoalKind.CALORIES)) }
     var standing by rememberSaveable { mutableStateOf(start(current?.goalStandingHours, GoalKind.STANDING)) }
     var moving by rememberSaveable { mutableStateOf((current?.goalMovingMinutes ?: 30).toString()) }
-    var pickingDate by remember { mutableStateOf(false) }
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
 
     val parsed = run {
         val h = height.trim().toIntOrNull()?.takeIf { it in 100..250 }

@@ -88,7 +88,7 @@ internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
     LaunchedEffect(enabled) { if (enabled) health.readOthers() }
     val tick = rememberSettingsResumeTick()
     val reading by produceState<Boolean?>(null, enabled, tick) { value = health.readsOthers() }
-    var erasing by remember { mutableStateOf(false) }
+    var erasing by rememberSaveable { mutableStateOf(false) }
     PushedScreen(
         stringResource(R.string.hcx_others_title), onBack = { navigator.back() },
         subtitle = others.lastReadMillis?.let { stringResource(R.string.hcx_read_last, ago(it)) },

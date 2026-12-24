@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import club.touchtech.openmemeband.ui.components.ticked
 import androidx.compose.ui.Modifier
@@ -50,6 +52,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
@@ -238,9 +241,9 @@ internal fun CompareSourcesPage() {
     var asked by remember { mutableStateOf(0) }
     val granted by produceState(emptySet<String>(), tick, asked) { value = hc.granted() }
     val launcher = rememberLauncherForActivityResult(HealthConnectExport.permissionContract()) { asked++ }
-    var measure by remember { mutableStateOf(HealthConnectSources.Measure.STEPS) }
-    var date by remember { mutableStateOf(LocalDate.now().minusDays(1)) }
-    var picking by remember { mutableStateOf(false) }
+    var measure by rememberSaveable { mutableStateOf(HealthConnectSources.Measure.STEPS) }
+    var date by rememberSaveable { mutableStateOf(LocalDate.now().minusDays(1)) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     val allowed = measure.permission in granted
     var failed by remember { mutableStateOf(false) }
     val day by produceState<HealthConnectSources.Day?>(null, measure, date, allowed) {
@@ -257,8 +260,8 @@ internal fun CompareSourcesPage() {
             null
         }
     }
-    var first by remember { mutableStateOf(HealthConnectSources.OWN) }
-    var second by remember { mutableStateOf<String?>(null) }
+    var first by rememberSaveable { mutableStateOf(HealthConnectSources.OWN) }
+    var second by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(day) {
         val sources = day?.sources ?: return@LaunchedEffect
         if (first !in sources) first = HealthConnectSources.OWN
@@ -408,10 +411,11 @@ internal fun CycleImportButton(onFound: (List<Period>?) -> Unit) {
     val context = LocalContext.current
     val hc = context.features.health.healthConnect
     val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
+    val reading = retainScope()
+    var busy by retain { mutableStateOf(false) }
     if (remember { hc.availability() } != HealthConnectExport.Availability.AVAILABLE) return
     fun read() {
-        scope.launch {
+        reading.launch {
             busy = true
             val found = try {
                 if (HealthConnectSources.CYCLE_PERMISSION !in hc.granted()) {

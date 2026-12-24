@@ -27,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -174,7 +173,7 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
     val shareLogs: () -> Unit = {
         scope.launch { runCatching { LogExport.share(context) }.onFailure { LogBook.w("Log export failed", it) } }
     }
-    var expanded by remember { mutableStateOf<LinkError?>(null) }
+    var expanded by rememberSaveable { mutableStateOf<LinkError?>(null) }
     var showOthers by rememberSaveable { mutableStateOf(current == null) }
 
     OmbSheet(onDismiss) {

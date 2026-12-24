@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -502,13 +503,14 @@ private fun SplitsCard(splits: List<Split>, sport: Sports.Sport) {
 @Composable
 private fun SameRouteCard(w: HealthStore.Workout, others: List<HealthStore.Workout>) {
     val c = Omb.colors
-    var picked by remember(w.start, others) { mutableStateOf(others.first()) }
+    var pickedStart by rememberSaveable(w.start) { mutableLongStateOf(others.first().start) }
+    val picked = others.firstOrNull { it.start == pickedStart } ?: others.first()
     Card {
         CardHead(stringResource(R.string.traxk_same_route_title), null)
         Text(stringResource(R.string.traxk_same_route_pick), style = Omb.text.rowSub, color = c.textSecondary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             others.take(6).forEach { other ->
-                FilterChip(selected = other.start == picked.start, onClick = { picked = other }, label = { Text(dayName(other.start)) })
+                FilterChip(selected = other.start == picked.start, onClick = { pickedStart = other.start }, label = { Text(dayName(other.start)) })
             }
         }
 
@@ -620,9 +622,9 @@ private fun ExportCard(
     val hasRoute = route.size > 1
     val privacyVersion by RoutePrivacyStore.changes.collectAsStateWithLifecycle()
     val config = remember(privacyVersion) { RoutePrivacyStore.load(context) }
-    var trimMeters by remember(w.start, config.defaultTrimMeters) { mutableDoubleStateOf(config.defaultTrimMeters) }
-    var applyZones by remember(w.start) { mutableStateOf(true) }
-    var previewing by remember(w.start) { mutableStateOf<RouteExport.Format?>(null) }
+    var trimMeters by rememberSaveable(w.start, config.defaultTrimMeters) { mutableDoubleStateOf(config.defaultTrimMeters) }
+    var applyZones by rememberSaveable(w.start) { mutableStateOf(true) }
+    var previewing by rememberSaveable(w.start) { mutableStateOf<RouteExport.Format?>(null) }
     val activeZones = if (hasRoute && applyZones) {
         config.zones.map { RoutePrivacy.Zone(it.lat, it.lon, it.radiusMeters) }
     } else {

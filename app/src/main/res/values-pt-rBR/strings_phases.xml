@@ -188,12 +188,14 @@
     <string name="traxk_delete_range_older90">Mais de 90\u00A0dias</string>
     <string name="traxk_delete_range_all">Tudo</string>
     <string name="traxk_delete_action">Apagar dados selecionados</string>
-    <string name="traxk_delete_confirm_title">Confirmar exclusão local</string>
-    <string name="traxk_delete_confirm_warning">Isto apaga os registros selecionados apenas neste celular. Cópias já enviadas à Conexão Saúde ou ao backup cifrado no Google Drive precisam ser removidas lá separadamente.</string>
+    <plurals name="traxk_delete_question">
+        <item quantity="one">Apagar %d\u00A0registro?</item>
+        <item quantity="other">Apagar %d\u00A0registros?</item>
+    </plurals>
+    <string name="traxk_delete_none">Nenhum registro para apagar nesta escolha.</string>
+    <string name="traxk_delete_confirm_warning">Só o que está neste celular é apagado, e não dá para desfazer. Cópias já enviadas à Conexão Saúde ou ao backup cifrado no Google Drive precisam ser removidas lá separadamente.</string>
     <string name="traxk_delete_confirm_button">Apagar localmente</string>
-    <string name="traxk_delete_requested">Exclusão iniciada.</string>
     <string name="traxk_delete_done_count">Registros locais removidos: %1$d.</string>
-    <string name="traxk_delete_conn_cleared">Histórico de conexão limpo.</string>
 
     <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
     <string name="traxk_battery_sync_title">Sincronização adaptada à bateria</string>

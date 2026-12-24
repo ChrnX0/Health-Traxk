@@ -19,8 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +57,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -81,7 +81,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val nights by health.nights.collectAsStateWithLifecycle()
     val workouts by health.workouts.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
+    val scope = retainScope()
     var days by rememberSaveable { mutableIntStateOf(7) }
     var includeSleep by rememberSaveable { mutableStateOf(true) }
     var includeWorkouts by rememberSaveable { mutableStateOf(true) }
@@ -94,10 +94,11 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
     var selectingNights by rememberSaveable { mutableStateOf(false) }
     var excludedNights by rememberSaveable { mutableStateOf<Set<LocalDate>>(emptySet()) }
     var note by rememberSaveable { mutableStateOf("") }
-    var preview by rememberSaveable { mutableStateOf<String?>(null) }
-    var preparing by remember { mutableStateOf(false) }
-    var sharing by remember { mutableStateOf(false) }
-    var error by rememberSaveable { mutableStateOf(false) }
+    // Kept while the phone turns, and never written to disk: it is the person's health, in words.
+    var preview by retain { mutableStateOf<String?>(null) }
+    var preparing by retain { mutableStateOf(false) }
+    var sharing by retain { mutableStateOf(false) }
+    var error by retain { mutableStateOf(false) }
     val words = rememberOccurrenceWords()
     // A part with nothing chosen in it would say of every day that nothing was recorded.
     val withReadings = includeReadings && readingFields.isNotEmpty()
@@ -295,7 +296,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                 if (selected != null) guardExport {
                     sharing = true
                     scope.launch {
-                        try { HealthReportPdf.share(context, selected) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { error = true }
+                        try { HealthReportPdf.share(context.applicationContext, selected) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { error = true }
                         finally { sharing = false }
                     }
                 }

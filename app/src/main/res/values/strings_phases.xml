@@ -187,12 +187,14 @@
     <string name="traxk_delete_range_older90">Older than 90\u00A0days</string>
     <string name="traxk_delete_range_all">All</string>
     <string name="traxk_delete_action">Delete selected data</string>
-    <string name="traxk_delete_confirm_title">Confirm local deletion</string>
-    <string name="traxk_delete_confirm_warning">This removes the selected records from this phone only. Copies already exported to Health Connect or encrypted Google Drive backups must be deleted separately there.</string>
+    <plurals name="traxk_delete_question">
+        <item quantity="one">Delete %d\u00A0record?</item>
+        <item quantity="other">Delete %d\u00A0records?</item>
+    </plurals>
+    <string name="traxk_delete_none">No records to delete for this choice.</string>
+    <string name="traxk_delete_confirm_warning">Only what is on this phone is deleted, and it can\'t be undone. Copies already sent to Health Connect or to the encrypted Google Drive backup must be deleted there separately.</string>
     <string name="traxk_delete_confirm_button">Delete locally</string>
-    <string name="traxk_delete_requested">Deletion started.</string>
     <string name="traxk_delete_done_count">Removed %1$d local record(s).</string>
-    <string name="traxk_delete_conn_cleared">Connection log cleared.</string>
 
     <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
     <string name="traxk_battery_sync_title">Battery-adaptive sync</string>
