@@ -37,6 +37,7 @@ import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.Alarms
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.features.NightRecordingSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
@@ -344,6 +345,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
         scope.launch { state.map { it.navOn }.distinctUntilChanged().collect { on -> if (!on) navigation.stop() } }
         scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }
+        scope.launch {
+            // Null while out of reach: the band is heard again each time it comes back.
+            bandSettings.values.map { all -> all[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled } }
+                .distinctUntilChanged().filterNotNull().collect(health.recordings::onSwitch)
+        }
         scope.launch(Dispatchers.IO) {
             health.syncer.completedWithData.collect { runCatching { SentinelMorning.check(context, health.store) }.onFailure { LogBook.w("Morning check failed", it) } }
         }
