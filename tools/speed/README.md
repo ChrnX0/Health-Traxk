@@ -1,0 +1,52 @@
+# Medir a velocidade com anos de dados
+
+Para quando uma mudança precisa deixar o app mais rápido, ou não pode mexer em nenhum número.
+
+## Os dados
+
+São inventados, e terminam no dia em que foram feitos: faça de novo em outro dia.
+
+```bash
+tools/tour/tour.sh tools/tour/screens.txt /tmp/anos                            # grava um banco vazio em /tmp/anos/health.db
+python3 tools/tour/seed.py /tmp/anos/health.db 365 1                           # 1 ano, com o batimento de cada minuto (1095 e 1825 para 3 e 5 anos)
+python3 tools/tour/seed_extra.py /tmp/anos/health.db 365                       # movimento e respiração de todas as noites
+python3 tools/speed/raw_days.py /tmp/anos/health.db                            # os arquivos da pulseira, tantos e tão grandes quanto os de verdade
+python3 tools/speed/mess.py /tmp/anos/health.db /tmp/anos/desigual.db 1        # os mesmos dias com buracos, viagens, duas pulseiras e dados importados
+```
+
+## No computador
+
+`SpeedMeter` abre o app de verdade no Robolectric, com uma cópia do banco:
+
+```bash
+tools/speed/speed.sh figures /tmp/anos/desigual.db /tmp/antes.txt              # tudo o que as telas mostram, uma linha cada
+tools/speed/speed.sh pages /tmp/anos/health.db /tmp/paginas.txt 'TODAY|Sleep'  # o que cada página custa; sem o último argumento, todas
+tools/speed/speed.sh sync /tmp/anos/health.db /tmp/sincronizar.txt             # o que custa a sincronização de cada hora
+```
+
+- **`figures`** prova que uma mudança não mexeu em nenhum número: rode na `main` e no seu ramo e compare com `diff`. Use também o banco desigual, porque é nele que os erros aparecem, e outra vez com `SPEED_ZONE=America/New_York`. `SPEED_SHOW='^night 2026-12-01'` escreve por extenso as linhas que diferem.
+- **`pages`** diz de cada página quanto ela pede ao banco (`ops`: duas por consulta), o processador e a memória de quem lê, e o tempo da linha principal: ao abrir (`opens`), em um minuto sem nada de novo (`rests`, que deve dar perto de zero) e quando chega um dado novo (`changes`). `scrolls` é o pior quadro ao rolar até o fim, na primeira passada e na terceira.
+- **`sync`** faz quatro sincronizações com o app fechado. `writes` é quantas vezes o celular espera o disco.
+
+As consultas são exatas e servem de meta para um teste (`LongPeriodsTest`, `LongListsTest`). Os tempos são os do computador: valem para comparar duas versões, medidas com a máquina parada, e não dizem quanto leva no celular.
+
+## No emulador
+
+`emulator.py` instala cada versão várias vezes, uma de cada vez e em ordem alternada, e mede a instalação, a primeira abertura, as seguintes, a rolagem de três abas e a memória. Compare APKs `published`: o Android nunca compila um app depurável.
+
+```bash
+python3 tools/speed/emulator.py emulator-5554 /tmp/anos/health.db antes.apk depois.apk
+```
+
+Ele apaga os dados do app a cada volta, e por isso só aceita um emulador. A imagem precisa permitir `adb root` (sem Google Play). Se o `adb` não estiver no caminho, diga onde ele está em `ADB`. Meio segundo num quadro ao trocar de aba é da placa de vídeo do emulador, não do app, e a tela dele tem 60 Hz.
+
+## O que já foi medido e ficou como está (24/12/2026)
+
+Com 1, 3 e 5 anos de dados. Só vale a pena voltar a isto se mudar o que está escrito aqui:
+
+- **Sincronização de cada hora:** 50 ms de processador. **Serviço conectado e parado:** 25 ms por minuto.
+- **Conexão Saúde:** 35 a 48 ms depois de uma sincronização; o histórico de 3 anos, 9,5 s, uma vez.
+- **Diário, humor e outros arquivos JSON:** 2 a 4 ms por leitura, com 5 anos.
+- **Apagar todas as noites de 5 anos:** 3,5 s.
+- **Acertos de uma vez só**, depois de atualizar de uma versão antiga: não foram acelerados.
+- **Deixados de lado:** WAL, juntar as gravações da sincronização numa só, índices por `end_ts` e totais do dia guardados: complicam o banco e o ganho não aparece. O R8 deixaria o APK menor, mas pode tirar código que só é chamado pelo nome: é um passo à parte, com teste no celular.

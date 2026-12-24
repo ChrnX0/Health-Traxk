@@ -1,9 +1,11 @@
+"""Fills the app's database with made-up days: `python3 seed.py health.db [DAYS] [EVERY]`. 120 days with a heart rate every 5 minutes when not told."""
 import sqlite3,random,math,datetime as dt,sys
 random.seed(7); db=sqlite3.connect(sys.argv[1]); c=db.cursor(); TZ=-10800
 Z=dt.timezone(dt.timedelta(hours=-3)); NOW=int(__import__('time').time())
 for t in "minutes summaries manual sleep sleep_stages workouts workout_samples route hrv vo2max".split(): c.execute(f"delete from {t}")
 day0=dt.datetime.now(Z).date()
-for i in range(120,-1,-1):
+DAYS=int(sys.argv[2]) if len(sys.argv)>2 else 120; EVERY=int(sys.argv[3]) if len(sys.argv)>3 else 5
+for i in range(DAYS,-1,-1):
     d=day0-dt.timedelta(days=i); s=int(dt.datetime(d.year,d.month,d.day,tzinfo=Z).timestamp())
     gap=i in(17,18,45,46,47)
     if gap: continue
@@ -38,7 +40,7 @@ for i in range(120,-1,-1):
             if random.random()<p: stp=random.randint(8,105)
         hr=None
         if inwo: hr=int(128+22*math.sin((ts-wo[0])/500)+random.gauss(0,4))
-        elif m%5==0: hr=int((55 if sl else 74)+random.gauss(0,3 if sl else 8)+(14 if stp>40 else 0))
+        elif m%EVERY==0: hr=int((55 if sl else 74)+random.gauss(0,3 if sl else 8)+(14 if stp>40 else 0))
         stress=None if m%10 or inwo else max(5,min(95,int(random.gauss(22 if sl else 42,8 if sl else 14))))
         o=None
         if m%60==30 : o=random.choice([95,96,97,98,97,96,94 if sl else 97,92 if sl and random.random()<.2 else 96])
