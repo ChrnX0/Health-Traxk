@@ -1049,6 +1049,8 @@
     <string name="traxk_file_switching">Switching face</string>
     <string name="traxk_file_face_set">Face set</string>
     <string name="traxk_file_no_switch">The band didn\'t switch faces</string>
+    <string name="traxk_file_styling">Changing the style</string>
+    <string name="traxk_file_no_style">The band didn\'t change the style</string>
     <string name="traxk_file_deleting">Deleting face</string>
     <string name="traxk_file_face_locked">This face can\'t be deleted</string>
     <string name="traxk_file_no_delete">The band didn\'t delete the face</string>

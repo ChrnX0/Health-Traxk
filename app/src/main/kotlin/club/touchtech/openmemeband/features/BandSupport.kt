@@ -87,6 +87,9 @@ class BandSupport(
         /** Saying on the wrist that it noticed an irregular rhythm. */
         const val RHYTHM_NOTICE = "rhythm_notice"
 
+        /** Telling the phone that it came off the wrist. */
+        const val OFF_WRIST = "off_wrist"
+
         /** Having the phone's starred contacts as its favourites. */
         const val FAVOURITES = "favourite_contacts"
 
@@ -99,8 +102,8 @@ class BandSupport(
          * Per model, what the band refuses or never answers (Band 10, fw 3.2.7, tested 2026-11-28):
          * always-on display is refused, raise to wake and sleep mode go unanswered, and there's no
          * SOS or camera remote. Set AOD on the band itself. By its program, it shows nothing of a night the phone sends it, nor of
-         * an irregular rhythm it noticed. It also has no favourite contacts and no pictures of its screen, and always lists the same
-         * 160 workouts, whatever list it is sent.
+         * an irregular rhythm it noticed, and never tells that it came off the wrist. It also has no favourite contacts and no pictures of
+         * its screen, and always lists the same 160 workouts, whatever list it is sent.
          */
         private val NEVER: Map<String, Set<String>> = mapOf(
             "M2459" to setOf(
@@ -112,6 +115,7 @@ class BandSupport(
                 CAMERA_REMOTE,
                 SLEEP_BACK,
                 RHYTHM_NOTICE,
+                OFF_WRIST,
                 FAVOURITES,
                 SCREENSHOTS,
             ),

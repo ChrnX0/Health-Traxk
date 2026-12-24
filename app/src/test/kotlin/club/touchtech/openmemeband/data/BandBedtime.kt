@@ -39,6 +39,13 @@ class BandBedtime(private val band: SimulatedBand) {
         watch()
     }
 
+    /** Someone lies there asleep already. */
+    fun sleep() = band.onItsThread {
+        still = true
+        if (watch == null) watch()
+        asleep = true
+    }
+
     fun getUp() = band.onItsThread {
         still = false
         wake()

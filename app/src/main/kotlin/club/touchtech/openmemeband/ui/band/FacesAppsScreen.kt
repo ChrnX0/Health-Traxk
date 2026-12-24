@@ -12,16 +12,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,12 +44,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,9 +63,13 @@ import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.MapsNavigation
 import club.touchtech.openmemeband.features.Picture
 import club.touchtech.openmemeband.features.QrCodes
+import club.touchtech.openmemeband.features.StyleChoice
 import club.touchtech.openmemeband.features.TraxkBandApp
+import club.touchtech.openmemeband.features.stylesOf
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.features.BandApp
+import club.touchtech.openmemeband.protocol.features.FaceStyle
+import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.ui.LocalOpenSheets
 import club.touchtech.openmemeband.ui.appIsSeen
@@ -74,6 +87,8 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.features.tellsEndOf
 import club.touchtech.openmemeband.ui.nav.Route
@@ -104,9 +119,14 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
     val refused by vm.readRefused.collectAsStateWithLifecycle()
     val (phase, retry) = rememberListPhase(link, setupState.isReady, faces != null && apps != null, refused)
     val connect = rememberConnectAction(setup)
+    val styles by vm.faceStyles.collectAsStateWithLifecycle()
+    val styleProven by vm.styleProven.collectAsStateWithLifecycle()
+    // The face, and the style it had before the first change made on this page.
+    var styleBefore by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     var confirmFace by remember { mutableStateOf<WatchFace?>(null) }
     var confirmApp by remember { mutableStateOf<BandApp?>(null) }
     val working = job is FileJob.Working
+    val changing = (job as? FileJob.Working)?.style
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     // The progress card is at the top; bring it into view when an install starts from further down.
@@ -129,7 +149,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
     val pickApp = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.installApp(it, Route.FacesApps) } }
 
     PushedScreen(title = stringResource(R.string.band_row_faces), onBack = { navigator.back() }, state = list) {
-        if (job != FileJob.Idle && jobFrom == Route.FacesApps) item(key = "job") { JobCard(job, fileName, vm::clearResult) }
+        if (job != FileJob.Idle && changing == null && jobFrom == Route.FacesApps) item(key = "job") { JobCard(job, fileName, vm::clearResult) }
         val f = faces
         val a = apps
         if (phase != ListPhase.READY || f == null || a == null) {
@@ -151,21 +171,28 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
                 RowGroup {
                     f.forEachIndexed { i, face ->
                         row {
+                            val choices = stylesOf(face, styles)
                             FaceRow(
                                 face,
                                 index = i,
                                 preview = previews[face.id],
-                                enabled = !working,
+                                styles = choices.orEmpty().size,
+                                // A change of style is over in a moment, and shows where it was asked for.
+                                enabled = !working || changing != null,
                                 reserveDelete = anyRemovable,
                                 onUse = { vm.setFace(face, Route.FacesApps) },
                                 onDelete = { confirmFace = face },
                             )
+                            if (face.current) StyleChoices(face, choices, styleBefore?.takeIf { it.first == face.id }?.second, changing, styleProven, enabled = !working) { style ->
+                                val now = face.look.style
+                                if (styleBefore?.first != face.id && now != null) styleBefore = face.id to now
+                                vm.setStyle(face, style, Route.FacesApps)
+                            }
                         }
                     }
                 }
             }
         }
-        item { Footnote(stringResource(R.string.band_styles_note)) }
 
         item(key = "apps-head") { ListHeading(stringResource(R.string.band_apps_title), null) }
         item(key = "apps") {
@@ -275,7 +302,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
 
     confirmFace?.let { face ->
         ConfirmDialog(
-            question = stringResource(R.string.fa_delete_face_q, faceName(face)),
+            question = stringResource(if (FaceStyles.isBuiltIn(face.id)) R.string.fa_delete_built_in_q else R.string.fa_delete_face_q, faceName(face)),
             confirm = stringResource(R.string.alarms_delete),
             onConfirm = {
                 vm.deleteFace(face, Route.FacesApps)
@@ -421,6 +448,8 @@ private fun FaceRow(
     face: WatchFace,
     index: Int,
     preview: Picture?,
+    /** How many can be chosen here. */
+    styles: Int,
     enabled: Boolean,
     reserveDelete: Boolean,
     onUse: () -> Unit,
@@ -434,12 +463,13 @@ private fun FaceRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // A little band: the preview from the face's own file, or just its colour.
+        // A little band: the preview from the face's own file, or just its colours.
         FaceThumb(
             picture = preview,
             current = face.current,
             swatch = swatch,
             contentDescription = stringResource(R.string.band_preview_of, name),
+            tones = FaceStyles.tones(face),
         )
         val buttons = @Composable {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -467,12 +497,118 @@ private fun FaceRow(
                 Text(name, style = Omb.text.rowTitle, color = c.text)
                 val sub = when {
                     face.current -> stringResource(R.string.band_current_face)
+                    !face.canRemove || FaceStyles.isBuiltIn(face.id) -> stringResource(R.string.band_built_in)
                     face.name.isBlank() -> stringResource(R.string.band_face_no_name)
-                    !face.canRemove -> stringResource(R.string.band_built_in)
                     else -> null
                 }
-                if (sub != null) Text(sub, style = Omb.text.rowSub, color = c.textSecondary)
+                // Those of the face in use are right below.
+                val more = if (styles > 1 && !face.current) counted(R.plurals.band_styles, styles) else null
+                val line = listOfNotNull(sub, more).joinToString(" · ")
+                if (line.isNotEmpty()) Text(line, style = Omb.text.rowSub, color = c.textSecondary)
             }
+        }
+    }
+}
+
+/**
+ * The styles of the face in use, with the one on the wrist marked; a tap puts another on. [before] is the one to go back to, and [changing] the one that
+ * the band is being asked for. With [choices] unknown it says how to choose without the app.
+ */
+@Composable
+private fun StyleChoices(
+    face: WatchFace,
+    choices: List<StyleChoice>?,
+    before: String?,
+    changing: String?,
+    proven: Boolean,
+    enabled: Boolean,
+    onPick: (FaceStyle) -> Unit,
+) {
+    val c = Omb.colors
+    val place = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
+    if (choices == null) return Text(stringResource(R.string.band_styles_note), place, style = Omb.text.rowSub, color = c.textSecondary)
+    if (choices.size < 2) return
+    fun placeOf(style: String?) = choices.indexOfFirst { it.style.name == style }
+    val now = placeOf(face.look.style)
+    val old = placeOf(before)
+    Column(place, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            val own = choices.getOrNull(now)?.style?.ownName
+            val text = when {
+                now < 0 -> counted(R.plurals.band_styles, choices.size)
+                own == null -> stringResource(R.string.band_style_of, now + 1, choices.size)
+                else -> stringResource(R.string.band_style_named_of, own, now + 1, choices.size)
+            }
+            Text(text, style = Omb.text.chip, color = c.text)
+            if (!proven) TestingSeal()
+        }
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            choices.forEachIndexed { i, choice ->
+                StyleTile(choice, i + 1, on = i == now, changing = choice.style.name == changing, enabled) { onPick(choice.style) }
+            }
+        }
+        if (old >= 0 && old != now) {
+            val style = choices[old].style
+            PillButton(
+                stringResource(R.string.band_style_back, style.ownName ?: "${old + 1}"),
+                { onPick(style) },
+                style = PillStyle.OUTLINED,
+                enabled = enabled || changing != null,
+                content = c.primary,
+            )
+        }
+    }
+}
+
+/**
+ * A style by its picture or, when there is none, by its [number] on what is known of its colours. Its name is for screen readers: the one in use has it
+ * written above.
+ */
+@Composable
+private fun StyleTile(choice: StyleChoice, number: Int, on: Boolean, changing: Boolean, enabled: Boolean, onPick: () -> Unit) {
+    val c = Omb.colors
+    val name = choice.style.ownName ?: stringResource(R.string.band_style_number, number)
+    val asking = stringResource(R.string.traxk_file_styling)
+    val tones = choice.style.tones
+    // Drawn as a little band, and not as a box with only its number.
+    val onBand = choice.picture != null || tones.isNotEmpty()
+    val mark = @Composable {
+        if (changing) {
+            Box(Modifier.size(28.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(20.dp), color = c.primary, strokeWidth = 2.dp)
+            }
+        } else if (choice.picture == null) {
+            // Black or white, whichever is easier to read there: never below 4.5:1.
+            val ink = tones.firstOrNull()?.let { if (tone(it).luminance() > 0.179f) Color.Black else Color.White } ?: if (on) c.onPrimary else c.text
+            Text("$number", Modifier.clearAndSetSemantics {}, style = Omb.text.chip, color = ink)
+        }
+    }
+    Box(
+        Modifier
+            .defaultMinSize(48.dp, 48.dp)
+            .clip(OmbShapes.small)
+            .then(if (onBand) Modifier else Modifier.background(if (on) c.primary else c.surface))
+            .selectable(selected = on, enabled = enabled, role = Role.RadioButton) { if (!on) onPick() }
+            .semantics {
+                contentDescription = name
+                if (changing) stateDescription = asking
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (choice.picture == null && tones.isNotEmpty()) {
+            FaceThumb(null, current = on, swatch = c.surface, screenWidth = 40.dp, tones = tones, mark = mark)
+        } else {
+            if (choice.picture != null) FaceThumb(choice.picture, current = on, swatch = c.surface, screenWidth = 40.dp)
+            mark()
+        }
+        if (on && onBand) {
+            Icon(
+                painterResource(R.drawable.ic_check),
+                null,
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).size(22.dp).clip(CircleShape).background(c.onPrimary).padding(2.dp).clip(CircleShape)
+                    .background(c.primary).padding(2.dp),
+                tint = c.onPrimary,
+            )
         }
     }
 }

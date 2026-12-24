@@ -34,6 +34,7 @@
     <string name="rules_people_add">Escreva um nome</string>
     <string name="rules_people_note">O nome é procurado no contato da chamada e no título da notificação. Uma parte basta: Ana também acha Ana Souza.</string>
     <string name="rules_proof_off">Desligada.</string>
+    <string name="rules_proof_never">A Band 10 não avisa o app quando sai do pulso, então esta regra não age.</string>
     <string name="rules_proof_waiting">Ainda não disparou.</string>
     <string name="rules_proof_until">Ativa agora, até %1$s.</string>
     <string name="rules_proof_since">Ativa agora. Começou: %1$s.</string>
@@ -47,9 +48,11 @@
     <string name="rules_hint_contacts">Sem os contatos e o registro de chamadas, o app não sabe quem liga, então toda chamada passa.</string>
     <string name="rules_hint_nothing">Notificações e chamadas na pulseira estão desligadas, então não há o que segurar.</string>
     <string name="rules_hint_notify">O app não pode mostrar notificações, então esta regra não tem como chamar você.</string>
+    <string name="rules_hint_off_wrist">Fora do pulso, a própria pulseira segura notificações e chamadas, com “Só com a pulseira no corpo” ligado.</string>
     <string name="rules_hint_open">Abrir</string>
     <string name="rules_note_held">O que uma regra segura continua no celular. As regras não mudam nenhum ajuste da pulseira.</string>
     <string name="rules_note_trial">Dormir e tirar a pulseira só valem depois que esta pulseira provar que avisa. Durma três noites com o celular conectado, sincronize de manhã e carregue a pulseira três vezes com o celular por perto.</string>
+    <string name="rules_note_trial_sleep">Dormir só vale depois que esta pulseira provar que avisa. Durma três noites com o celular conectado e sincronize de manhã.</string>
     <string name="rules_note_meeting">Reunião é um evento da agenda com hora marcada. Não contam os de dia inteiro, cancelados, recusados, marcados como livre ou com mais de 8 horas.</string>
     <string name="rules_note_heart">A regra do coração precisa de leituras ao vivo, que a pulseira só envia com uma tela de batimentos ao vivo aberta no app. Não é um alerta médico.</string>
     <string name="rules_heart_title">Coração acelerado</string>

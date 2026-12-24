@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.BandFilesFormat
 import club.touchtech.openmemeband.protocol.features.BandList
 import club.touchtech.openmemeband.protocol.features.DataUpload
+import club.touchtech.openmemeband.protocol.features.FaceStyle
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.QuickApps
 import club.touchtech.openmemeband.protocol.features.WatchFace
@@ -38,8 +39,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 sealed interface FileJob {
     data object Idle : FileJob
 
-    /** [install] is false for a switch or a removal, whose card says only what is being done. */
-    data class Working(val step: String, val progress: Float? = null, val install: Boolean = true) : FileJob
+    /**
+     * [install] is false for a switch or a removal, whose card says only what is being done. [style] is the one that a face is being
+     * given, for the page to show on it: that takes no card.
+     */
+    data class Working(val step: String, val progress: Float? = null, val install: Boolean = true, val style: String? = null) : FileJob
     data class Done(val message: String, override val install: Boolean = true, override val at: Long = SystemClock.elapsedRealtime()) : FileJob, Finished
     data class Failed(val message: String, override val install: Boolean = true, override val at: Long = SystemClock.elapsedRealtime()) : FileJob, Finished
 
@@ -59,6 +63,8 @@ class BandFiles(
     private val context: Context,
     private val connection: BandConnection,
     private val scope: CoroutineScope,
+    /** The band showed the style that it was asked for. */
+    private val styleProved: () -> Unit,
     private val iconUploadBusy: () -> Boolean,
 ) {
     private val _faces = MutableStateFlow<List<WatchFace>?>(null)
@@ -158,6 +164,20 @@ class BandFiles(
         text(R.string.traxk_file_face_set)
     }
 
+    /**
+     * Puts [face] on the wrist with [style]. The band says yes also to a style that it doesn't have, and then shows its first one, so only what
+     * it tells of the face afterwards counts. What else was chosen on the wrist goes along as it is now, not as the page has it.
+     */
+    fun setStyle(face: WatchFace, style: FaceStyle) = job(FileJob.Working(text(R.string.traxk_file_styling), install = false, style = style.name)) {
+        val before = (refreshFaces() ?: throw Stop(text(R.string.traxk_file_no_answer))).firstOrNull { it.id == face.id } ?: throw Stop(text(R.string.traxk_file_no_style))
+        val answer = request(Watchfaces.setStyle(before, style), "set face style", SHORT_MS) { it as? Incoming.FaceEdited }
+        val now = refreshFaces()?.firstOrNull { it.id == face.id }?.look?.style
+        LogBook.i("Face style: the band answered ${answer?.code ?: "nothing"}, and ${if (now == style.name) "has it" else "has another"}")
+        if (now != style.name) throw Stop(text(if (answer == null) R.string.traxk_file_no_answer else R.string.traxk_file_no_style))
+        if (before.look.style != now) styleProved()
+        null
+    }
+
     fun deleteFace(face: WatchFace) = job(text(R.string.traxk_file_deleting), install = false) {
         if (!face.canRemove || face.current) throw Stop(text(R.string.traxk_file_face_locked))
         val ok = request(Watchfaces.delete(face.id), "delete watch face", SHORT_MS) { (it as? Incoming.FaceAnswer)?.takeIf { a -> a.subtype == Watchfaces.SUB_DELETE } }
@@ -190,11 +210,11 @@ class BandFiles(
         }
 
         _job.value = FileJob.Working(text(R.string.traxk_file_asking))
-        val prep = request(Watchfaces.prepare(id, data.size), "watch face install request", SHORT_MS) { it as? Incoming.FacePrepared }
+        val prep = request(Watchfaces.prepare(id, data.size, file.version), "watch face install request", SHORT_MS) { it as? Incoming.FacePrepared }
             ?: throw Stop(text(R.string.traxk_file_no_answer))
         LogBook.i("Band answered the face install request: status ${prep.status}, can replace ${prep.canReplace}")
         when {
-            prep.status == Watchfaces.ALREADY_INSTALLED -> {
+            Watchfaces.alreadyThere(prep.status) -> {
                 request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { it as? Incoming.FaceAnswer }
                 refreshFaces()
                 withContext(Dispatchers.IO) { previews.saveFace(id, data) }
@@ -242,16 +262,20 @@ class BandFiles(
         if (_job.value is FileJob.Done || _job.value is FileJob.Failed) _job.value = FileJob.Idle
     }
 
-    private fun job(first: String, install: Boolean = true, block: suspend () -> String) {
+    private fun job(first: String, install: Boolean = true, block: suspend () -> String?) = job(FileJob.Working(first, install = install), block)
+
+    /** [block] gives what to tell the person at the end, or null when the page already shows it. */
+    private fun job(first: FileJob.Working, block: suspend () -> String?) {
         if (busy) return
+        val install = first.install
         if (!connection.isReady) {
             _job.value = FileJob.Failed(text(R.string.band_not_connected), install)
             return
         }
-        _job.value = FileJob.Working(first, install = install)
+        _job.value = first
         running = scope.launch {
             _job.value = try {
-                FileJob.Done(block(), install)
+                block()?.let { FileJob.Done(it, install) } ?: FileJob.Idle
             } catch (e: Stop) {
                 FileJob.Failed(e.text, install)
             } catch (e: kotlinx.coroutines.CancellationException) {

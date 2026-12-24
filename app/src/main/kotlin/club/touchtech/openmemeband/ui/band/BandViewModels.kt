@@ -27,6 +27,7 @@ import club.touchtech.openmemeband.features.ListEdit
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.Picture
 import club.touchtech.openmemeband.features.SettingOutcome
+import club.touchtech.openmemeband.features.StyleChoice
 import club.touchtech.openmemeband.features.TaskBook
 import club.touchtech.openmemeband.features.TaskDuplicates
 import club.touchtech.openmemeband.features.WorldCities
@@ -37,6 +38,7 @@ import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.BandTask
+import club.touchtech.openmemeband.protocol.features.FaceStyle
 import club.touchtech.openmemeband.protocol.features.TaskDraft
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.features.WorldClocks
@@ -249,7 +251,7 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
     val clocks: StateFlow<List<String>?> = hub.lastClocks
     val faces: StateFlow<List<WatchFace>?> = hub.lastFaces
     val apps: StateFlow<List<BandApp>?> = hub.lastApps
-    val facePreviews: StateFlow<Map<String, Picture>> = hub.files.previews.faces
+    val facePreviews: StateFlow<Map<String, Picture>> = hub.files.previews.asWorn(faces, viewModelScope)
 
     private val _cities = MutableStateFlow<Map<String, City>>(emptyMap())
     val cities: StateFlow<Map<String, City>> = _cities.asStateFlow()
@@ -515,9 +517,16 @@ class FacesAppsViewModel(application: Application) : BandScreenViewModel(applica
     val job = hub.files.job
     val settings = hub.state
 
-    /** Face ID → preview, and package → icon, from files that went through this app. */
-    val facePreviews: StateFlow<Map<String, Picture>> = hub.files.previews.faces
+    /** Face ID → its picture as it is on the band now, and package → icon, from files that went through this app. */
+    val facePreviews: StateFlow<Map<String, Picture>> = hub.files.previews.asWorn(faces, viewModelScope)
     val appIcons: StateFlow<Map<String, Picture>> = hub.files.previews.apps
+
+    /** Face ID → the styles in its file. */
+    val faceStyles: StateFlow<Map<String, List<StyleChoice>>> = hub.files.previews.styles
+
+    /** Whether this band has ever shown a style that it was asked for from here. */
+    val styleProven: StateFlow<Boolean> = hub.settingMemory.records.map { BandListKeys.FACE_STYLE in it.proven }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BandListKeys.FACE_STYLE in hub.settingMemory.records.value.proven)
 
     /** The name of the file being installed, for the progress card; kept only in memory. */
     private val _fileName = MutableStateFlow<String?>(null)
@@ -611,6 +620,10 @@ class FacesAppsViewModel(application: Application) : BandScreenViewModel(applica
 
     fun setFace(face: WatchFace, from: Route) {
         if (start(from, null)) hub.files.setCurrentFace(face)
+    }
+
+    fun setStyle(face: WatchFace, style: FaceStyle, from: Route) {
+        if (start(from, null)) hub.files.setStyle(face, style)
     }
 
     fun deleteFace(face: WatchFace, from: Route) {
