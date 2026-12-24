@@ -1,8 +1,10 @@
 package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.SavedBand
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.BatteryLogStore
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
@@ -18,7 +20,7 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** What a band noted of its own use, as its page shows it. */
+/** What a band noted of its own use, as its page shows it and as its battery is told by it. */
 class BandUseScreenTest : RealUse() {
     @Before
     fun afternoon() = atHour(14, 30)
@@ -40,8 +42,8 @@ class BandUseScreenTest : RealUse() {
 
     private fun told(vararg lines: Line) = told(lines.toList())
 
-    private fun told(lines: List<Line>) {
-        app.features.health.store.let { it.putUsage(lines, it.bandNumber(SimulatedBand.ADDRESS)) }
+    private fun told(lines: List<Line>, address: String = SimulatedBand.ADDRESS) {
+        app.features.health.store.let { it.putUsage(lines, it.bandNumber(address)) }
     }
 
     /** A raised wrist lit the screen for 10 minutes each morning at eight, and a notification for 5 each evening. */
@@ -264,7 +266,49 @@ class BandUseScreenTest : RealUse() {
         assertSees("O que a pulseira anota")
     }
 
+    /** The phone heard 90% six days ago, 70% four days ago and 76% yesterday. The band connects with 72%. */
+    private fun battery() {
+        listOf(6L to 90, 4L to 70, 1L to 76).forEach { (ago, level) ->
+            BatteryLogStore.record(app, "${SimulatedBand.BAND_10}|…ATED", level, charging = false, now = at(ago, 14, 30) * 1_000)
+        }
+        open()
+        band.connect()
+    }
+
+    @Test
+    fun `a charge that only the band saw counts for its battery`() {
+        told(charged(at(3, 14, 30), 40, 60, 96))
+        battery()
+        go(Route.SettingsSub(SettingsPage.BAND_CONDITION))
+        assertSees("9% por dia, em 6 dias de uso")
+        // The end of that charge: without it, the level that had gone up by yesterday.
+        assertSees(", 15:10")
+    }
+
+    @Test
+    fun `a charge that the band tells of later counts in the open page`() {
+        battery()
+        go(Route.SettingsSub(SettingsPage.BAND_CONDITION))
+        assertSees("8% por dia, em 3 dias de uso")
+        band.diary.files += listOf("3,3,${at(3, 14, 30)},2400,60,1,96,4,0,0")
+        app.features.usage.refresh()
+        assertSees("9% por dia, em 6 dias de uso")
+    }
+
+    @Test
+    fun `the charges of another band stay out of the battery of the one seen last`() {
+        battery()
+        band.disconnect()
+        told(listOf(charged(at(3, 14, 30), 40, 60, 96)), ANOTHER)
+        runBlocking { app.bandManager.settings.saveBand(SavedBand(ANOTHER, "Smart Band 10")) }
+        go(Route.SettingsSub(SettingsPage.BAND_CONDITION))
+        assertSees("8% por dia, em 3 dias de uso")
+        settle(1_000)
+        assertSees("8% por dia, em 3 dias de uso")
+    }
+
     private companion object {
+        const val ANOTHER = "11:22:33:44:55:66"
         const val WRIST = 5
         const val PHONE = 7
         const val CALL = 11

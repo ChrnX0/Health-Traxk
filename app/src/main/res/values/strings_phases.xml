@@ -855,7 +855,7 @@
     <string name="traxk_band_state_left">Time left at this pace</string>
     <string name="traxk_band_state_left_sub">About %1$s days</string>
     <string name="traxk_band_state_charged">Last charge seen</string>
-    <string name="traxk_band_state_note">The app counts from the battery levels the band reports. A charge made away from the phone can make the use look lower. The band doesn’t report battery wear.</string>
+    <string name="traxk_band_state_note">The app counts from the battery levels the band reports. A charge made away from the phone can make the use look lower until the band hands over its notes. The band doesn’t report battery wear.</string>
     <string name="traxk_fwmap_title">What the band answers</string>
     <string name="traxk_fwmap_row_sub">Features and measurements, by firmware</string>
     <string name="traxk_fwmap_intro">Recorded from real answers, for each model and firmware version this app has connected to.</string>

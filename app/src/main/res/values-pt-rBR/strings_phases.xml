@@ -857,7 +857,7 @@
     <string name="traxk_band_state_left">Tempo restante nesse ritmo</string>
     <string name="traxk_band_state_left_sub">Cerca de %1$s dias</string>
     <string name="traxk_band_state_charged">Última recarga vista</string>
-    <string name="traxk_band_state_note">O app calcula pelos níveis de bateria que a pulseira informa. Uma recarga feita longe do celular pode fazer o consumo parecer menor. A pulseira não informa o desgaste da bateria.</string>
+    <string name="traxk_band_state_note">O app calcula pelos níveis de bateria que a pulseira informa. Uma recarga feita longe do celular pode fazer o consumo parecer menor até a pulseira entregar as anotações dela. A pulseira não informa o desgaste da bateria.</string>
     <string name="traxk_fwmap_title">O que a pulseira responde</string>
     <string name="traxk_fwmap_row_sub">Recursos e medições, por firmware</string>
     <string name="traxk_fwmap_intro">Registrado a partir de respostas reais, para cada modelo e versão de firmware que este app já conectou.</string>
