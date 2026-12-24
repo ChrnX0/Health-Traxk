@@ -612,6 +612,18 @@ class MyAirSyncerTest {
         assertEquals(listOf(MyAirTrouble.NOT_STORED, null, false), syncer.state.value.let { listOf(it.trouble, it.readAt, it.running) })
     }
 
+    @Test
+    fun `whatever else goes wrong with a sign-in is an answer, and not the end of the app`() = runTest {
+        start()
+        enter()
+        syncer.signOut()
+        // To know whose nights are here it looks at the store, which fails.
+        myAir.email = "outra@example.com"
+        store.writableDatabase.execSQL("DROP TABLE cpap_nights")
+        assertEquals(MyAirTrouble.NOT_STORED, (enter() as MyAirEntry.No).trouble)
+        assertFalse(syncer.state.value.signedIn)
+    }
+
     // --- what is proved ---
 
     @Test

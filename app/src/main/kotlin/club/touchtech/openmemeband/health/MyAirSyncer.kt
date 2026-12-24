@@ -139,9 +139,15 @@ internal class MyAirSyncer(
     private suspend fun entering(step: suspend () -> MyAirEntry): MyAirEntry = withContext(io) {
         try {
             step()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: MyAirError) {
             LogBook.w("myAir: not signed in (${e.trouble})")
             MyAirEntry.No(e.trouble, e.until)
+        } catch (e: Exception) {
+            // It is a page that waits for this, and with nobody to take the error the whole app would close.
+            LogBook.w("myAir: ${e.javaClass.simpleName} while signing in")
+            MyAirEntry.No(MyAirTrouble.NOT_STORED)
         }
     }
 
@@ -236,7 +242,7 @@ internal class MyAirSyncer(
     /** Whether last night is here for good: read after the noon that ends it, as until then the CPAP can be put on again. */
     private fun settled(time: Instant): Boolean {
         val here = time.atZone(ZoneId.systemDefault())
-        val night = here.minusHours(UP_BY).toLocalDate().minusDays(1)
+        val night = lastNight(here)
         val over = night.plusDays(1).atTime(12, 0).atZone(here.zone).toEpochSecond()
         return !_state.value.older && (_state.value.readAt ?: 0) >= over && store.newestCpap()?.let { it >= night } == true
     }
@@ -397,6 +403,9 @@ internal class MyAirSyncer(
     companion object {
         /** Among [club.touchtech.openmemeband.features.SettingRecords.proven]: a night of the CPAP went with one that the band recorded. */
         const val PROOF = "cpap_night"
+
+        /** The evening of the last night that can be over at [time]. */
+        fun lastNight(time: ZonedDateTime): LocalDate = time.minusHours(UP_BY).toLocalDate().minusDays(1)
 
         private const val HANDSET = "handset"
         private const val OWNER = "owner"

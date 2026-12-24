@@ -1,0 +1,98 @@
+package club.touchtech.openmemeband.ui
+
+import club.touchtech.openmemeband.data.SoftwareKeyStore
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.MyAirClient
+import club.touchtech.openmemeband.health.PretendMyAir
+import club.touchtech.openmemeband.health.putSleep
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import java.time.Instant
+import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Before
+
+/** The real app and a myAir account that nobody has, with nights of a CPAP on it, all made up. */
+abstract class RealCpap : RealRecordings() {
+    internal val myAir = PretendMyAir()
+    private val internet = MyAirClient.internet
+    internal val cpap get() = app.features.health.cpap
+
+    @Before
+    fun plugIn() {
+        SoftwareKeyStore.install()
+        SoftwareKeyStore.broken = false
+        MyAirClient.internet = myAir.http
+    }
+
+    @After
+    fun unplug() {
+        SoftwareKeyStore.broken = false
+        cpap.dropAccount()
+        MyAirClient.internet = internet
+    }
+
+    /** The evening of the night that ended [ago] days ago. */
+    protected fun evening(ago: Int): LocalDate = LocalDate.now().minusDays(ago + 1L)
+
+    private fun moment(time: String, ago: Int): Instant = Instant.ofEpochSecond(at(time, ago, "07:30"))
+
+    /** One thing the CPAP noted, at [time] of the night that ended [ago] days ago. */
+    internal fun noted(kind: String, time: String, ago: Int, seconds: Long) = PretendMyAir.Event(kind, moment(time, ago), seconds)
+
+    /**
+     * myAir has the night that ended [ago] days ago: the mask on from 23:50 to 7:20 but for ten minutes at 3:10, which is 7h 20m, with four pauses, 0.5
+     * an hour, and one effort to breathe.
+     */
+    internal fun used(
+        ago: Int,
+        minutes: Int = 440,
+        ahi: Double = 0.5,
+        events: List<PretendMyAir.Event> = listOf(
+            noted("hypopnea", "00:35", ago, 14), noted("obstructiveApnea", "02:10", ago, 18), noted("centralApnea", "04:05", ago, 11),
+            noted("obstructiveApnea", "04:50", ago, 26), noted("rera", "06:30", ago, 12),
+        ),
+        mask: List<Pair<String, String>> = listOf("23:50" to "03:10", "03:20" to "07:20"),
+    ) {
+        myAir.nights[evening(ago)] = PretendMyAir.Night(minutes, events, mask.map { (on, off) -> moment(on, ago) to moment(off, ago) }, ahi)
+    }
+
+    /** The band's sleep of the same night, from 23:40 to 7:30, in the stages that [used] has its pauses in: two in light sleep, one in deep and one in REM. */
+    protected fun sleptInStages(ago: Int) {
+        val stages = listOf(
+            SleepStage.LIGHT to "23:40", SleepStage.DEEP to "01:00", SleepStage.LIGHT to "02:30", SleepStage.REM to "04:30", SleepStage.LIGHT to "05:20",
+        )
+        val times = stages.map { at(it.second, ago, "07:30") } + at("07:30", ago, "07:30")
+        fun minutes(stage: SleepStage) = stages.indices.filter { stages[it].first == stage }.sumOf { times[it + 1] - times[it] }.toInt() / 60
+        val store = app.features.health.store
+        store.putSleep(
+            HealthStore.Sleep(
+                times.first(), times.last(), here.rules.getOffset(Instant.ofEpochSecond(times.last())).totalSeconds, minutes(SleepStage.DEEP), minutes(SleepStage.LIGHT),
+                minutes(SleepStage.REM), 0, null, 55, 96, false,
+            ),
+            stages.indices.map { HealthStore.Stage(times[it], times[it + 1], stages[it].first) }, "stages$ago",
+        )
+        store.notifyChanged()
+    }
+
+    /** Somebody signed in here before, and all that myAir has came. */
+    internal fun signedIn() {
+        runBlocking { cpap.signIn(myAir.email, myAir.password) }
+        read()
+    }
+
+    /** Waits for the end of a reading. */
+    internal fun read() {
+        val over = await { cpap.state.value.let { !it.running && (it.trouble != null || it.readAt != null && !it.older) } }
+        assertTrue("still reading: ${cpap.state.value.copy(email = null)}", over)
+    }
+
+    /** What the sign-in was gives no more nights: from now on myAir wants the account again. */
+    internal fun readAgain() {
+        myAir.forgetSignIns()
+        cpap.readNow()
+        read()
+    }
+}

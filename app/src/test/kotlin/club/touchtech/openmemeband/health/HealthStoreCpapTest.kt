@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.CpapStretch
+import club.touchtech.openmemeband.protocol.cpap.CpapSummary
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
 import club.touchtech.openmemeband.protocol.cpap.MaskSpan
 import java.time.LocalDate
@@ -54,6 +55,16 @@ class HealthStoreCpapTest {
         assertEquals(listOf(quiet, bare, night), all())
         assertEquals(listOf(bare), store.cpapNights(evening.minusDays(1), evening.minusDays(1)))
         assertEquals(evening, store.newestCpap())
+    }
+
+    @Test
+    fun `the list of nights has what its rows say, the newest first`() {
+        assertEquals(emptyList<CpapSummary>(), store.cpapSummaries())
+        store.putCpap(listOf(CpapNight(evening.minusDays(1), usageMinutes = 300), night, CpapNight(evening.minusDays(2), breathing = night.breathing)))
+        assertEquals(
+            listOf(CpapSummary(evening, 412, 1.3), CpapSummary(evening.minusDays(1), 300, null), CpapSummary(evening.minusDays(2), null, null)),
+            store.cpapSummaries(),
+        )
     }
 
     @Test

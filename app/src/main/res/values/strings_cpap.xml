@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The CPAP: the myAir account its nights come from, and those nights. -->
+<resources>
+    <string name="cpap_title">CPAP from myAir</string>
+    <string name="cpap_row_again">Sign in again to continue</string>
+    <string name="control_words_cpap">ResMed AirSense myAir sleep apnea mask machine breathing pauses events</string>
+
+    <!-- Before the first sign-in -->
+    <string name="cpap_intro">The nights of your ResMed CPAP, here and on the sleep page: how long you used it, when each pause in your breathing was and how much air got past the mask. No memory card needed: it all comes from the account you already use in the myAir app.</string>
+    <string name="cpap_risk">This isn’t an official route</string>
+    <string name="cpap_risk_sub">ResMed’s terms don’t provide for another app reading your account, and ResMed may suspend it. If its site changes, this stops working.</string>
+    <string name="cpap_sign_in">Sign in to your myAir account</string>
+
+    <!-- Signing in -->
+    <string name="cpap_enter">Sign in to myAir</string>
+    <string name="cpap_enter_sub">The same as in the myAir app. They stay on this phone only, sealed, and go only to ResMed.</string>
+    <string name="cpap_show_password">Show password</string>
+    <string name="cpap_hide_password">Hide password</string>
+    <string name="cpap_enter_do">Sign in</string>
+    <string name="cpap_entering">Signing in…</string>
+    <string name="cpap_code_coming">Asking myAir for the code…</string>
+    <string name="cpap_code">Type the code</string>
+    <string name="cpap_code_sub">myAir sent a code to your account’s email. If it doesn’t arrive in a few minutes, look in the spam folder.</string>
+    <string name="cpap_confirm">Confirm</string>
+    <string name="cpap_confirming">Confirming…</string>
+    <string name="cpap_code_another">Send another code</string>
+
+    <!-- What went wrong, why, and what to do about it -->
+    <string name="cpap_offline">No answer from myAir</string>
+    <string name="cpap_offline_sub">Check the phone’s internet.</string>
+    <string name="cpap_down">myAir is out of service</string>
+    <string name="cpap_down_until">ResMed expects it back: %1$s.</string>
+    <string name="cpap_down_sub">ResMed didn’t say when it is back.</string>
+    <string name="cpap_by_itself">%1$s The app tries again by itself.</string>
+    <string name="cpap_refused">myAir didn’t accept the email and password</string>
+    <string name="cpap_refused_sub">Check that they work in the myAir app. An account locked by too many tries gets the same answer, and only accounts from the Americas work here.</string>
+    <string name="cpap_locked">Your myAir account is locked</string>
+    <string name="cpap_locked_sub">Unlock it in the myAir app, then sign in here again.</string>
+    <string name="cpap_new_password">myAir asks for a new password</string>
+    <string name="cpap_new_password_sub">Create it in the myAir app, then sign in here again.</string>
+    <string name="cpap_wants_code">myAir wants to confirm that it’s you</string>
+    <string name="cpap_wants_code_sub">It sends a code to your account’s email. Type it here to continue.</string>
+    <string name="cpap_wrong_code">This code isn’t valid</string>
+    <string name="cpap_wrong_code_sub">Check the numbers, or ask for another one.</string>
+    <string name="cpap_unfinished">There is a step left in the myAir app</string>
+    <string name="cpap_unfinished_sub">It may be accepting the terms or adding your CPAP. Only you can do that, there.</string>
+    <string name="cpap_unreadable">The app didn’t understand myAir’s answer</string>
+    <string name="cpap_unreadable_sub">ResMed may have changed its site. If this goes on, the app needs an update.</string>
+    <string name="cpap_not_kept">The phone couldn’t keep the password</string>
+    <string name="cpap_not_kept_sub">It is sealed with a key of Android’s, and that key failed. Sign in again.</string>
+    <string name="cpap_another">There are nights of another account here</string>
+    <string name="cpap_another_sub">The nights of two accounts can’t be mixed. Sign in to the same account as before, or first delete the CPAP nights, on this page.</string>
+    <string name="cpap_not_stored">The nights couldn’t be stored</string>
+    <string name="cpap_not_stored_sub">Check the phone’s free space.</string>
+    <string name="cpap_enter_again">Sign in again</string>
+    <string name="cpap_get_code">Get the code</string>
+    <string name="cpap_reading">Reading the nights from myAir</string>
+    <string name="cpap_late">Last night isn’t on myAir</string>
+    <string name="cpap_late_sub">Either the CPAP hasn’t sent it yet, or it wasn’t used.</string>
+    <string name="cpap_late_sent">Either the CPAP hasn’t sent it yet, or it wasn’t used. It last sent: %1$s.</string>
+
+    <!-- The nights -->
+    <string name="cpap_use">Time used</string>
+    <string name="cpap_events_hour">Events an hour</string>
+    <string name="cpap_hour_by_hour">Hour by hour</string>
+    <string name="cpap_hour_by_hour_sub">Each pause, the mask and the sleep stages</string>
+    <string name="cpap_with">Nights with the CPAP</string>
+    <string name="cpap_use_mean">Average use</string>
+    <string name="cpap_use_chart">Time used each night</string>
+    <string name="cpap_no_night">no night on myAir</string>
+    <string name="cpap_nights">Nights</string>
+    <string name="cpap_none">This myAir account has no night so far.</string>
+    <string name="cpap_row">%1$s · %2$s an hour</string>
+
+    <!-- The account -->
+    <string name="cpap_account">myAir account</string>
+    <string name="cpap_read_at">Last read: %1$s</string>
+    <string name="cpap_reading_now">Reading…</string>
+    <string name="cpap_machine">CPAP</string>
+    <string name="cpap_sent_at">Last sent: %1$s</string>
+    <string name="cpap_read_now">Read now</string>
+    <string name="cpap_sign_out">Sign out</string>
+    <string name="cpap_sign_out_sub">The nights that already came stay here</string>
+    <string name="cpap_erase">Delete the CPAP nights</string>
+    <string name="cpap_erase_question">Delete all the CPAP nights from this phone? They stay on myAir.</string>
+    <string name="cpap_erase_do">Delete</string>
+    <string name="cpap_erased">CPAP nights deleted.</string>
+    <string name="cpap_erase_failed">Couldn\'t delete the CPAP nights.</string>
+
+    <!-- How it works -->
+    <string name="cpap_note_password">Your email and password stay on this phone only, sealed with a key of its own, and go only to ResMed. They aren’t part of backups, of the diagnostic or of a move to another phone.</string>
+    <string name="cpap_note_reads">The app only reads: it changes nothing on the CPAP or in your account. It looks for new nights when you open the app and every few hours.</string>
+    <string name="cpap_note_kept">The nights stay on this phone, and are part of your backups and exports.</string>
+    <string name="cpap_note_mean">The average use counts only the nights myAir has. The events an hour give each night the weight of its hours of use.</string>
+    <string name="cpap_note_unseen">The app learned to read myAir from an open-source project. No real account has proved yet that it reads it right.</string>
+    <string name="cpap_note_doctor">The app shows the numbers as ResMed gives them, and doesn’t judge the treatment. Questions about them are for your doctor.</string>
+</resources>

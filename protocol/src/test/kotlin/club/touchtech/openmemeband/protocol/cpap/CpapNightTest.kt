@@ -141,6 +141,28 @@ class CpapNightTest {
     }
 
     @Test
+    fun `the time with the mask on goes to the stages it was worn in`() {
+        val stages = listOf(
+            SleepSegment(at("23:00"), at("01:00"), SleepStage.LIGHT), SleepSegment(at("01:00"), at("02:00"), SleepStage.DEEP),
+            SleepSegment(at("02:00"), at("03:00"), SleepStage.REM), SleepSegment(at("03:00"), at("03:20"), SleepStage.AWAKE),
+        )
+        // Light sleep: 23:00 to 0:30 and 0:50 to 1:00. Deep: all of it. REM: ten minutes, and what follows has no end to count to.
+        val mask = listOf(MaskSpan(at("22:30"), at("00:30")), MaskSpan(at("00:50"), at("02:10")), MaskSpan(at("02:40"), null))
+        assertEquals(mapOf(SleepStage.LIGHT to 6_000L, SleepStage.DEEP to 3_600L, SleepStage.REM to 600L), mask.worn(stages))
+        assertEquals(emptyMap(), mask.worn(emptyList()))
+    }
+
+    @Test
+    fun `the events an hour of several nights are all of theirs over all of their hours`() {
+        fun night(minutes: Int?, ahi: Double?) = CpapSummary(evening, minutes, ahi)
+        // Ten hours with 0.5 an hour and two with 2.0 are nine events in twelve hours. A plain mean of the two would be 1.25.
+        assertEquals(0.75, listOf(night(600, 0.5), night(120, 2.0)).eventsAnHour()!!, 1e-9)
+        assertEquals(0.5, listOf(night(600, 0.5), night(120, null), night(null, 9.0)).eventsAnHour()!!, 1e-9)
+        assertNull(listOf(night(600, null)).eventsAnHour())
+        assertNull(emptyList<CpapSummary>().eventsAnHour())
+    }
+
+    @Test
     fun `what one answer lacks the other fills in, and neither erases the other`() {
         val record = CpapNight(evening, usageMinutes = 412, ahi = 1.3, leak = 4.8, score = 96)
         val timeline = CpapNight(evening, usageMinutes = 411, ahi = 1.4, apneaSeconds = 48, breathing = listOf(event("hypopnea", "01:00")), machine = emptyList())

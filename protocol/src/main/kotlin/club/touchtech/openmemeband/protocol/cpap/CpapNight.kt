@@ -176,3 +176,25 @@ public fun List<CpapNight>.between(from: Long, to: Long): CpapStretch = CpapStre
 /** How many of these events began in each stage of a sleep. Under null, those that began in none. One without its hour isn't counted. */
 public fun List<BreathingEvent>.byStage(stages: List<SleepSegment>): Map<SleepStage?, Int> =
     mapNotNull { it.time }.groupingBy { time -> stages.firstOrNull { time >= it.start && time < it.end }?.stage }.eachCount()
+
+/**
+ * For how long, in seconds, the mask was on in each stage of a sleep. A stage without it isn't there, nor is a stretch that never said when it
+ * ended: nobody knows how long that was.
+ */
+public fun List<MaskSpan>.worn(stages: List<SleepSegment>): Map<SleepStage, Long> {
+    val worn = LinkedHashMap<SleepStage, Long>()
+    for (stage in stages) for (span in this) {
+        val both = minOf(span.end ?: continue, stage.end) - maxOf(span.start, stage.start)
+        if (both > 0) worn.merge(stage.stage, both, Long::plus)
+    }
+    return worn
+}
+
+/** What a list of nights says of each one. The rest of a night is read when it is opened. */
+public data class CpapSummary(val evening: LocalDate, val usageMinutes: Int?, val ahi: Double?)
+
+/** The events an hour of all these nights as if they were one: each weighs by its hours of use. Null when no night has both numbers. */
+public fun List<CpapSummary>.eventsAnHour(): Double? {
+    val known = mapNotNull { night -> night.ahi?.let { ahi -> night.usageMinutes?.takeIf { it > 0 }?.let { ahi to it } } }
+    return if (known.isEmpty()) null else known.sumOf { (ahi, minutes) -> ahi * minutes } / known.sumOf { (_, minutes) -> minutes }
+}

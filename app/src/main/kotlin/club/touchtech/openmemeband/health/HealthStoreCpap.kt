@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.CpapStretch
+import club.touchtech.openmemeband.protocol.cpap.CpapSummary
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
 import club.touchtech.openmemeband.protocol.cpap.between
 import java.time.LocalDate
@@ -92,6 +93,11 @@ internal fun HealthStore.putCpap(nights: List<CpapNight>): Int {
 
 /** The nights that began on the evenings [from] to [to], oldest first, each with its events. */
 internal fun HealthStore.cpapNights(from: LocalDate, to: LocalDate): List<CpapNight> = readNights(readableDatabase, from.toEpochDay(), to.toEpochDay())
+
+/** Every night, the newest first, with no more than a list says of it: after years there are thousands, and their events are many times that. */
+internal fun HealthStore.cpapSummaries(): List<CpapSummary> =
+    readableDatabase.rawQuery("SELECT evening, usage_min, ahi FROM cpap_nights ORDER BY evening DESC", null)
+        .use { c -> c.map { CpapSummary(LocalDate.ofEpochDay(it.getLong(0)), it.int(1), it.dbl(2)) } }
 
 /** The last evening there is a night of. */
 internal fun HealthStore.newestCpap(): LocalDate? =

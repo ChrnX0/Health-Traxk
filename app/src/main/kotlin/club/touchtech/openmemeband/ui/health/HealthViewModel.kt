@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthDataExport
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.RouteExport
@@ -140,6 +141,9 @@ data class SleepNight(val session: HealthStore.Sleep, val stages: List<HealthSto
 class HealthViewModel(application: Application) : AndroidViewModel(application) {
     private val hub = application.features.health
     val store = hub.store
+
+    /** The account of the CPAP's maker: whether somebody is signed in, and how the readings go. */
+    internal val cpap: StateFlow<MyAirSyncer.State> = hub.cpap.state
     val sync = hub.syncer.status
     val liveUpdates = hub.liveUpdates
     val healthConnect = hub.healthConnect.status
