@@ -206,24 +206,24 @@ class SpeedMeter : RealUse() {
     }
 
     /**
-     * Every page there is: those that open by themselves, and the others on a day, a night and a workout of each sport that have data. The meter
-     * stops when there is one it doesn't know, or a new page would never be measured.
+     * Every page there is: on a day, a night and a workout of each sport that have data, and by themselves those that need nothing said. The
+     * meter stops when there is one it doesn't know how to open, or a new page would never be measured.
      */
     private fun routes(day: LocalDate): List<Route> {
         val workouts = store.workouts().groupBy { it.sport }.values.map { of -> of.maxOf { it.start } }.sortedDescending()
-        val all = Period.entries.map { Route.Sleep(day, it) } + Metric.entries.flatMap { metric -> Period.entries.map { Route.MetricDetail(metric, day, it) } } +
+        val told = Period.entries.map { Route.Sleep(day, it) } + Metric.entries.flatMap { metric -> Period.entries.map { Route.MetricDetail(metric, day, it) } } +
             workouts.map(Route::Workout) + workouts.take(1).map(Route::StrengthSession) + listOf("weight", "pressure").map(Route::OtherAppMetric) +
-            OmronModel.entries.map(Route::Omron) +
-            listOf(Route.ActiveMinutes(day), Route.LightMovement(day), Route.TrainingWeeks(), Route.StrengthExercise(FullYears.LIFTS[0])) +
+            OmronModel.entries.map(Route::Omron) + listOf(Route.ActiveMinutes(day), Route.LightMovement(day), Route.StrengthExercise(FullYears.LIFTS[0])) +
             listOf(Route.CpapNight(store.cpapSummaries().maxOf { it.evening }), Route.NightRecording(RecordingStore.list(app).first().key)) +
-            listOf(Route.Tips(), Route.MarkDays(day.minusDays(1), day), Route.AppRules("com.example.chat"), Route.VibrationEditor()) +
-            pages.mapNotNull { page -> page.fields.firstOrNull { it.name == "INSTANCE" }?.get(null) as Route? } + SettingsPage.entries.map(Route::SettingsSub)
-        val unknown = pages - all.map { it.javaClass }.toSet()
+            listOf(Route.MarkDays(day.minusDays(1), day), Route.AppRules("com.example.chat")) + SettingsPage.entries.map(Route::SettingsSub)
+        val others = (Route::class.java.declaredClasses.filter(Route::class.java::isAssignableFrom) - told.map { it.javaClass }.toSet()).sortedBy { it.name }
+        val alone = others.associateWith { page ->
+            (page.fields.firstOrNull { it.name == "INSTANCE" }?.get(null) ?: page.constructors.firstOrNull { it.parameterCount == 0 }?.newInstance()) as Route?
+        }
+        val unknown = alone.filterValues { it == null }.keys
         check(unknown.isEmpty()) { "The meter doesn't know how to open ${unknown.map { it.simpleName }}: say it here" }
-        return all
+        return told + alone.values.filterNotNull()
     }
-
-    private val pages = Route::class.java.declaredClasses.filter(Route::class.java::isAssignableFrom).sortedBy { it.name }
 
     /** Scrolls the page to its end, or back, at the pace of a thrown finger. Gives how long the main thread took in each frame, in ms. */
     private fun scroll(down: Boolean): List<Double> = buildList {

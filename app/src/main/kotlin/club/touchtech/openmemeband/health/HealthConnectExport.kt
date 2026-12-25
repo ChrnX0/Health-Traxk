@@ -95,24 +95,34 @@ class HealthConnectExport internal constructor(
     }
 
     /**
-     * The whole history on its way: what the user noted, which is little and goes at once, and then the time from [from] to [to], two weeks after two weeks.
-     * What is before [next] is there; null is before the notes went. [sent] is how many of each kind went so far, and [failed] whether the last try did.
+     * The history on its way, all of it or [only] one kind: what the user noted, which is little and goes at once, and then the time from [from] to [to],
+     * two weeks after two weeks. What is before [next] is there; null is before the notes went. [sent] is how many of each kind went so far, and [failed]
+     * whether the last try did.
      */
-    data class History(val from: Long, val to: Long, val next: Long? = null, val sent: Map<String, Int> = emptyMap(), val failed: Boolean = false) {
+    data class History(
+        val from: Long,
+        val to: Long,
+        val next: Long? = null,
+        val sent: Map<String, Int> = emptyMap(),
+        val failed: Boolean = false,
+        val only: String? = null,
+    ) {
         /** How much of the time is there, from 0 to 1. */
         val done: Float get() = if (next == null || to <= from) 0f else ((next - from).toFloat() / (to - from)).coerceIn(0f, 1f)
 
         /** The time still to go, piece by piece. */
-        internal val left: List<LongRange> get() = next?.let { HealthExportWindow.ranges(it, to, emptyList()) }.orEmpty()
+        internal val left: List<LongRange> get() = next?.takeIf { it < to }?.let { HealthExportWindow.ranges(it, to, emptyList()) }.orEmpty()
 
-        /** Whether the next piece is the last. */
-        internal val ends: Boolean get() = next != null && left.size <= 1
+        fun covers(kind: String) = only == null || only == kind
+
+        /** Whether everything counts as sent after the next piece. */
+        internal val ends: Boolean get() = only == null && next != null && left.size <= 1
 
         internal fun after(next: Long, counts: Map<String, Int>) =
-            History(from, to, next, (sent.keys + counts.keys).associateWith { (sent[it] ?: 0) + (counts[it] ?: 0) })
+            copy(next = next, sent = (sent.keys + counts.keys).associateWith { (sent[it] ?: 0) + (counts[it] ?: 0) }, failed = false)
 
         internal fun toJson(): String =
-            JSONObject().put("from", from).put("to", to).put("next", next).put("sent", JSONObject(sent)).put("failed", failed).toString()
+            JSONObject().put("from", from).put("to", to).put("next", next).put("sent", JSONObject(sent)).put("failed", failed).put("only", only).toString()
 
         internal companion object {
             fun of(json: String): History? = try {
@@ -120,8 +130,8 @@ class HealthConnectExport internal constructor(
                 val sent = o.getJSONObject("sent")
                 History(
                     o.getLong("from"), o.getLong("to"), if (o.has("next")) o.getLong("next") else null,
-                    sent.keys().asSequence().associateWith(sent::getInt), o.getBoolean("failed"),
-                )
+                    sent.keys().asSequence().associateWith(sent::getInt), o.getBoolean("failed"), if (o.has("only")) o.getString("only") else null,
+                ).takeIf { it.only == null || METRIC_SPECS.any { spec -> spec.key == it.only } }
             } catch (_: JSONException) {
                 null
             }
@@ -142,12 +152,12 @@ class HealthConnectExport internal constructor(
     val status: StateFlow<Status> = _status.asStateFlow()
     private val _history = MutableStateFlow(prefs.getString("history", null)?.let(History::of))
 
-    /** Null unless everything was asked for and isn't all there yet. Apart from [status], which would change with each piece of it. */
+    /** Null unless a history was asked for and isn't all there yet. Apart from [status], which would change with each piece of it. */
     val history: StateFlow<History?> = _history.asStateFlow()
-    private val _historySent = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
+    private val _historySent = MutableSharedFlow<History>(extraBufferCapacity = 1)
 
-    /** Once a whole history is there, whether there was anything to send. */
-    val historySent: SharedFlow<Boolean> = _historySent.asSharedFlow()
+    /** Each history once all of it is there. */
+    val historySent: SharedFlow<History> = _historySent.asSharedFlow()
     private val exportLock = Mutex()
 
     /** What the last export left. A backup carries it to another phone, whose Health Connect has nothing yet: there it goes. */
@@ -282,9 +292,9 @@ class HealthConnectExport internal constructor(
      * What may be written now. Android can grant a type its Health Connect doesn't take yet, and one record of it
      * would fail the whole export.
      */
-    private suspend fun writable(): Set<String> {
-        val granted = granted()
-        return METRIC_SPECS.filter { it.permission in granted && access.has(it.feature) }.mapTo(linkedSetOf()) { it.permission }
+    private suspend fun writable(granted: Set<String>? = null): Set<String> {
+        val allowed = granted ?: granted()
+        return METRIC_SPECS.filter { it.permission in allowed && access.has(it.feature) }.mapTo(linkedSetOf()) { it.permission }
     }
 
     /** What to ask for on this phone: older versions of Health Connect don't know every type. */
@@ -353,12 +363,15 @@ class HealthConnectExport internal constructor(
     }
 
     /**
-     * Everything the app holds is to go, also what the usual export doesn't go back to. Records carry stable ids, so what is there already is updated,
-     * not doubled. It is written down, and [sendHistory] goes on from there after the app was closed. Asked again, it begins again.
+     * Everything the app holds is to go, or [only] one kind of it, also what the usual export doesn't go back to. Records carry stable ids, so what is
+     * there already is updated, not doubled. It is written down, and [sendHistory] goes on from there after the app was closed. Asked again, it begins again.
      */
-    internal fun askForHistory() {
+    internal fun askForHistory(only: String? = null) {
         val now = System.currentTimeMillis() / 1000
-        noteHistory(History(store.earliest() ?: now, now))
+        // Of a kind that goes whole there is no time to go through after it, and before that of the others only the workouts have something noted.
+        val whole = METRIC_SPECS.any { it.key == only && it.whole }
+        val from = if (whole) now else store.earliest() ?: now
+        noteHistory(History(from, now, next = from.takeUnless { whole || only == null || only == "workout" }, only = only))
     }
 
     /** What went stays there. */
@@ -369,24 +382,39 @@ class HealthConnectExport internal constructor(
         _history.value?.let { moveHistory(it, it.copy(failed = true)) }
     }
 
+    /** [more] is written down together with it. */
     @Synchronized
-    private fun noteHistory(now: History?) {
-        prefs.edit().putString("history", now?.toJson()).putString("last_install", access.installation).apply()
+    private fun noteHistory(now: History?, more: SharedPreferences.Editor.() -> Unit = {}) {
+        prefs.edit().putString("history", now?.toJson()).putString("last_install", access.installation).also(more).apply()
         _history.value = now
     }
 
     /** Notes how far it got since [before], unless it was stopped or asked for again meanwhile. */
     @Synchronized
-    private fun moveHistory(before: History, now: History?): Boolean = (_history.value == before).also { if (it) noteHistory(now) }
+    private fun moveHistory(before: History, now: History?, more: SharedPreferences.Editor.() -> Unit = {}): Boolean =
+        (_history.value == before).also { if (it) noteHistory(now, more) }
+
+    /** The permissions that a history of [only] one kind goes by, or one of everything, of those there [are]. */
+    private fun writesOf(only: String?, are: Set<String>): Set<String> {
+        if (only == null) return are
+        val own = METRIC_SPECS.first { it.key == only }.permission
+        // A workout takes its route along, and is taken back with all that was sent of it.
+        val records = if (only == "workout") WORKOUT_PARTS.keys else MADE_OF[only].orEmpty()
+        val with = records.map { HealthPermission.getWritePermission(it) } + listOfNotNull(HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE.takeIf { only == "workout" })
+        return if (own in are) are.intersect(with.toSet() + own) else emptySet()
+    }
 
     /** Sends the next piece of the [history]. False when it couldn't, and that piece is still to go. */
     internal suspend fun sendHistory(): Boolean = exportLock.withLock {
         val before = _history.value ?: return@withLock true
         try {
-            val writes = writable()
+            val granted = grantedOrNull()
+            val writes = writesOf(before.only, writable(granted.orEmpty()))
             if (writes.isEmpty()) {
-                moveHistory(before, before.copy(failed = true))
-                return@withLock false
+                // One kind that may no longer go isn't waited for. Not hearing what may is another matter.
+                val off = before.only != null && granted != null
+                moveHistory(before, if (off) null else before.copy(failed = true))
+                return@withLock off
             }
             correctBreathingOnce(writes)
             if (before.next == null) {
@@ -396,51 +424,33 @@ class HealthConnectExport internal constructor(
             }
             val now = System.currentTimeMillis()
             val left = before.left
-            val notes = if (can(writes, ExerciseSessionRecord::class)) workoutNotes() else WorkoutNotes()
+            val notes = if (before.covers("workout") && can(writes, ExerciseSessionRecord::class)) workoutNotes() else WorkoutNotes()
             // Years of what another app has too wouldn't be taken back: no export goes back to it.
-            val counts = left.firstOrNull()?.let { write(writes, it.first, it.last + 1, notes, force = true, sure = true) }.orEmpty()
+            val counts = left.firstOrNull()?.let {
+                write(writes, it.first, it.last + 1, notes, force = true, sure = true, only = MADE_OF[before.only], follows = before.next > before.from)
+            }.orEmpty()
             if (left.size > 1) {
                 moveHistory(before, before.after(left[1].first, counts))
-            } else if (moveHistory(before, null)) {
-                val sent = before.after(before.to, counts).sent
-                val result = describe(sent)
-                prefs.edit().putLong("last", now).putString("result", result).putReceipts(writes, sent, now).apply()
-                _status.value = Status(now, result)
-                _historySent.tryEmit(sent.isNotEmpty())
+                return@withLock true
+            }
+            val all = before.after(before.to, counts)
+            val result = describe(all.sent)
+            val ended = moveHistory(before, null) {
+                putReceipts(writes, all.sent, now)
+                if (all.only == null) putLong("last", now).putString("result", result)
+            }
+            if (ended) {
+                if (all.only == null) _status.value = Status(now, result)
+                _historySent.tryEmit(all)
             }
             true
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             // Only the kind of error: the message can carry the record.
-            LogBook.w("Health Connect: the whole history stopped on its way (${error.javaClass.simpleName})")
+            LogBook.w("Health Connect: the history stopped on its way (${error.javaClass.simpleName})")
             moveHistory(before, before.copy(failed = true))
             false
-        }
-    }
-
-    internal suspend fun exportCategory(permission: String): String = exportLock.withLock {
-        if (!enabled || availability() != Availability.AVAILABLE) return@withLock "Health Connect isn't available"
-        val allowed = writable()
-        if (permission !in allowed || permission == HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE) {
-            return@withLock "No Health Connect write permissions"
-        }
-        val writes = if (permission == HealthPermission.getWritePermission(ExerciseSessionRecord::class) &&
-            HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE in allowed
-        ) setOf(permission, HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE) else setOf(permission)
-        _status.value = _status.value.copy(running = true)
-        try {
-            val now = System.currentTimeMillis() / 1000
-            val ranges = if (METRIC_SPECS.any { it.whole && it.permission == permission }) emptyList() else HealthExportWindow.ranges(store.earliest() ?: now, now, emptyList())
-            val (message, counts) = writeRanges(writes, ranges, sequence = 0L, force = true)
-            prefs.edit().putReceipts(writes, counts, now * 1000).apply()
-            message
-        } catch (failure: CancellationException) {
-            throw failure
-        } catch (failure: Exception) {
-            "Failed: ${failure.javaClass.simpleName}"
-        } finally {
-            _status.value = _status.value.copy(running = false)
         }
     }
 
@@ -451,7 +461,9 @@ class HealthConnectExport internal constructor(
         // Plans first: a workout can only point at one that is there.
         count(writeUserNotes(writes, force, since))
         val notes = if (can(writes, ExerciseSessionRecord::class)) workoutNotes() else WorkoutNotes()
-        for (range in ranges) count(write(writes, range.first, range.last + 1, notes, force))
+        ranges.forEachIndexed { i, range ->
+            count(write(writes, range.first, range.last + 1, notes, force, follows = ranges.getOrNull(i - 1)?.last == range.first - 1))
+        }
         withdrawReplacedOnce(writes)
         withdrawTotalsOnce()
         cutAtWorkoutsOnce(writes, ranges)
@@ -692,7 +704,10 @@ class HealthConnectExport internal constructor(
         }
     }
 
-    /** With [sure], nothing goes unless Health Connect says what other apps have. */
+    /**
+     * With [sure], nothing goes unless Health Connect says what other apps have. [only] these records go, if any are named: what is [granted] can be
+     * enough for others. When this stretch [follows] another that went, what began in that one and runs over into this one went with it.
+     */
     private suspend fun write(
         granted: Set<String>,
         from: Long,
@@ -700,10 +715,13 @@ class HealthConnectExport internal constructor(
         notes: WorkoutNotes = WorkoutNotes(),
         force: Boolean = false,
         sure: Boolean = false,
+        only: Set<KClass<out Record>>? = null,
+        follows: Boolean = false,
     ): Map<String, Int> {
         val version = System.currentTimeMillis()
         fun meta(id: String) = Metadata.autoRecorded(DEVICE, "health-traxk-$id", version)
-        fun can(kind: KClass<out Record>) = can(granted, kind)
+        fun goes(start: Long) = !follows || start >= from
+        fun can(kind: KClass<out Record>) = can(granted, kind) && (only == null || kind in only)
         val records = ArrayList<Record>()
         val counts = linkedMapOf<String, Int>()
         // Health Connect's records refuse impossible values as they are made. One bad reading must not sink the whole export.
@@ -720,12 +738,16 @@ class HealthConnectExport internal constructor(
 
         val alignedFrom = from - Math.floorMod(from, 3600L)
         // What came from another app's file isn't the band's to report.
-        val workouts = store.workoutsIn(from, to).filter { !it.fromFile }
-        val held = if (can(ExerciseSessionRecord::class)) heldBack(from, to, sure) else leftOut
+        val workouts = store.workoutsIn(from, to).filter { !it.fromFile && goes(it.start) }
+        val held = when {
+            can(ExerciseSessionRecord::class) -> heldBack(from, to, sure)
+            sure && BY_WORKOUT.any(::can) -> heldBack(from, to, sure, note = false)
+            else -> leftOut
+        }
         val shared = workouts.filter { it.start in held }
-        val there = amountsThere(granted, alignedFrom, to)
+        val there = amountsThere(HealthConnectHours.Amount.NAMES.keys.filter(::can), alignedFrom, to)
         // What was sent whole can't be taken back unseen, and what is cut would count twice beside it.
-        val hours = HealthConnectHours(store, alignedFrom, to, leftOut.takeIf { there != null })
+        val hours = HealthConnectHours(store, alignedFrom, to, held.takeIf { there != null })
         if (AMOUNTS.any(::can)) hours.stretches.forEach { part ->
             val zone = offset(hours.zone(part))
             val s = Instant.ofEpochSecond(part.start)
@@ -769,12 +791,12 @@ class HealthConnectExport internal constructor(
             }
         }
         if (can(RestingHeartRateRecord::class)) {
-            store.summaries(from / 86_400 * 86_400 - 86_400, to).forEach { s ->
+            store.summaries(from / 86_400 * 86_400 - 86_400, to).filter { goes(it.time) }.forEach { s ->
                 s.restingHr?.let { add("resting HR") { RestingHeartRateRecord(Instant.ofEpochSecond(s.time), offset(s.tz), it.toLong(), meta("rhr-${s.time}")) } }
             }
         }
         if (can(SleepSessionRecord::class)) {
-            val nights = store.sleeps(from, to)
+            val nights = store.sleeps(from, to).filter { goes(it.start) }
             val theirs = othersNights(nights, sure)
             nights.filter { it.recordedStart !in theirs }.forEach { sl ->
                 val zone = offset(sl.tz)
@@ -836,8 +858,7 @@ class HealthConnectExport internal constructor(
                 }
             }
         }
-        val seriesTypes = listOf(SpeedRecord::class, StepsCadenceRecord::class, CyclingPedalingCadenceRecord::class, ElevationGainedRecord::class)
-        if (seriesTypes.any(::can)) {
+        if (SERIES.any(::can)) {
             (workouts - shared.toSet()).forEach { w ->
                 val zone = offset(w.tz)
                 // One bad record must not sink the whole export.
@@ -854,10 +875,10 @@ class HealthConnectExport internal constructor(
             }
         }
         if (can(RespiratoryRateRecord::class)) {
-            shownBreathing(from, to).forEach { add("breathing") { it.record(::meta) } }
+            shownBreathing(from, to).filter { goes(it.start) }.forEach { add("breathing") { it.record(::meta) } }
         }
         if (can(HeartRateVariabilityRmssdRecord::class)) {
-            // One RMSSD per night, timed at the end of the sleep. Health Connect takes 1–200 ms.
+            // One RMSSD per night, timed at the end of the sleep, which is what the store looks at too. Health Connect takes 1–200 ms.
             store.hrv(from, to).forEach { h ->
                 if (h.rmssd !in 1.0..200.0) return@forEach
                 add("HRV") { HeartRateVariabilityRmssdRecord(Instant.ofEpochSecond(h.end), offset(h.tz), h.rmssd, meta("hrv-${h.start}")) }
@@ -884,8 +905,9 @@ class HealthConnectExport internal constructor(
             val sent = writeIntensity(alignedFrom, to, force, ::meta)
             if (sent > 0) counts[INTENSITY] = sent
         }
-        // Sent before the other app's copy showed up. Their VO₂ max is still sent.
-        withdrawWorkouts(granted, shared.map { it.start }, WORKOUT_PARTS - Vo2MaxRecord::class)
+        // Sent before the other app's copy showed up. The workout takes all of it along but the VO₂ max, which is still sent.
+        val parts = if (can(ExerciseSessionRecord::class)) WORKOUT_PARTS else WORKOUT_PARTS.filterKeys(::can)
+        withdrawWorkouts(granted, shared.map { it.start }, parts - Vo2MaxRecord::class)
         // Sleep the user hid is taken back from Health Connect; only this app's own records have these ids.
         if (can(SleepSessionRecord::class)) {
             withdraw(client, SleepSessionRecord::class, store.hiddenSleeps(from, to).map { "health-traxk-sleep-${it.start}" })
@@ -896,7 +918,7 @@ class HealthConnectExport internal constructor(
         if (can(RespiratoryRateRecord::class)) {
             withdraw(client, RespiratoryRateRecord::class, store.hiddenBreathing(from, to).map { "health-traxk-breathing-${it.start}" })
         }
-        withdrawReplaced(granted, from, to)
+        withdrawReplaced(granted, from, to, ::can)
         return counts
     }
 
@@ -918,8 +940,11 @@ class HealthConnectExport internal constructor(
         prefs.edit().putString("intensity_checked", access.installation).apply()
     }
 
-    /** The starts of the workouts another app has, asked again for those from a day before [from] to a day after [to]: the calories of a whole day depend on them. */
-    private suspend fun heldBack(from: Long, to: Long, sure: Boolean): Set<Long> {
+    /**
+     * The starts of the workouts another app has, asked again for those from a day before [from] to a day after [to]: the calories of a whole day depend on
+     * them. Who doesn't send the workouts themselves doesn't [note] the answer: those noted are the ones to send once the user no longer wants them left out.
+     */
+    private suspend fun heldBack(from: Long, to: Long, sure: Boolean, note: Boolean = true): Set<Long> {
         val around = from - 86_400 to to + 86_400
         val workouts = store.workoutsIn(around.first, around.second).filter { !it.fromFile }
         val others = othersWorkouts(around.first, around.second, sure)
@@ -929,13 +954,13 @@ class HealthConnectExport internal constructor(
         val shared = workouts.filter { w -> if (unanswered) w.start in before else others.orEmpty().any { SessionOverlap.same(Span(w.start, w.end), it) } }
         // What isn't stored any more isn't held back either.
         val after = before.filterNotTo(HashSet()) { it in around.first until around.second } - workouts.map { it.start }.toSet() + shared.map { it.start }
-        if (after != before) prefs.edit().putStringSet("skipped_starts", after.mapTo(HashSet()) { it.toString() }).apply()
+        if (note && after != before) prefs.edit().putStringSet("skipped_starts", after.mapTo(HashSet()) { it.toString() }).apply()
         return after
     }
 
-    /** What Health Connect has from [from] to [to] of this app's own amounts and pulse, of the types in [writes]. Null when it won't let it read them. */
-    private suspend fun amountsThere(writes: Set<String>, from: Long, to: Long): List<HealthConnectHours.Amount>? = try {
-        HealthConnectHours.Amount.NAMES.keys.filter { can(writes, it) }.flatMap { type ->
+    /** What Health Connect has from [from] to [to] of this app's own amounts and pulse, of these [types]. Null when it won't let it read them. */
+    private suspend fun amountsThere(types: List<KClass<out Record>>, from: Long, to: Long): List<HealthConnectHours.Amount>? = try {
+        types.flatMap { type ->
             HealthConnectSources.readAll(client(), type, from, to, context.packageName) { HealthConnectHours.Amount.of(it) }
         }
     } catch (failure: SecurityException) {
@@ -1016,7 +1041,7 @@ class HealthConnectExport internal constructor(
             client.deleteRecords(type, TimeRangeFilter.before(Instant.now()))
             val version = System.currentTimeMillis()
             // The nights after these go with what is to be sent.
-            val until = maxOf(prefs.getLong("last", 0L) / 1000, _history.value?.next ?: 0L)
+            val until = maxOf(prefs.getLong("last", 0L) / 1000, _history.value?.takeIf { it.covers("breathing") }?.next ?: 0L)
             val sent = shownBreathing(0, until).map { b -> b.record { Metadata.autoRecorded(DEVICE, "health-traxk-$it", version) } }
             HealthConnectSize.calls(sent).forEach { insert(client, it) }
             prefs.edit().putString("breathing_corrected", access.installation).apply()
@@ -1027,28 +1052,28 @@ class HealthConnectExport internal constructor(
         }
     }
 
-    /** Takes back the copies [HealthConnectReplaced] finds. Returns false if Health Connect couldn't be read. */
-    private suspend fun withdrawReplaced(writes: Set<String>, from: Long, to: Long): Boolean {
+    /** Takes back the copies [HealthConnectReplaced] finds of the records that [may] go. Returns false if Health Connect couldn't be read. */
+    private suspend fun withdrawReplaced(writes: Set<String>, from: Long, to: Long, may: (KClass<out Record>) -> Boolean = { can(writes, it) }): Boolean {
         val client = client()
         val replaced = HealthConnectReplaced(client, context.packageName)
         suspend fun take(type: KClass<out Record>, kind: String, starts: List<Long>) {
-            if (starts.isNotEmpty() && can(writes, type)) withdraw(client, type, starts.map { "health-traxk-$kind-$it" })
+            if (starts.isNotEmpty()) withdraw(client, type, starts.map { "health-traxk-$kind-$it" })
         }
         val around = from - 86_400 to to + 86_400
         return try {
-            if (can(writes, SleepSessionRecord::class)) {
+            if (may(SleepSessionRecord::class)) {
                 val stored = (store.sleeps(around.first, around.second) + store.hiddenSleeps(around.first, around.second)).map { Span(it.recordedStart, it.recordedEnd) }
                 take(SleepSessionRecord::class, "sleep", replaced.starts(SleepSessionRecord::class, "sleep", from, to, stored, HealthConnectReplaced::sameSleep) { it.endTime.epochSecond })
             }
-            if (can(writes, HeartRateVariabilityRmssdRecord::class)) {
+            if (may(HeartRateVariabilityRmssdRecord::class)) {
                 val stored = (store.hrv(around.first, around.second) + store.hiddenHrv(around.first, around.second)).map { Span(it.start, it.end) }
                 take(HeartRateVariabilityRmssdRecord::class, "hrv", replaced.starts(HeartRateVariabilityRmssdRecord::class, "hrv", from, to, stored, HealthConnectReplaced::sameSleep) { it.time.epochSecond })
             }
-            if (can(writes, RespiratoryRateRecord::class)) {
+            if (may(RespiratoryRateRecord::class)) {
                 val stored = store.breathing(around.first, around.second).map { Span(it.start, it.end) }
                 take(RespiratoryRateRecord::class, "breathing", replaced.starts(RespiratoryRateRecord::class, "breathing", from, to, stored, HealthConnectReplaced::sameSleep) { it.time.epochSecond })
             }
-            if (can(writes, ExerciseSessionRecord::class)) {
+            if (may(ExerciseSessionRecord::class)) {
                 val stored = store.workoutsIn(around.first, around.second).filter { !it.fromFile }.map { Span(it.start, it.end) }
                 val gone = replaced.starts(ExerciseSessionRecord::class, "workout", from, to, stored, SessionOverlap::same) { it.endTime.epochSecond }
                 withdrawWorkouts(writes, gone)
@@ -1204,8 +1229,19 @@ class HealthConnectExport internal constructor(
             MetricSpec("pressure", HealthPermission.getWritePermission(BloodPressureRecord::class), whole = true),
         )
 
+        /** What a kind is made of, where its permission doesn't say it: the steps and their cadence share one, and pedalling goes by that of the workouts. */
+        private val MADE_OF: Map<String, Set<KClass<out Record>>> = mapOf(
+            "steps" to setOf(StepsRecord::class),
+            "cadence" to setOf(StepsCadenceRecord::class, CyclingPedalingCadenceRecord::class),
+            "workout" to setOf(ExerciseSessionRecord::class),
+        )
+
         val WRITE_PERMISSIONS: Set<String> = METRIC_SPECS.mapTo(linkedSetOf()) { it.permission }
         private val AMOUNTS = listOf(StepsRecord::class, DistanceRecord::class, ActiveCaloriesBurnedRecord::class)
+        private val SERIES = listOf(SpeedRecord::class, StepsCadenceRecord::class, CyclingPedalingCadenceRecord::class, ElevationGainedRecord::class)
+
+        /** What goes, or how it goes, by whether another app has the workout. */
+        private val BY_WORKOUT = AMOUNTS + HeartRateRecord::class + SERIES
         private val AMOUNT_WRITES = HealthConnectHours.Amount.NAMES.keys.mapTo(HashSet()) { HealthPermission.getWritePermission(it) }
         private val EXERCISE_WRITES = setOf(HealthPermission.getWritePermission(ExerciseSessionRecord::class), HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE)
 

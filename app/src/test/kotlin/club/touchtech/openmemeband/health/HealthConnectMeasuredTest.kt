@@ -159,7 +159,7 @@ class HealthConnectMeasuredTest {
         export.export()
         connect.takenBackBy<WeightRecord>(app.packageName)
         connect.takenBackBy<BloodPressureRecord>(app.packageName)
-        assertEquals("Exported 2 weight", export.exportCategory(writes(WeightRecord::class).single()))
+        assertTrue(export.exportOnly("weight"))
         assertEquals(listOf(ago(300).moment, ago(1).moment), times<WeightRecord>())
         assertEquals(emptyList<Instant>(), times<BloodPressureRecord>())
         assertEquals(2, export.typeStatuses().first { it.key == "weight" }.lastCount)
@@ -170,7 +170,7 @@ class HealthConnectMeasuredTest {
         store.putMinutes(-3 * 3600, List(60) { MinuteSample(ago(60).moment.epochSecond + it * 60, steps = 40, heartRate = 90) })
         put(weighing(ago(1)))
         runBlocking { export.export() }
-        val asked = store.asked { runBlocking { assertEquals("Exported 1 weight", export.exportCategory(writes(WeightRecord::class).single())) } }
+        val asked = store.asked { runBlocking { assertTrue(export.exportOnly("weight")) } }
         assertEquals(emptyList<String>(), asked.filter { "FROM minutes" in it })
     }
 

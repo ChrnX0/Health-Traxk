@@ -390,10 +390,14 @@ class ScreenTour {
         }
     }
 
-    /** The whole history is on its way to Health Connect: with "5" five pieces of it went, with "5!" the one after them was refused. For this picture only. */
-    private fun history(app: OpenMemeBandApp, pieces: String) = runBlocking {
+    /**
+     * The whole history is on its way to Health Connect: with "5" five pieces of it went, with "5!" the one after them was refused. With "steps=5" it is
+     * that of the steps alone. For this picture only.
+     */
+    private fun history(app: OpenMemeBandApp, what: String) = runBlocking {
         val export = app.features.health.healthConnect
-        export.askForHistory()
+        val pieces = what.substringAfter('=')
+        export.askForHistory(only = what.substringBefore('=', "").ifEmpty { null })
         repeat(pieces.trimEnd('!').toInt()) { export.sendHistory() }
         if (pieces.endsWith('!')) {
             TourHealthConnect.refuses = true
