@@ -1,0 +1,131 @@
+package club.touchtech.openmemeband.ui
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.cpapSummaries
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The CPAP in Controle: what its row says, where it leads, how the search finds it and what becomes of its nights with the sleep that is deleted. */
+class CpapInControlTest : RealCpap() {
+    private fun connection() {
+        tap("Controle")
+        tap("Conexão e dados")
+    }
+
+    private fun row() = texts().firstOrNull { it.startsWith("$NAME ") }.orEmpty()
+
+    private fun assertRow(says: String) {
+        val said = await { says in row() }
+        assertTrue("no '$says' in '${row()}': ${texts().distinct().take(60)}", said)
+    }
+
+    @Test
+    fun `it is off until somebody signs in, on the page that says what that risks`() {
+        open()
+        connection()
+        assertRow("Desativado")
+        assertTrue(row(), "em teste" in row())
+        assertFalse("a switch here would turn it on unexplained", nodes().any { NAME in words(it) && it.config.contains(SemanticsProperties.ToggleableState) })
+        tap(NAME)
+        assertSees("O caminho não é oficial")
+        assertEquals("nobody signed in, and myAir was asked", emptyList<String>(), myAir.asked)
+    }
+
+    @Test
+    fun `with somebody signed in it is on`() {
+        open()
+        connection()
+        assertRow("Desativado")
+        signedIn()
+        assertRow("Ativado")
+    }
+
+    @Test
+    fun `once myAir turns the account down, the row asks for another sign-in`() {
+        signedIn()
+        myAir.password = "outra"
+        readAgain()
+        open()
+        connection()
+        assertRow("Entre de novo para continuar")
+        assertFalse(row(), "Ativado" in row())
+    }
+
+    @Test
+    fun `with no internet for now, there is nothing to do about it here`() {
+        signedIn()
+        myAir.offline = true
+        readAgain()
+        open()
+        connection()
+        assertRow("Ativado")
+    }
+
+    @Test
+    fun `the seal goes with the first night that goes with one of the band's`() {
+        slept(ago = 1)
+        open()
+        connection()
+        signedIn()
+        assertRow("Ativado")
+        settle(1200)
+        assertTrue("a sign-in alone proves nothing", "em teste" in row())
+        used(ago = 1)
+        readAgain()
+        val gone = await { row().isNotEmpty() && "em teste" !in row() }
+        assertTrue(row(), gone)
+    }
+
+    @Test
+    fun `the search finds it by what people call it`() {
+        open()
+        tap("Controle")
+        for (word in listOf("cpap", "apneia", "airsense", "resmed", "myair", "máscara")) {
+            type("Buscar qualquer ajuste", word)
+            val shown = await { row().isNotEmpty() }
+            assertTrue("not found by '$word': ${texts()}", shown)
+            tap("Limpar")
+        }
+    }
+
+    /** The page speaks of the sleep, and these nights came from somewhere else. */
+    @Test
+    fun `whoever deletes their sleep is told that the nights of the CPAP go with it`() {
+        val too = "As noites do CPAP do mesmo período também"
+        fun asked(of: String) {
+            tap(of)
+            tap("Apagar dados selecionados")
+            assertSees("Apagar localmente")
+            settle(600)
+        }
+        sleptInStages(ago = 1)
+        open()
+        go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
+        asked("Sono")
+        assertFalse("there are none", sees(too))
+        tap("Cancelar")
+        used(ago = 1)
+        used(ago = 60)
+        signedIn()
+        asked("Treinos")
+        assertFalse("the workouts have none", sees(too))
+        tap("Cancelar")
+        asked("Sono")
+        assertSees(too)
+        tap("Apagar localmente")
+        assertSees("Registros locais removidos: 2.")
+        fun evenings() = app.features.health.store.cpapSummaries().map { it.evening }
+        assertEquals("only the last 30 days", listOf(evening(60)), evenings())
+        readAgain()
+        assertEquals("they came back", listOf(evening(60)), evenings())
+    }
+
+    private companion object {
+        const val NAME = "CPAP pelo myAir"
+    }
+}

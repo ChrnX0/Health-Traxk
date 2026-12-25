@@ -28,14 +28,21 @@ internal val KeptRecording.woke: LocalDate
 
 /** The name this night has on the sleep page, which goes by the clock of where the person slept too. */
 @Composable
-internal fun nightName(night: KeptRecording): String {
+internal fun nightName(night: KeptRecording): String =
+    if (night.evening == night.woke) {
+        stringResource(R.string.sleep_same_day, ShortDate.WEEKDAY.format(uiLocale()).format(night.evening))
+    } else {
+        nightName(night.evening, night.woke)
+    }
+
+/** "Night of Tue to Wed, 24 Dec": from the evening it began to the day the person [woke]. */
+@Composable
+internal fun nightName(evening: LocalDate, woke: LocalDate = evening.plusDays(1)): String {
     val locale = uiLocale()
     val day = DateTimeFormatter.ofPattern("EEE", locale)
-    return if (night.evening == night.woke) {
-        stringResource(R.string.sleep_same_day, ShortDate.WEEKDAY.format(locale).format(night.evening))
-    } else {
-        stringResource(R.string.sleep_night_of_dated, day.format(night.evening), day.format(night.woke), ShortDate.DAY.format(locale).format(night.woke))
-    }
+    // The day and its month on one line.
+    val date = ShortDate.DAY.format(locale).format(woke).replace(' ', '\u00A0')
+    return stringResource(R.string.sleep_night_of_dated, day.format(evening), day.format(woke), date)
 }
 
 /** "23:40 – 07:30 · 577 kB" */

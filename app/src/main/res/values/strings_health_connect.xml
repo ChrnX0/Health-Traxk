@@ -146,17 +146,20 @@
     <string name="hc_privacy_in_what">With your permission, the app reads in Health Connect what other apps recorded and keeps a copy on this phone: body, heart and circulation, vital signs, activity, workouts, sleep and mind, food and water.</string>
     <string name="hc_privacy_in_when">Reading with the app closed and going back more than 30\u00A0days each take one more permission. Periods are read only when you ask to import them.</string>
     <string name="hc_privacy_in_gone">If you take a permission away, the copy of what it let the app read is deleted at the next read.</string>
+    <string name="hc_privacy_in_cpap">If you sign in to your myAir account, from ResMed, the app reads the nights of your CPAP from it and keeps them on this phone. The email and the password are sealed with a key of the phone, and stay out of backups and of a move to another phone.</string>
     <string name="hc_privacy_out_title">Leaves only if you turn it on or ask</string>
     <string name="hc_privacy_out_hc">What the band measured and the workouts you wrote down or planned, of the kinds you allow. The apps you allow there can read it.</string>
     <string name="hc_privacy_out_drive">An automatic copy, encrypted with your password.</string>
     <string name="hc_privacy_out_ai_title">AI requests</string>
     <string name="hc_privacy_out_ai">Your question and the report of the night, which you check before sending, to the service you choose.</string>
+    <string name="hc_privacy_out_cpap">Its email and password, only to ResMed, to read the nights of your CPAP.</string>
     <string name="hc_privacy_out_share">Steps, heart rate, sleep or workouts, to read only, with a key that expires and that you can cancel.</string>
     <string name="hc_privacy_out_files_title">Files you save or share</string>
     <string name="hc_privacy_out_files">Backups and exports have no password: whoever gets the file can read it.</string>
     <string name="hc_privacy_erase_title">To delete it</string>
     <string name="hc_privacy_erase_here">In the app, open %1$s, %2$s and %3$s. “%4$s” is there.</string>
     <string name="hc_privacy_erase_copies">What came from other apps: on the app’s %1$s page, turn the sync off and open %2$s. “%3$s” is there.</string>
+    <string name="hc_privacy_erase_cpap">The nights of the CPAP: on the page %1$s, tap “%2$s”, which deletes the email and the password from here. “%3$s” shows up there after that.</string>
     <string name="hc_privacy_erase_all">Uninstalling the app deletes all that it keeps on this phone.</string>
     <string name="hc_privacy_erase_there">What has already left has to be deleted where it is: on the band, in Health Connect, in Google Drive or in the app that got it.</string>
 </resources>

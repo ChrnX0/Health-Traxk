@@ -89,6 +89,14 @@ internal object NoLineBreaks : InputTransformation {
     }
 }
 
+/** For what has no spaces, such as an email or a code: a keyboard leaves one after the word it completes, and a paste may bring a whole line. */
+@Stable
+internal object NoSpaces : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        for (i in length - 1 downTo 0) if (charAt(i).isWhitespace()) replace(i, i + 1, "")
+    }
+}
+
 /** This style for a field to type in: a hyphen of ours at the end of a line would look typed. */
 internal fun TextStyle.typed(): TextStyle = copy(hyphens = Hyphens.None)
 

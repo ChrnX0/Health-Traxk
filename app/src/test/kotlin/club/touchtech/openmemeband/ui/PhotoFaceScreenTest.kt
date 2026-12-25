@@ -320,7 +320,9 @@ class PhotoFaceScreenTest : RealApp() {
 
     @Test
     fun `without the band the face is made all the same`() {
-        show(photo(Color.RED))
+        show(photo(Color.RED), connected = true)
+        band.disconnect()
+        settle(500)
         tap("Grande")
         assertEquals(FaceClock.BIG, draft.look.clock)
         assertSees("O que você montou fica guardado")
