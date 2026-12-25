@@ -13,6 +13,9 @@ public data class BandCapabilities(val device: Long) {
     /** The task list has done state: it is "Tasks" instead of "Event reminders". */
     public val tasks: Boolean get() = has(TODO)
 
+    /** The band keeps a record of its own use and gives it ([UsageRecord]). Set on the same test Band 10. */
+    public val usageRecord: Boolean get() = has(STATISTICS)
+
     /** Vibration patterns (2/46 and friends) need this bit. Set on a test Band 10 (0xf7efff3f). */
     public val vibrationPatterns: Boolean get() = has(VIBRATE_MODE)
 
@@ -21,6 +24,7 @@ public data class BandCapabilities(val device: Long) {
     override fun toString(): String = "0x" + device.toString(16)
 
     public companion object {
+        public const val STATISTICS: Long = 0x100
         public const val VIBRATE_MODE: Long = 0x800
         public const val AOD: Long = 0x10000
         public const val TODO: Long = 0x20000

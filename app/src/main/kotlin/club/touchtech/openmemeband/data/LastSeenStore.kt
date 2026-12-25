@@ -19,6 +19,8 @@ data class LastSeen(
     val firmware: String? = null,
     /** "…7K2F": only the serial's last four characters are ever stored. */
     val serialTail: String? = null,
+    /** Where the band with that serial answers. The one saved in the settings may be another that hasn't connected yet. */
+    val address: String? = null,
     val battery: Int? = null,
     val charging: Boolean? = null,
     /** When the band told [battery], which can be long before the link dropped. */
@@ -29,7 +31,13 @@ data class LastSeen(
  * Remembers the band's model, firmware, serial tail and battery from every connection, app-wide,
  * in a small private preferences file. Started once from the Application.
  */
-class LastSeenStore(private val context: Context, link: StateFlow<LinkState>, batteryReadAt: StateFlow<Long?>) {
+class LastSeenStore(
+    private val context: Context,
+    link: StateFlow<LinkState>,
+    batteryReadAt: StateFlow<Long?>,
+    /** Of the band that is connected now. */
+    private val address: () -> String?,
+) {
     private val prefs = context.getSharedPreferences("band_card", Context.MODE_PRIVATE)
     private val _value = MutableStateFlow(read())
     val value: StateFlow<LastSeen> = _value.asStateFlow()
@@ -47,10 +55,13 @@ class LastSeenStore(private val context: Context, link: StateFlow<LinkState>, ba
 
     private fun remember(state: LinkState.Connected, readAt: Long?) {
         val old = _value.value
+        val serial = state.info?.serialNumber?.let(::serialTail)
         val new = old.copy(
             model = state.info?.model ?: old.model,
             firmware = state.info?.firmware ?: old.firmware,
-            serialTail = state.info?.serialNumber?.let(::serialTail) ?: old.serialTail,
+            serialTail = serial ?: old.serialTail,
+            // A link that has just fallen has no address any more: that of another band wouldn't do.
+            address = serial?.let { address() } ?: old.address.takeIf { serial == null || serial == old.serialTail },
             battery = state.battery?.levelPercent ?: old.battery,
             charging = state.battery?.charging ?: old.charging,
             batteryAt = readAt.takeIf { state.battery != null } ?: old.batteryAt,
@@ -61,6 +72,7 @@ class LastSeenStore(private val context: Context, link: StateFlow<LinkState>, ba
             .putString(K_MODEL, new.model)
             .putString(K_FIRMWARE, new.firmware)
             .putString(K_SERIAL, new.serialTail)
+            .putString(K_ADDRESS, new.address)
             .putInt(K_BATTERY, new.battery ?: -1)
             .putInt(K_CHARGING, when (new.charging) { true -> 1; false -> 0; null -> -1 })
             .putLong(K_BATTERY_AT, new.batteryAt ?: 0L)
@@ -80,6 +92,7 @@ class LastSeenStore(private val context: Context, link: StateFlow<LinkState>, ba
         model = prefs.getString(K_MODEL, null),
         firmware = prefs.getString(K_FIRMWARE, null),
         serialTail = prefs.getString(K_SERIAL, null),
+        address = prefs.getString(K_ADDRESS, null),
         battery = prefs.getInt(K_BATTERY, -1).takeIf { it >= 0 },
         charging = when (prefs.getInt(K_CHARGING, -1)) { 1 -> true; 0 -> false; else -> null },
         batteryAt = prefs.getLong(K_BATTERY_AT, 0L).takeIf { it > 0 },
@@ -89,6 +102,7 @@ class LastSeenStore(private val context: Context, link: StateFlow<LinkState>, ba
         const val K_MODEL = "model"
         const val K_FIRMWARE = "firmware"
         const val K_SERIAL = "serial_tail"
+        const val K_ADDRESS = "address"
         const val K_BATTERY = "battery"
         const val K_CHARGING = "charging"
         const val K_BATTERY_AT = "battery_at"
