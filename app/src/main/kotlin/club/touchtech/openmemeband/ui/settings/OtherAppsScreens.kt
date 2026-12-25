@@ -406,7 +406,9 @@ internal fun otherAppName(source: String): String {
     val context = LocalContext.current
     omronSource(source)?.let { return stringResource(it.title) }
     if (isPhoneItself(source)) return stringResource(R.string.hcx_this_phone)
-    return remember(source) { runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrDefault(source) }
+    return remember(source) {
+        runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrNull() ?: KNOWN_APPS[source] ?: source
+    }
 }
 
 /** Who measured something and on which day, kept in one piece when the line breaks: "Omron Connect · Dec 24, 2026". */
