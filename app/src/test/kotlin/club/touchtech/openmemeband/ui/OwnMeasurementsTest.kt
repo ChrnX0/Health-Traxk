@@ -12,7 +12,10 @@ import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.today.dayName
 import java.time.Instant
+import java.time.LocalDate
+import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -46,6 +49,9 @@ class OwnMeasurementsTest : RealOmron() {
     /** What other apps wrote comes in, as when the app is opened again. */
     private fun fetch() = runBlocking { app.features.health.readOthers(background = false, minGapSeconds = 0L) }
 
+    /** As if the last time that it came in were an hour ago. */
+    private fun fetchedLongAgo() = store.writableDatabase.execSQL("UPDATE external_reads SET read_at = read_at - 3600")
+
     /** The app reads it, and nothing stands in the way. */
     private fun reads(device: PretendOmron) = assertNull(read(device))
 
@@ -69,23 +75,29 @@ class OwnMeasurementsTest : RealOmron() {
         assertSees("121/78 mmHg")
     }
 
+    /** In the same words everywhere: beats out of rhythm say nothing against the number, and a reading that wasn't well taken does. */
     @Test
     fun `a pressure that the monitor warned about says so wherever it is shown`() {
+        fun told(what: String) = written().count { what in it }
         monitor.press(0, today("00:01"), 141, 90, 71, irregular = true)
         paired(monitor)
         open(height = 6_000)
         assertSees("141/90 mmHg")
-        assertSees("com aviso do medidor")
+        assertEquals(listOf(1, 0), listOf(told("batimentos irregulares"), told("com aviso do medidor")))
         tap("Pressão arterial")
-        assertEquals("beside the number at the top, and in its row", 2, written().count { "com aviso do medidor" in it })
+        assertEquals("beside the number at the top, and in its row", listOf(2, 0), listOf(told("batimentos irregulares"), told("com aviso do medidor")))
         back()
-        monitor.press(0, today("00:02"), 118, 76, 64)
+        monitor.press(0, today("00:02"), 152, 95, 70, moved = true)
+        reads(monitor)
+        assertSees("152/95 mmHg")
+        assertEquals(listOf(0, 1), listOf(told("batimentos irregulares"), told("com aviso do medidor")))
+        monitor.press(0, today("00:03"), 118, 76, 64)
         reads(monitor)
         assertSees("118/76 mmHg")
-        assertGone("com aviso do medidor")
+        assertEquals(listOf(0, 0), listOf(told("batimentos irregulares"), told("com aviso do medidor")))
         tap("Pressão arterial")
         assertSees("118/76 mmHg")
-        assertEquals("only in the row of the first", 1, written().count { "com aviso do medidor" in it })
+        assertEquals("only in the rows of the first two", listOf(1, 1), listOf(told("batimentos irregulares"), told("com aviso do medidor")))
     }
 
     @Test
@@ -138,7 +150,7 @@ class OwnMeasurementsTest : RealOmron() {
         assertTrue("nothing of other apps was read", await { app.features.health.others.state.value.version > 0 })
         assertSees("141/90 mmHg")
         assertSees("Medidor de pressão Omron")
-        assertSees("com aviso do medidor")
+        assertSees("batimentos irregulares")
         assertSees("80,5 kg")
         assertSees("Balança Omron")
         assertGone(OFFICIAL_NAME)
@@ -172,6 +184,40 @@ class OwnMeasurementsTest : RealOmron() {
         monitor.press(0, today("00:01").minusDays(29), 118, 76, 64)
         reads(monitor)
         assertSees("118/76 mmHg")
+    }
+
+    /** Their clocks are set by hand and know nothing of time zones. Whatever hour a device tells, what it tells has been measured. */
+    @Test
+    fun `what a device with its clock ahead measured counts as soon as it is read`() {
+        monitor.press(0, today("00:01"), 121, 78, 62)
+        scale.weigh(0, today("00:01"), 80.4)
+        paired(monitor)
+        paired(scale)
+        open(height = 6_000)
+        assertSees("121/78 mmHg")
+        assertSees("80,4 kg")
+        // It is nine in the morning here.
+        for ((at, pressure, kg) in listOf(Triple(today("11:30"), 118 to 76, 79.9), Triple(today("02:00").plusDays(1), 116 to 74, 79.5))) {
+            monitor.press(0, at, pressure.first, pressure.second, 64)
+            scale.weigh(0, at, kg)
+            reads(monitor)
+            reads(scale)
+            val (told, weight) = "${pressure.first}/${pressure.second} mmHg" to "$kg kg".replace('.', ',')
+            assertSees(told)
+            assertSees(weight)
+            assertEquals("the weight of the profile", kg.toFloat(), app.features.state.value.weights.now?.kg)
+            tap("Pressão arterial")
+            assertSees(told)
+            assertEquals("the pressure at the top of its page", told, written().first { it.endsWith(" mmHg") })
+            assertEquals("and in the list", told, records().first { it.endsWith(" mmHg") })
+            back()
+            tap("Último peso")
+            assertSees(weight)
+            assertEquals("the weight at the top of its page", weight, written().first { it.endsWith(" kg") })
+            assertEquals("and in the list", weight, records().first { it.endsWith(" kg") })
+            assertEquals("and the last in the chart", weight, tips("Peso").last().substringAfter(" · "))
+            back()
+        }
     }
 
     // --- the page of a measure ---
@@ -254,14 +300,42 @@ class OwnMeasurementsTest : RealOmron() {
 
     @Test
     fun `a measurement of long before the page shows is told by its day, once it is read`() {
+        fun newest(back: Long) = LocalDate.now().let { today ->
+            val day = activity.resources.dayName(today.minusDays(back), inside = true, today, Locale.forLanguageTag("pt-BR"))
+            "O registro mais recente é de $day".replace('\u00A0', ' ')
+        }
+        TourHealthConnect.turnOn(app)
         paired(scale)
         open(height = 6_000)
+        fetch()
         go(Route.OtherAppMetric("weight"))
         assertSees("Nada gravado neste período.")
         assertGone("O registro mais recente é de")
+        wrote("com.scale", weight(at("00:01", back = 60), 81.6))
+        fetch()
+        assertSees(newest(back = 60))
         scale.weigh(0, today("00:01").minusDays(40), 81.0)
         reads(scale)
-        assertSees("O registro mais recente é de")
+        assertSees(newest(back = 40))
+    }
+
+    @Test
+    fun `what another app wrote comes in when the page of its measure is opened, and while it is open`() {
+        TourHealthConnect.turnOn(app)
+        open(height = 6_000)
+        fetch()
+        fun follows(kind: String, before: Pair<Record, String>, then: Pair<Record, String>) {
+            wrote("com.scale", before.first)
+            fetchedLongAgo()
+            go(Route.OtherAppMetric(kind))
+            assertSees(before.second)
+            wrote("com.scale", then.first)
+            fetch()
+            assertSees(then.second)
+            back()
+        }
+        follows("weight", weight(at("00:10"), 79.2) to "79,2 kg", weight(at("00:20"), 78.8) to "78,8 kg")
+        follows("pressure", cuff(at("00:10"), 129.0, 81.0) to "129/81 mmHg", cuff(at("00:20"), 125.0, 79.0) to "125/79 mmHg")
     }
 
     @Test

@@ -52,8 +52,12 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.retainScope
+import club.touchtech.openmemeband.ui.components.saidWhenChanged
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.pressure.PressureAsked
+import club.touchtech.openmemeband.ui.pressure.PressureReport
+import club.touchtech.openmemeband.ui.pressure.pressures
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
 import java.text.NumberFormat
@@ -67,8 +71,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
+/** What goes in the report is chosen here, then read, then shared. With [pressure], asked for on the page of the blood pressure, it is of that alone. */
 @Composable
-internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
+internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked? = null, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
@@ -76,8 +81,9 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
     val workouts by health.workouts.collectAsStateWithLifecycle()
     val scope = retainScope()
     var days by rememberSaveable { mutableIntStateOf(7) }
-    var includeSleep by rememberSaveable { mutableStateOf(true) }
-    var includeWorkouts by rememberSaveable { mutableStateOf(true) }
+    var includeSleep by rememberSaveable { mutableStateOf(pressure == null) }
+    var includeWorkouts by rememberSaveable { mutableStateOf(pressure == null) }
+    var includePressure by rememberSaveable { mutableStateOf(pressure != null) }
     var includeReadings by rememberSaveable { mutableStateOf(false) }
     var includeNoticed by rememberSaveable { mutableStateOf(false) }
     var includeDiary by rememberSaveable { mutableStateOf(false) }
@@ -102,7 +108,8 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
         val today = LocalDate.now()
         val span = days
         val readings = if (withReadings) withContext(Dispatchers.IO) { reportDays(health.store, span, today, health.counted.value) } else null
-        val first = today.minusDays(span - 1L)
+        val until = pressure?.until ?: today
+        val first = until.minusDays(span - 1L)
         val dateFormat = fullDate(locale)
         val number = NumberFormat.getIntegerInstance(locale)
         val parts = mutableListOf<Report.Part>()
@@ -132,6 +139,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     resources.getString(if (row.origin == HealthReportPeriod.Origin.IMPORT) R.string.phase9_report_source_import else R.string.phase9_report_source_band)) else value
                 lines += Report.Line(rendered, of = dateFormat.format(row.day))
             }
+            lines += Report.Line(resources.getString(R.string.phase9_report_sleep_limit))
             parts += Report.Part(resources.getString(R.string.phase9_report_sleep), lines)
         }
         if (includeWorkouts) {
@@ -160,6 +168,10 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             }
             lines += Report.Line(resources.getString(R.string.phase9_report_workout_limit))
             parts += Report.Part(resources.getString(R.string.phase9_report_workouts), lines)
+        }
+        if (includePressure) {
+            val zone = ZoneId.systemDefault()
+            parts += PressureReport(context, resources, locale).part(health.pressures(pressure?.of, until, span, zone), until, span, zone)
         }
         if (readings != null) {
             val fields = ReportReading.entries.filter { it in readingFields }
@@ -221,25 +233,28 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
         if (note.isNotBlank()) parts += Report.Part(resources.getString(R.string.phase9_report_context_label), note.trim().lines().map { Report.Line(it) })
         return Report(
             title = resources.getString(R.string.traxk_health_pdf_title),
-            period = resources.getString(R.string.phase9_report_range, dateFormat.format(first), dateFormat.format(today)),
+            period = resources.getString(R.string.phase9_report_range, dateFormat.format(first), dateFormat.format(until)),
             about = listOf(resources.getString(R.string.phase9_report_limits)),
             parts = parts,
         )
     }
 
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.phase9_report_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        Text(stringResource(if (pressure == null) R.string.phase9_report_title else R.string.bp_report_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
         val reviewed = preview
         if (reviewed == null) {
-            Text(stringResource(R.string.phase9_report_intro), style = Omb.text.body, color = Omb.colors.textSecondary)
+            Text(stringResource(if (pressure == null) R.string.phase9_report_intro else R.string.bp_report_intro), style = Omb.text.body, color = Omb.colors.textSecondary)
             if ((includeSleep && nights == null) || (includeWorkouts && workouts == null)) Text(stringResource(R.string.phase9_report_loading), style = Omb.text.body, color = Omb.colors.textSecondary)
-            ChoicePills(listOf(7, 30).map { it to stringResource(R.string.phase9_report_days, it) }, days) {
+            ChoicePills((if (pressure == null) listOf(7, 30) else listOf(7, 30, 90)).map { it to stringResource(R.string.phase9_report_days, it) }, days) {
                 days = it
                 excludedNights = emptySet()
             }
-            RowGroup {
+            // It ends with the last reading, which may be of long ago.
+            if (pressure != null) Text(dateRange(pressure.until.minusDays(days - 1L), pressure.until), Modifier.saidWhenChanged(), style = Omb.text.body, color = Omb.colors.text)
+            if (pressure == null) RowGroup {
                 row { SwitchListRow(stringResource(R.string.phase9_report_sleep), checked = includeSleep) { includeSleep = it } }
                 row { SwitchListRow(stringResource(R.string.phase9_report_workouts), checked = includeWorkouts) { includeWorkouts = it } }
+                row { SwitchListRow(stringResource(R.string.hcx_k_pressure), checked = includePressure) { includePressure = it } }
                 row { SwitchListRow(stringResource(R.string.traxk_report_readings), checked = includeReadings) { includeReadings = it } }
                 row { SwitchListRow(stringResource(R.string.occ_report), checked = includeNoticed) { includeNoticed = it } }
                 row { SwitchListRow(stringResource(R.string.traxk_report_diary), checked = includeDiary) { includeDiary = it } }
@@ -247,7 +262,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             if (includeSleep && nights != null) {
                 PillButton(
                     stringResource(if (selectingNights) R.string.phase9_report_hide_nights else R.string.phase9_report_choose_nights),
-                    { selectingNights = !selectingNights }, style = PillStyle.TONAL,
+                    { selectingNights = !selectingNights }, Modifier.fillMaxWidth(), style = PillStyle.TONAL,
                 )
                 if (selectingNights) {
                     val today = currentDate()
@@ -272,7 +287,8 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             if (includeWorkouts) FieldChips(stringResource(R.string.phase9_report_workouts), ReportWorkoutField.entries, workoutFields, { it.label }) { workoutFields = it }
             if (includeReadings) FieldChips(stringResource(R.string.traxk_report_readings), ReportReading.entries, readingFields, { it.label }) { readingFields = it }
             if (includeNoticed) FieldChips(stringResource(R.string.occ_report), BandAlertKind.entries, noticedKinds, { it.label }) { noticedKinds = it }
-            OmbField(stringResource(R.string.phase9_report_context), note, { note = it }, max = 500, breaks = true)
+            val medicine = stringResource(R.string.bp_report_medicine).takeIf { includePressure }
+            OmbField(stringResource(R.string.phase9_report_context), note, { note = it }, hint = medicine, max = 500, breaks = true)
             Text(stringResource(R.string.phase9_report_privacy), style = Omb.text.body, color = Omb.colors.textSecondary)
             PillButton(
                 stringResource(R.string.phase9_report_review),
@@ -284,7 +300,8 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     }
                 },
                 Modifier.fillMaxWidth(), large = true,
-                enabled = !preparing && (includeSleep || includeWorkouts || withReadings || withNoticed || includeDiary) && (!includeSleep || nights != null) && (!includeWorkouts || workouts != null),
+                enabled = !preparing && (includeSleep || includeWorkouts || includePressure || withReadings || withNoticed || includeDiary) &&
+                    (!includeSleep || nights != null) && (!includeWorkouts || workouts != null),
             )
         } else {
             Text(stringResource(R.string.phase9_report_preview), style = Omb.text.cardTitle, color = Omb.colors.text)
@@ -370,7 +387,7 @@ private fun <T> FieldChips(title: String, options: List<T>, chosen: Set<T>, labe
         Options {
             options.forEach { option ->
                 val on = option in chosen
-                OptionPill(stringResource(label(option)), on, Pick.ANY) { onChange(if (on) chosen - option else chosen + option) }
+                OptionPill(stringResource(label(option)).firstInText(), on, Pick.ANY) { onChange(if (on) chosen - option else chosen + option) }
             }
         }
     }

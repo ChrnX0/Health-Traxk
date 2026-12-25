@@ -204,7 +204,13 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val screenshots = BandScreenshots(context, connection, scope, state, support)
     val usage = BandUsage(connection, health.store, scope, { connection.capabilities.value }, uploading = { files.busy || icons.busy }, proved = { settingMemory.proved(BandListKeys.USAGE) })
 
-    internal val lifeModes = LifeModeSwitch(context, scope, alarms, sensorProfiles) { context.lastSeen.value.value.bandKey }
+    internal val lifeModes = LifeModeSwitch(
+        context,
+        scope,
+        alarms,
+        sensorProfiles,
+        here = { context.lastSeen.value.value.run { bandKey.takeIf { address != null && address == connection.readyAddress } } },
+    ) { context.lastSeen.value.value.bandKey }
 
     /** The band doesn't tell when an alarm of its own rings, so this goes by the times it gave of them. */
     private fun ownAlarmRings(): Boolean = alarms.last.value?.let { Alarms.mayRingNear(it.alarms, alarms.readAt, LocalDateTime.now(), OWN_ALARM_S, daysOff.held.value) } == true

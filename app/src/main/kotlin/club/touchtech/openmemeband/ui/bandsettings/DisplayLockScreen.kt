@@ -54,10 +54,10 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.control.AnswerText
-import club.touchtech.openmemeband.ui.control.StatusText
 import club.touchtech.openmemeband.ui.control.WristMenu
 import club.touchtech.openmemeband.ui.control.bandStatus
 import club.touchtech.openmemeband.ui.control.deliveryLine
@@ -277,19 +277,10 @@ private fun LockCard(lock: OffWristLock, onChange: (Boolean) -> Unit) {
             OmbSwitch(null, lock.enabled, onChange)
         }
         if (lock.required) {
-            Row(
+            TextWithIcon(
+                R.drawable.ic_credit_card, c.onSunContainer, stringResource(R.string.bandsettings_lock_required), Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), c.onSunContainer,
                 Modifier.fillMaxWidth().clip(OmbShapes.inner).background(c.sunContainer).padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_credit_card), null, Modifier.size(18.dp), tint = c.onSunContainer)
-                Text(
-                    stringResource(R.string.bandsettings_lock_required),
-                    style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight),
-                    color = c.onSunContainer,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            )
         }
     }
 }

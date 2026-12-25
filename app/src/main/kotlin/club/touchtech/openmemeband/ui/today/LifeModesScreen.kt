@@ -261,7 +261,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                             }
                         }
                     }
-                    if (!all && over.size > SHOWN) PillButton(stringResource(R.string.mode_marked_all, over.size), { all = true }, style = PillStyle.TONAL)
+                    if (!all && over.size > SHOWN) PillButton(stringResource(R.string.mode_marked_all, over.size), { all = true }, Modifier.fillMaxWidth(), style = PillStyle.TONAL)
                 }
             }
         }
@@ -331,7 +331,7 @@ private fun LifeMode.about(): Int = when (this) {
 
 @Composable
 private fun changedOnBand(p: LifeModes.Period): String = listOfNotNull(
-    p.alarms.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.mode_alarms_off, it, it) },
+    p.alarms.count { !it.settled }.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.mode_alarms_off, it, it) },
     stringResource(R.string.mode_sensors_changed).takeIf { p.sensors },
 ).joinToString(" ")
 

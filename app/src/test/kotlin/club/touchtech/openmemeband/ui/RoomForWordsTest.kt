@@ -30,6 +30,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.ui.alerts.HintRow
+import club.touchtech.openmemeband.ui.bandsettings.Note
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Button
 import club.touchtech.openmemeband.ui.components.EvenColumns
@@ -41,6 +45,7 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
@@ -51,10 +56,17 @@ import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Nunito
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
+import club.touchtech.openmemeband.ui.today.HeroTile
+import club.touchtech.openmemeband.ui.today.LegendItem
+import club.touchtech.openmemeband.ui.today.OxygenHero
 import club.touchtech.openmemeband.ui.today.StatCard
+import club.touchtech.openmemeband.ui.today.TodaySyncCard
 import club.touchtech.openmemeband.ui.trends.AnswerText
+import club.touchtech.openmemeband.ui.trends.TileTitle
+import club.touchtech.openmemeband.ui.workouts.CardHead
 import club.touchtech.openmemeband.ui.workouts.StatGrid
 import java.io.File
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -128,6 +140,57 @@ class RoomForWordsTest : RealApp() {
             lines.size
         }
         assertEquals(listOf(1, 2, 3), lines.distinct())
+    }
+
+    /** With large text the disc stood beside the middle of the texts, and "Detalhes" under them at the far end, where nothing else of the card is. */
+    @Test
+    fun `what the card of the connection offers stands under its texts, and its disc beside the first`() {
+        show(fontScale = 1.5f) { TodaySyncCard(LinkState.Idle, ActivitySyncer.Status(), {}, {}, onDetails = {}) }
+        within(352.dp)
+        val (title, action) = listOf("Pulseira desconectada", "Detalhes").map { at(it)!! }
+        assertEquals("$title and $action", title.left, action.left, 1f)
+        assertTrue("$title and $action", action.top > title.bottom)
+        val text = parts().single { words(it) == "Pulseira desconectada" && SemanticsActions.GetTextLayoutResult in it.config }
+        assertTrue("the disc isn't beside the title", screen().iconBeside(text, wide = 46f).first <= text.boundsInRoot.top + 4)
+    }
+
+    /** The heart of "Coração em repouso" stood between the two lines of its name, beside neither. */
+    @Test
+    fun `the icon of a name stands on the first of its lines`() {
+        val name = "Frequência cardíaca média"
+        val pieces = mapOf<String, @Composable () -> Unit>(
+            "StatCard" to { StatCard(R.drawable.ic_add, name, "52 bpm") },
+            "HeroTile" to { HeroTile(Omb.colors.waterContainer, Omb.colors.onWaterContainer, R.drawable.ic_add, name, "52", "", Modifier) },
+            "OxygenHero" to { OxygenHero(name, 96, null, null) },
+            "TileTitle" to { TileTitle(R.drawable.ic_add, name, Omb.colors.primary) },
+            "CardHead" to { CardHead(name, "Hoje", R.drawable.ic_add) },
+            "TabHeader" to { TabHeader("Hoje", name, R.drawable.ic_add) },
+            "LegendItem" to { LegendItem(Omb.colors.primary, name) },
+            "HintRow" to { HintRow(name, "Abrir") {} },
+            "Note" to { Note(R.drawable.ic_add, name) },
+        )
+        val piece = mutableStateOf(pieces.values.first())
+        show { piece.value() }
+        within(150.dp)
+        assertEquals("", pieces.mapNotNull { (where, drawn) ->
+            piece.value = drawn
+            settle(100)
+            val text = parts().single { words(it) == name && SemanticsActions.GetTextLayoutResult in it.config }
+            assertTrue("$where: ${lines(name)}", lines(name).size > 1)
+            val far = screen().iconBeside(text).run { (first + last) / 2f - text.boundsInRoot.top } - laid(name).run { getLineTop(0) + getLineBottom(0) } / 2
+            "$where: the icon stands ${far / 2} dp lower than the first line".takeIf { abs(far) > 3 }
+        }.joinToString("\n"))
+    }
+
+    /** The box of the lowest one went under the average with large text, and its words still ended at the right, each beginning somewhere else. */
+    @Test
+    fun `the words of the lowest oxygen begin one under the other`() {
+        val told = listOf("Mínima", "92%", "00:30 · dormindo")
+        show { OxygenHero("Média do dia", 96, 92, told[2]) }
+        for (room in listOf(344, 200)) {
+            within(room.dp)
+            assertEquals("in $room dp: ${told.map(::at)}", 1, told.map { at(it)!!.left }.distinct().size)
+        }
     }
 
     /** "Frequência cardíaca média" takes two lines beside "Ritmo médio": its figure stood one line under the other. */
@@ -464,6 +527,25 @@ class RoomForWordsTest : RealApp() {
             within((at(said)!!.width * 0.8f).dp)
             assertTrue("$it has one line", lines(said).size > 1)
             assertEquals(if (it in held) listOf("tears a word of '$said'") else emptyList(), badTexts())
+        }
+    }
+
+    /** So is what a hand or a code leaves in a text by mistake. */
+    @Test
+    fun `a slip of the pen counts as a fault`() {
+        val slips = listOf(
+            "Dormiu  bem", "Dormiu bem..", "Dormiu bem , e acordou", "Dormiu bem .", "Média de %1\$s", "Meta de null passos", "1\u00A0noites", "0 de 1\u00A0metas", "1\u00A0days",
+        )
+        val right = listOf(
+            "Buscando…", "Buscando...", "1.\u00A0\u00A0Uma resposta", "•\u00A0\u00A0Uma resposta", "Um arquivo\u00A0.fit", "1\u00A0noite", "21\u00A0noites", "2,1\u00A0horas",
+            "1\u00A0mês", "100%",
+        )
+        var text by mutableStateOf("")
+        show { Text(text, style = Omb.text.body) }
+        (slips + right).forEach {
+            text = it
+            within(300.dp)
+            assertEquals(if (it in slips) listOf("has a slip in '${it.replace('\u00A0', ' ')}'") else emptyList(), badTexts())
         }
     }
 

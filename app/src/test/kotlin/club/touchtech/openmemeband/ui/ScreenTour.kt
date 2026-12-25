@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.core.graphics.Insets
 import androidx.lifecycle.ViewModelProvider
+import androidx.work.Configuration
+import androidx.work.WorkManager
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.features.PhotoDraft
@@ -94,6 +96,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.concurrent.Executors
 import kotlin.random.Random
 
 /**
@@ -118,6 +121,8 @@ class ScreenTour {
         readOnePicture(out)
         val app = RuntimeEnvironment.getApplication() as OpenMemeBandApp
         TourHealthConnect.turnOn(app)
+        // Nothing runs, but a page may ask what is waiting.
+        if (!WorkManager.isInitialized()) WorkManager.initialize(app, Configuration.Builder().setExecutor { }.setTaskExecutor(Executors.newSingleThreadExecutor()).build())
         val dbFile = app.getDatabasePath("health.db")
         val seed = System.getenv("TOUR_DB")?.let(::File)
         if (seed?.isFile != true) {

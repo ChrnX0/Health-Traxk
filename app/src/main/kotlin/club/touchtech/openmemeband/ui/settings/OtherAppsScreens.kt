@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
+import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,6 +36,7 @@ import club.touchtech.openmemeband.health.ExternalKind
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.SportCodes
+import club.touchtech.openmemeband.health.measuredUntil
 import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.health.once
 import club.touchtech.openmemeband.protocol.data.ExternalDays
@@ -48,6 +50,7 @@ import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -68,18 +71,17 @@ import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
-import club.touchtech.openmemeband.ui.today.readingTime
-import club.touchtech.openmemeband.ui.today.rememberClock
 import club.touchtech.openmemeband.ui.today.shortDate
 import club.touchtech.openmemeband.ui.today.shortRange
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
+import club.touchtech.openmemeband.ui.workouts.dayName
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -167,14 +169,33 @@ internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
 }
 
 /** The span the chart shows: [count] points of [step] days. */
-private enum class Reach(val label: Int, val count: Int, val step: Int) {
+internal enum class Reach(val label: Int, val count: Int, val step: Int) {
     MONTH(R.string.hcx_days_30, 30, 1), QUARTER(R.string.hcx_days_90, 90, 1), YEAR(R.string.hcx_days_365, 52, 7);
 
     val days: Int get() = count * step
 }
 
 /** In the choice of who measured something, all of them. No app has such a name. */
-private const val TOGETHER = "*"
+internal const val TOGETHER = "*"
+
+/**
+ * Who of the [readings] can be chosen. Where an own device is one of several, all together come first: nothing that those measure adds up over a day,
+ * so what an app had before makes one history with it.
+ */
+internal fun choices(readings: List<ExternalDays.Reading>): List<String> {
+    val apps = ExternalDays.apps(readings)
+    return if (apps.size > 1 && apps.any { omronSource(it) != null }) listOf(TOGETHER) + apps else apps
+}
+
+/** Those of who is [chosen] among the [choices]: of all together, each measurement once. */
+internal fun List<ExternalRow>.of(chosen: String?, kind: String): List<ExternalRow> = if (chosen == TOGETHER) once(kind) else filter { it.app == chosen }
+
+/** Why what others measured stands together with the own, or apart, for who is [chosen]. */
+internal fun whyApart(chosen: String): List<Int> = when {
+    chosen == TOGETHER -> listOf(R.string.omron_why_together, R.string.hcx_why_kept)
+    omronSource(chosen) != null -> listOf(R.string.omron_why_apart)
+    else -> listOf(R.string.hcx_one_app, R.string.hcx_why_apart, R.string.hcx_why_kept)
+}
 
 /** One kind from other apps and the own devices, together or one of them at a time: the newest value, its history, then the records themselves. */
 @Composable
@@ -195,26 +216,26 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
     val rows by produceState<List<ExternalRow>?>(null, others.version, stored, reach, until) {
         // A night began the day before the one it counts for.
         val from = until.minusDays(reach.days.toLong()).atStartOfDay(zone).toEpochSecond()
-        value = health.recorded(key, from, until.plusDays(1).atStartOfDay(zone).toEpochSecond())
+        value = health.recorded(key, from, maxOf(until.plusDays(1).atStartOfDay(zone).toEpochSecond(), measuredUntil()))
     }
     LaunchedEffect(Unit) { health.readOthers() }
     PushedScreen(externalName(key), onBack = { navigator.back() }) {
         val all = rows ?: return@PushedScreen
         val readings = all.associateWith { it.reading(key, zone) }
-        val sources = ExternalDays.apps(readings.values.toList())
-        // Nothing that an own device measures adds up over a day, so what an app had before makes one history with it.
-        val apps = if (sources.size > 1 && sources.any { omronSource(it) != null }) listOf(TOGETHER) + sources else sources
+        val apps = choices(readings.values.toList())
         val app = chosen?.takeIf { it in apps } ?: apps.firstOrNull()
-        val mine = if (app == TOGETHER) all.once(key) else all.filter { it.app == app }
+        val mine = all.of(app, key)
         val open = today.toEpochDay().takeIf { kind.allDay }
-        val days = ExternalDays.points(mine.map(readings::getValue), until.toEpochDay(), reach.days, 1, kind.day)
-        val points = ExternalDays.points(mine.map(readings::getValue), until.toEpochDay(), reach.count, reach.step, kind.day, open)
+        // The clock of an own device may be past midnight already.
+        val end = maxOf(until.toEpochDay(), readings.values.maxOfOrNull { it.day } ?: 0)
+        val days = ExternalDays.points(mine.map(readings::getValue), end, reach.days, 1, kind.day)
+        val points = ExternalDays.points(mine.map(readings::getValue), end, reach.count, reach.step, kind.day, open)
         item { Segmented(Reach.entries.map { it to stringResource(it.label) }, reach, { reach = it }) }
         if (apps.size > 1 && app != null) item { AppChoice(apps, app) { chosen = it } }
         if (app == null) {
             item {
                 SettingsCard(stringResource(R.string.hcx_nothing_here)) {
-                    newest?.let { BodyNote(stringResource(R.string.hcx_newest_note, dateText(it.start, zone, inside = true))) }
+                    newest?.let { BodyNote(stringResource(R.string.hcx_newest_note, dateText(it, zone, inside = true))) }
                 }
             }
             return@PushedScreen
@@ -241,32 +262,27 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
                         val name = r.detail ?: sportName(key, r)
                         val who = if (app == TOGETHER) otherAppName(r.app) else null
                         FigureRow(
-                            name ?: dateText(r.start, zone), listOfNotNull(if (name != null) dateText(r.start, zone) else null, who, rowNote(key, r)).joinToString("\u00A0· ").ifEmpty { null },
+                            name ?: dateText(r, zone), listOfNotNull(if (name != null) dateText(r, zone) else null, who, rowNote(key, r)).joinToString("\u00A0· ").ifEmpty { null },
                             externalText(key, r.value, r.value2), Omb.text.rowTitle,
                         )
                     }
                 }
             }
         }
-        if ((byDay?.size ?: mine.size) > shown) item { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }) }
+        if ((byDay?.size ?: mine.size) > shown) item { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
         item {
             val rule = when (kind.day) {
                 ExternalDays.Rule.LATEST -> R.string.hcx_day_rule_latest
                 ExternalDays.Rule.AVERAGE -> R.string.hcx_day_rule_average
                 ExternalDays.Rule.TOTAL -> R.string.hcx_day_rule_total
             }
-            val apart = when {
-                app == TOGETHER -> listOf(R.string.omron_why_together, R.string.hcx_why_kept)
-                omronSource(app) != null -> listOf(R.string.omron_why_apart)
-                else -> listOf(R.string.hcx_one_app, R.string.hcx_why_apart, R.string.hcx_why_kept)
-            }
-            Explain(*(listOf(rule, R.string.hcx_week_rule) + apart).map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
+            Explain(*(listOf(rule, R.string.hcx_week_rule) + whyApart(app)).map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
         }
     }
 }
 
 @Composable
-private fun AppChoice(apps: List<String>, app: String, onPick: (String) -> Unit) = SettingsCard(null) {
+internal fun AppChoice(apps: List<String>, app: String, onPick: (String) -> Unit) = SettingsCard(null) {
     ChoicePills(apps.map { it to if (it == TOGETHER) stringResource(R.string.omron_together) else otherAppName(it) }, app, onSelect = onPick)
 }
 
@@ -282,9 +298,9 @@ private fun HistoryCard(
         Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (showNewest) {
                 Text(if (value != null) externalText(kind.key, value.value, value.second) else externalText(kind.key, newest.value, newest.value2), style = Omb.text.figureM, color = c.text)
-                val at = if (value != null) dayName(LocalDate.ofEpochDay(value.to), inside = true) else dateText(newest.start, zone, inside = true)
+                val at = if (value != null) dayName(LocalDate.ofEpochDay(value.to), inside = true) else dateText(newest, zone, inside = true)
                 val source = stringResource(R.string.today_sub, otherAppName(newest.app), at)
-                Text(if (value == null) newest.warnedAfter(source) else source, style = Omb.text.rowSub, color = c.textSecondary)
+                Text(source, style = Omb.text.rowSub, color = c.textSecondary)
             } else {
                 Text(otherAppName(newest.app), style = Omb.text.cardTitle, color = c.text)
             }
@@ -302,7 +318,7 @@ private fun HistoryCard(
             stringResource(R.string.hcx_highest) to externalText(kind.key, high.value, high.second),
         )
         if (over.size < days.size) BodyNote(stringResource(R.string.hcx_today_open))
-        if (kind.day == ExternalDays.Rule.LATEST && kind.key != "pressure" && days.size >= 2) {
+        if (kind.day == ExternalDays.Rule.LATEST && days.size >= 2) {
             val change = days.last().value - days.first().value
             val sign = if (change < 0) "−" else "+"
             Text(stringResource(R.string.hcx_change, sign + externalText(kind.key, abs(change), null), dayName(LocalDate.ofEpochDay(days.first().from), inside = true)), style = Omb.text.body, color = c.text)
@@ -313,7 +329,7 @@ private fun HistoryCard(
 
 /** Each name over its value, side by side; one a line when a value is wider than its share: "121/78 mmHg", or any with large text. */
 @Composable
-private fun Figures(vararg figures: Pair<String, String>) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+internal fun Figures(vararg figures: Pair<String, String>) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val gap = 12.dp
     val name = @Composable { text: String -> Text(text, style = Omb.text.meta, color = Omb.colors.textSecondary) }
     val value = @Composable { text: String -> Text(text, style = Omb.text.rowTitle, color = Omb.colors.text) }
@@ -333,16 +349,15 @@ private fun Figures(vararg figures: Pair<String, String>) = BoxWithConstraints(M
     }
 }
 
-/** Bars from zero for what adds up in a day; dots joined by a line for what is measured; a stroke from low to high for a pair. */
+/** Bars from zero for what adds up in a day; dots joined by a line for what is measured. */
 @Composable
 private fun ExternalChart(kind: ExternalKind, points: List<ExternalDays.Point?>) {
     val c = Omb.colors
     val ink = kind.ink()
     val known = points.filterNotNull()
-    val pair = kind.key == "pressure"
     val bars = kind.day == ExternalDays.Rule.TOTAL
     val top = known.maxOf { it.value }
-    val bottom = if (bars) 0.0 else known.minOf { if (pair) it.second ?: it.value else it.value }
+    val bottom = if (bars) 0.0 else known.minOf { it.value }
     val room = ((top - bottom) * 0.1).takeIf { it > 0 } ?: 1.0
     val high = top + if (bars) 0.0 else room
     val low = if (bars) 0.0 else bottom - room
@@ -362,48 +377,52 @@ private fun ExternalChart(kind: ExternalKind, points: List<ExternalDays.Point?>)
             points.forEachIndexed { i, p ->
                 if (p == null) return@forEachIndexed
                 val tint = ink.dimmedUnless(picked == i, picked != null)
-                when {
-                    bars -> {
-                        val width = (slot * 0.7f).coerceAtMost(18.dp.toPx())
-                        drawRoundRect(tint, Offset(x(i) - width / 2, y(p.value)), Size(width, size.height - y(p.value)), CornerRadius(width / 3))
-                    }
-                    pair -> drawLine(tint, Offset(x(i), y(p.value)), Offset(x(i), y(p.second ?: p.value)), (slot * 0.5f).coerceIn(2.dp.toPx(), 7.dp.toPx()), StrokeCap.Round)
-                    else -> {
-                        // The line only helps the eye from one record to the next; the dots are what was measured.
-                        last?.let { (j, v) -> drawLine(ink.copy(alpha = 0.35f), Offset(x(j), y(v)), Offset(x(i), y(p.value)), 2.dp.toPx(), StrokeCap.Round) }
-                        drawCircle(tint, (if (picked == i) 5.dp else 3.dp).toPx(), Offset(x(i), y(p.value)))
-                    }
+                if (bars) {
+                    val width = (slot * 0.7f).coerceAtMost(18.dp.toPx())
+                    drawRoundRect(tint, Offset(x(i) - width / 2, y(p.value)), Size(width, size.height - y(p.value)), CornerRadius(width / 3))
+                } else {
+                    // The line only helps the eye from one record to the next; the dots are what was measured.
+                    last?.let { (j, v) -> drawLine(ink.copy(alpha = 0.35f), Offset(x(j), y(v)), Offset(x(i), y(p.value)), 2.dp.toPx(), StrokeCap.Round) }
+                    drawCircle(tint, (if (picked == i) 5.dp else 3.dp).toPx(), Offset(x(i), y(p.value)))
                 }
                 last = i to p.value
             }
         }
     }
-    val first = points.indexOfFirst { it != null }
-    val step = known.first().let { it.to - it.from + 1 }
-    val start = known.first().from - first * step
-    LabelsAlong(listOf(start, start + points.size * step / 2, start + points.size * step - 1).map { shortDate(LocalDate.ofEpochDay(it)) }, Omb.text.meta, c.textSecondary)
+    ChartDays(points)
+}
+
+/** The first, the middle and the last day of a chart of [points], of which at least one has a value. */
+@Composable
+internal fun ChartDays(points: List<ExternalDays.Point?>, modifier: Modifier = Modifier) {
+    val known = points.filterNotNull().first()
+    val step = known.to - known.from + 1
+    val start = known.from - points.indexOf(known) * step
+    val days = listOf(start, start + points.size * step / 2, start + points.size * step - 1)
+    LabelsAlong(days.map { shortDate(LocalDate.ofEpochDay(it)) }, Omb.text.meta, Omb.colors.textSecondary, modifier)
 }
 
 // ------------------------------------------------------------------ Names, units and colours
 
-private const val PAGE = 30
+/** How many rows a list of records grows by. */
+internal const val PAGE = 30
 private const val PLANS_AHEAD = 14L
 
 /** The local day a record counts for. Sleep belongs to the day it ended on. */
-private fun ExternalRow.reading(key: String, zone: ZoneId): ExternalDays.Reading {
-    val at = Instant.ofEpochSecond(if (key == "sleep") end else start)
-    val day = (tz?.let { at.atOffset(ZoneOffset.ofTotalSeconds(it)).toLocalDate() } ?: at.atZone(zone).toLocalDate()).toEpochDay()
-    // Only these two have a second number of the same kind as the first.
-    return ExternalDays.Reading(day, start, value, value2.takeIf { key == "pressure" || key == "intensity" }, app)
+internal fun ExternalRow.reading(key: String, zone: ZoneId): ExternalDays.Reading {
+    val day = Instant.ofEpochSecond(if (key == "sleep") end else start).atZone(clock(zone)).toLocalDate().toEpochDay()
+    // Only this one has a second number of the same kind as the first.
+    return ExternalDays.Reading(day, start, value, value2.takeIf { key == "intensity" }, app)
 }
 
 /** The day that a point of the chart stands for, or the days of its week. */
 @Composable
-private fun daysText(point: ExternalDays.Point): String =
+internal fun daysText(point: ExternalDays.Point): String =
     if (point.from == point.to) dayName(LocalDate.ofEpochDay(point.to)) else dateRange(LocalDate.ofEpochDay(point.from), LocalDate.ofEpochDay(point.to))
 
+/** When [row] was recorded, by the clock of that place: at seven in the morning, wherever that was. */
 @Composable
-private fun dateText(seconds: Long, zone: ZoneId, inside: Boolean = false): String = readingTime(seconds, rememberClock(zone), inside)
+internal fun dateText(row: ExternalRow, phone: ZoneId, inside: Boolean = false): String = whenText(row.start, row.clock(phone), inside)
 
 /** Android counts steps by itself and signs them with a made-up package: "android", or a long code after this prefix. */
 internal fun isPhoneItself(source: String): Boolean = source == "android" || source.startsWith("com.android.healthconnect.phone")
@@ -414,19 +433,17 @@ internal fun otherAppName(source: String): String {
     val context = LocalContext.current
     omronSource(source)?.let { return stringResource(it.title) }
     if (isPhoneItself(source)) return stringResource(R.string.hcx_this_phone)
-    return remember(source) {
-        runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrNull() ?: KNOWN_APPS[source] ?: source
-    }
+    return remember(source) { appName(context, source) }
 }
 
-/** Who measured something and on which day: "Omron Connect · yesterday". */
-@Composable
-internal fun sourceText(app: String, at: Long): String =
-    stringResource(R.string.today_sub, otherAppName(app), dayName(Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).toLocalDate(), inside = true))
+/** The name of another app: the one that Android shows for it or, where it isn't on this phone, the one that this app knows. */
+internal fun appName(context: Context, source: String): String =
+    runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrNull() ?: KNOWN_APPS[source] ?: source
 
-/** [source] and, when the device itself warned about the number, that it did: "Omron blood pressure monitor · yesterday · with a warning from the monitor". */
+/** Who measured something and on which day, by the clock of [zone]: "Omron Connect · yesterday". */
 @Composable
-internal fun ExternalRow.warnedAfter(source: String): String = if (warned) stringResource(R.string.today_sub, source, stringResource(R.string.omron_flagged)) else source
+internal fun sourceText(app: String, at: Long, zone: ZoneId = currentZone()): String =
+    stringResource(R.string.today_sub, otherAppName(app), dayName(at, zone, inside = true))
 
 /** A weight as every page writes it, without its unit: always with its tenth, and half of one goes up, as in the field where it is typed. */
 @Composable
@@ -464,7 +481,6 @@ private fun sportName(key: String, row: ExternalRow): String? {
 /** What else a record says: the range of a series, the deep and REM sleep, what the food had. */
 @Composable
 private fun rowNote(key: String, row: ExternalRow): String? {
-    if (row.warned) return stringResource(R.string.omron_flagged)
     val low = row.value2 ?: return null
     val high = row.value3
     return when (key) {

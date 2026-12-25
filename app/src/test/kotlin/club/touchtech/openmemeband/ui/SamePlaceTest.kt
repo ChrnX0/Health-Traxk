@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.content.Intent
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
@@ -15,18 +16,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.WellbeingStore
+import club.touchtech.openmemeband.health.putSleep
+import club.touchtech.openmemeband.health.putSummary
+import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import java.time.Duration
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** A page seen again, after another one or with the phone turned, shows what it was showing, although it reads its data again and its cards come one by one. */
+/**
+ * A page seen again, after another one, with the phone turned or once Android had ended the app, shows what it was showing, although it reads its data
+ * again and its cards come one by one.
+ */
 class SamePlaceTest : RealApp() {
     private var over by mutableStateOf(false)
     private var cards by mutableIntStateOf(20)
@@ -37,7 +49,10 @@ class SamePlaceTest : RealApp() {
 
     private fun low() = open(width = 384, height = 640)
 
-    private fun list() = nodes().single { SemanticsProperties.VerticalScrollAxisRange in it.config && SemanticsActions.ScrollBy in it.config }
+    /** The one on the screen: the period before is ready beside the one that Histórico shows. */
+    private fun list() = nodes().single {
+        SemanticsProperties.VerticalScrollAxisRange in it.config && SemanticsActions.ScrollBy in it.config && it.layoutInfo.isPlaced && it.boundsInWindow.width > 0
+    }
 
     private fun scroll(dp: Int) {
         list().config[SemanticsActions.ScrollBy].action?.invoke(0f, dp * 2f)
@@ -171,5 +186,40 @@ class SamePlaceTest : RealApp() {
         assertSees("Sono da noite anterior")
         settle(600)
         assertEquals(before, shown())
+    }
+
+    /** Android had ended the app: its screen is made from what was kept of it, and all that the page shows is read again. */
+    private fun assertSameAfterTheEnd(seen: String) {
+        val before = shown()
+        assertTrue("$before", before.any { seen in it })
+        openAgainFrom(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app.packageName))
+        await { shown() == before }
+        assertEquals(before, shown())
+    }
+
+    @Test
+    fun `the history tab, once Android had ended the app`() {
+        val zone = ZoneId.systemDefault()
+        for (back in 0L..20L) {
+            val midnight = LocalDate.now().minusDays(back).atStartOfDay(zone).toEpochSecond()
+            val tz = zone.rules.getOffset(java.time.Instant.ofEpochSecond(midnight)).totalSeconds
+            app.features.health.store.putSummary(DailySummary(midnight, tz, steps = 7_200, restingHr = 55, avgStress = 30, avgSpo2 = 96), midnight + 60)
+            app.features.health.store.putSleep(HealthStore.Sleep(midnight - 3_600, midnight + 25_200, tz, 120, 240, 90, 30, null, 52, null, nap = false), emptyList(), "night $back")
+        }
+        low()
+        go(Tab.TRENDS)
+        assertSees("Passos")
+        scroll(900)
+        assertSameAfterTheEnd("Explorar")
+    }
+
+    @Test
+    fun `the apps to choose from, once Android had ended the app`() {
+        repeat(30) { app.putApp("com.example.app$it", "Aplicativo ${10 + it}") }
+        low()
+        go(Route.AppPicker)
+        assertSees("Aplicativo 10")
+        scroll(900)
+        assertSameAfterTheEnd("Aplicativo 28")
     }
 }

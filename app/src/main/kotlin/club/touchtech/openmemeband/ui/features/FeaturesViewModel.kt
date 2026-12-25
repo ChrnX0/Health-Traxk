@@ -325,7 +325,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
             when (end) {
                 SensorProfileSwitch.End.PARTLY -> sayOf(R.string.traxk_sensor_title, R.string.traxk_sensor_failed)
                 SensorProfileSwitch.End.NOTHING -> sayOf(R.string.traxk_sensor_title, R.string.traxk_sensor_refused)
-                SensorProfileSwitch.End.DONE, null -> Unit
+                SensorProfileSwitch.End.DONE, SensorProfileSwitch.End.ALREADY, null -> Unit
             }
         }
     }

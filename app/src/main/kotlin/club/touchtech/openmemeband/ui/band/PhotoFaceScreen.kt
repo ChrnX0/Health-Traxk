@@ -114,7 +114,7 @@ fun PhotoFaceScreen(vm: PhotoFaceViewModel = viewModel(), files: FacesAppsViewMo
             item(key = "look") { PhotoFaceLook(made, vm) }
             if (!connected && made.photos.isNotEmpty()) item(key = "connect") { ConnectFirstStateRow(stringResource(R.string.photo_face_connect)) }
             if (worn && proven && before != null) item(key = "back") {
-                PillButton(stringResource(R.string.photo_face_back, faceName(before)), onClick = { files.setFace(before, Route.PhotoFace) }, style = PillStyle.TONAL)
+                PillButton(stringResource(R.string.photo_face_back, faceName(before)), onClick = { files.setFace(before, Route.PhotoFace) }, Modifier.fillMaxWidth(), style = PillStyle.TONAL)
             }
             item(key = "how") {
                 val notes = listOfNotNull(R.string.photo_face_note_photos, R.string.photo_face_note_again, R.string.photo_face_note_format.takeIf { !proven })

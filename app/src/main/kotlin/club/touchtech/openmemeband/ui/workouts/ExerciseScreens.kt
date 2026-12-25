@@ -45,6 +45,7 @@ import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -94,7 +95,7 @@ internal fun ExercisesScreen() {
             return@PushedScreen
         }
         item(key = "exercises") { RowGroup { exercises.take(shown).forEach { e -> row { ExerciseRow(e) } } } }
-        if (exercises.size > shown) item(key = "more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }) }
+        if (exercises.size > shown) item(key = "more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
     }
 }
 
@@ -151,7 +152,7 @@ internal fun ExerciseScreen(name: String) {
         }
         item(key = "sessions-title") { SectionTitle(stringResource(R.string.lift_sessions_title)) }
         item(key = "sessions") { RowGroup { e.days.asReversed().take(shown).forEach { d -> row { DayRow(d, e.takenBy(d.session).any { it.before != null }) { open(d.session) } } } } }
-        if (e.days.size > shown) item(key = "more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }) }
+        if (e.days.size > shown) item(key = "more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
     }
     if (muscles) ExerciseMusclesSheet(e?.name ?: name) { muscles = false }
     if (choosing) RepGoalSheet(e?.name ?: name, goal) { choosing = false }

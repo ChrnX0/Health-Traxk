@@ -9,7 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -71,7 +71,7 @@ fun BandWidgetsScreen() {
     val key = raw?.contentHashCode()
     val list = remember(key) { raw?.let(WidgetList::read) }
     val start = remember(key) { list?.widgets?.map { it.id } }
-    var draft by retain(key) { mutableStateOf(start) }
+    var draft by rememberSaveable(key) { mutableStateOf(start) }
     val dirty = draft != start
     // The band's catalogue comes first: it has the whole name and the app. One the band shows and doesn't list there is kept too.
     val known = remember(offered, list) { (offered.orEmpty() + list?.widgets.orEmpty()).distinctBy { it.id }.associateBy { it.id } }
