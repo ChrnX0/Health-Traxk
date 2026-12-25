@@ -1,11 +1,11 @@
 package club.touchtech.openmemeband.ui
 
-import android.os.SystemClock
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import club.touchtech.openmemeband.data.BandPreferences
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.data.SimulatedBand
@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import java.io.File
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -177,11 +178,11 @@ class BandPreferencesTest : RealApp() {
         tap("Encontrar pulseira")
         assertTrue("it doesn't vibrate", await { band.sought })
         assertSees("Parar de vibrar")
-        val since = SystemClock.elapsedRealtime()
+        val since = DelayClock.now()
         band.found()
         assertGone("Parar de vibrar")
         assertSees("Encontrar pulseira")
-        val took = SystemClock.elapsedRealtime() - since
-        assertTrue("only when the app gives up by itself: $took ms", took < 20_000)
+        val took = Duration.ofNanos(DelayClock.now() - since)
+        assertTrue("only when the app gives up by itself: $took", took < Duration.ofSeconds(20))
     }
 }

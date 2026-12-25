@@ -8,7 +8,7 @@ import kotlin.math.roundToInt
  * grades the workout and says nothing when there is too little to compare with.
  */
 public object WorkoutStory {
-    /** [drop] is how many beats a minute the heart rate fell in the minute after the end. */
+    /** [drop] is how far the heart rate fell in a minute, where it was read closely enough to be held against other workouts. */
     public data class Effort(
         val start: Long,
         val sport: Int,
@@ -16,7 +16,7 @@ public object WorkoutStory {
         val distanceM: Int?,
         val paceS: Int?,
         val avgHr: Int?,
-        val drop: Int?,
+        val drop: PulseDrop?,
     )
 
     public enum class Kind { RECOVERED_FASTER, RECOVERED_SLOWER, FASTER_SAME_HEART, SLOWER_SAME_HEART, CALMER_SAME_PACE, HARDER_SAME_PACE, HEART_HIGHER, HEART_LOWER, USUAL, TOO_FEW }
@@ -29,7 +29,6 @@ public object WorkoutStory {
 
     /** Workouts within this share of the length are alike. */
     private const val ALIKE = 0.35
-    private const val DROP_DIFFERS = 5
     private const val PACE_DIFFERS = 0.03
     private const val HEART_SAME = 3
     private const val HEART_DIFFERS = 6
@@ -45,9 +44,9 @@ public object WorkoutStory {
         fun usual(pick: (Effort) -> Int?): Pair<Int, Int>? = others.mapNotNull(pick).filter { it > 0 }
             .takeIf { it.size >= MIN_OTHERS }?.let { v -> DayRibbon.median(v.map(Int::toDouble)).roundToInt() to v.size }
 
-        val drop = usual { it.drop }
-        if (w.drop != null && drop != null && abs(w.drop - drop.first) >= DROP_DIFFERS) {
-            return Story(if (w.drop > drop.first) Kind.RECOVERED_FASTER else Kind.RECOVERED_SLOWER, w.drop, drop.first, drop.second)
+        val drop = w.drop?.let { UsualDrop.of(it, others.mapNotNull(Effort::drop)) }
+        if (w.drop != null && drop != null && drop.differs(w.drop)) {
+            return Story(if (w.drop.bpm > drop.bpm) Kind.RECOVERED_FASTER else Kind.RECOVERED_SLOWER, w.drop.bpm, drop.bpm, drop.workouts)
         }
         val heart = usual { it.avgHr }
         val pace = usual { it.paceS }

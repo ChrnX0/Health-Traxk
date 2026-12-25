@@ -63,7 +63,7 @@ class BandBedtime(private val band: SimulatedBand) {
         val now = told?.takeIf { (1..3).all { field -> it.int(field) != null } }?.int(2) ?: return
         screens += now
         if (watch == null) return
-        if (now == UNLOCKED && screen != UNLOCKED) unlockedAt = System.nanoTime()
+        if (now == UNLOCKED && screen != UNLOCKED) unlockedAt = DelayClock.now()
         screen = now
         if (now == UNLOCKED) trace()
     }
@@ -80,7 +80,7 @@ class BandBedtime(private val band: SimulatedBand) {
     }
 
     /** A phone used for less than a minute is off again by the time it is said to have moved. */
-    private fun justPutDown() = screen == OFF && unlockedAt?.let { System.nanoTime() - it <= minuteMs * 65 / 60 * 1_000_000 } == true
+    private fun justPutDown() = screen == OFF && unlockedAt?.let { DelayClock.now() - it <= minuteMs * 65 / 60 * 1_000_000 } == true
 
     private fun watch() {
         val mine = Any()
