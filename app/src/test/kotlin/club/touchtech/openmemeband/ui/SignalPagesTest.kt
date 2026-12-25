@@ -122,6 +122,18 @@ class SignalPagesTest : InTheMorning() {
         assertSees("No seu normal em ${first.lengthOfMonth()} de ${first.lengthOfMonth()} dias")
     }
 
+    /** With nothing read near its last day, only the nights before the month say what was usual on its first ones. */
+    @Test
+    fun `the first days of a month are held against the nights before it`() {
+        val first = Period.MONTH.startOf(today).minusMonths(1)
+        for (before in 17L..36) day(ChronoUnit.DAYS.between(first, today) + before)
+        for (i in 0L..2) day(first.plusDays(i))
+        open()
+        go(Route.MetricDetail(Metric.HEART_RATE, period = Period.MONTH))
+        tap("Mês anterior")
+        assertSees("No seu normal em 3 de 3 dias")
+    }
+
     @Test
     fun `marking the days of an illness brings the usual back on the open week`() {
         for (back in 0L..45) day(back)

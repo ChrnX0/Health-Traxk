@@ -171,9 +171,10 @@ class DiscoveryHistoryTest {
         val chance = Random(4)
         for (back in 0L..80) store.putSleep(sleep(date.minusDays(back)).copy(lightMin = 200 + chance.nextInt(160)), emptyList(), "night$back")
         fun NightHistory.told(back: Long) = usual(NightMetric.SLEEP_MINUTES, day - back)!!.let { listOf(it.typical, it.low, it.high) }
-        val alone = List(30) { back -> DiscoveryHistory.upTo(context, store, date.minusDays(back.toLong()), zone).told(back.toLong()) }
+        // The last day is asked for right before the month that ends on it: what is kept of the one is not taken for the other.
+        val alone = (29L downTo 0).map { back -> DiscoveryHistory.upTo(context, store, date.minusDays(back), zone).told(back) }
         val month = DiscoveryHistory.upTo(context, store, date, zone, first = date.minusDays(29))
-        assertEquals(alone, List(30) { back -> month.told(back.toLong()) })
+        assertEquals(alone, (29L downTo 0).map { back -> month.told(back) })
     }
 
     @Test

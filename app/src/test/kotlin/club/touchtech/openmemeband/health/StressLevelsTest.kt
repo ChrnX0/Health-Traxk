@@ -40,11 +40,12 @@ class StressLevelsTest {
             val midnight = last.minusDays(back).atStartOfDay(zone).toEpochSecond()
             store.putMinutes(-10_800, List(24) { MinuteSample(midnight + it * 3_600, stress = 20 + chance.nextInt(40)) })
         }
-        val days = List(30) { last.minusDays(it.toLong()) }
+        // The last day is asked for right before the month that ends on it: what is kept of the one is not taken for the other.
+        val days = (29L downTo 0).map { last.minusDays(it) }
         val alone = days.associateWith { StressLevels.of(context, store, it, it, zone).getValue(it) }
-        assertEquals(alone, StressLevels.of(context, store, days.last(), last, zone))
+        assertEquals(alone, StressLevels.of(context, store, days.first(), last, zone))
         val asked = store.operations()
-        StressLevels.of(context, store, days.last(), last, zone)
+        StressLevels.of(context, store, days.first(), last, zone)
         assertEquals("the second time from what was read", asked, store.operations())
     }
 }
