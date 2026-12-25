@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.wire.ProtoWriter
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -473,6 +474,77 @@ class DeviceSettingsTest {
     fun `light and movement never go out without both fields, which the band needs`() {
         assertEquals("08011000", LightMovementSettings(true).applyTo(ByteArray(0)).toHex())
         assertEquals("08001000", LightMovementSettings(false).applyTo(ByteArray(0)).toHex())
+    }
+
+    @Test
+    fun `the question about the sleep diary goes with all its hours`() {
+        val kind = SettingKind.SLEEP_DIARY_REMINDER
+        assertEquals("0808103f", DeviceSettings.request(kind).toHex())
+        // Read in the band's program, not seen from a band.
+        val told = Incoming.parse(8, 63, hex("08 08 10 3f 52 11 da 03 0e 08 01 12 04 08 16 10 00 12 04 08 07 10 1e")) as Incoming.Setting
+        assertEquals(kind, told.kind)
+        assertEquals(SleepDiaryReminder(true, listOf(DayTime(7, 30), DayTime(22, 0))), SleepDiaryReminder.read(told.raw), "in the order of the day")
+        assertEquals(listOf(DayTime(7, 5), DayTime(7, 30)), SleepDiaryReminder.read(hex("08 01 12 04 08 07 10 1e 12 04 08 07 10 05")).times)
+        assertEquals(listOf(DayTime(0, 30), DayTime(7, 0)), SleepDiaryReminder.read(hex("08 01 12 02 08 07 12 02 10 1e")).times, "a zero left out")
+
+        val changed = SleepDiaryReminder(true, listOf(DayTime(9, 5), DayTime(0, 0), DayTime(9, 5))).applyTo(told.raw)
+        assertEquals("080810455211da030e0801120408001000120408091005", DeviceSettings.write(kind, changed).toHex(), "each hour once")
+        assertEquals(Incoming.Ack(8, 69, 0), Incoming.parse(8, 69, hex("08 08 10 45 a0 06 00")))
+        assertEquals(Incoming.Ack(8, 69, 3), Incoming.parse(8, 69, hex("08 08 10 45 a0 06 03")), "it couldn't keep it")
+    }
+
+    @Test
+    fun `switched off, the question about the sleep diary keeps the hours that the band has`() {
+        val told = hex("08 01 12 04 08 07 10 1e 12 04 08 16 10 00")
+        // The band takes new hours only together with an "on": others here would seem to be taken.
+        assertEquals("080012040807101e120408161000", SleepDiaryReminder(false, listOf(DayTime(12, 0))).applyTo(told).toHex())
+        assertEquals(SleepDiaryReminder(false, emptyList()), SleepDiaryReminder.read(ByteArray(0)))
+        assertEquals("0800", SleepDiaryReminder(false, emptyList()).applyTo(ByteArray(0)).toHex())
+    }
+
+    @Test
+    fun `the question about the sleep diary is never on without an hour, nor with more than the band has room for`() {
+        // With none it would go on asking at the hours it had. With more than twelve it would count hours it doesn't have.
+        assertEquals("0800", SleepDiaryReminder(true, emptyList()).applyTo(ByteArray(0)).toHex())
+        val many = SleepDiaryReminder(true, (0..15).map { DayTime(it, 0) })
+        assertEquals(12, ProtoMessage.parse(many.applyTo(ByteArray(0))).messages(2).size)
+        assertEquals((0..11).map { DayTime(it, 0) }, SleepDiaryReminder.read(many.applyTo(ByteArray(0))).times)
+    }
+
+    @Test
+    fun `the first hour is half an hour after one mostly gets up, in fives, and eight when that isn't known`() {
+        assertEquals(DayTime(8, 0), SleepDiaryReminder.firstTime(null))
+        assertEquals(DayTime(7, 30), SleepDiaryReminder.firstTime(7 * 60))
+        assertEquals(DayTime(7, 15), SleepDiaryReminder.firstTime(6 * 60 + 47), "the nearest five minutes")
+        assertEquals(DayTime(7, 20), SleepDiaryReminder.firstTime(6 * 60 + 48))
+        assertEquals(DayTime(0, 0), SleepDiaryReminder.firstTime(23 * 60 + 28), "over midnight")
+        assertEquals(DayTime(0, 15), SleepDiaryReminder.firstTime(23 * 60 + 45))
+    }
+
+    @Test
+    fun `an hour of the question about the sleep diary is added, moved or taken away, and the last one stays`() {
+        val two = SleepDiaryReminder(true, listOf(DayTime(7, 30), DayTime(21, 0)))
+        fun hours(out: DayTime?, into: DayTime?) = two.replacing(out, into).times.joinToString()
+        assertEquals("07:30, 12:15, 21:00", hours(null, DayTime(12, 15)))
+        assertEquals("21:00, 22:10", hours(DayTime(7, 30), DayTime(22, 10)), "in the order of the day")
+        assertEquals("07:30", hours(DayTime(21, 0), null))
+        assertEquals("21:00", hours(DayTime(7, 30), DayTime(21, 0)), "two at the same hour are one")
+        assertEquals("07:30, 21:00", hours(null, DayTime(7, 30)))
+        assertEquals("07:30, 21:00", hours(DayTime(5, 0), null), "it was taken away before")
+        assertTrue(two.replacing(null, DayTime(12, 15)).enabled)
+        assertFalse(two.copy(enabled = false).replacing(null, DayTime(12, 15)).enabled)
+        val one = SleepDiaryReminder(true, listOf(DayTime(7, 30)))
+        assertEquals(one, one.replacing(DayTime(7, 30), null), "the switch is what stops it")
+    }
+
+    @Test
+    fun `the band has no room for a thirteenth hour`() {
+        val full = SleepDiaryReminder(true, (6..17).map { DayTime(it, 0) })
+        assertEquals(full, full.replacing(null, DayTime(5, 0)), "it would push out the last one")
+        assertEquals(DayTime(5, 0), full.replacing(DayTime(17, 0), DayTime(5, 0)).times.first())
+        // Another app may have put more there than it holds: they can be taken away one by one.
+        val over = full.copy(times = full.times + DayTime(20, 0) + DayTime(21, 0))
+        assertEquals(full.times + DayTime(21, 0), over.replacing(DayTime(20, 0), null).times)
     }
 
     @Test
