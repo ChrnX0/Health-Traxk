@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The months of training: the page that the name of each month on the Workouts tab opens. -->
+<resources>
+    <string name="months_title">Month by month</string>
+    <string name="months_page">How much you trained in each month</string>
+    <!-- The name of the chart, with what it shows: "Distance per month". -->
+    <string name="months_chart">%1$s per month</string>
+    <string name="months_empty">No workouts in these %1$d\u00A0months</string>
+    <string name="months_no_distance">No distance</string>
+    <!-- The month before. %1$s: "35 km" or "no workouts". -->
+    <string name="months_same_day">By the same day of the month before: %1$s</string>
+    <string name="months_before">In the whole month before: %1$s</string>
+    <!-- %2$s: "48 workouts · 52h 10m · 410 km". -->
+    <string name="months_sum">In the %1$d\u00A0months: %2$s</string>
+    <string name="months_sports">By sport, in the %1$d\u00A0months</string>
+    <string name="months_how_running">A month still under way is held against the one before up to the same day.</string>
+    <string name="months_how_same">The numbers are those of each workout\'s page. A workout without a distance isn\'t in the sum of the kilometres.</string>
+
+    <!-- The heart rate of the runs of each month, all carried to one pace. %1$s in the paces: "6:00 /km". -->
+    <string name="mheart_title">Heart rate at the same pace</string>
+    <string name="mheart_less">%1$d\u00A0bpm less than in %2$s</string>
+    <string name="mheart_more">%1$d\u00A0bpm more than in %2$s</string>
+    <string name="mheart_same">No clear change since %1$s</string>
+    <string name="mheart_to_run">For running at %1$s in %2$s</string>
+    <string name="mheart_one">With another month of %1$d\u00A0runs, the app compares the two.</string>
+    <string name="mheart_few">Not enough runs yet to compare the months</string>
+    <string name="mheart_few_note">A month needs %1$d\u00A0runs of 15\u00A0minutes or more, at a pace close to %2$s.</string>
+    <string name="mheart_no_resting">Your resting heart rate is missing. It comes from a night with the band.</string>
+    <string name="mheart_chart">Runs carried to %1$s</string>
+    <plurals name="mheart_runs">
+        <item quantity="one">%1$d\u00A0run</item>
+        <item quantity="other">%1$d\u00A0runs</item>
+    </plurals>
+    <!-- What a month of the chart says when touched. -->
+    <string name="mheart_tip_mean">average of %1$d\u00A0bpm in %2$s</string>
+    <string name="mheart_tip_one">%1$s, %2$d\u00A0bpm</string>
+    <string name="mheart_tip_range">%1$s, from %2$d\u00A0to\u00A0%3$d\u00A0bpm</string>
+    <string name="mheart_tip_none">no runs</string>
+    <string name="mheart_each">Each run</string>
+    <string name="mheart_mean">Average of the month</string>
+    <string name="mheart_how_line">Running faster takes a higher heart rate, and the two rise together in a straight line. The line begins at the heart rate of someone who is only standing: your resting one plus 26\u00A0bpm. The app carries each run along it to one pace, the middle one of the runs of these months.</string>
+    <string name="mheart_how_runs" formatted="false">Runs of 15\u00A0minutes or more count, at a pace up to 20% from that one. A month has an average from 4\u00A0runs on.</string>
+    <string name="mheart_how_change">The newest month with an average is compared with the one about three months before. The app only calls it a change when the difference is above 3\u00A0bpm and above what chance gives with that many runs, differing that much. In simulations of runners who didn\'t change, it was still wrong in about 5 of every 100\u00A0comparisons.</string>
+    <string name="mheart_how_study">In a study of 45\u00A0recreational runners over 28\u00A0weeks, running faster at the same heart rate went together with doing better in a maximal test, but only in part.</string>
+    <string name="mheart_how_limits">Heat, thirst, hills and tiredness change the heart rate too, so a change may not come from fitness. The number isn\'t an exam and says nothing about the health of your heart.</string>
+</resources>

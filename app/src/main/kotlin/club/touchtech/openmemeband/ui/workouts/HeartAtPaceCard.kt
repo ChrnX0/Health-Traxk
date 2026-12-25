@@ -26,6 +26,8 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.standingOut
@@ -36,10 +38,10 @@ import kotlin.math.abs
 
 /**
  * What the heart rate of a run says next to its pace: how far it was from what the pace usually asks for ([heart]), and how far it rose from one half
- * of the run to the other ([drift]). Either can be missing. On a [treadmill] nobody measured the way.
+ * of the run to the other ([drift]). Either can be missing. On a [treadmill] nobody measured the way. [onMonths] opens the same count month by month.
  */
 @Composable
-internal fun HeartAtPaceCard(heart: HeartAtPace?, drift: HeartDrift?, treadmill: Boolean, zone: ZoneId) {
+internal fun HeartAtPaceCard(heart: HeartAtPace?, drift: HeartDrift?, treadmill: Boolean, zone: ZoneId, onMonths: () -> Unit) {
     val c = Omb.colors
     Column(
         Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
@@ -57,6 +59,7 @@ internal fun HeartAtPaceCard(heart: HeartAtPace?, drift: HeartDrift?, treadmill:
             )
             Note(stringResource(R.string.hpace_to_run, stringResource(R.string.workouts_value_pace, pace(heart.paceS))))
             AtThisPace(heart, zone)
+            PillButton(stringResource(R.string.months_title), onMonths, style = PillStyle.TONAL)
         }
         if (drift != null) {
             if (heart != null) Text(stringResource(R.string.hpace_halves), style = Omb.text.chip, color = c.text)

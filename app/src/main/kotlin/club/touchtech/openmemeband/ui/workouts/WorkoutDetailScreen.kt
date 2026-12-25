@@ -135,7 +135,8 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     var comparing by rememberSaveable(w.start) { mutableStateOf(false) }
     var exporting by rememberSaveable(w.start) { mutableStateOf(false) }
     var zoneMode by rememberSaveable(w.start) { mutableStateOf(TimelineZone.Mode.ORIGIN) }
-    val currentOffset = currentZone().let { zone -> remember(w.start, zone) { zone.rules.getOffset(Instant.ofEpochSecond(w.start)).totalSeconds } }
+    val here = currentZone()
+    val currentOffset = remember(w.start, here) { here.rules.getOffset(Instant.ofEpochSecond(w.start)).totalSeconds }
     val tzContext = remember(w.tz, currentOffset) { TimelineZone.resolve(w.tz, currentOffset) }
     val displayZone: ZoneId = remember(tzContext, zoneMode) { ZoneOffset.ofTotalSeconds(tzContext.effectiveOffsetSeconds(zoneMode)) }
     val comparison = remember(w, workouts) {
@@ -198,7 +199,12 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         val gave = extras?.heart
         if (hr.size > 1 || gave != null) item(key = "heart") { HeartCard(w, hr, extras?.zones?.takeIf { it.totalSeconds > 0 }, gave) }
         story?.takeIf { it.heart != null || it.drift != null }?.let { found ->
-            item(key = "pace-heart") { HeartAtPaceCard(found.heart, found.drift, treadmill = !sport.outdoor, displayZone) }
+            item(key = "pace-heart") {
+                HeartAtPaceCard(found.heart, found.drift, treadmill = !sport.outdoor, displayZone) {
+                    // The months are those of where the phone is now.
+                    n.push(Route.TrainingMonths(sport.name, Instant.ofEpochSecond(w.start).atZone(here).toLocalDate()))
+                }
+            }
         }
         extras?.falls?.takeIf { it.any }?.let { found -> item(key = "falls") { WorkoutFallsCard(found, w.start, story?.drops, displayZone) } }
         extras?.calories?.let { found ->

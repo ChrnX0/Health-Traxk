@@ -1,34 +1,23 @@
 package club.touchtech.openmemeband.ui.workouts
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,16 +37,13 @@ import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.HARD_
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.MINUTES
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Position
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
-import club.touchtech.openmemeband.ui.components.ChartScrub
-import club.touchtech.openmemeband.ui.components.Columns
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.LabelsAlong
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
-import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageCards
-import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -66,7 +52,6 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
-import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -74,14 +59,11 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
-import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.goTo
 import club.touchtech.openmemeband.ui.today.CardHeader
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.Period
-import club.touchtech.openmemeband.ui.today.PeriodArrows
 import club.touchtech.openmemeband.ui.today.ShareBar
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.Swatch
@@ -98,7 +80,6 @@ import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.launch
 
 /** The weeks of a chart: the one shown, and those before it that it is held against. */
 internal const val WEEKS = 12
@@ -184,36 +165,12 @@ private fun FirstAndLast(weeks: List<TrainingWeeks.Week>) =
 /** A week of training held against the ones before it: how hard it was on the heart, how long, in which zones, and what each workout brought. */
 @Composable
 fun TrainingWeeksScreen(sport: String?, health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = viewModel()) {
-    val n = nav
-    val today = currentDate()
-    val firstDay = remember { Period.firstDayOfWeek() }
-    val still = LocalReduceMotion.current
     val all by health.workouts.collectAsStateWithLifecycle()
     val workouts = remember(all, sport) { all?.filter { sport == null || Sports.of(it).name == sport } }
     var measure by rememberSaveable { mutableStateOf(EFFORT) }
-    PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
-        // A fresh pager, should the screen stay open past midnight.
-        key(today) {
-            val pager = rememberPagerState(initialPage = Period.WEEK.last) { Period.WEEK.pages }
-            val scope = rememberCoroutineScope()
-            val shown = Period.WEEK.startAt(pager.currentPage, today, firstDay)
-            val dates = dateRange(shown, Period.WEEK.endOf(shown))
-            val newest = pager.currentPage == Period.WEEK.last
-            val show: (LocalDate) -> Unit = { first -> scope.launch { pager.goTo(Period.WEEK.pageOf(first, today, firstDay), still) } }
-            Shows(shown)
-            OmbTopBar(
-                title = stringResource(R.string.weeks_title),
-                onBack = { n.back() },
-                subtitle = if (newest) stringResource(R.string.today_sub, stringResource(R.string.today_this_week), dates) else dates,
-                actions = {
-                    PeriodArrows(Period.WEEK, canPrevious = pager.currentPage > 0, canNext = !newest) { step -> show(shown.plusWeeks(step.toLong())) }
-                },
-            )
-            HorizontalPager(pager, Modifier.page(), key = { it }, verticalAlignment = Alignment.Top) { page ->
-                val known = workouts ?: return@HorizontalPager
-                WeekPage(vm, known, sport, Period.WEEK.startAt(page, today, firstDay), running = page == Period.WEEK.last, measure, { measure = it }, show)
-            }
-        }
+    PeriodPages(Period.WEEK, stringResource(R.string.weeks_title)) { first, running, onWeek ->
+        val known = workouts ?: return@PeriodPages
+        WeekPage(vm, known, sport, first, running, measure, { measure = it }, onWeek)
     }
 }
 
@@ -223,6 +180,7 @@ private fun WeekPage(
     chosen: TrainingWeeks.Measure, onMeasure: (TrainingWeeks.Measure) -> Unit, onWeek: (LocalDate) -> Unit,
 ) {
     val n = nav
+    val today = currentDate()
     val zone = currentZone()
     val flow = remember(vm, workouts, first, zone) { vm.trainingWeeks(workouts, first, zone) }
     val page by flow.collectAsStateWithLifecycle(null)
@@ -254,6 +212,13 @@ private fun WeekPage(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionTitle(stringResource(R.string.weeks_workouts))
                 RowGroup { those.sortedByDescending { (w, _) -> w.start }.forEach { (w, gave) -> row { Share(w, gave, measure) { n.push(Route.Workout(w.start)) } } } }
+            }
+        }
+        item(key = "months") {
+            RowGroup {
+                row {
+                    NavRow(stringResource(R.string.months_title), stringResource(R.string.months_page), R.drawable.ic_calendar_today) { n.push(Route.TrainingMonths(sport, if (running) today else first.plusDays(6))) }
+                }
             }
         }
     }
@@ -290,48 +255,21 @@ private fun AgainstOthers(page: TrainingPage, running: Boolean, measure: Trainin
     Explain(*notes.map { stringResource(it) }.toTypedArray())
 }
 
-/** The weeks up to this one, which is at the end in full colour, with what is [usual] as a band behind them. */
+/** The weeks up to this one, and what is [usual] in them. */
 @Composable
-private fun Bars(weeks: List<TrainingWeeks.Week>, measure: TrainingWeeks.Measure, usual: IntRange?, onWeek: (LocalDate) -> Unit) {
-    val c = Omb.colors
-    val values = weeks.map(measure::of)
-    val top = maxOf(values.maxOf { it ?: 0 }, usual?.last ?: 0, 1).toFloat()
-    ChartScrub(
-        slots = weeks.size,
-        name = stringResource(R.string.weeks_chart, name(measure)),
-        tip = { i ->
-            weeks.getOrNull(i)?.let { week ->
-                val partial = measure != MINUTES && week.effort != null && !week.whole
-                val worth = if (week.workouts.isEmpty()) stringResource(R.string.weeks_none) else worth(week, measure)
-                val says = stringResource(R.string.today_sub, dates(week), if (partial) stringResource(R.string.weeks_at_least, worth) else worth)
-                // The arrow says a second tap opens the week.
-                if (i == weeks.lastIndex) says else "$says ›"
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-        mirrorInRtl = true,
-        onOpen = { i -> if (i in 0 until weeks.lastIndex) onWeek(weeks[i].window.start) },
-    ) { picked ->
-        Box {
-            if (usual != null) {
-                Canvas(Modifier.matchParentSize()) {
-                    val tall = (size.height * (usual.last - usual.first) / top).coerceAtLeast(2.dp.toPx())
-                    drawRoundRect(c.move.copy(alpha = USUAL_ALPHA), Offset(0f, size.height * (1 - usual.last / top)), Size(size.width, tall), CornerRadius(6.dp.toPx()))
-                }
-            }
-            Columns(weeks.size, 110.dp, 5.dp) { i ->
-                val color = when {
-                    values[i] == null -> c.textSecondary.copy(alpha = 0.3f)
-                    i == weeks.lastIndex -> c.move
-                    else -> c.move.copy(alpha = 0.45f)
-                }
-                listOf((values[i] ?: 0) / top to color.dimmedUnless(i == picked, picked != null))
-            }
+private fun Bars(weeks: List<TrainingWeeks.Week>, measure: TrainingWeeks.Measure, usual: IntRange?, onWeek: (LocalDate) -> Unit) = PeriodBars(
+    values = weeks.map(measure::of),
+    name = stringResource(R.string.weeks_chart, name(measure)),
+    says = { i ->
+        weeks.getOrNull(i)?.let { week ->
+            val partial = measure != MINUTES && week.effort != null && !week.whole
+            val worth = if (week.workouts.isEmpty()) stringResource(R.string.weeks_none) else worth(week, measure)
+            stringResource(R.string.today_sub, dates(week), if (partial) stringResource(R.string.weeks_at_least, worth) else worth)
         }
-    }
-}
-
-private const val USUAL_ALPHA = 0.16f
+    },
+    onOpen = { i -> onWeek(weeks[i].window.start) },
+    usual = usual,
+)
 
 /** Why there is only the time to tell, and what to do about it. */
 @Composable

@@ -117,7 +117,7 @@ internal fun MuscleSetsScreen() {
     // With the week it was opened from.
     var muscle by rememberSaveable { mutableStateOf<Pair<Muscle, LocalDate>?>(null) }
     var exercise by rememberSaveable { mutableStateOf<String?>(null) }
-    WeekPages(stringResource(R.string.muscle_title)) { first, running, _ ->
+    PeriodPages(Period.WEEK, stringResource(R.string.muscle_title)) { first, running, _ ->
         PageCards { if (weeks != null) week(weeks, first, running, onMuscle = { muscle = it to first }, onExercise = { exercise = it }) }
     }
     if (weeks != null) muscle?.let { (of, first) ->

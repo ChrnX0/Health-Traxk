@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dayName
+import club.touchtech.openmemeband.ui.today.formatKm
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.text.NumberFormat
 import java.time.Instant
@@ -86,7 +87,7 @@ internal fun clock(seconds: Int): String {
 /** 5:31 */
 internal fun pace(secondsPerKm: Int): String = String.format(locale, "%d:%02d", secondsPerKm / 60, secondsPerKm % 60)
 
-internal fun km(metres: Int, decimals: Int = 1): String = String.format(locale, "%.${decimals}f", metres / 1000.0)
+internal fun km(metres: Int, decimals: Int = 1): String = formatKm(metres, decimals)
 
 internal fun count(n: Int): String = NumberFormat.getIntegerInstance().format(n)
 
