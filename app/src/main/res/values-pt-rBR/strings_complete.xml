@@ -961,7 +961,7 @@
     <string name="trends_vo2_measured">Medido: %1$s</string>
     <string name="trends_vo2_rating">%1$s para sua idade</string>
     <string name="trends_vo2_superior">Superior</string>
-    <string name="trends_vo2_unit">ml/kg/min</string>
+    <string name="trends_vo2_unit">ml/\uFEFFkg/\uFEFFmin</string>
     <plurals name="trends_weeks_back">
         <item quantity="one">%1$d\u00A0semana atrás</item>
         <item quantity="other">%1$d\u00A0semanas atrás</item>
@@ -1044,8 +1044,8 @@
         <item quantity="one">+%1$d ponto</item>
         <item quantity="other">+%1$d pontos</item>
     </plurals>
-    <string name="workouts_value_spm">%1$d\u00A0passos/min</string>
-    <string name="workouts_value_vo2">%1$d\u00A0ml/kg/min</string>
+    <string name="workouts_value_spm">%1$d\u00A0passos/\uFEFFmin</string>
+    <string name="workouts_value_vo2">%1$d\u00A0ml/\uFEFFkg/\uFEFFmin</string>
     <string name="workouts_zone_1">Zona 1</string>
     <string name="workouts_zone_2">Zona 2</string>
     <string name="workouts_zone_3">Zona 3</string>

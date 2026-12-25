@@ -34,7 +34,7 @@
     <string name="workouts_value_km">%1$s\u00A0km</string>
     <string name="workouts_value_kcal">%1$s\u00A0kcal</string>
     <string name="workouts_value_pace">%1$s\u00A0/km</string>
-    <string name="workouts_value_spm">%1$d\u00A0steps/min</string>
+    <string name="workouts_value_spm">%1$d\u00A0steps/\uFEFFmin</string>
     <string name="workouts_value_m">%1$s\u00A0m</string>
     <string name="workouts_value_bpm">%1$d\u00A0bpm</string>
     <string name="workouts_none">–</string>
@@ -88,6 +88,7 @@
     <string name="workouts_split_rest">Last %1$s\u00A0km: %2$s</string>
     <string name="workouts_split_pace">%1$d\u00A0min %2$d\u00A0s per km</string>
     <string name="workouts_split_pace_minutes">%1$d\u00A0min per km</string>
+    <string name="workouts_split_cadence">%1$d\u00A0steps a minute</string>
     <string name="workouts_split_climb">climb of %1$d\u00A0m</string>
     <string name="workouts_fastest_km">Fastest km %1$d\u00A0· %2$s</string>
     <string name="workouts_stride">Stride</string>
@@ -110,7 +111,7 @@
         <item quantity="one">+%1$d point</item>
         <item quantity="other">+%1$d points</item>
     </plurals>
-    <string name="workouts_value_vo2">%1$d\u00A0mL/kg/min</string>
+    <string name="workouts_value_vo2">%1$d\u00A0mL/\uFEFFkg/\uFEFFmin</string>
     <!-- Training effect levels 1–6 -->
     <string name="workouts_te_none">No effect</string>
     <string name="workouts_te_minor">Minor</string>

@@ -517,10 +517,9 @@ abstract class RealApp {
         val before = text.take(end).takeLastWhile(::held)
         val after = text.drop(end).takeWhile(::held)
         if (before.length < end - start || before.isEmpty() || after.isEmpty()) return false
-        // After its slash a unit may go on in the next line, and a range after its dash.
-        if (before.endsWith('/') && after.first().isLetter()) return false
+        // A range may go on in the next line after its dash.
         return before.substringAfterLast('–').isNotEmpty() && after.substringBefore('–').isNotEmpty() &&
-            NUMBER.matches(before.substringAfterLast('–') + after.substringBefore('–'))
+            NUMBER.matches((before.substringAfterLast('–') + after.substringBefore('–')).replace("\uFEFF", ""))
     }
 
     /** Texts where a line may end between a number and its unit, or between an hour and its AM or PM: the space there is one that breaks. */
@@ -901,8 +900,12 @@ abstract class RealApp {
         /** Where a thread waits for a connection to the database, which has only one. */
         private const val DATABASE_QUEUE = "android.database.sqlite.SQLiteConnectionPool"
 
+        /** What holds a unit together at its slash, as it is written in the texts' files and as it is drawn. */
+        private const val JOINED = "(?:\\\\uFEFF|\uFEFF)?"
+
         /** What the app writes after a number, or after an hour, and that never goes to the next line without it. */
-        const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|passos/min|steps/min|(?:a|per) min(?:ute)?|por min(?:uto)?|km/h|W|ml|m[lL]/kg/min|mg/dL|mmHg|MB|lux|AM|PM|/km"
+        const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|passos/${JOINED}min|steps/${JOINED}min|(?:a|per) min(?:ute)?|por min(?:uto)?|" +
+            "km/h|W|L/${JOINED}min|ml|m[lL]/${JOINED}kg/${JOINED}min|mg/${JOINED}dL|mmHg|MB|lux|AM|PM|/km"
 
         /** The first of a day or of a month. A small one is a unit. */
         private val LETTER = Regex("\\p{Lu}\\.?")

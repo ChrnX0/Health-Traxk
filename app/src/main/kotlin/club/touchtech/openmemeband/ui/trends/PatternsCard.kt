@@ -24,6 +24,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.MonthlyPatterns
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TableRow
+import club.touchtech.openmemeband.ui.components.WholeLines
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -61,7 +62,7 @@ internal fun PatternsCard(p: MonthlyPatterns.Result, days: Int) {
         Text(stringResource(R.string.traxk_patterns_coverage), style = Omb.text.tileLabel, color = c.text)
         val parts = p.coverage.filter { it.kind != MonthlyPatterns.Kind.WAKE && it.kind != MonthlyPatterns.Kind.BEDTIME }
             .map { stringResource(R.string.traxk_patterns_days, stringResource(it.kind.label()), it.days, counted(R.plurals.count_days, it.of)) }
-        Text(parts.joinToString("\n"), style = Omb.text.rowSub, color = c.textSecondary)
+        WholeLines(parts.joinToString("\n"), Omb.text.rowSub, c.textSecondary)
         Text(stringResource(R.string.traxk_patterns_note), style = Omb.text.meta, color = c.textSecondary)
     }
 }
@@ -102,7 +103,7 @@ private fun SampleDays(title: String, kind: MonthlyPatterns.Kind, days: List<Mon
     val date = ShortDate.WEEKDAY.format(uiLocale())
     val lines = days.sortedByDescending { it.date }.map { "${date.format(LocalDate.ofEpochDay(it.date))}: ${written(kind, it.value)}" }
     Text("$title (${days.size})", style = Omb.text.meta, color = Omb.colors.text)
-    Text(lines.joinToString("\n"), style = Omb.text.meta, color = Omb.colors.textSecondary)
+    WholeLines(lines.joinToString("\n"), Omb.text.meta, Omb.colors.textSecondary)
 }
 
 private fun MonthlyPatterns.Kind.label(): Int = when (this) {

@@ -130,6 +130,18 @@ class StringsTest {
         assertEquals("write \\uFEFF after the dots in", "", found.joinToString("\n"))
     }
 
+    /**
+     * "168 passos/" at the end of a line and "min" on the next: Android may begin a line after a slash. "km/h" goes without the mark, because the voice of
+     * a screen reader may know it only as it is always written; the check at the end of each test sees it if it is ever parted.
+     */
+    @Test
+    fun `a unit stays whole at its slash`() {
+        val loose = Regex("(?:kcal|m[lL]|L|mg|kg|[Pp]assos|[Ss]teps)/(?:min|h|kg|dL)\\b")
+        val texts = listOf("values", "values-pt-rBR").flatMap { f -> strings(f).filterValues(loose::containsMatchIn).map { "$f ${it.key}: ${it.value}" } }
+        val found = texts + code().filter { (_, line) -> written.findAll(line.substringBefore(" // ")).any { loose.containsMatchIn(it.value) } }.map { (file, line) -> "$file: $line" }
+        assertEquals("write \\uFEFF after the slash in", "", found.joinToString("\n"))
+    }
+
     /** "28:00" at the end of a line and "· 140 bpm" on the next: the mark between two facts, or between the ends of a range, belongs to the words before it. */
     @Test
     fun `a mark between two facts stays with the first`() {

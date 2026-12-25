@@ -77,7 +77,7 @@
     <string name="low_how_usual">Seu normal é onde caem cerca de nove em cada dez noites suas das últimas 6\u00A0semanas, sem as que você marcou como atípicas. A queda deixa de fora treinos e cochilos, e cada hora pesa igual.</string>
     <string name="low_how_limits">Álcool, refeição tarde, treino tarde, calor ou doença podem manter o número alto. Não é diagnóstico, e outros apps podem usar outra conta.</string>
     <string name="live_pace">Ritmo /km</string>
-    <string name="live_cadence">Passos/min</string>
+    <string name="live_cadence">Passos/\uFEFFmin</string>
     <string name="live_average">Média bpm</string>
     <string name="live_highest">Máxima bpm</string>
     <string name="live_effort">Esforço</string>

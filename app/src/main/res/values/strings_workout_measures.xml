@@ -3,7 +3,7 @@
     <!-- A workout's page: its calories along the way, the numbers of its own sport and the race times the band forecasts. -->
     <string name="wcal_title">Calories per minute</string>
     <string name="wcal_avg_max">avg\u00A0%1$s\u00A0· max\u00A0%2$s</string>
-    <string name="wcal_rate">%1$s\u00A0kcal/min</string>
+    <string name="wcal_rate">%1$s\u00A0kcal a minute</string>
     <string name="wcal_usual">Dashed line: your usual over %2$s, %1$s</string>
     <string name="wcal_of_total">%1$s\u00A0kcal from activity, out of the workout\'s %2$s\u00A0kcal</string>
     <string name="wcal_how">The band notes down the calories of every second. The app adds them up and only shows this chart when they match the band\'s own total for the activity.</string>

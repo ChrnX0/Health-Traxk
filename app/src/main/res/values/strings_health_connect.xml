@@ -113,14 +113,14 @@
     <string name="hcx_u_pressure">%1$s/%2$s\u00A0mmHg</string>
     <string name="hcx_u_bpm">%1$s\u00A0bpm</string>
     <string name="hcx_u_ms">%1$s\u00A0ms</string>
-    <string name="hcx_u_vo2">%1$s\u00A0ml/kg/min</string>
+    <string name="hcx_u_vo2">%1$s\u00A0mL/\uFEFFkg/\uFEFFmin</string>
     <string name="hcx_u_breaths">%1$s\u00A0a minute</string>
-    <string name="hcx_u_glucose">%1$s\u00A0mg/dL</string>
+    <string name="hcx_u_glucose">%1$s\u00A0mg/\uFEFFdL</string>
     <string name="hcx_u_celsius">%1$s\u00A0°C</string>
     <string name="hcx_u_km">%1$s\u00A0km</string>
     <string name="hcx_u_m">%1$s\u00A0m</string>
     <string name="hcx_u_kmh">%1$s\u00A0km/h</string>
-    <string name="hcx_u_spm">%1$s\u00A0steps/min</string>
+    <string name="hcx_u_spm">%1$s\u00A0steps/\uFEFFmin</string>
     <string name="hcx_u_rpm">%1$s\u00A0rpm</string>
     <string name="hcx_u_watts">%1$s\u00A0W</string>
     <string name="hcx_u_ml">%1$s\u00A0ml</string>

@@ -499,7 +499,7 @@ private fun SplitsCard(splits: List<Split>, sport: Sports.Sport) {
                 else -> stringResource(R.string.workouts_split_pace, split.paceS / 60, split.paceS % 60)
             },
             split.avgHr?.let { stringResource(R.string.workouts_value_bpm, it) },
-            split.cadence?.takeIf { more }?.let { cadence(sport, it) },
+            split.cadence?.takeIf { more }?.let { if (sport.gpxType == "cycling") cadence(sport, it) else stringResource(R.string.workouts_split_cadence, it) },
             split.ascentM?.takeIf { more && it > 0 }?.let { stringResource(R.string.workouts_split_climb, it) },
         ).joinToString(", "),
     )

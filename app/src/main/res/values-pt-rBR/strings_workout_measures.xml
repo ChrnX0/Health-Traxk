@@ -3,7 +3,7 @@
     <!-- A página do treino: as calorias ao longo dele, os números do próprio esporte e os tempos de prova que a pulseira prevê. -->
     <string name="wcal_title">Calorias por minuto</string>
     <string name="wcal_avg_max">média\u00A0%1$s\u00A0· máx.\u00A0%2$s</string>
-    <string name="wcal_rate">%1$s\u00A0kcal/min</string>
+    <string name="wcal_rate">%1$s\u00A0kcal por minuto</string>
     <string name="wcal_usual">Linha tracejada: seu normal em %2$s, %1$s</string>
     <string name="wcal_of_total">%1$s\u00A0kcal de atividade, das %2$s\u00A0kcal do treino</string>
     <string name="wcal_how">A pulseira anota as calorias de cada segundo. O app soma tudo e só mostra este gráfico quando a soma bate com o total de atividade da própria pulseira.</string>
