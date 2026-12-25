@@ -50,8 +50,30 @@ internal fun companionPermissionSpec() = PermissionSpec(
     eyebrow = stringResource(R.string.settings_perm_companion_eyebrow),
     title = stringResource(R.string.settings_perm_companion_title),
     body = stringResource(R.string.settings_perm_companion_body),
-    reasons = listOf(stringResource(R.string.settings_perm_companion_why1), stringResource(R.string.settings_perm_companion_why2)),
+    reasons = listOfNotNull(
+        stringResource(R.string.settings_perm_companion_why1),
+        stringResource(R.string.settings_perm_companion_why2),
+        if (codesNeedTheBand) stringResource(R.string.alerts_register_why_codes) else null,
+        stringResource(R.string.alerts_register_why_open),
+    ),
     privacy = stringResource(R.string.settings_perm_companion_privacy),
+    allowLabel = stringResource(R.string.band_grant_permission),
+    laterLabel = stringResource(R.string.perm_not_now),
+)
+
+/** The same dialog, asked for what the notifications on the wrist lack without it: see [codesNeedTheBand]. */
+@Composable
+internal fun registerPermissionSpec() = PermissionSpec(
+    icon = R.drawable.ic_shield_check,
+    eyebrow = stringResource(R.string.alerts_register_eyebrow),
+    title = stringResource(R.string.alerts_register_title),
+    body = stringResource(if (codesNeedTheBand) R.string.alerts_register_codes_body else R.string.alerts_register_body),
+    reasons = listOfNotNull(
+        if (codesNeedTheBand) stringResource(R.string.alerts_register_why_codes) else null,
+        stringResource(R.string.alerts_register_why_open),
+        stringResource(R.string.alerts_register_why_reconnect),
+    ),
+    privacy = stringResource(if (codesNeedTheBand) R.string.alerts_register_codes_privacy else R.string.settings_perm_companion_privacy),
     allowLabel = stringResource(R.string.band_grant_permission),
     laterLabel = stringResource(R.string.perm_not_now),
 )

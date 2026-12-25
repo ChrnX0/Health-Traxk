@@ -96,7 +96,6 @@ internal fun SetupStepThree(
     }
     val bandAddress = state.band?.address
     val permItems = firstRunPermissionItems()
-    val registerCompanion = rememberCompanionRequest(bandAddress) { companionRefresh++ }
 
     SetupIntro(
         stringResource(R.string.settings_setup_step, 3, 3),
@@ -160,7 +159,7 @@ internal fun SetupStepThree(
                 row {
                     ListRow(
                         title = stringResource(R.string.companion_title),
-                        subtitle = stringResource(if (associated) R.string.settings_setup_companion_done else R.string.settings_companion_sub),
+                        subtitle = if (associated) stringResource(R.string.settings_setup_companion_done) else companionSubtitle(),
                         onClick = { if (!associated) askCompanion = true },
                         leading = { IconTile(R.drawable.ic_watch, c.mintContainer, c.onMintContainer) },
                         trailing = { if (associated) AllowedChip() else Chevron() },
@@ -218,16 +217,7 @@ internal fun SetupStepThree(
             onDismiss = { askHc = false },
         )
     }
-    if (askCompanion && bandAddress != null) {
-        PermissionSheet(
-            spec = companionPermissionSpec(),
-            onAllow = {
-                askCompanion = false
-                registerCompanion()
-            },
-            onDismiss = { askCompanion = false },
-        )
-    }
+    RegisterBand(bandAddress, askCompanion, companionPermissionSpec(), onClose = { askCompanion = false }, onChange = { companionRefresh++ })
     if (editingProfile) {
         ProfileEditorSheet(
             featuresSettings.profile,

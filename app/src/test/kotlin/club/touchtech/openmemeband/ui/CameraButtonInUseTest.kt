@@ -54,9 +54,6 @@ class CameraButtonInUseTest : RealUse() {
     /** What Android keeps of what the band offers. */
     private fun offers(vararg services: String) = known.setUuids(services.map(ParcelUuid::fromString).toTypedArray())
 
-    /** The band is registered with Android as this app's, which is what lets the app ask for its button. */
-    private fun registered() = companions.addAssociation(SimulatedBand.ADDRESS)
-
     /** Android has taken a button: it is one of the phone's input devices from now on, named after what it is on. */
     private fun taken(name: String = "Xiaomi Smart Band 10", id: Int = BUTTON) {
         devices.taken(name, id)

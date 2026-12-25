@@ -92,6 +92,7 @@ class OccurrencesInUseTest : RealUse() {
     /** A Band 10 sold outside China writes it down and says nothing, so the phone tells it on the wrist too. */
     @Test
     fun `an irregular rhythm is told on the wrist too, and opens its page on the phone from there`() {
+        registered()
         useInTheAfternoon()
         rhythm(at(14, 2), at(14, 20))
         sync()
