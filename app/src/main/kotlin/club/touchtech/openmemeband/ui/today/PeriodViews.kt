@@ -29,7 +29,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -312,10 +314,11 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
         val judged = x.days.mapNotNull { x.stress[it.date]?.position }
         val bars = x.days.map { d ->
             val said = d.avgStress?.let { "$it\u00A0· " + stressLevel(it) }
-            val place = x.stress[d.date]?.position?.let { stringResource(it.place) }
+            val position = x.stress[d.date]?.position
             ChartBar(
                 d.date, null, d.avgStress?.toFloat(), d.avgStress?.let { StressBand.of(it).color() } ?: c.primary,
-                tip = if (said != null && place != null) stringResource(R.string.today_sub, said, place) else said,
+                tip = if (said != null && position != null) stringResource(R.string.today_sub, said, stringResource(position.place)) else said,
+                place = position,
             )
         }
         DetailCard {
@@ -324,6 +327,7 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
             PeriodChart(bars, 0f, 100f, if (x.month) 120.dp else 140.dp, stringResource(R.string.today_stress_per_day), x)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StressBand.entries.forEach { LegendItem(it.color(), stringResource(it.label)) }
+                PersonalRange.Position.entries.filter { it.out && it in judged }.forEach { ArrowItem(it) }
             }
             if (judged.isNotEmpty()) StressReason()
         }
@@ -508,7 +512,26 @@ internal class ChartBar(
     val marks: List<Pair<Float, Color>> = emptyList(),
     /** What the day's bar says when touched ("8,412 steps"); null when the day has nothing to show. */
     val tip: String? = null,
+    /** Where the day falls in what is usual, for a bar whose colour already tells something else: out of it, it has an arrow over it. */
+    val place: PersonalRange.Position? = null,
 )
+
+/** An arrow [wide] across around [center]: up for above what is usual, down for below. */
+private fun DrawScope.arrow(place: PersonalRange.Position, center: Offset, wide: Float, color: Color) {
+    val tip = center.y + if (place == PersonalRange.Position.ABOVE) -wide * 0.4f else wide * 0.4f
+    val base = 2 * center.y - tip
+    drawPath(Path().apply { moveTo(center.x, tip); lineTo(center.x - wide / 2, base); lineTo(center.x + wide / 2, base); close() }, color)
+}
+
+/** What the arrows over the bars say. */
+@Composable
+private fun ArrowItem(place: PersonalRange.Position) {
+    val c = Omb.colors
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Canvas(Modifier.size(12.dp)) { arrow(place, center, 10.dp.toPx(), c.text) }
+        Text(stringResource(place.place), style = noteStyle(), color = c.textSecondary)
+    }
+}
 
 /**
  * A bar per day of a week or month between [lo] and [hi], with an optional dashed [goal] line.
@@ -546,7 +569,7 @@ private fun PeriodChart(
             modifier = Modifier.fillMaxWidth(),
             onOpen = { i -> bars.getOrNull(i)?.takeIf { !it.date.isAfter(x.today) }?.let { x.openDay(it.date) } },
         ) { picked ->
-            PeriodBars(bars, lo, range, height, month, gapDp, stub, goal, goalColor, picked)
+            PeriodBars(bars, lo, range, height, month, gapDp, stub, c.text, goal, goalColor, picked)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gapDp)) {
             bars.forEach { b ->
@@ -579,6 +602,7 @@ private fun PeriodBars(
     month: Boolean,
     gapDp: Dp,
     stub: Color,
+    ink: Color,
     goal: Float?,
     goalColor: Color?,
     picked: Int?,
@@ -601,6 +625,8 @@ private fun PeriodBars(
                 val bottom = b.from?.let { y(it) } ?: size.height
                 val top = min(y(b.to), bottom - 4.dp.toPx())
                 drawRoundRect(b.color.dimmedUnless(i == picked, picked != null), Offset(left, top), Size(w, bottom - top), CornerRadius(radius))
+                val wide = min(w, 10.dp.toPx())
+                b.place?.takeIf { it.out }?.let { arrow(it, Offset(left + w / 2, (top - wide).coerceAtLeast(wide / 2)), wide, ink) }
             }
             val dot = min(w / 2, 4.dp.toPx())
             b.marks.forEach { (v, color) -> drawCircle(color, dot, Offset(left + w / 2, y(v))) }

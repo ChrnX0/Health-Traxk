@@ -42,6 +42,7 @@
     <!-- Uma hora tocada no gráfico: "08:07 · 41 · leve · seu normal: 39 a 43" -->
     <string name="disc_usual_hours_tip">%1$s\u00A0· seu normal: %2$d a %3$d</string>
     <string name="disc_usual_hours_how">A média de um dia muda com as horas em que foi medida, então ele é comparado só com as mesmas horas dos outros dias.</string>
+    <string name="disc_usual_hours_behind">Atrás da linha está o seu normal em cada hora. Cerca de nove em cada dez pontos da linha dos outros dias caem ali.</string>
     <string name="disc_sentinel_title">Noites em que o corpo estava sob esforço</string>
     <string name="disc_sentinel_intro">São as manhãs em que o app teria avisado, usando só as noites anteriores a cada uma. Você teve um motivo, como doença, álcool, calor ou treino pesado?</string>
     <string name="disc_sentinel_missing">São precisos dois sinais na mesma noite, cada um com %1$d\u00A0noites anteriores.</string>

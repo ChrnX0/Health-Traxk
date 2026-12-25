@@ -214,18 +214,18 @@ class HealthStoreDaysTest {
         assertEquals(which, alone, around.map { day -> LocalDayWindow.bounds(day, zone).let { (from, to) -> store.aggregate(from, to) } })
     }
 
-    /** The average stress of each hour of the clock on [day], from its minutes. */
-    private fun stressAlone(day: LocalDate, zone: ZoneId): Map<Int, Double> {
+    /** The average stress of each quarter of an hour on [day], by the hour of the clock, from its minutes. */
+    private fun stressAlone(day: LocalDate, zone: ZoneId): Map<Int, List<Double>> {
         val (from, to) = LocalDayWindow.bounds(day, zone)
-        return store.minutes(from, to).filter { it.stress != null }.groupBy { Instant.ofEpochSecond(it.time).atZone(zone).hour }
-            .mapValues { (_, read) -> read.mapNotNull { it.stress }.average() }
+        return store.minutes(from, to).filter { it.stress != null }.groupBy { it.time / 900 }.entries
+            .groupBy({ (quarter, _) -> Instant.ofEpochSecond(quarter * 900).atZone(zone).hour }) { (_, read) -> read.mapNotNull { it.stress }.average() }
     }
 
     @Test
-    fun `the stress of each hour of many days is that of its own minutes, asked for once`() = drawn { which, zone ->
+    fun `the stress of each quarter of an hour of many days is that of its own minutes, asked for once`() = drawn { which, zone ->
         val alone = days.associateWith { stressAlone(it, zone) }.filterValues { it.isNotEmpty() }
         assertTrue("$which has nothing", alone.isNotEmpty())
-        assertFew(2, "the stress of four weeks") { assertEquals(which, alone, store.hourlyStress(first, last, zone)) }
+        assertFew(2, "the stress of four weeks") { assertEquals(which, alone, store.quartersOfStress(first, last, zone)) }
     }
 
     @Test

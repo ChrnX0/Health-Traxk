@@ -1006,9 +1006,15 @@ private fun StressPlace(level: DayLevel) {
     Text(onDays(said, level.of), style = Omb.text.rowSub, color = if (level.position.out) Omb.colors.energy else Omb.colors.textSecondary)
 }
 
-/** Why a day is held against the same hours of others, and of which. */
+/** Why a day is held against the same hours of others, and of which. On the page of a day also what is drawn [behind] its line. */
 @Composable
-internal fun StressReason() = Explain(stringResource(R.string.disc_usual_hours_how), stringResource(R.string.disc_usual_how, PersonalRange.WINDOW_DAYS / 7))
+internal fun StressReason(behind: Boolean = false) = Explain(
+    *listOfNotNull(
+        stringResource(R.string.disc_usual_hours_how),
+        stringResource(R.string.disc_usual_how, PersonalRange.WINDOW_DAYS / 7),
+        if (behind) stringResource(R.string.disc_usual_hours_behind) else null,
+    ).toTypedArray(),
+)
 
 @Composable
 private fun StressChartCard(d: DayData, level: DayLevel?) {
@@ -1047,7 +1053,7 @@ private fun StressChartCard(d: DayData, level: DayLevel?) {
             }
         }
         if (known) LegendItem(ribbon, stringResource(R.string.disc_usual_hours_legend))
-        if (known || level?.range != null) StressReason()
+        if (known || level?.range != null) StressReason(behind = known)
     }
 }
 

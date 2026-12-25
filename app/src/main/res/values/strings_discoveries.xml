@@ -42,6 +42,7 @@
     <!-- An hour touched on the chart: "8:07 AM · 41 · mild · your usual: 39 to 43" -->
     <string name="disc_usual_hours_tip">%1$s\u00A0· your usual: %2$d to %3$d</string>
     <string name="disc_usual_hours_how">The average of a day changes with the hours it was measured in, so it is compared only with the same hours of other days.</string>
+    <string name="disc_usual_hours_behind">Behind the line is your usual at each hour. About nine in ten points of the line on other days fall there.</string>
     <string name="disc_sentinel_title">Nights your body was under strain</string>
     <string name="disc_sentinel_intro">These are the mornings on which the app would have warned you, using only the nights before each one. Did you have a reason, such as illness, alcohol, heat or hard training?</string>
     <string name="disc_sentinel_missing">It takes two signals on the same night, each with %1$d earlier nights.</string>

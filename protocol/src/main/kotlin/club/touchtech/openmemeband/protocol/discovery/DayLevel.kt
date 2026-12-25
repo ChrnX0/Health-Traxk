@@ -18,7 +18,7 @@ public data class DayLevel(
     val days: Int,
     /** The kind of day [range] is made of, when only of that one. */
     val of: DayKind?,
-    /** What is usual at each hour of the day, also at those not read on this one. */
+    /** Where about nine in ten of the quarters of each hour fall, also of the hours not read on this day. */
     val hours: Map<Int, ClosedRange<Double>>,
 ) {
     /** Where [value] falls in [range]; null while there is none. */
@@ -41,21 +41,28 @@ public data class DayLevel(
         /** Less than one point between two days says nothing. */
         private const val STEP = 1.0
 
-        /** [read] has the average of each hour, 0 to 23, by the day it was read on. Null when [date] has too few of them. */
-        public fun of(read: Map<LocalDate, Map<Int, Double>>, date: LocalDate, unusual: Set<Long>, calendar: WorkCalendar): DayLevel? {
+        /**
+         * [read] has, by the day and the hour, 0 to 23, the average of each quarter of the hour that has one. Null when [date] has too few hours.
+         * [scale] is what the number can be.
+         */
+        public fun of(
+            read: Map<LocalDate, Map<Int, List<Double>>>, date: LocalDate, unusual: Set<Long>, calendar: WorkCalendar, scale: ClosedRange<Double>,
+        ): DayLevel? {
             val today = read[date].orEmpty().takeIf { it.size >= MIN_HOURS } ?: return null
             val before = read.filterKeys { it >= date.minusDays(PersonalRange.WINDOW_DAYS.toLong()) && it < date }
             val same = before.mapValues { (_, hours) -> hours.filterKeys { it in today } }.filterValues { it.size >= today.size * SHARED }
             val (alike, kind) = same.keys.told(date, unusual, calendar)
             val (known, _) = before.keys.told(date, unusual, calendar)
-            return DayLevel(
-                today.values.average(),
-                PersonalRange.rangeOf(alike.map { same.getValue(it).values.average() }, STEP),
-                alike.size,
-                kind,
-                (0..23).mapNotNull { h -> PersonalRange.rangeOf(known.mapNotNull { before.getValue(it)[h] }, STEP)?.let { h to it } }.toMap(),
-            )
+            return DayLevel(today.average(), PersonalRange.rangeOf(alike.map { same.getValue(it).average() }, STEP), alike.size, kind, hours(known.map(before::getValue), scale))
         }
+
+        private fun Map<Int, List<Double>>.average(): Double = values.sumOf { it.average() } / size
+
+        /** By the quarter, as the line of a day is drawn. Those move more than the averages of whole hours, and a common day would often leave a range made of these. */
+        private fun hours(days: List<Map<Int, List<Double>>>, scale: ClosedRange<Double>): Map<Int, ClosedRange<Double>> = (0..23).mapNotNull { hour ->
+            val read = days.mapNotNull { it[hour] }.takeIf { it.size >= PersonalRange.MIN_NIGHTS } ?: return@mapNotNull null
+            PersonalRange.rangeOf(read.flatten(), STEP)?.let { hour to it.start.coerceIn(scale)..it.endInclusive.coerceIn(scale) }
+        }.toMap()
 
         /** Those of these days that say what is usual on [date], and the kind they are of when they all are of one. */
         private fun Set<LocalDate>.told(date: LocalDate, unusual: Set<Long>, calendar: WorkCalendar): Pair<List<LocalDate>, DayKind?> {

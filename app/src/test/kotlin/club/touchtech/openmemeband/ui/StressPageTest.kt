@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.graphics.Bitmap
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
@@ -7,8 +8,10 @@ import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.today.Period
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
@@ -85,14 +88,32 @@ class StressPageTest : InTheMorning() {
         page()
         assertSees("Seu normal em cada hora")
         assertEquals("08:07 · ${40 + turn(today)} · leve · seu normal: 39 a 43", touched("Estresse", 8.1f / 24))
-        val empty = at(15.5f / 24, 80)
-        assertNotEquals("usual in the afternoon, still to come", empty, at(15.5f / 24, 41))
-        assertEquals("above it", empty, at(15.5f / 24, 62))
-        assertEquals("and under the line, where the colour of the chart would hide it", empty, at(8.2f / 24, 20))
+        val chart = picture("Estresse")
+        val empty = chart.at(15.5f / 24, 80)
+        assertNotEquals("usual in the afternoon, still to come", empty, chart.at(15.5f / 24, 41))
+        assertEquals("above it", empty, chart.at(15.5f / 24, 62))
+        assertEquals("and under the line, where the colour of the chart would hide it", empty, chart.at(8.2f / 24, 20))
+        explain("Ao longo do dia")
+        assertSees("Atrás da linha está o seu normal em cada hora")
     }
 
-    /** The pixel of the day's chart [part] of the way across, at the height of [value]. */
-    private fun at(part: Float, value: Int): Int = picture("Estresse").let { it.getPixel((it.width * part).toInt(), (it.height * (1 - value / 100f)).toInt()) }
+    /** The pixel [part] of the way across, at the height of [value]. */
+    private fun Bitmap.at(part: Float, value: Int): Int = getPixel((width * part).toInt(), (height * (1 - value / 100f)).toInt())
+
+    /** The line is drawn by the quarter of an hour, so what is usual behind it has to be of quarters too: the average of an hour goes up and down less than they do. */
+    @Test
+    fun `an hour that is always half calm and half tense is as wide as both`() {
+        daysOff()
+        for (back in 0L..42) {
+            val midnight = today.minusDays(back).atStartOfDay(ZoneId.systemDefault())
+            val readings = (0..23).flatMap { h -> listOf(10 to 25, 40 to 55).map { (minute, stress) -> MinuteSample(midnight.toEpochSecond() + (h * 60 + minute) * 60L, stress = stress) } }
+            store.putMinutes(midnight.offset.totalSeconds, readings)
+        }
+        page()
+        // The averages of those hours are all 40.
+        val (low, high) = touched("Estresse", 8.1f / 24)!!.substringAfter("seu normal: ").split(" a ").map { it.toInt() }
+        assertTrue("$low to $high", low in 5..25 && high in 55..75)
+    }
 
     @Test
     fun `an hour that is usually read on fewer than seven days has nothing drawn`() {
@@ -133,6 +154,43 @@ class StressPageTest : InTheMorning() {
         assertSees("leve · Acima do seu normal")
         val places = List(7) { i -> when (i) { 2 -> "Acima do seu normal"; 5 -> "Abaixo do seu normal"; else -> "No seu normal" } }
         assertEquals(places, tips("Estresse por dia").map { it.substringAfterLast(" · ").removeSuffix(" ›") })
+        explain("Por dia")
+        assertSees("ele é comparado só com as mesmas horas dos outros dias")
+        assertGone("Atrás da linha")
+    }
+
+    /** The colour of a bar tells the level of its day, so it can't tell this too. */
+    @Test
+    fun `a day out of the usual has an arrow over its bar, and the legend says what the arrow is`() {
+        daysOff()
+        for (back in 0L..50) day(today.minusDays(back))
+        page(Period.WEEK)
+        tap("Semana anterior")
+        assertSees("No seu normal em 7 de 7 dias")
+        assertEquals(List(7) { "" }, arrows())
+        assertFalse("Acima do seu normal" in texts())
+        day(week.plusDays(2), more = 15)
+        assertSees("Fora do seu normal em 1 de 7 dias")
+        assertEquals(List(7) { if (it == 2) "up" else "" }, arrows())
+        assertTrue("Acima do seu normal" in texts())
+        assertFalse("Abaixo do seu normal" in texts())
+        day(week.plusDays(5), more = -15)
+        assertSees("Fora do seu normal em 2 de 7 dias")
+        assertEquals(listOf("", "", "up", "", "", "down", ""), arrows())
+        assertTrue("Abaixo do seu normal" in texts())
+    }
+
+    /** What is over the bar of each day of the week before this one. */
+    private fun arrows(): List<String> {
+        val chart = picture("Estresse por dia")
+        return (0..6).map { i ->
+            val middle = (chart.width * (i + 0.5f) / 7).toInt()
+            val reach = middle - chart.width / 28..middle + chart.width / 28
+            // How much of each row is drawn on, from the top. The last thing is the bar, and before it comes what is over it.
+            val rows = (0 until chart.height).map { y -> reach.count { chart.getPixel(it, y) != chart.getPixel(middle, 0) } }
+            val over = rows.dropWhile { it == 0 }.takeWhile { it > 0 }
+            if (rows.dropWhile { it == 0 }.drop(over.size).all { it == 0 }) "" else if (over.first() < over.last()) "up" else "down"
+        }
     }
 
     @Test

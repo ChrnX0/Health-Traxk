@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import java.time.DayOfWeek
 import java.time.LocalDate
+import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -17,17 +18,20 @@ class DayLevelTest {
     private val week = WorkCalendar(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
     private val always = WorkCalendar(emptySet())
 
-    /** The hours of [date], [more] than usual in each, and with [work] points more from 8 to 18 on a day of it. */
-    private fun hours(date: LocalDate, work: Int = 0, more: Int = 0, read: Iterable<Int> = 0..23): Map<Int, Double> = read.associateWith { h ->
+    /** The four quarters of each hour of [date], [more] than usual in each, and with [work] points more from 8 to 18 on a day of it. */
+    private fun hours(date: LocalDate, work: Int = 0, more: Int = 0, read: Iterable<Int> = 0..23): Map<Int, List<Double>> = read.associateWith { h ->
         val usual = if (h < 7) 16 else 34
-        (usual + (if (h in 8..17 && week.works(date)) work else 0) + (date.toEpochDay() % 5 - 2) + more).toDouble()
+        List(4) { (usual + (if (h in 8..17 && week.works(date)) work else 0) + (date.toEpochDay() % 5 - 2) + more).toDouble() }
     }
 
-    private fun sixWeeks(until: LocalDate = day, work: Int = 0, read: (Long) -> Iterable<Int> = { 0..23 }): Map<LocalDate, Map<Int, Double>> =
+    private fun sixWeeks(until: LocalDate = day, work: Int = 0, read: (Long) -> Iterable<Int> = { 0..23 }): Map<LocalDate, Map<Int, List<Double>>> =
         (1L..42).associate { until.minusDays(it).let { d -> d to hours(d, work, read = read(it)) } }
 
-    private fun told(days: Map<LocalDate, Map<Int, Double>>, date: LocalDate = day, unusual: Set<Long> = emptySet(), calendar: WorkCalendar = always) =
-        assertNotNull(DayLevel.of(days, date, unusual, calendar))
+    private fun known(days: Map<LocalDate, Map<Int, List<Double>>>, date: LocalDate = day, unusual: Set<Long> = emptySet(), calendar: WorkCalendar = always) =
+        DayLevel.of(days, date, unusual, calendar, scale = 1.0..100.0)
+
+    private fun told(days: Map<LocalDate, Map<Int, List<Double>>>, date: LocalDate = day, unusual: Set<Long> = emptySet(), calendar: WorkCalendar = always) =
+        assertNotNull(known(days, date, unusual, calendar))
 
     private fun DayLevel.inside() = position == PersonalRange.Position.WITHIN
 
@@ -35,7 +39,7 @@ class DayLevelTest {
     fun `a morning is held against the mornings before it, not against whole days`() {
         val morning = hours(day, read = 0..11)
         val level = told(sixWeeks() + (day to morning))
-        assertEquals(morning.values.average(), level.value)
+        assertEquals(morning.values.flatten().average(), level.value)
         assertTrue(level.inside(), "$level")
         // The whole day is higher, for it has the afternoon in it too.
         val whole = assertNotNull(told(sixWeeks() + (day to hours(day))).range)
@@ -86,8 +90,8 @@ class DayLevelTest {
         assertNull(level.position)
         assertEquals(6, level.days)
         assertNotNull(told(sixWeeks().filterKeys { it >= day.minusDays(7) } + (day to hours(day))).range)
-        assertNull(DayLevel.of(sixWeeks() + (day to hours(day, read = 0..1)), day, emptySet(), always))
-        assertNull(DayLevel.of(sixWeeks(), day, emptySet(), always), "a day without the band")
+        assertNull(known(sixWeeks() + (day to hours(day, read = 0..1))))
+        assertNull(known(sixWeeks()), "a day without the band")
         assertNull(told(sixWeeks(until = day.minusDays(43)) + (day to hours(day))).range, "days of long ago")
     }
 
@@ -95,9 +99,42 @@ class DayLevelTest {
     fun `each hour has a range of its own, also those still to come`() {
         val level = told(sixWeeks(work = 20) + (day to hours(day, 20, read = 0..11)), calendar = week)
         assertEquals((0..23).toSet(), level.hours.keys)
-        for ((hour, usual) in level.hours) assertTrue(hours(day, 20).getValue(hour) in usual, "$hour h: $usual")
+        for ((hour, usual) in level.hours) assertTrue(hours(day, 20).getValue(hour).all { it in usual }, "$hour h: $usual")
         assertTrue(level.hours.getValue(12).start > level.hours.getValue(20).endInclusive, "higher at work than in the evening")
         val some = told(sixWeeks { back -> if (back > 5) 0..11 else 0..23 } + (day to hours(day, read = 0..11)))
         assertEquals((0..11).toSet(), some.hours.keys, "the afternoon was only read on five days")
+    }
+
+    @Test
+    fun `an hour counts as much as any other in a day, however much of it was read`() {
+        val uneven = mapOf(0 to listOf(10.0), 1 to List(4) { 40.0 }, 2 to List(4) { 70.0 })
+        assertEquals(40.0, told(sixWeeks() + (day to uneven)).value)
+    }
+
+    /** The line of a day is drawn by the quarter of an hour, and those go up and down more than the averages of whole hours. */
+    @Test
+    fun `about nine in ten quarters of common days fall in the ranges of their hours`() {
+        val chance = java.util.Random(4)
+        val days = (0L..60).associate { back ->
+            day.minusDays(back).let { d -> d to hours(d).mapValues { (_, read) -> read.map { (it + 8 * chance.nextGaussian()).coerceIn(1.0, 100.0) } } }
+        }
+        val fell = (0L..18).map { day.minusDays(it) }.flatMap { date ->
+            val usual = told(days, date).hours
+            days.getValue(date).flatMap { (hour, read) -> read.map { it in usual.getValue(hour) } }
+        }
+        val share = fell.count { it } / fell.size.toDouble()
+        assertTrue(share in 0.87..0.94, "$share of ${fell.size}")
+    }
+
+    @Test
+    fun `the range of an hour stays within what the number can be`() {
+        val chance = java.util.Random(4)
+        // Most close to one end of the scale, and a few far from it: in the morning to the lowest, in the afternoon to the highest.
+        val days = (0L..42).associate { back ->
+            day.minusDays(back) to (0..23).associateWith { h -> List(4) { (30 * chance.nextDouble().pow(3)).let { if (h < 12) 1 + it else 100 - it } } }
+        }
+        val usual = told(days).hours
+        assertEquals(List(12) { 1.0 }, (0..11).map { usual.getValue(it).start })
+        assertEquals(List(12) { 100.0 }, (12..23).map { usual.getValue(it).endInclusive })
     }
 }
