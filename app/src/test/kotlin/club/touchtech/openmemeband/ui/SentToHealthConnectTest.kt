@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.response.InsertRecordsResponse
@@ -18,14 +19,17 @@ import club.touchtech.openmemeband.health.FakeHealthConnect
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.exportOnly
+import club.touchtech.openmemeband.health.hiddenSleeps
 import club.touchtech.openmemeband.health.importBatch
 import club.touchtech.openmemeband.health.markParsed
+import club.touchtech.openmemeband.health.pendingHealthExport
 import club.touchtech.openmemeband.health.putBreaths
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
@@ -38,10 +42,16 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.concurrent.thread
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -606,6 +616,118 @@ class SentToHealthConnectTest : RealApp() {
         assertSees("Enviar todo o histórico")
     }
 
+    /** When each night of this app that Health Connect has begins and ends. */
+    private fun nights() = runBlocking { connect!!.there<SleepSessionRecord>().map { it.startTime.epochSecond to it.endTime.epochSecond } }
+
+    private val asleep = at(10, 23)
+    private val up = at(9, 7)
+
+    /** The page of a night that is there, and that the usual export no longer goes back to. */
+    private fun nightOfLongAgo() {
+        hub.store.putSleep(HealthStore.Sleep(asleep, up, offset(up), 90, 300, 90, 0, null, null, null, false), listOf(HealthStore.Stage(asleep, up, SleepStage.LIGHT)), "night")
+        runBlocking { export.export() }
+        assertEquals(listOf(asleep to up), nights())
+        open()
+        go(Route.Sleep(today.minusDays(9)))
+    }
+
+    @Test
+    fun `a night corrected while Health Connect refuses everything is corrected there once it doesn't`() {
+        nightOfLongAgo()
+        val refused = CountDownLatch(1)
+        connect!!.onCall = {
+            refused.countDown()
+            throw IOException("busy")
+        }
+        tap("Ajustar horários")
+        repeat(6) { tap("+5 min") }
+        tap("Salvar ajuste")
+        assertSees("Na cama das 23:30 às 07:00")
+        runBlocking { hub.exportPending() }
+        assertTrue("nobody asked anything of Health Connect", await { refused.count == 0L })
+        assertEquals(listOf(asleep to up), nights())
+        connect!!.onCall = {}
+        assertTrue(runBlocking { hub.exportPending() })
+        assertEquals(listOf(asleep + 1_800 to up), nights())
+    }
+
+    @Test
+    fun `whatever is said of a night of long ago gets there, and so does taking it back`() {
+        nightOfLongAgo()
+        // What waits when each change is told of: the work it asks for may begin at once.
+        val waiting = CopyOnWriteArrayList<List<Long>>()
+        val listening = CoroutineScope(Dispatchers.Unconfined).launch { hub.store.changes.drop(1).collect { waiting += hub.store.pendingHealthExport().fileTimes } }
+        fun sent(): List<Triple<Long, Long, String?>> {
+            assertTrue(runBlocking { hub.exportPending() })
+            return runBlocking { connect!!.there<SleepSessionRecord>().map { Triple(it.startTime.epochSecond, it.endTime.epochSecond, it.title) } }
+        }
+        val asRecorded = listOf(Triple(asleep, up, null))
+        tap("Registro errado?")
+        tap("Cochilo")
+        assertSees("Tipo corrigido por você · original preservado")
+        assertEquals(listOf(Triple(asleep, up, "Nap")), sent())
+        tap("Registro errado?")
+        tap("Voltar ao original")
+        assertGone("Tipo corrigido por você · original preservado")
+        assertEquals(asRecorded, sent())
+
+        tap("Ajustar horários")
+        repeat(3) { tap("+5 min") }
+        tap("Salvar ajuste")
+        assertSees("Ajustado manualmente · original preservado")
+        assertEquals(listOf(Triple(asleep + 900, up, null)), sent())
+        tap("Ajustar horários")
+        tap("Restaurar original")
+        assertGone("Ajustado manualmente · original preservado")
+        assertEquals(asRecorded, sent())
+
+        tap("Registro errado?")
+        tap("Não era sono: ocultar")
+        tap("Registros ocultos (1)")
+        assertEquals(emptyList<Any>(), sent())
+        tap("Trazer de volta")
+        assertSees("Na cama das 23:00 às 07:00")
+        assertEquals(asRecorded, sent())
+        listening.cancel()
+        assertEquals(List(6) { listOf(asleep) }, waiting)
+    }
+
+    @Test
+    fun `a night hidden while something else is on its way is taken back though the app is closed`() {
+        nightOfLongAgo()
+        val (asked, held) = CountDownLatch(1) to CountDownLatch(1)
+        connect!!.onCall = {
+            asked.countDown()
+            held.await()
+        }
+        val sending = thread { runBlocking { export.export() } }
+        assertTrue("nothing is on its way", await { asked.count == 0L })
+        tap("Registro errado?")
+        tap("Não era sono: ocultar")
+        assertTrue("it isn't hidden", await { hub.store.hiddenSleeps().size == 1 })
+        dropScreen()
+        held.countDown()
+        sending.join()
+        connect!!.onCall = {}
+        assertTrue(runBlocking { hub.exportPending() })
+        assertEquals(emptyList<Any>(), nights())
+    }
+
+    @Test
+    fun `a night corrected with Health Connect off is corrected there once it is on again`() {
+        nightOfLongAgo()
+        hub.setAutomaticHealthConnect(false)
+        tap("Ajustar horários")
+        repeat(6) { tap("+5 min") }
+        tap("Salvar ajuste")
+        assertSees("Na cama das 23:30 às 07:00")
+        assertTrue(runBlocking { hub.exportPending() })
+        assertEquals(listOf(asleep to up), nights())
+        hub.setAutomaticHealthConnect(true)
+        assertTrue(runBlocking { hub.exportPending() })
+        assertEquals(listOf(asleep + 1_800 to up), nights())
+    }
+
     @Test
     fun `with Health Connect off an import doesn't tell of it`() {
         hub.setAutomaticHealthConnect(false)
@@ -664,7 +786,7 @@ class SentToHealthConnectTest : RealApp() {
         tap("Pulseira conectada")
         assertSees("Fila de sincronização")
         assertSees("Nada chegando da pulseira · 0 arquivos por ler")
-        assertSees("Arquivos à espera de ir para a Conexão Saúde: 1")
+        assertSees("À espera de ir para a Conexão Saúde: 1")
         tap("Alça do painel")
         hub.setAutomaticHealthConnect(false)
         dropScreen()
@@ -672,7 +794,7 @@ class SentToHealthConnectTest : RealApp() {
         tap("Pulseira conectada")
         assertSees("Fila de sincronização")
         assertSees("Sincronização desativada")
-        assertGone("Arquivos à espera de ir para a Conexão Saúde")
+        assertGone("À espera de ir para a Conexão Saúde")
         band.disconnect()
     }
 

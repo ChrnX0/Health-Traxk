@@ -248,9 +248,8 @@ class HealthConnectExport internal constructor(
             fun isSent(n: Span) = sent.any { it.start == n.start || HealthConnectReplaced.sameSleep(it, n) }
             val theirs = nights.map { Span(it.recordedStart, it.recordedEnd) }.filter { n -> !isSent(n) && spans.any { SessionOverlap.same(n, it) } }
                 .mapTo(HashSet()) { it.start }
-            // Only of the nights an export may still come back to.
-            val recent = System.currentTimeMillis() / 1000 - RECENT_DAYS * 86_400
-            val after = (before - nights.map { "${it.recordedStart}" }.toSet() + theirs.map { "$it" }).filterTo(HashSet()) { it.toLong() > recent }
+            // However old: an export comes back to a night that is corrected, or whose file is late.
+            val after = before - nights.map { "${it.recordedStart}" }.toSet() + theirs.map { "$it" }
             if (after != before) prefs.edit().putStringSet("skipped_nights", after).apply()
             theirs
         } catch (failure: CancellationException) {
@@ -306,13 +305,17 @@ class HealthConnectExport internal constructor(
     }
 
     /**
-     * What waits to be sent. Before this version a workout confirmed or recorded on the phone didn't wait like the band's files, and
-     * one of days ago stayed behind: once, all of those do.
+     * What waits to be sent. In earlier versions a workout confirmed or recorded on the phone, and a night that was corrected or hidden, didn't wait
+     * like the band's files, and one of days ago stayed behind: once, all of those do.
      */
     private fun pending(): HealthStore.PendingHealthExport {
         if (!prefs.getBoolean("own_workouts_queued", false)) {
             store.queueWorkoutsExport(HealthStore.CONFIRMED_FILE, HealthStore.PHONE_FILE)
             prefs.edit().putBoolean("own_workouts_queued", true).apply()
+        }
+        if (!prefs.getBoolean("corrected_nights_queued", false)) {
+            (SleepAdjustmentsStore.all(context).keys + SleepMarksStore.all(context).map { it.start }).forEach(store::queueDayExport)
+            prefs.edit().putBoolean("corrected_nights_queued", true).apply()
         }
         return store.pendingHealthExport()
     }
@@ -474,7 +477,8 @@ class HealthConnectExport internal constructor(
         }
         if (can(writes, ExerciseSessionRecord::class)) {
             rememberNotes(notes)
-            withdrawTakenBack(writes, sequence)
+            // A suggestion undone, or one that gave way to what the phone recorded.
+            withdrawWorkouts(writes, store.workoutsTakenBack(sequence))
         }
         // A file parsed mid-export has a higher sequence, even if it replaces the same file ID.
         store.acknowledgeHealthExport(sequence)
@@ -660,6 +664,8 @@ class HealthConnectExport internal constructor(
         if (gone.isNotEmpty()) {
             val taken = withdraw(client, type, gone.map { "health-traxk-$it" }).mapTo(HashSet()) { it.removePrefix("health-traxk-") }
             store.putSent(kind, emptyList(), gone.filter { it in taken })
+            // What is looked at whole is looked at again anyway.
+            if (to < Long.MAX_VALUE) (gone - taken).forEach { store.queueDayExport(sent.getValue(it).start) }
         }
         val due = wanted.values.filter { m -> force || sent[m.id]?.let { it.hash == m.hash && it.install == access.installation } != true }
         var went = 0
@@ -909,15 +915,11 @@ class HealthConnectExport internal constructor(
         val parts = if (can(ExerciseSessionRecord::class)) WORKOUT_PARTS else WORKOUT_PARTS.filterKeys(::can)
         withdrawWorkouts(granted, shared.map { it.start }, parts - Vo2MaxRecord::class)
         // Sleep the user hid is taken back from Health Connect; only this app's own records have these ids.
-        if (can(SleepSessionRecord::class)) {
-            withdraw(client, SleepSessionRecord::class, store.hiddenSleeps(from, to).map { "health-traxk-sleep-${it.start}" })
-        }
+        if (can(SleepSessionRecord::class)) withdrawNights(SleepSessionRecord::class, "sleep", store.hiddenSleeps(from, to).map { it.start })
         if (can(HeartRateVariabilityRmssdRecord::class)) {
-            withdraw(client, HeartRateVariabilityRmssdRecord::class, store.hiddenHrv(from, to).map { "health-traxk-hrv-${it.start}" })
+            withdrawNights(HeartRateVariabilityRmssdRecord::class, "hrv", store.hiddenHrv(from, to).map { it.start })
         }
-        if (can(RespiratoryRateRecord::class)) {
-            withdraw(client, RespiratoryRateRecord::class, store.hiddenBreathing(from, to).map { "health-traxk-breathing-${it.start}" })
-        }
+        if (can(RespiratoryRateRecord::class)) withdrawNights(RespiratoryRateRecord::class, "breathing", store.hiddenBreathing(from, to).map { it.start })
         withdrawReplaced(granted, from, to, ::can)
         return counts
     }
@@ -1001,7 +1003,13 @@ class HealthConnectExport internal constructor(
     private suspend fun withdrawReplacedOnce(writes: Set<String>) {
         if (prefs.getString("replaced_checked", null) == access.installation) return
         val now = System.currentTimeMillis() / 1000
-        if (withdrawReplaced(writes, store.earliest() ?: return, now)) prefs.edit().putString("replaced_checked", access.installation).apply()
+        try {
+            if (withdrawReplaced(writes, store.earliest() ?: return, now)) prefs.edit().putString("replaced_checked", access.installation).apply()
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            LogBook.w("Health Connect: the copies earlier versions left weren't all looked for (${failure.javaClass.simpleName})")
+        }
     }
 
     /**
@@ -1052,26 +1060,22 @@ class HealthConnectExport internal constructor(
         }
     }
 
-    /** Takes back the copies [HealthConnectReplaced] finds of the records that [may] go. Returns false if Health Connect couldn't be read. */
+    /** Takes back the copies [HealthConnectReplaced] finds of the records that [may] go. Returns false if Health Connect doesn't let them be read. */
     private suspend fun withdrawReplaced(writes: Set<String>, from: Long, to: Long, may: (KClass<out Record>) -> Boolean = { can(writes, it) }): Boolean {
-        val client = client()
-        val replaced = HealthConnectReplaced(client, context.packageName)
-        suspend fun take(type: KClass<out Record>, kind: String, starts: List<Long>) {
-            if (starts.isNotEmpty()) withdraw(client, type, starts.map { "health-traxk-$kind-$it" })
-        }
+        val replaced = HealthConnectReplaced(client(), context.packageName)
         val around = from - 86_400 to to + 86_400
         return try {
             if (may(SleepSessionRecord::class)) {
                 val stored = (store.sleeps(around.first, around.second) + store.hiddenSleeps(around.first, around.second)).map { Span(it.recordedStart, it.recordedEnd) }
-                take(SleepSessionRecord::class, "sleep", replaced.starts(SleepSessionRecord::class, "sleep", from, to, stored, HealthConnectReplaced::sameSleep) { it.endTime.epochSecond })
+                withdrawNights(SleepSessionRecord::class, "sleep", replaced.starts(SleepSessionRecord::class, "sleep", from, to, stored, HealthConnectReplaced::sameSleep) { it.endTime.epochSecond })
             }
             if (may(HeartRateVariabilityRmssdRecord::class)) {
                 val stored = (store.hrv(around.first, around.second) + store.hiddenHrv(around.first, around.second)).map { Span(it.start, it.end) }
-                take(HeartRateVariabilityRmssdRecord::class, "hrv", replaced.starts(HeartRateVariabilityRmssdRecord::class, "hrv", from, to, stored, HealthConnectReplaced::sameSleep) { it.time.epochSecond })
+                withdrawNights(HeartRateVariabilityRmssdRecord::class, "hrv", replaced.starts(HeartRateVariabilityRmssdRecord::class, "hrv", from, to, stored, HealthConnectReplaced::sameSleep) { it.time.epochSecond })
             }
             if (may(RespiratoryRateRecord::class)) {
                 val stored = store.breathing(around.first, around.second).map { Span(it.start, it.end) }
-                take(RespiratoryRateRecord::class, "breathing", replaced.starts(RespiratoryRateRecord::class, "breathing", from, to, stored, HealthConnectReplaced::sameSleep) { it.time.epochSecond })
+                withdrawNights(RespiratoryRateRecord::class, "breathing", replaced.starts(RespiratoryRateRecord::class, "breathing", from, to, stored, HealthConnectReplaced::sameSleep) { it.time.epochSecond })
             }
             if (may(ExerciseSessionRecord::class)) {
                 val stored = store.workoutsIn(around.first, around.second).filter { !it.fromFile }.map { Span(it.start, it.end) }
@@ -1079,38 +1083,29 @@ class HealthConnectExport internal constructor(
                 withdrawWorkouts(writes, gone)
             }
             true
-        } catch (failure: CancellationException) {
-            throw failure
-        } catch (failure: Exception) {
-            LogBook.w("Health Connect: this app's own records couldn't be checked (${failure.javaClass.simpleName})")
+        } catch (failure: SecurityException) {
+            LogBook.w("Health Connect: this app's own records can't be read, so it isn't known whether any was recorded again")
             false
         }
     }
 
     /**
-     * Takes back everything that was sent of the workouts begun at [starts], or only these [parts]. A workout some part of which stays there stays too:
-     * by it the next export finds what is left.
+     * Takes back everything that was sent of the workouts begun at [starts], or only these [parts]. A workout some part of which stays there stays too,
+     * and waits for the next export: by it what is left is found, and nothing else may come back to it.
      */
     private suspend fun withdrawWorkouts(writes: Set<String>, starts: List<Long>, parts: Map<KClass<out Record>, String> = WORKOUT_PARTS) {
         val client = client()
-        parts.filterKeys { can(writes, it) }.entries.fold(starts) { left, (type, part) ->
+        val gone = parts.filterKeys { can(writes, it) }.entries.fold(starts) { left, (type, part) ->
             val gone = withdraw(client, type, left.map { "health-traxk-$part-$it" }).toSet()
             left.filter { "health-traxk-$part-$it" in gone }
         }
+        (starts - gone.toSet()).forEach(store::queueWorkoutExport)
     }
 
-    /**
-     * Takes back the workouts that wait up to [sequence] and are no longer here: a suggestion undone, or one that gave way to what the
-     * phone recorded. Nothing else remembers them, so one that is still there goes to the back of the line, for the next export.
-     */
-    private suspend fun withdrawTakenBack(writes: Set<String>, sequence: Long) {
-        val gone = store.workoutsTakenBack(sequence)
-        withdrawWorkouts(writes, gone)
-        try {
-            gone.filter { it in workoutsThere(it - 86_400, it + 86_400) }.forEach(store::queueWorkoutExport)
-        } catch (failure: SecurityException) {
-            LogBook.w("Health Connect: this app's own records can't be read, so it isn't known whether ${gone.size} workouts were taken back")
-        }
+    /** Takes back what was sent as [part] of the nights begun at [starts]. What stays there waits for the next export too. */
+    private suspend fun withdrawNights(type: KClass<out Record>, part: String, starts: List<Long>) {
+        val gone = withdraw(client(), type, starts.map { "health-traxk-$part-$it" }).toSet()
+        starts.filter { "health-traxk-$part-$it" !in gone }.forEach(store::queueDayExport)
     }
 
     /**
@@ -1127,29 +1122,6 @@ class HealthConnectExport internal constructor(
             if (some.size > 1) return@flatMap some.flatMap { withdraw(client, type, listOf(it)) }
             LogBook.w("Health Connect: a record wasn't withdrawn (${failure.javaClass.simpleName})")
             emptyList()
-        }
-    }
-
-    /**
-     * Sends one corrected sleep again, or takes it back if it was hidden. The normal export only looks at
-     * recent days, so a correction to an old night would never get there. Does nothing with the export off.
-     */
-    internal suspend fun correctSleep(start: Long, end: Long) = exportLock.withLock {
-        if (!enabled || availability() != Availability.AVAILABLE) return@withLock
-        val writes = granted().intersect(
-            setOf(
-                HealthPermission.getWritePermission(SleepSessionRecord::class),
-                HealthPermission.getWritePermission(HeartRateVariabilityRmssdRecord::class),
-                HealthPermission.getWritePermission(RespiratoryRateRecord::class),
-            ),
-        )
-        if (writes.isEmpty()) return@withLock
-        try {
-            write(writes, start, end + 1)
-        } catch (failure: CancellationException) {
-            throw failure
-        } catch (failure: Exception) {
-            LogBook.w("Health Connect: a corrected sleep wasn't sent (${failure.javaClass.simpleName})")
         }
     }
 
