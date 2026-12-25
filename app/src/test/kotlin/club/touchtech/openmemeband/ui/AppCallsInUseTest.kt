@@ -4,6 +4,7 @@ import android.Manifest
 import android.companion.CompanionDeviceManager
 import android.media.AudioManager
 import android.os.Looper
+import android.os.SystemClock
 import android.telecom.TelecomManager
 import android.telephony.SmsManager
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -94,10 +95,18 @@ class AppCallsInUseTest : WholeTexts() {
         shows(who, "WhatsApp")
     }
 
-    private fun quiet() {
-        val over = await { screen == null }
-        assertTrue("the wrist still shows $screen", over)
+    /** Not because the app gives up any call after two minutes, which go by while a test waits. */
+    private fun soon(done: () -> Boolean): Boolean {
+        val since = SystemClock.elapsedRealtime()
+        return await(done) && SystemClock.elapsedRealtime() - since < 60_000
     }
+
+    private fun quiet() {
+        val over = soon { screen == null }
+        assertTrue("the wrist shows $screen, or did for long", over)
+    }
+
+    private fun heardAgain() = assertTrue("the next call won't be heard", soon { aloud })
 
     private fun outOfReach() {
         band.carryAway()
@@ -204,7 +213,7 @@ class AppCallsInUseTest : WholeTexts() {
         muteOnTheWrist()
         assertEquals("muted, not turned down", "Ana", whatsApp.ringing)
         whatsApp.giveUp()
-        assertTrue("the next call won't be heard", await { aloud })
+        heardAgain()
         quiet()
     }
 
@@ -276,7 +285,7 @@ class AppCallsInUseTest : WholeTexts() {
         assertEquals("Ana", whatsApp.ringing)
         whatsApp.answer()
         quiet()
-        assertTrue("the next call won't be heard", await { aloud })
+        heardAgain()
     }
 
     /** The wrist sends back what stands under the name, as the number to text. */
@@ -442,7 +451,7 @@ class AppCallsInUseTest : WholeTexts() {
         assertEquals("it buzzes once", 1, buzzes)
         phone.turnDown()
         whatsApp.giveUp()
-        assertTrue("the next call won't be heard", await { aloud })
+        heardAgain()
         quiet()
     }
 
