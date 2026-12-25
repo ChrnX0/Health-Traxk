@@ -8,6 +8,9 @@ import android.widget.TextView
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.BandSettings
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
@@ -23,6 +26,7 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -70,6 +74,16 @@ class BetweenTestsTest : RealApp() {
         assertTrue(await { app.features.state.value.phoneAlarm })
         close()
         assertEquals(FeatureState(), runBlocking { FeatureSettings(app).current() })
+    }
+
+    /** The setup page began at its second step, with the band of a test that was over. */
+    @Test
+    fun `the band of a test is gone before the next app starts`() {
+        fun kept() = runBlocking { app.bandManager.settings.settings.first() }
+        SimulatedBand(app).connect()
+        assertEquals(SimulatedBand.ADDRESS, kept().band?.address)
+        close()
+        assertEquals(BandSettings(band = null, authKey = null), kept())
     }
 
     /** Between two tests there is no Android for a moment. A reader caught there fails, and the next test hears that the app would have closed. */

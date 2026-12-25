@@ -35,6 +35,9 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
@@ -43,6 +46,7 @@ import androidx.work.WorkManager
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.BandSettingsRepository
 import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.diagnostics.LogBook
@@ -194,7 +198,10 @@ abstract class RealApp {
     }
 
     private fun leaveNothing() {
-        runBlocking { FeatureSettings(app).update { FeatureState() } }
+        runBlocking {
+            FeatureSettings(app).update { FeatureState() }
+            chosenBand().edit { it.clear() }
+        }
         emptyDatabase()
         for (dir in setOf(app.features.health.store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         app.features.health.store.forgetCache()
@@ -202,6 +209,11 @@ abstract class RealApp {
         SleepAdjustmentsStore.forgetCache()
         WorkoutGps.users.value = emptySet()
     }
+
+    /** Which band, its key and whether to stay connected. The app has no way to forget a band: it only takes another. */
+    @Suppress("UNCHECKED_CAST")
+    private fun chosenBand() = Class.forName("${BandSettingsRepository::class.java.name}Kt").getDeclaredMethod("getBandDataStore", Context::class.java)
+        .apply { isAccessible = true }.invoke(null, app) as DataStore<Preferences>
 
     private fun emptyDatabase() {
         val db = app.features.health.store.writableDatabase
