@@ -39,6 +39,11 @@ internal object StrengthLogStore {
         if (new.setCount > 0 || new.note.isNotEmpty() || kept && old != null) root.put(new) else root.put("sessions", JSONArray(root.others(id)))
     }
 
+    /** Writes the [note] of a session that is still here: one that was deleted meanwhile doesn't come back for it. */
+    fun note(context: Context, id: String, note: String) = file.edit(context) { root ->
+        parse(root).firstOrNull { it.id == id }?.let { root.put(it.copy(note = note)) }
+    }
+
     /** Moves the session that began at [from], when it's still here, as [StrengthLog.shift] does. */
     fun shift(context: Context, from: Long, start: Long, by: Long, all: Boolean) = file.edit(context) { root ->
         val sessions = parse(root)
