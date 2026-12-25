@@ -529,6 +529,7 @@ class PhoneCallsTest : RealUse() {
         shows("?")
         thingsSettle()
         assertTrue("it offers a text", !band.offersReplies)
+        assertEquals("it buzzes once", 1, buzzes)
         phone.turnDown()
         quiet()
         ring(ANA)
