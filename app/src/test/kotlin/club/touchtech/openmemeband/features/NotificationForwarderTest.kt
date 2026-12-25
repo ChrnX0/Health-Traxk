@@ -311,6 +311,18 @@ class NotificationForwarderTest {
         assertFalse("$before, then ${idOf(link.sent.last())}", idOf(link.sent.last()) in before)
     }
 
+    /** An update closes the app too. The number was written down by the version before. */
+    @Test
+    fun `after an update, what the band already shows isn't sent again`() = runTest {
+        val shown = """{"shown":[{"id":7,"app":"$CHAT","key":"${posted("one").key}","content":66815971}],"leaving":[],"waiting":[]}"""
+        context.getSharedPreferences("band_notifications", Context.MODE_PRIVATE).edit().putString("notifications", shown).commit()
+        val updated = forwarder()
+        updated.onPosted(posted("one"))
+        assertEquals(emptyList<String>(), link.commands)
+        updated.onPosted(posted("two"))
+        assertEquals(7, idOf(link.sent.single()))
+    }
+
     @Test
     fun `after a restart, a new one doesn't take the number of one that still has to leave the wrist`() = runTest {
         val forwarder = forwarder()

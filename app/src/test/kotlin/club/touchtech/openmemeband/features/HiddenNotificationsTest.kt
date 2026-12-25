@@ -82,6 +82,9 @@ abstract class HiddenMessages {
 
     protected fun hidden(sbn: StatusBarNotification) = HiddenNotices.withCode(context, sbn)
 
+    /** The app posts the same one once more, a while later. */
+    protected fun again(sbn: StatusBarNotification) = posted(sbn.packageName, sbn.notification, sbn.postTime + 5_000, sbn.id)
+
     /** What the band shows of the last one: the app, the title and the text. */
     protected fun shown(): List<String> = listOf(2, 3, 5).map { field ->
         Regex("^ +$field: \"(.*)\"$", RegexOption.MULTILINE).find(ProtoDump.describe(link.sent.last()))?.groupValues?.get(1).orEmpty()
@@ -102,7 +105,7 @@ abstract class HiddenMessages {
     fun `the next one in the same chat buzzes too, and the same one posted again doesn't`() {
         val forwarder = forwarder()
         val (first, second) = hidden(message("Your code is 482913")) to hidden(message("Your code is 517204", at = FIRST + 60_000))
-        listOf(first, first, second, second).forEach(forwarder::onPosted)
+        listOf(first, again(first), second, again(second)).forEach(forwarder::onPosted)
         assertEquals(listOf("7/0", "7/0"), link.commands)
     }
 
@@ -110,7 +113,7 @@ abstract class HiddenMessages {
     fun `so does the next notice of an app that writes no messages`() {
         val forwarder = forwarder()
         val (first, second) = hidden(notice("482913")) to hidden(notice("517204", at = FIRST + 60_000))
-        listOf(first, first, second, second).forEach(forwarder::onPosted)
+        listOf(first, again(first), second, again(second)).forEach(forwarder::onPosted)
         assertEquals(listOf("7/0", "7/0"), link.commands)
         assertEquals("Bank", shown()[1])
     }
@@ -229,7 +232,7 @@ abstract class HiddenMessages {
     fun `in words that aren't Android's it still isn't an answer of the user's own`() {
         val forwarder = forwarder()
         val (first, second) = listOf(FIRST, FIRST + 60_000).map { HiddenNotices.withCode(context, message("Your code is 482913", at = it), says = "Protected") }
-        listOf(first, first, second, second).forEach(forwarder::onPosted)
+        listOf(first, again(first), second, again(second)).forEach(forwarder::onPosted)
         assertEquals(listOf("7/0", "7/0"), link.commands)
         assertEquals(listOf("Messages", "Messages", "Protected"), shown())
     }
@@ -255,7 +258,11 @@ abstract class HiddenMessages {
         val forwarder = forwarder()
         registered = true
         val one = hidden(message("Your code is 482913"))
-        listOf(one, one, hidden(notice("517204"))).forEach(forwarder::onPosted)
+        link.isReady = false
+        forwarder.onPosted(one)
+        link.isReady = true
+        forwarder.onReady()
+        listOf(again(one), hidden(notice("517204"))).forEach(forwarder::onPosted)
         assertEquals(
             "Texts kept back by Android: code 2; band registered with Android: true, notification access begun anew: true",
             forwarder.report().single { "kept back" in it },
@@ -315,7 +322,7 @@ class HiddenNotificationsOnAndroid17Test : HiddenMessages() {
     fun `each message of a locked app buzzes`() {
         val forwarder = forwarder()
         val (first, second) = listOf(message("Hi"), message("Are you there?", at = FIRST + 60_000)).map { HiddenNotices.ofLockedApp(context, it) }
-        listOf(first, first, second, second).forEach(forwarder::onPosted)
+        listOf(first, again(first), second, again(second)).forEach(forwarder::onPosted)
         assertEquals(listOf("7/0", "7/0"), link.commands)
         assertEquals(listOf("Messages", "Messages", "New message"), shown())
     }
@@ -355,7 +362,7 @@ class HiddenNotificationsOnAndroid17Test : HiddenMessages() {
     fun `an app that itself says only that there is a new message keeps its title`() {
         fun notice(at: Long) = posted(BANK, Notification.Builder(context, "c").setWhen(at).setContentTitle("Ana").setContentText("New message").build(), at)
         val forwarder = forwarder()
-        listOf(notice(FIRST), notice(FIRST), notice(FIRST + 60_000)).forEach(forwarder::onPosted)
+        listOf(notice(FIRST), again(notice(FIRST)), notice(FIRST + 60_000)).forEach(forwarder::onPosted)
         assertEquals(listOf("7/0", "7/0"), link.commands)
         assertEquals(listOf("Bank", "Ana", "New message"), shown())
     }
