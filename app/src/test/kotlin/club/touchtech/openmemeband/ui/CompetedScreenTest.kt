@@ -65,7 +65,7 @@ class CompetedScreenTest : RealApp() {
         assertSees("Entre quem compete")
         assertSees("5 a 13 de cada 100 Levantam menos que você, entre os homens de 40 a 44 anos e de peso parecido com o seu que competem neste exercício.")
         assertEquals(
-            listOf("Acima de 90 de cada 100 154 kg", "Acima de 75 de cada 100 138 kg", "Acima da metade 122 kg", "Acima de 25 de cada 100 107 kg", "Acima de 10 de cada 100 93 kg", "Você 1RM estimado · … 90 kg"),
+            listOf("Acima de 90 em 100 154 kg", "Acima de 75 em 100 138 kg", "Acima da metade 122 kg", "Acima de 25 em 100 107 kg", "Acima de 10 em 100 93 kg", "Você 1RM estimado · … 90 kg"),
             rungs(),
         )
         assertExactly("Seu peso 78,0 kg")

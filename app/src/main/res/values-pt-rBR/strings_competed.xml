@@ -11,7 +11,7 @@
     <string name="comp_women">Levantam menos que você, entre as mulheres de %1$s\u00A0anos e de peso parecido com o seu que competem neste exercício.</string>
 
     <!-- As cargas dessas pessoas, da maior para a menor, com a da pessoa no meio delas. -->
-    <string name="comp_above">Acima de %1$d de cada 100</string>
+    <string name="comp_above">Acima de %1$d em 100</string>
     <string name="comp_above_half">Acima da metade</string>
     <string name="comp_you">Você</string>
     <string name="comp_weight">Seu peso</string>
