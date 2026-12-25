@@ -49,9 +49,11 @@ class WhatTheBandIsTest {
         val support = BandSupport(context, CoroutineScope(Dispatchers.Unconfined), address, model)
         assertEquals(false, support.known.value[BandSupport.SOS])
         assertEquals(true, support.known.value[BandSupport.OWN_MENU])
+        assertEquals(true, support.known.value[BandSupport.PIN])
         address.value = "AA:BB:CC:DD:EE:02"
         model.value = "M9999"
         assertNull(support.known.value[BandSupport.SOS])
         assertNull(support.known.value[BandSupport.OWN_MENU])
+        assertNull(support.known.value[BandSupport.PIN])
     }
 }

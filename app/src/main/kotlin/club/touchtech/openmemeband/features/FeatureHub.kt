@@ -125,6 +125,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val alarmOnWrist = AlarmOnWrist(connection, scope, phoneAlarm.ringing, phoneAlarm::press, ::ownAlarmRings, ::alarmOver)
     val phoneUse = PhoneUseAnswers(context, connection, scope, proved = { settingMemory.proved(PhoneSettings.PHONE_USE) })
     val bandSettings = BandSettingsSync(connection, scope, support, settingMemory) { connection.capabilities.value }
+    val pins = BandPins(connection, scope, bandSettings, settingMemory)
     val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings, settingMemory) { context.lastSeen.value.value.bandKey }
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }
     val files = BandFiles(context, connection, scope, styleProved = { settingMemory.proved(BandListKeys.FACE_STYLE) }) { icons.busy }
@@ -362,6 +363,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             return SettingKind.HEART_RATE in bandSettings.values.value && settingMemory.records.value.chosen(change.key) == change.after
         }
         SettingKind.entries.firstOrNull { BandSupport.setting(it) == change.key }?.let { kind ->
+            if (!BandSupport.putsBack(change.key, support.known.value)) return false
             val now = bandSettings.values.value[kind] ?: return false
             return SettingValues.same(kind, now, change.after.hexToByteArray())
         }
@@ -608,6 +610,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         files.onDisconnected()
         bandApps.onDisconnected()
         bandSettings.onDisconnected()
+        pins.onDisconnected()
         icons.reset()
         health.onDisconnected()
         sleepToBand.onDisconnected()
@@ -661,8 +664,13 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             is Incoming.Ignored -> Unit // read and left unanswered on purpose, see the specs
             is Incoming.VibrationList, is Incoming.VibrationPlayed, is Incoming.VibrationChanged -> vibrations.onBand(event)
             is Incoming.WidgetCatalogue -> widgets.onBand(event)
-            is Incoming.Setting -> bandSettings.onBand(event)
+            is Incoming.Setting -> {
+                pins.onBand(event)
+                bandSettings.onBand(event)
+            }
             is Incoming.Ack -> {
+                // First, for the next one asks the band what it has now.
+                pins.onBand(event)
                 bandSettings.onBand(event)
                 camera.onBand(event)
                 misc.onBand(event)
@@ -692,7 +700,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     private fun report(): List<String> =
-        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + health.report() +
+        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + pins.report() + health.report() +
             calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + usage.report() + support.report() + automations.report() +
             listOf("Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}")
 

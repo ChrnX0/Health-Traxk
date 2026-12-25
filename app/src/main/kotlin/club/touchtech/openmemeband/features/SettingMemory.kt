@@ -267,10 +267,10 @@ class SettingMemory(
         return (listOf(SettingChange(id, key, start, after, now, outcome)) + rest).take(MAX_CHANGES)
     }
 
-    /** The last change to [key], still open, ended with [outcome]. */
+    /** The last change to [key], still open, ended with [outcome]. With [late], also one that nobody expected an answer to any more. */
     @Synchronized
-    fun ended(key: String, outcome: SettingOutcome) = change { r ->
-        val last = r.lastChange(key)?.takeIf { it.outcome == SettingOutcome.WAITING } ?: return@change r
+    fun ended(key: String, outcome: SettingOutcome, late: Boolean = false) = change { r ->
+        val last = r.lastChange(key)?.takeIf { it.outcome == SettingOutcome.WAITING || late && it.outcome == SettingOutcome.NO_REPLY } ?: return@change r
         r.copy(changes = r.changes.map { if (it.id == last.id) it.copy(outcome = outcome, endedAt = clock()) else it })
     }
 

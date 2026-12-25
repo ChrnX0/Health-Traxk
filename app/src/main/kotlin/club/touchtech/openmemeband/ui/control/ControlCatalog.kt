@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.CameraButton
 import club.touchtech.openmemeband.features.BandListKeys
+import club.touchtech.openmemeband.features.BandPins
 import club.touchtech.openmemeband.features.BandSettingsSync
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.FeatureHub
@@ -261,8 +262,15 @@ internal object ControlCatalog {
         ControlItem(
             "lock", R.string.set_lock, ControlGroup.SCREEN, R.drawable.ic_lock, R.string.control_words_lock, Opens.Screen(Route.DisplayLock),
             kind = SettingKind.OFF_WRIST_LOCK,
+            visible = { it.support[BandSupport.PIN] != true },
             flip = bandFlip(SettingKind.OFF_WRIST_LOCK, { OffWristLock.read(it).enabled }) { raw, on -> OffWristLock.read(raw).withEnabled(on) },
             value = oneValue(SettingKind.OFF_WRIST_LOCK),
+        ),
+        // The same of a band that locks by having a PIN. No switch: on needs a PIN, and off throws it away.
+        ControlItem(
+            "pin", R.string.set_lock, ControlGroup.SCREEN, R.drawable.ic_lock, R.string.control_words_lock, Opens.Screen(Route.DisplayLock),
+            kind = SettingKind.OFF_WRIST_LOCK, key = BandPins.KEY, proof = BandPins.PROOF,
+            visible = { it.support[BandSupport.PIN] == true }, value = oneValue(SettingKind.OFF_WRIST_LOCK),
         ),
         ControlItem(
             "worn", R.string.bandsettings_worn_as, ControlGroup.SCREEN, R.drawable.ic_watch, R.string.control_words_worn, Opens.Screen(Route.DisplayLock),

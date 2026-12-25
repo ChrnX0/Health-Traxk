@@ -40,6 +40,15 @@ class SettingValuesTest {
         assertFalse(SettingValues.same(kind, raw(true, 7), raw(false, 7)))
     }
 
+    /** It locks as it leaves the wrist and unlocks with the PIN, and nobody has changed a setting. */
+    @Test
+    fun `a band that is locked now has the same setting as one that isn't`() {
+        fun raw(state: Int, locked: Int) = ProtoWriter().uint(1, state).uint(3, locked).toByteArray()
+        val kind = SettingKind.OFF_WRIST_LOCK
+        assertTrue(SettingValues.same(kind, raw(2, 0), raw(2, 1)))
+        assertFalse(SettingValues.same(kind, raw(1, 0), raw(2, 0)))
+    }
+
     @Test
     fun `field order and unknown fields don't matter`() {
         val a = ProtoWriter().bool(1, true).bool(2, false).toByteArray()

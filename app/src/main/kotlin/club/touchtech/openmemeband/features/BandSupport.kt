@@ -99,7 +99,13 @@ class BandSupport(
         /** Having the Settings menu that the app knows, line by line (docs/protocol/spec-band-menu.md). */
         const val OWN_MENU = "own_menu"
 
+        /** Locking by having a PIN, which the phone may give it, change and take away ([BandPins]). Any other band has a switch for that. */
+        const val PIN = "pin"
+
         fun setting(kind: SettingKind): String = "setting_" + kind.name.lowercase()
+
+        /** False for what a change to [key] did to a band, as far as it is [known], and nothing sent to it would undo: a switch can take a [PIN] away and has none to give back. */
+        fun putsBack(key: String, known: Map<String, Boolean>): Boolean = known[PIN] != true || key != setting(SettingKind.OFF_WRIST_LOCK)
 
         /**
          * Per model, what the band refuses or never answers (Band 10, fw 3.2.7, tested 2026-11-28):
@@ -125,7 +131,7 @@ class BandSupport(
         )
 
         /** Per model, what the band has and no answer of its will ever tell. By the program of a Band 10, fw 3.2.7: not yet seen on one. */
-        private val UNTOLD: Map<String, Set<String>> = mapOf("M2459" to setOf(BandSettingsSync.IRREGULAR_RHYTHM, OWN_MENU))
+        private val UNTOLD: Map<String, Set<String>> = mapOf("M2459" to setOf(BandSettingsSync.IRREGULAR_RHYTHM, OWN_MENU, PIN))
 
         /** A Band 10 is "Xiaomi Smart Band 10 1A2B"; Pro and other names say nothing we know. */
         private val BAND_10 = Regex("Xiaomi Smart Band 10( [0-9A-Fa-f]{4})?")

@@ -154,8 +154,8 @@ fun NumberField(
 )
 
 /**
- * An [OmbField] for a password or a key: dots, until its eye is tapped. Its owner keeps [state] out of what Android writes to disk. What was not typed now is not
- * [showable]: whoever holds the phone could read a key that was saved in it.
+ * An [OmbField] for a password, a PIN or a key: dots, until its eye is tapped. Its owner keeps [state] out of what Android writes to disk. What was not typed now is
+ * not [showable]: whoever holds the phone could read a key that was saved in it.
  */
 @Composable
 fun SecretField(
@@ -166,6 +166,7 @@ fun SecretField(
     hint: String? = null,
     error: String? = null,
     showable: Boolean = true,
+    change: InputTransformation? = null,
     keyboard: KeyboardOptions = SECRET,
     onKeyboardAction: KeyboardActionHandler? = null,
     filled: ContentType? = null,
@@ -174,8 +175,9 @@ fun SecretField(
     // Dots again once the phone turns.
     var open by remember { mutableStateOf(false) }
     BasicSecureTextField(
-        state, Modifier.asks(label, error, filled), enabled, textStyle = Omb.text.rowTitle.asTyped(enabled), keyboardOptions = keyboard, onKeyboardAction = onKeyboardAction,
-        interactionSource = touched, cursorBrush = SolidColor(Omb.colors.primary), textObfuscationMode = if (open && showable) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+        state, Modifier.asks(label, error, filled), enabled, inputTransformation = change, textStyle = Omb.text.rowTitle.asTyped(enabled), keyboardOptions = keyboard,
+        onKeyboardAction = onKeyboardAction, interactionSource = touched, cursorBrush = SolidColor(Omb.colors.primary),
+        textObfuscationMode = if (open && showable) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
         decorator = { typed -> FieldBox(label, touched, Modifier, enabled, error != null, end = if (showable) ({ Eye(label, open) { open = !open } }) else null) { typed() } },
     )
 }

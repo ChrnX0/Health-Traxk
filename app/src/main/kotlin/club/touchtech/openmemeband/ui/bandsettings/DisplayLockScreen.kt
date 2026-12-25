@@ -34,6 +34,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.MiscSettingsFeed
+import club.touchtech.openmemeband.features.PinEdit
 import club.touchtech.openmemeband.protocol.features.AodSettings
 import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.protocol.features.MiscSettings
@@ -68,7 +69,7 @@ import club.touchtech.openmemeband.ui.settings.SettingsNavRow
 import club.touchtech.openmemeband.ui.settings.settingsSection
 import club.touchtech.openmemeband.ui.theme.Omb
 
-/** Raise to wake, always-on display, band language, how it’s worn, and the off-wrist lock; and the way to what only the band changes. */
+/** Raise to wake, always-on display, band language, how it’s worn, and the off-wrist lock with its PIN; and the way to what only the band changes. */
 @Composable
 fun DisplayLockScreen() {
     val viewModel: FeaturesViewModel = viewModel()
@@ -79,13 +80,16 @@ fun DisplayLockScreen() {
     val features by viewModel.settings.collectAsStateWithLifecycle()
     val support by viewModel.bandSupport.collectAsStateWithLifecycle()
     val ownMenu = support[BandSupport.OWN_MENU] == true
+    val locksByPin = support[BandSupport.PIN] == true
     val screenshots by viewModel.screenshots.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
+    val lock = values[SettingKind.OFF_WRIST_LOCK]?.takeIf { connected }?.let(OffWristLock::read)
     val navigator = nav
     val locale = LocalConfiguration.current.locales[0]
     var picking by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var pinWindow by rememberSaveable { mutableStateOf<PinEdit?>(null) }
     val records by viewModel.settingRecords.collectAsStateWithLifecycle()
     ReadWhileOpen(connected, READ_SETTING_MS) { viewModel.readAgain(SettingKind.RAISE_TO_WAKE, SettingKind.ALWAYS_ON_DISPLAY, SettingKind.OFF_WRIST_LOCK) }
 
@@ -158,9 +162,10 @@ fun DisplayLockScreen() {
             }
         }
         if (SettingKind.OFF_WRIST_LOCK !in unsupported) item {
-            val raw = values[SettingKind.OFF_WRIST_LOCK]
-            if (connected && raw != null) {
-                LockCard(OffWristLock.read(raw)) { on -> viewModel.changeSetting(SettingKind.OFF_WRIST_LOCK) { OffWristLock.read(it).withEnabled(on) } }
+            if (locksByPin) {
+                BandPinCard(lock, connected, records, viewModel, onAsk = { pinWindow = it }) { StateRow(SettingKind.OFF_WRIST_LOCK) }
+            } else if (lock != null) {
+                LockCard(lock) { on -> viewModel.changeSetting(SettingKind.OFF_WRIST_LOCK) { OffWristLock.read(it).withEnabled(on) } }
             } else {
                 BandCard(stringResource(R.string.set_lock)) { StateRow(SettingKind.OFF_WRIST_LOCK) }
             }
@@ -202,6 +207,9 @@ fun DisplayLockScreen() {
             }
         }
     }
+
+    val asked = pinWindow
+    if (asked != null && locksByPin) BandPinWindow(asked, lock, connected, records, viewModel) { pinWindow = null }
 
     val start = picking
     val raw = values[SettingKind.RAISE_TO_WAKE]

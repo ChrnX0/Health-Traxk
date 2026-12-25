@@ -332,10 +332,27 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** It takes its wearer for asleep. */
     val asleep: Boolean get() = bedtime.asleep
 
+    /** Put on the wrist or taken off it. A Band 10 that has a PIN locks as it leaves, and going back doesn't open it. It tells the phone nothing of all this. */
+    fun wear(on: Boolean) {
+        worn = on
+        if (!on && model == BAND_10) pin?.let { lock.value = BandPreferences.withPin(it, locked = true) }
+    }
+
+    /** The PIN that a Band 10 has now. */
+    val pin: String? get() = Message(lock.value).text(2)
+
+    /** Someone types [pin] on the band while it is locked. True when that opens it. */
+    fun type(pin: String): Boolean {
+        check(Message(lock.value).int(3) == 1) { "it isn't locked, and asks for nothing" }
+        if (pin != this.pin) return false
+        lock.value = BandPreferences.withPin(pin)
+        return true
+    }
+
     /** Put on the charger or taken off it. The band says so by itself, but not how full it is. */
     fun charge(on: Boolean) {
         battery = battery.copy(charging = on)
-        worn = !on
+        wear(!on)
         send(2, 79) { it.message(4, Fields().message(49, Fields().int(1, yesNo(on)).int(2, yesNo(worn)))) }
     }
 

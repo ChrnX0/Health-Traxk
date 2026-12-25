@@ -132,8 +132,11 @@ public object DeviceSettings {
         if (kind == SettingKind.SCREEN_ON_NOTIFICATIONS) return ScreenOnSettings(group.bool(kind.bodyField) ?: false).applyTo(ByteArray(0))
         val body = group.bytes(kind.bodyField) ?: return null
         if (kind == SettingKind.NIGHT_RECORDING) return NightRecordingSettings.fromBand(ProtoMessage.parse(body)).applyTo(ByteArray(0))
-        // The lock reply can carry the PIN (field 2). Keep only the state so it never reaches memory dumps or logs.
-        if (kind == SettingKind.OFF_WRIST_LOCK) return ProtoWriter().uint(1, ProtoMessage.parse(body).int(1) ?: 0).toByteArray()
+        // The lock reply can carry the PIN (field 2). It is dropped here, so that it never reaches memory dumps or logs.
+        if (kind == SettingKind.OFF_WRIST_LOCK) {
+            val lock = ProtoMessage.parse(body)
+            return ProtoWriter().uint(1, lock.int(1) ?: 0).apply { if (lock.bool(3) == true) bool(3, true) }.toByteArray()
+        }
         return body
     }
 }
@@ -321,19 +324,31 @@ public data class GoalsShown(val current: List<Int>, val supported: List<Int>) {
 }
 
 /**
- * System.19: lock the band with its PIN when it's taken off. [state] 1 off, 2 on, 3 on and
- * required (for payments). The PIN itself is set on the band; the phone only switches the state.
+ * System.19: the band asks for its PIN once it has left the wrist. [state] 1 off, 2 on, 3 on and required (for payments). [locked]: it is asking
+ * for the PIN now.
+ *
+ * On a Band 10 this isn't a switch: it is on exactly while there is a PIN, so there the phone writes with [BandPin].
  */
-public data class OffWristLock(val state: Int) {
-    val enabled: Boolean get() = state >= 2
-    val required: Boolean get() = state == 3
+public data class OffWristLock(val state: Int, val locked: Boolean = false) {
+    val enabled: Boolean get() = state >= ON
+    val required: Boolean get() = state == REQUIRED
 
-    /** A fresh message with only the state (never echo a PIN back). */
+    /**
+     * A fresh message with only the state (never echo a PIN back), for the other models. A Band 10 deletes the PIN when told that it is off, and
+     * turns down the rest for want of a PIN.
+     */
     public fun withEnabled(on: Boolean): ByteArray =
-        ProtoWriter().uint(1, if (!on) 1 else if (required) 3 else 2).toByteArray()
+        ProtoWriter().uint(1, if (!on) OFF else if (required) REQUIRED else ON).toByteArray()
 
     public companion object {
-        public fun read(raw: ByteArray): OffWristLock = OffWristLock(ProtoMessage.parse(raw).int(1) ?: 1)
+        internal const val OFF = 1
+        internal const val ON = 2
+        private const val REQUIRED = 3
+
+        public fun read(raw: ByteArray): OffWristLock {
+            val m = ProtoMessage.parse(raw)
+            return OffWristLock(m.int(1) ?: OFF, locked = m.bool(3) ?: false)
+        }
     }
 }
 
