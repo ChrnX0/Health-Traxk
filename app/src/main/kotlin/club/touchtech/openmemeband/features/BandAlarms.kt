@@ -62,6 +62,9 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
     private var sentByBand: AlarmBook? = null
     private var unconfirmed: Job? = null
 
+    /** What the band is sure to have: null while a switch is on its way, and from there until a list has told how it ended. */
+    internal val confirmed: AlarmBook? get() = synchronized(switches) { sentByBand.takeIf { switches.isEmpty() && !untold } }
+
     /**
      * Switches on their way, each with its alarm's id, oldest first. An answer doesn't say which one it means and is taken for
      * the oldest one's; the list read after it says how it is. Also the lock for all of this: taps and answers come at the same time.

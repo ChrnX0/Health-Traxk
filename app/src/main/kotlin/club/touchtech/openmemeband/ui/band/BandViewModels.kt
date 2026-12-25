@@ -151,12 +151,12 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
     protected fun <T : Any> switchAndConfirm(watch: StateFlow<T?>, holds: () -> Boolean, send: () -> Boolean) {
         viewModelScope.launch {
             val sent = sendUntilChanged(watch, watch.value, CONFIRM_MS, refusals, send)
-            remember(ListEdit.SAVE, sent)
+            // The first list may have been asked for before the switch went out.
+            val other = sent == Sent.CHANGED && !holds() && withTimeoutOrNull(SETTLE_MS) { watch.first { holds() } } == null
+            remember(ListEdit.SAVE, sent, other)
             when {
                 sent != Sent.CHANGED -> explain(sent, R.string.band_save_no_answer) { switchAndConfirm(watch, holds, send) }
-                // The first list may have been asked for before the switch went out.
-                holds() || withTimeoutOrNull(SETTLE_MS) { watch.first { holds() } } != null -> Unit
-                else -> sayOfList(R.string.band_change_kept)
+                other -> sayOfList(R.string.band_change_kept)
             }
         }
     }
