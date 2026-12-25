@@ -19,8 +19,7 @@ import kotlin.math.sqrt
  * the months isn't put down to a habit that began lately. And its deep and REM sleep only against what nights as long have.
  *
  * What is left can still be luck, and a card holds many comparisons: of a hundred about nothing, luck alone brings five out. So they are looked at
- * together, and each has to be the surer the fewer stand out, for about one in twenty of all that is told not to be there (Benjamini and Hochberg 1995,
- * J R Stat Soc B 57:289).
+ * together ([limits]), and each has to be the surer the fewer stand out, for about one in twenty of all that is told not to be there.
  *
  * It can't tell what made the difference: who drinks also goes to bed later ([Found.others]). That takes a draw, see [SelfTrial].
  *
@@ -78,7 +77,24 @@ public object Habits {
         val values: Map<Measure, Double>,
         /** Who measured each of [values]. Numbers from different sources are never held against each other. */
         val sources: Map<Measure, String?> = emptyMap(),
+        /** Of what there is always some of ([thirds]), what it had neither much nor little of. */
+        val between: Set<String> = emptySet(),
+        /** How much of that it had. */
+        val amounts: Map<String, Double> = emptyMap(),
     )
+
+    /** What a habit is, but for what nights it was before. */
+    public data class Kind(
+        /** It marks its day as unusual itself, as an illness does. */
+        val marks: Boolean = false,
+        /** Nobody has to write it down. */
+        val automatic: Boolean = false,
+        /** What of a night is part of what it is. */
+        val same: Set<Measure> = emptySet(),
+    )
+
+    /** How much there was of something before a night, such as steps. The [day] is the one the night ended on, and [off] whether that was a day off. */
+    public data class Amount(val day: Long, val off: Boolean, val value: Double)
 
     public enum class Answer {
         /** More, or later, with it. */
@@ -112,6 +128,8 @@ public object Habits {
         val differences: List<Difference>,
         /** The furthest apart first. Any of them could be what made the difference. */
         val others: List<Other>,
+        /** How much the nights with it had on average, and those without, of what there is always some of. */
+        val amounts: Pair<Double, Double>? = null,
     ) {
         /** What goes along with it, the largest difference first. */
         public val told: List<Difference> = differences.filter { it.answer == Answer.HIGHER || it.answer == Answer.LOWER }.sortedByDescending { it.weight }
@@ -145,6 +163,12 @@ public object Habits {
     private const val FALSE_SHARE = 0.05
     private const val NOTABLE_SHARE = 0.3
 
+    /** Days that are needed to tell what is much, three for each third. */
+    private const val MIN_OF_THIRDS = 9
+
+    /** A day with fewer hours read than this says little of what there was in it. */
+    private const val MIN_HOURS = 6
+
     /** Nights followed by the next one that are needed to see how much of a night the next one has. */
     private const val MIN_FOLLOWED = 15
     private const val MOST_CARRY = 0.95
@@ -152,16 +176,48 @@ public object Habits {
 
     /**
      * One for each habit that any of the [nights] tells of. The [unusual] days, by the day a night ended on, count neither with nor without it, but for a
-     * habit that [marks] a day as unusual itself, such as an illness.
+     * habit that marks a day as unusual itself, such as an illness.
+     *
+     * What is known without anybody writing it down is judged apart from the rest: there is much of it, and it would make harder to tell what somebody
+     * took the trouble to write down.
      */
-    public fun of(nights: List<Night>, unusual: Set<Long> = emptySet(), marks: Set<String> = emptySet()): Map<String, Found> {
+    public fun of(nights: List<Night>, unusual: Set<Long> = emptySet(), kinds: Map<String, Kind> = emptyMap()): Map<String, Found> {
         val all = nights.sortedBy { it.day }
-        val habits = all.flatMapTo(sortedSetOf()) { it.habits.keys }.toList()
-        val sides = habits.map { habit ->
-            val told = all.filter { habit in it.habits && (it.day !in unusual || habit in marks && it.habits.getValue(habit)) }
-            Sides(told.filter { it.habits.getValue(habit) }, told.filter { !it.habits.getValue(habit) }, habit = habit)
+        return all.flatMapTo(HashSet()) { it.habits.keys }.groupBy { kinds[it]?.automatic == true }.values.flatMap { habits ->
+            habits.zip(judged(habits.map { habit ->
+                val kind = kinds[habit] ?: Kind()
+                val told = all.filter { habit in it.habits && (it.day !in unusual || kind.marks && it.habits.getValue(habit)) }
+                Sides(told.filter { it.habits.getValue(habit) }, told.filter { !it.habits.getValue(habit) }, habit, kind.same)
+            }))
+        }.toMap().toSortedMap()
+    }
+
+    /**
+     * Of what there is always some of, such as steps, whether each of the [days] had much of it (true), little (false) or neither (null): the highest and
+     * the lowest third of the days of its kind around it. The [unusual] ones don't say what is much. A day with fewer than [MIN_OF_THIRDS] around it, itself
+     * among them, isn't there.
+     *
+     * The middle third is left out because its days are too alike to tell apart: with them, more nights would say less.
+     */
+    public fun thirds(days: List<Amount>, unusual: Set<Long> = emptySet()): Map<Long, Boolean?> = buildMap {
+        val usual = days.filter { it.day !in unusual }
+        for (day in days) {
+            val near = usual.filter { it.off == day.off && abs(it.day - day.day) <= REACH_DAYS }.map { it.value }.toDoubleArray().apply { sort() }
+            if (near.size < MIN_OF_THIRDS) continue
+            val low = quantile(near, 1 / 3.0)
+            val high = quantile(near, 2 / 3.0)
+            put(day.day, if (low < high && day.value >= high) true else if (low < high && day.value <= low) false else null)
         }
-        return habits.zip(judged(sides)).toMap()
+    }
+
+    /**
+     * How much of something that is read all day long each day had, beside what is common at those hours, by the hours of the clock read on it and how much there
+     * was in each: the evenings of one day can't be held against the mornings of another as they are. A day with fewer than [MIN_HOURS] isn't there.
+     */
+    public fun besideTheHour(days: Map<Long, List<Pair<Int, Double>>>): Map<Long, Double> {
+        val read = days.filterValues { it.size >= MIN_HOURS }
+        val common = read.values.flatten().groupBy({ it.first }, { it.second }).mapValues { it.value.average() }
+        return read.mapValues { (_, hours) -> hours.map { (hour, much) -> much - common.getValue(hour) }.average() }
     }
 
     /** The nights of the [PERIOD_DAYS] up to [last] as those with it, and all of as many days before as those without. The [unusual] days count in neither. */
@@ -175,15 +231,32 @@ public object Habits {
 
     /** What each of the [sides] tells, when all that is compared on one card is looked at together. */
     private fun judged(sides: List<Sides>): List<Found> {
-        val compared = sides.map { s -> Measure.entries.mapNotNull { compare(it, s) } }
-        val limit = limit(compared.flatten().map { it.byLuck })
-        return sides.zip(compared) { s, by -> Found(s.with.map { it.day }.asReversed(), s.around(), by.map { it.told(limit) }, others(s)) }
+        val compared = sides.map { s -> Measure.entries.filter { it !in s.same }.mapNotNull { compare(it, s) } }
+        val limits = limits(compared.map { by -> by.map { it.byLuck } })
+        return sides.zip(compared.zip(limits)) { s, (by, limit) ->
+            Found(s.with.map { it.day }.asReversed(), s.around.map { it.day }.asReversed(), by.map { it.told(limit) }, others(s), s.amounts())
+        }
     }
 
-    /** How sure a comparison has to be, by all of them. */
-    private fun limit(byLuck: List<Double>): Double {
+    /**
+     * How sure the numbers of each habit have to be, going by how often luck alone brings each of them: [byLuck], one list for each habit.
+     *
+     * Each habit is first looked at as a whole (Simes 1986, Biometrika 73:751), and then its numbers, the more strictly the fewer habits stand out. So about
+     * one in twenty of what is told is luck in each of them, and not only in all of them together (Benjamini and Bogomolov 2014, J R Stat Soc B 76:297). In
+     * one heap, a habit that changes every number of the night would let the others tell what isn't there.
+     */
+    internal fun limits(byLuck: List<List<Double>>): List<Double> {
+        val whole = byLuck.mapNotNull { of -> of.sorted().withIndex().minOfOrNull { (i, p) -> p * of.size / (i + 1) } }
+        val stands = limit(whole, FALSE_SHARE)
+        val share = FALSE_SHARE * whole.count { it <= stands } / maxOf(1, whole.size)
+        // One that doesn't stand out has no number that does: by its whole it needs more than this share.
+        return byLuck.map { limit(it, share) }
+    }
+
+    /** How sure each has to be by all of them, for so large a [share] of those told to be luck (Benjamini and Hochberg 1995, J R Stat Soc B 57:289). */
+    private fun limit(byLuck: List<Double>, share: Double): Double {
         val sorted = byLuck.sorted()
-        return sorted.filterIndexed { i, p -> p <= FALSE_SHARE * (i + 1) / sorted.size }.lastOrNull() ?: 0.0
+        return sorted.filterIndexed { i, p -> p <= share * (i + 1) / sorted.size }.lastOrNull() ?: 0.0
     }
 
     /** The [nights] with [Measure.BEDTIME_OFF], where there are enough of a kind. */
@@ -205,11 +278,16 @@ public object Habits {
 
     /** The nights [with] something and those [without] it that lie at most [reach] days from one of them, and how many are needed to tell anything. */
     private class Sides(
-        val with: List<Night>, val without: List<Night>, val habit: String? = null,
+        val with: List<Night>, val without: List<Night>, val habit: String? = null, val same: Set<Measure> = emptySet(),
         val least: Int = MIN_NIGHTS, val leastWithout: Int = MIN_WITHOUT, val reach: Int = REACH_DAYS,
     ) {
         fun near(one: Night, other: Night): Boolean = one.off == other.off && abs(one.day - other.day) <= reach
-        fun around(): List<Long> = without.filter { o -> with.any { near(it, o) } }.map { it.day }.asReversed()
+        val around: List<Night> = without.filter { o -> with.any { near(it, o) } }
+
+        fun amounts(): Pair<Double, Double>? {
+            fun average(nights: List<Night>) = nights.mapNotNull { it.amounts[habit] }.takeIf { it.isNotEmpty() }?.average()
+            return average(with)?.let { much -> average(around)?.let { little -> much to little } }
+        }
     }
 
     private class Point(val night: Night, val source: String?, var value: Double, val length: Double)
@@ -337,10 +415,12 @@ public object Habits {
 
     private fun others(sides: Sides): List<Other> {
         val held = sides.with.map { w -> w to sides.without.filter { sides.near(w, it) } }
-        return sides.with.flatMapTo(sortedSetOf()) { it.habits.keys }.filter { it != sides.habit }.mapNotNull { other ->
+        // Neither much nor little isn't much.
+        fun Night.has(habit: String): Boolean? = habits[habit] ?: if (habit in between) false else null
+        return sides.with.flatMapTo(sortedSetOf()) { it.habits.keys + it.between }.filter { it != sides.habit }.mapNotNull { other ->
             val both = held.mapNotNull { (w, around) ->
-                val told = around.mapNotNull { it.habits[other] }.takeIf { it.size >= MIN_AROUND }
-                w.habits[other]?.let { has -> told?.let { has to it.count { with -> with }.toDouble() / it.size } }
+                val told = around.mapNotNull { it.has(other) }.takeIf { it.size >= MIN_AROUND }
+                w.has(other)?.let { has -> told?.let { has to it.count { with -> with }.toDouble() / it.size } }
             }
             if (both.size < sides.least) null else Other(other, both.count { it.first }.toDouble() / both.size, both.map { it.second }.average())
         }.filter { abs(it.with - it.without) >= NOTABLE_SHARE }.sortedByDescending { abs(it.with - it.without) }
