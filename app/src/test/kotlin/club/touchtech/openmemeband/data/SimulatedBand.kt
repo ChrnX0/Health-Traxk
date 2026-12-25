@@ -24,9 +24,12 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 /** What the simulated band does with a request. */
@@ -341,7 +344,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     fun replyToCall(text: String) {
         val number = caller.orEmpty()
         send(7, 13) { it.message(9, Fields().message(12, Fields().int(1, 1).text(2, text).int(3, 1).text(4, number))) }
-        radio.schedule({ send(7, 2) }, 60, TimeUnit.MILLISECONDS)
+        after(60) { send(7, 2) }
     }
 
     private fun named(id: Int, notice: Notice) = Fields().int(1, id).text(2, notice.app).also { fields -> notice.key?.let { fields.text(4, it) } }
@@ -360,7 +363,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             told = now
             send(8, 47) { it.message(10, Fields().message(39, Fields().int(1, now.steps).int(2, now.kcal).int(4, now.heartRate).int(6, now.standingHours))) }
         }
-        radio.schedule(::count, 1, TimeUnit.SECONDS)
+        after(1_000, ::count)
     }
 
     /**
@@ -397,7 +400,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     private val connection = app.bandManager.connection
     private val key = (AuthKey.parse("00112233445566778899aabbccddeeff") as AuthKey.ParseResult.Valid).key
     private val keys = SessionKeys.derive(key, ByteArray(16) { it.toByte() }, ByteArray(16) { (it + 1).toByte() })
-    private val radio = Executors.newSingleThreadScheduledExecutor { Thread(it, "simulated band").apply { isDaemon = true } }
+
+    /** All that it does by itself, on one thread. It waits with delay(), as the app does: by two clocks an answer in time could come too late. */
+    private val radio = CoroutineScope(Executors.newSingleThreadExecutor { Thread(it, "simulated band").apply { isDaemon = true } }.asCoroutineDispatcher())
 
     private fun field(owner: Any, name: String) = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }
 
@@ -464,7 +469,10 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     internal val linked: Boolean get() = onLine || !onAir && connection.isReady
 
     internal fun after(ms: Long, work: () -> Unit) {
-        radio.schedule({ onItsThread(work) }, ms, TimeUnit.MILLISECONDS)
+        radio.launch {
+            delay(ms)
+            runCatching(work).onFailure { failure = failure ?: it }
+        }
     }
 
     /** Pairs it with the phone and puts it in reach. The app finds it once its service looks for it. */
@@ -501,7 +509,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         val lost = line ?: return
         gone()
         lost.silent = true
-        radio.schedule(lost::hangUp, noticedAfterMs, TimeUnit.MILLISECONDS)
+        after(noticedAfterMs, lost::hangUp)
     }
 
     private fun gone() {
@@ -515,7 +523,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** The phone closed the connection. */
     internal fun hungUp(by: BandLine) = onItsThread { if (line === by) gone() }
 
-    internal fun onItsThread(work: () -> Unit) = radio.execute { runCatching(work).onFailure { failure = failure ?: it } }
+    internal fun onItsThread(work: () -> Unit) = after(0, work)
 
     /** What went wrong inside the simulated band itself, which its own thread would otherwise swallow. */
     @Volatile var failure: Throwable? = null
@@ -524,12 +532,12 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         val command = Fields().int(1, type).int(2, subtype).also(body).encode()
         val open = line
         if (open != null) {
-            radio.schedule({ open.say(command) }, answerMs, TimeUnit.MILLISECONDS)
+            after(answerMs) { open.say(command) }
             return
         }
         if (onAir) return
         val deliver = connection.javaClass.getDeclaredMethod("onEvent", BandEvent::class.java).apply { isAccessible = true }
-        radio.schedule({ deliver.invoke(connection, BandEvent.Unhandled(type, subtype, command)) }, answerMs, TimeUnit.MILLISECONDS)
+        after(answerMs) { deliver.invoke(connection, BandEvent.Unhandled(type, subtype, command)) }
     }
 
     private fun sendFile(file: ActivityFile) = sendFile(file.raw, DataPayload.CHANNEL_ACTIVITY)
@@ -587,7 +595,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             return read(type, subtype) { it.message(s.outer, Fields().bytes(s.inner, s.tell(model == BAND_10))) }
         }
         settings.firstOrNull { it.type == type && it.set == subtype }?.let { s ->
-            val now = System.nanoTime() / 1_000_000
+            val now = DelayClock.now() / 1_000_000
             if (now - (lastWrite.put(type, now) ?: -busyMs) < busyMs) return
             var taken = true
             val yes: (Fields) -> Unit = { if (s.outer == HEALTH) it.message(HEALTH, Fields()) else it.int(STATUS, 0) }
