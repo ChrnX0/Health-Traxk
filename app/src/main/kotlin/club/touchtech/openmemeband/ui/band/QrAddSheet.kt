@@ -12,13 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicSecureTextField
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -33,16 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -51,17 +40,14 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.CodeImages
 import club.touchtech.openmemeband.protocol.features.BandCodes
 import club.touchtech.openmemeband.protocol.features.clipWords
-import club.touchtech.openmemeband.ui.components.KeepFirst
-import club.touchtech.openmemeband.ui.components.NoLineBreaks
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.SecretField
 import club.touchtech.openmemeband.ui.components.SectionTitle
-import club.touchtech.openmemeband.ui.components.asksFor
 import club.touchtech.openmemeband.ui.components.forTheEye
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
-import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.components.SheetButtons
 import club.touchtech.openmemeband.ui.theme.Omb
 
@@ -135,10 +121,9 @@ internal fun AddCodeSheet(initial: String?, vm: QrCodesViewModel, onPicture: () 
             stringResource(R.string.qrc_scan_picture),
             onPicture,
             Modifier.fillMaxWidth(),
-            style = PillStyle.OUTLINED,
+            style = PillStyle.TONAL,
             large = true,
             icon = R.drawable.ic_image,
-            content = c.primary,
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle(stringResource(R.string.qrc_or_make), Modifier.padding(top = 0.dp))
@@ -148,7 +133,7 @@ internal fun AddCodeSheet(initial: String?, vm: QrCodesViewModel, onPicture: () 
             }
         }
         when (type) {
-            CodeType.LINK -> CodeField(
+            CodeType.LINK -> OmbField(
                 stringResource(R.string.qrc_field_address),
                 address,
                 { v ->
@@ -163,37 +148,32 @@ internal fun AddCodeSheet(initial: String?, vm: QrCodesViewModel, onPicture: () 
                 },
                 placeholder = stringResource(R.string.qrc_address_hint),
                 keyboardType = KeyboardType.Uri,
+                capitalization = KeyboardCapitalization.None,
                 error = if (linkBad) stringResource(R.string.qrc_address_bad) else null,
                 leading = { ProtocolMenu(protocol) { protocol = it } },
             )
             CodeType.WIFI -> {
-                CodeField(stringResource(R.string.qrc_field_ssid), ssid, { ssid = it })
-                CodeField(stringResource(R.string.qrc_field_password), password, { password = it }, keyboardType = KeyboardType.Password, hint = stringResource(R.string.qrc_password_hint), secret = true)
+                OmbField(stringResource(R.string.qrc_field_ssid), ssid, { ssid = it }, capitalization = KeyboardCapitalization.None)
+                SecretField(stringResource(R.string.qrc_field_password), rememberHoistedTextFieldState(password) { password = it }, hint = stringResource(R.string.qrc_password_hint))
             }
-            CodeType.BARCODE -> CodeField(
+            CodeType.BARCODE -> OmbField(
                 stringResource(R.string.qrc_field_number),
                 number,
                 { number = it },
+                capitalization = KeyboardCapitalization.None,
                 hint = stringResource(R.string.qrc_number_hint),
             )
-            else -> CodeField(
-                stringResource(R.string.qrc_field_text),
-                text,
-                { text = it },
-                breaks = true,
-                capitalization = KeyboardCapitalization.Sentences,
-            )
+            else -> OmbField(stringResource(R.string.qrc_field_text), text, { text = it }, breaks = true, lines = TextFieldLineLimits.MultiLine(minHeightInLines = 3))
         }
         if (ok) PreviewToggle(showPreview) { showPreview = it }
         preview?.let { PreviewPanel(it) }
-        CodeField(
+        OmbField(
             stringResource(R.string.qrc_field_name),
             shownName,
             {
                 named = true
                 name = it
             },
-            capitalization = KeyboardCapitalization.Sentences,
             max = BandCodes.NAME_MAX,
         )
         SheetButtons {
@@ -249,101 +229,6 @@ private fun ProtocolMenu(protocol: String, onPick: (String) -> Unit) {
                     },
                 )
             }
-        }
-    }
-}
-
-/**
- * The designs' filled field (as FilledField) with what typing a code needs: a placeholder, a
- * leading slot (the protocol menu), a hint or an error under it. With [breaks] the text may have line breaks of its own.
- */
-@Composable
-internal fun CodeField(
-    label: String,
-    value: String,
-    onValue: (String) -> Unit,
-    placeholder: String? = null,
-    breaks: Boolean = false,
-    keyboardType: KeyboardType = KeyboardType.Text,
-    capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
-    hint: String? = null,
-    error: String? = null,
-    secret: Boolean = false,
-    leading: (@Composable () -> Unit)? = null,
-    max: Int = Int.MAX_VALUE,
-) {
-    val c = Omb.colors
-    var focused by remember { mutableStateOf(false) }
-    val accent = when {
-        error != null -> c.onRoseContainer
-        focused -> c.primary
-        else -> c.textSecondary
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                .background(c.surfaceContainer)
-                .drawBehind {
-                    val w = (if (focused || error != null) 2.dp else 1.dp).toPx()
-                    val line = if (focused || error != null) accent else c.textSecondary.copy(alpha = 0.5f)
-                    drawLine(line, Offset(0f, size.height - w / 2), Offset(size.width, size.height - w / 2), w)
-                }
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-        ) {
-            Text(label, Modifier.forTheEye(), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = accent)
-            // Enlarged, what comes before would leave the text a few letters to a line.
-            if (largeText) leading?.invoke()
-            Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (leading != null && !largeText) Box(Modifier.alignByBaseline()) { leading() }
-                val style = Omb.text.body.copy(fontSize = 17.sp, fontWeight = Omb.text.rowTitle.fontWeight, color = c.text).typed()
-                val state = rememberHoistedTextFieldState(value, onValue)
-                val keyboard = KeyboardOptions(
-                    capitalization = capitalization,
-                    keyboardType = keyboardType,
-                    autoCorrectEnabled = keyboardType == KeyboardType.Text && capitalization != KeyboardCapitalization.None,
-                    imeAction = if (breaks) ImeAction.Default else ImeAction.Done,
-                )
-                val fieldModifier = Modifier
-                    .weight(1f)
-                    .alignByBaseline()
-                    .asksFor(label)
-                    .onFocusChanged { focused = it.isFocused }
-                val decorator = TextFieldDecorator { inner ->
-                    Box {
-                        if (state.text.isEmpty() && placeholder != null) Text(placeholder, style = style, color = c.textSecondary.copy(alpha = 0.6f))
-                        inner()
-                    }
-                }
-                if (secret) {
-                    BasicSecureTextField(
-                        state = state,
-                        inputTransformation = KeepFirst(max),
-                        textStyle = style,
-                        cursorBrush = SolidColor(c.primary),
-                        textObfuscationMode = TextObfuscationMode.Hidden,
-                        keyboardOptions = keyboard,
-                        modifier = fieldModifier,
-                        decorator = decorator,
-                    )
-                } else {
-                    BasicTextField(
-                        state = state,
-                        inputTransformation = if (breaks) KeepFirst(max) else NoLineBreaks.then(KeepFirst(max)),
-                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = if (breaks) 3 else 1),
-                        textStyle = style,
-                        cursorBrush = SolidColor(c.primary),
-                        keyboardOptions = keyboard,
-                        modifier = fieldModifier,
-                        decorator = decorator,
-                    )
-                }
-            }
-        }
-        val note = error ?: hint
-        if (note != null) {
-            Text(note, style = Omb.text.meta, color = if (error != null) c.onRoseContainer else c.textSecondary, modifier = Modifier.padding(horizontal = 4.dp))
         }
     }
 }

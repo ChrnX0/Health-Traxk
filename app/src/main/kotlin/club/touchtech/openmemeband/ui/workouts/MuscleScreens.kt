@@ -9,15 +9,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,7 +54,10 @@ import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.OptionPill
+import club.touchtech.openmemeband.ui.components.Options
 import club.touchtech.openmemeband.ui.components.PageCards
+import club.touchtech.openmemeband.ui.components.Pick
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -344,9 +346,8 @@ private val NOTHING = Trained(emptySet())
 private fun Choice(@StringRes title: Int, @StringRes note: Int, chosen: Set<Muscle>, onToggle: (Muscle) -> Unit) = Column {
     WholeText(stringResource(title), style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
     Text(stringResource(note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-    FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Muscle.entries.forEach { m -> FilterChip(selected = m in chosen, onClick = { onToggle(m) }, label = { Text(stringResource(name(m))) }) }
-    }
+    Spacer(Modifier.height(8.dp))
+    Options { Muscle.entries.forEach { m -> OptionPill(stringResource(name(m)), m in chosen, Pick.ANY) { onToggle(m) } } }
 }
 
 // ---------------------------------------------------------------- Words

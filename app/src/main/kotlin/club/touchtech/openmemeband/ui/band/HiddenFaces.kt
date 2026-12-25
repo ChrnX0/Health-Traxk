@@ -51,7 +51,7 @@ private fun HiddenFace(face: WatchFace, enabled: Boolean, onBack: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         FaceThumb(null, current = false, swatch = c.surface, tones = FaceStyles.tones(face))
-        val back = @Composable { PillButton(stringResource(R.string.own_face_bring_back), onBack, style = PillStyle.OUTLINED, enabled = enabled, content = c.primary) }
+        val back = @Composable { PillButton(stringResource(R.string.own_face_bring_back), onBack, style = PillStyle.TONAL, enabled = enabled) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TextWithSide(oneLine = largeText, side = back) { WholeText(faceName(face), style = Omb.text.rowTitle, color = c.text) }
             if (FaceStyles.hidesItself(face.id)) Text(stringResource(R.string.own_face_edition), style = Omb.text.rowSub, color = c.textSecondary)

@@ -568,7 +568,7 @@
     <string name="traxk_strength_exercise">Exercise</string>
     <string name="traxk_strength_last">Last time: %1$s</string>
     <string name="traxk_strength_reps">Reps</string>
-    <string name="traxk_strength_load">Load in kg (empty: body weight)</string>
+    <string name="traxk_strength_load">Load in kg</string>
     <string name="traxk_strength_add">Add set</string>
     <string name="traxk_strength_rested">rest\u00A0%1$s</string>
     <string name="traxk_strength_no_heart">no heart reading</string>

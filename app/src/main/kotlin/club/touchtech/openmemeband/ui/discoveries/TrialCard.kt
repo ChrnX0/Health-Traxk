@@ -19,13 +19,13 @@ import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.SelfTrial
 import club.touchtech.openmemeband.ui.components.OmbDialog
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.inLine
-import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
@@ -153,7 +153,7 @@ private fun NewTrialSheet(onDismiss: () -> Unit, onStart: (String, NightMetric, 
         SettingsCard(stringResource(R.string.disc_trial_pick_factor)) {
             ChoicePills(CHOOSABLE.map { it.key to factorName(it.key) } + ("" to stringResource(R.string.disc_trial_other)), key) { key = it }
         }
-        if (key.isEmpty()) FilledField(stringResource(R.string.disc_trial_own), own, { own = it })
+        if (key.isEmpty()) OmbField(stringResource(R.string.disc_trial_own), own, { own = it })
         BodyNote(stringResource(R.string.disc_trial_safety))
         SettingsCard(stringResource(R.string.disc_trial_pick_metric)) {
             ChoicePills(NightMetric.entries.map { it to metricName(it) }, metric) { metric = it }

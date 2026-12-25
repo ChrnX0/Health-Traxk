@@ -1,19 +1,10 @@
 package club.touchtech.openmemeband.ui.today
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,13 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -42,8 +29,11 @@ import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.daysShown
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.sleptMinutes
+import club.touchtech.openmemeband.ui.components.OmbField
+import club.touchtech.openmemeband.ui.components.OptionPill
+import club.touchtech.openmemeband.ui.components.Options
+import club.touchtech.openmemeband.ui.components.Pick
 import club.touchtech.openmemeband.ui.components.counted
-import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.Counted
@@ -56,8 +46,6 @@ import club.touchtech.openmemeband.health.alerts
 import club.touchtech.openmemeband.protocol.activity.AlertEpisode
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
-import club.touchtech.openmemeband.ui.components.KeepFirst
-import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -274,7 +262,7 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
             if (includeSleep && nights != null) {
                 PillButton(
                     stringResource(if (selectingNights) R.string.phase9_report_hide_nights else R.string.phase9_report_choose_nights),
-                    { selectingNights = !selectingNights }, style = PillStyle.OUTLINED,
+                    { selectingNights = !selectingNights }, style = PillStyle.TONAL,
                 )
                 if (selectingNights) {
                     val today = currentDate()
@@ -299,8 +287,8 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
             if (includeWorkouts) FieldChips(stringResource(R.string.phase9_report_workouts), ReportWorkoutField.entries, workoutFields, { it.label }) { workoutFields = it }
             if (includeReadings) FieldChips(stringResource(R.string.traxk_report_readings), ReportReading.entries, readingFields, { it.label }) { readingFields = it }
             if (includeNoticed) FieldChips(stringResource(R.string.occ_report), BandAlertKind.entries, noticedKinds, { it.label }) { noticedKinds = it }
-            OutlinedTextField(rememberHoistedTextFieldState(note) { note = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.phase9_report_context)) }, inputTransformation = KeepFirst(500))
-            if (includePressure) Text(stringResource(R.string.bp_report_medicine), style = Omb.text.body, color = Omb.colors.textSecondary)
+            val medicine = stringResource(R.string.bp_report_medicine).takeIf { includePressure }
+            OmbField(stringResource(R.string.phase9_report_context), note, { note = it }, hint = medicine, max = 500, breaks = true)
             Text(stringResource(R.string.phase9_report_privacy), style = Omb.text.body, color = Omb.colors.textSecondary)
             PillButton(
                 stringResource(R.string.phase9_report_review),
@@ -330,7 +318,7 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
                     }
                 }
             }, Modifier.fillMaxWidth(), large = true, enabled = !sharing)
-            PillButton(stringResource(R.string.phase9_report_edit), { preview = null; error = false }, Modifier.fillMaxWidth(), style = PillStyle.OUTLINED, enabled = !sharing)
+            PillButton(stringResource(R.string.phase9_report_edit), { preview = null; error = false }, Modifier.fillMaxWidth(), style = PillStyle.TONAL, enabled = !sharing)
         }
     }
 }
@@ -392,27 +380,14 @@ private fun HealthStore.Workout.localDate(): LocalDate {
 }
 
 /** What goes into a section's lines: any of [options], or none. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> FieldChips(title: String, options: List<T>, chosen: Set<T>, label: (T) -> Int, onChange: (Set<T>) -> Unit) {
-    val c = Omb.colors
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = Omb.text.rowTitle, color = c.text)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = Omb.text.rowTitle, color = Omb.colors.text)
+        Options {
             options.forEach { option ->
                 val on = option in chosen
-                Row(
-                    Modifier.heightIn(min = 36.dp).clip(OmbShapes.button)
-                        .background(if (on) c.primary else c.surface)
-                        .then(if (on) Modifier else Modifier.border(1.dp, c.textSecondary.copy(alpha = 0.4f), OmbShapes.button))
-                        .toggleable(value = on, role = Role.Checkbox) { onChange(if (on) chosen - option else chosen + option) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = c.onPrimary)
-                    Text(stringResource(label(option)), style = Omb.text.chip, color = if (on) c.onPrimary else c.text)
-                }
+                OptionPill(stringResource(label(option)), on, Pick.ANY) { onChange(if (on) chosen - option else chosen + option) }
             }
         }
     }

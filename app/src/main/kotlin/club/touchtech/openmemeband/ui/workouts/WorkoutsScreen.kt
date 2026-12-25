@@ -144,7 +144,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     TabScreen(gap = 0.dp) {
         item(key = "header") {
             TabHeader(title = stringResource(R.string.tab_workouts), subtitle = syncedText(sync)) {
-                if (types.size > 1) FilterChip(active?.let { name -> stringResource(sports.first { it.name == name }.nameRes) } ?: stringResource(R.string.workouts_filter_all)) { picking = true }
+                if (types.size > 1) SportFilter(active?.let { name -> stringResource(sports.first { it.name == name }.nameRes) } ?: stringResource(R.string.workouts_filter_all)) { picking = true }
             }
         }
         phone.told?.takeIf { it.news == News.CUT }?.start?.let { start ->
@@ -259,7 +259,7 @@ private fun syncedText(sync: ActivitySyncer.Status): String {
 }
 
 @Composable
-private fun FilterChip(label: String, onClick: () -> Unit) {
+private fun SportFilter(label: String, onClick: () -> Unit) {
     Row(
         Modifier
             .heightIn(min = 48.dp)

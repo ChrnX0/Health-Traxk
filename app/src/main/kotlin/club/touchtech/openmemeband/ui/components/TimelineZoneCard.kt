@@ -4,10 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -43,17 +41,14 @@ internal fun TimelineZoneToggleCard(
             style = Omb.text.rowSub,
             color = c.textSecondary,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FilterChip(
-                selected = mode == TimelineZone.Mode.ORIGIN,
-                onClick = { onSelect(TimelineZone.Mode.ORIGIN) },
-                label = { Text(stringResource(if (workout) R.string.traxk_tz_workout_origin else R.string.traxk_tz_origin, context.originLabel)) },
-            )
-            FilterChip(
-                selected = mode == TimelineZone.Mode.CURRENT_LOCAL,
-                onClick = { onSelect(TimelineZone.Mode.CURRENT_LOCAL) },
-                label = { Text(stringResource(R.string.traxk_tz_local, context.currentLabel)) },
-            )
+        Options {
+            OptionPill(
+                stringResource(if (workout) R.string.traxk_tz_workout_origin else R.string.traxk_tz_origin, context.originLabel),
+                on = mode == TimelineZone.Mode.ORIGIN,
+            ) { onSelect(TimelineZone.Mode.ORIGIN) }
+            OptionPill(stringResource(R.string.traxk_tz_local, context.currentLabel), on = mode == TimelineZone.Mode.CURRENT_LOCAL) {
+                onSelect(TimelineZone.Mode.CURRENT_LOCAL)
+            }
         }
     }
 }

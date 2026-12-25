@@ -201,9 +201,9 @@ class CpapScreenTest : RealCpap() {
         tap("Entrar na conta do myAir")
         type("Senha", "segredo-do-cpap")
         assertEquals("•".repeat(15), drawn("Senha"))
-        tap("Mostrar a senha")
+        tap("Mostrar: Senha")
         assertTrue("it doesn't show: ${drawn("Senha")}", await { drawn("Senha") == "segredo-do-cpap" })
-        tap("Ocultar a senha")
+        tap("Ocultar: Senha")
         assertTrue("it still shows: ${drawn("Senha")}", await { drawn("Senha") == "•".repeat(15) })
     }
 

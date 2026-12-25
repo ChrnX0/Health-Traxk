@@ -17,13 +17,13 @@ import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports.Category
 import club.touchtech.openmemeband.health.Sports.Sport
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
-import club.touchtech.openmemeband.ui.alerts.SearchField
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SearchField
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.control.ControlSearch
