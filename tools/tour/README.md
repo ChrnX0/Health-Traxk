@@ -13,6 +13,8 @@ Cada linha do roteiro é `nome|qualificadores|passo>passo`. Qualificadores: `tal
 
 O passo `nights` põe no celular cinco noites que a pulseira gravou para o estudo de apneia, também inventadas. O passo `lifts` anota três exercícios em cada treino de força do banco.
 
+O passo `used` põe no celular o que uma pulseira inventada anotou do próprio uso: a tela de cada dia, a hora em que foi tirada e posta, as cargas e os desligamentos.
+
 ## Notificação do treino
 
 `NotificationOnAndroid17Test` desenha a notificação do treino com os layouts do próprio Android 17 (não os da One UI). Precisa do Java 21:

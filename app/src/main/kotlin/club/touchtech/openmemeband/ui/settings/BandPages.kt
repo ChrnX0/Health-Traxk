@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.settings
 
 import club.touchtech.openmemeband.ui.components.counted
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.LastSeen
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.features.BandSupport
@@ -30,7 +32,10 @@ import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SensorProfileStore
 import club.touchtech.openmemeband.health.bandKey
+import club.touchtech.openmemeband.health.bandNumber
+import club.touchtech.openmemeband.health.usageChanges
 import club.touchtech.openmemeband.lastSeen
+import club.touchtech.openmemeband.protocol.activity.BandUse
 import club.touchtech.openmemeband.protocol.data.BatteryDrain
 import club.touchtech.openmemeband.protocol.features.SensorField
 import club.touchtech.openmemeband.protocol.features.SensorProfile
@@ -197,9 +202,9 @@ internal fun BandConditionPage() {
     val seen by context.lastSeen.value.collectAsStateWithLifecycle()
     val sync by context.features.health.syncer.status.collectAsStateWithLifecycle()
     val logs by BatteryLogStore.changes.collectAsStateWithLifecycle()
-    val key = seen.bandKey
-    val log by produceState<List<BatteryDrain.Sample>>(emptyList(), key, logs) {
-        value = withContext(Dispatchers.IO) { key?.let { BatteryLogStore.list(context, it) }.orEmpty() }
+    val notes by context.features.usage.version.collectAsStateWithLifecycle()
+    val log by produceState<List<BatteryDrain.Sample>>(emptyList(), seen.bandKey, seen.address, logs, notes) {
+        value = withContext(Dispatchers.IO) { context.batteryLog(seen) }
     }
     val connections by ConnectionHistoryStore.changes.collectAsStateWithLifecycle()
     val drops by produceState(0, connections) {
@@ -228,6 +233,11 @@ internal fun BandConditionPage() {
             row {
                 SettingsNavRow(stringResource(R.string.traxk_band_state_drops), counted(R.plurals.traxk_band_state_drops_sub, drops)) {
                     navigator.push(Route.SettingsSub(SettingsPage.CONNECTION))
+                }
+            }
+            row {
+                SettingsNavRow(stringResource(R.string.band_use_title), stringResource(R.string.band_use_row_sub)) {
+                    navigator.push(Route.SettingsSub(SettingsPage.BAND_USE))
                 }
             }
         }
@@ -261,8 +271,17 @@ internal fun BandConditionPage() {
     }
 }
 
+/** The levels that the [seen] band told, with the charges that it noted by itself while the phone was away. */
+private fun Context.batteryLog(seen: LastSeen): List<BatteryDrain.Sample> {
+    val log = seen.bandKey?.let { BatteryLogStore.list(this, it) }.orEmpty()
+    val address = seen.address
+    if (log.isEmpty() || address == null) return log
+    val store = features.health.store
+    return BatteryDrain.withCharges(log, BandUse.charges(store.usageChanges(store.bandNumber(address), log.first().at / 1_000, Long.MAX_VALUE)))
+}
+
 @Composable
-private fun rememberDecimals(): NumberFormat {
+internal fun rememberDecimals(): NumberFormat {
     val locale = LocalConfiguration.current.locales[0]
     return remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 } }
 }
