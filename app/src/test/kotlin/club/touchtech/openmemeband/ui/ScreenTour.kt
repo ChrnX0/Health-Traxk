@@ -32,6 +32,7 @@ import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.features.PhotoDraft
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.WeatherPlace
+import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.MyAirClient
 import club.touchtech.openmemeband.health.PretendMyAir
@@ -47,6 +48,7 @@ import club.touchtech.openmemeband.omron.OmronEntry
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -188,6 +190,7 @@ class ScreenTour {
                 step == "nights" -> nights(app)
                 step == "lifts" -> lifts(app)
                 step == "routine" -> routine(app)
+                step == "felt" -> felt(app)
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
                 step == "omron" -> omron(app)
@@ -292,6 +295,10 @@ class ScreenTour {
             val at = first.plusDays(day).atTime(18, 5).atZone(ZoneId.systemDefault()).toEpochSecond()
             if (at < System.currentTimeMillis() / 1000) app.putSession(at, *exercises.toTypedArray())
         }
+    }
+
+    private fun felt(app: OpenMemeBandApp) = app.features.health.store.workouts().sortedBy { it.start }.forEachIndexed { i, w ->
+        FeltEffortStore.rate(app, Span(w.start, w.end), listOf(5, 7, 4, 6, 8, 5, 3, 7, 6)[i % 9])
     }
 
     /** Ten days of what the band notes of its own use: what lit its screen, a shower each morning, one night off the wrist, and three charges. */
