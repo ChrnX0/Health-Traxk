@@ -131,7 +131,7 @@ class StressPageTest : InTheMorning() {
         for (back in 1L..4) day(today.minusDays(back))
         day(today, 0..8)
         page()
-        assertSees("Dias que faltam para saber seu normal nestas horas: 3")
+        assertSees("Faltam 3 dias para saber seu normal nestas horas")
         assertGone("Seu normal em cada hora")
         for (back in 5L..20) day(today.minusDays(back), if (back == 5L) 0..1 else 0..23)
         assertSees("No seu normal para as horas medidas")

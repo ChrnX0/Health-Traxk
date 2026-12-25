@@ -66,7 +66,7 @@ class NightBreathingScreenTest : RealApp() {
         assertSees("Respiração no sono")
         assertSees("14,3 por minuto")
         assertSees("De 12 no trecho mais lento a 16 no mais rápido.")
-        assertEquals("the number above and the card", 2, texts().count { it == "Bem medido: 97% coberto" })
+        assertEquals("the number above and the card", 2, parts().count { words(it) == "Bem medido: 97% coberto" })
         assertEquals(
             listOf("14 por minuto · 23:00 – 00:00 · 1h 00m", "12 por minuto · 00:00 – 02:00 · 2h 00m", "16 por minuto · 02:00 – 05:00 · 3h 00m", "14 por minuto · 05:00 – 06:50 · 1h 50m"),
             tips(chart),

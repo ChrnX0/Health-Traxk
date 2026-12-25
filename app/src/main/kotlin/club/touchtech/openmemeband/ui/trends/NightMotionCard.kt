@@ -32,6 +32,7 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.LegendItem
@@ -55,7 +56,7 @@ internal fun NightMotionCard(found: NightMoves, lane: Boolean, zone: ZoneId) {
     val usual = found.usual
     DetailCard {
         SealedTitle(R.drawable.ic_vibration, stringResource(R.string.move_title), c.sleep, found.quality)
-        Column {
+        Column(Modifier.saidAsOne()) {
             Text(timesAnHour(found.night.anHour), style = Omb.text.figureL, color = c.text)
             Text(
                 when (found.position) {
@@ -155,7 +156,7 @@ internal fun LazyListScope.motionPeriod(data: SleepPeriodData, today: LocalDate,
         val c = Omb.colors
         DetailCard {
             SealedTitle(R.drawable.ic_vibration, stringResource(R.string.move_title), c.sleep, quality)
-            Column {
+            Column(Modifier.saidAsOne()) {
                 Text(timesAnHour(average), style = Omb.text.figureL, color = c.text)
                 Text(stringResource(R.string.move_average, counted(R.plurals.count_nights, nights)), style = noteStyle(), color = c.textSecondary)
             }

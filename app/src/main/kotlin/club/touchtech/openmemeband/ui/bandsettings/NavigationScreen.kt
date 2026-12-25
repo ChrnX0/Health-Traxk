@@ -67,6 +67,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -307,7 +308,7 @@ private fun BandPreview() {
     val density = LocalDensity.current
     // A picture of a small screen: its text keeps the size of the drawing instead of following the phone's font.
     CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
-        Box(Modifier.width(124.dp).height(200.dp).clip(RoundedCornerShape(44.dp)).background(c.text).padding(8.dp)) {
+        Box(Modifier.width(124.dp).height(200.dp).clip(RoundedCornerShape(44.dp)).background(c.text).saidAsOne().padding(8.dp)) {
             Column(
                 Modifier.fillMaxSize().clip(RoundedCornerShape(36.dp)).background(c.inverseSurface).padding(horizontal = 10.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

@@ -88,6 +88,22 @@ class WordingTest : RealApp() {
         assertSees("1 noite")
     }
 
+    /** Years of days, a month of minutes, the files of a year: "1234 noites" is read twice. */
+    @Test
+    fun `a count over a thousand has its separator`() {
+        open()
+        val counts = listOf(
+            R.plurals.count_days, R.plurals.count_nights, R.plurals.count_nights_checked, R.plurals.count_nights_earlier, R.plurals.count_readings, R.plurals.count_minutes,
+            R.plurals.count_workouts, R.plurals.count_workouts_recorded, R.plurals.traxk_workouts_count, R.plurals.traxk_share_rows, R.plurals.traxk_delete_question,
+            R.plurals.backup_saved, R.plurals.h_import_progress, R.plurals.settings_inspector_count, R.plurals.settings_developer_hub_sub_count,
+            R.plurals.traxk_route_preview_count, R.plurals.traxk_hc_pending_files, R.plurals.traxk_band_saved_files, R.plurals.traxk_shared_left_out, R.plurals.truth_conn_erase_body,
+            R.plurals.traxk_import_minutes, R.plurals.traxk_import_days, R.plurals.traxk_import_workouts, R.plurals.traxk_import_measurements, R.plurals.traxk_import_vo2,
+        ).map { activity.resources.getQuantityString(it, 1_234, 1_234) } +
+            activity.resources.getQuantityString(R.plurals.traxk_hc_type_last, 1_234, 1_234, "ontem") + activity.resources.getQuantityString(R.plurals.traxk_import_nights, 1_234, 1_234, 1_234) +
+            activity.getString(R.string.traxk_delete_done_count, 1_234)
+        assertEquals(emptyList<String>(), counts.filter { "1.234" !in it || "1234" in it })
+    }
+
     @Test
     fun `the month comes first where the language says so`() {
         val day = LocalDate.of(2026, 12, 21)

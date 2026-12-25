@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.labelWidth
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.Swatch
@@ -162,7 +163,7 @@ private fun ByStage(both: CpapWithSleep, looks: List<StageLook>) = Column(vertic
 
 @Composable
 private fun StageRow(name: String, color: Color?, value: String) = BothEnds(
-    Modifier.semantics(mergeDescendants = true) {},
+    Modifier.saidAsOne(),
     start = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (color != null) Swatch(color)

@@ -43,6 +43,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.timeFormat
@@ -71,13 +72,15 @@ internal fun SleepNeedCard(need: SleepNeed?, debt: SleepDebt?, daysKnown: Int) {
         if (debt == null) {
             Text(stringResource(R.string.need_debt_unknown, SleepDebt.MIN_DAYS, SleepDebt.DAYS), style = Omb.text.body, color = c.textSecondary)
         } else {
-            Text(if (debt.minutes == 0) stringResource(R.string.need_debt_none) else hm(debt.minutes), style = Omb.text.figureL, color = c.text)
-            val average = if (debt.minutes > 0) {
-                stringResource(R.string.need_debt_sentence, SleepDebt.DAYS, hm(debt.perDayMinutes.coerceAtLeast(1)))
-            } else {
-                stringResource(R.string.need_debt_none_sentence, SleepDebt.DAYS)
+            Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(if (debt.minutes == 0) stringResource(R.string.need_debt_none) else hm(debt.minutes), style = Omb.text.figureL, color = c.text)
+                val average = if (debt.minutes > 0) {
+                    stringResource(R.string.need_debt_sentence, SleepDebt.DAYS, hm(debt.perDayMinutes.coerceAtLeast(1)))
+                } else {
+                    stringResource(R.string.need_debt_none_sentence, SleepDebt.DAYS)
+                }
+                Text(average, style = Omb.text.body, color = c.text)
             }
-            Text(average, style = Omb.text.body, color = c.text)
             DebtBars(debt)
         }
         Text(stringResource(R.string.need_sentence, hm(need.minutes)), style = Omb.text.body, color = c.text)
@@ -146,17 +149,19 @@ internal fun SocialJetLagCard(lag: SocialJetLag?, usual: SleepRegularity, free: 
                 style = Omb.text.body, color = c.textSecondary,
             )
         } else {
-            Text(hm(abs(lag.correctedMinutes)), style = Omb.text.figureL, color = c.text)
-            Text(
-                stringResource(
-                    when {
-                        abs(lag.correctedMinutes) < SAME_CLOCK -> R.string.jetlag_same
-                        lag.correctedMinutes > 0 -> R.string.jetlag_later
-                        else -> R.string.jetlag_earlier
-                    },
-                ),
-                style = Omb.text.body, color = c.text,
-            )
+            Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(hm(abs(lag.correctedMinutes)), style = Omb.text.figureL, color = c.text)
+                Text(
+                    stringResource(
+                        when {
+                            abs(lag.correctedMinutes) < SAME_CLOCK -> R.string.jetlag_same
+                            lag.correctedMinutes > 0 -> R.string.jetlag_later
+                            else -> R.string.jetlag_earlier
+                        },
+                    ),
+                    style = Omb.text.body, color = c.text,
+                )
+            }
             if (abs(lag.correctedMinutes) >= 60) Text(stringResource(R.string.jetlag_far), style = Omb.text.rowSub, color = c.textSecondary)
         }
         // With a figure above, the times are the ones it was worked out from.
@@ -174,7 +179,7 @@ internal fun SocialJetLagCard(lag: SocialJetLag?, usual: SleepRegularity, free: 
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         rows.forEachIndexed { i, row ->
             val times = stringResource(R.string.jetlag_row, at(row.bed), at(row.wake))
-            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(row.name, style = Omb.text.rowSub, color = c.textSecondary)
                     Text(times, style = Omb.text.rowSub, color = c.text)

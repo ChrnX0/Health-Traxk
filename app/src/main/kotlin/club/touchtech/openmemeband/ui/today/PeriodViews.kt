@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.protocol.activity.DailyAverage
 import club.touchtech.openmemeband.protocol.activity.DaysSoFar
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -374,7 +375,7 @@ internal fun LazyListScope.energyPeriod(x: PeriodContext) {
             },
             { m ->
                 HeroTile(
-                    c.primaryContainer, c.onPrimaryContainer, R.drawable.ic_calendar_today, stringResource(R.string.truth_energy_best_day),
+                    c.sunContainer, c.onSunContainer, R.drawable.ic_calendar_today, stringResource(R.string.truth_energy_best_day),
                     best.maxEnergy?.toString() ?: DASH,
                     dayName(best.date),
                     modifier = m.fillMaxHeight(),
@@ -608,7 +609,7 @@ private fun PeriodChart(
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.weight(1f).wrapContentWidth(unbounded = true),
+                    modifier = Modifier.weight(1f).forTheEye().wrapContentWidth(unbounded = true),
                 )
             }
         }

@@ -139,7 +139,6 @@
     <string name="wc_none">No world clocks yet.</string>
     <string name="wc_add">Add city</string>
     <string name="wc_remove">Remove</string>
-    <string name="wc_search">Search</string>
     <string name="rem_weekly">Weekly</string>
     <string name="rem_monthly">Monthly</string>
     <string name="rem_yearly">Yearly</string>
@@ -255,7 +254,6 @@
     <string name="h_no_sleep_title">No sleep yet</string>
     <string name="h_no_sleep_body">Wear the band to bed. The night shows up here after the next sync in the morning.</string>
     <string name="h_last_nap">Last nap</string>
-    <string name="h_stages">Sleep stages</string>
     <string name="h_no_workouts_title">No workouts yet</string>
     <string name="h_no_workouts_body">Start one here or on the band. Outdoors this phone\'s GPS records the route, which shows up here too.</string>
     <string name="h_steps">Steps</string>
@@ -270,8 +268,8 @@
     <string name="h_import_choose">Choose export files</string>
     <string name="h_import_hc">Only the last 30\u00A0days go to Health Connect on their own. Tap below to send the whole history.</string>
     <plurals name="h_import_progress">
-        <item quantity="one">%1$d record so far</item>
-        <item quantity="other">%1$d records so far</item>
+        <item quantity="one">%1$,d\u00A0record so far</item>
+        <item quantity="other">%1$,d\u00A0records so far</item>
     </plurals>
     <string name="h_import_password_title">Export password</string>
     <string name="h_import_password_body">The password from Xiaomi\'s email. It\'s used for this import only and isn\'t saved. Leave it empty for CSV files you already unzipped.</string>

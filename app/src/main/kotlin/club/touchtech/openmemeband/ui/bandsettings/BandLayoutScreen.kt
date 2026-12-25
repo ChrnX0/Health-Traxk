@@ -42,6 +42,8 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
+import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BandSettingCard
@@ -247,13 +249,14 @@ private fun AppMenuEditor(
                 is MenuRow.App -> {
                     val item = menu.items[row.index]
                     val name = item.name.ifEmpty { item.code }
+                    val canGo = menu.allows(item, Place.HIDDEN)
+                    val off = { _: Boolean -> hide(current() ?: draft, row.index)?.let(onChange) ?: Unit }
                     ListRow(
                         title = name,
                         subtitle = if (item.locked) stringResource(R.string.bandsettings_layout_locked) else null,
-                        leading = { DragHandle(name, r) },
-                        trailing = {
-                            OmbSwitch(name, true, { hide(current() ?: draft, row.index)?.let(onChange) }, enabled = menu.allows(item, Place.HIDDEN))
-                        },
+                        modifier = Modifier.switched(true, canGo, off).moved(name, r),
+                        leading = { DragHandle(r) },
+                        trailing = { OmbSwitch(null, true, off, enabled = canGo) },
                     )
                 }
             }
@@ -267,10 +270,7 @@ private fun AppMenuEditor(
                 hidden.forEach { (index, _) ->
                     row {
                         val item = menu.items[index]
-                        ListRow(
-                            title = item.name.ifEmpty { item.code },
-                            trailing = { OmbSwitch(item.name.ifEmpty { item.code }, false, { onChange(show(current() ?: draft, index)) }) },
-                        )
+                        SwitchListRow(item.name.ifEmpty { item.code }, checked = false) { onChange(show(current() ?: draft, index)) }
                     }
                 }
             }
@@ -316,11 +316,13 @@ private fun WorkoutEditor(list: WorkoutList, shown: List<Int>, reorder: ReorderS
             shape = OmbShapes.inner,
         ) { index, r ->
             val name = names.getValue(index)
+            val canGo = shown.size > 1 && list.canHide(list.items[index])
             ListRow(
                 title = name,
                 subtitle = if (shown.size == 1) stringResource(R.string.bandsettings_layout_keep_one) else null,
-                leading = { DragHandle(name, r) },
-                trailing = { OmbSwitch(name, true, { onChange(shown - index) }, enabled = shown.size > 1 && list.canHide(list.items[index])) },
+                modifier = Modifier.switched(true, canGo) { onChange(shown - index) }.moved(name, r),
+                leading = { DragHandle(r) },
+                trailing = { OmbSwitch(null, true, { onChange(shown - index) }, enabled = canGo) },
             )
         }
         SectionTitle(stringResource(R.string.bandsettings_layout_not_shown))
@@ -330,15 +332,7 @@ private fun WorkoutEditor(list: WorkoutList, shown: List<Int>, reorder: ReorderS
             Footnote(stringResource(R.string.bandsettings_layout_none))
         } else {
             RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer, shape = OmbShapes.inner) {
-                rest.forEach { item ->
-                    row {
-                        ListRow(
-                            title = names.getValue(item.index),
-                            enabled = !full,
-                            trailing = { OmbSwitch(names.getValue(item.index), false, { onChange(shown + item.index) }, enabled = !full) },
-                        )
-                    }
-                }
+                rest.forEach { item -> row { SwitchListRow(names.getValue(item.index), checked = false, enabled = !full) { onChange(shown + item.index) } } }
             }
         }
     }

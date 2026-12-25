@@ -628,8 +628,8 @@ internal fun ScheduleTimesSheet(which: ScheduleSheet, features: FeaturesViewMode
 
 /** On a sheet (surface) the inner group sits on the container colour instead. */
 @Composable
-private fun InnerGroupOnSheet(content: @Composable ColumnScope.() -> Unit) {
+private fun InnerGroupOnSheet(content: @Composable InnerRows.() -> Unit) {
     Column(Modifier.fillMaxWidth().clip(OmbShapes.inner).background(Omb.colors.surfaceContainer)) {
-        CompositionLocalProvider(LocalInnerDivider provides Omb.colors.surface) { content() }
+        CompositionLocalProvider(LocalInnerDivider provides Omb.colors.surface) { InnerRows.content() }
     }
 }

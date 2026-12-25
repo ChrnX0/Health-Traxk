@@ -18,8 +18,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * No word torn in two, no text cut or laid over something else, and no number apart from its unit. As wide as a Galaxy S25+, which is
- * narrower than most, and as it gets with the largest zoom of its screen, at the usual text size and at the largest that Android offers.
+ * No word torn in two, no text cut or laid over something else, no number apart from its unit, and none that a screen reader says on its own. As wide as a
+ * Galaxy S25+, which is narrower than most, and as it gets with the largest zoom of its screen, at the usual text size and at the largest that Android offers.
  */
 abstract class WholeTexts : RealUse() {
     protected val zone get() = ZoneId.systemDefault()
@@ -133,6 +133,7 @@ abstract class WholeTexts : RealUse() {
         assertEquals("cut on $where", emptyList<String>(), cutTexts())
         assertEquals("torn on $where", emptyList<String>(), brokenWords())
         assertEquals("covered on $where", emptyList<String>(), unreadTexts())
+        assertEquals("a screen reader on $where", emptyList<String>(), scraps())
     }
 
     /** The lines of [text] end where its words do, with no hyphen. */
@@ -142,7 +143,7 @@ abstract class WholeTexts : RealUse() {
     protected fun told(id: Int): String = app.createConfigurationContext(activity.resources.configuration).getString(id).replace('\u00a0', ' ')
 
     /** What is wrong with the texts of this page while no finger is on it. */
-    protected fun still(): List<String> = badTexts() + unreadTexts()
+    protected fun still(): List<String> = badTexts() + unreadTexts() + scraps()
 
     /** In two languages, at each of the [sizes]: what is wrong after each, as [look] tells it. */
     protected fun atEverySize(look: () -> List<String>) {

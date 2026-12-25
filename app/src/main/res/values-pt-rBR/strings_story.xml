@@ -21,8 +21,8 @@
     <string name="wstory_too_few">Ainda não há com o que comparar</string>
     <string name="wstory_too_few_why">São precisos %1$d treinos anteriores deste esporte e deste tamanho. Há %2$d.</string>
     <string name="wstory_drop">%1$d\u00A0bpm a menos em 1\u00A0min</string>
-    <string name="wstory_usual_is">Seu normal: %1$s (treinos comparados: %2$d)</string>
-    <string name="wstory_usual_at_pace">Seu normal neste ritmo: %1$s (treinos comparados: %2$d)</string>
+    <string name="wstory_usual_is">Seu normal: %1$s, em %2$s</string>
+    <string name="wstory_usual_at_pace">Seu normal neste ritmo: %1$s, em %2$s</string>
     <string name="wstory_next">Próximo: pela conta da pulseira, você estará recuperado %1$s às %2$s.</string>
     <string name="wstory_ribbon">O treino em fita</string>
     <string name="wstory_ribbon_usual">A cor é o batimento contra o que este esporte costuma pedir de você; a largura é o movimento.</string>

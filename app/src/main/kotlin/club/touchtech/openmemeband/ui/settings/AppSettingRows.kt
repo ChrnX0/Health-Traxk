@@ -190,7 +190,8 @@ internal fun PhoneGpsRow(health: HealthViewModel) {
         icon = R.drawable.ic_gps_fixed,
         iconContainer = Omb.colors.primaryContainer,
         iconContent = Omb.colors.onPrimaryContainer,
-        onRowClick = { if (enabled && !background) asking = true else health.setPhoneGps(!enabled) },
+        // On, but only while the app is open: the row asks for the rest, and the switch turns it off.
+        onRowClick = if (enabled && !background) ({ asking = true }) else null,
     ) { on ->
         health.setPhoneGps(on)
         if (on && !background) asking = true

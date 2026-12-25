@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.FitText
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.control.GoalConflict
 import club.touchtech.openmemeband.ui.control.goalsDiffer
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -176,7 +177,7 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
 
 @Composable
 private fun ValueRow(label: String, value: String, note: String? = null) = TextWithSide(
-    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+    Modifier.fillMaxWidth().saidAsOne().padding(horizontal = 16.dp, vertical = 14.dp),
     side = { Text(value, style = Omb.text.figureS, color = Omb.colors.text) },
 ) {
     Column {

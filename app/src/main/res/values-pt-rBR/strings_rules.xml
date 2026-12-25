@@ -39,7 +39,7 @@
     <string name="rules_proof_until">Ativa agora, até %1$s.</string>
     <string name="rules_proof_since">Ativa agora. Começou: %1$s.</string>
     <string name="rules_proof_untested">Em teste: a pulseira ainda não mostrou que avisa quando isso acontece. Por enquanto a regra só anota.</string>
-    <string name="rules_proof_testing">Em teste: acertou %1$d de %2$d vezes, alarmes falsos: %3$d. A regra só anota até a pulseira acertar pelo menos %4$d vezes, com poucos erros.</string>
+    <string name="rules_proof_testing">Em teste: acertou %1$d de %2$d vezes, com %3$s. A regra só anota até a pulseira acertar pelo menos %4$d vezes, com poucos erros.</string>
     <string name="rules_proof_last">Última: %1$s.</string>
     <string name="rules_proof_last_for">Última: %1$s, por %2$s.</string>
     <string name="rules_proof_lost">Vezes em que o fim não foi avisado: %1$d.</string>

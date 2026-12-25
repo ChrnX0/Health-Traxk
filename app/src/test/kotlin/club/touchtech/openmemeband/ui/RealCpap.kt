@@ -95,6 +95,12 @@ abstract class RealCpap : RealRecordings() {
         return texts().dropWhile { it != title }.drop(1).take(count)
     }
 
+    /** The first [count] things that the page says from the one that begins with [start] on. */
+    protected fun from(start: String, count: Int): List<String> {
+        assertSees(start)
+        return texts().dropWhile { !it.startsWith(start) }.take(count)
+    }
+
     protected fun pages(): List<Route> = ViewModelProvider(activity)[Navigator::class.java].stack.toList()
 
     /** Waits for the end of a reading. */

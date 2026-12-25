@@ -16,6 +16,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.NightInBed
@@ -30,6 +32,7 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
@@ -47,9 +50,11 @@ internal fun NightInBedCard(found: NightInBed, night: SleepNight, zone: ZoneId) 
     val inBed = found.night
     val parts = remember(inBed, night.stages) { inBed.parts(night.stages.map { SleepSegment(it.start, it.end, it.stage) }) }
     DetailCard {
-        SealedTitle(R.drawable.ic_schedule, stringResource(R.string.bed_title), c.sleep, found.quality)
-        Column {
-            Text(lengthOf(inBed.untilAsleep), style = Omb.text.figureL, color = c.text)
+        val title = stringResource(R.string.bed_title)
+        val took = lengthOf(inBed.untilAsleep)
+        SealedTitle(R.drawable.ic_schedule, title, c.sleep, found.quality)
+        Column(Modifier.saidAsOne()) {
+            Text(took, Modifier.semantics { contentDescription = "$title, $took" }, style = Omb.text.figureL, color = c.text)
             found.usualUntilAsleep?.let { Text(stringResource(R.string.bed_usual, lengthOf(it)), style = noteStyle(), color = c.textSecondary) }
         }
         Text(stringResource(R.string.bed_times, clock(inBed.lay, zone), clock(inBed.asleep, zone)), style = Omb.text.body, color = c.text)
@@ -57,7 +62,7 @@ internal fun NightInBedCard(found: NightInBed, night: SleepNight, zone: ZoneId) 
         val efficiency = inBed.efficiency
         val slept = inBed.slept
         if (efficiency != null && slept != null) {
-            Column {
+            Column(Modifier.saidAsOne()) {
                 Text(stringResource(R.string.bed_slept, efficiency), style = Omb.text.cardTitle, color = c.text)
                 Text(stringResource(R.string.bed_slept_of, hm(slept), hm(inBed.minutes)), style = Omb.text.body, color = c.text)
                 found.usualEfficiency?.let { Text(stringResource(R.string.bed_slept_usual, it), style = noteStyle(), color = c.textSecondary) }
@@ -95,7 +100,7 @@ internal fun LazyListScope.inBedPeriod(data: SleepPeriodData, today: LocalDate, 
         val c = Omb.colors
         DetailCard {
             SealedTitle(R.drawable.ic_schedule, stringResource(R.string.bed_title), c.sleep, quality)
-            Column {
+            Column(Modifier.saidAsOne()) {
                 Text(lengthOf(average), style = Omb.text.figureL, color = c.text)
                 Text(stringResource(R.string.sleep_avg_per_night), style = noteStyle(), color = c.textSecondary)
             }

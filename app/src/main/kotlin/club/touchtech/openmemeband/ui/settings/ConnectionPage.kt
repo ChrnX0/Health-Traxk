@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.settings
 
 import club.touchtech.openmemeband.health.BandSyncPlan
 import club.touchtech.openmemeband.ui.today.timeFormat
-import club.touchtech.openmemeband.ui.today.wholeHours
 import java.time.LocalTime
 import androidx.compose.material3.Text
 import androidx.compose.material3.Checkbox
@@ -122,14 +121,14 @@ private fun ConnectionHistoryRow() {
     val changes by ConnectionHistoryStore.changes.collectAsStateWithLifecycle()
     var open by rememberSaveable { mutableStateOf(false) }
     val events = remember(changes) { ConnectionHistoryStore.list(context) }
-    val fmt = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.MEDIUM) }
+
     val connectedLabel = stringResource(R.string.settings_conn_history_connected)
     val disconnectedLabel = stringResource(R.string.settings_conn_history_disconnected)
     fun line(ev: ConnectionHistoryStore.Event): String {
         val label = if (ev.connected) connectedLabel else disconnectedLabel
         // The app's own notes only repeat the state, in English.
         val note = ev.note.takeUnless { it.isBlank() || it in ConnectionHistoryStore.PLAIN_NOTES }
-        return "${fmt.format(java.util.Date(ev.timestampMillis)).wholeHours()}\u00A0· $label" + if (note != null) " ($note)" else ""
+        return "${dateTime(context, ev.timestampMillis)}\u00A0· $label" + if (note != null) " ($note)" else ""
     }
     SettingsNavRow(
         stringResource(R.string.settings_conn_history_row),
@@ -231,7 +230,6 @@ private fun HideNotificationRow() {
         icon = R.drawable.ic_visibility_off,
         iconContainer = Omb.colors.primaryContainer,
         iconContent = Omb.colors.onPrimaryContainer,
-        onRowClick = open,
     ) { open() }
 }
 
