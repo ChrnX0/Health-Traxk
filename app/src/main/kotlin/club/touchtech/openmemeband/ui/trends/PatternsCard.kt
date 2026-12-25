@@ -53,9 +53,9 @@ internal fun PatternsCard(p: MonthlyPatterns.Result, days: Int) {
             Text(stringResource(R.string.traxk_patterns_against, days), style = Omb.text.rowSub, color = c.textSecondary)
             p.changes.forEach { ChangeLine(it) }
         }
-        if (p.weekend.isNotEmpty()) {
-            Text(stringResource(R.string.traxk_patterns_weekend), style = Omb.text.tileLabel, color = c.text)
-            p.weekend.forEach { ChangeLine(it, R.string.traxk_evidence_weekdays, R.string.traxk_evidence_weekends) }
+        if (p.off.isNotEmpty()) {
+            Text(stringResource(R.string.traxk_patterns_off), style = Omb.text.tileLabel, color = c.text)
+            p.off.forEach { ChangeLine(it, R.string.traxk_evidence_work, R.string.traxk_evidence_off) }
         }
         Text(stringResource(R.string.traxk_patterns_coverage), style = Omb.text.tileLabel, color = c.text)
         val parts = p.coverage.filter { it.kind != MonthlyPatterns.Kind.WAKE && it.kind != MonthlyPatterns.Kind.BEDTIME }

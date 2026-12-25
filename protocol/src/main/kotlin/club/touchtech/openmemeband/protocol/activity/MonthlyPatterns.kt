@@ -10,7 +10,8 @@ import kotlin.math.roundToInt
 public object MonthlyPatterns {
     /** One day; a null field had no data. [bedtime] and [wake] are local minutes of the day (0..1439). */
     public data class Day(
-        val weekend: Boolean,
+        /** Without work or school, whatever weekday it is ([WorkCalendar.works]). */
+        val off: Boolean,
         val steps: Int? = null,
         val sleepMinutes: Int? = null,
         val bedtime: Int? = null,
@@ -45,26 +46,26 @@ public object MonthlyPatterns {
         val changes: List<Change>,
         /** Kinds that both periods cover well enough to compare. */
         val compared: Set<Kind>,
-        /** Weekend against weekdays within the period, by the same rule. */
-        val weekend: List<Change>,
+        /** The days off against the others within the period, by the same rule. */
+        val off: List<Change>,
     )
 
     /** Below a third of the days a typical value says little about the period. */
     private const val MIN_SHARE = 1 / 3.0
-    private const val MIN_WEEKEND_DAYS = 3
+    private const val MIN_OF_A_KIND = 3
     private const val DAY = 24 * 60
 
     public fun of(current: List<Day>, previous: List<Day>): Result {
         val coverage = Kind.entries.map { k -> Coverage(k, current.count { it.value(k) != null }, current.size) }
         fun covered(days: List<Day>, k: Kind) = days.isNotEmpty() && days.count { it.value(k) != null } >= maxOf(3.0, days.size * MIN_SHARE)
         val compared = Kind.entries.filter { covered(current, it) && covered(previous, it) }.toSet()
-        val (weekend, weekdays) = current.partition { it.weekend }
-        fun enough(days: List<Day>, k: Kind) = days.count { it.value(k) != null } >= MIN_WEEKEND_DAYS
+        val (off, others) = current.partition { it.off }
+        fun enough(days: List<Day>, k: Kind) = days.count { it.value(k) != null } >= MIN_OF_A_KIND
         return Result(
             coverage = coverage,
             changes = compared.mapNotNull { change(it, previous, current) }.sortedByDescending(::weight),
             compared = compared,
-            weekend = Kind.entries.filter { enough(weekend, it) && enough(weekdays, it) }.mapNotNull { change(it, weekdays, weekend) }.sortedByDescending(::weight),
+            off = Kind.entries.filter { enough(off, it) && enough(others, it) }.mapNotNull { change(it, others, off) }.sortedByDescending(::weight),
         )
     }
 

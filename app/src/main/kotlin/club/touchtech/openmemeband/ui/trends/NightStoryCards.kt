@@ -28,14 +28,13 @@ import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.NIGHT_ORDER
 import club.touchtech.openmemeband.ui.today.VitalRow
-import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.headlineText
+import club.touchtech.openmemeband.ui.today.sleepRange
 import club.touchtech.openmemeband.ui.today.text
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.today.title
 import java.time.Instant
 import java.time.ZoneId
-import kotlin.math.roundToInt
 
 /** The night's heart and movement as a ribbon lying down. Nothing when too little was read. */
 @Composable
@@ -48,7 +47,7 @@ internal fun NightStoryCards(story: NightStory, zone: ZoneId) {
 internal fun NightWhy(story: NightStory, ink: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         story.length.normal?.let {
-            Text(stringResource(R.string.day_normal, "${formatMinutes(it.low.roundToInt())}\u00A0– ${formatMinutes(it.high.roundToInt())}"), style = Omb.text.body, color = ink)
+            Text(stringResource(R.string.day_normal, sleepRange(it)), style = Omb.text.body, color = ink)
         }
         story.resembles?.let {
             Text(

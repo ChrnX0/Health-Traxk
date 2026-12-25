@@ -758,7 +758,7 @@
     <string name="traxk_patterns_against">Em comparação com os %1$d\u00A0dias anteriores</string>
     <string name="traxk_patterns_steady">Sem mudança clara em relação aos %1$d\u00A0dias anteriores.</string>
     <string name="traxk_patterns_thin">Há poucos dias registrados aqui ou nos %1$d\u00A0dias anteriores para comparar.</string>
-    <string name="traxk_patterns_weekend">Fins de semana em relação aos dias úteis</string>
+    <string name="traxk_patterns_off">Folgas em relação aos dias de trabalho</string>
     <string name="traxk_patterns_coverage">Quanto foi registrado</string>
     <string name="traxk_patterns_days">%1$s: %2$d de %3$s</string>
     <string name="traxk_patterns_note">Médias dos dias com dados. Uma mudança aqui não diz o que a causou.</string>
@@ -999,14 +999,14 @@
     <string name="traxk_evidence_hide_nights">Ocultar as noites</string>
     <string name="traxk_evidence_before">Período anterior</string>
     <string name="traxk_evidence_now">Este período</string>
-    <string name="traxk_evidence_weekdays">Dias úteis</string>
-    <string name="traxk_evidence_weekends">Fins de semana</string>
+    <string name="traxk_evidence_work">Dias de trabalho</string>
+    <string name="traxk_evidence_off">Folgas</string>
     <string name="traxk_interruptions_worn">A pulseira informou que estava fora do pulso: %1$s. Isso só é conhecido enquanto ela estava conectada ao celular.</string>
     <string name="traxk_exp_spread">Metade das noites fica em uma faixa de %1$s (com) e %2$s (sem).</string>
     <string name="traxk_exp_within">A diferença está dentro do que suas noites já variam sozinhas.</string>
     <string name="traxk_exp_confounders">Estes pontos também mudam entre os dois grupos e podem explicar o resultado:</string>
     <string name="traxk_exp_confounder">%1$s: %2$d%% das noites com, %3$d%% das noites sem</string>
-    <string name="traxk_exp_weekend">Fim de semana</string>
+    <string name="traxk_exp_off">Folga</string>
     <string name="traxk_exp_trained">Treinou no dia</string>
     <string name="traxk_exp_walked">Registrou caminhada no dia</string>
     <string name="traxk_exp_automatic">Vem dos treinos registrados. Uma caminhada que não foi registrada conta como dia sem caminhada.</string>

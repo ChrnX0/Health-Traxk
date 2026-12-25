@@ -29,6 +29,8 @@ public object MorningSummary {
         val referenceMinutes: Int = 0,
         /** Minutes asleep that are usual, for the kinds about the duration. */
         val usualRange: IntRange = IntRange.EMPTY,
+        /** The kind of day that duration, or the bedtime, is usual before, when only before that one. */
+        val usualOf: DayKind? = null,
         val coveragePercent: Int = 0,
         val gapCount: Int = 0,
         val missingMinutes: Int = 0,
@@ -59,6 +61,7 @@ public object MorningSummary {
                     primaryMinutes = abs(recordedSleepMinutes - typical),
                     referenceMinutes = typical,
                     usualRange = usualSleep.low.roundToInt()..usualSleep.high.roundToInt(),
+                    usualOf = usualSleep.of,
                     sampleCount = usualSleep.typical.nights,
                     measuredMinutes = recordedSleepMinutes,
                 )
@@ -79,6 +82,7 @@ public object MorningSummary {
                 kind = kind,
                 primaryMinutes = abs(diff),
                 referenceMinutes = timing.typicalMinute,
+                usualOf = timing.of,
                 sampleCount = timing.nights,
                 measuredMinutes = localMin,
             )

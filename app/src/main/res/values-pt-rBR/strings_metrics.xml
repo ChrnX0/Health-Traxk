@@ -57,7 +57,7 @@
     <string name="jetlag_free_days">Dias livres: %1$s</string>
     <string name="jetlag_free_none">nenhum</string>
     <string name="jetlag_free_title">Seus dias livres</string>
-    <string name="jetlag_free_body">Os dias em que você acorda sem trabalho nem aula. A noite conta para o dia em que termina.</string>
+    <string name="jetlag_free_body">Os dias em que você acorda sem trabalho nem aula. A noite conta para o dia em que termina. Os passos, as horas em pé, o tempo de sono e a hora de dormir de uma folga são comparados com os das outras.</string>
     <string name="jetlag_how">Compara a hora em que o sono começa, para que dormir até mais tarde para se recuperar não conte como outro relógio (Jankowski, 2017). Só pelo meio do sono, a diferença é de %1$s.</string>
     <string name="jetlag_how_chronotype">O meio da noite é o dos dias livres sem a parte dormida para se recuperar (Roenneberg et al., 2004).</string>
     <string name="jetlag_how_limits">Descreve seu horário e não é diagnóstico. Noites em outro fuso e as que você marcou como atípicas ficam de fora.</string>
