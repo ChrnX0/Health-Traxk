@@ -1127,7 +1127,7 @@
     <string name="traxk_file_app_refused">The band said no (code %1$d). It may be busy or out of space.</string>
     <string name="traxk_file_upload_refused">The band refused the upload (error %1$d)</string>
     <string name="traxk_file_face_failed">The band couldn\'t install the face (code %1$d)</string>
-    <string name="traxk_file_failed">Failed (%1$s)</string>
+    <string name="traxk_file_failed">Something went wrong. Try again.</string>
     <string name="traxk_file_stopped">Sending stopped before the end. Try again.</string>
     <plurals name="traxk_plan_done_of">
         <item quantity="one">Plan: %1$d of %2$d session done\u00A0· %3$s planned</item>

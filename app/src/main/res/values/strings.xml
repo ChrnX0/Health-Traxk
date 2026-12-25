@@ -73,7 +73,8 @@
     <string name="conn_stop">Stop</string>
     <string name="conn_retry_now">Retry now</string>
     <string name="companion_title">Wake on nearby band</string>
-    <string name="companion_failed">Android didn\'t register the band: %1$s</string>
+    <string name="companion_failed">Android didn\'t register the band.</string>
+    <string name="companion_not_found">Android didn\'t find the band. Keep it near the phone and try again.</string>
     <string name="notif_channel_connection">Band connection</string>
     <string name="notif_channel_connection_desc">Shown while Health-Traxk keeps your band connected.</string>
     <string name="notif_connected">Band connected</string>
@@ -95,7 +96,7 @@
 
     <string name="import_working">Looking for the key…</string>
     <string name="import_nothing">No band key in that file. Pick the zip from Mi Fitness\'s Share logs (Profile\u00A0→ About, tap the logo 10 times).</string>
-    <string name="import_error">Couldn\'t read that file: %1$s</string>
+    <string name="import_error">Couldn\'t read that file. Pick it again, or make a new one in Mi Fitness.</string>
     <string name="import_choose_title">Several devices found</string>
     <string name="import_choose_text">Pick the one to use:</string>
     <string name="import_device">%1$s\u00A0· %2$s</string>

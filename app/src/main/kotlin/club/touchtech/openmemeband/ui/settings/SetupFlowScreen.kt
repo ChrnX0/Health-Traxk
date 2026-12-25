@@ -574,7 +574,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
                 LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.primary, trackColor = c.surface)
             }
             ImportStatus.NothingFound -> Text(stringResource(R.string.import_nothing), style = Omb.text.rowSub, color = c.error)
-            is ImportStatus.Error -> Text(stringResource(R.string.import_error, status.message), style = Omb.text.rowSub, color = c.error)
+            ImportStatus.Error -> Text(stringResource(R.string.import_error), style = Omb.text.rowSub, color = c.error)
             is ImportStatus.Filled -> Text(stringResource(R.string.settings_setup_import_filled, status.from.label()), style = Omb.text.rowSub, color = c.onPrimaryContainer)
         }
     }

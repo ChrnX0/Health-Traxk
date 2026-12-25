@@ -1132,7 +1132,7 @@
     <string name="traxk_file_app_refused">A pulseira recusou (código %1$d). Ela pode estar ocupada ou sem espaço.</string>
     <string name="traxk_file_upload_refused">A pulseira recusou o envio (erro %1$d)</string>
     <string name="traxk_file_face_failed">A pulseira não conseguiu instalar o mostrador (código %1$d)</string>
-    <string name="traxk_file_failed">Não deu certo (%1$s)</string>
+    <string name="traxk_file_failed">Algo deu errado. Tente de novo.</string>
     <string name="traxk_file_stopped">O envio parou antes do fim. Tente de novo.</string>
     <plurals name="traxk_plan_done_of">
         <item quantity="one">Plano: %1$d de %2$d treino feito\u00A0· %3$s planejados</item>
