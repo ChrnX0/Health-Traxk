@@ -391,7 +391,8 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             DailyTotals.SummaryCounters(steps, activeKcal, stepsOffset, stepsBand, kcalOffset, kcalBand, band, others)
     }
 
-    data class Vo2(val time: Long, val value: Int)
+    /** One of [HealthStore.vo2s]: what the band made of the [workout] begun then, or what was imported without one. */
+    data class Vo2(val time: Long, val value: Int, val workout: Long? = null)
 
     data class Manual(val time: Long, val kind: ManualKind, val value: Int, val value2: Int?, val origin: ReadingOrigin)
 

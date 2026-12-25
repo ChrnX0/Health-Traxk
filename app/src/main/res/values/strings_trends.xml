@@ -158,7 +158,7 @@
     <string name="info_vitality_how">Points come from everyday movement as well as workouts, so normal walks and chores count too. It’s a gentle weekly rhythm guide, not something you need to max out every day.</string>
     <string name="info_recovery_what">Your band’s estimate of how many hours until your body returns to baseline after recent workouts.</string>
     <string name="info_recovery_how">It is only a rough estimate based on workout heart rate. You don’t have to stay completely still until it hits zero\u00A0— easy movement, stretching or light sessions are usually fine.</string>
-    <string name="info_vo2_what">Your band’s estimate of aerobic capacity (maximum oxygen uptake), updated from outdoor runs and brisk walks with heart rate and pace.</string>
+    <string name="info_vo2_what">Your band’s estimate of aerobic capacity (maximum oxygen uptake). It can come from running, walking, hiking, cycling and the treadmill, never from strength training.</string>
     <string name="info_vo2_how">Wrist-based estimates can shift with heat, hills, fatigue or GPS noise. Look at changes over months rather than week-to-week numbers, and remember the age bands are only broad averages.</string>
     <!-- Sleep screen: overnight HRV in ms -->
     <string name="sleep_hrv_value">%1$d\u00A0ms</string>
