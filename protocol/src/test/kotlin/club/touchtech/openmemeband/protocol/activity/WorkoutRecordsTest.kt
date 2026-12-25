@@ -74,8 +74,8 @@ class WorkoutRecordsTest {
     @Test
     fun `the last to beat a record is the news, whatever its sport`() {
         val sports = WorkoutRecords.of(listOf(run(1, 5.0, 30), run(2, 8.0, 48), ride(3, 20.0, 60), ride(4, 25.0, 55), run(5, 6.0, 40), ride(6, 10.0, 20)))
-        assertEquals(4 * day, WorkoutRecords.latest(sports))
-        assertNull(WorkoutRecords.latest(WorkoutRecords.of(listOf(run(1, 5.0, 30), ride(3, 20.0, 60)))), "nobody beat anything yet")
+        assertEquals(4 * day, sports.flatMap { it.records }.latest())
+        assertNull(WorkoutRecords.of(listOf(run(1, 5.0, 30), ride(3, 20.0, 60))).flatMap { it.records }.latest(), "nobody beat anything yet")
     }
 
     @Test

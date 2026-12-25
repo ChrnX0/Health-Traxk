@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.protocol.activity.MissingReadings
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.features.Alarms
 import club.touchtech.openmemeband.protocol.features.BandAlarm
@@ -46,7 +47,6 @@ import club.touchtech.openmemeband.ui.ribbon.RibbonSource
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
@@ -84,14 +84,11 @@ internal data class TodayPage(
     val rhythm: List<AlertEpisode>,
     /** Of today only: how long the user usually sleeps and from when, for what is said of the night to come. */
     val usual: SleepReferences? = null,
+    /** Null without a night on this day. */
+    val stages: NightStages? = null,
     /** Why there is no night, when the band says so. */
     val noNight: MissingReadings.Stretch? = null,
-) {
-    /** The night's number furthest from its usual, if one is outside it. */
-    val odd: Vital? get() = vitals
-        .filter { it.metric != NightMetric.SLEEP_MINUTES && it.position != null && it.position != PersonalRange.Position.WITHIN }
-        .maxByOrNull { abs(it.range!!.deviation(it.value)) }
-}
+)
 
 internal class NewTodayViewModel(application: Application) : AndroidViewModel(application) {
     private val hub = application.features
@@ -215,6 +212,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             calendar = hub.calendar.canRead(),
             rhythm = Occurrences.RHYTHM.of(store.alerts(dayStart, dayEnd)),
             usual = usual,
+            stages = nightHistory.stagesOf(day),
             noNight = if (night == null) store.whyNoNight(date, zone) else null,
         )
     }

@@ -76,6 +76,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Hears how the heart settles once one is over. */
     private val after = AfterWorkout(context, scope, store, workout.map { it.running }) { workoutPulse(AFTER, it) }
     val importer = MiFitnessImport(context, store, scope)
+    internal val routeTimes = RouteTimes(context, store)
 
     private val _live = MutableStateFlow<RealtimeStats?>(null)
     private val _liveUpdates = MutableSharedFlow<RealtimeStats>(extraBufferCapacity = 64)

@@ -406,9 +406,9 @@ private fun DateRow(day: LocalDate, today: LocalDate, battery: Int?, connected: 
         Arrow(R.drawable.ic_chevron_left, stringResource(R.string.day_previous), true) { onDay(day.minusDays(1)) }
         val pick = stringResource(R.string.day_pick)
         WholeText(
-            dayName(day), style = Omb.text.screenTitle, color = Omb.colors.text,
-            modifier = Modifier.weight(1f).clip(OmbShapes.small).clickable(onClickLabel = pick, role = Role.Button, onClick = onPick).padding(vertical = 8.dp),
-            textAlign = TextAlign.Center,
+            dayName(day), Omb.text.screenTitle, Omb.colors.text,
+            Modifier.weight(1f).clip(OmbShapes.small).clickable(onClickLabel = pick, role = Role.Button, onClick = onPick).padding(vertical = 8.dp),
+            TextAlign.Center,
         )
         Arrow(R.drawable.ic_chevron_right, stringResource(R.string.day_next), day < today) { onDay(day.plusDays(1)) }
         BandButton(battery, connected, onBand)
@@ -535,12 +535,7 @@ private fun whyText(h: TodayStory.Headline, page: TodayPage, extras: DayExtras?,
         h.kind == TodayStory.Kind.IN_BED -> stringResource(R.string.day_in_bed_why)
         h.kind == TodayStory.Kind.NOTHING -> page.ribbon.awayText()
         !night -> null
-        page.odd != null -> page.odd?.let { odd ->
-            val above = odd.position == PersonalRange.Position.ABOVE
-            stringResource(if (above) R.string.day_why_above else R.string.day_why_below, stringResource(odd.metric.title), odd.metric.text(odd.value))
-        }
-        page.vitals.any { it.metric != NightMetric.SLEEP_MINUTES && it.range != null } -> stringResource(R.string.day_why_calm)
-        else -> steps?.let { stringResource(R.string.day_steps, formatInt(it)) }
+        else -> stoodOut(page.vitals, page.stages)?.first() ?: steps?.let { stringResource(R.string.day_steps, formatInt(it)) }
     }
 }
 

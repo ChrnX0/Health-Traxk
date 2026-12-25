@@ -37,8 +37,9 @@ internal object DiscoveryHistory {
         fun dayOf(ts: Long) = Instant.ofEpochSecond(ts).atZone(zone).toLocalDate().toEpochDay()
         fun source(imported: Boolean) = if (imported) IMPORT else BAND
         val awake = store.awakeStages(from, to)
+        val sleeps = store.sleeps(from, to)
         return NightHistory.of(
-            sleeps = store.sleeps(from, to).map { s ->
+            sleeps = sleeps.map { s ->
                 NightHistory.RecordedSleep(
                     s.start, s.end, s.tz, s.nap, s.recordedSleepMinutes, s.avgSpo2, source(s.imported),
                     (if (s.recorded == null) awake[s.start].orEmpty() else store.stages(s).filter { it.stage == SleepStage.AWAKE || it.stage == SleepStage.OUT_OF_BED })
@@ -58,6 +59,6 @@ internal object DiscoveryHistory {
             }.filterKeys { it in first.toEpochDay()..last.toEpochDay() },
             versionsLastSeen = FirmwareAnswersStore.list(context).mapNotNull { f -> f.answers.maxOfOrNull { it.at }?.let { dayOf(it / 1000) } },
             zone = zone,
-        ).copy(unusual = unusualDays(context), calendar = DaysOffStore.calendar(context))
+        ).copy(unusual = unusualDays(context), calendar = DaysOffStore.calendar(context), stages = sleeps.byDay(zone).stages())
     }
 }

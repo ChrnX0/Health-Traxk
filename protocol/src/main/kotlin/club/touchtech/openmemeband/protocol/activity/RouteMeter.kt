@@ -75,18 +75,22 @@ public class RouteMeter(
 
     private val PhoneFix.error get() = accuracyM?.toDouble() ?: UNKNOWN
 
-    private companion object {
+    internal companion object {
+        /** Metres a second. Sprinters reach 12; downhill on a bike or on skis it is more. */
+        const val FASTEST_ON_FOOT = 12.0
+        const val FASTEST = 35.0
+
         /** Metres: a fix that may be further off than this is no use. */
-        const val WORST = 30.0
+        private const val WORST = 30.0
 
         /** What a fix that doesn't say how sure it is may be off. */
-        const val UNKNOWN = 15.0
-        const val STEP = 5.0
+        private const val UNKNOWN = 15.0
+        private const val STEP = 5.0
 
         /** Metres a second. */
-        const val STANDING = 0.3f
+        private const val STANDING = 0.3f
 
         /** How far a position wanders while the phone stands still. */
-        const val DRIFT = 20.0
+        private const val DRIFT = 20.0
     }
 }

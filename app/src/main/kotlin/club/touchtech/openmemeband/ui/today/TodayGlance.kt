@@ -42,7 +42,9 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.protocol.activity.DayAhead
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.Readiness
+import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -57,6 +59,7 @@ import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.momentText
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import club.touchtech.openmemeband.ui.theme.Omb
+import kotlin.math.abs
 
 /** One of the three rings. [fraction] is null when there is nothing to show yet. */
 private class Dial(
@@ -206,6 +209,35 @@ internal val PersonalRange.Position?.place: Int
 
 /** Outside the usual, which asks for a second look: in the "take care" colour, and in words. */
 internal val PersonalRange.Position?.out: Boolean get() = this != null && this != PersonalRange.Position.WITHIN
+
+/**
+ * What stood out in a night, a sentence each: the numbers of the body, the furthest from this person's usual first, and then the stages. The band
+ * measures the body and only works out the stages, so those come after. When none did, one sentence says whether all were in their usual or some
+ * just out of it, as its tile shows. Null while nothing has a usual.
+ */
+@Composable
+internal fun stoodOut(vitals: List<Vital>, stages: NightStages?): List<String>? {
+    val body = vitals.filter { it.metric != NightMetric.SLEEP_MINUTES && it.range != null }
+    if (body.isEmpty() && stages?.usual.isNullOrEmpty()) return null
+    val far = body.filter { it.range!!.standsOut(it.value) }.sortedByDescending { abs(it.range!!.deviation(it.value)) }
+    val told = far.map { outOfUsual(it.position, stringResource(it.metric.title), it.metric.text(it.value)) } +
+        stages?.run { stoodOut.map { outOfUsual(position(it), stringResource(it.title), formatMinutes(minutes.of(it) ?: 0)) } }.orEmpty()
+    val near = body.any { it.position.out } || stages?.run { usual.keys.any { position(it).out } } == true
+    return told.ifEmpty { listOf(stringResource(if (near) R.string.day_why_near else R.string.day_why_calm)) }
+}
+
+@Composable
+private fun outOfUsual(position: PersonalRange.Position?, name: String, value: String): String =
+    stringResource(if (position == PersonalRange.Position.ABOVE) R.string.day_why_above else R.string.day_why_below, name, value)
+
+@get:StringRes
+private val SleepStage.title: Int
+    get() = when (this) {
+        SleepStage.DEEP -> R.string.day_stage_deep
+        SleepStage.REM -> R.string.day_stage_rem
+        SleepStage.AWAKE -> R.string.day_stage_awake
+        else -> R.string.day_stage_light
+    }
 
 /** The night's numbers two by two, each with where it falls in this person's own range. */
 @Composable
