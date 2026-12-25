@@ -42,6 +42,7 @@ Tests that open the app extend `RealApp`. There a `delay()` in the background, t
    - What has only just begun isn't missing: the hour, the day or the night under way counts towards "how much was measured" or "goal met on 5 of 7 days" only once it has what is asked of it, unless it is all there is. Use `MetricQuality.ofReadings(open)`, `DaysSoFar` or `SleepPeriodData.nightsDue`; don't count days again on a screen.
    - Band features take a `BandLink`, not `BandConnection`, so tests can use `FakeBandLink` and virtual time (`runTest`). Only bulk transfers and capabilities (`AppIcons`, `BandFiles`, `BandScreenshots`) need the real class.
    - What a band feature keeps of what the band told ends in its `onDisconnected()`, which `FeatureHub.forget()` calls when the link falls and again after each message that was still on its way. So it must bear being called more than once.
+   - What the background tells outside the app, a notice or a widget, is read and shown in one go and one run at a time (`@Synchronized`): two changes in a row start two runs, and the one that read the older data may come last. `TwoAtOnceTest` holds the first one up.
 5. **Collaboration (Codex + Antigravity):**
    - Work on a dedicated branch and open a PR rather than pushing straight to `main`.
    - Keep commits scoped by phase/feature and note which `docs/brainstorm.md` IDs they address.

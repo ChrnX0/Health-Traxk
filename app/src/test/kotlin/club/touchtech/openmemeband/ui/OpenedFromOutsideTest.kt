@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -54,6 +55,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
@@ -89,7 +91,9 @@ class OpenedFromOutsideTest : InTheMorning() {
     /** The day over Hoje, which opens the calendar. */
     private fun day() = inFront().firstOrNull { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Escolher um dia" }
 
-    private fun intentOf(notice: Int): Intent = shadowOf(shadowOf(notices).getNotification(notice).contentIntent).savedIntent
+    private fun tapOn(notice: Int): PendingIntent = shadowOf(notices).getNotification(notice).contentIntent
+
+    private fun intentOf(notice: Int): Intent = shadowOf(tapOn(notice)).savedIntent
 
     /** The rule about a fast heart offers its page. */
     private fun fastHeart(): Intent {
@@ -404,11 +408,15 @@ class OpenedFromOutsideTest : InTheMorning() {
         night(1, "01:20" to "10:30")
         MorningNotification.setEnabled(app, true)
         MorningNotification.maybeNotifyLatestNight(app, store)
+        // As it is now: the app may still be at its first tasks in the background, and one that ends once the next night is here has it put that one in its place.
+        val yesterdays = Intent(intentOf(MORNING))
         night(0, "23:00" to "06:10")
         SleepBriefing.setEnabled(app, true)
         SleepBriefing.deliver(app)
+        // Android would take two with one number for the same, and the one made last would say for both which night to open.
+        assertNotEquals(tapOn(MORNING), tapOn(BRIEFING))
         open()
-        openFrom(intentOf(MORNING))
+        openFrom(yesterdays)
         assertInFront("yesterday's, with another night here by now", "9h 10m")
         openFrom(intentOf(BRIEFING))
         assertInFront("today's", "7h 10m")
