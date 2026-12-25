@@ -23,6 +23,8 @@ class AppBackupPolicyTest {
         assertFalse(AppBackup.covered("shared_prefs/setting_memory.xml"))
         // Nobody else knows which workouts the user took out of the records.
         assertTrue(AppBackup.covered("files/records.json"))
+        // Nor what they said that an exercise trains.
+        assertTrue(AppBackup.covered("files/exercise_muscles.json"))
         assertTrue(AppBackup.covered("files/face-previews/face1.png"))
         // The band doesn't send a face back either, and the photos may have left the gallery.
         assertTrue(AppBackup.covered("files/photo_face.json"))

@@ -164,7 +164,13 @@ internal class GattOmronLink private constructor(private val context: Context, p
 
     private suspend fun untilPaired() {
         if (!isPairing()) return
-        withTimeoutOrNull(PAIRING_MS) { while (up && isPairing()) delay(LOOK_MS) }
+        withTimeoutOrNull(PAIRING_MS) {
+            while (up && isPairing()) {
+                delay(LOOK_MS)
+                // An Android that mends an old bond takes it apart first, and for a moment there is none. That isn't the end of the pairing.
+                if (pairedBefore) withTimeoutOrNull(MENDING_MS) { while (up && bond() == BluetoothDevice.BOND_NONE) delay(LOOK_MS) }
+            }
+        }
         if (bond() != BluetoothDevice.BOND_BONDED) throw over("not paired")
         delay(AFTER_PAIRING_MS)
     }
@@ -387,6 +393,9 @@ internal class GattOmronLink private constructor(private val context: Context, p
         /** The two may still be handing each other their keys when Android says that they are paired. Cut then, the pairing is no good. */
         private const val AFTER_PAIRING_MS = 500L
         private const val LOOK_MS = 250L
+
+        /** Far more than Android 17 took on an emulator, which was under half a second. */
+        private const val MENDING_MS = 3_000L
 
         private const val PAIRED_TRIES = 3
         private const val AGAIN_MS = 1_000L

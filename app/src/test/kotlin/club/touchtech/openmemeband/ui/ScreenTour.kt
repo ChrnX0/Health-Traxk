@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.today.Period
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -186,6 +187,7 @@ class ScreenTour {
                 step == "lost" -> app.features.health.gps.onDisconnected()
                 step == "nights" -> nights(app)
                 step == "lifts" -> lifts(app)
+                step == "routine" -> routine(app)
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
                 step == "omron" -> omron(app)
@@ -275,6 +277,21 @@ class ScreenTour {
             w.start + 240, "Supino reto" to "10x${50 + more} 8x${55 + more} 6x${60 + more}", "Agachamento" to "10x${70 + 2 * more} 8x${80 + 2 * more} 5x${90 + 2 * more}",
             "Barra fixa" to "${6 + i % 4} ${6 + i % 3} 5",
         )
+    }
+
+    /** Three sessions in each of the last fourteen weeks, every one for muscles of its own. In the last whole week there is an exercise that the app doesn't know. */
+    private fun routine(app: OpenMemeBandApp) = (13L downTo 0L).forEach { back ->
+        val first = Period.WEEK.startOf(LocalDate.now()).minusWeeks(back)
+        val more = listOf(1, 0, 2, 1)[(back % 4).toInt()]
+        fun sets(n: Int, each: String) = List(n) { each }.joinToString(" ")
+        val push = listOf("Supino reto" to sets(4 + more, "8x60"), "Desenvolvimento com halteres" to sets(3, "10x16"), "Tríceps na polia" to sets(3, "12x25"))
+        val pull = listOf("Barra fixa" to sets(3, "8"), "Remada curvada" to sets(3 + more, "10x50"), "Rosca direta" to sets(3, "12x25"))
+        val legs = listOf("Agachamento" to sets(4, "8x80"), "Leg press" to sets(3 + more, "10x160"), "Stiff" to sets(3, "10x60"), "Panturrilha em pé" to sets(3, "15x40"))
+        val odd = if (back == 1L) listOf("Circuito do professor" to sets(3, "15")) else emptyList()
+        listOf(1L to push, 3L to pull, 5L to legs + odd).forEach { (day, exercises) ->
+            val at = first.plusDays(day).atTime(18, 5).atZone(ZoneId.systemDefault()).toEpochSecond()
+            if (at < System.currentTimeMillis() / 1000) app.putSession(at, *exercises.toTypedArray())
+        }
     }
 
     /** Ten days of what the band notes of its own use: what lit its screen, a shower each morning, one night off the wrist, and three charges. */

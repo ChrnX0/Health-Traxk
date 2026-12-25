@@ -93,3 +93,11 @@ pressao|tall|omron>route:Omron:PRESSURE>wait:2000
 pressao-escuro|tall night|omron>route:Omron:PRESSURE>wait:2000
 pressao-grande|tall big|omron>route:Omron:PRESSURE>wait:2000
 pressao-medida|tall night|omron>route:Omron:PRESSURE>wait:2000>com aviso
+musculos|tall|routine>route:MuscleSets>Semana anterior
+musculos-escuro|tall night|routine>route:MuscleSets>Semana anterior>Semana anterior>Como é calculado
+musculos-grande|tall big|routine>route:MuscleSets>Semana anterior
+musculo|tall|routine>route:MuscleSets>Semana anterior>Semana anterior>Ombros
+musculo-escuro|tall night|routine>route:MuscleSets>Semana anterior>Semana anterior>Costas
+exercicio-musculos|tall|routine>route:StrengthExercise:Supino reto>shot:pagina>Músculos
+exercicio-musculos-escuro|tall night|routine>route:StrengthExercise:Circuito do professor>shot:pagina>Músculos
+exercicio-musculos-grande|tall big|routine>route:StrengthExercise:Supino reto>shot:pagina>Músculos
