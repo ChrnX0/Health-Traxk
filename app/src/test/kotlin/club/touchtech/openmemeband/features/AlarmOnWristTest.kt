@@ -37,6 +37,9 @@ class AlarmOnWristTest {
     private var hasButtons = true
     private var stops = true
     private var ownAlarm = false
+
+    /** How long the phone was busy with something else while it told the band. */
+    private var busy = 0L
     private lateinit var wrist: AlarmOnWrist
 
     private fun TestScope.start() {
@@ -54,7 +57,7 @@ class AlarmOnWristTest {
                 over += alarm
                 results += how
             },
-        ) { testScheduler.currentTime }
+        ) { testScheduler.currentTime + busy }
         wrist.start(on)
         runCurrent()
     }
@@ -213,6 +216,19 @@ class AlarmOnWristTest {
             seconds(5)
         }
         return rung
+    }
+
+    /** Its minute runs from when the band was told, however long the phone took to come back from telling it. */
+    @Test
+    fun `on a busy phone too, a minute that nobody touched puts nothing off`() = runTest {
+        start()
+        link.onSend = { busy += 3_000 }
+        rings()
+        seconds(60 - 3)
+        wristSays(off = false)
+        assertEquals("whoever sleeps would lose the alarm", emptyList<AlarmButton>(), pressed)
+        seconds(5)
+        assertEquals("the wrist rings again", listOf("ring 1700000000 at 1700000000", "ring 1700000000 at 1700000000"), told())
     }
 
     @Test
