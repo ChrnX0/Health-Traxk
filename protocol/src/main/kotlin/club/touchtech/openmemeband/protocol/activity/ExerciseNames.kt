@@ -29,8 +29,33 @@ public object ExerciseNames {
      * theirs. The other names follow, from the last one used. A warm-up isn't one of the sets, but after one comes the exercise that it was for.
      */
     public fun own(sessions: List<StrengthLog.Session>, session: StrengthLog.Session, current: String = ""): List<String> {
-        val written = sessions.sortedByDescending { it.start }.flatMap { s -> s.exercises.map { it.name.trim() } }.filter { it.isNotEmpty() }
+        val written = written(sessions)
+        val (left, made) = course(sessions, session, written.keys, current)
+        return (left + made + written.keys).distinct().map(written::getValue)
+    }
+
+    /**
+     * The exercise of the next set of [session]: the first of its [own], while the past session that it goes on like has something left. One that isn't of that
+     * session goes on for as many sets as it had the last time, or until another is begun when it was never done before: nothing tells in how many it is done.
+     */
+    public fun next(sessions: List<StrengthLog.Session>, session: StrengthLog.Session): String? {
+        val written = written(sessions)
+        val (left, made) = course(sessions, session, written.keys)
+        val last = names(session).lastOrNull()
+        if (last != null && last !in left && last !in made) {
+            val before = StrengthLog.previous(sessions, last, session.start)?.sets.orEmpty().count { !it.warmUp }
+            if (before == 0 || names(session.work()).count { it == last } < before) return written[last]
+        }
+        return left.firstOrNull()?.let(written::getValue)
+    }
+
+    /** Every name used, as it was written the last time, from the last one used. */
+    private fun written(sessions: List<StrengthLog.Session>): Map<String, String> =
+        sessions.sortedByDescending { it.start }.flatMap { s -> s.exercises.map { it.name.trim() } }.filter { it.isNotEmpty() }
             .distinctBy(StrengthLog::key).associateBy(StrengthLog::key)
+
+    /** The exercises of the sets left of the past session that [session] goes on like, those that come after the last one done here first, and of those done. */
+    private fun course(sessions: List<StrengthLog.Session>, session: StrengthLog.Session, written: Set<String>, current: String = ""): Pair<List<String>, List<String>> {
         val past = sessions.sortedByDescending { it.start }.asSequence().filter { it.start < session.start }.map { names(it.work()) }.filter { it.isNotEmpty() }
             .take(RECENT).toList().asReversed().toList()
         val here = names(session)
@@ -44,7 +69,7 @@ public object ExerciseNames {
         val from = made.lastOrNull { i -> routine[i] == last } ?: routine.indexOf(last)
         val (before, after) = left.partition { it < from }
         val warmed = done.lastOrNull()?.takeIf { chosen == null && session.exercises.flatMap { it.sets }.maxBy { set -> set.at }.warmUp && it in written }
-        return (listOfNotNull(warmed) + (after + before + made).map(routine::get) + written.keys).distinct().map(written::getValue)
+        return listOfNotNull(warmed) + (after + before).map(routine::get) to made.map(routine::get)
     }
 
     /**

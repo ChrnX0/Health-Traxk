@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.backup.DriveBackupNotice
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.AutomationNotifier
+import club.touchtech.openmemeband.features.RestAlert
 import club.touchtech.openmemeband.features.WristClock
 import club.touchtech.openmemeband.health.BedtimeReminder
 import club.touchtech.openmemeband.health.HealthStore
@@ -50,6 +51,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -124,6 +126,10 @@ class NotificationTextsTest : InTheMorning() {
             AutomationNotifier.offer(app, AutomationRule("r", Trigger.HeartHigh(150, 30), Action.Open(screen)), screen)
         }
         for (why in DriveBackup.Issue.entries) keep("no copy goes to Drive, $why") { DriveBackupNotice.tell(app, why) }
+        // A warm-up of the longest exercise that is offered, and one more like it to come.
+        val since = Instant.now().epochSecond - 60
+        app.putSession(since, app.resources.getStringArray(R.array.exercise_names).maxBy { it.length } to "w12x102.5")
+        keep("rest") { runBlocking { app.features.rests.ring(RestAlert.Rest(since, since, 0)) } }
         val evening = ZonedDateTime.now().withHour(21).withMinute(5)
         BedtimeReminder.set(app, true, 21 * 60, evening.minusHours(1))
         keep("bedtime") { BedtimeReminder.deliver(app, evening) }

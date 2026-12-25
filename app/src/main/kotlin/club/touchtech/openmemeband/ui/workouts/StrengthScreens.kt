@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -24,23 +25,31 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.RestAlert
+import club.touchtech.openmemeband.health.RestTimesStore
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.protocol.activity.ExerciseNames
+import club.touchtech.openmemeband.protocol.activity.RestTimes
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords.Kind
+import club.touchtech.openmemeband.ui.alerts.HintRow
+import club.touchtech.openmemeband.ui.alerts.rememberNoticeAccess
 import club.touchtech.openmemeband.ui.components.CARD_GAP
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -83,11 +92,13 @@ private fun asTyped(kg: Double): String {
 private class Editing(val exercise: String, val title: String, val set: StrengthLog.Entry) : java.io.Serializable
 
 /** "8 × 60 kg", or "8 × body weight" when no load was written down. */
-@Composable
-private fun setText(e: StrengthLog.Entry): String {
+internal fun Resources.setText(e: StrengthLog.Entry): String {
     val kg = e.kg
-    return if (kg == null) stringResource(R.string.traxk_strength_set_body, e.reps) else stringResource(R.string.traxk_strength_set, e.reps, number(kg))
+    return if (kg == null) getString(R.string.traxk_strength_set_body, e.reps) else getString(R.string.traxk_strength_set, e.reps, number(kg))
 }
+
+@Composable
+private fun setText(e: StrengthLog.Entry): String = LocalResources.current.setText(e)
 
 /** Idea 063: the strength sessions written down so far, from the last to the first. */
 @Composable
@@ -153,6 +164,13 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     var editing by rememberSaveable { mutableStateOf<Editing?>(null) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val rests = remember(session) { StrengthLog.rests(session) }
+    val resting = isResting(remember(session) { RestTimes.last(session) }?.set?.at)
+    val times = rememberRestTimes()
+    val alert = context.features.rests
+    LifecycleStartEffect(start) {
+        alert.onPage(start)
+        onStopOrDispose { alert.offPage(start) }
+    }
     val changes by health.changes.collectAsStateWithLifecycle()
     val hearts by produceState<Map<Long, Int>>(emptyMap(), session, changes) { value = heartAt(context, session) }
     val chosen = remember(exercises, exercise) { exercises.firstOrNull { it.isCalled(exercise) } }
@@ -178,8 +196,8 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     fun change(change: (StrengthLog.Session) -> StrengthLog.Session) = StrengthLogStore.change(context, start, kept = true, change)
 
     PushedScreen(stringResource(R.string.traxk_strength_session), onBack = { n.back() }, subtitle = whenText(start)) {
-        if (log == null) return@PushedScreen
-        if (session.setCount > 0) item(key = "rest") { RestTimer(session.end) }
+        if (log == null || times == null) return@PushedScreen
+        if (resting) item(key = "rest") { RestTimer(session, times) }
         item(key = "entry") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledField(
@@ -234,6 +252,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                     {
                         val entry = StrengthLog.Entry(reps, StrengthLog.parseKg(load), System.currentTimeMillis() / 1000, warmUp = warmUp)
                         change { StrengthLog.add(it, exercise, entry) }
+                        alert.follow(start)
                         added = true
                         typing = false
                         // The rest begins to count above the fields, and pushes them down: the keyboard would cover them.
@@ -289,6 +308,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                 }
             }
         }
+        if (resting) item(key = "rest-tell") { RestTelling(times.told) { alert.follow(start) } }
         // The band's own recording of the same time, when there is one.
         val same = workouts.orEmpty().filter { session.setCount > 0 && !session.estimated && it.start < session.end && it.end > session.start }
         if (same.isNotEmpty()) {
@@ -399,10 +419,39 @@ private fun NoteField(stored: String, onWrite: (String) -> Unit) {
     })
 }
 
-/** Time since the last set, counted from the set itself, so leaving the screen doesn't stop it. */
+/** The rests chosen so far, and whether the end of one is [told]. */
+private class RestTimesNow(val choices: List<RestTimes.Choice>, val told: Boolean)
+
+/** Null until they are known. */
 @Composable
-private fun RestTimer(since: Long) {
-    var target by rememberSaveable { mutableIntStateOf(90) }
+private fun rememberRestTimes(): RestTimesNow? {
+    val context = LocalContext.current
+    val changes by RestTimesStore.changes.collectAsStateWithLifecycle()
+    return produceState<RestTimesNow?>(null, changes) {
+        value = withContext(Dispatchers.IO) { RestTimesNow(RestTimesStore.choices(context), RestTimesStore.tells(context)) }
+    }.value
+}
+
+/** Whether somebody may still be resting after a set of [at]. */
+@Composable
+private fun isResting(at: Long?): Boolean {
+    fun now() = at != null && System.currentTimeMillis() / 1000 - at <= StrengthLog.MAX_REST_S
+    return produceState(now(), at) {
+        value = now()
+        while (value) {
+            delay(5_000)
+            value = now()
+        }
+    }.value
+}
+
+/** Time since the last set, counted from the set itself, so leaving the screen doesn't stop it. How long it should be is kept for each exercise. */
+@Composable
+private fun RestTimer(session: StrengthLog.Session, times: RestTimesNow) {
+    val context = LocalContext.current
+    val last = remember(session) { RestTimes.last(session) } ?: return
+    val since = last.set.at
+    val target = RestTimes.after(times.choices, last.exercise, last.set.warmUp)
     val haptics = LocalHapticFeedback.current
     val now by produceState(System.currentTimeMillis() / 1000, since) {
         while (true) {
@@ -411,13 +460,12 @@ private fun RestTimer(since: Long) {
         }
     }
     val elapsed = (now - since).coerceAtLeast(0)
-    if (elapsed > StrengthLog.MAX_REST_S) return
     // Only when the target is crossed while on screen, not on coming back after it.
     var waiting by remember(since, target) { mutableStateOf(elapsed < target) }
     LaunchedEffect(elapsed >= target) {
         if (waiting && elapsed >= target) {
             waiting = false
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (times.told) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -426,7 +474,37 @@ private fun RestTimer(since: Long) {
             style = Omb.text.sheetTitle,
             color = Omb.colors.text,
         )
-        ChoicePills(listOf(60, 90, 120, 180).map { it to clock(it) }, target) { target = it }
+        ChoicePills((RestTimes.OFFERED + target).distinct().sorted().map { it to clock(it) }, target) {
+            RestTimesStore.choose(context, last.exercise, last.set.warmUp, it)
+            context.features.rests.follow(session.start)
+        }
+        WholeText(stringResource(if (last.set.warmUp) R.string.rest_of_warm_up else R.string.rest_of, last.exercise), Omb.text.rowSub, Omb.colors.textSecondary)
+    }
+}
+
+/** Whether the end of a rest is [told] away from this page, and what studies say of how long one should be. */
+@Composable
+private fun RestTelling(told: Boolean, onChanged: () -> Unit) {
+    val context = LocalContext.current
+    val notices = rememberNoticeAccess(RestAlert::allowed)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        RowGroup {
+            row {
+                SwitchListRow(stringResource(R.string.rest_tell), stringResource(R.string.rest_tell_sub), told) {
+                    RestTimesStore.setTells(context, it)
+                    onChanged()
+                    if (it && !notices.given) notices.ask(false)
+                }
+            }
+            if (told && !notices.given) row { HintRow(stringResource(R.string.rest_tell_band_only), stringResource(R.string.alerts_allow)) { notices.ask(true) } }
+        }
+        Explain(
+            stringResource(R.string.rest_how_muscle),
+            stringResource(R.string.rest_how_strength),
+            stringResource(R.string.rest_how_doubt),
+            stringResource(R.string.rest_how_band),
+            label = stringResource(R.string.rest_how),
+        )
     }
 }
 

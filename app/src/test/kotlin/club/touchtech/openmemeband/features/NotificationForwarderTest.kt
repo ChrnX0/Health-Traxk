@@ -511,6 +511,39 @@ class NotificationForwarderTest {
         assertEquals(emptyList<String>(), link.commands)
     }
 
+    /** The end of a rest between two sets is news for a moment only. */
+    @Test
+    fun `one that can't wait is not kept for a band out of reach`() = runTest {
+        val forwarder = forwarder()
+        out()
+        forwarder.tell(OWN, notice("8 × 60 kg"), waits = false)
+        back(forwarder)
+        assertEquals(emptyList<String>(), link.commands)
+        link.gone = true
+        forwarder.tell(OWN, notice("8 × 60 kg"), waits = false)
+        out()
+        back(forwarder)
+        assertEquals("sent before the phone noticed that nobody was there", emptyList<String>(), link.commands)
+        forwarder.tell(OWN, notice("8 × 60 kg"), waits = false)
+        assertEquals("the next one buzzes, though it says the same", listOf("7/0"), link.commands)
+    }
+
+    /** Not each one of the app's own is in the shade, so nobody else may say that it is over. */
+    @Test
+    fun `one of the app's own is taken back, and what says the same buzzes again`() = runTest {
+        val forwarder = forwarder()
+        forwarder.untell(OWN)
+        forwarder.tell(OWN, notice("8 × 60 kg"), waits = false)
+        forwarder.tell(OWN, notice("8 × 60 kg"), waits = false)
+        assertEquals("a repost is no news", listOf("7/0"), link.commands)
+        forwarder.untell(OWN)
+        forwarder.untell(OWN)
+        assertEquals(listOf("7/0", "7/1"), link.commands)
+        assertEquals(listOf(idOf(link.sent[0])), clearedIn(link.sent[1]))
+        forwarder.tell(OWN, notice("8 × 60 kg"), waits = false)
+        assertEquals(listOf("7/0", "7/1", "7/0"), link.commands)
+    }
+
     /** The app may have something to tell right after a restart, before it looked at what came without it. */
     @Test
     fun `one of the app's own doesn't hide those it never saw`() = runTest {
