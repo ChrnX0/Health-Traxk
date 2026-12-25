@@ -624,6 +624,37 @@ class MyAirSyncerTest {
         assertFalse(syncer.state.value.signedIn)
     }
 
+    /** Whether the log has a line that ends so. */
+    private fun logged(line: String) = LogBook.tail.value.any { it.endsWith(line) }
+
+    @Test
+    fun `the log tells on which step it went wrong`() = runTest {
+        start()
+        enter(password = "wrong")
+        assertTrue("${LogBook.tail.value}", logged("myAir: not signed in (REFUSED at authn 401 E0000004)"))
+        slept(lastNight)
+        enter()
+        wait(Duration.ofHours(13))
+        myAir.signInStatus = 503
+        due()
+        assertEquals(MyAirTrouble.DOWN, syncer.state.value.trouble)
+        assertTrue("${LogBook.tail.value}", logged("myAir: not read (DOWN at authn 503 E0000047)"))
+    }
+
+    @Test
+    fun `with no answer about the machine, or about the nights of before, the last ones still come, and the log tells of both`() = runTest {
+        slept(lastNight)
+        start()
+        // From the question that follows the first two about the nights.
+        myAir.onAsked = { if (myAir.asked.lastOrNull().orEmpty().startsWith("GetDailyTherapyData")) myAir.fault = """{"errorType":"badRequest","errorCode":"invalidHeaders"}""" }
+        assertEquals(MyAirEntry.In, enter())
+        assertEquals(listOf(lastNight), evenings())
+        assertNull(syncer.state.value.trouble)
+        assertTrue("${LogBook.tail.value}", logged("myAir: nothing about the machine (UNREADABLE at getPatientWrapper 200 badRequest invalidHeaders)"))
+        assertTrue("${LogBook.tail.value}", logged("myAir: one answer not read (UNREADABLE at GetPatientSleepRecords 200 badRequest invalidHeaders)"))
+        assertTrue("${LogBook.tail.value}", logged("myAir: not the nights up to 2025-12-25 (UNREADABLE at both questions)"))
+    }
+
     // --- what is proved ---
 
     @Test

@@ -45,7 +45,7 @@
     <string name="cpap_unfinished">There is a step left in the myAir app</string>
     <string name="cpap_unfinished_sub">It may be accepting the terms or adding your CPAP. Only you can do that, there.</string>
     <string name="cpap_unreadable">The app didn’t understand myAir’s answer</string>
-    <string name="cpap_unreadable_sub">ResMed may have changed its site. If this goes on, the app needs an update.</string>
+    <string name="cpap_unreadable_sub">ResMed may have changed its site. The diagnostic report tells which step the app stopped at, without the email or the password.</string>
     <string name="cpap_not_kept">The phone couldn’t keep the password</string>
     <string name="cpap_not_kept_sub">It is sealed with a key of Android’s, and that key failed. Sign in again.</string>
     <string name="cpap_another">There are nights of another account here</string>

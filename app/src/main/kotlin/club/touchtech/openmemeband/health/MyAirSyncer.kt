@@ -142,7 +142,7 @@ internal class MyAirSyncer(
         } catch (e: CancellationException) {
             throw e
         } catch (e: MyAirError) {
-            LogBook.w("myAir: not signed in (${e.trouble})")
+            LogBook.w("myAir: not signed in (${e.message})")
             MyAirEntry.No(e.trouble, e.until)
         } catch (e: Exception) {
             // It is a page that waits for this, and with nobody to take the error the whole app would close.
@@ -268,6 +268,7 @@ internal class MyAirSyncer(
         } catch (e: CancellationException) {
             throw e
         } catch (e: MyAirError) {
+            LogBook.w("myAir: not read (${e.message})")
             fail(me, e.trouble, e.until)
         } catch (e: Exception) {
             // The message of a database's error can have what was being stored in it.
@@ -285,7 +286,8 @@ internal class MyAirSyncer(
         val nights = asking(me, account) { nights(it, from, today) }
         val machine = try {
             asking(me, account) { machine(it) }
-        } catch (_: MyAirError) {
+        } catch (e: MyAirError) {
+            LogBook.w("myAir: nothing about the machine (${e.message})")
             _state.value.machine
         }
         keep(me) {
@@ -329,7 +331,7 @@ internal class MyAirSyncer(
                 }
             }
         } catch (e: MyAirError) {
-            LogBook.w("myAir: not the nights before $to (${e.trouble})")
+            LogBook.w("myAir: not the nights up to $to (${e.message})")
             // It answers for the last nights and not for these: it no longer has them.
             if (e.trouble != MyAirTrouble.UNREADABLE) return
         }
@@ -368,15 +370,12 @@ internal class MyAirSyncer(
         }
     }
 
-    private suspend fun fail(me: Job, trouble: MyAirTrouble, until: Long? = null) {
-        LogBook.w("myAir: not read ($trouble)")
-        keep(me) {
-            prefs.edit {
-                putString(TROUBLE, trouble.name)
-                if (until != null) putLong(UNTIL, until) else remove(UNTIL)
-            }
-            _state.update { it.copy(trouble = trouble, until = until) }
+    private suspend fun fail(me: Job, trouble: MyAirTrouble, until: Long? = null) = keep(me) {
+        prefs.edit {
+            putString(TROUBLE, trouble.name)
+            if (until != null) putLong(UNTIL, until) else remove(UNTIL)
         }
+        _state.update { it.copy(trouble = trouble, until = until) }
     }
 
     /** Enough to tell from a diagnostic whether it is read right, and nothing of how the person slept. */

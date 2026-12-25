@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.cpap.CpapMachine
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.MyAirAnswers
@@ -66,8 +67,11 @@ internal enum class MyAirTrouble(
     NOT_STORED,
 }
 
-/** [until]: when a maintenance ends, Unix seconds. Says nothing of what was asked or answered, which has the password or the nights in it. */
-internal class MyAirError(val trouble: MyAirTrouble, val until: Long? = null) : IOException("myAir: $trouble")
+/**
+ * [until]: when a maintenance ends, Unix seconds. [at], for whoever has to repair this, is the step that it went wrong on, with the status and the word
+ * of the answer, such as "token 400 invalid_grant". It says nothing else of what was asked or answered, which has the password or the nights in it.
+ */
+internal class MyAirError(val trouble: MyAirTrouble, val until: Long? = null, val at: String? = null) : IOException(listOfNotNull(trouble, at).joinToString(" at "))
 
 /** A sign-in, good [until] that moment, Unix seconds. It is never written down; only the [device], myAir's mark for this phone, may be. */
 internal class MyAirSession(val token: String, val until: Long, val country: String, val device: String?, val graph: HttpUrl, val key: String)
@@ -95,33 +99,34 @@ internal class MyAirClient(
     fun signIn(email: String, password: String, device: String?): SignIn {
         val cookies = Cookies(device)
         // A question with nothing in it is refused, and the answer brings the mark.
-        if (device == null) send(cookies, Request.Builder().url(oauth("authorize")))
-        val answer = send(cookies, Request.Builder().url(identity("api/v1/authn")).post(JSONObject().put("username", email).put("password", password).body()))
-        val said = Json.obj(answer.text)
-        return when (said?.get("status")) {
-            "SUCCESS" -> SignIn.Done(session(said, cookies))
-            "MFA_REQUIRED" -> SignIn.Code(said.text("stateToken"), factor(said), cookies.device)
-            "LOCKED_OUT" -> throw MyAirError(MyAirTrouble.LOCKED)
-            "PASSWORD_EXPIRED", "PASSWORD_RESET" -> throw MyAirError(MyAirTrouble.NEW_PASSWORD)
-            "MFA_ENROLL" -> throw MyAirError(MyAirTrouble.UNFINISHED)
-            else -> throw MyAirError(if (answer.status == 401) MyAirTrouble.REFUSED else answer.trouble)
+        if (device == null) send("device", cookies, Request.Builder().url(oauth("authorize")))
+        val question = JSONObject().put("username", email).put("password", password)
+        val answer = send("authn", cookies, Request.Builder().url(identity("api/v1/authn")).post(question.body()))
+        return when (answer.status()) {
+            "SUCCESS" -> SignIn.Done(session(answer, cookies))
+            "MFA_REQUIRED" -> SignIn.Code(answer.text("stateToken"), factor(answer), cookies.device)
+            "LOCKED_OUT" -> throw answer.error(MyAirTrouble.LOCKED)
+            "PASSWORD_EXPIRED", "PASSWORD_RESET" -> throw answer.error(MyAirTrouble.NEW_PASSWORD)
+            "MFA_ENROLL" -> throw answer.error(MyAirTrouble.UNFINISHED)
+            else -> throw if (answer.code == 401) answer.error(MyAirTrouble.REFUSED) else answer.error()
         }
     }
 
     /** Has myAir send the code to the person's email. */
     fun sendCode(step: SignIn.Code) {
         val answer = verify(step, "", Cookies(step.device))
-        if (Json.obj(answer.text)?.get("status") != "MFA_CHALLENGE") throw MyAirError(if (answer.status in REFUSALS) MyAirTrouble.WRONG_CODE else answer.trouble)
+        if (answer.status() != "MFA_CHALLENGE") throw notTaken(answer)
     }
 
     /** Ends the sign-in with the [code] that came by email. */
     fun confirm(step: SignIn.Code, code: String): MyAirSession {
         val cookies = Cookies(step.device)
         val answer = verify(step, code.trim(), cookies)
-        val said = Json.obj(answer.text)
-        if (said?.get("status") != "SUCCESS") throw MyAirError(if (answer.status in REFUSALS) MyAirTrouble.WRONG_CODE else answer.trouble)
-        return session(said, cookies)
+        if (answer.status() != "SUCCESS") throw notTaken(answer)
+        return session(answer, cookies)
     }
+
+    private fun notTaken(answer: Answer) = if (answer.code in REFUSALS) answer.error(MyAirTrouble.WRONG_CODE) else answer.error()
 
     /** The nights with use that began on the evenings [from] to [to], oldest first. myAir answers up to 90 of them at a time. */
     fun nights(session: MyAirSession, from: LocalDate, to: LocalDate): List<CpapNight> {
@@ -129,7 +134,7 @@ internal class MyAirClient(
         val timelines = ifReadable {
             ask(session, "GetDailyTherapyData", TIMELINES, JSONObject().put("startDate", "$from").put("endDate", "$to"), MyAirAnswers::timelines)
         }
-        if (summaries == null && timelines == null) throw MyAirError(MyAirTrouble.UNREADABLE)
+        if (summaries == null && timelines == null) throw MyAirError(MyAirTrouble.UNREADABLE, at = "both questions")
         return summaries.orEmpty().joined(timelines.orEmpty())
     }
 
@@ -150,6 +155,7 @@ internal class MyAirClient(
         ask()
     } catch (e: MyAirError) {
         if (e.trouble != MyAirTrouble.UNREADABLE) throw e
+        LogBook.w("myAir: one answer not read (${e.message})")
         null
     }
 
@@ -161,76 +167,92 @@ internal class MyAirClient(
             .header("x-api-key", session.key).header("Authorization", "Bearer ${session.token}")
             .header("rmdhandsetid", handset).header("rmdcountry", session.country)
         BROWSER.forEach { (header, value) -> request.header(header, value) }
-        val answer = send(null, request)
+        val answer = send(name, null, request)
         return try {
-            read(answer.text)
+            read(answer.body)
         } catch (e: MyAirException) {
-            throw when (e.fault) {
-                MyAirFault.STALE -> MyAirError(MyAirTrouble.STALE)
-                MyAirFault.UNFINISHED -> MyAirError(MyAirTrouble.UNFINISHED)
-                MyAirFault.DOWN -> MyAirError(MyAirTrouble.DOWN, e.until)
-                MyAirFault.NEW_FIELDS -> NewFields()
-                MyAirFault.UNREADABLE -> MyAirError(if (answer.status in REFUSALS) MyAirTrouble.STALE else answer.trouble)
+            val trouble = when (e.fault) {
+                MyAirFault.STALE -> MyAirTrouble.STALE
+                MyAirFault.UNFINISHED -> MyAirTrouble.UNFINISHED
+                MyAirFault.DOWN -> MyAirTrouble.DOWN
+                MyAirFault.NEW_FIELDS -> throw NewFields()
+                MyAirFault.UNREADABLE -> if (answer.code in REFUSALS) MyAirTrouble.STALE else answer.trouble
             }
+            throw answer.error(trouble, e.until, e.word)
         }
     }
 
     /** From the word of Okta, who guards ResMed's door, to a sign-in: OAuth's authorization code, with its proof (PKCE). */
-    private fun session(said: Map<String, Any?>, cookies: Cookies): MyAirSession {
+    private fun session(entered: Answer, cookies: Cookies): MyAirSession {
         val proof = random()
         val mark = random()
         val asked = oauth("authorize").newBuilder()
             .addQueryParameter("client_id", CLIENT).addQueryParameter("code_challenge", base64(MessageDigest.getInstance("SHA-256").digest(proof.encodeToByteArray())))
             .addQueryParameter("code_challenge_method", "S256").addQueryParameter("prompt", "none").addQueryParameter("redirect_uri", HOME)
-            .addQueryParameter("response_mode", "fragment").addQueryParameter("response_type", "code").addQueryParameter("sessionToken", said.text("sessionToken"))
+            .addQueryParameter("response_mode", "fragment").addQueryParameter("response_type", "code").addQueryParameter("sessionToken", entered.text("sessionToken"))
             .addQueryParameter("scope", "openid profile email").addQueryParameter("state", mark).build()
         // What a browser would be sent to has the answer after its #, in the shape of a query.
-        val answer = send(cookies, Request.Builder().url(asked))
-        val result = answer.location?.toHttpUrlOrNull()?.encodedFragment?.let { "$HOME/?$it".toHttpUrlOrNull() } ?: throw MyAirError(answer.trouble)
+        val answer = send("authorize", cookies, Request.Builder().url(asked))
+        val result = answer.location?.toHttpUrlOrNull()?.encodedFragment?.let { "$HOME/?$it".toHttpUrlOrNull() } ?: throw answer.error()
+        val error = MyAirAnswers.word(result.queryParameter("error"))
         // The terms and whatever else myAir asks of the person are theirs to read and accept, in myAir.
-        if (result.queryParameter("error") in WAITING) throw MyAirError(MyAirTrouble.UNFINISHED)
-        val code = result.queryParameter("code")
-        if (code == null || result.queryParameter("state") != mark) throw MyAirError(MyAirTrouble.UNREADABLE)
+        if (error in WAITING) throw answer.error(MyAirTrouble.UNFINISHED, word = error)
+        val code = result.queryParameter("code") ?: throw answer.error(word = error, why = "without a code")
+        if (result.queryParameter("state") != mark) throw answer.error(why = "for another sign-in")
         val form = FormBody.Builder().add("client_id", CLIENT).add("redirect_uri", HOME).add("grant_type", "authorization_code")
             .add("code_verifier", proof).add("code", code).build()
-        val told = send(cookies, Request.Builder().url(oauth("token")).post(form))
-        val tokens = Json.obj(told.text)
-        val access = tokens?.get("access_token") as? String ?: throw MyAirError(told.trouble)
-        val lasts = (tokens["expires_in"] as? Double)?.toLong() ?: 0
+        val tokens = send("token", cookies, Request.Builder().url(oauth("token")).post(form))
+        val access = tokens.text("access_token")
+        val lasts = (tokens.said?.get("expires_in") as? Double)?.toLong() ?: 0
         val (graph, key) = server()
-        return MyAirSession(access, now().epochSecond + lasts, country(tokens.text("id_token")), cookies.device, graph, key)
+        return MyAirSession(access, now().epochSecond + lasts, country(tokens), cookies.device, graph, key)
     }
 
     /** Where myAir takes its questions, and the key its page asks them with. Its page reads both from here too, and they change. */
     private fun server(): Pair<HttpUrl, String> {
-        val answer = send(null, Request.Builder().url(PLACES))
-        val info = Json.obj(answer.text)?.get("instanceInfo") as? Map<*, *> ?: throw MyAirError(answer.trouble)
+        val answer = send("metadata", null, Request.Builder().url(PLACES))
+        val info = answer.said?.get("instanceInfo") as? Map<*, *> ?: throw answer.error(why = "without instanceInfo")
         val graph = (info["appSyncUrl"] as? String)?.toHttpUrlOrNull()?.takeIf { url -> url.isHttps && RESMED.any { url.host.endsWith(it) } }
-        return (graph ?: throw MyAirError(MyAirTrouble.UNREADABLE)) to (info["appSyncApiKey"] as? String ?: throw MyAirError(MyAirTrouble.UNREADABLE))
+        return (graph ?: throw answer.error(why = "without appSyncUrl")) to (info["appSyncApiKey"] as? String ?: throw answer.error(why = "without appSyncApiKey"))
     }
 
     /** The account's country, out of the middle part of its token. */
-    private fun country(token: String): String {
+    private fun country(tokens: Answer): String {
+        val token = tokens.text("id_token")
         val claims = runCatching { Base64.getUrlDecoder().decode(token.split('.')[1]).decodeToString() }.getOrNull()?.let(Json::obj)
-        return claims?.text("myAirCountryId") ?: throw MyAirError(MyAirTrouble.UNREADABLE)
+        return claims?.get("myAirCountryId") as? String ?: throw tokens.error(why = "without myAirCountryId")
     }
 
     /** Which of the account's second steps is the one by email. The address it brings isn't used: this one is put together here. */
-    private fun factor(said: Map<String, Any?>): String {
-        val all = ((said["_embedded"] as? Map<*, *>)?.get("factors") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
+    private fun factor(entered: Answer): String {
+        val all = ((entered.said?.get("_embedded") as? Map<*, *>)?.get("factors") as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
         val id = (all.firstOrNull { it["factorType"] == "email" } ?: all.firstOrNull())?.get("id") as? String
-        return id?.takeIf { it.matches(Regex("[A-Za-z0-9_-]+")) } ?: throw MyAirError(MyAirTrouble.UNREADABLE)
+        return id?.takeIf { it.matches(Regex("[A-Za-z0-9_-]+")) } ?: throw entered.error(why = "without a factor")
     }
 
     private fun verify(step: SignIn.Code, code: String, cookies: Cookies): Answer {
         val url = identity("api/v1/authn/factors/${step.factor}/verify").newBuilder().addQueryParameter("rememberDevice", "true").build()
-        return send(cookies, Request.Builder().url(url).post(JSONObject().put("passCode", code).put("stateToken", step.state).body()))
+        return send("code", cookies, Request.Builder().url(url).post(JSONObject().put("passCode", code).put("stateToken", step.state).body()))
     }
 
-    /** What came back, whole. */
-    private class Answer(val status: Int, val text: String, val location: String?) {
+    /** What came back from a [step], whole. */
+    private class Answer(val step: String, val code: Int, val body: String, val location: String?) {
+        /** What it says, when it is JSON. */
+        val said: Map<String, Any?>? by lazy { Json.obj(body) }
+
+        /** How Okta says that the step went. */
+        fun status() = said?.get("status")
+
+        fun text(name: String): String = said?.get(name) as? String ?: throw error(why = "without $name")
+
         /** What went wrong, for an answer without what was asked for. */
-        val trouble get() = if (status == 429 || status >= 500) MyAirTrouble.DOWN else MyAirTrouble.UNREADABLE
+        val trouble get() = if (code == 429 || code >= 500) MyAirTrouble.DOWN else MyAirTrouble.UNREADABLE
+
+        private val word get() = MyAirAnswers.word(said?.let { it["errorCode"] ?: it["error"] ?: it["status"] })
+
+        /** [word]: what the answer itself calls it. [why]: what is wrong with one that says that all went well. */
+        fun error(trouble: MyAirTrouble = this.trouble, until: Long? = null, word: String? = this.word, why: String? = null) =
+            MyAirError(trouble, until, listOfNotNull(listOfNotNull(step, code, word).joinToString(" "), why).joinToString())
     }
 
     /** The two marks that Okta keeps in a browser: of the phone and of the sign-in under way. */
@@ -244,7 +266,7 @@ internal class MyAirClient(
         }
     }
 
-    private fun send(cookies: Cookies?, question: Request.Builder): Answer {
+    private fun send(step: String, cookies: Cookies?, question: Request.Builder): Answer {
         question.header("Accept", "application/json")
         if (!cookies?.header.isNullOrEmpty()) question.header("Cookie", cookies.header)
         val request = question.build()
@@ -252,17 +274,15 @@ internal class MyAirClient(
             http.newCall(request).execute().use { response ->
                 cookies?.keep(Cookie.parseAll(request.url, response.headers))
                 val source = response.body?.source()
-                if (source?.request(MOST_BYTES + 1) == true) throw MyAirError(MyAirTrouble.UNREADABLE)
-                return Answer(response.code, source?.readUtf8().orEmpty(), response.header("Location"))
+                if (source?.request(MOST_BYTES + 1) == true) throw MyAirError(MyAirTrouble.UNREADABLE, at = "$step ${response.code}, too long")
+                return Answer(step, response.code, source?.readUtf8().orEmpty(), response.header("Location"))
             }
         } catch (e: MyAirError) {
             throw e
-        } catch (_: IOException) {
-            throw MyAirError(MyAirTrouble.OFFLINE)
+        } catch (e: IOException) {
+            throw MyAirError(MyAirTrouble.OFFLINE, at = "$step ${e.javaClass.simpleName}")
         }
     }
-
-    private fun Map<String, Any?>.text(name: String): String = this[name] as? String ?: throw MyAirError(MyAirTrouble.UNREADABLE)
 
     private fun JSONObject.body() = toString().toRequestBody(JSON)
 

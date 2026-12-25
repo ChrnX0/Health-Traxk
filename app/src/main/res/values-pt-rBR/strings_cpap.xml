@@ -45,7 +45,7 @@
     <string name="cpap_unfinished">Falta um passo no app myAir</string>
     <string name="cpap_unfinished_sub">Pode ser aceitar os termos ou cadastrar o CPAP. Só você pode fazer isso, lá.</string>
     <string name="cpap_unreadable">O app não entendeu a resposta do myAir</string>
-    <string name="cpap_unreadable_sub">A ResMed pode ter mudado o site dela. Se continuar assim, o app precisa de uma atualização.</string>
+    <string name="cpap_unreadable_sub">A ResMed pode ter mudado o site dela. O relatório de diagnóstico diz em que passo o app parou, sem o e-mail nem a senha.</string>
     <string name="cpap_not_kept">O celular não conseguiu guardar a senha</string>
     <string name="cpap_not_kept_sub">Ela é protegida por uma chave do Android, e essa chave falhou. Entre de novo.</string>
     <string name="cpap_another">Já há noites de outra conta aqui</string>

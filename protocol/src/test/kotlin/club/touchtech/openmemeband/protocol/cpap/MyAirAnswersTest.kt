@@ -144,6 +144,18 @@ class MyAirAnswersTest {
     }
 
     @Test
+    fun `an answer without nights is known by its own words, and by nothing that could be about the person`() {
+        fun word(text: String) = assertFailsWith<MyAirException> { MyAirAnswers.records(text) }.word
+        assertEquals("unauthorized tokenExpired", word(error(""""errorType":"unauthorized","errorCode":"tokenExpired"""")))
+        assertEquals("badRequest", word(error(""""errorType":"badRequest"""")))
+        assertEquals("UnauthorizedException", word("""{"errors":[{"errorType":"UnauthorizedException","message":"You are not authorized to make this call."}]}"""))
+        val undefined = "Validation error of type FieldUndefined: Field 'ahi' in type 'SleepRecord' is undefined @ 'getPatientWrapper/sleepRecords/items/ahi'"
+        assertEquals("ValidationError ahi", word("""{"data":null,"errors":[{"message":"$undefined","errorType":"ValidationError"}]}"""))
+        assertNull(word(error(""""errorType":"Maria didn't sleep","errorCode":"maria@example.com"""")))
+        for (text in listOf("<html>Forbidden</html>", """{"data":null}""", """{"errors":["maria"]}""", """{"errors":[{"message":"Field 'maria'"}]}""")) assertNull(word(text), text)
+    }
+
+    @Test
     fun `an answer whose patient is missing means that the sign-in no longer holds`() {
         assertEquals(MyAirFault.STALE to null, fault("""{"data":{"getPatientWrapper":null}}"""))
         assertEquals(MyAirFault.STALE to null, fault("""{"data":null}"""))
@@ -151,7 +163,7 @@ class MyAirAnswersTest {
 
     @Test
     fun `what isn't an answer of myAir is one that can't be read`() {
-        for (text in listOf("", "<html>Forbidden</html>", "[]", wrapped(""""sleepRecords":"soon""""), wrapped(""""sleepRecords":{"items":7}"""))) {
+        for (text in listOf("", "<html>Forbidden</html>", "[]", """{"errors":["x"]}""", wrapped(""""sleepRecords":"soon""""), wrapped(""""sleepRecords":{"items":7}"""))) {
             assertEquals(MyAirFault.UNREADABLE to null, fault(text), text)
         }
         assertEquals(MyAirFault.UNREADABLE, assertFailsWith<MyAirException> { MyAirAnswers.timelines(wrapped(""""dailyTherapyData":{}""")) }.fault)

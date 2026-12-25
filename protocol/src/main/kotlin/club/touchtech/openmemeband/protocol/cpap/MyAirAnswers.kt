@@ -24,8 +24,11 @@ public enum class MyAirFault {
     UNREADABLE,
 }
 
-/** [until]: when myAir says that it will be back, Unix seconds. Holds nothing of the answer itself, which can be about the person. */
-public class MyAirException(public val fault: MyAirFault, public val until: Long? = null) : Exception("myAir: $fault")
+/**
+ * [until]: when myAir says that it will be back, Unix seconds. [word]: what myAir calls what went wrong, such as "badRequest invalidHeaders", for
+ * whoever has to repair this. Holds nothing else of the answer, which can be about the person.
+ */
+public class MyAirException(public val fault: MyAirFault, public val until: Long? = null, public val word: String? = null) : Exception("myAir: $fault")
 
 /**
  * Reads what myAir's server answers. The shape of the answers comes from resmed_myair_sensors (MIT, see NOTICE), which asks the same
@@ -39,6 +42,9 @@ public object MyAirAnswers {
     private const val MOST_AN_HOUR = 360.0
     private const val MOST_MINUTES = 25 * 60.0
     private const val DAY_S = 86_400.0
+
+    private val WORD = Regex("[A-Za-z0-9_]{1,40}")
+    private val UNKNOWN_FIELD = Regex("^Validation error of type FieldUndefined: Field '(\\w+)' in type ")
 
     /** The nights in the answer to the question for the sleep records: the summary of each, without its events. */
     public fun records(text: String): List<CpapNight> {
@@ -84,6 +90,9 @@ public object MyAirAnswers {
             evening?.let { read(it, item) }
         }
 
+    /** [raw], if it is a name that a programmer gave to something. Of an answer, only this may go to a log: a text, an address or a token isn't one. */
+    public fun word(raw: Any?): String? = (raw as? String)?.takeIf { it.matches(WORD) }
+
     /** The part of the answer about the person, when there is one and nothing went wrong. */
     private fun patient(text: String): Map<*, *> {
         val answer = Json.obj(text) ?: unreadable()
@@ -94,24 +103,25 @@ public object MyAirAnswers {
 
     private fun fault(errors: List<*>): MyAirException {
         val all = errors.filterIsInstance<Map<*, *>>()
-        if (all.size == errors.size && all.all(::asksForNewField)) return MyAirException(MyAirFault.NEW_FIELDS)
-        val info = all.firstOrNull()?.get("errorInfo") as? Map<*, *>
+        if (all.size == errors.size && all.all { unknownField(it) in NEW_FIELDS }) return MyAirException(MyAirFault.NEW_FIELDS)
+        val first = all.firstOrNull()
+        val info = first?.get("errorInfo") as? Map<*, *>
+        val type = info?.get("errorType") ?: first?.get("errorType")
         val code = info?.get("errorCode")
-        return when (info?.get("errorType") ?: all.firstOrNull()?.get("errorType")) {
-            "unauthorized", "UnauthorizedException" -> MyAirException(MyAirFault.STALE)
-            "badRequest" -> MyAirException(if (code == "onboardingFlowInProgress" || code == "equipmentNotAssigned") MyAirFault.UNFINISHED else MyAirFault.UNREADABLE)
-            "serviceUnavailable" -> {
-                val outage = (info?.get("additionalInfo") as? Map<*, *>)?.get("serverOutage") as? Map<*, *>
-                MyAirException(MyAirFault.DOWN, (outage?.get("endTime") as? Double)?.toLong())
-            }
-            else -> MyAirException(MyAirFault.UNREADABLE)
+        val outage = (info?.get("additionalInfo") as? Map<*, *>)?.get("serverOutage") as? Map<*, *>
+        val fault = when (type) {
+            "unauthorized", "UnauthorizedException" -> MyAirFault.STALE
+            "badRequest" -> if (code == "onboardingFlowInProgress" || code == "equipmentNotAssigned") MyAirFault.UNFINISHED else MyAirFault.UNREADABLE
+            "serviceUnavailable" -> MyAirFault.DOWN
+            else -> MyAirFault.UNREADABLE
         }
+        val words = listOf(type, code, all.firstNotNullOfOrNull(::unknownField)).mapNotNull(::word)
+        return MyAirException(fault, (outage?.get("endTime") as? Double)?.toLong().takeIf { fault == MyAirFault.DOWN }, words.joinToString(" ").ifEmpty { null })
     }
 
-    private fun asksForNewField(error: Map<*, *>): Boolean {
-        val message = error["message"] as? String ?: return false
-        return error["errorType"] == "ValidationError" && NEW_FIELDS.any { message.startsWith("Validation error of type FieldUndefined: Field '$it' in type ") }
-    }
+    /** The field that was asked for and that this server doesn't know, when this is what the error is about. */
+    private fun unknownField(error: Map<*, *>): String? =
+        (error["message"] as? String)?.takeIf { error["errorType"] == "ValidationError" }?.let(UNKNOWN_FIELD::find)?.groupValues?.get(1)
 
     /** Of the start, the end and the length, two give the third. An end before its start isn't one. */
     private fun breathing(event: Map<*, *>): BreathingEvent {

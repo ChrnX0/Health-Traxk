@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.CpapMachine
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
@@ -149,6 +150,17 @@ class MyAirClientTest {
     }
 
     @Test
+    fun `a question that is refused without a word of why is one of a sign-in that no longer holds`() {
+        val session = session()
+        val told = listOf(401, 403, 429, 502, 404).associateWith { status ->
+            myAir.questionStatus = status
+            trouble { client.machine(session) }.first
+        }
+        val expected = listOf(MyAirTrouble.STALE, MyAirTrouble.STALE, MyAirTrouble.DOWN, MyAirTrouble.DOWN, MyAirTrouble.UNREADABLE)
+        assertEquals(told.keys.zip(expected).toMap(), told)
+    }
+
+    @Test
     fun `a server without the two newest fields still brings the night, without them`() {
         aNight()
         myAir.knowsIndexes = false
@@ -201,6 +213,72 @@ class MyAirClientTest {
     fun `without the country of the account no question is sent, as all of them would be refused`() {
         myAir.country = null
         assertEquals(MyAirTrouble.UNREADABLE to null, trouble { signIn() })
+    }
+
+    @Test
+    fun `an error tells the step that it went wrong on, and the status and the word of the answer`() {
+        fun at(what: () -> Unit) = assertThrows(MyAirError::class.java) { what() }.at
+        assertEquals("authn 401 E0000004", at { signIn("outra") })
+        myAir.standing = "PASSWORD_WARN"
+        assertEquals("authn 200 PASSWORD_WARN", at { signIn() })
+        myAir.standing = null
+        myAir.authorizeError = "consent_required"
+        assertEquals("authorize 302 consent_required", at { signIn() })
+        myAir.authorizeError = null
+        myAir.authorizeState = "other"
+        assertEquals("authorize 302, for another sign-in", at { signIn() })
+        myAir.authorizeState = null
+        myAir.country = null
+        assertEquals("token 200, without myAirCountryId", at { signIn() })
+        myAir.country = "BR"
+        myAir.graph = "https://resmed.com.example.net/graphql"
+        assertEquals("metadata 200, without appSyncUrl", at { signIn() })
+        myAir.offline = true
+        assertEquals("device UnknownHostException", at { signIn() })
+        assertEquals("authn UnknownHostException", at { signIn(device = "dev") })
+    }
+
+    @Test
+    fun `a text where a word should be stays out of the error, as it could be about the person`() {
+        fun at(what: () -> Unit) = assertThrows(MyAirError::class.java) { what() }.at
+        myAir.standing = "Maria, call us"
+        assertEquals("authn 200", at { signIn() })
+        myAir.standing = null
+        myAir.authorizeError = "maria@example.com"
+        assertEquals("authorize 302, without a code", at { signIn() })
+        myAir.authorizeError = null
+        val session = session()
+        myAir.fault = """{"errorType":"badRequest","errorCode":"maria@example.com"}"""
+        assertEquals("getPatientWrapper 200 badRequest", at { client.machine(session) })
+    }
+
+    @Test
+    fun `an error of a code tells it too`() {
+        myAir.wantsCode = true
+        val step = signIn() as SignIn.Code
+        client.sendCode(step)
+        assertEquals("code 403 E0000068", assertThrows(MyAirError::class.java) { client.confirm(step, "000000") }.at)
+        val gone = SignIn.Code("state-gone", step.factor, step.device)
+        assertEquals("code 401 E0000011", assertThrows(MyAirError::class.java) { client.sendCode(gone) }.at)
+        myAir.factor = "../../../outro"
+        assertEquals("authn 200 MFA_REQUIRED, without a factor", assertThrows(MyAirError::class.java) { signIn() }.at)
+    }
+
+    @Test
+    fun `an error of a question tells which one it was`() {
+        val session = session()
+        myAir.fault = """{"errorType":"badRequest","errorCode":"equipmentNotAssigned"}"""
+        assertEquals("GetPatientSleepRecords 200 badRequest equipmentNotAssigned", assertThrows(MyAirError::class.java) { client.nights(session, evening, evening) }.at)
+        assertEquals("getPatientWrapper 200 badRequest equipmentNotAssigned", assertThrows(MyAirError::class.java) { client.machine(session) }.at)
+    }
+
+    @Test
+    fun `the log tells when only one of the two questions about the nights was answered`() {
+        aNight()
+        val session = session()
+        myAir.timelineFault = """{"data":null,"errors":[{"message":"Validation error of type FieldUndefined: Field 'date' in type 'X' is undefined","errorType":"ValidationError"}]}"""
+        assertEquals(1, client.nights(session, evening, evening).size)
+        assertTrue("myAir: one answer not read (UNREADABLE at GetDailyTherapyData 200 ValidationError date)" in LogBook.tail.value.last(), "${LogBook.tail.value}")
     }
 
     @Test

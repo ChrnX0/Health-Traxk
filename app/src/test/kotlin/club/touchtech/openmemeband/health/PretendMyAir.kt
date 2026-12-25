@@ -44,6 +44,9 @@ internal class PretendMyAir(private val now: () -> Instant = Instant::now) : Int
     /** What it answers to everything about the sign-in, such as 429. */
     @Volatile var signInStatus: Int? = null
 
+    /** With what it refuses every question about the nights, such as 403, and no word of why. */
+    @Volatile var questionStatus: Int? = null
+
     /** The errorInfo it answers to every question about the nights. */
     @Volatile var fault: String? = null
 
@@ -224,6 +227,7 @@ internal class PretendMyAir(private val now: () -> Instant = Instant::now) : Int
         }.map(LocalDate::parse)
         asked += (listOf(name) + days).joinToString(" ")
         fun error(info: String) = answer(request, """{"data":{"getPatientWrapper":null},"errors":[{"path":["getPatientWrapper"],"data":null,"errorInfo":$info,"message":"x"}]}""")
+        questionStatus?.let { return answer(request, "<html>Request blocked</html>", it) }
         val token = request.header("Authorization").orEmpty().removePrefix("Bearer ")
         if (request.header("x-api-key") != KEY) return answer(request, """{"errors":[{"errorType":"UnauthorizedException","message":"You are not authorized to make this call."}]}""", 401)
         if (tokens[token]?.isAfter(now()) != true) return error("""{"errorType":"unauthorized","errorCode":"tokenExpired"}""")
