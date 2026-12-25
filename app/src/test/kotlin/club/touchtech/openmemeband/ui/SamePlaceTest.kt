@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -138,8 +139,7 @@ class SamePlaceTest : RealApp() {
         scroll(-640)
         leave { above = false }
         val before = shown()
-        val back = System.nanoTime()
-        await { System.nanoTime() - back > 11_000_000_000 }
+        pass(Duration.ofSeconds(11))
         above = true
         settle(300)
         assertEquals(before, shown())

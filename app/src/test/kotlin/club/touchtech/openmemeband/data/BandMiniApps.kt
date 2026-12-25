@@ -3,8 +3,12 @@ package club.touchtech.openmemeband.data
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledFuture
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
@@ -22,7 +26,10 @@ class BandMiniApps(private val band: SimulatedBand) {
     /** Opened by the phone, or by hand on the wrist. One already open comes to the front as it is. */
     fun open(id: String) {
         if (band.apps.none { it.id == id }) return
-        clock.schedule({ running.computeIfAbsent(id) { MiniApp(band, id) { running -= id }.also(MiniApp::start) } }, startMs, TimeUnit.MILLISECONDS)
+        clock.launch {
+            delay(startMs)
+            running.computeIfAbsent(id) { MiniApp(band, id) { running -= id }.also(MiniApp::start) }
+        }
     }
 
     fun close(id: String) = running.remove(id)?.stop()
@@ -35,7 +42,7 @@ class BandMiniApps(private val band: SimulatedBand) {
     internal fun phoneGone() = running.values.forEach { it.linkIs(false) }
 
     companion object {
-        internal val clock = Executors.newSingleThreadScheduledExecutor { Thread(it, "mini apps").apply { isDaemon = true } }
+        internal val clock = CoroutineScope(SupervisorJob() + Executors.newSingleThreadExecutor { Thread(it, "mini apps").apply { isDaemon = true } }.asCoroutineDispatcher())
     }
 }
 
@@ -49,8 +56,7 @@ class MiniApp internal constructor(private val band: SimulatedBand, private val 
         private set
     private var linked = false
     private var welcomed = false
-    private var hellos = 0
-    private var again: ScheduledFuture<*>? = null
+    private var again: Job? = null
 
     @Synchronized
     internal fun start() = band.sendApp(6, Fields().message(5, me()))
@@ -58,7 +64,7 @@ class MiniApp internal constructor(private val band: SimulatedBand, private val 
     @Synchronized
     internal fun stop() {
         linked = false
-        again?.cancel(false)
+        again?.cancel()
     }
 
     @Synchronized
@@ -66,11 +72,15 @@ class MiniApp internal constructor(private val band: SimulatedBand, private val 
         if (there == linked) return
         linked = there
         welcomed = false
-        again?.cancel(false)
+        again?.cancel()
         if (there) {
             if (page == "off") page = lastTurn ?: "waiting"
-            hellos = 6
-            again = BandMiniApps.clock.scheduleWithFixedDelay(::hello, 0, 1_500, TimeUnit.MILLISECONDS)
+            again = BandMiniApps.clock.launch {
+                repeat(6) {
+                    hello()
+                    delay(1_500)
+                }
+            }
         } else if (lastTurn != null) {
             page = "off"
         }
@@ -78,7 +88,7 @@ class MiniApp internal constructor(private val band: SimulatedBand, private val 
 
     @Synchronized
     private fun hello() {
-        if (!linked || welcomed || hellos-- <= 0) return
+        if (!linked || welcomed) return
         band.sendApp(9, Fields().message(9, Fields().message(1, me()).bytes(2, """{"t":"hello","v":1}""".toByteArray())))
     }
 

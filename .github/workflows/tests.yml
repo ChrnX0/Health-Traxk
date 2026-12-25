@@ -1,5 +1,5 @@
 # The tests of the app, divided among machines that run at the same time. The check of a pull request and the publication both call this.
-# Each lists every test in its job "apk", and in the end sees with tools/ci/test_parts.py that all of them ran once.
+# Each lists every test in another job, and in the end sees with tools/ci/test_parts.py that all of them ran once.
 name: Tests
 
 on:

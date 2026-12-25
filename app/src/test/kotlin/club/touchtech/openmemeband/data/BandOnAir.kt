@@ -13,7 +13,6 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import org.robolectric.annotation.Implementation
@@ -36,7 +35,7 @@ class ShadowBandSocket {
     fun connect() {
         val band = inReach
         // A phone looks for about five seconds before it gives up; a test hasn't got them.
-        if (closed || band == null) throw IOException(NOT_FOUND).also { Thread.sleep(50) }
+        if (closed || band == null) throw IOException(NOT_FOUND).also { DelayClock.sleep(50) }
         line = band.pickUp()
     }
 
@@ -94,7 +93,7 @@ class BandLine(private val band: SimulatedBand, private val key: AuthKey, privat
         override fun read(into: ByteArray, at: Int, length: Int): Int {
             while (rest.isEmpty()) {
                 if (!isOpen) throw IOException("bt socket closed, read return: -1")
-                rest = arrived.poll(20, TimeUnit.MILLISECONDS) ?: continue
+                rest = arrived.take()
             }
             val n = minOf(length, rest.size)
             rest.copyInto(into, at, 0, n)
@@ -116,11 +115,12 @@ class BandLine(private val band: SimulatedBand, private val key: AuthKey, privat
     fun hangUp() {
         if (isOpen) band.hungUp(this)
         isOpen = false
+        // Whoever is reading hears of it.
+        arrived += ByteArray(0)
     }
 
     /** Sends a command, or with [channel] 5 a piece of a file. */
-    fun say(body: ByteArray, channel: Int = DataPayload.CHANNEL_COMMAND) {
-        val hidden = keys?.takeIf { ready }
+    fun say(body: ByteArray, channel: Int = DataPayload.CHANNEL_COMMAND, hidden: SessionKeys? = keys?.takeIf { ready }) {
         val number = sequence
         sequence = (sequence + 1) and 0xFF
         if (channel == DataPayload.CHANNEL_COMMAND) unanswered += number
@@ -166,8 +166,10 @@ class BandLine(private val band: SimulatedBand, private val key: AuthKey, privat
             }
             27 -> {
                 val right = account.message(32)?.bytes(1).contentEquals(checkNotNull(keys).appConfirmation())
-                say(Fields().int(1, 1).int(2, 27).message(3, Fields().message(33, Fields().bool(1, right).int(2, capabilities.toInt()).int(3, 5))).encode())
+                val answer = Fields().int(1, 1).int(2, 27).message(3, Fields().message(33, Fields().bool(1, right).int(2, capabilities.toInt()).int(3, 5))).encode()
+                // The phone is connected as soon as it hears this. A workout begun on the wrist right then isn't one begun out of reach.
                 ready = right
+                say(answer, hidden = null)
                 if (right) band.greet()
             }
         }
