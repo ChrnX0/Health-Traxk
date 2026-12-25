@@ -281,6 +281,16 @@ class OneStopEachTest : WholeTexts() {
         assertEquals(emptyList<String>(), scraps())
     }
 
+    /** The line of now opens nothing, so there is no button around it to join its hour to what it says. */
+    @Test
+    fun `the day as a list is heard line by line, that of now too`() {
+        atHour(22, 20)
+        show()
+        app.features.update { it.copy(todayList = true) }
+        val said = await { heard().any(Regex("22:2\\d, Agora")::matches) }
+        assertTrue("${heard()}", said)
+    }
+
     @Test
     fun `a quick reply is heard with its number`() {
         show()

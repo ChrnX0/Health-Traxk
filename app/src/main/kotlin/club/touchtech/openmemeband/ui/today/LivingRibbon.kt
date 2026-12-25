@@ -63,6 +63,7 @@ import club.touchtech.openmemeband.protocol.activity.RibbonScale
 import club.touchtech.openmemeband.ui.components.drawnAt
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.wordWidth
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.momentText
@@ -394,7 +395,7 @@ internal fun LivingList(
     val clock = rememberClock()
     val lines = buildList<Pair<DayItem, String>> {
         day.moments.forEach { add(DayItem.Past(it) to momentText(it, sports[it.start] ?: 0)) }
-        if (now != null) add(DayItem.Now(now) to nowText)
+        if (now != null) add(DayItem.Now(now) to nowText.capital())
         ahead.forEach { add(DayItem.Next(it) to aheadText(it)) }
     }.sortedBy { it.first.at }
     val timeWidth = labelWidth(lines.map { clock.at(it.first.at) }, Omb.text.rowSub)
@@ -405,7 +406,7 @@ internal fun LivingList(
             val opens = !isNow && (item as? DayItem.Past)?.moment?.let { it.kind == MomentKind.NO_READING && it.missing == null } != true
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .then(if (opens) Modifier.clickable(role = Role.Button) { onOpen(item) } else Modifier).padding(vertical = 8.dp),
+                    .then(if (opens) Modifier.clickable(role = Role.Button) { onOpen(item) } else Modifier.saidAsOne()).padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

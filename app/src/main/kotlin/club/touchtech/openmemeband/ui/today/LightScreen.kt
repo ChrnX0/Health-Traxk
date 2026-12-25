@@ -194,7 +194,7 @@ private fun LightChartCard(day: LightDay, light: LightMovement.Day) {
             Box(Modifier.width(gutter).height(CHART_HEIGHT)) {
                 limits.forEachIndexed { i, lux ->
                     val top = CHART_HEIGHT * (1 - lightOnChart(lux) / LIGHT_TOP.toFloat()) - line / 2
-                    Text(names[i], Modifier.forTheEye().padding(top = top), style = Omb.text.meta, color = c.textSecondary, maxLines = 1)
+                    Text(names[i], Modifier.padding(top = top).forTheEye(), style = Omb.text.meta, color = c.textSecondary, maxLines = 1)
                 }
             }
             ChartWithAxis(c.textSecondary, Modifier.weight(1f)) {
