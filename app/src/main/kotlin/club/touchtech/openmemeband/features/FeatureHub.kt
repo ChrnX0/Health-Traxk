@@ -440,12 +440,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch {
             var going = false
             // Out of reach nobody knows (null), and the rule goes on. Back in contact it has to be told again that the workout does.
-            health.workout.map { if (it.running) true else if (it.lostAt != null) null else false }.distinctUntilChanged().filterNotNull()
-                .collect {
-                    automations.on(Signal.Workout(it))
-                    if (going && !it) rests.stop()
-                    going = it
-                }
+            health.workout.map { if (it.lostAt != null) null else it.running }.distinctUntilChanged().collect { goes ->
+                goes?.let { automations.on(Signal.Workout(it)) }
+                if (going && goes == false) rests.stop()
+                going = goes != false
+            }
         }
         scope.launch { StrengthLogStore.changes.drop(1).collect { rests.check() } }
         scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }

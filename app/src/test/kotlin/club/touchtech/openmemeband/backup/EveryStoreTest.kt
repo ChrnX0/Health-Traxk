@@ -26,6 +26,7 @@ class EveryStoreTest {
         "shared_prefs/live_workout.xml" to "a workout under way",
         "shared_prefs/phone_workout.xml" to "a workout under way",
         "shared_prefs/resting_session.xml" to "a measurement under way",
+        "shared_prefs/strength_rest.xml" to "a rest under way",
         "shared_prefs/retention.xml" to "a restore must not begin to delete",
         "shared_prefs/sensitive_lock.xml" to "it could lock out a phone that has no screen lock",
         "shared_prefs/morning_notification.xml" to "a notice is turned on for each phone",

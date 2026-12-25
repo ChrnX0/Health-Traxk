@@ -236,9 +236,42 @@ class PhoneWorkoutInUseTest : RealUse() {
         settle(1_000)
         walkBack()
         assertFalse("the workout goes on, and so does the quiet", buzzes())
+        // Without that the quiet would end five minutes later.
+        assertTrue("nobody told the rules that it goes on", await { rules.view.value!!.state.training == true })
         phone.finish()
         assertTrue("${log()}", await { log() == listOf(Event.ACTED, Event.ENDED) })
         assertTrue(buzzes())
+    }
+
+    @Test
+    fun `a rule for workouts holds for one that goes on after Android closed the app`() {
+        fun buzzes() = app.features.automations.lets(call = false, name = "Ana")
+        use()
+        synced()
+        await { app.features.automations.view.value != null }
+        app.features.automations.edit { listOf(AutomationRule("quiet", Trigger.WorkoutStarted, Action.LetThrough(Audience.NOBODY))) }
+        begin()
+        assertTrue("the rule never began", await { !buzzes() })
+        closedByAndroid()
+        assertTrue("nobody calls for the band", await { runServices(); app.bandManager.link.value !is LinkState.Idle })
+        connected()
+        assertTrue("it is over", await { app.features.health.workout.value.run { running && lostAt == null } })
+        await { app.features.automations.view.value != null }
+        assertTrue("the workout goes on, and the quiet doesn't", await { !buzzes() })
+    }
+
+    /** The page that it begins from asks for the phone's location, as the page of the one just ended may still do. */
+    @Test
+    fun `one begun on the wrist as soon as this one is over has its time`() {
+        use()
+        begin(RUNNING)
+        phone.finish()
+        assertTrue("it goes on over there", await { band.exercise == null })
+        band.startWorkout(RUNNING)
+        assertTrue("the app never heard of it", await { app.features.health.workout.value.run { running && !byPhone } })
+        tap("Treinos")
+        assertSees("AO VIVO")
+        assertTrue("since when? ${texts()}", await { texts().any { it.endsWith(" tempo") } })
     }
 
     @Test

@@ -11,6 +11,7 @@ import android.content.Intent
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.edit
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.data.delayWithSleep
@@ -40,10 +41,29 @@ internal class RestAlert(private val context: Context, private val scope: Corout
 
     /** One thing at a time, in the order they happen: each of them looks at what the log's file says by then. */
     private val turns = Dispatchers.IO.limitedParallelism(1)
+
+    /** Written down with each change: Android may close the app in the middle of it, and what was told stays where it is. */
     private var rest: Rest? = null
+        set(value) {
+            field = value
+            kept.edit {
+                clear()
+                if (value != null) putLong(START, value.start).putLong(AT, value.at).putLong(DUE, value.due).putBoolean(DONE, value.done)
+            }
+        }
+    private val kept = context.getSharedPreferences("strength_rest", Context.MODE_PRIVATE)
 
     /** The session on the phone's screen, where the rest is seen to end. */
     private var inFront: Long? = null
+
+    init {
+        inTurn {
+            if (!kept.contains(AT)) return@inTurn
+            val left = Rest(kept.getLong(START, 0), kept.getLong(AT, 0), kept.getLong(DUE, 0)).apply { done = kept.getBoolean(DONE, false) }
+            rest = left
+            if (left.done) leaveInTime(left) else begin(left.start)
+        }
+    }
 
     /** The rest after the last set of the session that began at [start] begins, or goes on with another time chosen for it. */
     fun follow(start: Long) = inTurn { begin(start) }
@@ -80,10 +100,14 @@ internal class RestAlert(private val context: Context, private val scope: Corout
         val notice = notice(rung, next, left * 1000)
         if (inFront != rung.start) show(notice)
         notifications.tell(NOTIFICATION_ID, notice, waits = false)
+        leaveInTime(rung)
+    }
+
+    /** Nobody rests for so long. The one on the phone leaves by itself, even if the app is closed. */
+    private fun leaveInTime(told: Rest) {
         scope.launch {
-            // The one on the phone leaves by itself, even if the app is closed.
-            delayWithSleep(left * 1000)
-            withContext(turns) { if (rest === rung) clear() }
+            delayWithSleep((told.at + StrengthLog.MAX_REST_S) * 1000 - System.currentTimeMillis())
+            withContext(turns) { if (rest === told) clear() }
         }
     }
 
@@ -171,6 +195,7 @@ internal class RestAlert(private val context: Context, private val scope: Corout
         private const val START = "start"
         private const val AT = "at"
         private const val DUE = "due"
+        private const val DONE = "done"
 
         /** Whether the phone shows it. The band is told all the same. */
         fun allowed(context: Context): Boolean = context.showsNotices(CHANNEL)

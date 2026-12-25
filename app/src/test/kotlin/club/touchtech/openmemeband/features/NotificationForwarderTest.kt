@@ -108,10 +108,11 @@ class NotificationForwarderTest {
         assertNotEquals(idOf(link.sent[0]), idOf(link.sent[2]))
     }
 
-    /** A chat with these messages, from Ana: what each says and when she wrote it. */
-    private fun chat(vararg messages: Pair<String, Long>): StatusBarNotification {
+    /** A chat with these messages, from Ana: what each says and when she wrote it. Android adds an [answer] given on the phone. */
+    private fun chat(vararg messages: Pair<String, Long>, answer: String? = null): StatusBarNotification {
         val style = Notification.MessagingStyle(Person.Builder().setName("Eu").build())
         messages.forEach { (text, at) -> style.addMessage(text, at, Person.Builder().setName("Ana").build()) }
+        if (answer != null) style.addMessage(answer, messages.last().second + 5_000, null as Person?)
         @Suppress("DEPRECATION") // the only public constructor
         return StatusBarNotification(CHAT, CHAT, 1, null, 1000, 0, 0, Notification.Builder(context, "c").setStyle(style).build(), Process.myUserHandle(), messages.last().second)
     }
@@ -133,6 +134,22 @@ class NotificationForwarderTest {
         forwarder.onPosted(chat("Hi" to 1_000, "Are you there?" to 1_001))
         forwarder.onPosted(chat("Hi" to 61_000, "Are you there?" to 61_001))
         assertEquals(listOf("Are you there?"), link.sent.map(::textOf))
+    }
+
+    /** Who answers has read what came before. */
+    @Test
+    fun `a message answered on the phone buzzes neither late nor again`() = runTest {
+        state = state.copy(appRules = mapOf(CHAT to AppRule(repeatEveryMinutes = 5, repeatTimes = 2)))
+        val forwarder = forwarder()
+        out()
+        forwarder.onPosted(chat("Hi" to 1_000))
+        forwarder.onPosted(chat("Hi" to 1_000, answer = "Hello"))
+        back(forwarder)
+        assertEquals("late", emptyList<String>(), link.commands)
+        forwarder.onPosted(chat("Hi" to 1_000, "Where are you?" to 61_000))
+        forwarder.onPosted(chat("Hi" to 1_000, "Where are you?" to 61_000, answer = "On my way"))
+        advanceTimeBy(60 * 60_000L)
+        assertEquals("again", listOf("7/0"), link.commands)
     }
 
     /** That is how Android 15 hides the text of a message, but this one is older and hides none. */
@@ -277,6 +294,17 @@ class NotificationForwarderTest {
         assertEquals("a repost is no news", 1, link.sent.size)
     }
 
+    @Test
+    fun `a text that came and went out of reach isn't told late`() = runTest {
+        val forwarder = forwarder()
+        forwarder.onPosted(posted("1 message"))
+        out()
+        forwarder.onPosted(posted("2 messages"))
+        forwarder.onPosted(posted("1 message"))
+        back(forwarder)
+        assertEquals("the band shows it already", emptyList<String>(), link.commands)
+    }
+
     /** [count] notifications from different chats, and the ids the band has them under. */
     private fun arrive(forwarder: NotificationForwarder, count: Int): List<Int> {
         (1..count).forEach { forwarder.onPosted(posted("hi", id = it)) }
@@ -389,6 +417,19 @@ class NotificationForwarderTest {
     fun `a question of the app's own can be answered on the wrist with no band registered`() = runTest {
         forwarder().ask("q", 1, "Did you take it?", "Yes")
         assertTrue(ProtoDump.describe(link.sent.single()), opens(link.sent.single()))
+    }
+
+    @Test
+    fun `a repeat that never got there takes nothing off the band`() = runTest {
+        state = state.copy(appRules = mapOf(CHAT to AppRule(repeatEveryMinutes = 5, repeatTimes = 1)))
+        val forwarder = forwarder()
+        forwarder.onPosted(posted("hi"))
+        link.gone = true
+        advanceTimeBy(5 * 60_000L + 1)
+        out()
+        back(forwarder)
+        assertEquals("the old one leaves, and then the wrist buzzes", listOf("7/1", "7/0"), link.commands)
+        assertEquals("hi", textOf(link.sent.last()))
     }
 
     @Test

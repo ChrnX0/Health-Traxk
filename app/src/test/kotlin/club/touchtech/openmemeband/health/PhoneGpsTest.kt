@@ -347,6 +347,7 @@ class PhoneGpsTest {
     fun `one that says everything but how the workout goes has ended it`() = runTest {
         for (sport in listOf(INDOOR, OUTDOOR_RUN)) {
             val gps = gps()
+            finished = 0
             gps.onBand(open(sport))
             gps.onBand(status(0))
             pass(20, gps, talking = true)
@@ -356,6 +357,7 @@ class PhoneGpsTest {
             }
             assertFalse("${gps.state.value}", gps.state.value.running)
             assertEquals(null, gps.state.value.lostAt)
+            assertEquals("its files are fetched, once", 1, finished)
         }
     }
 
@@ -1468,6 +1470,130 @@ class PhoneGpsTest {
         store.putPhoneWorkout(HealthStore.Workout(now - 600, now + 5, 0, INDOOR, 0, 605, null, 3, null, null, null, null, null, null, null, null, null, null))
         gps.onSynced(reconnected = true)
         assertTrue(gps.state.value.running)
+    }
+
+    /** The band's file of a workout that began [ago] seconds before now and lasted [seconds]. The clock on the wall stands still in these tests. */
+    private fun wrote(seconds: Long, kcal: Int, ago: Long = 0) {
+        val start = System.currentTimeMillis() / 1000 - ago
+        store.putWorkout(HealthStore.Workout(start, start + seconds, 0, INDOOR, 0, seconds.toInt(), null, kcal, null, null, null, null, null, null, null, null, null, null), "f")
+    }
+
+    private fun counted(kcal: Int) = Incoming.Workout(WorkoutMessage.Stats(heartRate = 120, calories = kcal, steps = 100, distanceM = 80))
+
+    /** Out of reach one ended and another one of its sport began. Its numbers look the same: only the file tells. */
+    @Test
+    fun `numbers after a lost link are another one's once the file of the one before is there`() = runTest {
+        val gps = gps()
+        begins(gps, INDOOR)
+        beats(60, gps, 170)
+        gps.onDisconnected()
+        pass(500, gps)
+        gps.onBand(counted(20))
+        assertTrue("until then it goes for the same one", gps.state.value.startedAt != null)
+        wrote(200, kcal = 15)
+        gps.onSynced(reconnected = true)
+        assertEquals("the band is asked what it has going", "8/29", link.commands.last())
+        gps.onBand(counted(21))
+        gps.onBand(going(INDOOR))
+        with(gps.state.value) {
+            assertTrue(running)
+            assertEquals(INDOOR, sport)
+            assertEquals("nobody knows since when it runs", null, startedAt)
+            assertEquals("the pulse of the one before isn't its own", 120, session?.maxHeartRate)
+        }
+    }
+
+    @Test
+    fun `so are they if the one before lasted only a moment`() = runTest {
+        val gps = gps()
+        begins(gps, INDOOR)
+        gps.onDisconnected()
+        pass(300, gps)
+        gps.onBand(counted(9))
+        wrote(8, kcal = 1)
+        gps.onSynced(reconnected = true)
+        gps.onBand(counted(9))
+        assertTrue(gps.state.value.running)
+        assertEquals(null, gps.state.value.startedAt)
+    }
+
+    /** What is counted up never goes down. */
+    @Test
+    fun `fewer calories than before the link was lost are another one's`() = runTest {
+        val gps = gps()
+        begins(gps, INDOOR)
+        beats(60, gps, 170)
+        gps.onBand(counted(40))
+        gps.onDisconnected()
+        pass(120, gps)
+        gps.onBand(beat(121))
+        assertTrue("without calories it goes for the same one", gps.state.value.startedAt != null)
+        gps.onDisconnected()
+        pass(20, gps)
+        gps.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = 120, calories = 5, steps = null, distanceM = null)))
+        with(gps.state.value) {
+            assertTrue(running)
+            assertEquals(INDOOR, sport)
+            assertEquals("nobody knows since when it runs", null, startedAt)
+            assertEquals(5, kcal)
+            assertEquals("nor are the metres its own", null, distanceM)
+            assertEquals(120, session?.maxHeartRate)
+        }
+    }
+
+    /** Nobody has checked that the band never lists the file of a workout while it grows. */
+    @Test
+    fun `a file that may still grow ends nothing after a lost link, neither now nor at the next sync`() = runTest {
+        val gps = gps()
+        begins(gps, INDOOR)
+        val start = gps.state.value.startedAt
+        gps.onBand(counted(10))
+        gps.onDisconnected()
+        pass(120, gps)
+        gps.onBand(counted(12))
+        wrote(120, kcal = 11)
+        gps.onSynced(reconnected = true)
+        assertEquals(start, gps.state.value.startedAt)
+        repeat(30) {
+            pass(10, gps)
+            gps.onBand(counted(13))
+        }
+        gps.onSynced()
+        assertTrue(gps.state.value.running)
+        assertEquals("its numbers never stopped", start, gps.state.value.startedAt)
+    }
+
+    /** The band's clock may be a few seconds ahead of the phone's. */
+    @Test
+    fun `the file of the workout before ends nothing after a lost link either`() = runTest {
+        val gps = gps()
+        wrote(38, kcal = 5, ago = 35)
+        begins(gps, INDOOR)
+        val start = gps.state.value.startedAt
+        gps.onBand(counted(6))
+        gps.onDisconnected()
+        pass(200, gps)
+        gps.onBand(counted(9))
+        gps.onSynced(reconnected = true)
+        assertTrue(gps.state.value.running)
+        assertEquals(start, gps.state.value.startedAt)
+    }
+
+    /** A strength workout sends no numbers: the band says that one goes on when it is asked. */
+    @Test
+    fun `one that goes on without numbers is still there after the file of the one before`() = runTest {
+        val gps = gps()
+        begins(gps, INDOOR)
+        gps.onDisconnected()
+        pass(400, gps)
+        gps.onBand(going(INDOOR))
+        assertTrue("until then it goes for the same one", gps.state.value.startedAt != null)
+        wrote(150, kcal = 15)
+        gps.onSynced(reconnected = true)
+        assertEquals("the band is asked what it has going", "8/29", link.commands.last())
+        gps.onBand(going(INDOOR))
+        assertTrue(gps.state.value.running)
+        assertEquals("nobody knows since when it runs", null, gps.state.value.startedAt)
     }
 
     @Test
