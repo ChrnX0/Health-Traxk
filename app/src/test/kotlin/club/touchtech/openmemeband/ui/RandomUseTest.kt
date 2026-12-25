@@ -39,8 +39,8 @@ class RandomUseTest : RealUse() {
     private var day = LocalDate.now()
     private var stepsBefore: Int? = null
 
-    /** What the band's minutes of the day added up to after each walk. A sync brings one of these. */
-    private val kept = mutableSetOf<Int>()
+    /** The steps that came minute by minute since a midnight in here, after each walk: what the app has of them is as old as its last sync. */
+    private val byMinute = mutableSetOf<String>()
 
     /** In reach, on the screen, and what is open on it. */
     private var near = true
@@ -81,7 +81,6 @@ class RandomUseTest : RealUse() {
     private fun walk(steps: Int) {
         band.memory.add(now(), BandMinute(steps = steps, kcal = steps / 25, meters = steps * 7 / 10))
         band.counters = band.counters.copy(steps = band.counters.steps + steps, kcal = band.counters.kcal + steps / 25)
-        kept += band.memory.on(LocalDate.now()).values.sumOf { it.steps }
     }
 
     /** A new message, or with the number of one that is there, another line in that chat. */
@@ -238,12 +237,13 @@ class RandomUseTest : RealUse() {
     /** A new day, on the band's clock too. */
     private fun midnight() {
         val today = LocalDate.now()
-        if (today == day) return
-        day = today
-        stepsBefore = band.counters.steps
-        kept.clear()
-        band.counters = Counters(heartRate = band.counters.heartRate)
-        done += "  a new day"
+        if (today != day) {
+            day = today
+            stepsBefore = band.counters.steps
+            band.counters = Counters(heartRate = band.counters.heartRate)
+            done += "  a new day"
+        }
+        if (stepsBefore != null) byMinute += grouped(band.memory.on(day).values.sumOf { it.steps })
     }
 
     /** What doesn't fit together right now. */
@@ -282,25 +282,21 @@ class RandomUseTest : RealUse() {
         if (!looking) return@buildList
         val texts = texts()
         fun has(text: String) = texts.any { text in it }
-        // A day that began in here is less than two minutes old. A count that the app didn't see start over may still be of the day before then, and it shows
-        // what the last sync brought, or none. That can be less than the count: the band's minutes are the real ones, while midnight comes here by a time zone
-        // in the middle of one, and what was walked in that one stays with the day before.
+        // A day that began in here is less than two minutes old. A count that the app didn't see start over may still be of the day before then:
+        // it shows none, or what came minute by minute. Midnight falls inside a minute in here, and the steps of that one are still yesterday's.
         val young = stepsBefore != null
-        fun hasKept(before: String = "") = young && kept.any { it > 0 && has(before + grouped(it)) }
         when {
             page == Metric.HEART_RATE -> {
                 if (near && bpm > 0 && !(has("ao vivo da pulseira") && has("$bpm"))) add("the heart page hasn't $bpm live")
                 if ((!near || bpm == 0) && has("ao vivo da pulseira")) add("the heart page has a live pulse")
             }
-            page == Metric.STEPS -> if (near && !has(grouped(steps)) && !((young || steps == 0) && has("Sem registros neste dia")) && !hasKept()) {
-                add("the steps page hasn't $steps steps")
-            }
+            page == Metric.STEPS -> if (near && !has(grouped(steps)) && byMinute.none { it != "0" && it in texts } && !((young || steps == 0) && has("Sem registros neste dia"))) add("the steps page hasn't $steps steps")
             tab == "Hoje" -> {
                 if (!has("$inWidget")) add("Hoje has no battery at $inWidget")
                 val live = texts.firstOrNull { "Ao vivo" in it }?.let { Regex("Ao vivo (\\d+) bpm").find(it)?.groupValues?.get(1)?.toInt() }
                 if (near && bpm > 0 && live != bpm) add("Hoje's live pulse is $live, not $bpm")
                 if ((!near || bpm == 0) && live != null) add("Hoje has a live pulse of $live")
-                if (near && !has(grouped(steps)) && !(young && has("Passos: —")) && !hasKept("Passos: ")) add("Hoje hasn't $steps steps")
+                if (near && !has(grouped(steps)) && !(young && (has("Passos: —") || byMinute.any { has("Passos: $it,") }))) add("Hoje hasn't $steps steps")
                 stepsBefore?.let { if (it != steps && it > 999 && has("Passos: ${grouped(it)}")) add("Hoje still has yesterday's $it steps") }
             }
             tab == "Controle" -> if (near && "$alarm" !in row("Alarmes")) add("Controle says ${row("Alarmes")}, not the alarm at $alarm")

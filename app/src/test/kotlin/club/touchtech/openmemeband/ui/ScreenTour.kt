@@ -461,28 +461,34 @@ class ScreenTour {
 
     private fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
 
+    /** Whether [n] is on the page in front. The weeks beside it are ready too, with buttons, charts and lists of their own. */
+    private fun inFront(n: SemanticsNode): Boolean = n.positionInRoot.x in 0f..<(n.root as View).width.toFloat()
+
+    /** All there is, what is in front first. */
+    private fun nodes(): List<SemanticsNode> = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }.sortedBy { !inFront(it) }
+
     private fun tap(label: String) {
-        val nodes = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }
-        val hit = nodes.filter { it.config.getOrNull(SemanticsActions.OnClick) != null }.let { c ->
+        val hit = nodes().filter { it.config.getOrNull(SemanticsActions.OnClick) != null }.let { c ->
             c.firstOrNull { words(it) == label } ?: c.firstOrNull { words(it).startsWith(label) } ?: c.firstOrNull { words(it).contains(label, true) }
         }
         if (hit == null) println("TOUR no '$label'") else hit.config[SemanticsActions.OnClick].action?.invoke()
     }
 
     private fun type(label: String, text: String) {
-        val field = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }.firstOrNull { it.config.getOrNull(SemanticsActions.SetText) != null && label in words(it) }
+        val field = nodes().firstOrNull { it.config.getOrNull(SemanticsActions.SetText) != null && label in words(it) }
         if (field == null) println("TOUR no field '$label'") else field.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
     }
 
     /** The next value of the chart on the card that has [label], as a screen reader asks for it. */
     private fun pick(label: String) {
-        val chart = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }.lastOrNull { n -> SemanticsActions.CustomActions in n.config && listOfNotNull(n, n.parent).any { label in words(it) } }
+        val charts = nodes().filter { n -> SemanticsActions.CustomActions in n.config && listOfNotNull(n, n.parent).any { label in words(it) } }
+        val chart = charts.lastOrNull(::inFront) ?: charts.lastOrNull()
         if (chart == null) println("TOUR no chart '$label'") else chart.config[SemanticsActions.CustomActions].first().action()
     }
 
     private fun scroll(dp: Float) {
         val px = dp * activity.resources.displayMetrics.density
-        roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }
+        nodes()
             .filter { it.config.getOrNull(SemanticsActions.ScrollBy) != null && it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
             .maxByOrNull { it.size.height }?.config?.get(SemanticsActions.ScrollBy)?.action?.invoke(0f, px)
     }

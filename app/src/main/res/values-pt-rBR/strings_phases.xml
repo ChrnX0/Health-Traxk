@@ -769,6 +769,7 @@
     <string name="traxk_patterns_coverage">Quanto foi registrado</string>
     <string name="traxk_patterns_days">%1$s: %2$d de %3$s</string>
     <string name="traxk_patterns_note">Médias dos dias com dados. Uma mudança aqui não diz o que a causou.</string>
+    <string name="traxk_patterns_how">Uma mudança só aparece quando passa da variação comum entre os seus dias. O período anterior fica sem os dias que você marcou como atípicos.</string>
     <string name="traxk_patterns_sleep">Sono</string>
     <string name="traxk_patterns_bedtime">Início do sono</string>
     <string name="traxk_patterns_wake">Despertar</string>
