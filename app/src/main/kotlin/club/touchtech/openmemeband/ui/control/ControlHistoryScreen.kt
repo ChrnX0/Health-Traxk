@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.SettingOutcome
@@ -68,8 +69,8 @@ internal fun ControlHistoryScreen(features: FeaturesViewModel = viewModel(), ban
             item {
                 RowGroup {
                     changes.forEach { change ->
-                        // What this band is known not to have won't be put back once it is in reach either.
-                        val waits = link !is LinkState.Connected && support[change.key] != false
+                        // What this band is known not to have, or not to take back, won't be put back once it is in reach either.
+                        val waits = link !is LinkState.Connected && support[change.key] != false && BandSupport.putsBack(change.key, support)
                         row { ChangeRow(change, canUndo = change.id in undoable, waits = waits) { features.undo(change) } }
                     }
                 }

@@ -4,6 +4,7 @@ import android.view.View
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.data.BandPreferences
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -92,6 +93,12 @@ class TurnedWindowsTest : WholeTexts() {
         band.sleepQuestion.times = listOf(7 to 30)
         val page = Route.SettingsSub(SettingsPage.DIARY_REMINDER)
         assertStay(Window(page, "Adicionar horário", says = "Escolha um horário"), Window(page, "07:30", says = "Escolha um horário"))
+    }
+
+    @Test
+    fun `the PIN of the band, as it is typed and before it is taken away`() {
+        band.lock.value = BandPreferences.withPin()
+        assertStay(Window(Route.DisplayLock, "Trocar PIN", says = "Repita o PIN"), Window(Route.DisplayLock, "Remover PIN", says = "Remover o PIN?"))
     }
 
     /** Asked about the hour it has already, a yes would move nothing. */

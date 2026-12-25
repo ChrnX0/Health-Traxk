@@ -99,7 +99,7 @@
     <string name="control_words_workout_list">esportes exercícios treinos ordem ocultar</string>
     <string name="control_words_widgets">cartões atalhos deslizar</string>
     <string name="control_widgets_sub">Os cartões que aparecem ao deslizar a tela da pulseira</string>
-    <string name="control_words_lock">senha PIN segurança código pulso</string>
+    <string name="control_words_lock">senha PIN segurança código pulso criar trocar mudar remover tirar esqueci</string>
     <string name="control_words_worn">pulso cordão pescoço tênis esquerdo direito colar modos corrida calçado</string>
     <string name="control_words_language">idioma língua tradução português inglês</string>
     <string name="control_words_screenshots">print captura foto imagem galeria</string>

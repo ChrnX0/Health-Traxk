@@ -112,7 +112,9 @@ jobs:
           cp app/build/outputs/apk/published/app-published.apk dist/Health-Traxk-debug.apk
           cp app/build/outputs/apk/debug/app-debug.apk dist/Health-Traxk-debuggable.apk
           cp app/build/generated/bandapps/bandapps/omb-{nav,qr,traxk}.rpk dist/
-          (cd dist && sha256sum Health-Traxk-debug.apk Health-Traxk-debuggable.apk omb-nav.rpk omb-qr.rpk omb-traxk.rpk > SHA256SUMS-release.txt)
+          # Gives the lines of a stack trace of the published APK back as those of the code (AGENTS.md, "Releases").
+          gzip -9 -c app/build/outputs/mapping/published/mapping.txt > dist/mapping.txt.gz
+          (cd dist && sha256sum Health-Traxk-debug.apk Health-Traxk-debuggable.apk omb-nav.rpk omb-qr.rpk omb-traxk.rpk mapping.txt.gz > SHA256SUMS-release.txt)
           (cd dist && sha256sum Health-Traxk-debug.apk Health-Traxk-debuggable.apk > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
@@ -157,10 +159,10 @@ jobs:
             exit 0
           fi
           cp dist/SHA256SUMS-release.txt SHA256SUMS.txt
-          gh release create "$TAG" dist/Health-Traxk-debug.apk dist/Health-Traxk-debuggable.apk dist/omb-nav.rpk dist/omb-qr.rpk dist/omb-traxk.rpk SHA256SUMS.txt \
+          gh release create "$TAG" dist/Health-Traxk-debug.apk dist/Health-Traxk-debuggable.apk dist/omb-nav.rpk dist/omb-qr.rpk dist/omb-traxk.rpk dist/mapping.txt.gz SHA256SUMS.txt \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Health-Traxk Debug (${GITHUB_SHA::7})" \
-            --notes "Build \`$OMB_VERSION_NAME\` (Android version code \`$OMB_VERSION_CODE\`) from commit \`$GITHUB_SHA\`. Includes the Android APK, the same app for tests that need \`run-as\` (\`Health-Traxk-debuggable.apk\`), the navigation, QR and Traxk miniapps, and their SHA-256 checksums."
+            --notes "Build \`$OMB_VERSION_NAME\` (Android version code \`$OMB_VERSION_CODE\`) from commit \`$GITHUB_SHA\`. Includes the Android APK, the same app for tests that need \`run-as\` (\`Health-Traxk-debuggable.apk\`), the navigation, QR and Traxk miniapps, what reads the lines of a stack trace (\`mapping.txt.gz\`), and their SHA-256 checksums."
       - name: Publish rolling prerelease
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

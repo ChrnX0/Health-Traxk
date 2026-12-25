@@ -92,6 +92,13 @@ jobs:
       - name: Ask for the libraries of the job "lint" too
         if: github.event_name == 'push'
         run: &lint ./gradlew :app:lintDebug
+      # Gives the lines of a stack trace of the published APK back as those of the code. Before the APK, for which the job "phone" waits.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mapping
+          path: app/build/outputs/mapping/published/mapping.txt
+          if-no-files-found: error
+          overwrite: true
       - uses: actions/upload-artifact@v4
         with:
           name: health-traxk-debug

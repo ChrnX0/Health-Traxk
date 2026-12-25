@@ -7,6 +7,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandListKeys
+import club.touchtech.openmemeband.features.BandPins
 import club.touchtech.openmemeband.features.BandSettingsSync
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.DailyGoal
@@ -14,6 +15,7 @@ import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.ListEdit
 import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.features.PhoneSettings
+import club.touchtech.openmemeband.features.PinEdit
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.SettingRecords
 import club.touchtech.openmemeband.features.ThemeMode
@@ -226,6 +228,7 @@ internal fun changeTitle(key: String): Int = when (key) {
     MiscSettingsFeed.WEARING -> R.string.bandsettings_worn_as
     MiscSettingsFeed.WRIST_DOWN -> R.string.gaps_wrist_down
     BandSettingsSync.IRREGULAR_RHYTHM -> R.string.set_hr_irregular
+    BandPins.KEY -> R.string.pin_title
     FeatureHub.LANGUAGE -> R.string.set_language
     FeatureHub.PROFILE -> R.string.settings_profile
     BandListKeys.ALARMS -> R.string.band_alarms
@@ -294,6 +297,13 @@ internal fun plainValue(key: String, value: String): String = when (key) {
             ListEdit.DELETE.name -> R.string.control_list_deleted
             ListEdit.RESTORE.name -> R.string.control_list_restored
             else -> R.string.control_list_saved
+        },
+    )
+    BandPins.KEY -> stringResource(
+        when (PinEdit.valueOf(value)) {
+            PinEdit.CREATE -> R.string.pin_created
+            PinEdit.CHANGE -> R.string.pin_changed
+            PinEdit.REMOVE -> R.string.pin_removed
         },
     )
     MiscSettingsFeed.WEARING -> value.toIntOrNull()?.let { stringResource(wornAs(it)) } ?: value

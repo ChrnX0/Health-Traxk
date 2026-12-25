@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.BandContact
 import club.touchtech.openmemeband.protocol.features.BandMenu
 import club.touchtech.openmemeband.protocol.features.BandNotification
+import club.touchtech.openmemeband.protocol.features.BandPin
 import club.touchtech.openmemeband.protocol.features.CalendarEntry
 import club.touchtech.openmemeband.protocol.features.CalendarSync
 import club.touchtech.openmemeband.protocol.features.CameraRemote
@@ -265,11 +266,11 @@ class EverythingTheAppSaysTest {
 
     /** What makes the change to a setting, and nothing by itself: [changes] says them all. */
     private val changesOf = setOf(
-        "AodSettings.applyTo", "BandMenu.applyTo", "GoalAlertSettings.applyTo", "GoalsShown.choose", "HeartRateSettings.applyTo", "IrregularRhythmSettings.applyTo",
-        "LightMovementSettings.applyTo", "NightModeSettings.applyTo", "NightRecordingSettings.applyTo", "OffWristLock.withEnabled", "RaiseToWakeSettings.applyTo",
-        "ScreenOnSettings.applyTo", "SleepDiaryReminder.applyTo", "SleepModeSettings.applyTo", "SleepTrackingSettings.applyTo", "SpO2Frequency.applyTo", "SpO2Settings.applyTo",
-        "StandingPause.applyTo", "StandingSettings.applyTo", "StressSettings.applyTo", "VitalitySettings.applyTo", "WidgetList.applyTo",
-        "WorkoutHeartRateAlert.applyTo", "WorkoutList.applyTo",
+        "AodSettings.applyTo", "BandMenu.applyTo", "BandPin.remove", "BandPin.set", "GoalAlertSettings.applyTo", "GoalsShown.choose", "HeartRateSettings.applyTo",
+        "IrregularRhythmSettings.applyTo", "LightMovementSettings.applyTo", "NightModeSettings.applyTo", "NightRecordingSettings.applyTo", "OffWristLock.withEnabled",
+        "RaiseToWakeSettings.applyTo", "ScreenOnSettings.applyTo", "SleepDiaryReminder.applyTo", "SleepModeSettings.applyTo", "SleepTrackingSettings.applyTo",
+        "SpO2Frequency.applyTo", "SpO2Settings.applyTo", "StandingPause.applyTo", "StandingSettings.applyTo", "StressSettings.applyTo", "VitalitySettings.applyTo",
+        "WidgetList.applyTo", "WorkoutHeartRateAlert.applyTo", "WorkoutList.applyTo",
     )
 
     /** What gives bytes and is no message: a part of one, or of a file. */
@@ -320,7 +321,7 @@ class EverythingTheAppSaysTest {
         SettingKind.RAISE_TO_WAKE -> from(4, 7) { raw -> (0..2).map { RaiseToWakeSettings(it, morning, night).applyTo(raw) } }
         SettingKind.SLEEP_MODE -> from(19, 9) { raw -> yesNo.map { SleepModeSettings(it, morning, night).applyTo(raw) } }
         SettingKind.GOAL_ALERT -> from(10, 13) { raw -> yesNo.map { GoalAlertSettings(it).applyTo(raw) } }
-        SettingKind.OFF_WRIST_LOCK -> (1..3).flatMap { state -> yesNo.map { OffWristLock(state).withEnabled(it) } }
+        SettingKind.OFF_WRIST_LOCK -> (1..3).flatMap { state -> yesNo.map { OffWristLock(state).withEnabled(it) } } + listOf(BandPin.set("000000"), BandPin.set("999999"), BandPin.remove())
         SettingKind.ALWAYS_ON_DISPLAY -> from(4, 11) { raw -> (1..3).map { AodSettings(it, morning, night).applyTo(raw) } }
         SettingKind.APP_MENU -> from(4, 10) { raw ->
             val menu = BandMenu.read(raw)
