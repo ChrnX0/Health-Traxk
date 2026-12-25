@@ -59,7 +59,7 @@ class ChangedMeanwhileTest : RealApp() {
         val add = drawn("Adicionar série").config[SemanticsActions.OnClick].action!!
         fromTheWrist(6)
         add()
-        assertEquals(listOf("Supino 8", "Supino 7", "Supino 6", "Supino 10"), sets())
+        assertEquals(listOf("Supino 8", "Supino 7", "Supino 6", "Supino 7"), sets())
     }
 
     @Test

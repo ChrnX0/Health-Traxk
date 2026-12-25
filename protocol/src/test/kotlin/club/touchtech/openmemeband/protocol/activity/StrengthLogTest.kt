@@ -67,6 +67,28 @@ class StrengthLogTest {
     }
 
     @Test
+    fun `an exercise starts from its first set of the last time, and goes on through them while the loads are the same`() {
+        val last = Session("a", 1, listOf(Exercise("Squat", listOf(Entry(12, 40.0, 10), Entry(10, 50.0, 20), Entry(8, 60.0, 30)))))
+        val older = Session("b", 0, listOf(Exercise("Squat", listOf(Entry(5, 90.0, 0)))))
+        fun next(vararg sets: Entry) = StrengthLog.next(listOf(older, last), empty.copy(exercises = listOf(Exercise("squat", sets.toList()))), " Squat")
+        assertEquals(Entry(12, 40.0, 10), next())
+        assertEquals(Entry(10, 50.0, 20), next(Entry(12, 40.0, 1010)))
+        assertEquals(Entry(8, 60.0, 30), next(Entry(11, 40.0, 1010), Entry(12, 50.0, 1020)), "whatever the repetitions")
+        assertEquals(Entry(8, 60.0, 30), next(Entry(12, 50.0, 1020), Entry(11, 40.0, 1010)), "by the time of each")
+        assertEquals(Entry(7, 60.0, 1030), next(Entry(12, 40.0, 1010), Entry(10, 50.0, 1020), Entry(7, 60.0, 1030)), "with none left it is the last one done")
+        assertEquals(Entry(12, 45.0, 1010), next(Entry(12, 45.0, 1010)), "another load, another workout")
+        assertEquals(Entry(10, 50.0, 1020), next(Entry(12, 45.0, 1010), Entry(10, 50.0, 1020)), "until its end")
+    }
+
+    @Test
+    fun `an exercise never done has nothing to start from but its own sets`() {
+        val last = Session("a", 1, listOf(Exercise("Row", listOf(Entry(12, null, 10)))))
+        assertNull(StrengthLog.next(listOf(last), empty, "Squat"))
+        assertEquals(Entry(9, 70.0, 1020), StrengthLog.next(listOf(last), empty.copy(exercises = listOf(Exercise("Squat", listOf(Entry(8, 70.0, 1010), Entry(9, 70.0, 1020))))), "squat"))
+        assertEquals(Entry(12, null, 10), StrengthLog.next(listOf(last, Session("c", 5000, listOf(Exercise("Row", listOf(Entry(1, 1.0, 5000)))))), empty, "row"), "not from a later session")
+    }
+
+    @Test
     fun `a pause between an estimated and a measured set isn't known`() {
         val sets = listOf(StrengthLog.Entry(8, null, 100, true), StrengthLog.Entry(8, null, 160, true), StrengthLog.Entry(8, null, 200))
         val session = StrengthLog.Session("100", 100, listOf(StrengthLog.Exercise("Row", sets)))

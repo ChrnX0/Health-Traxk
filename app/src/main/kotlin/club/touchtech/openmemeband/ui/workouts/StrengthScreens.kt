@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.seconds
+import club.touchtech.openmemeband.protocol.activity.ExerciseNames
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords.Kind
@@ -60,12 +62,20 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
+import java.math.BigDecimal
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private fun number(v: Double): String = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 2 }.format(v)
+
+/** [kg] as it is typed: with every decimal, and with no mark between the thousands, which would be read as that of the decimals. */
+private fun asTyped(kg: Double): String {
+    val plain = BigDecimal.valueOf(kg).stripTrailingZeros().toPlainString()
+    return if (DecimalFormatSymbols.getInstance().decimalSeparator == ',') plain.replace('.', ',') else plain
+}
 
 /** "8 × 60 kg", or "8 × body weight" when no load was written down. */
 @Composable
@@ -125,15 +135,33 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     val session = all.firstOrNull { it.id == id } ?: StrengthLog.Session(id, start, emptyList())
     val workouts by health.workouts.collectAsStateWithLifecycle()
     var exercise by rememberSaveable { mutableStateOf("") }
-    var reps by rememberSaveable { mutableIntStateOf(10) }
-    var load by rememberSaveable { mutableStateOf("") }
+    // While a name is typed those that go on from it are offered. Once it is chosen, or has a set, it is those that come next.
+    var typing by rememberSaveable { mutableStateOf(false) }
+    // What was written by hand for the next set. Once that set is added, it is let go as soon as the log tells of it.
+    var ownReps by rememberSaveable { mutableStateOf<Int?>(null) }
+    var ownLoad by rememberSaveable { mutableStateOf<String?>(null) }
+    var added by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val rests = remember(session) { StrengthLog.rests(session) }
     val changes by health.changes.collectAsStateWithLifecycle()
     val hearts by produceState<Map<Long, Int>>(emptyMap(), session, changes) { value = heartAt(context, session) }
-    val names = remember(all) { all.sortedByDescending { it.start }.flatMap { s -> s.exercises.map { it.name } }.distinctBy { it.lowercase() } }
+    val chosen = remember(exercises, exercise) { exercises.firstOrNull { it.isCalled(exercise) } }
+    val own = remember(all, session, chosen?.name) { ExerciseNames.own(all, session, chosen?.name.orEmpty()) }
+    val common = stringArrayResource(R.array.exercise_names).asList()
+    val offered = remember(exercise, own, common, typing) { ExerciseNames.offered(exercise, own, common, typing) }
+    LaunchedEffect(session) {
+        if (added) {
+            ownReps = null
+            ownLoad = null
+            added = false
+        }
+    }
+    // The load of another exercise would be a wrong one: where the log has none to start from, there is none.
+    val next = remember(all, session, exercise) { StrengthLog.next(all, session, exercise) }
+    val reps = ownReps ?: (next ?: session.exercises.flatMap { it.sets }.maxByOrNull { it.at })?.reps ?: 10
+    val load = ownLoad ?: next?.kg?.let { asTyped(it) }.orEmpty()
     val previous = remember(all, exercise) { StrengthLog.previous(all, exercise, start) }
-    val toBeat = remember(exercises, exercise) { exercises.firstOrNull { it.isCalled(exercise) }?.let { it.holder(Kind.LOAD) ?: it.holder(Kind.SET_REPS) } }
+    val toBeat = remember(chosen) { chosen?.let { it.holder(Kind.LOAD) ?: it.holder(Kind.SET_REPS) } }
     val loadOk = load.isBlank() || StrengthLog.parseKg(load) != null
     // A set noted on the wrist may have come since this was drawn. With no sets left it stays until it is deleted below.
     fun change(change: (StrengthLog.Session) -> StrengthLog.Session) = StrengthLogStore.change(context, start, kept = true, change)
@@ -143,12 +171,26 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
         if (session.setCount > 0) item(key = "rest") { RestTimer(session.end) }
         item(key = "entry") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledField(stringResource(R.string.traxk_strength_exercise), exercise, { exercise = it })
-                val offered = names.filter { !it.equals(exercise.trim(), ignoreCase = true) }.take(6)
+                FilledField(
+                    stringResource(R.string.traxk_strength_exercise), exercise,
+                    {
+                        exercise = it
+                        typing = true
+                    },
+                )
                 if (offered.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         offered.forEach { name ->
-                            PillButton(name, { exercise = name }, style = PillStyle.TONAL, container = Omb.colors.surfaceContainer)
+                            PillButton(
+                                name,
+                                {
+                                    exercise = name
+                                    typing = false
+                                    focus.clearFocus()
+                                },
+                                style = PillStyle.TONAL,
+                                container = Omb.colors.surfaceContainer,
+                            )
                         }
                     }
                 }
@@ -161,14 +203,28 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                 }
                 if (toBeat != null) Text(stringResource(R.string.lift_to_beat, setText(toBeat)), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 RowGroup {
-                    row { ListRow(stringResource(R.string.traxk_strength_reps), trailing = { Stepper(reps, 1..200, reps.toString()) { reps = it } }) }
+                    row { ListRow(stringResource(R.string.traxk_strength_reps), trailing = {
+                        Stepper(reps, 1..200, reps.toString()) {
+                            ownReps = it
+                            added = false
+                        }
+                    }) }
                 }
-                FilledField(stringResource(R.string.traxk_strength_load), load, { load = it }, keyboardType = KeyboardType.Decimal)
+                FilledField(
+                    stringResource(R.string.traxk_strength_load), load,
+                    {
+                        ownLoad = it
+                        added = false
+                    },
+                    keyboardType = KeyboardType.Decimal,
+                )
                 PillButton(
                     stringResource(R.string.traxk_strength_add),
                     {
                         val entry = StrengthLog.Entry(reps, StrengthLog.parseKg(load), System.currentTimeMillis() / 1000)
                         change { StrengthLog.add(it, exercise, entry) }
+                        added = true
+                        typing = false
                         // The rest begins to count above the fields, and pushes them down: the keyboard would cover them.
                         focus.clearFocus()
                     },

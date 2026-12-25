@@ -33,6 +33,9 @@ class WholeExercisesTest : WholeTexts() {
             go(Route.StrengthExercise(ALONE))
             assertSees(told(R.string.lift_set_reps))
             val alone = still().map { "body weight: $it" }
+            go(Route.StrengthSession(noon(0)))
+            assertSees(ALONE)
+            val fresh = still().map { "new session: $it" }
             go(Route.StrengthSession(noon(20)))
             assertSees(told(R.string.lift_page))
             type(told(R.string.traxk_strength_exercise), LONG)
@@ -43,7 +46,7 @@ class WholeExercisesTest : WholeTexts() {
             val records = still().map { "records: $it" }
             go(Route.Workout(noon(20) - 300))
             assertSees(told(R.string.wstory_lifts))
-            log + exercises + exercise + alone + session + records + still().map { "workout: $it" }
+            log + exercises + exercise + alone + fresh + session + records + still().map { "workout: $it" }
         }
     }
 

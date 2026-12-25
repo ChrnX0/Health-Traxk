@@ -52,6 +52,16 @@ public object StrengthLog {
         .filter { it.start < before }.sortedByDescending { it.start }
         .firstNotNullOfOrNull { s -> s.exercises.firstOrNull { it.sets.isNotEmpty() && same(it.name, exercise) } }
 
+    /**
+     * What the next set of [exercise] in [session] starts from: the same set of the last time, for as long as the loads have been those of then, or else the
+     * last one done here. Null when there is neither.
+     */
+    public fun next(sessions: List<Session>, session: Session, exercise: String): Entry? {
+        val done = session.exercises.firstOrNull { same(it.name, exercise) }?.sets.orEmpty().sortedBy { it.at }
+        val last = previous(sessions, exercise, session.start)?.sets.orEmpty().sortedBy { it.at }
+        return last.getOrNull(done.size)?.takeIf { done.indices.all { done[it].kg == last[it].kg } } ?: done.lastOrNull()
+    }
+
     /** Adds [set] to [exercise], creating it when the session doesn't have it yet. */
     public fun add(session: Session, exercise: String, set: Entry): Session {
         val name = exercise.trim()
