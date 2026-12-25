@@ -5,11 +5,15 @@ import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.MiddleOfTheNight
 import club.touchtech.openmemeband.protocol.activity.SleepDays
+import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
+import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.Reading
+import club.touchtech.openmemeband.protocol.discovery.StageRanges
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -78,6 +82,17 @@ internal fun List<SleepDays.Day<HealthStore.Sleep>>.usualSleep(
     calendar = calendar,
     kind = kind,
 )
+
+/** How long each stage lasted, by the day the night ended on. */
+internal fun List<SleepDays.Day<HealthStore.Sleep>>.stages(): Map<Long, SleepStageMinutes> =
+    mapNotNull { day -> day.stageMinutes?.let { day.date.toEpochDay() to it } }.toMap()
+
+/** The stages of [night] beside what is usual in one as long, by the same account as [NightHistory.stagesOf]. These have to reach as far back as for [usualSleep]. */
+internal fun List<SleepDays.Day<HealthStore.Sleep>>.stagesOf(night: SleepDays.Day<HealthStore.Sleep>, unusual: Set<Long>): NightStages? {
+    val minutes = night.stageMinutes ?: return null
+    val before = filter { it.date < night.date && it.date >= night.date.minusDays(PersonalRange.WINDOW_DAYS.toLong()) }
+    return NightStages(minutes, StageRanges.before(before.stages(), night.date.toEpochDay(), minutes, unusual))
+}
 
 /** The nights that say when the user usually goes to bed: the two weeks before [date], but for naps and the [unusual] days. */
 internal fun List<SleepDays.Day<HealthStore.Sleep>>.usualBefore(date: LocalDate, unusual: Set<Long>): List<SleepDays.Day<HealthStore.Sleep>> {

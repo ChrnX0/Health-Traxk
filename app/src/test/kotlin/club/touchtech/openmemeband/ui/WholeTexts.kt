@@ -138,6 +138,9 @@ abstract class WholeTexts : RealUse() {
     /** The lines of [text] end where its words do, with no hyphen. */
     protected fun assertWords(text: String) = assertEquals(text, lines(text).joinToString(" "))
 
+    /** The text [id] in the language of the page, as [assertSees] reads it. */
+    protected fun told(id: Int): String = app.createConfigurationContext(activity.resources.configuration).getString(id).replace('\u00a0', ' ')
+
     /** What is wrong with the texts of this page while no finger is on it. */
     protected fun still(): List<String> = badTexts() + unreadTexts()
 

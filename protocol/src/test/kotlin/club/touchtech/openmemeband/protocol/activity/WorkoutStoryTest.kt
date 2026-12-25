@@ -41,6 +41,32 @@ class WorkoutStoryTest {
     }
 
     @Test
+    fun `the heart rate of a run is held against what its pace asks for`() {
+        // Standing is 54 + 26 = 80, so 6:00 a km at 150 is 156 at 5:30 and 145 at 6:30.
+        val runs = history.map { it.copy(resting = 54) }
+        fun story(pace: Int, hr: Int) = WorkoutStory.of(run(9, pace, hr).copy(resting = 54), runs)
+        fun told(pace: Int, hr: Int) = story(pace, hr).let { Triple(it.kind, it.value, it.usual) }
+        assertEquals(Triple(Kind.CALMER_FOR_PACE, 150, 156), told(330, 150))
+        assertEquals(Triple(Kind.HARDER_FOR_PACE, 162, 156), told(330, 162))
+        assertEquals(Triple(Kind.FASTER_HEART_FOLLOWS, 330, 360), told(330, 157))
+        assertEquals(Triple(Kind.SLOWER_HEART_FOLLOWS, 390, 360), told(390, 144))
+        assertEquals(Triple(Kind.HARDER_FOR_PACE, 151, 145), told(390, 151))
+        // At the pace of always the words are the ones of always.
+        assertEquals(Triple(Kind.CALMER_SAME_PACE, 143, 151), told(355, 143))
+        assertEquals(Triple(Kind.HARDER_SAME_PACE, 157, 149), told(365, 157))
+        // As many beats, and only a little faster.
+        assertEquals(Triple(Kind.FASTER_SAME_HEART, 345, 360), told(345, 150))
+        assertEquals(Triple(Kind.USUAL, 150, 150), told(360, 150))
+        assertEquals(6, story(330, 150).others)
+    }
+
+    @Test
+    fun `where the pace doesn't tell what heart rate to expect, both are only told`() {
+        assertEquals(Kind.FASTER_SAME_HEART, kind(run(9, pace = 330, hr = 150)))
+        assertEquals(Kind.HEART_HIGHER, kind(run(9, pace = 330, hr = 157)))
+    }
+
+    @Test
     fun `only earlier workouts like it count`() {
         assertEquals(Kind.TOO_FEW, WorkoutStory.of(run(3), history).kind)
         assertEquals(Kind.TOO_FEW, WorkoutStory.of(run(9, metres = 12_000), history).kind)

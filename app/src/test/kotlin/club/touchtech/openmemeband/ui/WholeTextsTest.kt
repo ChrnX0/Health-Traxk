@@ -441,6 +441,24 @@ class WholeTextsTest : WholeTexts() {
         }
     }
 
+    /** All four out of it, which takes the most room in their tiles, and how that is told under them. The day before, as this one is already told by its evening. */
+    @Test
+    fun `where each stage of a night falls in the usual is told in whole words`() {
+        aDay()
+        app.features.health.store.writableDatabase.execSQL("UPDATE sleep SET deep_min = 40, light_min = 322, rem_min = 40, awake_min = 95 WHERE end_ts = ${at(6, 16, today.minusDays(1))}")
+        atEverySize {
+            go(Route.Sleep(today.minusDays(1)))
+            explain(activity.getString(R.string.stage_usual), activity.getString(R.string.ux_explain))
+            await { texts().any { "6 semanas anteriores" in it || "6 weeks before" in it } }
+            assertEquals(activity.getString(R.string.stage_usual), 4, texts().filter { it.startsWith("Abaixo do seu") || it.startsWith("Acima do seu") || it.startsWith("Below your") || it.startsWith("Above your") }.distinct().size)
+            val page = still().map { "the night: $it" }
+            back()
+            tap(activity.getString(R.string.day_previous))
+            assertSees(activity.getString(R.string.day_stage_awake))
+            page + still().map { "Hoje: $it" }
+        }
+    }
+
     /** At the top of Hoje while the band is away, and in the window about the last sync: what is going on, and what can be done about it. */
     @Test
     fun `the state of the band is whole beside its button`() {

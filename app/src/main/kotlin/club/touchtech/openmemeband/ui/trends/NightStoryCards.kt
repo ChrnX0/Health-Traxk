@@ -18,21 +18,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
-import club.touchtech.openmemeband.protocol.discovery.NightMetric
-import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
-import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.NIGHT_ORDER
-import club.touchtech.openmemeband.ui.today.VitalRow
-import club.touchtech.openmemeband.ui.today.headlineText
 import club.touchtech.openmemeband.ui.today.sleepRange
-import club.touchtech.openmemeband.ui.today.text
+import club.touchtech.openmemeband.ui.today.stoodOut
 import club.touchtech.openmemeband.ui.today.timeFormat
-import club.touchtech.openmemeband.ui.today.title
 import java.time.Instant
 import java.time.ZoneId
 
@@ -42,9 +36,9 @@ internal fun NightStoryCards(story: NightStory, zone: ZoneId) {
     if (story.hasRibbon) NightRibbon(story.ribbon, zone)
 }
 
-/** Under the headline: the usual length, what the night resembles, and what stood out in it. */
+/** Under the headline: the usual length, what the night resembles, and what stood out in it and in its [stages]. */
 @Composable
-internal fun NightWhy(story: NightStory, ink: Color) {
+internal fun NightWhy(story: NightStory, stages: NightStages?, ink: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         story.length.normal?.let {
             Text(stringResource(R.string.day_normal, sleepRange(it)), style = Omb.text.body, color = ink)
@@ -56,19 +50,7 @@ internal fun NightWhy(story: NightStory, ink: Color) {
             )
             Text(stringResource(R.string.night_resembles_note), style = Omb.text.rowSub, color = ink)
         }
-        val odd = story.vitals.filter { it.metric != NightMetric.SLEEP_MINUTES && it.position != null && it.position != PersonalRange.Position.WITHIN }
-        odd.forEach { v ->
-            Text(
-                stringResource(
-                    if (v.position == PersonalRange.Position.ABOVE) R.string.day_why_above else R.string.day_why_below,
-                    stringResource(v.metric.title), v.metric.text(v.value),
-                ),
-                style = Omb.text.body, color = ink,
-            )
-        }
-        if (odd.isEmpty() && story.vitals.any { it.metric != NightMetric.SLEEP_MINUTES && it.range != null }) {
-            Text(stringResource(R.string.day_why_calm), style = Omb.text.body, color = ink)
-        }
+        stoodOut(story.vitals, stages)?.forEach { Text(it, style = Omb.text.body, color = ink) }
     }
 }
 
