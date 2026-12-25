@@ -24,8 +24,8 @@ python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills
 
 - `PAGE 12 Saúde <- Hoje > Saúde`: a página 12, e o caminho até ela.
 - `CLOSED …`: o app fechou depois do último toque do caminho. O motivo vem no fim, depois de `THE APP CLOSED`.
-- `KEPT … | 24 of 26 texts | not: …`: o Android fechou o app naquela página e ele voltou nela, com 24 dos 26 textos que estavam à vista. `CHANGED` diz que voltou com menos da metade: em outro dia, em outro lugar da página ou sem o que estava aberto. Não faz falhar, porque uma lista pode ter andado.
-- `NOT KEPT … | is …`: o app voltou em outra página, ou sem o que foi escrito num campo. Faz a passagem diária falhar, menos no que é de propósito, que está em `FORGETS` no `walk.py`.
+- `KEPT … | 24 of 26 texts | not: …`: o Android fechou o app naquela página e ele voltou nela, com 24 dos 26 textos que estavam à vista. `CHANGED` diz que voltou com menos da metade: em outro dia, em outro lugar da página ou sem o que estava aberto. O que veio no lugar está depois de `but:`. Não faz falhar, porque uma lista pode ter andado.
+- `NOT KEPT … | is …`: o app voltou em outra página, ou sem o que foi escrito num campo. Faz a passagem diária falhar, menos no que é de propósito, que está em `FORGETS` no `walk.py`. Com um menu aberto o Android não fecha o app: o menu some sempre, e só a página de baixo volta.
 - `OUTSIDE …`: o toque abriu outro app. Ele volta sozinho.
 - `NOT found again`: o botão que levava a uma página mudou de nome ou sumiu depois de outros toques.
 - `the next day, …: 3 works asked for, 2 begun`: já no dia seguinte, quantos trabalhos o app tinha deixado para depois e quantos rodaram. As linhas de baixo dizem como cada um terminou.

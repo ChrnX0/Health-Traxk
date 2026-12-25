@@ -15,6 +15,7 @@ import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -279,7 +280,7 @@ public class Walk extends Instrumentation {
 
     /** Android closes the app while it isn't in front, as it does for want of memory, and the person comes back to it. */
     private int killed(String here, int depth, List<String> path) throws Exception {
-        if (where() != depth) return depth;
+        if (where() != depth || menu()) return depth;
         boolean typed = type();
         List<String> had = seen();
         ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
@@ -333,7 +334,13 @@ public class Walk extends Instrumentation {
         // A time that went on or a list one row further is no other page.
         boolean other = gone.size() * 2 > had.size();
         if (other) changed++;
-        say((other ? "CHANGED " : "KEPT ") + here + " | " + (had.size() - gone.size()) + " of " + had.size() + " texts" + (gone.isEmpty() ? "" : " | not: " + String.join("; ", gone.subList(0, Math.min(5, gone.size())))));
+        List<String> came = seen();
+        had.forEach(came::remove);
+        say((other ? "CHANGED " : "KEPT ") + here + " | " + (had.size() - gone.size()) + " of " + had.size() + " texts" + some(" | not: ", gone) + (other ? some(" | but: ", came) : ""));
+    }
+
+    private static String some(String title, List<String> texts) {
+        return texts.isEmpty() ? "" : title + String.join("; ", texts.subList(0, Math.min(5, texts.size())));
     }
 
     /** Writes something in the first empty field, if the page has one that isn't for a secret: those are lost on purpose. */
@@ -420,6 +427,12 @@ public class Walk extends Instrumentation {
 
     private boolean inApp() {
         return front().equals(app);
+    }
+
+    /** An open menu hangs over its page. It closes with the app, and only the page is there again. */
+    private boolean menu() {
+        AccessibilityWindowInfo window = shown.isEmpty() ? null : shown.get(0).getWindow();
+        return window != null && window.getTitle() != null && window.getTitle().toString().toLowerCase(Locale.ROOT).contains("pop-up");
     }
 
     private boolean atHome() {
