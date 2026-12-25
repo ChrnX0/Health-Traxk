@@ -246,6 +246,7 @@ class SensorProfilesTest : RealApp() {
         go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
         look(TRAINING)
         band.disconnect()
+        assertTrue("still what it told before: ${told()}", await { told().isEmpty() })
         band.deafTo += "8/8"
         band.connect()
         assertTrue("${told()}", await { SettingKind.HEART_RATE in told() && SettingKind.STRESS in told() })
