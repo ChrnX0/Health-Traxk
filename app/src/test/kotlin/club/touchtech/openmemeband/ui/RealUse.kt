@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.bluetooth.BluetoothManager
+import android.companion.CompanionDeviceManager
 import android.location.LocationManager
 import android.view.View
 import android.view.ViewGroup
@@ -112,6 +113,9 @@ abstract class RealUse : RealApp() {
         app.found(metres, accuracy)
         settle(1)
     }
+
+    /** The band is registered with Android, as by "Reconectar automaticamente": only then does Android let the app open a page from the background. */
+    protected fun registered() = shadowOf(app.getSystemService(CompanionDeviceManager::class.java)).addAssociation(SimulatedBand.ADDRESS)
 
     /** Opens the app of someone who paired the band long ago and keeps it connected. */
     protected fun use() {

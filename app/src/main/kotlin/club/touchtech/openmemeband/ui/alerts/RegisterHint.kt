@@ -16,25 +16,25 @@ import club.touchtech.openmemeband.data.CompanionLink
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.settings.RegisterBand
 import club.touchtech.openmemeband.ui.settings.codesNeedTheBand
-import club.touchtech.openmemeband.ui.settings.codesPermissionSpec
+import club.touchtech.openmemeband.ui.settings.registerPermissionSpec
 import kotlinx.coroutines.flow.map
 
-/** Registering the band, for the page that says that messages with verification codes come without their text. */
-internal class CodesHint(val shown: Boolean, val ask: () -> Unit)
+/** Registering the band, for the page that says what the wrist lacks without it. */
+internal class RegisterHint(val shown: Boolean, val ask: () -> Unit)
 
 /** [resume] changes when the user is back on the page, maybe from Android's settings. */
 @Composable
-internal fun rememberCodesHint(resume: Int): CodesHint {
+internal fun rememberRegisterHint(resume: Int): RegisterHint {
     val context = LocalContext.current
     val address by remember { context.bandManager.settings.settings.map { it.band?.address } }.collectAsStateWithLifecycle(null)
     var changed by remember { mutableIntStateOf(0) }
     var asking by rememberSaveable { mutableStateOf(false) }
     val registered = remember(resume, changed) { CompanionLink.any(context) }
-    RegisterBand(address, asking, codesPermissionSpec(), onClose = { asking = false }, onChange = { changed++ })
-    return CodesHint(codesNeedTheBand && address != null && !registered) { asking = true }
+    RegisterBand(address, asking, registerPermissionSpec(), onClose = { asking = false }, onChange = { changed++ })
+    return RegisterHint(address != null && !registered) { asking = true }
 }
 
 @Composable
-internal fun CodesHintRow(hint: CodesHint) = RowGroup {
-    row { HintRow(stringResource(R.string.alerts_codes_hidden), stringResource(R.string.alerts_allow), hint.ask) }
+internal fun RegisterHintRow(hint: RegisterHint) = RowGroup {
+    row { HintRow(stringResource(if (codesNeedTheBand) R.string.alerts_register_codes else R.string.alerts_register), stringResource(R.string.alerts_allow), hint.ask) }
 }

@@ -2,9 +2,11 @@ package club.touchtech.openmemeband.ui
 
 import android.Manifest
 import android.app.Notification
+import android.app.PendingIntent
 import android.app.Person
 import android.companion.CompanionDeviceManager
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.os.Process
@@ -33,8 +35,8 @@ import org.robolectric.shadows.AssociationInfoBuilder
 import org.robolectric.shadows.ShadowNotificationListenerService
 
 /**
- * A message with a verification code, from the phone to the wrist. Since Android 15 an app with no band registered with Android gets it
- * without its text. One that has gets it whole, but only once Android began anew to give it the notifications.
+ * What the wrist lacks until the band is registered with Android. Since Android 15 a message with a verification code comes without its
+ * text, and whole only once Android began anew to give the app the notifications. And no app opens another one's page from the background.
  */
 class CodesOnTheWristTest : WholeTexts() {
     private var listener: BandNotificationListener? = null
@@ -80,7 +82,9 @@ class CodesOnTheWristTest : WholeTexts() {
     private fun message(text: String): StatusBarNotification {
         val at = System.currentTimeMillis()
         val chat = Notification.MessagingStyle(Person.Builder().setName("Eu").build()).addMessage(text, at, Person.Builder().setName("Banco").build())
-        return StatusBarNotification(SMS, SMS, 1, null, 1000, 0, 0, Notification.Builder(app, "c").setWhen(at).setStyle(chat).build(), Process.myUserHandle(), at)
+        val tap = PendingIntent.getActivity(app, 1, Intent(CHAT), PendingIntent.FLAG_IMMUTABLE)
+        val notification = Notification.Builder(app, "c").setWhen(at).setStyle(chat).setContentIntent(tap).build()
+        return StatusBarNotification(SMS, SMS, 1, null, 1000, 0, 0, notification, Process.myUserHandle(), at)
     }
 
     /** The user says yes in Android's own dialog. */
@@ -118,12 +122,33 @@ class CodesOnTheWristTest : WholeTexts() {
         wristShows("Banco" to "Seu código é 482913")
     }
 
+    /** An app that isn't on the screen opens another one's page only with a band registered, and Android doesn't tell the app when it refuses. */
+    @Test
+    fun `a message opens on the phone from the wrist once the band is registered`() {
+        use()
+        chosen()
+        begins()
+        listener!!.onNotificationPosted(message("Oi"))
+        wristShows("Banco" to "Oi")
+        assertFalse("the wrist offers what Android would refuse", band.notices.values.single().opens)
+        go(Route.Alerts)
+        tap("Permitir")
+        assertSees(OPENS)
+        tap("Permitir")
+        saysYes()
+        listener!!.onNotificationPosted(message("Chegou?"))
+        wristShows("Banco" to "Chegou?")
+        while (shadowOf(app).nextStartedActivity != null) Unit
+        band.openOnPhone(band.notices.keys.single())
+        assertTrue("nothing opened", await { shadowOf(app).nextStartedActivity?.action == CHAT })
+    }
+
     @Test
     fun `the switch that reconnects has it done too`() {
         use()
         begins()
         go(Route.SettingsSub(SettingsPage.CONNECTION))
-        assertSees("leva os códigos de verificação para o pulso")
+        assertSees("mostra códigos de verificação no pulso")
         tap("Reconectar automaticamente")
         assertSees("O código aparece inteiro no pulso")
         tap("Permitir")
@@ -145,7 +170,7 @@ class CodesOnTheWristTest : WholeTexts() {
         tap("Permitir")
         saysYes()
         assertEquals(1 to 1, asked)
-        assertGone("leva os códigos de verificação para o pulso")
+        assertGone("mostra códigos de verificação no pulso")
     }
 
     /** The page is what the text on the wrist sends to: it must not send there for nothing. */
@@ -204,48 +229,65 @@ class CodesOnTheWristTest : WholeTexts() {
         assertEquals(ToggleableState.On, find("Reconectar automaticamente") { SemanticsProperties.ToggleableState in it.config }.config[SemanticsProperties.ToggleableState])
     }
 
-    /** It hides no text. */
+    /** It hides no text, but keeps an app in the background from opening another one's page all the same. */
     @Test
     @Config(sdk = [34])
     fun `before Android 15 nothing is said of codes`() {
         use()
         chosen()
         begins()
+        fun nothingOfCodes() = assertFalse("${texts()}", sees("código"))
         go(Route.Alerts)
-        assertSees("Quando vibrar")
-        assertFalse(sees(MISSING))
+        assertSees("Sem registrar a pulseira no Android, nenhuma notificação abre no celular pelo pulso.")
+        nothingOfCodes()
+        tap("Permitir")
+        assertSees(OPENS)
+        nothingOfCodes()
+        tap("Agora não")
         go(Route.SettingsSub(SettingsPage.CONNECTION))
-        assertSees("Reconecta quando a pulseira está por perto")
-        assertFalse(sees("códigos de verificação"))
+        assertSees("deixa abrir notificações no celular pelo pulso")
+        nothingOfCodes()
         tap("Reconectar automaticamente")
-        assertFalse(sees("O código aparece inteiro no pulso"))
+        assertSees(OPENS)
+        nothingOfCodes()
         tap("Permitir")
         saysYes()
         assertEquals(0 to 0, asked)
     }
 
     @Test
-    fun `what is said of codes is whole at every size`() {
+    fun `what is said of codes is whole at every size`() =
+        saidWhole(R.string.alerts_register_codes, R.string.settings_companion_codes_sub, R.string.alerts_register_why_codes, R.string.alerts_register_why_open)
+
+    @Test
+    @Config(sdk = [34])
+    fun `what is said before Android 15 is whole at every size`() =
+        saidWhole(R.string.alerts_register, R.string.settings_companion_sub, R.string.alerts_register_why_open)
+
+    private fun saidWhole(hint: Int, switch: Int, vararg reasons: Int) {
         chosen()
         atEverySize {
             go(Route.Alerts)
-            assertSees(told(R.string.alerts_codes_hidden))
+            assertSees(told(hint))
             val alerts = still()
             tap(told(R.string.alerts_allow))
-            assertSees(told(R.string.alerts_codes_title))
+            assertSees(told(R.string.alerts_register_title))
+            reasons.forEach { assertSees(told(it)) }
             val why = still()
             tap(told(R.string.perm_not_now))
             go(Route.SettingsSub(SettingsPage.CONNECTION))
-            assertSees(told(R.string.settings_companion_codes_sub))
+            assertSees(told(switch))
             val connection = still()
             tap(told(R.string.companion_title))
-            assertSees(told(R.string.alerts_codes_why1))
+            reasons.forEach { assertSees(told(it)) }
             alerts + why + connection + still()
         }
     }
 
     private companion object {
         const val SMS = "com.example.messages"
-        const val MISSING = "Mensagens com código de verificação chegam sem o texto até você registrar a pulseira no Android."
+        const val CHAT = "$SMS.CHAT"
+        const val MISSING = "Sem registrar a pulseira no Android, códigos de verificação chegam sem o texto e nenhuma notificação abre no celular pelo pulso."
+        const val OPENS = "“Abrir no celular” aparece nas notificações da pulseira"
     }
 }

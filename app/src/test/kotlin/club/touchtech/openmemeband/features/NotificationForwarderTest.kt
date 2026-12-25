@@ -2,11 +2,14 @@ package club.touchtech.openmemeband.features
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Person
 import android.content.Context
+import android.content.Intent
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.NotificationRef
 import club.touchtech.openmemeband.protocol.rules.AppRule
@@ -39,6 +42,9 @@ class NotificationForwarderTest {
     private var lets: (String) -> Boolean = { true }
     private var state = FeatureState(notificationsOn = true, allowedApps = setOf(CHAT))
 
+    /** Whether a band is registered with Android. */
+    private var registered = false
+
     /** The alarm is the test's own clock here; RepeatedNotificationTest has the phone's. */
     private fun TestScope.forwarder(): NotificationForwarder {
         lateinit var forwarder: NotificationForwarder
@@ -53,13 +59,13 @@ class NotificationForwarderTest {
                 }
             }
         }
-        forwarder = NotificationForwarder(context, link, { state }, { title -> lets(title) }, wakeAt) { testScheduler.currentTime }
+        forwarder = NotificationForwarder(context, link, { state }, { title -> lets(title) }, wakeAt, registered = { registered }) { testScheduler.currentTime }
         return forwarder
     }
 
     @Suppress("DEPRECATION") // the only public constructor
-    private fun posted(text: String, app: String = CHAT, id: Int = 1, flags: Int = 0, at: Long = 1_700_000_000_000): StatusBarNotification {
-        val n = Notification.Builder(context, "c").setContentTitle("Ana").setContentText(text).build()
+    private fun posted(text: String, app: String = CHAT, id: Int = 1, flags: Int = 0, at: Long = 1_700_000_000_000, tap: PendingIntent? = null): StatusBarNotification {
+        val n = Notification.Builder(context, "c").setContentTitle("Ana").setContentText(text).setContentIntent(tap).build()
         n.flags = n.flags or flags
         return StatusBarNotification(app, app, id, null, 1000, 0, 0, n, Process.myUserHandle(), at)
     }
@@ -71,6 +77,9 @@ class NotificationForwarderTest {
     /** The id the band knows a sent notification by: field 7 inside the command. */
     private fun idOf(notify: ByteArray): Int =
         Regex("^ +7: (\\d+)$", RegexOption.MULTILINE).find(ProtoDump.describe(notify))!!.groupValues[1].toInt()
+
+    /** Whether the band has its "Open on phone" for it: field 13 inside the command. */
+    private fun opens(notify: ByteArray): Boolean = Regex("^ +13: 1$", RegexOption.MULTILINE).containsMatchIn(ProtoDump.describe(notify))
 
     @Test
     fun `only chosen apps get through, and never ongoing or summary ones`() = runTest {
@@ -342,6 +351,44 @@ class NotificationForwarderTest {
         val sent = ProtoDump.describe(link.sent.single())
         assertTrue(sent.contains("Ana"))
         assertFalse(sent.contains("secret"))
+    }
+
+    /** An app that isn't on the screen opens another one's only with a band registered, and Android doesn't say when it refuses. */
+    @Test
+    fun `the wrist offers to open on the phone only what would open there`() = runTest {
+        val forwarder = forwarder()
+        val page = PendingIntent.getActivity(context, 1, Intent("page"), PendingIntent.FLAG_IMMUTABLE)
+        val word = PendingIntent.getBroadcast(context, 2, Intent("word"), PendingIntent.FLAG_IMMUTABLE)
+        forwarder.onPosted(posted("a page", id = 1, tap = page))
+        forwarder.onPosted(posted("a word to the app", id = 2, tap = word))
+        forwarder.onPosted(posted("nothing", id = 3))
+        assertEquals(listOf(false, true, false), link.sent.map(::opens))
+        registered = true
+        forwarder.onPosted(posted("a page", id = 4, tap = page))
+        forwarder.onPosted(posted("a word to the app", id = 5, tap = word))
+        forwarder.onPosted(posted("nothing", id = 6))
+        assertEquals(listOf(true, true, false), link.sent.drop(3).map(::opens))
+    }
+
+    /** Someone who looks for why nothing opened has only this to go by: Android doesn't say that it refused. */
+    @Test
+    fun `with the band taken off Android's list, the log doesn't say that it opened`() = runTest {
+        registered = true
+        val forwarder = forwarder()
+        forwarder.onPosted(posted("a page", tap = PendingIntent.getActivity(context, 1, Intent("page"), PendingIntent.FLAG_IMMUTABLE)))
+        val open = Incoming.OpenOnPhone(NotificationRef(idOf(link.sent.single()), CHAT))
+        forwarder.onBand(open)
+        assertFalse(LogBook.tail.value.last(), "no band is registered" in LogBook.tail.value.last())
+        registered = false
+        forwarder.onBand(open)
+        assertTrue(LogBook.tail.value.last(), "no band is registered" in LogBook.tail.value.last())
+    }
+
+    /** Its "Open on phone" is a yes, and opens nothing. */
+    @Test
+    fun `a question of the app's own can be answered on the wrist with no band registered`() = runTest {
+        forwarder().ask("q", 1, "Did you take it?", "Yes")
+        assertTrue(ProtoDump.describe(link.sent.single()), opens(link.sent.single()))
     }
 
     @Test

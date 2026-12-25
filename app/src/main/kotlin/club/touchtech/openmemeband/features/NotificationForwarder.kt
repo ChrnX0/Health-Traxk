@@ -49,7 +49,7 @@ class NotificationForwarder(
     private val wakeAt: (Long?) -> Unit = { RepeatAlarm.set(context, it) },
     /** The app's own question with this id, about this day, got a yes on the wrist: "Open on phone" there. */
     private val yes: (String, Long) -> Unit = { _, _ -> },
-    /** Whether a band is registered with Android, which then gives the app the texts with verification codes. */
+    /** Whether a band is registered with Android, which then gives the app the texts with verification codes and lets it open other apps' pages. */
     private val registered: () -> Boolean = { CompanionLink.any(context) },
     /** Has Android look again at whether one is. */
     private val bindAgain: () -> Unit = { BandNotificationListener.bindAgain(context) },
@@ -234,7 +234,7 @@ class NotificationForwarder(
             body = if (rule.titleOnly) "" else wrist.message(body, content.from, s.emojiNames),
             postedAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(sbn.postTime), ZoneId.systemDefault()),
             key = sbn.key,
-            openOnPhone = n.contentIntent != null,
+            openOnPhone = n.contentIntent?.let(::wouldOpen) == true,
         )
         val sent = Sent(id, sbn.key, pkg, hash, n.contentIntent, note, content, written = content.times.lastOrNull())
         val label = "notification $id from $pkg (${note.body.length} chars)"
@@ -246,6 +246,9 @@ class NotificationForwarder(
         lastSentByApp[pkg] = System.currentTimeMillis()
         scheduleRepeats(sbn.key, rule)
     }
+
+    /** Whether "Open on phone" on the wrist would do it. An app that isn't on the screen opens another one's page only with a band registered. */
+    private fun wouldOpen(tap: PendingIntent) = !tap.opensPage || registered()
 
     /** Android kept from the app what this one says. */
     private fun cameWithoutText(sbn: StatusBarNotification, why: Hidden) {
@@ -498,7 +501,9 @@ class NotificationForwarder(
                 val sent = byId[event.ref.id]
                 sent?.day?.let { return yes(sent.sbnKey.removePrefix(QUESTION), it) }
                 val intent = sent?.open ?: return LogBook.i("Open on phone: ${event.ref.id} not known any more")
-                runCatching { intent.touch(context) }.onSuccess { LogBook.i("Opened ${sent.id} on the phone") }
+                // The band may have been taken off Android's list since.
+                val refused = if (wouldOpen(intent)) "" else ", if Android let it: no band is registered"
+                runCatching { intent.touch(context) }.onSuccess { LogBook.i("Opened ${sent.id} on the phone$refused") }
                     .onFailure { LogBook.w("Couldn't open ${sent.id}", it) }
             }
             else -> Unit

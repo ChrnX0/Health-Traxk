@@ -240,6 +240,7 @@ class NotificationsAfterRestartTest : RealUse() {
 
     @Test
     fun `it still opens on the phone`() {
+        registered()
         start()
         comes(1)
         wristShows("mensagem 1")
