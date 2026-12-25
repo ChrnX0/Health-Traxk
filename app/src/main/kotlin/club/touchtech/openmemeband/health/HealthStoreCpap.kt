@@ -76,8 +76,8 @@ private fun remove(db: SQLiteDatabase, day: Long) = listOf("cpap_events", "cpap_
 internal fun HealthStore.putCpap(nights: List<CpapNight>): Int {
     var changed = 0
     tx { db ->
-        val deleted = db.rawQuery("SELECT start FROM deleted_records WHERE kind = $DELETED_CPAP", null).use { c -> c.map { it.getLong(0) } }.toSet()
-        nights.filter { it.used && it.evening.toEpochDay() !in deleted }.forEach { night ->
+        val deleted = deleted(db)
+        nights.filter { it.used && it.evening !in deleted }.forEach { night ->
             val day = night.evening.toEpochDay()
             val before = readNights(db, day, day).firstOrNull()
             val now = before?.let(night::orElse) ?: night
@@ -90,6 +90,12 @@ internal fun HealthStore.putCpap(nights: List<CpapNight>): Int {
     if (changed > 0) notifyChanged()
     return changed
 }
+
+/** The evenings whose night the person deleted. */
+internal fun HealthStore.deletedCpap(): Set<LocalDate> = deleted(readableDatabase)
+
+private fun deleted(db: SQLiteDatabase): Set<LocalDate> =
+    db.rawQuery("SELECT start FROM deleted_records WHERE kind = $DELETED_CPAP", null).use { c -> c.map { LocalDate.ofEpochDay(it.getLong(0)) } }.toSet()
 
 /** The nights that began on the evenings [from] to [to], oldest first, each with its events. */
 internal fun HealthStore.cpapNights(from: LocalDate, to: LocalDate): List<CpapNight> = readNights(readableDatabase, from.toEpochDay(), to.toEpochDay())
