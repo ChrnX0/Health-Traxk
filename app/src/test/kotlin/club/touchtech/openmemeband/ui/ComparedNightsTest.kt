@@ -51,6 +51,8 @@ class ComparedNightsTest : InTheMorning() {
         said("Nota que você deu ao sono: 1,0 a mais", "4,0 agora e 3,0 antes.")
         assertGone("Nenhuma diferença clara entre os dois períodos")
         assertGone("Contar também as noites atípicas")
+        // That they began later before is told above, and is no other thing that changed.
+        assertGone("Isto também mudou entre os dois períodos")
     }
 
     @Test
@@ -282,13 +284,15 @@ class ComparedNightsTest : InTheMorning() {
     }
 
     @Test
-    fun `a diary with nothing marked says what to mark`() {
+    fun `with nothing to compare, the card says what there could be and what to mark`() {
         for (back in 0L..9) night(back, "23:00" to "06:30")
         repeat(10) { rate(it, 4) }
         look()
         assertSees("Comparar noites com e sem")
-        assertSees("Nenhuma noite marcada ainda. No diário matinal desta página, marque o que aconteceu no dia")
+        assertSees("Ainda não há o que comparar. O app compara sozinho as noites depois de um treino, de um cochilo ou de um dia com mais passos ou estresse")
+        assertSees("O que só você sabe, como café tarde ou álcool, marque no diário matinal desta página para comparar também.")
         assertGone("noites com ·")
+        assertGone("Ver as noites usadas")
     }
 
     /** The day of an illness isn't a usual one, and yet it is what the illness is held against the others by. */
