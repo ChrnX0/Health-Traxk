@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.ui.components.ticked
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -61,7 +62,6 @@ import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.workouts.clock
 import club.touchtech.openmemeband.ui.workouts.km
-import club.touchtech.openmemeband.ui.workouts.seconds
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate

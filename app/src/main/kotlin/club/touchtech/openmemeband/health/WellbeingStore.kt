@@ -98,7 +98,7 @@ internal data class DailyMeasures(val sleepMin: Map<Long, Double>, val restingHr
                 .mapNotNull { night -> night.sleptMinutes?.let { night.date.toEpochDay() to it.toDouble() } }.toMap().filterKeys { it in days }
             val rest = store.restingHrs(from, to).associate { it.day.toEpochDay() to it.bpm.toDouble() }
             val active = store.workoutsIn(start, end).filter { it.start in start until end }
-                .groupBy { day(it.start) }.mapValues { (_, w) -> w.sumOf { (it.durationS ?: (it.end - it.start).toInt()) / 60.0 } }
+                .groupBy { day(it.start) }.mapValues { (_, w) -> w.sumOf { it.seconds() / 60.0 } }
             // A day the band recorded without a workout is a real zero; a day with no data at all is unknown.
             val known = sleep.keys + rest.keys + active.keys
             return DailyMeasures(sleep, rest, known.associateWith { active[it] ?: 0.0 })
