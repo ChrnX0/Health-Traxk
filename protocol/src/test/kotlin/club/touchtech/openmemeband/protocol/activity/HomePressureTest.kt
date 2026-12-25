@@ -121,6 +121,7 @@ class HomePressureTest {
         }
         assertFalse(of(18, 3).enough, "18 on three days")
         assertEquals(14, of(6, 3).needed)
+        assertEquals(14, HomePressure.period(days(0..3) + reading(4, 7, 124, 76), monday.plusDays(6)).needed, "a day without its evening asks for nothing more")
     }
 
     @Test
@@ -129,14 +130,15 @@ class HomePressureTest {
         assertTrue(enough(days(0..3)))
         assertFalse(enough((0..6).flatMap { day -> List(3) { reading(day, 7, 124, 76, it) } }), "only mornings")
         assertFalse(enough(days(0..2) + reading(3, 7, 124, 76)), "the fourth day has no evening")
+        assertFalse(enough(days(0..2) + reading(3, 14, 124, 76) + reading(3, 21, 124, 76)), "an afternoon is no morning")
         assertTrue(enough(days(0..3) + reading(4, 7, 124, 76)), "a morning more takes nothing away")
     }
 
     @Test
     fun `what stays out doesn't help to make it enough`() {
-        val week = HomePressure.period(days(0..2) + reading(3, 7, 124, 76) + reading(3, 21, 124, 76, badly = true), monday.plusDays(6))
+        val week = HomePressure.period(days(0..2) + reading(3, 7, 124, 76) + reading(3, 21, 124, 76, badly = true) + reading(4, 7, 124, 76, badly = true), monday.plusDays(6))
         assertEquals(3, week.wholeDays)
-        assertEquals(4, week.days)
+        assertEquals(4, week.days, "nothing of the fifth counts")
         assertFalse(week.enough)
     }
 
@@ -173,11 +175,14 @@ class HomePressureTest {
         val first = reading(0, 6, 75, 45)
         assertEquals(listOf(LeftOut.UNLIKELY, null, null), HomePressure.leftOut(listOf(first) + good), "the one beside it goes with the next")
         assertEquals(listOf(LeftOut.UNLIKELY, LeftOut.UNLIKELY), HomePressure.leftOut(listOf(first, good[0])), "nobody can say which of the two is right")
+        assertEquals(listOf(null, null), HomePressure.leftOut(listOf(reading(0, 6, 80, 50), good[0])), "80 isn't under 80")
     }
 
     @Test
     fun `only those of the same day are beside it, and not those that stay out by themselves`() {
         assertEquals(listOf(null, null), HomePressure.leftOut(listOf(reading(0, 21, 125, 80), reading(1, 7, 75, 45))))
+        val late = listOf(reading(0, 23, 125, 80, 50), reading(0, 23, 128, 82, 52), reading(1, 0, 75, 45, 30))
+        assertEquals(listOf(null, null, LeftOut.UNLIKELY), HomePressure.leftOut(late), "past midnight it is still the same evening")
         assertEquals(listOf(LeftOut.BADLY_TAKEN, null), HomePressure.leftOut(listOf(reading(0, 7, 75, 45, badly = true), reading(0, 7, 125, 80, 2))))
         assertEquals(listOf(LeftOut.UNLIKELY, null), HomePressure.leftOut(listOf(reading(0, 7, 69, 45), reading(0, 7, 125, 80, 2))))
     }
@@ -186,6 +191,8 @@ class HomePressureTest {
     fun `the answers come in the order of the readings, whatever that is`() {
         val newestFirst = listOf(reading(0, 7, 128, 82, 4), reading(0, 7, 75, 45, 2), reading(0, 7, 125, 80))
         assertEquals(listOf(null, LeftOut.UNLIKELY, null), HomePressure.leftOut(newestFirst))
+        val mixed = listOf(reading(0, 7, 75, 45), reading(0, 7, 125, 80, 4), reading(0, 7, 76, 46, 2), reading(0, 7, 128, 82, 6))
+        assertEquals(List(4) { null }, HomePressure.leftOut(mixed), "by the hour each goes with one beside it")
         assertEquals(emptyList(), HomePressure.leftOut(emptyList()))
     }
 
