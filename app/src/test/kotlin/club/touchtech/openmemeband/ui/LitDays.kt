@@ -60,5 +60,5 @@ abstract class LitDays : RealUse() {
         worn(at(7, date = date), at(23, date = date), { 300 })
     }.also { slept(at(23), at(0, date = day.plusDays(1))) }
 
-    protected fun says(text: String) = assertTrue("no text is '$text': ${texts().distinct().take(120)}", await { texts().any { it == text } })
+    protected fun says(text: String) = assertExactly(text)
 }

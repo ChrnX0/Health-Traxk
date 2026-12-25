@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.DiscoveryStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
@@ -22,6 +23,7 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.settings.BodyNote
@@ -103,6 +105,7 @@ private fun RunningTrial(trial: DiscoveryStore.Trial, tonight: Long, model: Disc
             stringResource(R.string.disc_trial_followed),
             stringResource(R.string.disc_dated, dayText(night.day), side(trial.factor, night.withFactor)),
             checked = night.day !in trial.notFollowed,
+            margin = 0.dp,
         ) { model.setFollowed(trial, night.day, it) }
     }
     BodyNote(stringResource(R.string.disc_trial_no_peeking))
@@ -127,7 +130,7 @@ private fun TrialResult(trial: DiscoveryStore.Trial, result: SelfTrial.Result) {
         difference(metric, effect.value),
         difference(metric, effect.low),
         difference(metric, effect.high),
-        effect.nights,
+        counted(R.plurals.count_nights, effect.nights),
     )
     Finding(title, if (result.notFollowed > 0) answer + "\n" + stringResource(R.string.disc_trial_skipped, result.notFollowed) else answer)
 }

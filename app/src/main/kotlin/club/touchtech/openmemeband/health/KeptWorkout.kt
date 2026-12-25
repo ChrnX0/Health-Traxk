@@ -30,7 +30,7 @@ internal data class KeptWorkout(
     val loan: Boolean?,
     /** Null before the first numbers. */
     val session: LiveSession.Saved?,
-    /** The last moment the app knew that it was going on. */
+    /** The last word of the band while it was going on. */
     val seen: Long,
 ) {
     fun write(context: Context) {
@@ -83,11 +83,12 @@ internal data class KeptWorkout(
  * worth something after a restart of the phone too: only as what is already over.
  */
 internal object KeptRecord {
-    class Found(val record: PhoneRecord.Saved, val sameBoot: Boolean)
+    /** [lostAt] is when the band was last heard, if it was out of reach by then. */
+    class Found(val record: PhoneRecord.Saved, val lostAt: Long?, val sameBoot: Boolean)
 
     private fun prefs(context: Context) = context.getSharedPreferences("phone_workout", Context.MODE_PRIVATE)
 
-    fun write(context: Context, r: PhoneRecord.Saved) {
+    fun write(context: Context, r: PhoneRecord.Saved, lostAt: Long?) {
         val json = JSONObject()
             .put("boot", boot(context))
             .put("sport", r.sport)
@@ -96,6 +97,7 @@ internal object KeptRecord {
             .put("startedAt", r.startedAt)
             .put("pausedAt", r.pausedAt)
             .put("seen", r.seen)
+            .put("lostAt", lostAt)
             .put("metres", r.metres)
             .put("place", r.place?.let { JSONObject().put("time", it.time).put("lat", it.lat).put("lon", it.lon).put("accuracy", it.accuracyM?.toDouble()) })
             .put("calories", r.calories?.json())
@@ -127,6 +129,7 @@ internal object KeptRecord {
                 minHeartRate = o.intOrNull("pulseMin"),
                 session = o.optJSONObject("session")?.let(::session),
             ),
+            lostAt = o.longOrNull("lostAt"),
             sameBoot = o.getInt("boot") == boot(context),
         )
     }.getOrNull()

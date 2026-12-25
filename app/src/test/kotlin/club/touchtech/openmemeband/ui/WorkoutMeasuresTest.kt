@@ -164,7 +164,7 @@ class WorkoutMeasuresTest : RealApp() {
         seconds(start, 0 to burnt(10, every = 10) + burnt(10, every = 5))
         seconds(start - DAY, 0 to burnt(20, every = 10))
         show()
-        assertSees("Linha tracejada: seu normal, 9,0 kcal/min (treinos comparados: 4)")
+        assertSees("Linha tracejada: seu normal em 4 treinos, 9,0 kcal/min")
         back()
         go(Route.Workout(start - DAY))
         assertSees("média 6,0 · máx. 6,0")
@@ -233,7 +233,7 @@ class WorkoutMeasuresTest : RealApp() {
         withoutPulse(start, 120)
         show()
         assertSees("média 135 · máx. 150")
-        assertTrue("on top of the page: ${texts()}", await { ("Frequência cardíaca média" to "135 bpm") in texts().zipWithNext() })
+        assertSees("Frequência cardíaca média 135 bpm") // on top of the page
         tap("Comparar")
         assertSees("Frequência cardíaca média +20 bpm")
         go(Tab.WORKOUTS)
@@ -247,7 +247,7 @@ class WorkoutMeasuresTest : RealApp() {
         withoutPulse(start, 120)
         show()
         assertSees("Batimento acima do seu normal")
-        assertSees("Seu normal: 115 bpm (treinos comparados: 4)")
+        assertSees("Seu normal: 115 bpm, em 4 treinos")
         assertSees("A cor é o batimento contra o que este esporte costuma pedir de você")
     }
 
@@ -274,14 +274,14 @@ class WorkoutMeasuresTest : RealApp() {
         assertSees("Velocidade média 24,3 km/h máx. 41,0")
         assertSees("Ganho de elevação 120 m descida: 95 m")
         assertSees("Ponto mais alto 792 m mais baixo: 741 m")
-        assertFalse(sees("ppm"))
+        assertFalse(sees("passos/min"))
     }
 
     @Test
     fun `a run tells its form and the race times the band forecasts`() {
         aRun(start)
         show()
-        listOf("Cadência 168 ppm máx. 182", "Passos 5.040", "Passada 0,99 m", "Contato com o solo 245 ms", "Ritmo mais rápido 4:31 /km").forEach(::assertSees)
+        listOf("Cadência 168 passos/min máx. 182", "Passos 5.040", "Passada 0,99 m", "Contato com o solo 245 ms", "Ritmo mais rápido 4:31 /km").forEach(::assertSees)
         assertSees("Previsão de prova")
         listOf("5 km 28:41", "10 km 59:10", "Meia maratona 2:12:05", "Maratona 4:45:00").forEach(::assertSees)
         assertFalse("the pace is in the big card already", sees("Velocidade média"))
@@ -301,7 +301,7 @@ class WorkoutMeasuresTest : RealApp() {
             fields = mapOf(WorkoutField.STROKES to 620, WorkoutField.AVG_STROKE_RATE to 28, WorkoutField.MAX_STROKE_RATE to 28, WorkoutField.AVG_SWOLF to 42, WorkoutField.BEST_SWOLF to 42),
         )
         show()
-        assertSees("Cadência 168 ppm")
+        assertSees("Cadência 168 passos/min")
         listOf("máx. 168", "Ritmo mais rápido", "Ganho de elevação", "Ponto mais alto").forEach { assertFalse(it, sees(it)) }
         back()
         go(Route.Workout(start + 7_200))

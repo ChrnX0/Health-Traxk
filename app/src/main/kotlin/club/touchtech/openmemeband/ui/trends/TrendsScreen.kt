@@ -2,9 +2,12 @@ package club.touchtech.openmemeband.ui.trends
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.semantics.semantics
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.today.ActiveViewModel
+import club.touchtech.openmemeband.ui.today.AveragePlace
 import club.touchtech.openmemeband.ui.today.LightViewModel
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.formatInt
@@ -14,6 +17,8 @@ import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.today.weekText
 import club.touchtech.openmemeband.protocol.activity.ActiveWeek
 import club.touchtech.openmemeband.protocol.activity.TrendWindow
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.ui.platform.LocalDensity
@@ -212,11 +217,11 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
         // The cards open on the period this page shows, not on the current one.
         val detail = if (range == TrendRange.WEEK) Period.WEEK else Period.MONTH
         val sleepGoalH = goals.firstOrNull { it.kind == GoalKind.SLEEP }?.target ?: 8
-        item(key = "sleep") { SleepTrendCard(t, page.sleepScores, sleepGoalH) { navigator.push(Route.Sleep(end, detail)) } }
+        item(key = "sleep") { SleepTrendCard(t, page.sleepScores, page.usual[NightMetric.SLEEP_MINUTES], sleepGoalH) { navigator.push(Route.Sleep(end, detail)) } }
         item(key = "row1") {
             AdaptiveCards(
                 first = { StepsTile(t, stepGoal, it) { navigator.push(Route.MetricDetail(Metric.STEPS, end, detail)) } },
-                second = { RestingTile(t, page.previousRestingHr, it) { navigator.push(Route.MetricDetail(Metric.HEART_RATE, end, detail)) } },
+                second = { RestingTile(t, page.usual[NightMetric.RESTING_HR], it) { navigator.push(Route.MetricDetail(Metric.HEART_RATE, end, detail)) } },
             )
         }
         item(key = "row2") {
@@ -526,7 +531,7 @@ private fun GoalRow(row: GoalDays, range: TrendRange, nameWidth: Dp, countStyle:
 // ------------------------------------------------------------------ Sleep
 
 @Composable
-private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int, onClick: () -> Unit) {
+private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, usual: PersonalRange?, goalHours: Int, onClick: () -> Unit) {
     val c = Omb.colors
     // The nights in the average, or those read without a sleep time when there is no average.
     val nights = t.days.count { it.sleepMin != null }.takeIf { it > 0 } ?: t.days.count { it.nightRead }
@@ -535,11 +540,13 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TileTitle(R.drawable.ic_bedtime, stringResource(R.string.trends_sleep_avg), c.sleep, c.text)
+        val average = t.average { it.sleepMin }
         Text(
-            t.average { it.sleepMin }?.let { hm(it) } ?: stringResource(R.string.trends_none),
+            average?.let { hm(it) } ?: stringResource(R.string.trends_none),
             style = Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.025).em),
             color = c.text,
         )
+        AveragePlace(usual, average?.toDouble())
         val scored = scores.filterNotNull()
         val parts = listOfNotNull(
             if (scored.isNotEmpty()) stringResource(R.string.trends_score_chip, Math.round(scored.map { it.value }.average()).toInt()) else null,
@@ -571,6 +578,7 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
     val labelStyle = Omb.text.meta.copy(lineHeight = AXIS_LINE.em)
     val dim = c.sleep.copy(alpha = 0.45f)
     val goalText = stringResource(R.string.trends_goal_hours, goalHours)
+    val goal = stringResource(R.string.sleep_goal_label, goalHours)
     val goalStyle = labelStyle.copy(fontWeight = FontWeight.Bold)
     val goalWidth = (labelWidth(listOf(goalText), goalStyle) + 6.dp).coerceAtLeast(28.dp)
     // The day letters grow with the font size, so everything above them moves up. Taken from the letters: a height in sp grows less than they do.
@@ -604,7 +612,7 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
             goalText,
             style = goalStyle,
             color = on,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = (labels + goalH - line / 2).coerceAtLeast(0.dp)),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = (labels + goalH - line / 2).coerceAtLeast(0.dp)).semantics { contentDescription = goal },
         )
     }
 }
@@ -620,7 +628,7 @@ private fun AxisLabels(t: Trends, week: Boolean, locale: Locale, style: androidx
                     style = style,
                     color = color,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).forTheEye(),
                 )
             }
         }
@@ -692,7 +700,7 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
 }
 
 @Composable
-private fun RestingTile(t: Trends, previous: Int?, modifier: Modifier, onClick: () -> Unit) {
+private fun RestingTile(t: Trends, usual: PersonalRange?, modifier: Modifier, onClick: () -> Unit) {
     val c = Omb.colors
     val on = c.heart
     val locale = uiLocale()
@@ -719,21 +727,7 @@ private fun RestingTile(t: Trends, previous: Int?, modifier: Modifier, onClick: 
             TileMeta(stringResource(R.string.trends_no_data))
         } else {
             TileMeta(stringResource(R.string.trends_lowest_on, lowest.restingHr!!, dayName(lowest, t.range, locale)))
-            if (previous != null) {
-                val diff = avg - previous
-                val (below, above, same) = when (t.range) {
-                    TrendRange.WEEK -> Triple(R.string.trends_below_last_week, R.string.trends_above_last_week, R.string.trends_same_last_week)
-                    TrendRange.MONTH -> Triple(R.string.trends_below_last_month, R.string.trends_above_last_month, R.string.trends_same_last_month)
-                    TrendRange.QUARTER -> Triple(R.string.traxk_trend_below_quarter, R.string.traxk_trend_above_quarter, R.string.traxk_trend_same_quarter)
-                }
-                TileMeta(
-                    when {
-                        diff < 0 -> stringResource(below, -diff)
-                        diff > 0 -> stringResource(above, diff)
-                        else -> stringResource(same)
-                    },
-                )
-            }
+            AveragePlace(usual, avg.toDouble())
         }
     }
 }

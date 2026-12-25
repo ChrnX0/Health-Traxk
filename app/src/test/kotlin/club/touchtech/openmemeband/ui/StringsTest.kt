@@ -147,9 +147,11 @@ class StringsTest {
     @Test
     fun `a word between two marks stays with its number`() {
         val loose = Regex("(>|· )[\\p{L}-]+[:.]? %(\\d\\\$)?d(?=\\\\u00A0·|<)")
+        // "%1$s: %2$d" and nothing more is a part of a list, put together with marks in the code.
+        val part = Regex(">%\\d\\\$s: %\\d\\\$d<")
         val found = listOf("values", "values-pt-rBR").flatMap { folder ->
             File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
-                file.readLines().filter { "\\u00A0·" in it && loose.containsMatchIn(it) }.map { "$folder/${file.name}: ${it.trim()}" }
+                file.readLines().filter { "\\u00A0·" in it && loose.containsMatchIn(it) || part.containsMatchIn(it) }.map { "$folder/${file.name}: ${it.trim()}" }
             }
         }
         assertEquals("write \\u00A0 before the number in", "", found.joinToString("\n"))
@@ -165,6 +167,21 @@ class StringsTest {
             }
         }
         assertEquals("write \\u00A0 after the number in", "", found.joinToString("\n"))
+    }
+
+    /**
+     * "Seu normal: 115 bpm (treinos comparados: 4)" is a form filled in. In the middle of a text a count is said as one, "em 4 treinos". What begins with its name is
+     * a label, "Treinos importados: 12", also with a comma in it.
+     */
+    @Test
+    fun `a count in the middle of a text is said as one`() {
+        val filledIn = Regex("(?:[(·]|%\\d\\$[^<]*,)(?: |\\\\u00A0)*(?:\\p{L}+ ){0,2}\\p{L}+:(?: |\\\\u00A0)%\\d\\$,?d(?!%%|(?: |\\\\u00A0)\\p{L}| de | of )")
+        val found = listOf("values", "values-pt-rBR").flatMap { folder ->
+            File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
+                file.readLines().filter { ("<string " in it || "<item " in it) && filledIn.containsMatchIn(it.substringAfter('>')) }.map { "$folder/${file.name}: ${it.trim()}" }
+            }
+        }
+        assertEquals("give it a plural of its own in", "", found.joinToString("\n"))
     }
 
     /** With "Mais" held to the 3 and not the 3 to "treinos", the number was alone at the end of its line. */
@@ -208,10 +225,10 @@ class StringsTest {
         val hard = mapOf(
             "values-pt-rBR" to "\\d+d\\b| p/|\\bAnt\\.|\\blotes?\\b|espars[ao]|majoritariamente|localmente|(registros?|histórico|arquivos?|dados|resumo|comparação) loca(l|is)\\b|" +
                 "auditoria|auditando|\\bFC\\b|\\blog\\b|\\w\\(s\\)|\\bmedian[ao]s?\\b|\\bamostra(s|gem|gens)?\\b|metadado|sess(ão|ões) (principa|de sono)|\\blacunas?\\b|" +
-                "\\bcobertura\\b|evidência|keystore|\\bcache\\b|OAuth|\\bdespertares\\b|cifrad|\\bfases? d[eo] sono",
+                "\\bcobertura\\b|evidência|keystore|\\bcache\\b|OAuth|\\bdespertares\\b|cifrad|\\bfases? d[eo] sono|\\bresp\\.|\\bppm\\b|VFC \\(RMSSD\\)",
             "values" to "\\d+d\\b|\\bPrev\\b|\\bmedian|\\bsampl|\\bvs\\b|\\bdeltas?\\b|\\w\\(s\\)|\\bbatch|unparsed|\\baudit|metadata|payload|\\blocally\\b|" +
                 "\\blocal (record|history|summary|comparison|file|send|request|sleep|night|category|data|health)|keystore|\\bcache\\b|\\bcoverage\\b|\\bsparse|\\bHR\\b|\\bsleep sessions?\\b|" +
-                "\\bdefer|OAuth|evidence|awakening",
+                "\\bdefer|OAuth|evidence|awakening|\\bspm\\b|HRV \\(RMSSD\\)",
         )
         // What stands for a number, "%2$02d", is no word.
         val filled = Regex("%\\d\\$[\\d.]*[a-z]")

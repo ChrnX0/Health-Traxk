@@ -7,6 +7,7 @@
     <string name="occ_low_spo2">Saturação baixa</string>
     <string name="occ_high_stress">Estresse alto</string>
     <string name="occ_rhythm">Ritmo irregular</string>
+    <string name="occ_at">Às %1$s</string>
     <string name="occ_limit">%1$s\u00A0· limite\u00A0de\u00A0%2$s</string>
     <string name="occ_up_to">até %1$s</string>
     <string name="occ_down_to">até %1$s</string>

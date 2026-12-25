@@ -48,7 +48,9 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.countForm
 import club.touchtech.openmemeband.ui.components.chartCard
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.AveragePlace
 import club.touchtech.openmemeband.ui.today.ReadinessLevelChip
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.currentDate
@@ -108,7 +110,7 @@ internal fun LazyListScope.trainingSection(t: Trends, training: TrainingPage, on
     training.load?.let { load -> item(key = "training_load") { LoadCard(t, training.loadDays, load) { onInfo(MetricInfo.LOAD) } } }
     training.fitness?.let { f -> item(key = "training_fitness") { FitnessCard(t, f) { onInfo(MetricInfo.FORM) } } }
     training.vitality?.let { v -> item(key = "training_vitality") { VitalityCard(t, training.vitalityDays, v) { onInfo(MetricInfo.VITALITY) } } }
-    training.hrv?.let { h -> item(key = "training_hrv") { HrvCard(t, h) { onInfo(MetricInfo.HRV) } } }
+    training.hrv?.let { h -> item(key = "training_hrv") { HrvCard(t, h) { onInfo(if (h.weekUsual != null) MetricInfo.HRV_AVERAGE else MetricInfo.HRV) } } }
     val recovery = training.recovery
     val vo2 = training.vo2
     if (recovery != null || vo2 != null) {
@@ -335,7 +337,7 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
     val infoTitle = stringResource(R.string.trends_vitality_info_title)
     Card(c.surfaceContainer) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f).saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_vitality_title), on, c.text)
                 Text(v.total?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
             }
@@ -406,7 +408,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
         } else {
             stringResource(R.string.trends_hrv_night, dayWord(h.date.minusDays(1), locale))
         }
-        Meta(night + (h.weekAvg?.let { "\u00A0· " + stringResource(R.string.trends_hrv_week, it) } ?: ""), c.textSecondary)
+        Meta(night, c.textSecondary)
         val usual = h.usual
         if (usual != null) {
             Meta(stringResource(R.string.trends_hrv_range, usual.low.roundToInt(), usual.high.roundToInt()), c.textSecondary)
@@ -416,6 +418,10 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
                 pluralStringResource(R.plurals.trends_hrv_range_pending, h.nightsBefore + 1, h.nightsBefore + 1, PersonalRange.MIN_NIGHTS + 1),
                 c.textSecondary,
             )
+        }
+        h.weekAvg?.let {
+            Meta(stringResource(R.string.trends_hrv_week, it), c.textSecondary)
+            AveragePlace(h.weekUsual, it.toDouble())
         }
         Meta(stringResource(R.string.trends_hrv_note), c.textSecondary)
     }
@@ -427,7 +433,7 @@ private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, onInfo: () -> 
     val locale = uiLocale()
     val title = stringResource(R.string.trends_recovery)
     Column(
-        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
+        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TileTitle(R.drawable.ic_battery_charging, title, c.move, c.text)
@@ -455,7 +461,7 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier, onInfo: () -> Unit) {
     val locale = uiLocale()
     val title = stringResource(R.string.trends_vo2)
     Column(
-        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
+        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text)

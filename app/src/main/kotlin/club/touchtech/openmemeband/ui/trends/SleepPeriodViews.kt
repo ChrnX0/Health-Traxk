@@ -10,6 +10,8 @@ import club.touchtech.openmemeband.health.naps
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.today.HeroStats
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -37,7 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -49,9 +50,12 @@ import club.touchtech.openmemeband.protocol.activity.MissingReadings.Why
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.SleepStageAverages
 import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -61,6 +65,7 @@ import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
+import club.touchtech.openmemeband.ui.today.AveragePlace
 import club.touchtech.openmemeband.ui.today.CardHeader
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.NoDataCard
@@ -80,12 +85,14 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 private const val DASH = "—"
 
-/** Week and Month sections for [SleepScreen], matching the metric detail screens' period views. */
+/** Week and Month sections for [SleepScreen], matching the metric detail screens' period views. Its averages are held against what was [usual] for them. */
 internal fun LazyListScope.sleepPeriod(
     data: SleepPeriodData,
+    usual: Map<NightMetric, PersonalRange>,
     goalHours: Int,
     today: LocalDate,
     selected: LocalDate?,
@@ -118,13 +125,14 @@ internal fun LazyListScope.sleepPeriod(
             Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.sleepContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.sleep_avg_per_night), style = Omb.text.chip, color = on)
                 Text(
                     avgMin?.let { hm(it) } ?: DASH,
                     style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em),
                     color = on,
                 )
+                AveragePlace(usual[NightMetric.SLEEP_MINUTES], avgMin?.toDouble(), style = Omb.text.rowSub, ink = on)
             }
             HeroStats(
                 on,
@@ -143,6 +151,7 @@ internal fun LazyListScope.sleepPeriod(
                 data, { d -> d.asleepMin?.takeIf { it > 0 } }, { if (it >= goalMin) c.sleep else short }, line = goalMin, height = if (month) 120.dp else 140.dp,
                 today = today, selected = selected, description = stringResource(R.string.sleep_per_night), onOpenDay = onOpenDay,
             )
+            if (NightMetric.SLEEP_MINUTES in usual) Explain(stringResource(R.string.usual_average_how), stringResource(R.string.usual_average_sleep))
         }
     }
 
@@ -160,8 +169,8 @@ internal fun LazyListScope.sleepPeriod(
     val totalNapMin = data.past.sumOf { it.night?.napMinutes ?: 0 }
     val avgHr = data.average { it.avgHr }
     val avgSpo2 = data.average { it.avgSpo2 }
-    val avgHrv = data.average { it.hrv }
-    val avgBreathing = data.past.mapNotNull { it.breathing }.takeIf { it.isNotEmpty() }?.average()
+    val avgHrv = data.mean { it.hrv }
+    val avgBreathing = data.mean { it.breathing }
 
     if (avgBed != null && avgWake != null) {
         item(key = "schedule") {
@@ -180,7 +189,9 @@ internal fun LazyListScope.sleepPeriod(
         item(key = "vitals") {
             val side = !largeText
             val hrv: @Composable (Modifier) -> Unit = { m ->
-                StatCard(R.drawable.ic_monitor_heart, stringResource(R.string.sleep_hrv), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it) } ?: DASH, m)
+                StatCard(R.drawable.ic_monitor_heart, stringResource(R.string.sleep_hrv), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) } ?: DASH, m) {
+                    AveragePlace(usual[NightMetric.HRV], avgHrv)
+                }
             }
             val naps: @Composable (Modifier) -> Unit = { m ->
                 StatCard(
@@ -194,7 +205,11 @@ internal fun LazyListScope.sleepPeriod(
                 if (avgHr != null || avgSpo2 != null) {
                     AdaptiveCards(
                         { m -> StatCard(R.drawable.ic_favorite, stringResource(R.string.sleep_avg_hr), avgHr?.let { stringResource(R.string.sleep_bpm, it) } ?: DASH, m.fillMaxHeight()) },
-                        { m -> StatCard(R.drawable.ic_water_drop, stringResource(R.string.sleep_avg_spo2), avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: DASH, m.fillMaxHeight()) },
+                        { m ->
+                            StatCard(R.drawable.ic_water_drop, stringResource(R.string.sleep_avg_spo2), avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: DASH, m.fillMaxHeight()) {
+                                AveragePlace(usual[NightMetric.SPO2], avgSpo2?.toDouble())
+                            }
+                        },
                     )
                 }
                 if (avgBreathing != null) {
@@ -203,7 +218,7 @@ internal fun LazyListScope.sleepPeriod(
                         stringResource(R.string.truth_breathing),
                         stringResource(R.string.truth_breathing_value, avgBreathing),
                         Modifier.fillMaxWidth(),
-                    )
+                    ) { AveragePlace(usual[NightMetric.BREATHING], avgBreathing) }
                 }
                 when {
                     avgHrv != null && totalNaps > 0 -> AdaptiveCards({ m -> hrv(m.fillMaxHeight()) }, { m -> naps(m.fillMaxHeight()) })
@@ -278,7 +293,7 @@ private fun LazyListScope.missingNights(data: SleepPeriodData, today: LocalDate)
 }
 
 @Composable
-private fun MissingDates(cause: String, dates: List<LocalDate>) = Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+private fun MissingDates(cause: String, dates: List<LocalDate>) = Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
     WholeText(cause, style = Omb.text.rowTitle, color = Omb.colors.text)
     Text(datesText(dates), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
 }
@@ -372,7 +387,7 @@ internal fun NightBars(
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.weight(1f).wrapContentWidth(unbounded = true),
+                    modifier = Modifier.weight(1f).forTheEye().wrapContentWidth(unbounded = true),
                 )
             }
         }
@@ -398,7 +413,7 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages) {
             entries.forEach { (stage, min) ->
                 val look = looks.getValue(stage)
                 val pct = percents.getValue(stage)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.saidAsOne(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Swatch(look.color, size = 14.dp)
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(look.label), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text)

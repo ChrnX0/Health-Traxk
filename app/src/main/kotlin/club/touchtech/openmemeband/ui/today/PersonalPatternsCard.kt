@@ -22,6 +22,7 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onDays
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlin.math.roundToInt
 
@@ -90,7 +91,7 @@ internal fun PersonalPatternsCard(day: DayExtras) {
 
 @Composable
 private fun PatternEvidence(label: String, observed: String?, reference: String?) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, style = Omb.text.cardTitle, color = Omb.colors.text)
         Text(observed ?: stringResource(R.string.traxk_pattern_missing), style = Omb.text.body, color = Omb.colors.text)
         Text(reference ?: stringResource(R.string.traxk_pattern_no_reference), style = Omb.text.rowSub, color = Omb.colors.textSecondary)

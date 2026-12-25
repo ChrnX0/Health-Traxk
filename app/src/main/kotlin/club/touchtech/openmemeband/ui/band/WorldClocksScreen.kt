@@ -52,7 +52,10 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.asksFor
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -146,6 +149,7 @@ private fun HomeClock(now: ZonedDateTime) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(36.dp))
             .background(c.primary)
+            .saidAsOne()
             .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 22.dp),
         beside = Alignment.Bottom,
         side = {
@@ -187,7 +191,7 @@ private fun ClockRow(code: String, city: City?, now: ZonedDateTime, onRemove: ()
                 }
             }
         }
-        TextWithSide(Modifier.weight(1f), gap = 8.dp, side = time) {
+        TextWithSide(Modifier.weight(1f).saidAsOne(), gap = 8.dp, side = time) {
             Column {
                 Text(city?.name ?: code, style = Omb.text.rowTitle, color = c.text)
                 if (city != null) {
@@ -245,7 +249,7 @@ private fun AddCitySheet(cities: List<City>, taken: List<String>, onAdd: (City) 
 @Composable
 private fun SearchField(value: String, onValue: (String) -> Unit) {
     val c = Omb.colors
-    val label = stringResource(R.string.wc_search)
+    val label = stringResource(R.string.band_search_city)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(CircleShape).background(c.surfaceContainer).padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -253,14 +257,14 @@ private fun SearchField(value: String, onValue: (String) -> Unit) {
     ) {
         Icon(painterResource(R.drawable.ic_search), null, Modifier.size(24.dp), tint = c.text)
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text(stringResource(R.string.band_search_city), style = Omb.text.body.copy(fontSize = 17.sp), color = c.textSecondary)
+            if (value.isEmpty()) Text(label, Modifier.forTheEye(), style = Omb.text.body.copy(fontSize = 17.sp), color = c.textSecondary)
             BasicTextField(
                 state = rememberHoistedTextFieldState(value, onValue),
                 lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = Omb.text.body.copy(fontSize = 17.sp, fontWeight = Omb.text.rowTitle.fontWeight, color = c.text),
                 cursorBrush = SolidColor(c.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+                modifier = Modifier.fillMaxWidth().asksFor(label),
             )
         }
         if (value.isNotEmpty()) {
@@ -282,8 +286,7 @@ private fun CityRow(city: City, onAdd: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onAdd)
-            .semantics { contentDescription = add }
+            .clickable(role = Role.Button, onClickLabel = add, onClick = onAdd)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

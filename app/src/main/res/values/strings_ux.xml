@@ -42,7 +42,6 @@
     <string name="ux_workouts_strength">Strength log</string>
     <string name="ux_workouts_zones">Heart zones</string>
     <string name="ux_workouts_week_none">No workouts yet</string>
-    <string name="ux_workouts_usual">Your usual week: %1$s</string>
     <string name="ux_workouts_weeks">Last %1$d\u00A0weeks</string>
     <string name="ux_workout_compare">Compare</string>
     <string name="ux_workout_export">Export and route privacy</string>

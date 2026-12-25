@@ -27,6 +27,7 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.chartCard
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.standingOut
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.SealedTitle
@@ -115,6 +116,6 @@ private fun AtThisPace(heart: HeartAtPace, zone: ZoneId) {
         }
     }
     LabelsAlong(listOf(dayName(each.first().start, zone), stringResource(R.string.wfall_this)), Omb.text.meta, c.textSecondary)
-    Note(stringResource(R.string.wcal_usual, stringResource(R.string.workouts_value_bpm, heart.usual), heart.others))
+    Note(stringResource(R.string.wcal_usual, stringResource(R.string.workouts_value_bpm, heart.usual), counted(R.plurals.count_workouts, heart.others)))
     Note(stringResource(R.string.hpace_band, HeartAtPace.DIFFERS - 1))
 }

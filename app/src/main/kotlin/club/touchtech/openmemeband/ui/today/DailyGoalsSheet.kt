@@ -7,6 +7,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
+import club.touchtech.openmemeband.ui.bandsettings.ReorderRow
+import club.touchtech.openmemeband.ui.bandsettings.moved
 import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,6 +79,9 @@ import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.anyDigits
 import club.touchtech.openmemeband.ui.components.labelWidth
+import club.touchtech.openmemeband.ui.components.saidAsOne
+import club.touchtech.openmemeband.ui.components.saidWhenChanged
+import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.components.wordWidth
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
@@ -201,40 +206,46 @@ private fun GoalRows(goals: MutableList<DailyGoal>, modifier: Modifier) = BoxWit
     var dragging by remember { mutableStateOf<GoalKind?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        goals.forEach { goal ->
+        goals.forEachIndexed { i, goal ->
             key(goal.kind) {
                 val isDragging = dragging == goal.kind
+                fun move(to: Int): (() -> Unit)? = if (dragging == null && to in goals.indices) ({ goals.add(to, goals.removeAt(i)) }) else null
                 GoalRow(
                     goal = goal,
                     beside = beside,
                     canRemove = goals.size > 1,
                     modifier = Modifier.zIndex(if (isDragging) 1f else 0f).graphicsLayer { translationY = if (isDragging) offset else 0f }.onSizeChanged { heights[goal.kind] = it.height },
-                    grip = Modifier.pointerInput(goal.kind) {
-                        detectDragGestures(
-                            onDragStart = {
-                                dragging = goal.kind
-                                offset = 0f
-                            },
-                            onDragEnd = {
-                                dragging = null
-                                offset = 0f
-                            },
-                            onDragCancel = {
-                                dragging = null
-                                offset = 0f
-                            },
-                        ) { change, amount ->
-                            change.consume()
-                            offset += amount.y
-                            val i = goals.indexOfFirst { it.kind == goal.kind }
-                            val next = if (offset > 0) i + 1 else i - 1
-                            val step = goals.getOrNull(next)?.let { (heights[it.kind] ?: 0) + gap }
-                            if (i >= 0 && step != null && abs(offset) > step / 2) {
-                                goals.add(next, goals.removeAt(i))
-                                offset -= if (next > i) step else -step
+                    r = ReorderRow(
+                        handle = Modifier.pointerInput(goal.kind) {
+                            detectDragGestures(
+                                onDragStart = {
+                                    dragging = goal.kind
+                                    offset = 0f
+                                },
+                                onDragEnd = {
+                                    dragging = null
+                                    offset = 0f
+                                },
+                                onDragCancel = {
+                                    dragging = null
+                                    offset = 0f
+                                },
+                            ) { change, amount ->
+                                change.consume()
+                                offset += amount.y
+                                val at = goals.indexOfFirst { it.kind == goal.kind }
+                                val next = if (offset > 0) at + 1 else at - 1
+                                val step = goals.getOrNull(next)?.let { (heights[it.kind] ?: 0) + gap }
+                                if (at >= 0 && step != null && abs(offset) > step / 2) {
+                                    goals.add(next, goals.removeAt(at))
+                                    offset -= if (next > at) step else -step
+                                }
                             }
-                        }
-                    },
+                        },
+                        dragging = isDragging,
+                        moveUp = move(i - 1),
+                        moveDown = move(i + 1),
+                    ),
                     onChange = { target -> goals.indexOfFirst { it.kind == goal.kind }.takeIf { it >= 0 }?.let { goals[it] = goal.copy(target = target) } },
                     onRemove = { goals.removeAll { it.kind == goal.kind } },
                 )
@@ -244,17 +255,17 @@ private fun GoalRows(goals: MutableList<DailyGoal>, modifier: Modifier) = BoxWit
 }
 
 @Composable
-private fun GoalRow(goal: DailyGoal, beside: Boolean, canRemove: Boolean, modifier: Modifier, grip: Modifier, onChange: (Int) -> Unit, onRemove: () -> Unit) {
+private fun GoalRow(goal: DailyGoal, beside: Boolean, canRemove: Boolean, modifier: Modifier, r: ReorderRow, onChange: (Int) -> Unit, onRemove: () -> Unit) {
     val c = Omb.colors
     val kind = goal.kind
+    val name = stringResource(kind.label)
     val (disc, onDisc) = kind.discColors()
-    val reorder = stringResource(R.string.today_goals_reorder)
     Row(
         modifier.fillMaxWidth().heightIn(min = 76.dp).clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).padding(start = 8.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(grip.size(width = 24.dp, height = 48.dp).semantics { contentDescription = reorder }, contentAlignment = Alignment.Center) {
+        Box(r.handle.size(width = 24.dp, height = 48.dp), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_drag_indicator), null, Modifier.size(20.dp), tint = c.textSecondary)
         }
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(disc), contentAlignment = Alignment.Center) {
@@ -263,25 +274,29 @@ private fun GoalRow(goal: DailyGoal, beside: Boolean, canRemove: Boolean, modifi
         val stepper: @Composable () -> Unit = {
             Row(Modifier.height(44.dp).clip(CircleShape).background(c.surface), verticalAlignment = Alignment.CenterVertically) {
                 val atMin = goal.target <= kind.min
+                val number = formatInt(goal.target)
                 if (atMin && canRemove) {
-                    StepButton(R.drawable.ic_close, stringResource(R.string.today_goals_remove, stringResource(kind.label)), repeat = false, onStep = onRemove)
+                    StepButton(R.drawable.ic_close, stringResource(R.string.today_goals_remove, name), repeat = false, onStep = onRemove)
                 } else {
-                    StepButton(R.drawable.ic_remove, stringResource(R.string.today_goals_less), enabled = !atMin) { onChange((goal.target - kind.step).coerceAtLeast(kind.min)) }
+                    StepButton(R.drawable.ic_remove, stringResource(R.string.today_goals_less) + ", " + name, enabled = !atMin) { onChange((goal.target - kind.step).coerceAtLeast(kind.min)) }
                 }
                 Text(
-                    formatInt(goal.target),
+                    number,
                     style = stepFigure,
                     color = c.text,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(min = NUMBER_WIDTH),
+                    // A screen reader comes to it between the two buttons, away from its name.
+                    modifier = Modifier.widthIn(min = NUMBER_WIDTH).saidWhenChanged().semantics { contentDescription = "$name, $number" },
                     maxLines = 1,
                 )
-                StepButton(R.drawable.ic_add, stringResource(R.string.today_goals_more), enabled = goal.target < kind.max) { onChange((goal.target + kind.step).coerceAtMost(kind.max)) }
+                StepButton(R.drawable.ic_add, stringResource(R.string.today_goals_more) + ", " + name, enabled = goal.target < kind.max) { onChange((goal.target + kind.step).coerceAtMost(kind.max)) }
             }
         }
         Column(Modifier.weight(1f)) {
-            Text(stringResource(kind.label), style = Omb.text.cardTitle, color = c.text)
-            Text(stringResource(kind.unitLabel), style = Omb.text.rowSub, color = c.textSecondary)
+            Column(Modifier.fillMaxWidth().saidAsOne().moved(name, r)) {
+                Text(name, style = Omb.text.cardTitle, color = c.text)
+                Text(stringResource(kind.unitLabel), style = Omb.text.rowSub, color = c.textSecondary)
+            }
             if (!beside) {
                 Spacer(Modifier.height(4.dp))
                 stepper()
@@ -377,7 +392,7 @@ private fun ToggleRow(icon: Int, title: String, subtitle: String, checked: Boole
     val c = Omb.colors
     val alpha = if (enabled) 1f else 0.5f
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(enabled = enabled) { onChange(!checked) }.padding(8.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).switched(checked).clickable(enabled = enabled) { onChange(!checked) }.padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -386,6 +401,6 @@ private fun ToggleRow(icon: Int, title: String, subtitle: String, checked: Boole
             Text(title, style = Omb.text.rowTitle.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text.copy(alpha = alpha))
             Text(subtitle, style = Omb.text.rowSub, color = c.textSecondary.copy(alpha = alpha))
         }
-        OmbSwitch(title, checked, onChange, enabled)
+        OmbSwitch(null, checked, onChange, enabled)
     }
 }

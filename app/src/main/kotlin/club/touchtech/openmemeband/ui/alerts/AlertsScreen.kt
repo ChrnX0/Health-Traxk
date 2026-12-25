@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.control.hexBytes
 import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.features.BandSupport
@@ -235,7 +236,7 @@ fun AlertsScreen() {
                     val apps = pluralStringResource(R.plurals.alerts_apps_count, rulePackages.size, rulePackages.size)
                     NavRow(
                         stringResource(R.string.alerts_rules_row_title),
-                        if (customCount == 0) stringResource(R.string.alerts_rules_row_default, apps) else stringResource(R.string.alerts_rules_row_custom, apps, customCount),
+                        if (customCount == 0) stringResource(R.string.alerts_rules_row_default, apps) else stringResource(R.string.today_sub, apps, counted(R.plurals.count_custom, customCount)),
                         icon = R.drawable.ic_tune,
                         iconContainer = Omb.colors.sunContainer,
                         iconContent = Omb.colors.onSunContainer,
@@ -438,6 +439,8 @@ private fun Hero(
                     stringResource(R.string.alerts_hero_title),
                     style = Omb.text.barTitle.copy(lineHeight = 27.sp, letterSpacing = (-0.025).em),
                     color = c.onPrimary,
+                    // The switch says it.
+                    modifier = Modifier.forTheEye(),
                 )
                 Row(
                     Modifier.then(if (hasAccess) Modifier else Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onAccess)),

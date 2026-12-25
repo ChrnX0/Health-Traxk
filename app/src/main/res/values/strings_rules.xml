@@ -39,7 +39,7 @@
     <string name="rules_proof_until">On now, until %1$s.</string>
     <string name="rules_proof_since">On now. Started: %1$s.</string>
     <string name="rules_proof_untested">Being tested: the band hasn\'t shown yet that it tells when this happens. For now the rule only takes notes.</string>
-    <string name="rules_proof_testing">Being tested: right %1$d of %2$d times, false alarms: %3$d. The rule only takes notes until the band gets it right at least %4$d times, with few mistakes.</string>
+    <string name="rules_proof_testing">Being tested: right %1$d of %2$d times, with %3$s. The rule only takes notes until the band gets it right at least %4$d times, with few mistakes.</string>
     <string name="rules_proof_last">Last: %1$s.</string>
     <string name="rules_proof_last_for">Last: %1$s, for %2$s.</string>
     <string name="rules_proof_lost">Times the end wasn\'t told: %1$d.</string>

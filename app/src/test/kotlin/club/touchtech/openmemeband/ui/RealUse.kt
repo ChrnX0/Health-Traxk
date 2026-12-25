@@ -107,6 +107,12 @@ abstract class RealUse : RealApp() {
         weather.update { all -> all.mapValues { (_, it) -> it.copy(fetchedAt = it.fetchedAt.minusMillis(back)) } }
     }
 
+    /** The GPS finds the phone, [metres] north of the first place, a moment after the last time. */
+    protected fun fix(metres: Int = 0, accuracy: Float = 5f) {
+        app.found(metres, accuracy)
+        settle(1)
+    }
+
     /** Opens the app of someone who paired the band long ago and keeps it connected. */
     protected fun use() {
         shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.POST_NOTIFICATIONS)

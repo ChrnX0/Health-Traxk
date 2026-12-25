@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
@@ -54,6 +55,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.wordWidth
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.momentText
@@ -211,6 +213,29 @@ internal val PersonalRange.Position?.place: Int
 internal val PersonalRange.Position?.out: Boolean get() = this != null && this != PersonalRange.Position.WITHIN
 
 /**
+ * Where the [average] of some nights falls in what is [usual] for one, as a line under it. Nothing while that isn't known. On a coloured card it is
+ * written in its [ink], as the colour that asks for a second look can't be read there.
+ */
+@Composable
+internal fun AveragePlace(usual: PersonalRange?, average: Double?, style: TextStyle = Omb.text.meta, ink: Color? = null) {
+    if (usual == null || average == null) return
+    val position = usual.position(average)
+    val words = when (position) {
+        PersonalRange.Position.WITHIN -> R.string.usual_average_within
+        PersonalRange.Position.ABOVE -> R.string.usual_average_above
+        PersonalRange.Position.BELOW -> R.string.usual_average_below
+    }
+    Text(stringResource(words, usual.ends()), style = style, color = ink ?: if (position.out) Omb.colors.energy else Omb.colors.textSecondary)
+}
+
+/** From where to where it goes, with the unit once. One number where both ends are written alike. */
+@Composable
+private fun PersonalRange.ends(): String {
+    val from = metric.number(low)
+    return if (from == metric.number(high)) metric.text(high) else stringResource(R.string.disc_span, from, metric.text(high))
+}
+
+/**
  * What stood out in a night, a sentence each: the numbers of the body, the furthest from this person's usual first, and then the stages. The band
  * measures the body and only works out the stages, so those come after. When none did, one sentence says whether all were in their usual or some
  * just out of it, as its tile shows. Null while nothing has a usual.
@@ -261,7 +286,7 @@ private fun VitalTile(v: Vital, onClick: (() -> Unit)?) {
     val range = v.range
     Column(
         Modifier.clip(OmbShapes.tile).background(c.surfaceContainer)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(14.dp),
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.saidAsOne()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

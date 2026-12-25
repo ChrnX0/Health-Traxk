@@ -64,13 +64,7 @@
     <string name="trends_goal_met_days">Goal met on %1$d of %2$s</string>
     <string name="trends_resting_hr">Resting heart rate</string>
     <string name="trends_bpm">bpm</string>
-    <string name="trends_lowest_on">Lowest %1$d on %2$s</string>
-    <string name="trends_below_last_week">%1$d below last week</string>
-    <string name="trends_above_last_week">%1$d above last week</string>
-    <string name="trends_same_last_week">Same as last week</string>
-    <string name="trends_below_last_month">%1$d below the month before</string>
-    <string name="trends_above_last_month">%1$d above the month before</string>
-    <string name="trends_same_last_month">Same as the month before</string>
+    <string name="trends_lowest_on">Lowest: %1$d, on %2$s</string>
     <string name="trends_stress">Stress</string>
     <string name="trends_highest_on">Highest on %1$s</string>
     <string name="trends_spo2">SpO₂</string>

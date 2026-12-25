@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
+import androidx.compose.ui.platform.LocalResources
 import club.touchtech.openmemeband.ui.components.counted
 import android.content.Context
 import androidx.annotation.StringRes
@@ -56,6 +57,8 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.trends.uiLocale
+import java.text.Collator
 import java.text.NumberFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -314,6 +317,7 @@ private fun answerName(key: String): Int? = when (key) {
         SettingKind.SCREEN_ON_NOTIFICATIONS -> R.string.traxk_fwmap_screen_on
         SettingKind.NIGHT_RECORDING -> R.string.rec_title
         SettingKind.LIGHT_AND_MOVEMENT -> R.string.light_title
+        SettingKind.SLEEP_DIARY_REMINDER -> R.string.diary_ask_title
         null -> null
     }
 }
@@ -352,10 +356,15 @@ internal fun FirmwareMapPage() {
         if (firmwares?.isEmpty() == true) item { Footnote(stringResource(R.string.traxk_fwmap_empty)) }
         firmwares?.forEach { firmware ->
             item {
-                SettingsCard("${firmware.model}\u00A0· ${firmware.version}") {
-                    firmware.answers.forEach { a ->
-                        val name = answerName(a.key)?.let { stringResource(it) } ?: a.key
-                        BodyNote("$name: ${if (a.offered) yes else no}\u00A0· ${dateTime(context, a.at)}")
+                val resources = LocalResources.current
+                val locale = uiLocale()
+                // They are kept in the order in which the band answered, which says nothing.
+                val answers = remember(firmware, resources, locale) {
+                    firmware.answers.map { a -> (answerName(a.key)?.let(resources::getString) ?: a.key) to a }.sortedWith(compareBy(Collator.getInstance(locale)) { it.first })
+                }
+                Section("${firmware.model}\u00A0· ${firmware.version}") {
+                    answers.forEach { (name, a) ->
+                        row { ListRow(name, stringResource(R.string.today_sub, if (a.offered) yes else no, dateTime(context, a.at))) }
                     }
                 }
             }

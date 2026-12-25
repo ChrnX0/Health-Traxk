@@ -1,19 +1,19 @@
 <resources>
     <plurals name="traxk_route_preview_count">
-        <item quantity="one">%1$d ponto de localização no arquivo</item>
-        <item quantity="many">%1$d pontos de localização no arquivo</item>
-        <item quantity="other">%1$d pontos de localização no arquivo</item>
+        <item quantity="one">%1$,d\u00A0ponto de localização no arquivo</item>
+        <item quantity="many">%1$,d\u00A0pontos de localização no arquivo</item>
+        <item quantity="other">%1$,d\u00A0pontos de localização no arquivo</item>
     </plurals>
     <string name="traxk_sleep_compare_periods">Comparar períodos de sono</string>
     <string name="traxk_sleep_compare_since">A partir de %1$s</string>
-    <string name="traxk_sleep_compare_missing">Menos de três noites com duração conhecida.</string>
+    <string name="traxk_sleep_compare_missing">Faltam noites: são precisas 3 com a duração medida, sem contar as atípicas.</string>
     <string name="traxk_sleep_compare_regularity">Variação habitual do horário de dormir\u00A0· %1$d\u00A0min (%2$s)</string>
     <plurals name="traxk_sleep_compare_rested">
         <item quantity="one">Com disposição em %1$d de %2$d manhã avaliada</item>
         <item quantity="many">Com disposição em %1$d de %2$d manhãs avaliadas</item>
         <item quantity="other">Com disposição em %1$d de %2$d manhãs avaliadas</item>
     </plurals>
-    <string name="traxk_sleep_compare_same_days">Compara até %1$s por período, usando as noites habituais.</string>
+    <string name="traxk_sleep_compare_same_days">Compara até %1$s de cada período, sem as noites atípicas.</string>
     <string name="traxk_band_morning_sync">Sincronizar perto do horário de acordar</string>
     <string name="traxk_band_morning_off">Agenda uma sincronização extra com a pulseira conectada.</string>
     <string name="traxk_band_morning_time">Por volta de %1$s\u00A0· toque para alterar o horário</string>
@@ -24,16 +24,16 @@
     <string name="traxk_diary_unusual_note">A noite continua no histórico. Seu normal e o horário em que você costuma dormir vêm das outras noites em todas as telas, nos avisos e na pulseira, assim como a nota de recuperação e a comparação do diário.</string>
     <string name="traxk_diary_unusual_mode">Este dia está marcado como “%1$s” nos Modos de vida, então a noite já conta como atípica. Seu normal e o horário em que você costuma dormir vêm das outras noites.</string>
     <plurals name="traxk_hc_pending_files">
-        <item quantity="one">%1$d arquivo da pulseira com envio pendente</item>
-        <item quantity="other">%1$d arquivos da pulseira com envio pendente</item>
+        <item quantity="one">%1$,d\u00A0arquivo da pulseira com envio pendente</item>
+        <item quantity="other">%1$,d\u00A0arquivos da pulseira com envio pendente</item>
     </plurals>
     <plurals name="traxk_band_saved_files">
-        <item quantity="one">%1$d arquivo novo nesta sincronização</item>
-        <item quantity="other">%1$d arquivos novos nesta sincronização</item>
+        <item quantity="one">%1$,d\u00A0arquivo novo nesta sincronização</item>
+        <item quantity="other">%1$,d\u00A0arquivos novos nesta sincronização</item>
     </plurals>
     <string name="traxk_sleep_evidence">Quanto da noite foi registrado</string>
     <string name="traxk_sleep_evidence_stages">Estágios do sono: registrados em %1$d%% da noite.</string>
-    <string name="traxk_sleep_evidence_interruptions">Vezes que você acordou: %1$d\u00A0· saiu da cama: %2$d</string>
+    <string name="traxk_sleep_evidence_interruptions">Acordou %1$s\u00A0· saiu da cama %2$s</string>
     <string name="traxk_sleep_evidence_samples">%1$s\u00A0· %2$s, em %3$d%% da noite</string>
     <string name="traxk_sleep_evidence_oxygen_bands">Leituras de oxigênio por faixa</string>
     <string name="traxk_sleep_evidence_oxygen_bin">%1$d–%2$d%%</string>
@@ -94,7 +94,7 @@
     <string name="traxk_import_daily">Lendo totais diários…</string>
     <string name="traxk_import_exercise">Lendo treinos…</string>
     <string name="traxk_import_done">Importação concluída com %1$s.</string>
-    <string name="traxk_import_duplicates">Treinos que já estavam no histórico: %1$d.</string>
+    <string name="traxk_import_duplicates">Treinos que já estavam no histórico: %1$,d.</string>
     <string name="traxk_import_no_tables">Nenhuma tabela de saúde do Mi Fitness foi encontrada nos arquivos.</string>
     <string name="traxk_import_empty">Nenhum registro para importar.</string>
     <string name="traxk_import_failed">Não foi possível concluir a importação dos arquivos.</string>
@@ -102,7 +102,7 @@
     <string name="traxk_hc_no_records">Nenhum registro para enviar</string>
     <string name="traxk_export_failed">Não foi possível exportar o arquivo.</string>
     <string name="traxk_reparse_started">Relendo arquivos salvos…</string>
-    <string name="traxk_sync_files_progress">Arquivos lidos: %1$d de %2$d</string>
+    <string name="traxk_sync_files_progress">Arquivos lidos: %1$,d de %2$,d</string>
     <string name="traxk_readings_coverage">Horas com leitura</string>
     <plurals name="traxk_readings_summary">
         <item quantity="one">%1$s leitura em %2$d de %3$s</item>
@@ -120,7 +120,7 @@
     <string name="traxk_sleep_evidence_missing">%1$s: sem leituras nesta noite.</string>
     <string name="traxk_readings_single_hours">Horas com uma leitura só: %1$d. Isso não quer dizer que a leitura esteja errada.</string>
     <string name="traxk_sleep_week_pattern">Horários típicos por dia de despertar\u00A0· últimas 2\u00A0semanas</string>
-    <string name="traxk_sleep_week_pattern_row">%1$s (%2$s): dormir %3$s\u00A0· ponto médio %4$s\u00A0· acordar\u00A0%5$s</string>
+    <string name="traxk_sleep_week_pattern_row">%1$s (%2$s): dormir %3$s\u00A0· meio da noite\u00A0%4$s\u00A0· acordar\u00A0%5$s</string>
     <string name="traxk_band_morning_days">Dias para tentar sincronizar ao acordar</string>
     <string name="traxk_band_morning_days_selected">%1$d de 7\u00A0dias selecionados</string>
     <string name="traxk_band_morning_days_hint">Escolha os dias em que o app deve tentar sincronizar no horário de despertar.</string>
@@ -130,7 +130,7 @@
     <string name="traxk_sleep_complete_stages">Médias calculadas em %1$s com todos os estágios registrados.</string>
     <string name="traxk_sleep_missing_dates">Dias sem registro de sono</string>
     <string name="traxk_sleep_missing_dates_note">A pulseira pode não ter sido usada, não ter detectado o sono ou ainda não ter sincronizado esses dados.</string>
-    <string name="traxk_sleep_oxygen_night_average">Média noturna registrada: %1$d%%.</string>
+    <string name="traxk_sleep_oxygen_night_average">Média registrada: %1$d%%.</string>
     <string name="traxk_sleep_oxygen_day_average">Média das leituras do dia durante o sono: %1$d%%.</string>
     <string name="traxk_sleep_oxygen_day_below">No trecho do sono neste dia, abaixo de %3$d%%: %1$d de %2$s.</string>
     <string name="traxk_today_customize">Escolher cartões do resumo</string>
@@ -198,8 +198,8 @@
     <string name="traxk_sleep_pattern_long">Você registrou %1$s a mais que o habitual. Observe várias noites antes de tirar uma conclusão.</string>
     <string name="traxk_sleep_pattern_similar">Esta noite ficou no seu normal. Continue acompanhando para ver se o padrão se mantém.</string>
     <plurals name="traxk_workouts_count">
-        <item quantity="one">%d\u00A0treino</item>
-        <item quantity="other">%d\u00A0treinos</item>
+        <item quantity="one">%,d\u00A0treino</item>
+        <item quantity="other">%,d\u00A0treinos</item>
     </plurals>
     <string name="traxk_sleep_score_estimated">Pontuação estimada %1$d</string>
     <string name="traxk_sleep_score_band">Pontuação da pulseira %1$d</string>

@@ -28,7 +28,7 @@ fun DataTableSheet(title: String, rows: List<TableRow>, onDismiss: () -> Unit) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             rows.forEachIndexed { i, row ->
                 if (i > 0) HorizontalDivider(color = Omb.colors.textSecondary.copy(alpha = 0.2f))
-                Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+                Column(Modifier.fillMaxWidth().saidAsOne()) {
                     Text(row.label, style = Omb.text.rowTitle, color = Omb.colors.text)
                     Text(row.value, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 }

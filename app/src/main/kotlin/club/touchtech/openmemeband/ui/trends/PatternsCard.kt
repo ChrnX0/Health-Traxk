@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.protocol.activity.MonthlyPatterns
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.timeFormat
@@ -80,7 +81,7 @@ private fun ChangeLine(change: MonthlyPatterns.Change, before: Int = R.string.tr
     }
     var open by rememberSaveable(kind, change.before, change.now) { mutableStateOf(false) }
     val action = stringResource(if (open) R.string.traxk_evidence_hide else R.string.traxk_evidence_show)
-    Column(Modifier.fillMaxWidth().clickable(onClickLabel = action, role = Role.Button) { open = !open }.semantics(mergeDescendants = true) {}) {
+    Column(Modifier.fillMaxWidth().clickable(onClickLabel = action, role = Role.Button) { open = !open }.saidAsOne()) {
         Text(stringResource(phrase, stringResource(kind.label()), by), style = Omb.text.body, color = Omb.colors.text)
         Text(
             stringResource(R.string.traxk_patterns_from_to, written(kind, change.before), written(kind, change.now)),

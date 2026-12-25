@@ -15,6 +15,11 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.hintText
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -151,11 +156,12 @@ internal fun FigureWithNotes(modifier: Modifier = Modifier, figure: @Composable 
 
 /**
  * What is written under a chart, from its start to its end, each of [labels] whole and at its own place. Where there is no room for all, one in two
- * is left out, and so on. The two ends always show: the last goes under the first if they would touch.
+ * is left out, and so on. The two ends always show: the last goes under the first if they would touch. A screen reader passes over them: the chart
+ * tells the day or the hour with each of its values.
  */
 @Composable
 internal fun LabelsAlong(labels: List<String>, style: TextStyle, color: Color, modifier: Modifier = Modifier) =
-    Layout({ labels.forEach { Text(it, style = style, color = color, maxLines = 1, softWrap = false) } }, modifier.fillMaxWidth()) { all, constraints ->
+    Layout({ labels.forEach { Text(it, Modifier.forTheEye(), style = style, color = color, maxLines = 1, softWrap = false) } }, modifier.fillMaxWidth()) { all, constraints ->
         val texts = all.map { it.measure(Constraints()) }
         val gap = 6.dp.roundToPx()
         val last = texts.lastIndex
@@ -170,6 +176,18 @@ internal fun LabelsAlong(labels: List<String>, style: TextStyle, color: Color, m
             texts.forEachIndexed { i, text -> if (i % (every ?: last.coerceAtLeast(1)) == 0) text.placeRelative(starts[i], if (i == last) under else 0) }
         }
     }
+
+/** Drawn for the eye alone: what stands beside it, the chart over a scale or the field under its label, says the same to a screen reader. */
+internal fun Modifier.forTheEye(): Modifier = semantics { hideFromAccessibility() }
+
+/** For a name and its figure, and whatever else says nothing alone: a screen reader stops once and says all of it. Never one inside another, which would be a stop of its own. */
+internal fun Modifier.saidAsOne(): Modifier = semantics(mergeDescendants = true) {}
+
+/** For the value between a − and a +: pressed again and again, they say what it has come to. */
+internal fun Modifier.saidWhenChanged(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
+
+/** What a field asks for, said together with what was typed in it. A contentDescription would be said in the place of that. */
+internal fun Modifier.asksFor(what: String): Modifier = semantics { hintText = what }
 
 /** This style drawn at [share] of its size. Android enlarges small letters more than big ones, so a share of the sp would not be the same. */
 internal fun TextStyle.drawnAt(share: Float, density: Density): TextStyle = with(density) { copy(fontSize = (fontSize.toPx() * share).toSp()) }

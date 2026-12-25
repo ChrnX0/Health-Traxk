@@ -198,8 +198,10 @@ class AlarmOnWrist(
     /** Rings the wrist for one minute; null when that can't be sent. */
     private fun show(id: Long): Page? {
         while (said.tryReceive().isSuccess) Unit // about another alarm, or another minute of this one
+        // Before it is told: on a busy phone the band has begun its minute while this still comes back, and its own "put off" would seem pressed.
+        val until = clock() + PAGE_MS
         if (!connection.send(PhoneAlarm.ring(id, at = id), "the phone's alarm")) return null
-        return Page(id, until = clock() + PAGE_MS).also { page = it }
+        return Page(id, until).also { page = it }
     }
 
     /** What the band says of the alarm it shows; nothing at all, when it takes longer than it rings. */

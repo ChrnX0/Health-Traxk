@@ -1,11 +1,13 @@
 package club.touchtech.openmemeband.ui
 
+import android.Manifest
 import android.content.ContentValues
 import android.provider.Settings
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.BedtimeReminder
 import club.touchtech.openmemeband.health.DiscoveryStore
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.LifeModeStore
@@ -35,6 +37,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -83,7 +86,7 @@ class RareButtonsTest : RealApp() {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "12")
         try {
             nights(15)
-            org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+            shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
             open()
             assertSees("12 AM 6 12 PM 6 12 AM")
             tap("Todas")
@@ -98,6 +101,24 @@ class RareButtonsTest : RealApp() {
         } finally {
             Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
         }
+    }
+
+    @Test
+    fun `the hour of the bedtime reminder is chosen on the clock, as any other`() {
+        nights(15)
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        open()
+        tap("Todas")
+        tap("Rotina para dormir")
+        assertSees("Hora do lembrete 21:00")
+        tap("Hora do lembrete")
+        tap("22 horas")
+        tap("OK")
+        assertSees("Hora do lembrete 22:00")
+        assertFalse("nothing is kept before it is asked for", BedtimeReminder.enabled(app))
+        tap("Ativar lembrete")
+        assertTrue(await { BedtimeReminder.enabled(app) })
+        assertEquals(22 * 60, BedtimeReminder.minute(app))
     }
 
     @Test

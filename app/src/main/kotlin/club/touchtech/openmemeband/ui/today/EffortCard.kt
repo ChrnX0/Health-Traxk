@@ -22,8 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
@@ -103,7 +103,7 @@ private fun EffortBars(day: EffortDay) {
         known.min() == known.max() -> counted(R.plurals.effort_bars_spoken_same, known.max())
         else -> stringResource(R.string.effort_bars_spoken, known.min(), known.max())
     }
-    Column(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.clearAndSetSemantics { if (spoken.isNotEmpty()) contentDescription = spoken }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(Modifier.fillMaxWidth().height(64.dp)) {
             val gap = 5.dp.toPx()
             val wide = (size.width - gap * (day.recent.size - 1)) / day.recent.size
@@ -146,5 +146,6 @@ private fun ZoneTimes(effort: DayEffort) {
     }
 }
 
+/** The colour of a [zone] beside the others, 0 the lowest: the harder the darker. */
 @Composable
-private fun shade(zone: Int): Color = Omb.colors.move.copy(alpha = 0.28f + 0.18f * zone)
+internal fun shade(zone: Int): Color = Omb.colors.move.copy(alpha = 0.28f + 0.18f * zone)

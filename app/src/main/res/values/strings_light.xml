@@ -46,7 +46,7 @@
     <string name="light_how_recommended">In 2022 experts recommended at most 10\u00A0lux in the 3\u00A0hours before bed and 1\u00A0lux while asleep, measured at the eyes and in a way in which a yellowish lamp counts for less. Going a little over 10 under one of them doesn’t mean going over what is recommended.</string>
     <string name="light_movement">Movement</string>
     <string name="light_movement_hours">Movement of each hour</string>
-    <string name="light_movement_average">Average of %1$s a minute outside sleep</string>
+    <string name="light_movement_average">Average of %1$s\u00A0a\u00A0minute outside sleep</string>
     <string name="light_how_movement">It is how much your wrist moved in each minute, counted almost as research devices (ActiGraph) do. This band reads the movement 25\u00A0times a second, not 30, so the numbers are good for comparing your days, not for comparing with studies.</string>
     <string name="light_off">The band measures light and movement only with the option below on.</string>
     <string name="light_row_light">light:\u00A0%1$s</string>
@@ -61,7 +61,7 @@
     <string name="light_less">less</string>
     <string name="light_more">more movement</string>
     <string name="light_blank">blank: not measured</string>
-    <string name="light_rhythm_few">With %1$d\u00A0whole days (%2$d\u00A0hours or more measured in each), the numbers of your rhythm show up here. So far:\u00A0%3$d.</string>
+    <string name="light_rhythm_few">With %1$d\u00A0whole days (%2$d\u00A0hours or more measured in each), the numbers of your rhythm show up here. So far: %3$s.</string>
     <string name="light_alike">Days alike</string>
     <string name="light_alike_sub">0: nothing in common; 1: all the same</string>
     <string name="light_breaks">Breaks in the day</string>

@@ -23,6 +23,7 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.chartCard
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.standingOut
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.formatMinutes
@@ -144,5 +145,5 @@ private fun Alike(alike: DropsAlike, zone: ZoneId) {
         Bars(each.map { it.second }, maxOf(each.maxOf { it.second }, alike.usual.bpm), each.lastIndex, picked, line = alike.usual.bpm)
     }
     LabelsAlong(listOf(dayName(each.first().first, zone), stringResource(R.string.wfall_this)), Omb.text.meta, c.textSecondary)
-    Note(stringResource(R.string.wcal_usual, stringResource(R.string.workouts_value_bpm, alike.usual.bpm), alike.usual.workouts))
+    Note(stringResource(R.string.wcal_usual, stringResource(R.string.workouts_value_bpm, alike.usual.bpm), counted(R.plurals.count_workouts, alike.usual.workouts)))
 }

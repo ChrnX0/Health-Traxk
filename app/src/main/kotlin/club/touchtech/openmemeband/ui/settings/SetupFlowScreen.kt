@@ -66,8 +66,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -94,11 +92,14 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.asksFor
 import club.touchtech.openmemeband.ui.components.corners
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.lowWindow
 import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.ImportStatus
@@ -499,7 +500,7 @@ private fun KeyHelpSheet(onDismiss: () -> Unit) {
 @Composable
 private fun StepHead(number: String, title: String, sub: String) {
     val c = Omb.colors
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.saidAsOne(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.size(if (largeText) 44.dp else 36.dp).clip(CircleShape).background(c.primary), contentAlignment = Alignment.Center) {
             Text(number, style = Omb.text.rowTitle, color = c.onPrimary)
         }
@@ -543,7 +544,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.key_card_title), style = Omb.text.meta, color = if (bad) c.error else c.primary)
+                    Text(keyDescription, Modifier.forTheEye(), style = Omb.text.meta, color = if (bad) c.error else c.primary)
                     val key = rememberHoistedTextFieldState(state.keyInput, setup::onKeyInputChanged)
                     // Kept between recompositions: a new one on every key restarts the keyboard session and swaps fast letters.
                     val groups = remember(visible) { keyGroups(visible) }
@@ -561,7 +562,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
                         ),
                         onKeyboardAction = { focus.clearFocus() },
                         lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = KEY_LINES),
-                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = keyDescription },
+                        modifier = Modifier.fillMaxWidth().asksFor(keyDescription),
                         decorator = { inner ->
                             Box {
                                 if (key.text.isEmpty()) {

@@ -338,6 +338,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** What stands beside the switch of light and movement. The program of firmware 3.2.7 only keeps it. */
     @Volatile
     var lightNumber = 3
+    val sleepQuestion = BandSleepQuestion()
     val recordings = BandRecordings()
     val diary = BandDiary()
 
@@ -417,8 +418,13 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** The workout going on, which the band counts whether the phone listens or not. */
     val exercise: BandTraining.Exercise? get() = training.exercise
 
-    /** Someone starts a workout on the wrist. */
+    /** Someone starts a workout on the wrist. It begins once the screen has counted 3, 2, 1. */
     fun startWorkout(sport: Int, telling: Telling = Telling.NOTHING) = training.start(sport, telling)
+
+    /** Someone only looks at the page a workout begins from. */
+    fun openWorkoutPage(sport: Int) = training.open(sport)
+
+    fun leaveWorkoutPage() = training.leave()
 
     fun pauseWorkout() = training.pause()
 
@@ -693,6 +699,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                     lightNumber = number
                 }
             }
+            "8/63" -> read(type, subtype) { it.message(10, Fields().message(59, sleepQuestion.told())) }
+            "8/69" -> r.message(10)?.message(59)?.let { asked -> write(type, subtype, no = { it.int(STATUS, 3) }) { sleepQuestion.take(asked) } }
             "8/71", "8/72" -> recordings.listed(subtype == 71).forEach { ids -> send(type, subtype) { it.message(10, Fields().bytes(2, ids)) } }
             // As with 8/3, the answer is the file.
             "8/73" -> r.message(10)?.bytes(2)?.let(recordings::file)?.let { sendFile(it.raw, DataPayload.CHANNEL_STUDY) }
@@ -706,7 +714,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                 write(type, subtype, ok = { it.message(10, training.answer(code)) }) { code = training.obey(r.message(10)?.message(20)) }
             }
             "8/29" -> read(type, subtype) { it.message(10, Fields().message(24, training.status())) }
-            "8/30" -> training.located()
+            // The answer about the phone's position changes only what its page shows: it asks on.
+            "8/30" -> training.answered(r.message(10)?.message(26))
+            "8/48" -> training.place(r.message(10)?.message(40))
             "8/49" -> training.show(r.message(10)?.message(41))
             // Neither gets an answer: the counters themselves are the answer to the first.
             "8/45" -> {

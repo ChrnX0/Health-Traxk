@@ -100,8 +100,9 @@ class SettingsOnAPhoneTest : RealApp() {
         open()
         assertEquals("1 permissão ainda desligada", app.counted(R.plurals.hcx_missing_sub, 1))
         assertEquals("2 permissões ainda desligadas", app.counted(R.plurals.hcx_missing_sub, 2))
-        assertEquals("1 linha lida", app.counted(R.plurals.traxk_share_rows, 1))
-        assertEquals("0 linhas lidas", app.counted(R.plurals.traxk_share_rows, 0))
+        assertEquals("1\u00A0linha lida", app.counted(R.plurals.traxk_share_rows, 1))
+        assertEquals("0\u00A0linhas lidas", app.counted(R.plurals.traxk_share_rows, 0))
+        assertEquals("12.345\u00A0linhas lidas", app.counted(R.plurals.traxk_share_rows, 12_345))
     }
 
     /** Each change is in line from the moment it is asked for. While a thread took each to the line, one in ten passed the one before it, and a switch put on and off stayed on. */

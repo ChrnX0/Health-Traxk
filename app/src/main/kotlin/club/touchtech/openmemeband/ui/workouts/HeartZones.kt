@@ -85,9 +85,13 @@ object HeartZoneMath {
         return out.toList()
     }
 
+    /** For how many seconds the [hr] is known, in a zone or below them; a gap counts at most [maxGapS]. */
+    fun read(hr: List<Pair<Long, Int>>, maxGapS: Long): Int = hr.zipWithNext { (at, _), (next, _) -> (next - at).coerceIn(0, maxGapS) }.sum().toInt()
+
     /**
      * The zones to show. [bandSeconds] and [bandLimits] come from the band's summary in its own
-     * order (extreme first); [maxHr] is the profile's. Null when there is nothing to show.
+     * order (extreme first); [maxHr] is the profile's. Null when there is nothing to count or to count it by;
+     * a workout that never reached the first zone has five without any time.
      */
     fun build(
         bandSeconds: List<Int>?,
@@ -121,7 +125,7 @@ object HeartZoneMath {
             limits != null -> seconds(hr, maxGapS) { zoneOf(it, limits) }
             maxHr != null && maxHr > 0 -> seconds(hr, maxGapS) { zoneOf(it, maxHr) }
             else -> null
-        }?.takeIf { it.sum() > 0 } ?: return null
+        } ?: return null
         val bounds: List<Pair<Int?, Int?>> = when {
             limits != null -> limits.mapIndexed { i, low -> low to limits.getOrNull(i + 1)?.minus(1) }
             maxHr != null && maxHr > 0 && method == ZoneMethod.MAX_HR -> ranges(maxHr).map { it.first to it.last }

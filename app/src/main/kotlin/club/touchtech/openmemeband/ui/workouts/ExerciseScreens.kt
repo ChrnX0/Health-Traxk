@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.standingOut
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -154,7 +155,7 @@ private fun Progress(e: Exercise, onOpen: (Long) -> Unit) {
     ) {
         CardHead(stringResource(R.string.lift_progress), null, R.drawable.ic_nav_trends, c.move)
         if (kinds.size > 1) ChoicePills(kinds.map { it to stringResource(name(it)) }, kind) { chosen = it }
-        Column {
+        Column(Modifier.saidAsOne()) {
             Text(told(kind, record.standing.value), style = Omb.text.figureL, color = c.text)
             Text("${dayName(record.standing.start)}\u00A0· ${beat(record)}", style = Omb.text.rowSub, color = c.textSecondary)
             if (last.first != record.standing.start) Text(stringResource(R.string.lift_last, told(kind, last.second.value)), style = Omb.text.rowSub, color = c.textSecondary)

@@ -5,12 +5,14 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -35,10 +38,12 @@ import club.touchtech.openmemeband.features.SettingRecords
 import club.touchtech.openmemeband.health.IrregularRhythmNotice
 import club.touchtech.openmemeband.health.LightCalc
 import club.touchtech.openmemeband.health.SleepBriefing
+import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
 import club.touchtech.openmemeband.protocol.features.LightMovementSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.protocol.features.SleepDiaryReminder
 import club.touchtech.openmemeband.protocol.features.SleepModeSettings
 import club.touchtech.openmemeband.protocol.features.SleepTrackingSettings
 import club.touchtech.openmemeband.protocol.features.SpO2Frequency
@@ -58,10 +63,14 @@ import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.control.AnswerText
 import club.touchtech.openmemeband.ui.control.HeartPart
 import club.touchtech.openmemeband.ui.control.TestingSeal
@@ -70,7 +79,9 @@ import club.touchtech.openmemeband.ui.control.deliveryLine
 import club.touchtech.openmemeband.ui.control.heartDetails
 import club.touchtech.openmemeband.ui.control.lastRead
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.lists.RowIconButton
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 
@@ -309,6 +320,11 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
                     mark = if (PhoneSettings.PHONE_USE in records.proven) null else ({ TestingSeal() }),
                 ) { on -> features.update { it.copy(phoneUseAtBedtime = on) } }
             }
+            if (support[BandSupport.setting(SettingKind.SLEEP_DIARY_REMINDER)] == true) row {
+                SettingsNavRow(stringResource(R.string.diary_ask_title), stringResource(R.string.diary_ask_row_sub), R.drawable.ic_event_note) {
+                    navigator.push(Route.SettingsSub(SettingsPage.DIARY_REMINDER))
+                }
+            }
         }
         settingsSection(R.string.traxk_sleep_briefing_section) {
             row {
@@ -450,6 +466,87 @@ internal fun LightMovementPage(features: FeaturesViewModel = viewModel()) {
     }
 }
 
+/** The hours at which the band asks by itself, every day, whether to fill in the sleep diary. It tells nobody what was tapped: the diary is filled in here. */
+@Composable
+internal fun DiaryReminderPage(features: FeaturesViewModel = viewModel()) {
+    val navigator = nav
+    val records by features.settingRecords.collectAsStateWithLifecycle()
+    val proven = BandSupport.setting(SettingKind.SLEEP_DIARY_REMINDER) in records.proven
+    PushedScreen(stringResource(R.string.diary_ask_title), onBack = { navigator.back() }, actions = { if (!proven) TestingSeal() }) {
+        item(key = "hours") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BandSettingCard(stringResource(R.string.diary_ask_title), SettingKind.SLEEP_DIARY_REMINDER, features) { raw -> AskTimes(SleepDiaryReminder.read(raw), features) }
+                Footnote(stringResource(R.string.diary_ask_intro))
+            }
+        }
+        item(key = "diary") {
+            RowGroup {
+                row {
+                    NavRow(stringResource(R.string.diary_ask_open), stringResource(R.string.diary_ask_open_sub), R.drawable.ic_bedtime) {
+                        navigator.turnTo(Route.Sleep()) { it is Route.Sleep }
+                    }
+                }
+            }
+        }
+        item(key = "notes") {
+            Explain(
+                stringResource(R.string.diary_ask_how_buttons),
+                stringResource(R.string.diary_ask_how_later),
+                stringResource(R.string.diary_ask_how_asleep),
+                stringResource(R.string.diary_ask_how_off),
+                stringResource(R.string.diary_ask_how_known),
+                label = stringResource(R.string.ux_how_it_works),
+            )
+        }
+    }
+}
+
+/** The switch, and while it is on the hours that go with it. */
+@Composable
+private fun AskTimes(reminder: SleepDiaryReminder, features: FeaturesViewModel) {
+    // The hour being moved, as a minute of the day, or [NO_HOUR] for one to add. Not its place in the list: the band can tell another
+    // list while the clock is open.
+    var picking by rememberSaveable { mutableStateOf<Int?>(null) }
+    fun put(out: DayTime?, into: DayTime?) {
+        if (reminder.replacing(out, into) == reminder) return
+        features.changeSetting(SettingKind.SLEEP_DIARY_REMINDER) { SleepDiaryReminder.read(it).replacing(out, into).applyTo(it) }
+    }
+    InnerGroup {
+        InnerSwitch(stringResource(R.string.diary_ask_on), stringResource(R.string.diary_ask_on_sub), reminder.enabled) { features.askForDiary(it) }
+        if (reminder.enabled) reminder.times.forEach { time ->
+            val hour = formatDayTime(time)
+            InnerDivider()
+            InnerRow(
+                Modifier.heightIn(min = 56.dp).clickable(role = Role.Button, onClickLabel = stringResource(R.string.set_pick_time)) { picking = time.hour * 60 + time.minute },
+                side = { if (reminder.times.size > 1) RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.diary_ask_remove, hour)) { put(time, null) } },
+            ) { Text(hour, style = Omb.text.figureS, color = Omb.colors.primary) }
+        }
+    }
+    if (reminder.enabled) {
+        if (reminder.times.size < SleepDiaryReminder.MOST) {
+            PillButton(stringResource(R.string.diary_ask_add), { picking = NO_HOUR }, style = PillStyle.TONAL, icon = R.drawable.ic_add)
+        } else {
+            Footnote(stringResource(R.string.diary_ask_full, counted(R.plurals.diary_ask_times, SleepDiaryReminder.MOST)))
+        }
+    }
+    picking?.let { minute ->
+        val moved = if (minute == NO_HOUR) null else DayTime(minute / 60, minute % 60)
+        val proposed = moved ?: reminder.times.lastOrNull()?.let { DayTime((it.hour + 1) % 24, it.minute) } ?: SleepDiaryReminder.firstTime(null)
+        OmbTimePickerDialog(
+            hour = proposed.hour,
+            minute = proposed.minute,
+            onPick = { h, m ->
+                picking = null
+                put(moved, DayTime(h, m))
+            },
+            onDismiss = { picking = null },
+        )
+    }
+}
+
+/** What [AskTimes] picks when it is an hour to add. */
+private const val NO_HOUR = -1
+
 // ------------------------------------------------------------------ Stand-up and sleep-mode times
 
 /** Which schedule sheet is open from the Settings rows. */
@@ -531,8 +628,8 @@ internal fun ScheduleTimesSheet(which: ScheduleSheet, features: FeaturesViewMode
 
 /** On a sheet (surface) the inner group sits on the container colour instead. */
 @Composable
-private fun InnerGroupOnSheet(content: @Composable ColumnScope.() -> Unit) {
+private fun InnerGroupOnSheet(content: @Composable InnerRows.() -> Unit) {
     Column(Modifier.fillMaxWidth().clip(OmbShapes.inner).background(Omb.colors.surfaceContainer)) {
-        CompositionLocalProvider(LocalInnerDivider provides Omb.colors.surface) { content() }
+        CompositionLocalProvider(LocalInnerDivider provides Omb.colors.surface) { InnerRows.content() }
     }
 }

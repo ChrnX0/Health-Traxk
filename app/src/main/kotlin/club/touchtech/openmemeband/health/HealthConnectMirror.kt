@@ -5,13 +5,8 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.request.ChangesTokenRequest
-import androidx.health.connect.client.request.ReadRecordsRequest
-import androidx.health.connect.client.time.TimeRangeFilter
 import club.touchtech.openmemeband.diagnostics.LogBook
-import java.time.Instant
-import kotlin.reflect.KClass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -111,7 +106,7 @@ class HealthConnectMirror internal constructor(
         var changed = false
         while (true) {
             val answer = try {
-                client.getChanges(token)
+                client.getChanges(token, HealthConnectSize.page(kind.type))
             } catch (_: IllegalArgumentException) {
                 // A token Health Connect doesn't know, as after its data was cleared.
                 return null
@@ -158,34 +153,16 @@ class HealthConnectMirror internal constructor(
             else -> maxOf(kept, minOf(at - RECENT_DAYS * DAY, (before?.at ?: at) - DAY))
         }
         // Planned workouts are in the future.
-        pages(client, kind.type, from, at + AHEAD_DAYS * DAY) { records ->
+        HealthConnectSources.pages(client, kind.type, from, at + AHEAD_DAYS * DAY) { records ->
             val rows = records.filter { it.metadata.dataOrigin.packageName != context.packageName }.mapNotNull(kind::row)
             store.putExternal(rows, pass)
         }
         store.finishExternal(kind.key, from, pass, ExternalRead(token, install, history, at))
     }
 
-    private suspend fun <T : Record> pages(client: HealthConnectClient, type: KClass<T>, from: Long, until: Long, take: (List<T>) -> Unit) {
-        var page: String? = null
-        do {
-            val answer = client.readRecords(
-                ReadRecordsRequest(
-                    recordType = type,
-                    timeRangeFilter = TimeRangeFilter.between(Instant.ofEpochSecond(from), Instant.ofEpochSecond(until)),
-                    pageSize = PAGE,
-                    pageToken = page,
-                ),
-            )
-            take(answer.records)
-            // Some versions end with an empty text instead of null.
-            page = answer.pageToken?.takeIf { it.isNotEmpty() }
-        } while (page != null)
-    }
-
     private companion object {
         const val DAY = 86_400L
         const val RECENT_DAYS = 30L
         const val AHEAD_DAYS = 366L
-        const val PAGE = 1000
     }
 }

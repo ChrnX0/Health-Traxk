@@ -28,6 +28,7 @@ import club.touchtech.openmemeband.protocol.features.OffWristLock
 import club.touchtech.openmemeband.protocol.features.ScreenOnSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SettingValues
+import club.touchtech.openmemeband.protocol.features.SleepDiaryReminder
 import club.touchtech.openmemeband.protocol.features.SleepTrackingSettings
 import club.touchtech.openmemeband.protocol.features.SpO2Frequency
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
@@ -263,6 +264,13 @@ internal object ControlCatalog {
         // ---------------------------------------------------------------- Alerts and touch
         ControlItem(AUTOMATIONS, R.string.rules_title, ControlGroup.ALERTS, R.drawable.ic_bolt, R.string.control_words_automations, Opens.Screen(Route.Automations)),
         ControlItem("wrist_questions", R.string.wrist_title, ControlGroup.ALERTS, R.drawable.ic_check_circle, R.string.control_words_wrist, Opens.Screen(Route.WristQuestions), value = { stringResource(R.string.wrist_row_sub) }),
+        ControlItem(
+            "diary_reminder", R.string.diary_ask_title, ControlGroup.ALERTS, R.drawable.ic_event_note, R.string.control_words_diary_reminder, page(SettingsPage.DIARY_REMINDER),
+            kind = SettingKind.SLEEP_DIARY_REMINDER, proof = BandSupport.setting(SettingKind.SLEEP_DIARY_REMINDER), visible = offers(SettingKind.SLEEP_DIARY_REMINDER),
+            // Not by bandFlip: the first hour comes from the nights on the phone.
+            flip = Flip({ it.now(SettingKind.SLEEP_DIARY_REMINDER)?.let { raw -> SleepDiaryReminder.read(raw).enabled } }) { features, _, on -> features.askForDiary(on) },
+            value = oneValue(SettingKind.SLEEP_DIARY_REMINDER),
+        ),
         ControlItem(ALERTS, R.string.band_row_alerts, ControlGroup.ALERTS, R.drawable.ic_notifications, R.string.control_words_alerts, Opens.Screen(Route.Alerts), blocked = without(Access.NOTIFICATIONS) { it.notificationsOn }),
         ControlItem("alarms", R.string.band_alarms, ControlGroup.ALERTS, R.drawable.ic_alarm, R.string.control_words_alarms, Opens.Screen(Route.Alarms), listed = false),
         ControlItem(

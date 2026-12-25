@@ -63,7 +63,10 @@ import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.asksFor
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
+import club.touchtech.openmemeband.ui.components.saidWhenChanged
 import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.components.wholeFrom
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -99,7 +102,7 @@ internal fun FilledField(
             }
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
-        Text(label, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = if (focused) c.primary else c.textSecondary)
+        Text(label, Modifier.forTheEye(), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = if (focused) c.primary else c.textSecondary)
         BasicTextField(
             state = rememberHoistedTextFieldState(value, onValue),
             inputTransformation = NoLineBreaks.then(KeepFirst(max)),
@@ -109,7 +112,7 @@ internal fun FilledField(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 2.dp)
-                .semantics { contentDescription = label }
+                .asksFor(label)
                 .onFocusChanged { focused = it.isFocused },
         )
     }
@@ -144,7 +147,7 @@ internal fun Stepper(value: Int, range: IntRange, label: String, onChange: (Int)
     val c = Omb.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         StepButton(R.drawable.ic_remove, stringResource(R.string.lists_less) + ", " + label, value > range.first) { onChange(value - 1) }
-        Text(label, style = Omb.text.chip, color = c.text, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 64.dp))
+        Text(label, style = Omb.text.chip, color = c.text, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 64.dp).saidWhenChanged())
         StepButton(R.drawable.ic_add, stringResource(R.string.lists_more) + ", " + label, value < range.last) { onChange(value + 1) }
     }
 }

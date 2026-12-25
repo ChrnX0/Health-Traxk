@@ -56,7 +56,7 @@ class WholeWorkoutTest : RealUse() {
     private fun shown(): String = shade().single { "Treino de força" in it }
 
     /** The time on the card: "0:07". */
-    private fun time(): String = texts().first { Regex("\\d+:\\d\\d").matches(it) }
+    private fun time(): String = written().first { Regex("\\d+:\\d\\d").matches(it) }
 
     /** It stands in the place of the connection's notification, with a button that opens the app. */
     @Test
@@ -128,7 +128,8 @@ class WholeWorkoutTest : RealUse() {
         // "Sem contato com a pulseira desde 12:29"
         assertSees(shown().substringAfter(" | ").substringBefore("\n"))
         assertFalse("${texts()}", sees("AO VIVO"))
-        assertFalse("an old pulse isn't the current one", "112" in texts().takeWhile { it != "bpm" })
+        // An old pulse isn't the current one.
+        assertSees("– bpm")
         assertFalse("${texts()}", texts().any { Regex("Zona \\d agora").matches(it) })
         val at = time()
         settle(6_000)
@@ -139,6 +140,25 @@ class WholeWorkoutTest : RealUse() {
         assertSees("AO VIVO")
         assertSees("140")
         assertGone("SEM CONTATO")
+    }
+
+    /** The band falls silent at once. The phone needs a while to find out, and goes on as if nothing had happened. */
+    @Test
+    fun `out of reach begins when the band was last heard`() {
+        use()
+        begin()
+        firstNumbers()
+        tap("Treinos")
+        assertSees("112")
+        band.carryAway(noticedAfterMs = 1_000)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(50))
+        assertTrue("${shade()}", await { "Sem contato" in shown() })
+        val workout = app.features.health.gps.state.value
+        val after = workout.lostAt!! - workout.pulseAt!!
+        assertTrue("$after ms after its last pulse", after in -1_000..2_000)
+        assertSees("SEM CONTATO")
+        val (minutes, seconds) = ((workout.lostAt!! - workout.startedAt!!) / 1_000).let { it / 60 to it % 60 }
+        assertEquals("the time stands where the last word left it", "%d:%02d".format(minutes, seconds), time())
     }
 
     /** A band in a pause says nothing, so no number of its own tells that the workout is still there. */
@@ -319,7 +339,7 @@ class WholeWorkoutTest : RealUse() {
         walkAway()
         band.counters = Counters(4_000, 210, 125, 5)
         band.startWorkout(sport)
-        settle(1_000)
+        assertTrue("it never began", await { band.exercise!!.pulse.isNotEmpty() })
         assertTrue("${shade()}", shade().none { name in it })
         walkBack()
         tap("Treinos")
@@ -350,6 +370,88 @@ class WholeWorkoutTest : RealUse() {
         band.finishWorkout()
         assertGone("AO VIVO")
         assertTrue(await { WorkoutGps.users.value.isEmpty() })
+    }
+
+    /** How often the band has had an answer about the phone's location. */
+    private fun answers() = band.commands.count { it == "8/30" }
+
+    private fun aFewQuestions() {
+        val before = answers()
+        assertTrue("the band stopped asking, or nobody answers", await { answers() >= before + 3 })
+    }
+
+    @Test
+    fun `whoever only looks at the page of a sport has no workout`() {
+        use()
+        synced()
+        tap("Treinos")
+        band.openWorkoutPage(STRENGTH)
+        // Left, this page asks on.
+        band.leaveWorkoutPage()
+        aFewQuestions()
+        assertFalse(app.features.health.workout.value.running)
+        assertFalse("${texts()}", sees("AO VIVO"))
+        assertTrue("${shade()}", shade().none { "Treino de força" in it })
+        assertFalse("nobody needs its pulse", app.features.health.gps.state.value.heartRate != null)
+
+        band.startWorkout(STRENGTH)
+        assertSees("AO VIVO")
+        assertTrue("${shade()}", await { shade().any { "Treino de força" in it } })
+        aFewQuestions()
+        val at = seconds()
+        assertTrue("the questions don't start its time again", at > 10)
+        band.finishWorkout()
+        assertGone("AO VIVO")
+    }
+
+    @Test
+    fun `before a run begins on the wrist, Treinos says how the phone's location is`() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        use()
+        synced()
+        tap("Treinos")
+        band.openWorkoutPage(RUNNING)
+        assertSees("Corrida ao ar livre na pulseira")
+        assertSees("Aguardando sinal do GPS")
+        aFewQuestions()
+        assertEquals("the wrist shows a signal that nobody has", setOf(0), band.training.bars.toSet())
+        fix()
+        assertTrue("${band.training.bars}", await { band.training.bars.last() == 5 })
+        assertEquals("it shakes once", 1, band.training.finds)
+        assertSees("Comece o treino na pulseira")
+        assertFalse("nothing goes on yet: ${texts()}", sees("AO VIVO"))
+        assertTrue("${shade()}", shade().none { "Corrida ao ar livre" in it })
+        // One can still begin from here, and the band asking doesn't close what is open.
+        tap("Começar um treino")
+        aFewQuestions()
+        assertSees("Trocar de esporte")
+        tap("Fechar painel")
+
+        band.leaveWorkoutPage()
+        settle(1_000)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(60))
+        assertGone("Corrida ao ar livre na pulseira")
+        assertTrue("the location stays on", await { WorkoutGps.users.value.isEmpty() })
+    }
+
+    @Test
+    fun `the wrist shows how good the phone's signal is all through a run`() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        use()
+        synced()
+        band.startWorkout(RUNNING)
+        assertTrue("the phone's location is off", await { WorkoutGps.users.value.isNotEmpty() })
+        val bars = band.training.bars
+        // A place shows one bar more than an answer of the same strength, but for the best.
+        for ((metres, wanted) in listOf(5f to setOf(5), 35f to setOf(4, 3), 90f to setOf(2, 1), 5f to setOf(5))) {
+            assertTrue("$metres m: $bars", await { fix(accuracy = metres); bars.last() in wanted })
+            val (from, before) = bars.size to answers()
+            assertTrue("the band stopped asking, or nobody answers", await { fix(accuracy = metres); answers() >= before + 2 })
+            assertEquals("$metres m: $bars", wanted, bars.drop(from).toSet())
+        }
+        assertTrue("no places any more: $bars", await { bars.last() == 1 })
+        assertEquals("it shakes only as the first is found", 1, band.training.finds)
+        band.finishWorkout()
     }
 
     private companion object {

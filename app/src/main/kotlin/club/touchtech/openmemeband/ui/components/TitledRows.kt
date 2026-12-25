@@ -11,7 +11,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 
@@ -33,8 +32,8 @@ internal fun <T> LazyListScope.titledRows(
     item(key = key) {
         var open by rememberSaveable { mutableStateOf(false) }
         RowGroup {
-            first?.let { row { OneText(it) } }
-            (if (open) all else few).forEachIndexed { i, one -> row { OneText { row(i, one) } } }
+            first?.let { row { it() } }
+            (if (open) all else few).forEachIndexed { i, one -> row { row(i, one) } }
             if (!open && all.size > few.size) {
                 row {
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -46,7 +45,3 @@ internal fun <T> LazyListScope.titledRows(
         }
     }
 }
-
-/** A row that opens nothing: a screen reader says its texts together, and not one by one. */
-@Composable
-private fun OneText(row: @Composable () -> Unit) = Box(Modifier.semantics(mergeDescendants = true) {}) { row() }

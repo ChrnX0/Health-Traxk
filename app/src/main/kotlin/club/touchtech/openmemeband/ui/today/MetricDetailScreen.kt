@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.fitSideBySide
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
@@ -15,6 +16,7 @@ import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.goTo
 import androidx.compose.foundation.background
@@ -61,8 +63,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -125,6 +125,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -303,8 +304,8 @@ fun MetricDetailScreen(
                     val flow = remember(period, start) { periods.data(period, start) }
                     val initial = remember(period, start) { periods.cached(period, start) }
                     val pd by flow.collectAsStateWithLifecycle(initial)
-                    val vitals by remember(metric, period, start) { metric.signal?.let { periods.vitals(it, period, start) } ?: flowOf(emptyMap()) }
-                        .collectAsStateWithLifecycle(emptyMap())
+                    val vitals by remember(metric, period, start) { metric.signal?.let { periods.vitals(it, period, start) } ?: emptyFlow() }
+                        .collectAsStateWithLifecycle(null)
                     PageCards {
                         val p = pd ?: return@PageCards
                         val x = PeriodContext(p, today, day, live, counted, vm, openDay, vitals, stress)
@@ -320,7 +321,7 @@ fun MetricDetailScreen(
                         if (known > 0) {
                             item(key = "day-coverage") {
                                 DetailCard {
-                                    Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = Omb.colors.text)
+                                    Text(stringResource(R.string.traxk_cover_days_title), style = Omb.text.cardTitle, color = Omb.colors.text)
                                     Text(stringResource(R.string.traxk_cover_days, known, x.daysDue { it.of(metric) != null }), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                                 }
                             }
@@ -408,7 +409,7 @@ private fun hourRows(metric: Metric, d: DayData, readings: List<VitalReading>): 
         val average = written(metric, values.average().roundToInt())
         TableRow(
             clock.ofDay(d.date, h * 3600),
-            if (values.size == 1) average else stringResource(R.string.traxk_table_hour, average, written(metric, values.min()), written(metric, values.max()), values.size),
+            if (values.size == 1) average else stringResource(R.string.traxk_table_hour, average, written(metric, values.min()), written(metric, values.max()), counted(R.plurals.count_readings, values.size)),
         )
     }
 }
@@ -515,12 +516,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
                         add(stringResource(R.string.traxk_quality_longest_gap, formatMinutes(q.longestGapMinutes)))
                     }
                 }.joinToString("\u00A0· ")
-                val noteText = stringResource(R.string.traxk_quality_unchanged_note)
-                val a11y = listOf(levelText, details, noteText).filter { it.isNotBlank() }.joinToString(". ")
-                Column(
-                    Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = a11y },
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
+                Column(Modifier.fillMaxWidth().saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         levelText,
                         style = Omb.text.rowSub,
@@ -529,7 +525,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
                     if (details.isNotBlank()) {
                         Text(details, style = Omb.text.meta, color = c.textSecondary)
                     }
-                    Text(noteText, style = Omb.text.meta, color = c.textSecondary)
+                    Text(stringResource(R.string.traxk_quality_unchanged_note), style = Omb.text.meta, color = c.textSecondary)
                 }
             }
             Text(
@@ -653,7 +649,7 @@ internal fun stepsText(steps: Int): String = formatInt(steps) + " " + stringReso
 /** "8,412 of 10,000 steps": the big figure with its goal beside it, or under it where a word of the goal would be split. */
 @Composable
 internal fun FigureOf(figure: String, of: String, color: Color, size: Int = 56) = TextWithSide(
-    Modifier.semantics(mergeDescendants = true) {}, gap = 8.dp, below = 0.dp, beside = Alignment.Bottom, leads = true,
+    Modifier.saidAsOne(), gap = 8.dp, below = 0.dp, beside = Alignment.Bottom, leads = true,
     side = { Text(figure, style = OmbType.figureXL.copy(fontSize = size.sp, letterSpacing = (-1 / 28f).em), color = color, maxLines = 1) },
 ) {
     Text(of, style = Omb.text.cardTitle.copy(fontWeight = FontWeight.Bold), color = color, modifier = Modifier.padding(bottom = 8.dp))
@@ -800,7 +796,7 @@ internal fun HeroStats(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             stats.forEach { (label, value) ->
                 TextWithSide(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(container).padding(horizontal = 12.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(container).saidAsOne().padding(horizontal = 12.dp, vertical = 8.dp),
                     gap = 8.dp,
                     side = { Text(value ?: "—", style = OmbType.figureM, color = color) },
                 ) {
@@ -817,7 +813,7 @@ internal fun HeroStats(
 
 @Composable
 private fun HeroStat(label: String, value: String?, color: Color, container: Color, modifier: Modifier) {
-    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(container).padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(container).saidAsOne().padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color)
         Text(value ?: "—", style = OmbType.figureM, color = color)
     }
@@ -953,7 +949,7 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
                     c.onSunContainer,
                     *listOfNotNull(
                         latest?.let { stringResource(R.string.today_stress_latest) to it.toString() },
-                        stringResource(R.string.h_lowest) to d.extremes.lowestStress?.value?.toString(),
+                        stringResource(R.string.today_stress_lowest) to d.extremes.lowestStress?.value?.toString(),
                         stringResource(R.string.today_stress_highest) to d.extremes.highestStress?.value?.toString(),
                     ).toTypedArray(),
                 )
@@ -990,7 +986,7 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
 @Composable
 internal fun HeroTile(bg: Color, fg: Color, icon: Int, label: String, value: String, meta: String, modifier: Modifier) {
     Column(
-        modifier.clip(OmbShapes.group).background(bg).padding(18.dp),
+        modifier.clip(OmbShapes.group).background(bg).saidAsOne().padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1012,7 +1008,7 @@ private fun ScoreAxis(marks: List<String> = listOf("100", "50", "0")) {
         verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.End,
     ) {
-        marks.forEach { Text(it, style = style, color = Omb.colors.textSecondary, maxLines = 1, softWrap = false) }
+        marks.forEach { Text(it, Modifier.forTheEye(), style = style, color = Omb.colors.textSecondary, maxLines = 1, softWrap = false) }
     }
 }
 
@@ -1023,7 +1019,7 @@ private fun StressPlace(level: DayLevel) {
         PersonalRange.Position.WITHIN -> stringResource(R.string.disc_usual_hours_within)
         PersonalRange.Position.ABOVE -> stringResource(R.string.disc_usual_hours_above)
         PersonalRange.Position.BELOW -> stringResource(R.string.disc_usual_hours_below)
-        null -> stringResource(R.string.disc_usual_hours_missing, PersonalRange.MIN_NIGHTS - level.days)
+        null -> counted(R.plurals.day_hours_missing, PersonalRange.MIN_NIGHTS - level.days)
     }
     Text(onDays(said, level.of), style = Omb.text.rowSub, color = if (level.position.out) Omb.colors.energy else Omb.colors.textSecondary)
 }
@@ -1089,7 +1085,7 @@ private fun ZonesCard(values: List<Int>) {
         ShareBar(StressBand.entries.map { counts.getValue(it).toFloat() to it.color() }, 16.dp, 3.dp, roundEach = false)
         EvenColumns(most = 2, gap = 20.dp, lineGap = 14.dp) {
             StressBand.entries.forEach { b ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.saidAsOne(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Swatch(b.color(), size = 14.dp)
                     Text(stringResource(b.label), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text, modifier = Modifier.weight(1f))
                     Text(stringResource(R.string.today_percent, percents.getValue(b)), style = Omb.text.rowTitle, color = c.text)
@@ -1173,7 +1169,7 @@ internal fun OxygenHero(title: String, average: Int?, lowest: Int?, lowestNote: 
         side = {
             if (lowest != null) {
                 Column(
-                    Modifier.clip(RoundedCornerShape(20.dp)).background(c.surface).padding(horizontal = 14.dp, vertical = 10.dp),
+                    Modifier.clip(RoundedCornerShape(20.dp)).background(c.surface).saidAsOne().padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalAlignment = Alignment.End,
                 ) {
                     Text(stringResource(R.string.h_lowest), style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.text)
@@ -1183,7 +1179,7 @@ internal fun OxygenHero(title: String, average: Int?, lowest: Int?, lowestNote: 
             }
         },
     ) {
-        Column {
+        Column(Modifier.saidAsOne()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(painterResource(R.drawable.ic_water_drop), null, Modifier.size(18.dp), tint = c.onWaterContainer)
                 Text(title, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.onWaterContainer)
@@ -1213,8 +1209,12 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
     }
     val lowest = d.extremes.lowestSpo2
     val known = d.avgSpo2 != null || lowest != null
-    if (!known && spot == null) {
-        noReadings(d, Occurrences.OXYGEN)
+    val recorded = x.signal(NightMetric.SPO2)
+    // Of a nap too.
+    val recordedAverage = if (sleepSpan != null) night.session.avgSpo2 else null
+    if (!known && spot == null && recorded == null && recordedAverage == null) {
+        // Until the night is read too, nobody knows that there is nothing.
+        if (x.extras != null) noReadings(d, Occurrences.OXYGEN)
     } else {
         if (known) {
             item(key = "hero") {
@@ -1234,7 +1234,6 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
         }
         occurrences(Occurrences.OXYGEN, d.alerts)
         val during = sleepSpan?.let { (from, to) -> d.spo2.filter { it.first in from until to } }.orEmpty()
-        val recorded = x.signal(NightMetric.SPO2)
         if (recorded != null) {
             item(key = "usual") {
                 SignalCard(
@@ -1244,7 +1243,6 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
             }
         } else if (night != null && sleepSpan != null) {
             // A nap, or a night of which only some readings are known.
-            val recordedAverage = night.session.avgSpo2
             val avg = recordedAverage ?: during.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.roundToInt()
             if (avg != null) {
                 item(key = "sleep") {
@@ -1465,7 +1463,7 @@ private fun SourcesCard(ex: DayExtras, active: Int) {
 private fun SourceRow(icon: Int, bg: Color, fg: Color, title: String, subtitle: String, kcal: Int, onClick: (() -> Unit)?) {
     val c = Omb.colors
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.saidAsOne()),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

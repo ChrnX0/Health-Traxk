@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
 import club.touchtech.openmemeband.ui.components.BothEnds
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.morningAfter
@@ -466,7 +467,7 @@ internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCo
         TodayStory.Kind.NO_NIGHT, TodayStory.Kind.NOTHING -> null
     }
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(container).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(container).saidAsOne().padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(headlineText(headline, now != null, bedtime?.of), style = Omb.text.sheetTitle, color = ink)
@@ -558,6 +559,14 @@ internal fun NightMetric.text(value: Double): String = when (this) {
     NightMetric.SPO2 -> stringResource(R.string.day_unit_percent, value.roundToInt())
     NightMetric.BREATHING -> stringResource(R.string.day_unit_breaths, "%.1f".format(locale(), value))
     NightMetric.SLEEP_MINUTES -> formatMinutes(value.roundToInt())
+}
+
+/** [text] without its unit. */
+@Composable
+internal fun NightMetric.number(value: Double): String = when (this) {
+    NightMetric.BREATHING -> "%.1f".format(locale(), value)
+    NightMetric.SLEEP_MINUTES -> formatMinutes(value.roundToInt())
+    else -> value.roundToInt().toString()
 }
 
 internal val NIGHT_ORDER = listOf(NightMetric.SLEEP_MINUTES, NightMetric.RESTING_HR, NightMetric.HRV, NightMetric.BREATHING, NightMetric.SPO2)

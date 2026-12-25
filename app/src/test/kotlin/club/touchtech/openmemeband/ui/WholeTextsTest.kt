@@ -38,8 +38,11 @@ import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Training
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.protocol.discovery.Reading
 import club.touchtech.openmemeband.protocol.features.BandCodes
+import club.touchtech.openmemeband.protocol.features.SleepDiaryReminder
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.band.BandMessage
 import club.touchtech.openmemeband.ui.band.undoable
@@ -70,6 +73,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import java.time.LocalDate
+import kotlin.math.ln
 
 /** What the app itself says in its longest words: goals, levels, figures, windows, messages and states of the band. */
 class WholeTextsTest : WholeTexts() {
@@ -263,8 +267,8 @@ class WholeTextsTest : WholeTexts() {
         app.features.update { it.copy(todayClassic = true, dailyGoals = goals) }
         wholeAtEverySize(Tab.TODAY, "28.640") {
             tap("Editar metas")
-            assertSees("50.000")
-            assertTrue("${texts()}", "5.000" in texts())
+            assertSees("Passos, 50.000")
+            assertSees("Calorias, 5.000")
             for (goal in listOf("Distância", "Sono", "Em pé")) {
                 assertWhole("the window of the goals")
                 tap(goal)
@@ -282,7 +286,7 @@ class WholeTextsTest : WholeTexts() {
         go(Route.SettingsSub(SettingsPage.PROFILE))
         assertSees("50.000 passos · 5.000 kcal")
         assertSees("12.000 passos · 1.200 kcal")
-        assertTrue("${texts()}", texts().containsAll(listOf("12.000", "1.200")))
+        assertTrue("${texts()}", written().containsAll(listOf("12.000", "1.200")))
     }
 
     /** Three are followed at a time, of the six there are. */
@@ -304,11 +308,12 @@ class WholeTextsTest : WholeTexts() {
     fun `every level of the training is whole beside its title`() {
         val days = List(7) { TrendDay(today.minusDays(6L - it), 8_000, 400, 6_000, 55, 40, 97, 420, 90, 80) }
         val shares = List(7) { 40 + it }
+        val averages = listOf(20.0, 42.0, 100.0).map { usual -> PersonalRange.of(NightMetric.HRV, List(9) { Reading(it.toLong(), usual + it % 3, "band") }) }
         fun page(i: Int) = TrainingPage(
             loadDays = shares,
             load = LoadSnapshot(today, 640, 90, i % 4 + 1),
             fitness = FitnessSnapshot(today, 41, 65, -24, FitnessFatigue.Zone.entries[i], 90, shares.map { it.toFloat() }, shares.map { it + 9f }),
-            hrv = HrvSnapshot(today, 45, 43, null, PersonalRange.Position.entries[i % 3], 9, shares),
+            hrv = HrvSnapshot(today, 45, 43, averages[i % 3], averages[2 - i % 3], PersonalRange.Position.entries[i % 3], 9, shares),
             vo2 = Vo2Snapshot(46, at(8), Training.Vo2Rating.entries[i]),
             recovery = RecoverySnapshot(72, at(8)),
             readiness = Readiness.Level.entries[i % 3].let { level ->
@@ -342,6 +347,26 @@ class WholeTextsTest : WholeTexts() {
                 assertTrue("no time of $time: ${texts()}", await { texts().any { it.startsWith(time) } })
                 still().map { "${time}0 $it" }
             }.also { band.finishWorkout() }
+        }
+    }
+
+    /** The page of a walk is open on the wrist, and asks for the phone's location. */
+    @Test
+    fun `what is told of the location before a workout begins on the wrist is whole`() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        atEverySize {
+            band.openWorkoutPage(WALK)
+            go(Tab.WORKOUTS)
+            listOf(R.string.workouts_live_waiting, R.string.workouts_live_ready).flatMap { said ->
+                if (said == R.string.workouts_live_ready) fix()
+                assertTrue("not told: ${texts()}", await { app.getString(said) in written() })
+                still().map { "${app.getString(said)}: $it" }
+            }.also {
+                band.leaveWorkoutPage()
+                // Turned off and on again, the phone's GPS has to look anew.
+                app.features.health.gps.setEnabled(false)
+                app.features.health.gps.setEnabled(true)
+            }
         }
     }
 
@@ -422,6 +447,58 @@ class WholeTextsTest : WholeTexts() {
         }
     }
 
+    /** All below it, which takes the most room. The further back the higher each number is, the most in the last days: so it is below whatever day this runs on. */
+    @Test
+    fun `where the averages of a week, a month and thirteen weeks fall in the usual is told in whole words`() {
+        aDay()
+        val db = app.features.health.store.writableDatabase
+        db.execSQL("DELETE FROM sleep WHERE is_nap = 0")
+        db.execSQL("UPDATE summaries SET resting_hr = 50")
+        for (back in 0L..140L) {
+            val level = ln(1.0 + back)
+            val night = arrayOf<Pair<String, Number>>("start" to at(23, 28, today.minusDays(back + 1)), "end_ts" to at(6, 16, today.minusDays(back)))
+            put("sleep", *night, "deep_min" to 80, "light_min" to 130 + 30 * level, "rem_min" to 90, "awake_min" to 6, "is_nap" to 0, "avg_hr" to 58, "avg_spo2" to 88 + 2.2 * level)
+            put("hrv", *night, "rmssd" to 40 + 10 * level, "windows" to 90, "used" to 90)
+            put(
+                "sleep_motion", *night, "seconds" to 24_000, "moving" to 300, "moves" to 40, "longest_still" to 3_000,
+                "breaths" to 11 + 1.2 * level, "breaths_low" to 10, "breaths_high" to 17, "breaths_seconds" to 20_000,
+            )
+            val midnight = at(0, day = today.minusDays(back))
+            if (back > 0) put("summaries", "ts" to midnight, "resting_hr" to 50 + 6 * level, "avg_hr" to 71, "avg_spo2" to 96, "min_spo2" to 90, "updated_at" to midnight)
+        }
+        atEverySize {
+            val found = mutableListOf<String>()
+            fun look(page: String, averages: Int) {
+                fun told() = parts().filter(::inWindow).map(::words).count { it.startsWith("Abaixo do seu normal para uma média") || it.startsWith("Below your usual for an average") }
+                await { told() == averages }
+                assertEquals("averages told on $page", averages, told())
+                still().forEach { found += "$page: $it" }
+            }
+            go(Tab.TRENDS)
+            for (range in listOf(R.string.h_trend_week, R.string.h_trend_month, R.string.traxk_trend_quarter).map(activity::getString)) {
+                tap(range)
+                look("Histórico by the $range", 3)
+            }
+            val about = activity.getString(R.string.info_about, activity.getString(R.string.trends_hrv_title))
+            nodes().first { inWindow(it) && words(it) == about }.config[SemanticsActions.OnClick].action?.invoke()
+            await { texts().any { "6 semanas antes" in it || "6 weeks before" in it } }
+            look("the sheet about the variability", 3)
+            back()
+            for (period in listOf(Period.WEEK, Period.MONTH)) {
+                go(Route.Sleep(period = period))
+                explain(activity.getString(R.string.sleep_per_night), activity.getString(R.string.ux_explain))
+                look("Sono by the $period", 4)
+                back()
+                for (metric in listOf(Metric.HEART_RATE, Metric.SPO2)) {
+                    go(Route.MetricDetail(metric, period = period))
+                    look("$metric by the $period", 1)
+                    back()
+                }
+            }
+            found
+        }
+    }
+
     /** Below it, on a day whose kind is known: the longest that is said of a day. */
     @Test
     fun `where the stress of a day falls in the usual is told in whole words`() {
@@ -450,7 +527,7 @@ class WholeTextsTest : WholeTexts() {
             go(Route.Sleep(today.minusDays(1)))
             explain(activity.getString(R.string.stage_usual), activity.getString(R.string.ux_explain))
             await { texts().any { "6 semanas anteriores" in it || "6 weeks before" in it } }
-            assertEquals(activity.getString(R.string.stage_usual), 4, texts().filter { it.startsWith("Abaixo do seu") || it.startsWith("Acima do seu") || it.startsWith("Below your") || it.startsWith("Above your") }.distinct().size)
+            assertEquals(activity.getString(R.string.stage_usual), 4, written().filter { it.startsWith("Abaixo do seu") || it.startsWith("Acima do seu") || it.startsWith("Below your") || it.startsWith("Above your") }.distinct().size)
             val page = still().map { "the night: $it" }
             back()
             tap(activity.getString(R.string.day_previous))
@@ -554,6 +631,32 @@ class WholeTextsTest : WholeTexts() {
             tap("O que ela mede")
             tap("Você e suas metas")
             assertSees("A pulseira não confirma este envio")
+        }
+    }
+
+    /** With every hour it has room for, and with one less, when there is one more to add. Those of two digits in AM and PM are the widest. */
+    @Test
+    fun `the hours at which the band asks about the night are whole`() {
+        val hours = List(SleepDiaryReminder.MOST) { 12 + it to 40 }
+        band.sleepQuestion.on = true
+        band.sleepQuestion.times = hours
+        atEach(sizes.filter { !it.bold || it.width == 320 }) { size ->
+            Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "12")
+            go(Route.SettingsSub(SettingsPage.DIARY_REMINDER))
+            assertSees("12:40 PM")
+            assertSees("A pulseira guarda até 12 horários.")
+            tap("Como funciona")
+            assertWhole("the question with all its hours at $size")
+            assertEquals("not named at $size", emptyList<String>(), unnamed())
+            tap("Remover 11:40 PM")
+            assertSees("Adicionar horário")
+            assertSees("Confirmado pela pulseira")
+            assertWhole("the question with room for one more hour at $size")
+            back()
+            go(Tab.BAND)
+            assertRow("Lembrete do diário de sono", "10:40 PM")
+            assertWhole("the hours on Controle at $size")
+            band.sleepQuestion.times = hours
         }
     }
 
