@@ -106,7 +106,11 @@ android {
             // The machines that run this are in UTC, where a wrong time zone gives the right hour.
             it.systemProperty("user.timezone", "America/Sao_Paulo")
             // -PtestClock runs them as if it were another day or hour (tools/ci/clock.sh). On GitHub it is always the same one.
-            providers.gradleProperty("testClock").orNull?.let { clock -> it.environment("LD_PRELOAD", clock) }
+            providers.gradleProperty("testClock").orNull?.let { clock ->
+                it.environment("LD_PRELOAD", clock)
+                // Gradle doesn't look at the environment: without this, another hour would get the results of the last one.
+                it.inputs.property("testClock", clock)
+            }
             // A window gets the size that it asks for. By itself Robolectric gives each the whole screen, and there is room on it for
             // what a question can't hold on a phone, where Android gives it 320 dp (config_prefDialogWidth).
             it.systemProperty("robolectric.windowManager.useRequestedSize", "true")
