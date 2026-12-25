@@ -7,8 +7,8 @@
     <string name="ribbon_legend_high">Heart rate above your usual</string>
     <string name="ribbon_legend_unknown">Movement without heart rate, or too little history</string>
     <string name="ribbon_legend_shape">Wider means more movement. Asleep, it leans left in deep sleep and right near waking. Where it breaks, nothing was read.</string>
-    <string name="ribbon_asleep_at">asleep %1$s</string>
-    <string name="ribbon_awake_at">awake %1$s</string>
+    <string name="ribbon_asleep_at">asleep\u00A0%1$s</string>
+    <string name="ribbon_awake_at">awake\u00A0%1$s</string>
     <string name="ribbon_line_sleep">Sleep, %1$s</string>
     <string name="ribbon_line_nap">Nap, %1$s</string>
     <string name="ribbon_line_workout">%1$s, %2$s</string>

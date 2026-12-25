@@ -559,7 +559,7 @@
     <string name="traxk_strength_reps">Reps</string>
     <string name="traxk_strength_load">Load in kg (empty: body weight)</string>
     <string name="traxk_strength_add">Add set</string>
-    <string name="traxk_strength_rested">rest %1$s</string>
+    <string name="traxk_strength_rested">rest\u00A0%1$s</string>
     <string name="traxk_strength_no_heart">no heart reading</string>
     <string name="traxk_strength_estimated">estimated time: the band’s clock was wrong</string>
     <string name="traxk_strength_remove_set">Remove set</string>
@@ -750,8 +750,8 @@
     <string name="traxk_table_nothing">Nothing recorded</string>
     <string name="traxk_table_sleep_score">Sleep score</string>
     <string name="traxk_table_hour">Average\u00A0%1$s\u00A0· from %2$s\u00A0to\u00A0%3$s\u00A0· %4$s</string>
-    <string name="traxk_table_low">lowest %1$s</string>
-    <string name="traxk_table_high">highest %1$s</string>
+    <string name="traxk_table_low">lowest\u00A0%1$s</string>
+    <string name="traxk_table_high">highest\u00A0%1$s</string>
     <string name="traxk_table_stage_unknown">Asleep, stage not recorded</string>
     <string name="traxk_table_stage_out">Out of bed</string>
     <string name="traxk_cover_days">%1$d of %2$d. Averages use only those days.</string>

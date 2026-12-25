@@ -12,8 +12,8 @@
     </plurals>
     <string name="records_fastest_half">Meia maratona mais rápida</string>
     <string name="records_fastest_marathon">Maratona mais rápida</string>
-    <string name="records_before">antes %1$s</string>
-    <string name="records_before_time">antes %1$s</string>
+    <string name="records_before">antes\u00A0%1$s</string>
+    <string name="records_before_time">antes\u00A0%1$s</string>
     <string name="records_best_of">melhor de %1$s</string>
     <string name="records_first">a marca a bater</string>
     <string name="records_until">valeu até %1$s</string>

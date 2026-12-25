@@ -28,7 +28,7 @@
     <string name="truth_energy_range">highest\u00A0%1$d\u00A0· lowest\u00A0%2$d</string>
     <string name="truth_energy_bar">From the lowest to the highest charge</string>
     <string name="truth_stood">Stood %1$d\u00A0h</string>
-    <string name="truth_energy_lowest">lowest %1$d</string>
+    <string name="truth_energy_lowest">lowest\u00A0%1$d</string>
     <string name="truth_energy_per_day">Body energy per day</string>
     <string name="truth_breathing">Breathing during sleep</string>
     <string name="truth_breathing_value">%1$.1f\u00A0a minute</string>

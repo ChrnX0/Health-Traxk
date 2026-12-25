@@ -327,7 +327,7 @@
     <string name="sleep_avg_bedtime">Horário médio de dormir</string>
     <string name="sleep_avg_wake">Horário médio de acordar</string>
     <string name="sleep_night_by_night">Noite a noite</string>
-    <string name="sleep_row_score">Pontuação %1$d</string>
+    <string name="sleep_row_score">Pontuação\u00A0%1$d</string>
     <string name="sleep_no_data_week">Sem registro de sono nesta semana</string>
     <string name="sleep_no_data_month">Sem registro de sono neste mês</string>
     <string name="sleep_short_of_goal">Faltam %1$s para a meta de %2$d\u00A0h</string>

@@ -539,10 +539,16 @@ abstract class RealApp {
     /** Texts where a line may end in the middle of a range: "de 241", and "a 844 pontos" on the next. */
     protected fun looseRanges(): List<String> = laidOut { LOOSE_RANGE.containsMatchIn(it.layoutInput.text.text) }
 
-    /** What is wrong with the texts on screen: one that is cut, a word torn in two, a number that a line may part from its unit or from the other end of its range, a mark at the start of a line. */
+    /** Texts where a line may end between a word and its number, with nothing else between two marks: "· REM", and "1h 59m" on the next. */
+    protected fun loosePairs(): List<String> = laidOut { LOOSE_PAIR.containsMatchIn(it.layoutInput.text.text) }
+
+    /**
+     * What is wrong with the texts on screen: one that is cut, a word torn in two, a number that a line may part from its word, its unit or the other end
+     * of its range, a mark at the start of a line.
+     */
     protected fun badTexts(): List<String> = cutTexts().map { "cuts '$it'" } + brokenWords().map { "tears a word of '$it'" } +
         looseUnits().map { "may part a number of '$it'" } + looseRanges().map { "may part a range of '$it'" } + looseDays().map { "may part a date of '$it'" } +
-        looseMarks().map { "starts a line of '$it' with its mark" }
+        loosePairs().map { "may part a word of '$it' from its number" } + looseMarks().map { "starts a line of '$it' with its mark" }
 
     /** What is wrong with this page for who reads it, but for what lies over it, as a message or the keyboard does for a while, and for who hears it. */
     private fun faults(): List<String> = badTexts() + unnamed().map { "has no name for $it" } + scraps()
@@ -966,6 +972,9 @@ abstract class RealApp {
         const val MARKS = "·–—→×"
 
         private val LOOSE_MARK = Regex("[$MARKS/][ \u00a0]")
+
+        /** One word and its number after a mark, and nothing else up to the next one. */
+        private val LOOSE_PAIR = Regex("(?<=[$MARKS] )[\\p{L}-]+[:.]? [−+]?\\d[^ \u00a0·\n]*(?:\u00a0\\d[^ \u00a0·\n]*)*(?=\u00a0?(?:·|\n|$))")
 
         /** Two numbers and what joins them, with a space there that breaks. What has its unit at both ends, or is an hour or a date with its year, is long, and may part. */
         private val LOOSE_RANGE = Regex("(?<![\\d:.,/])(?!20\\d\\d\\b)\\d[\\d.,]*%?(?: (?:a|to|–)[ \u00a0]|\u00a0(?:a|to|–) )[−+]?\\d(?!\\d?:)")

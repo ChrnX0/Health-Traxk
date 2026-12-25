@@ -104,7 +104,7 @@
     <string name="bandsettings_weather_on">Weather on the band</string>
     <string name="bandsettings_weather_on_sub">Now, hourly and 7-day\u00A0· refreshed every 30\u00A0min</string>
     <string name="bandsettings_weather_place">Place</string>
-    <string name="bandsettings_weather_place_sub">%1$s\u00A0· updated %2$s</string>
+    <string name="bandsettings_weather_place_sub">%1$s\u00A0· updated\u00A0%2$s</string>
     <string name="bandsettings_weather_f">Show °F on the band</string>
     <string name="bandsettings_weather_f_on">On\u00A0· the weather goes to the band in °F</string>
     <string name="bandsettings_weather_f_later">For the app now, and for the band once the weather is on with a place</string>

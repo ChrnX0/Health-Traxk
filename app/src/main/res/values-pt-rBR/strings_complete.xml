@@ -476,7 +476,7 @@
     <string name="bandsettings_weather_pick_place">Escolha um lugar para ver o clima na pulseira</string>
     <string name="bandsettings_weather_place">Local</string>
     <string name="bandsettings_weather_place_now">%1$s\u00A0· agora</string>
-    <string name="bandsettings_weather_place_sub">%1$s\u00A0· atualizado %2$s</string>
+    <string name="bandsettings_weather_place_sub">%1$s\u00A0· atualizado\u00A0%2$s</string>
     <string name="bandsettings_weather_privacy_short">Dados do clima de Open-Meteo.com (CC BY 4.0) e qualidade do ar do CAMS. O Open-Meteo recebe apenas as coordenadas das cidades, arredondadas para cerca de 1\u00A0km, e o texto digitado na busca de cidades. Outros locais de clima da pulseira são removidos.</string>
     <string name="bandsettings_weather_range">Máx.\u00A0%1$d°\u00A0· mín.\u00A0%2$d°\u00A0· umidade\u00A0%3$d%%</string>
     <string name="bandsettings_weather_range_only">Máx.\u00A0%1$d°\u00A0· mín.\u00A0%2$d°</string>

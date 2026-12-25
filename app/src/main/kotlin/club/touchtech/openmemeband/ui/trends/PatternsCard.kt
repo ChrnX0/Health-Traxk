@@ -146,6 +146,6 @@ internal fun trendRows(page: TrendPage): List<TableRow> {
             page.training.readiness?.days?.getOrNull(i)?.let { R.string.readiness_title to it.toString() },
             page.training.hrv?.days?.getOrNull(i)?.let { R.string.trends_hrv_title to "$it\u00A0${resources.getString(R.string.trends_hrv_unit)}" },
         )
-        TableRow(date.format(d.date), if (parts.isEmpty()) resources.getString(R.string.traxk_table_nothing) else parts.joinToString("\u00A0· ") { (l, v) -> "${resources.getString(l)}: $v" })
+        TableRow(date.format(d.date), if (parts.isEmpty()) resources.getString(R.string.traxk_table_nothing) else parts.joinToString("\u00A0· ") { (l, v) -> "${resources.getString(l)}:\u00A0$v" })
     }
 }
