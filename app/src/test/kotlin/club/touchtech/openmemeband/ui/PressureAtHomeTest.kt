@@ -1,6 +1,9 @@
 package club.touchtech.openmemeband.ui
 
+import android.graphics.Bitmap
 import android.provider.Settings
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.ui.nav.Route
@@ -12,6 +15,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The page of the blood pressure: the last reading, the average of its week held against the limit of the guidelines, a chart and the readings themselves. */
@@ -198,6 +202,53 @@ class PressureAtHomeTest : RealPressure() {
         assertEquals(11, records().count { it.endsWith(" mmHg") })
     }
 
+    /** The words of the page say the numbers; only the drawing says where they stand beside the limits. */
+    @Test
+    fun `each stroke goes from the lower number to the upper one, and the lines stand at the limits`() {
+        kept(taken(3, "07:10", 150, 90), taken(2, "07:10", 120, 70))
+        page()
+        val drawn = picture("Pressão arterial")
+        // With a tenth of what lies between the highest and the lowest number over the one and under the other.
+        fun row(value: Int) = (drawn.height * (158 - value) / 96f).toInt()
+        fun Bitmap.at(back: Int, value: Int) = getPixel((width * (29.5f - back) / 30).toInt(), row(value))
+        val empty = drawn.at(3, 156)
+        fun reach(back: Int) = (64..156).filter { it !in 128..132 && it !in 78..82 && drawn.at(back, it) != empty }.let { it.first() to it.last() }
+        assertEquals("the first number down to the second", 90 to 150, reach(3).let { (low, high) -> (low + 1) to (high - 1) })
+        assertEquals(70 to 120, reach(2).let { (low, high) -> (low + 1) to (high - 1) })
+        // The first ten days have no stroke.
+        fun dashes(value: Int) = (0 until drawn.width / 3).count { drawn.getPixel(it, row(value)) != empty }
+        val lines = (64..156).filter { dashes(it) > 0 }
+        assertEquals("$lines", listOf(80, 130), listOf(lines.first { it > 70 }, lines.last()))
+        assertTrue("$lines", lines.all { it in 79..81 || it in 129..131 })
+        assertTrue("dashed: ${dashes(130)} of ${drawn.width / 3}", dashes(130) in drawn.width / 6..drawn.width / 4)
+        val top = chart("Pressão arterial").boundsInRoot.top
+        for (limit in listOf(130, 80)) {
+            val number = nodes().single { it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("limite de $limit") }.boundsInRoot
+            assertEquals("the $limit beside its line", row(limit).toFloat(), number.center.y - top, 2f)
+        }
+    }
+
+    @Test
+    fun `the days of a reach are as many as it says`() {
+        kept(taken(29, "07:10", 121, 78), taken(30, "07:10", 131, 84))
+        page()
+        assertEquals(listOf("121/78 mmHg"), records().filter { it.endsWith(" mmHg") })
+        assertEquals(1, tips("Pressão arterial").size)
+        tap("90 dias")
+        assertEquals(listOf("121/78 mmHg", "131/84 mmHg"), records().filter { it.endsWith(" mmHg") })
+        assertEquals(2, tips("Pressão arterial").size)
+    }
+
+    @Test
+    fun `a long list grows as it is asked to, and no more than there is`() {
+        kept(days(1L..9L, morning = 126 to 80, evening = 122 to 78))
+        page()
+        assertEquals(30, records().count { it.endsWith(" mmHg") })
+        tap("Mostrar mais")
+        assertEquals(36, records().count { it.endsWith(" mmHg") })
+        assertGone("Mostrar mais")
+    }
+
     @Test
     fun `readings of long ago keep their average, and the page says that nothing was measured lately`() {
         kept(days(200L..203L, morning = 126 to 80, evening = 122 to 78))
@@ -258,7 +309,51 @@ class PressureAtHomeTest : RealPressure() {
         assertGone("com.old")
     }
 
+    /** Between two apps, which may have the same readings a little apart, nobody chooses for the person. */
+    @Test
+    fun `other apps alone are one at a time`() {
+        theirs(Triple(moment(1, "10:00"), 145, 91), Triple(moment(2, "10:00"), 143, 89))
+        store.putExternal(moment(1, "11:00").atZone(ZoneId.systemDefault()).toEpochSecond().let { listOf(ExternalRow("o", "pressure", it, it, null, 121.0, 78.0, app = "com.cuff")) }, 1)
+        page()
+        assertGone("Todos juntos")
+        assertEquals(listOf(clinic, "com.cuff"), between(clinic, "145/91 mmHg"))
+        assertEquals(2, records().count { it.endsWith(" mmHg") })
+        tap("com.cuff")
+        assertEquals("121/78 mmHg", written().first { it.endsWith(" mmHg") })
+        tap("Como é calculado")
+        assertSees("Os números vêm de um app por vez.")
+    }
+
+    @Test
+    fun `where one alone measured there is nobody to choose`() {
+        kept(taken(1, "07:10", 121, 78))
+        page()
+        assertEquals("only beside the number", 1, written().count { "Medidor de pressão Omron" in it })
+    }
+
     // --- when ---
+
+    /** The last one may count for an earlier day than the one before it: at nine in the morning here it is still night five hours to the west. */
+    @Test
+    fun `the week ends with the last day of all, wherever the last reading was taken`() {
+        val here = ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds
+        kept(taken(0, "08:00", 121, 78))
+        kept(listOf(taken(0, "03:30", 125, 80)), ZoneOffset.ofTotalSeconds(here - 5 * 3600))
+        page()
+        assertEquals("125/80 mmHg", written().first { it.endsWith(" mmHg") })
+        assertEquals(listOf(span(6, 0), "123/79 mmHg", "2 medidas em 2 dias"), average().drop(1).take(3))
+        assertEquals(listOf("${day(1)} · 125/80 mmHg", "${day(0)} · 121/78 mmHg"), tips("Pressão arterial"))
+    }
+
+    /** The clock of the monitor is set by hand. */
+    @Test
+    fun `what a monitor says it measured tomorrow is in the chart as well`() {
+        kept(taken(1, "07:10", 121, 78), taken(-1, "05:00", 125, 80))
+        page()
+        assertEquals("125/80 mmHg", written().first { it.endsWith(" mmHg") })
+        assertEquals(listOf(span(5, -1), "123/79 mmHg", "2 medidas em 2 dias"), average().drop(1).take(3))
+        assertEquals(listOf("${day(1)} · 121/78 mmHg", "${day(-1)} · 125/80 mmHg"), tips("Pressão arterial"))
+    }
 
     /** Whoever comes home from a trip finds each reading at the hour that the clock on the wall had there. */
     @Test

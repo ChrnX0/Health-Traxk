@@ -187,6 +187,7 @@ class PressureReportTest : RealPressure() {
         tap("Todas")
         tap("Relatório de saúde em PDF")
         assertGone("Se você toma remédio para a pressão")
+        assertGone("90 dias")
         assertFalse("mmHg" in reviewed())
         tap("Editar")
         tap("Pressão arterial")
