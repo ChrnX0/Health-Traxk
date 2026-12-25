@@ -34,6 +34,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.OutputStream
 import java.time.Duration
@@ -499,6 +500,20 @@ class MessagesAreSeenTest : RealApp() {
         assertInFront("Não foi possível instalar")
         settle(1_000)
         assertNull("it is the page that tells", said())
+    }
+
+    /** A file in the cloud with no internet, or one erased meanwhile: the phone gives its reason in English, for programmers. */
+    @Test
+    fun `a file that the phone can't open is said in words of the app`() {
+        openConnected()
+        go(Route.FacesApps)
+        assertSees("Montanha azul")
+        val file = Uri.parse("content://files/4")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(file) { throw FileNotFoundException("open failed: ENOENT") }
+        files().installFace(file, Route.FacesApps)
+        assertInFront("Não foi possível instalar")
+        assertInFront("Não foi possível abrir o arquivo")
+        assertEquals("the phone's own words", emptyList<String>(), texts().filter { "ENOENT" in it || "Exception" in it })
     }
 
     /** A picture of [text] as a code, as a screenshot of a ticket has it. */

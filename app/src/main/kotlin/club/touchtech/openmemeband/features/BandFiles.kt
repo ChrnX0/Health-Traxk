@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.protocol.features.QuickApps
 import club.touchtech.openmemeband.protocol.features.UploadAck
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.features.Watchfaces
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -339,7 +340,7 @@ class BandFiles(
                 throw e
             } catch (e: Exception) {
                 LogBook.w("Face/app job failed", e)
-                FileJob.Failed(text(R.string.traxk_file_failed, e.javaClass.simpleName), install)
+                FileJob.Failed(text(R.string.traxk_file_failed), install)
             } finally {
                 awaitingUploadAnswer = false
             }
@@ -348,16 +349,22 @@ class BandFiles(
     }
 
     private suspend fun read(uri: Uri): ByteArray = withContext(Dispatchers.IO) {
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            val out = java.io.ByteArrayOutputStream()
-            val buf = ByteArray(1 shl 16)
-            while (true) {
-                val n = input.read(buf)
-                if (n < 0) break
-                out.write(buf, 0, n)
-                if (out.size() > BandFilesFormat.MAX_BYTES) throw Stop(text(R.string.traxk_file_too_big))
+        try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(1 shl 16)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    if (out.size() > BandFilesFormat.MAX_BYTES) throw Stop(text(R.string.traxk_file_too_big))
+                }
+                out.toByteArray()
             }
-            out.toByteArray()
+        } catch (e: IOException) {
+            // One in the cloud with no internet, or erased meanwhile.
+            LogBook.w("Face/app file can't be read (${e.javaClass.simpleName})")
+            null
         } ?: throw Stop(text(R.string.traxk_file_cant_open))
     }.also { if (it.isEmpty()) throw Stop(text(R.string.traxk_file_empty)) }
 
