@@ -3,14 +3,13 @@ package club.touchtech.openmemeband.ui.discoveries
 import android.content.Context
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.operations
+import club.touchtech.openmemeband.health.putBreaths
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putMotion
-import club.touchtech.openmemeband.health.putOldBreathing
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
-import club.touchtech.openmemeband.protocol.activity.NightBreathing
 import club.touchtech.openmemeband.protocol.activity.NightMotion
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -162,12 +161,9 @@ class MeasureReaderTest {
     }
 
     @Test
-    fun `breathing measured the old way is not mixed with the new`() {
-        fun breaths(day: LocalDate, average: Double) = night(day).let {
-            store.putMotion(HealthStore.Motion(it.start, it.end, -10_800, NightMotion(27_600, 300, 40, 3_000), NightBreathing(average, 12, 17, 25_000)), "night$day")
-        }
-        night(ago(3)).let { store.putOldBreathing(it.start, it.end, 16.0, "night${ago(3)}") }
-        assertEquals("alone, the old way is better than nothing", mapOf(ago(3) to 16.0), read(Measure.BREATHING))
+    fun `breathing is the number of its night, and a night without one has none`() {
+        fun breaths(day: LocalDate, rate: Double) = night(day).let { store.putBreaths(it.start, it.end, -10_800, rate, "night$day") }
+        night(ago(3))
         breaths(ago(2), 14.5)
         breaths(ago(1), 15.0)
         assertEquals(mapOf(ago(2) to 14.5, ago(1) to 15.0), read(Measure.BREATHING))
@@ -176,7 +172,7 @@ class MeasureReaderTest {
     @Test
     fun `movement is the whole number on its card, of the nights with enough on record`() {
         fun moved(day: LocalDate, times: Int, seconds: Int = 27_600) = night(day).let {
-            store.putMotion(HealthStore.Motion(it.start, it.end, -10_800, NightMotion(seconds, 300, times, 3_000), null), "night$day")
+            store.putMotion(HealthStore.Motion(it.start, it.end, -10_800, NightMotion(seconds, 300, times, 3_000)), "night$day")
         }
         // Asleep for 7 h 40 min: exactly 12 an hour, and a little over 5.
         moved(today, 92)

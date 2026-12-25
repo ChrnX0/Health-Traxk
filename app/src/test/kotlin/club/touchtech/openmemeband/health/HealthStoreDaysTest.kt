@@ -122,7 +122,7 @@ class HealthStoreDaysTest {
 
     /**
      * Four weeks of nights as a phone can have them: missing, in two stretches, with a nap, brought in from another app, with or without
-     * stages, movement and breathing, as this version keeps them or as older ones did, and with the times the user gave them.
+     * stages, movement and breathing, and with the times the user gave them.
      */
     private fun drawNights(random: Random, zone: ZoneId) {
         for (day in days) {
@@ -137,11 +137,7 @@ class HealthStoreDaysTest {
                     HealthStore.Sleep(start, end, 0, minutes[0], minutes[1], minutes[2], minutes[3], null, random.maybe(0.7) { 55 }, null, nap),
                     if (nap || random.nextInt(5) == 0) emptyList() else stages, file,
                 )
-                val average = random.nextDouble(11.0, 18.0)
-                when (random.nextInt(4)) {
-                    0, 1 -> store.putBreaths(start - random.nextLong(900), end - random.nextLong(seconds / 2), 0, average, file)
-                    2 -> store.putOldBreathing(start, end, average, file)
-                }
+                if (random.nextBoolean()) store.putBreaths(start - random.nextLong(900), end - random.nextLong(seconds / 2), 0, random.nextDouble(11.0, 18.0), file)
                 if (random.nextInt(4) == 0) SleepAdjustmentsStore.save(store.context, start, end, start + random.nextLong(-3_600, 3_600), end - random.nextLong(-1_800, 1_800))
             }
             if (random.nextInt(5) > 0) {

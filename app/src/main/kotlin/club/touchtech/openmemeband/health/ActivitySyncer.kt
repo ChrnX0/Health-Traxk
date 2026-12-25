@@ -330,15 +330,20 @@ class ActivitySyncer(
     }
 
     /** Once after the schema-12 upgrade: see [fillMotion]. */
-    fun fillMotionOnce() = scope.launch(io) {
-        if (prefs.getBoolean("sleep_motion_backfill", false)) return@launch
-        runCatching { store.fillMotion() }
+    fun fillMotionOnce() = fillNightsOnce("sleep_motion_backfill", "movement", store::fillMotion)
+
+    /** Once after the schema-18 upgrade: see [fillBreathing]. */
+    fun fillBreathingOnce() = fillNightsOnce("breathing_from_beats", "breathing", store::fillBreathing)
+
+    private fun fillNightsOnce(done: String, figure: String, fill: () -> Int) = scope.launch(io) {
+        if (prefs.getBoolean(done, false)) return@launch
+        runCatching(fill)
             .onSuccess {
-                prefs.edit { putBoolean("sleep_motion_backfill", true) }
-                LogBook.i("Activity: filled the movement of $it nights")
+                prefs.edit { putBoolean(done, true) }
+                LogBook.i("Activity: filled the $figure of $it nights")
                 if (it > 0) store.notifyChanged()
             }
-            .onFailure { LogBook.w("Activity: filling the movement of past nights failed", it) }
+            .onFailure { LogBook.w("Activity: filling the $figure of past nights failed", it) }
     }
 
     /** Once: brings back the minutes that another band's zeros had replaced, see [recoverMinutes]. */

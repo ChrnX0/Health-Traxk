@@ -200,7 +200,7 @@ class ExplorerScreenTest : RealApp() {
             val asleep = at(ago(i + 1), 23, 10)
             val awake = at(ago(i), 7)
             store.putMinutes(offset(asleep), (asleep until awake step 600).map { MinuteSample(it, heartRate = if (it < asleep + 3_600) 50 else 60) })
-            store.putMotion(HealthStore.Motion(asleep, awake, offset(asleep), NightMotion(28_000, 300, 47, 3_000), null), "night${ago(i)}")
+            store.putMotion(HealthStore.Motion(asleep, awake, offset(asleep), NightMotion(28_000, 300, 47, 3_000)), "night${ago(i)}")
         }
         show()
         for ((name, said) in listOf("Minutos ativos" to "20 min", "Horas em pé" to "6 h", "Esforço do dia" to "\\d+ pontos", "Tempo para adormecer" to "10 min", "Movimento no sono" to "6 vezes por hora", "Menor frequência da noite" to "50 bpm")) {

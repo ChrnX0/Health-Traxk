@@ -145,23 +145,26 @@ class ActivitySyncerTest {
     @Test
     fun `past nights are measured again once, and the screens hear of it`() = runTest {
         val night = 1_795_212_600L
-        val file = nightFile(night, moves = listOf(3_600, 9_000))
+        val file = nightFile(night, moves = listOf(3_600, 9_000)) { 14.0 }
         store.putRaw(file)
-        // Read long ago, by a version that kept only an average of every reading.
+        // Read long ago, by a version that measured neither.
         store.markParsed(file.id, ok = true, note = null)
-        store.putOldBreathing(night, night + 14_400, 15.3, file.id.key())
         start()
-        val before = store.changes.value
-        syncer.fillMotionOnce()
-        runCurrent()
-        assertEquals(listOf(14.0), store.breathing(0, Long.MAX_VALUE).map { it.average })
-        assertEquals(before + 1, store.changes.value)
+        for ((table, fill) in listOf("sleep_motion" to syncer::fillMotionOnce, "breathing" to syncer::fillBreathingOnce)) {
+            fun nights() = store.counts(table).values.single()
+            val before = store.changes.value
+            assertEquals(table, 0, nights())
+            fill()
+            runCurrent()
+            assertEquals(table, 1, nights())
+            assertEquals(table, before + 1, store.changes.value)
 
-        store.writableDatabase.execSQL("DELETE FROM sleep_motion")
-        syncer.fillMotionOnce()
-        runCurrent()
-        assertEquals("once is enough", listOf(15.3), store.breathing(0, Long.MAX_VALUE).map { it.average })
-        assertEquals(before + 1, store.changes.value)
+            store.writableDatabase.execSQL("DELETE FROM $table")
+            fill()
+            runCurrent()
+            assertEquals("$table: once is enough", 0, nights())
+            assertEquals(table, before + 1, store.changes.value)
+        }
     }
 
     @Test
@@ -199,6 +202,7 @@ class ActivitySyncerTest {
         start()
         val before = store.changes.value
         syncer.fillMotionOnce()
+        syncer.fillBreathingOnce()
         runCurrent()
         assertEquals(before, store.changes.value)
     }

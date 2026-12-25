@@ -35,16 +35,14 @@
     <string name="truth_breathing_within">Within your usual of the last 6\u00A0weeks, %1$.1f\u00A0to\u00A0%2$.1f.</string>
     <string name="truth_breathing_above">Above your usual of the last 6\u00A0weeks, %1$.1f\u00A0to\u00A0%2$.1f.</string>
     <string name="truth_breathing_below">Below your usual of the last 6\u00A0weeks, %1$.1f\u00A0to\u00A0%2$.1f.</string>
-    <string name="truth_breathing_range">From %1$d in the slowest stretch to %2$d in the fastest.</string>
-    <string name="truth_breathing_old">This night couldn’t be measured again from the band’s file. This is the old number, which also counted stretches of a few seconds, too short to rely on.</string>
+    <string name="truth_breathing_range">For most of the night, %1$.1f\u00A0to\u00A0%2$.1f.</string>
     <string name="truth_breathing_series">Breaths a minute</string>
-    <string name="truth_breathing_chart">Breaths a minute in each still stretch</string>
-    <string name="truth_breathing_rate">%1$d\u00A0a minute</string>
-    <string name="truth_breathing_key">Still stretch</string>
-    <string name="truth_breathing_key_average">The night’s average</string>
-    <string name="truth_breathing_how">The band counts breaths while your arm is still, and gives one number for each still stretch. Stretches of 1\u00A0minute or more count here, each for as long as it lasted: a few seconds hold only one or two breaths, too few to rely on.</string>
-    <string name="truth_breathing_how_seal">The mark tells how much of your sleep those stretches cover.</string>
+    <string name="truth_breathing_chart">Breaths a minute in each 5-minute stretch</string>
+    <string name="truth_breathing_key">5-minute stretch</string>
+    <string name="truth_breathing_key_night">The night’s number</string>
+    <string name="truth_breathing_how">Your heart speeds up a little as you breathe in and slows down as you breathe out. The app follows that sway in the beats the band keeps of the night and reads your breathing from it, 5\u00A0minutes at a time. The night’s number is the middle one: half of the stretches were above it and half below.</string>
+    <string name="truth_breathing_how_seal">Not every stretch shows your breathing clearly, and those that don’t are left out. The mark tells how much of your sleep the others cover.</string>
     <string name="truth_breathing_how_usual">Your usual is where about nine in ten of your nights of the last 6\u00A0weeks fall, without the ones you marked as unusual.</string>
-    <string name="truth_breathing_how_limits">This number hasn’t been checked against another device. Compare it with your other nights; it can’t diagnose anything.</string>
+    <string name="truth_breathing_how_limits">In public recordings of 42\u00A0people whose breathing was measured too, each stretch was off by 0.4\u00A0a minute on average. With your band this hasn’t been checked yet. The app can’t see fewer than 8\u00A0breaths a minute, nor more than half your heart rate. This number can’t diagnose anything.</string>
     <string name="truth_daily_average_full">average without today</string>
 </resources>

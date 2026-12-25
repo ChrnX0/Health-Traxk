@@ -460,10 +460,8 @@ class WholeTextsTest : WholeTexts() {
             val night = arrayOf<Pair<String, Number>>("start" to at(23, 28, today.minusDays(back + 1)), "end_ts" to at(6, 16, today.minusDays(back)))
             put("sleep", *night, "deep_min" to 80, "light_min" to 130 + 30 * level, "rem_min" to 90, "awake_min" to 6, "is_nap" to 0, "avg_hr" to 58, "avg_spo2" to 88 + 2.2 * level)
             put("hrv", *night, "rmssd" to 40 + 10 * level, "windows" to 90, "used" to 90)
-            put(
-                "sleep_motion", *night, "seconds" to 24_000, "moving" to 300, "moves" to 40, "longest_still" to 3_000,
-                "breaths" to 11 + 1.2 * level, "breaths_low" to 10, "breaths_high" to 17, "breaths_seconds" to 20_000,
-            )
+            put("sleep_motion", *night, "seconds" to 24_000, "moving" to 300, "moves" to 40, "longest_still" to 3_000)
+            put("breathing", *night, "rate" to 11 + 1.2 * level, "low" to 10 + 1.2 * level, "high" to 13 + 1.2 * level, "windows" to 82, "used" to 70)
             val midnight = at(0, day = today.minusDays(back))
             if (back > 0) put("summaries", "ts" to midnight, "resting_hr" to 50 + 6 * level, "avg_hr" to 71, "avg_spo2" to 96, "min_spo2" to 90, "updated_at" to midnight)
         }

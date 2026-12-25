@@ -21,6 +21,7 @@ internal object HealthRebuild {
         "sleep_stages" to null,
         "workout_samples" to null,
         "hrv" to null,
+        "breathing" to null,
         "sleep_motion" to null,
         "route" to "source = 0",
     )
@@ -135,6 +136,7 @@ internal object HealthRebuild {
             db.execSQL("INSERT OR IGNORE INTO sleep_stages SELECT * FROM temp.old_sleep_stages WHERE session = ?", start)
         }
         db.execSQL("INSERT INTO hrv ${missing("hrv")}")
+        db.execSQL("INSERT INTO breathing ${missing("breathing")}")
         db.execSQL("INSERT INTO sleep_motion ${missing("sleep_motion")}")
     }
 }

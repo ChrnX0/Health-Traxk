@@ -18,6 +18,7 @@ Notation follows the other specs. `daily/0/1 v5` means type daily, subtype 0, de
 | Metric | Where the band puts it | Computed by | OpenMemeBand | Mi Fitness export key |
 |---|---|---|---|---|
 | **HRV** | No HRV number in any file. Raw **RR intervals** (sleep-algorithm packet `0x01`) inside the all-day sleep file `daily/8/1 v5`. | **OpenMemeBand** (nightly RMSSD, §8.3) | Stored per night, shown, exported to Health Connect | none |
+| **Breathing during sleep** | No breathing number in any file. The same RR intervals. | **OpenMemeBand** (§8.3) | Stored per night, shown, exported to Health Connect | `avg_breath` in sleep rows, not read |
 | **VO₂ max** | Workout summary field 27 (u8, mL/kg/min) and field 109 (level), only in the run, walk, cycling and treadmill families. Also slot 4 of the user-profile file `daily/5`, which the band does not list. | Band (per workout) | Stored and shown when valid, with a level (§3.2) | `vo2_max`; `vo2_max`, `vo2_max_level` in sport rows |
 | **Training load (day / 7-day)** | Daily summary slots 21 (day), 22 (7 days), 23 (level 0–4), from v4 | Band | Stored and shown | `training_load` |
 | **Training load (per workout)** | Workout field 110 (u16), 111 (level) | Band | Stored and shown | `train_load`, `train_load_level` in sport rows |
@@ -28,7 +29,7 @@ Notation follows the other specs. `daily/0/1 v5` means type daily, subtype 0, de
 | **Fitness / fatigue / form** | — | **OpenMemeBand** (Banister model, §8.3) | Shown in Trends | — |
 | **HR recovery after a workout** | Sport detail type 3 file | Band | No parser | — |
 
-Every one of these numbers except HRV and fitness/fatigue/form is **computed on the band** and arrives in files the phone already fetches.
+Every one of these numbers except HRV, breathing and fitness/fatigue/form is **computed on the band** and arrives in files the phone already fetches.
 
 ---
 
@@ -58,9 +59,9 @@ From OpenMemeBand's logs over many syncs:
   - The payload is a list of **u8, one per beat, in 10 ms units**, so 0–2.55 s at 10 ms resolution.
   - The packet header's u64 timestamp is in **nanoseconds** for this type. It marks roughly the start of a group of beats.
   - The band collects RR intervals in **groups of about 10 minutes**, one packet per group. The header time can jitter or drift by several seconds against the sum of the intervals. Keep a running "last beat" clock across packets, and resync to the header time when the two differ by more than about 30 s.
-  - Type `0x00` packets in the same stream say in which seconds the wrist moved, and could help pick clean RR stretches. Type `0x0A` holds breathing rates only: no motion, noise or quality value.
+  - Type `0x00` packets in the same stream say in which seconds the wrist moved, and could help pick clean RR stretches. Type `0x0A` says how still the wrist was. This document once took it for breathing rates, which it doesn't hold ([spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md) §2.5).
 - **Presence is Confirmed on a Band 10.** `0x01` packets appear every night, with hours of beats per night. Whether the header times are always Unix nanoseconds on the Band 10 is **Not yet confirmed on hardware**; OpenMemeBand picks the unit (ns, µs, ms or s) by magnitude.
-- **Band settings.** RR collection may depend on **advanced sleep monitoring** (`Health.8.5.1`), and maybe on **breathing score** (`Health.8.9`) or **sleep respiratory rate** (`Health.8.11`). **Not yet confirmed on hardware.**
+- **Band settings.** RR collection may depend on **advanced sleep monitoring** (`Health.8.5.1`), and maybe on **breathing score** (`Health.8.9`) or **sleep respiratory rate** (`Health.8.11`). **Not yet confirmed on hardware.** Each file says which of the three were on that night (packets `0x0C`, `0x0D` and `0x12`), so a night with one of them off will tell.
 - **Live RR**: the realtime stream (8/45–47) gives bpm only, so there is no live RR over the protobuf channel.
 - The band's per-minute **body energy** (daily details G5) is the band's own score. It is not an HRV value.
 
@@ -202,7 +203,7 @@ All of these are in files the phone already fetches, stores raw and parses. Beca
 
 - **Daily summary** (health store schema 2 added these columns): slot 14 recovery hours, slot 23 load level, slots 24, 25 and 26 separately, slots 28–29 (suggested activity), and v6 slots 30–33 (slot 30 signed), plus the time the newest copy arrived. Slots 21, 22 and 27 were stored before.
 - **Workout summary** (schema 2): field 27 (VO₂ max, kept when 10–100) and 109 (level), field 29 (recovery hours), field 26 (anaerobic TE), fields 107 and 108 (TE levels), field 111 (load level) and field 117 (Vitality gain). Fields 25 (aerobic TE) and 110 (load) were stored before. HR-zone seconds (30–34), zone limits (158–162) and the zone method (91) are read from the stored summary file for the workout screen ([sport-types-and-hr-zones.md](sport-types-and-hr-zones.md) §4).
-- **Health Connect**: `Vo2MaxRecord` from workout field 27, and `HeartRateVariabilityRmssdRecord` from the nightly RMSSD (§8.3). Training load, TE, recovery and Vitality have no Health Connect types; they stay in the app database.
+- **Health Connect**: `Vo2MaxRecord` from workout field 27, `HeartRateVariabilityRmssdRecord` from the nightly RMSSD and `RespiratoryRateRecord` from the night's breathing (both §8.3). Training load, TE, recovery and Vitality have no Health Connect types; they stay in the app database.
 
 ### 8.2 Census logging (validity only, never values)
 
@@ -228,6 +229,27 @@ Any new file kind the band lists (a sport detail-3 file, `daily/5`, `daily/9`, `
 
 This is wrist pulse-rate variability (PPG), not ECG HRV, at the band's 10 ms resolution: fine for a nightly figure and its trend, not for a single short reading (Schäfer & Vagedes 2013).
 
+**Breathing during sleep.** The band gives no breathing number either. The heart quickens a little as we breathe in and slows as we breathe out, so the time between beats sways at the pace of the breathing. OpenMemeBand reads that pace from the same RR intervals (`NightBreathing`). The way there, averaged spectra with the background taken off, was published for a wrist device (Natarajan et al. 2021); the steps and their numbers are this app's own:
+
+1. **Beats.** Steps 1 to 4 above, in the same 5-minute windows. A window is read when its beats span at least 60 % of it.
+2. **How strong each pace is.** The mean of nine spectra of one minute each, half a minute apart, from 0.04 to 0.5 a second in steps of 0.005. Each minute loses its line of best fit, fades in and out (a Hann window) and is measured at the times of the beats themselves, as they come unevenly.
+3. **What can be breathing.** Paces from 7.8 to 30 a minute, and up to half the heart rate, beyond which a sway can't be told from a slower one. What counts is the height: how far the logarithm of the strength stands above the straight line between the two paces 3.6 a minute to each side, less the middle of all the heights of the window. The heart sways more the slower the pace, breathing or not, and this takes that away.
+4. **The way through the night.** The pace of each window that together make the greatest sum of heights, where a jump from one window to the next costs 1 for every 0.3 a minute, and 6 at most. After windows that couldn't be read a jump costs less.
+5. **Clear windows.** A window counts when its height, averaged with those of the windows beside it at half weight, is at least 0.8 near that pace. Its rate is the middle of the peak there. The others say nothing and aren't guessed.
+6. **Night value.** The **median** of the clear windows, given at least 6 of them (half an hour) and a fifth of the windows that hold a beat of asleep time. The range shown holds the middle eight tenths of them. A night with less has no number.
+
+How far off it is was measured on public recordings with the heart and the breathing side by side, from PhysioNet: [Fantasia](https://physionet.org/content/fantasia/1.0.0/) (at rest, awake), [Apnea-ECG](https://physionet.org/content/apnea-ecg/1.0.0/), the [MIT-BIH Polysomnographic Database](https://physionet.org/content/slpdb/1.0.0/) and [UCDDB](https://physionet.org/content/ucddb/1.0.0/) (asleep), 91 recordings of 89 people. The method was chosen on 47 of them. These are the clear windows of the 42 people whom it had never met, with their beats in steps of 10 ms as the band gives them. The other two columns add what a sensor on the wrist gets wrong: a random error of each beat, and beats lost.
+
+| | As recorded | Error of 10 ms (SD), 2 % lost | Error of 20 ms (SD), 5 % lost |
+|---|---|---|---|
+| Mean error, breaths a minute | 0.35 | 0.37 | 0.42 |
+| Windows off by more than 1 | 6.3 % | 7.1 % | 5.6 % |
+| Windows off by more than 2 | 1.1 % | 1.5 % | 2.0 % |
+
+Over all the recordings with sleep stages, deep sleep is read best (90 % of its windows clear, off by 0.15 on average), then light sleep (85 %, 0.32), and REM worst (63 %, 0.66).
+
+A breathing slower than about 8 a minute can't be told, nor one faster than half the heart rate: with a slow heart and a fast breathing the number is wrong and still looks clear. What the band's own beats give has **not been compared with another device yet**.
+
 **Fitness, fatigue and form.** The v5 summary has no fitness/fatigue slots, so OpenMemeBand computes them from daily load with the Banister impulse-response model in its usual form (Banister et al. 1975; Morton, Fitz-Clarke & Banister 1990) (`FitnessFatigue`):
 
 - **Daily load** = the band's day load (slot 21; the largest value among that day's summary copies). For a day with no summary load, the sum of that day's workout loads (field 110). Days with no load count as 0, from the first day with a load.
@@ -245,12 +267,12 @@ This is wrist pulse-rate variability (PPG), not ECG HRV, at the band's 10 ms res
 
 ## 9. Open questions about the band
 
-1. Do the `0x01` RR packets depend on advanced sleep monitoring or breathing score?
+1. Do the `0x01` RR packets depend on advanced sleep monitoring, breathing score or sleep respiratory rate? The files say which were on (§2.1).
 2. Which of daily slots 14 and 21–29 and workout fields 25, 26, 27, 29, 110 and 117 does the Band 10 mark valid?
 3. What does daily slot 14 mean: remaining recovery hours when written, or the latest workout's recommendation?
 4. Does the Band 10 ever produce VO₂ max (field 27), and for which sports?
 5. Will a firmware update move the daily summary to v6 (fitness/fatigue slots)?
-6. What are sleep packet type `0x0B` and workout field 114 (training status enum)?
+6. What is workout field 114 (training status enum)?
 
 ---
 
@@ -259,6 +281,7 @@ This is wrist pulse-rate variability (PPG), not ECG HRV, at the band's 10 ms res
 - Task Force of the European Society of Cardiology and the North American Society of Pacing and Electrophysiology (1996). Heart rate variability: standards of measurement, physiological interpretation and clinical use. *Circulation* 93(5):1043–1065.
 - Plews D. J., Laursen P. B., Stanley J., Kilding A. E., Buchheit M. (2013). Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring. *Sports Medicine* 43(9):773–781.
 - Schäfer A., Vagedes J. (2013). How accurate is pulse rate variability as an estimate of heart rate variability? *International Journal of Cardiology* 166(1):15–29.
+- Natarajan A., Su H.-W., Heneghan C., Blunt L., O'Connor C., Niehaus L. (2021). Measurement of respiratory rate using wearable devices and applications to COVID-19 detection. *npj Digital Medicine* 4:136. [doi:10.1038/s41746-021-00493-6](https://doi.org/10.1038/s41746-021-00493-6)
 - Banister E. W., Calvert T. W., Savage M. V., Bach T. (1975). A systems model of training for athletic performance. *Australian Journal of Sports Medicine* 7(3):57–61.
 - Morton R. H., Fitz-Clarke J. R., Banister E. W. (1990). Modeling human performance in running. *Journal of Applied Physiology* 69(3):1171–1177.
 - American College of Sports Medicine. *ACSM's Guidelines for Exercise Testing and Prescription* (cardiorespiratory fitness norms from the Cooper Institute).

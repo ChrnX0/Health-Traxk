@@ -215,7 +215,7 @@ The answer to 8/63 has both fields, and tells the hours also while the question 
 
 **Writing.**
 
-- The answer to 8/69 is a status: 0, or 3 when the band couldn't store it.
+- The answer to 8/69 has no status. An empty body, `10 {}`, is a yes. The same body with an empty field 3, `10 {3: ""}`, says that the band couldn't store it ([spec-message-formats.md](spec-message-formats.md) §3).
 - The hours are taken only together with "on". Sent with "off" they are ignored, and the band keeps the ones it had.
 - It has room for 12. It notes how many came before it looks at that number, so with more than 12 it would go on to tell hours that it never got. **Never send more.**
 - "On" without an hour is no use either: the part that rings can't take a count of 0, and goes on with the hours from before. **Never send it.**

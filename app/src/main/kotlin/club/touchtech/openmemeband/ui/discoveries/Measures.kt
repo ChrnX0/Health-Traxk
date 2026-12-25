@@ -126,11 +126,7 @@ internal class MeasureReader(
             Measure.BRIGHT_LIGHT -> ofLitDays { it.brightMinutes }
             Measure.EVENING_LIGHT -> ofLitNights({ it.evening }) { it.median }
             Measure.NIGHT_LIGHT -> ofLitNights({ it.asleep }) { it.above }
-            Measure.SLEEP, Measure.RESTING_HR, Measure.HRV, Measure.BREATHING, Measure.SPO2 -> {
-                val some = readings[m.night].orEmpty()
-                // Averaged the old way, breathing came out higher: beside the new, that would look like a change in the body.
-                some.filter { it.source != DiscoveryHistory.BAND_BEFORE }.ifEmpty { some }.associate { it.day to it.value }
-            }
+            Measure.SLEEP, Measure.RESTING_HR, Measure.HRV, Measure.BREATHING, Measure.SPO2 -> readings[m.night].orEmpty().associate { it.day to it.value }
         }
     }
 

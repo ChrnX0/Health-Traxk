@@ -168,6 +168,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.fillDroppedOnce()
         syncer.fillSummaryFieldsOnce()
         syncer.fillMotionOnce()
+        syncer.fillBreathingOnce()
         syncer.recoverMinutesOnce()
         syncer.readAlertsOnce()
         cpap.start()
