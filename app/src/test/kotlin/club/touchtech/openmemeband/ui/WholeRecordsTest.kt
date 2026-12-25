@@ -60,8 +60,6 @@ class WholeRecordsTest : WholeTexts() {
         }
     }
 
-    private fun told(id: Int) = app.createConfigurationContext(activity.resources.configuration).getString(id).replace('\u00a0', ' ')
-
     private companion object {
         /** "Fortalecimento do tronco" has the longest word of all sports, and "Patinação no gelo em pista coberta" is the longest name. */
         const val CORE = 303
