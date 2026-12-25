@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import android.os.SystemClock
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSleep
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthHub
@@ -142,7 +143,7 @@ class WakingUpTest : RealUse() {
         assertTrue("not heard", await { app.features.bandState.state.value?.charging == true })
         repeat(20) {
             ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
-            Thread.sleep(100)
+            DelayClock.giveTime(100)
         }
         assertFalse("asked ${band.commands.drop(before)}", "8/1" in band.commands.drop(before))
     }

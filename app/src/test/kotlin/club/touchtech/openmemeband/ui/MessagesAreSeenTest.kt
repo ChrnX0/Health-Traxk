@@ -76,8 +76,7 @@ class MessagesAreSeenTest : RealApp() {
     /** Longer than a message stays, by the clock that its time goes by. */
     private fun aWhile() {
         settle(600)
-        Thread.sleep(5_000)
-        settle(600)
+        pass(Duration.ofSeconds(5))
     }
 
     /** The message whose turn it is. */
