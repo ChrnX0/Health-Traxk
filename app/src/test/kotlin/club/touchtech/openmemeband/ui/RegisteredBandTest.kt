@@ -19,7 +19,7 @@ import org.robolectric.Shadows.shadowOf
 /** The band is registered with Android from the page of the connection, at the end of the setup and for the camera button ([CameraButtonInUseTest]). Each shows what came of it. */
 class RegisteredBandTest : RealUse() {
     private val companions by lazy { app.getSystemService(CompanionDeviceManager::class.java) }
-    private fun registered() = find(NAME) { SemanticsProperties.ToggleableState in it.config }.config[SemanticsProperties.ToggleableState] == ToggleableState.On
+    private fun on() = find(NAME) { SemanticsProperties.ToggleableState in it.config }.config[SemanticsProperties.ToggleableState] == ToggleableState.On
 
     /** The app's own question, and then Android's, which is on the screen from now on. */
     private fun asked() {
@@ -38,11 +38,11 @@ class RegisteredBandTest : RealUse() {
         use()
         go(Route.SettingsSub(SettingsPage.CONNECTION))
         asked()
-        assertEquals("on before the answer", false, registered())
+        assertEquals("on before the answer", false, on())
         yes()
-        assertTrue("still off", await { registered() })
+        assertTrue("still off", await { on() })
         tap(NAME)
-        assertTrue("still on", await { !registered() })
+        assertTrue("still on", await { !on() })
         assertEquals(0, companions.myAssociations.size)
     }
 
@@ -54,12 +54,12 @@ class RegisteredBandTest : RealUse() {
         asked()
         closeRegistration(activity, Activity.RESULT_CANCELED)
         settle(300)
-        assertEquals("on, though the window was only closed", false, registered())
+        assertEquals("on, though the window was only closed", false, on())
         assertNull(shadowOf(companions).lastObservingDevicePresenceDeviceAddress)
         asked()
         shadowOf(companions).addAssociation(SimulatedBand.ADDRESS)
         closeRegistration(activity, Activity.RESULT_OK)
-        assertTrue("still off", await { registered() })
+        assertTrue("still off", await { on() })
         assertEquals("Android won't wake the app near the band", SimulatedBand.ADDRESS, shadowOf(companions).lastObservingDevicePresenceDeviceAddress)
     }
 
@@ -70,7 +70,7 @@ class RegisteredBandTest : RealUse() {
         asked()
         shadowOf(companions).lastAssociationCallback.onFailure("user_rejected")
         assertSees("O Android não registrou a pulseira (user_rejected).")
-        assertEquals(false, registered())
+        assertEquals(false, on())
     }
 
     @Test
