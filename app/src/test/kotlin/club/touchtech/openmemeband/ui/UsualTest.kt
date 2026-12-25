@@ -18,8 +18,10 @@ import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.inTheMiddleOfTheNight
 import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putMinutes
+import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.health.usualWakingUp
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
@@ -35,6 +37,7 @@ import club.touchtech.openmemeband.ui.today.NewTodayViewModel
 import club.touchtech.openmemeband.ui.trends.NightStoryViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -391,6 +394,34 @@ class UsualTest : InTheMorning() {
         assertEquals("not told of the trip", listOf(false), middleOfTheNight(saturday, "05:30"))
         LifeModeStore.save(app, LifeModes.Period("trip", LifeMode.TRAVEL, saturday.toEpochDay() - 12, saturday.toEpochDay() - 6))
         assertEquals("told, and with no other day off to go by", listOf(true), middleOfTheNight(saturday, "05:30"))
+    }
+
+    /** When the user mostly gets up, as told at nine in the morning of today. */
+    private fun gettingUp() = store.usualWakingUp(app, today.atTime(9, 0).atZone(ZoneId.systemDefault()))?.let { LocalTime.of(it / 60, it % 60).toString() }
+
+    @Test
+    fun `when one mostly gets up goes by the last two weeks, the last night among them`() {
+        for (back in 14L..20) night(back, "21:00" to "04:00")
+        night(1, "23:00" to "06:40")
+        night(13, "23:00" to "06:10")
+        assertNull("two nights don't say it", gettingUp())
+        night(0, "23:00" to "07:30")
+        assertEquals("06:40", gettingUp())
+    }
+
+    @Test
+    fun `it is one hour for all the days, and that of the days off is the odd one`() {
+        daysOff(0, 1)
+        for (back in 0L..13) night(back, if (back % 7 < 2) "01:00" to "10:00" else "23:00" to "06:30")
+        assertEquals("06:30", gettingUp())
+    }
+
+    @Test
+    fun `one gets up when the last stretch of the night is over, and not from a nap nor on a trip`() {
+        for (back in 0L..2) night(back, "22:00" to "03:00", "03:40" to "06:40")
+        for (back in 3L..7) night(back, "03:00" to "11:00").also { mark(back) }
+        for (back in 8L..12) at("14:00", back - 1).let { store.putSleep(HealthStore.Sleep(it, it + 4_200, 0, null, null, null, null, null, null, null, nap = true), emptyList(), "nap$it") }
+        assertEquals("06:40", gettingUp())
     }
 
     /** A day of [steps] by the band's own count, of which the minutes on the phone hold [stored]. */

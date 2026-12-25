@@ -55,6 +55,7 @@ enum class SettingsPage {
     MOVE_PHONE,
     SHARED_ACCESS,
     LIGHT_MOVEMENT,
+    DIARY_REMINDER,
 }
 
 /** Screens pushed over the tabs (no bottom bar). */

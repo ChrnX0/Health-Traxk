@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.features.BandCodes
+import club.touchtech.openmemeband.protocol.features.SleepDiaryReminder
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.band.BandMessage
 import club.touchtech.openmemeband.ui.band.undoable
@@ -554,6 +555,32 @@ class WholeTextsTest : WholeTexts() {
             tap("O que ela mede")
             tap("Você e suas metas")
             assertSees("A pulseira não confirma este envio")
+        }
+    }
+
+    /** With every hour it has room for, and with one less, when there is one more to add. Those of two digits in AM and PM are the widest. */
+    @Test
+    fun `the hours at which the band asks about the night are whole`() {
+        val hours = List(SleepDiaryReminder.MOST) { 12 + it to 40 }
+        band.sleepQuestion.on = true
+        band.sleepQuestion.times = hours
+        atEach(sizes.filter { !it.bold || it.width == 320 }) { size ->
+            Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "12")
+            go(Route.SettingsSub(SettingsPage.DIARY_REMINDER))
+            assertSees("12:40 PM")
+            assertSees("A pulseira guarda até 12 horários.")
+            tap("Como funciona")
+            assertWhole("the question with all its hours at $size")
+            assertEquals("not named at $size", emptyList<String>(), unnamed())
+            tap("Remover 11:40 PM")
+            assertSees("Adicionar horário")
+            assertSees("Confirmado pela pulseira")
+            assertWhole("the question with room for one more hour at $size")
+            back()
+            go(Tab.BAND)
+            assertRow("Lembrete do diário de sono", "10:40 PM")
+            assertWhole("the hours on Controle at $size")
+            band.sleepQuestion.times = hours
         }
     }
 

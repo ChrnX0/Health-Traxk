@@ -36,5 +36,6 @@ fun SettingsSubScreen(page: SettingsPage) {
         SettingsPage.MOVE_PHONE -> MovePhonePage()
         SettingsPage.SHARED_ACCESS -> SharedAccessPage()
         SettingsPage.LIGHT_MOVEMENT -> LightMovementPage()
+        SettingsPage.DIARY_REMINDER -> DiaryReminderPage()
     }
 }
