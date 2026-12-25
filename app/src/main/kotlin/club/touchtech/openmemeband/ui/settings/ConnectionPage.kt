@@ -4,7 +4,6 @@ import club.touchtech.openmemeband.health.BandSyncPlan
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.today.wholeHours
 import java.time.LocalTime
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.Column
@@ -12,9 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -47,10 +44,11 @@ import club.touchtech.openmemeband.service.BandService
 import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.Footnote
-import club.touchtech.openmemeband.ui.components.OwnWindow
+import club.touchtech.openmemeband.ui.components.OmbDialog
 import club.touchtech.openmemeband.ui.components.PermissionSheet
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
-import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -138,31 +136,22 @@ private fun ConnectionHistoryRow() {
         icon = R.drawable.ic_bluetooth,
         enabled = events.isNotEmpty(),
     ) { open = true }
-    if (open) OwnWindow({ open = false }) {
+    if (open) {
         // Reading comes first; erasing takes a second, named step.
         var erasing by remember { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(stringResource(if (erasing) R.string.truth_conn_erase_title else R.string.settings_conn_history_row)) },
-            text = {
-                if (erasing) {
-                    Text(pluralStringResource(R.plurals.truth_conn_erase_body, events.size, events.size))
-                } else {
-                    Column(Modifier.verticalScroll(rememberScrollState())) { Text(events.joinToString("\n") { line(it) }) }
-                }
-            },
+        OmbDialog(
+            onDismiss = { open = false },
+            title = { Text(stringResource(if (erasing) R.string.truth_conn_erase_title else R.string.settings_conn_history_row), style = Omb.text.cardTitle) },
             confirmButton = {
-                TextButton(onClick = {
+                PillButton(stringResource(if (erasing) R.string.truth_conn_erase else R.string.truth_close), {
                     if (erasing) ConnectionHistoryStore.clear(context)
                     open = false
-                }) { Text(stringResource(if (erasing) R.string.truth_conn_erase else R.string.truth_close)) }
+                }, style = PillStyle.TEXT, content = if (erasing) Omb.colors.onRoseContainer else null)
             },
-            dismissButton = {
-                TextButton(onClick = { erasing = !erasing }) {
-                    Text(stringResource(if (erasing) R.string.cancel else R.string.truth_conn_erase))
-                }
-            },
-        )
+            dismissButton = { PillButton(stringResource(if (erasing) R.string.cancel else R.string.truth_conn_erase), { erasing = !erasing }, style = PillStyle.TEXT) },
+        ) {
+            BodyNote(if (erasing) pluralStringResource(R.plurals.truth_conn_erase_body, events.size, events.size) else events.joinToString("\n") { line(it) })
+        }
     }
 }
 
@@ -255,32 +244,31 @@ internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (In
         stringResource(R.string.traxk_band_morning_days_selected, Integer.bitCount(days)),
         icon = R.drawable.ic_calendar_today,
     ) { draft = days; editing = true }
-    if (editing) OwnWindow({ editing = false }) {
-        AlertDialog(
-            onDismissRequest = { editing = false },
-            title = { Text(title) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(hint)
-                    DayOfWeek.values().forEach { day ->
-                        val bit = 1 shl (day.value - 1)
-                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = draft and bit != 0, role = Role.Checkbox, onValueChange = { selected ->
-                                draft = if (selected) draft or bit else draft and bit.inv()
-                            }), verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = draft and bit != 0, onCheckedChange = null)
-                            Text(day.getDisplayName(TextStyle.FULL_STANDALONE, locale), Modifier.padding(start = 4.dp))
-                        }
-                    }
-                }
-            },
+    if (editing) {
+        OmbDialog(
+            onDismiss = { editing = false },
+            title = { Text(title, style = Omb.text.cardTitle) },
             confirmButton = {
-                TextButton(enabled = draft != 0, onClick = {
+                PillButton(stringResource(R.string.alarms_save), {
                     onSave(draft)
                     editing = false
-                }) { Text(stringResource(R.string.alarms_save)) }
+                }, enabled = draft != 0)
             },
-            dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(R.string.perm_not_now)) } },
-        )
+            dismissButton = { PillButton(stringResource(R.string.perm_not_now), { editing = false }, style = PillStyle.TEXT) },
+        ) {
+            BodyNote(hint)
+            Column {
+                DayOfWeek.values().forEach { day ->
+                    val bit = 1 shl (day.value - 1)
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = draft and bit != 0, role = Role.Checkbox, onValueChange = { selected ->
+                            draft = if (selected) draft or bit else draft and bit.inv()
+                        }), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = draft and bit != 0, onCheckedChange = null)
+                        Text(day.getDisplayName(TextStyle.FULL_STANDALONE, locale), Modifier.padding(start = 4.dp))
+                    }
+                }
+            }
+        }
     }
 }
 

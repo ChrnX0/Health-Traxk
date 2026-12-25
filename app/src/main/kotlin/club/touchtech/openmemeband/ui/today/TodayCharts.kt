@@ -80,17 +80,17 @@ fun Bars(
     tip: (@Composable (Int) -> String?)? = null,
 ) {
     if (tip == null) {
-        BarsCanvas(bars, height, description, modifier, gap, radius, picked = null)
+        BarsCanvas(bars, height, modifier.semantics { contentDescription = description }, gap, radius, picked = null)
     } else {
-        ChartScrub(slots = bars.size, tip = tip, modifier = modifier.fillMaxWidth(), tapToPick = tapToPick) { picked ->
-            BarsCanvas(bars, height, description, Modifier, gap, radius, picked)
+        ChartScrub(slots = bars.size, name = description, tip = tip, modifier = modifier.fillMaxWidth(), tapToPick = tapToPick) { picked ->
+            BarsCanvas(bars, height, Modifier, gap, radius, picked)
         }
     }
 }
 
 @Composable
-private fun BarsCanvas(bars: List<Bar>, height: Dp, description: String, modifier: Modifier, gap: Dp, radius: Dp, picked: Int?) {
-    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
+private fun BarsCanvas(bars: List<Bar>, height: Dp, modifier: Modifier, gap: Dp, radius: Dp, picked: Int?) {
+    Canvas(modifier.fillMaxWidth().height(height)) {
         if (bars.isEmpty()) return@Canvas
         val g = gap.toPx()
         val w = (size.width - g * (bars.size - 1)) / bars.size
@@ -215,7 +215,7 @@ fun DayLine(
     val markFill = Omb.colors.surface
     val card = Omb.colors.surfaceContainer
     val chart: @Composable (Pair<Int, Float>?) -> Unit = { mark ->
-        Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
+        Canvas(Modifier.fillMaxWidth().height(height)) {
             fun x(t: Int) = size.width * t / 86_400f
             fun y(v: Float) = size.height * (1 - (v - lo) / range)
             if (grid != null) {
@@ -251,10 +251,11 @@ fun DayLine(
     }
     val points = lines.firstOrNull()?.second.orEmpty()
     if (tip == null || points.isEmpty()) {
-        Box(modifier) { chart(null) }
+        Box(modifier.semantics { contentDescription = description }) { chart(null) }
     } else {
         ChartScrub(
             slots = points.size,
+            name = description,
             tip = { i -> points.getOrNull(i)?.let { tip(it.first, it.second.roundToInt()) } },
             modifier = modifier.fillMaxWidth(),
             center = { i -> (points.getOrNull(i)?.first ?: 0) / 86_400f },
