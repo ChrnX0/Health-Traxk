@@ -1064,8 +1064,26 @@ class HealthStoreQueriesTest {
         store.putWorkout(workout(day), "band")
         store.importBatch { it.vo2(day + 5_000, 44, 3) }
         assertEquals(HealthStore.Vo2(day + 5_000, 44), store.latestVo2(Long.MAX_VALUE))
-        assertEquals(HealthStore.Vo2(day + 1_800, 46), store.latestVo2(day + 4_999))
+        assertEquals(HealthStore.Vo2(day + 1_800, 46, workout = day), store.latestVo2(day + 4_999))
         assertNull(store.latestVo2(day + 1_799))
+    }
+
+    @Test
+    fun `every vo2 max comes once, the newest first, with the workout it is of`() {
+        assertEquals(emptyList<HealthStore.Vo2>(), store.vo2s())
+        store.putWorkout(workout(day), "band")
+        store.putWorkout(workout(day + 90_000).copy(vo2max = null), "band")
+        store.importBatch {
+            // What Mi Fitness kept of that very workout: the same number, on the same day.
+            it.vo2(day + 6_000, 46, 3)
+            it.vo2(day + 5_000, 44, 3)
+            it.vo2(day + 3 * 86_400, 46, 3)
+        }
+        val all = listOf(HealthStore.Vo2(day + 3 * 86_400, 46), HealthStore.Vo2(day + 5_000, 44), HealthStore.Vo2(day + 1_800, 46, workout = day))
+        assertEquals(all, store.vo2s())
+        // The latest one until a time is the first of them until then, or two screens would tell two numbers.
+        assertEquals(all.drop(1), store.vo2s(before = day + 7_000))
+        assertEquals(all[1], store.latestVo2(day + 7_000))
     }
 
     @Test

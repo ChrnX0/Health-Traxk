@@ -108,6 +108,9 @@ sealed interface Route : Serializable {
     data object MuscleSets : Route
     data object Records : Route
 
+    /** The VO₂ max of the workouts, how it stands for the person's age, and the estimate at rest. */
+    data object Vo2Max : Route
+
     /** The training of each week: of the one [sport], by its name in `Sports`, or of all. */
     data class TrainingWeeks(val sport: String? = null) : Route
 
