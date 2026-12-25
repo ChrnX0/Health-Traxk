@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O descanso entre as séries do registro de força: de quanto tempo é, e o aviso de que acabou. -->
+<resources>
+    <!-- Também é o nome do canal, na lista de notificações do Android. -->
+    <string name="rest_over">Fim do descanso</string>
+    <!-- O exercício e a série que vem agora: "Supino reto: 8 × 60 kg". -->
+    <string name="rest_next">%1$s: %2$s</string>
+    <string name="rest_next_warm_up">%1$s, aquecimento: %2$s</string>
+    <string name="rest_of">O tempo escolhido vale para %1$s.</string>
+    <string name="rest_of_warm_up">O tempo escolhido vale para o aquecimento de %1$s.</string>
+    <string name="rest_tell">Avisar no fim do descanso</string>
+    <string name="rest_tell_sub">No celular e na pulseira, mesmo com a tela apagada</string>
+    <string name="rest_tell_band_only">O celular não mostra as notificações do app: só a pulseira avisa</string>
+    <string name="rest_how">Quanto descansar</string>
+    <string name="rest_how_muscle">Para o músculo crescer, descansar mais de 1\u00A0minuto ajudou um pouco nos estudos. Além de 1\u00A0minuto e meio não se viu diferença. É por isso que o app começa em 1:30, até você escolher.</string>
+    <string name="rest_how_strength">Para ganhar força, de 1\u00A0a\u00A02\u00A0minutos parecem bastar a quem está começando. Quem já treina há mais tempo parece precisar de mais de 2\u00A0minutos para ganhar o máximo.</string>
+    <string name="rest_how_doubt">São médias de estudos, e os mais novos ainda têm dúvida quanto à força. Não são uma regra para você: o que importa é chegar bem à série seguinte.</string>
+    <string name="rest_how_band">Na pulseira, o aviso chega como notificação e segue as suas regras. O descanso de uma série anotada no pulso é contado por lá.</string>
+</resources>

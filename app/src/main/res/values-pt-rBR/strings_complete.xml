@@ -773,7 +773,7 @@
     <string name="settings_perm_companion_why1">Reconecta depois de reiniciar o celular</string>
     <string name="settings_perm_companion_why2">Gasta menos bateria do que a busca contínua</string>
     <string name="settings_perm_hc_allow">Escolha os tipos</string>
-    <string name="settings_perm_hc_body">Envia passos, sono, batimentos e treinos à Conexão Saúde e mostra aqui o que seus outros apps gravam lá.</string>
+    <string name="settings_perm_hc_body">Envia passos, sono, batimentos, treinos, peso e pressão à Conexão Saúde e mostra aqui o que seus outros apps gravam lá.</string>
     <string name="settings_perm_hc_eyebrow">Para a exportação</string>
     <string name="settings_perm_hc_privacy">Você escolhe os tipos permitidos</string>
     <string name="settings_perm_hc_title">Permitir Conexão Saúde</string>

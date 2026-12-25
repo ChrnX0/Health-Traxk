@@ -32,6 +32,11 @@ object RouteRequest {
     /** With [HEART] or [SLEEP]: the day to open, in days since 1970. One that can't be is left out. */
     private const val DAY = "club.touchtech.openmemeband.DAY"
 
+    private const val STRENGTH = "club.touchtech.openmemeband.OPEN_STRENGTH_SESSION"
+
+    /** With [STRENGTH]: when the session began, in seconds. Without one that can be, all of them open. */
+    private const val SESSION = "club.touchtech.openmemeband.SESSION"
+
     private val _pending = MutableStateFlow<Route?>(null)
     val pending: StateFlow<Route?> = _pending.asStateFlow()
 
@@ -40,15 +45,23 @@ object RouteRequest {
         Intent(context, MainActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .apply { if (day != null) putExtra(DAY, day.toEpochDay()) }
 
+    /** Opens the strength session that began at [start]. */
+    fun session(context: Context, start: Long): Intent = intent(context, STRENGTH).putExtra(SESSION, start)
+
+    /** What a tap on the notification or widget [id] does: see [intent]. */
+    fun onTap(context: Context, id: Int, action: String? = null, day: LocalDate? = null): PendingIntent = onTap(context, id, intent(context, action, day))
+
     /**
-     * What a tap on the notification or widget [id] does: see [intent]. To Android two that differ only in the day are one and the same, and
-     * without the update the first of them would go on opening the day it had.
+     * What a tap on the notification [id] does, one of the intents made here. To Android two that differ only in the day or in the session are one and
+     * the same, and without the update the first of them would go on opening the one it had.
      */
-    fun onTap(context: Context, id: Int, action: String? = null, day: LocalDate? = null): PendingIntent =
-        PendingIntent.getActivity(context, id, intent(context, action, day), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    fun onTap(context: Context, id: Int, intent: Intent): PendingIntent =
+        PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     private fun day(intent: Intent): LocalDate? =
         intent.getLongExtra(DAY, -1).takeIf { it in 0..LocalDate.now().toEpochDay() }?.let(LocalDate::ofEpochDay)
+
+    private fun session(intent: Intent): Long? = intent.getLongExtra(SESSION, 0).takeIf { it in 1..System.currentTimeMillis() / 1000 }
 
     /** A whole tab instead of a screen on top of one. */
     private val _tab = MutableStateFlow<Tab?>(null)
@@ -70,6 +83,7 @@ object RouteRequest {
             LIFE_MODE -> Route.LifeModes
             DISCOVERIES -> Route.Discoveries
             DRIVE_BACKUP -> Route.SettingsSub(SettingsPage.DRIVE_BACKUP)
+            STRENGTH -> session(intent)?.let(Route::StrengthSession) ?: Route.StrengthLog
             else -> null
         }
         if (tab == null && route == null) return

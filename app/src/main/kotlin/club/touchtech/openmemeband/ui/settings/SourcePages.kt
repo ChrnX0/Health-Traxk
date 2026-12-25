@@ -386,7 +386,7 @@ private fun hourName(start: Long): String = Instant.ofEpochSecond(start).atZone(
 
 // ------------------------------------------------------------------ Repeated workouts (067)
 
-/** Leaves out of Health Connect a workout or a night another app already has there. On, once it may read those. */
+/** Leaves out of Health Connect a workout, a night or a measurement another app already has there. On, once it may read those. */
 @Composable
 internal fun SkipSharedRow(status: HealthConnectExport.Status, granted: Set<String>) {
     val hub = LocalContext.current.features.health
@@ -406,7 +406,7 @@ internal fun SkipSharedRow(status: HealthConnectExport.Status, granted: Set<Stri
         if (on && allowed && leftOut > 0) pluralStringResource(R.plurals.traxk_shared_left_out, leftOut, leftOut) else stringResource(R.string.traxk_shared_sub),
         checked = on && allowed,
         icon = R.drawable.ic_content_copy,
-    ) { wanted -> if (wanted && !allowed) launcher.launch(HealthConnectSources.WORKOUT_PERMISSIONS) else set(wanted) }
+    ) { wanted -> if (wanted && !allowed) launcher.launch(HealthConnectSources.SHARED_PERMISSIONS) else set(wanted) }
 }
 
 // ------------------------------------------------------------------ Cycle history from another app (102)

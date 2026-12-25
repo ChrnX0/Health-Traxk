@@ -27,6 +27,8 @@ class AppBackupPolicyTest {
         assertTrue(AppBackup.covered("files/exercise_muscles.json"))
         // Nor how hard each of them was to the user.
         assertTrue(AppBackup.covered("files/felt_effort.json"))
+        // Nor how long they rest after a set of each exercise.
+        assertTrue(AppBackup.covered("files/rest_times.json"))
         assertTrue(AppBackup.covered("files/face-previews/face1.png"))
         // The band doesn't send a face back either, and the photos may have left the gallery.
         assertTrue(AppBackup.covered("files/photo_face.json"))

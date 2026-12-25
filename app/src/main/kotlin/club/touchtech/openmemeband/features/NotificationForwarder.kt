@@ -163,18 +163,22 @@ class NotificationForwarder(
     /**
      * Shows on the band one of the app's own that was just put in the phone's shade, under the [id] it has there. The user's rules
      * hold it back like any other, and from then on it is like any other: it waits for the band, opens on the phone and leaves with
-     * the phone's.
+     * the phone's. One that is news for a moment only doesn't [wait][waits], and one that isn't in the shade leaves with [untell].
      */
     @Synchronized
-    fun tell(id: Int, notice: Notification) {
-        // Android takes a moment to list a new one among the active, so it is put together here, with the same key.
-        @Suppress("DEPRECATION") // the only public constructor
-        val sbn = StatusBarNotification(
-            context.packageName, context.packageName, id, null, Process.myUid(), Process.myPid(), 0, notice, Process.myUserHandle(), System.currentTimeMillis(),
-        )
-        forward(sbn, clock())
+    fun tell(id: Int, notice: Notification, waits: Boolean = true) {
+        forward(own(id, notice), clock(), waits)
         keep()
     }
+
+    /** Takes back what [tell] showed under this [id]: the next one buzzes even if it says the same. */
+    fun untell(id: Int) = onRemoved(own(id, Notification()))
+
+    /** Android takes a moment to list a new one among the active, so it is put together here, with the same key. */
+    @Suppress("DEPRECATION") // the only public constructor
+    private fun own(id: Int, notice: Notification) = StatusBarNotification(
+        context.packageName, context.packageName, id, null, Process.myUid(), Process.myPid(), 0, notice, Process.myUserHandle(), System.currentTimeMillis(),
+    )
 
     /** For the app picker: who says something on this phone. */
     private fun seen(sbn: StatusBarNotification) {
@@ -196,8 +200,8 @@ class NotificationForwarder(
             !sbn.isOngoing && !sbn.isSummary && sbn.notification.category != Notification.CATEGORY_CALL
     }
 
-    /** [came] is when the phone got it, on [clock]. */
-    private fun forward(sbn: StatusBarNotification, came: Long) {
+    /** [came] is when the phone got it, on [clock]. Out of reach it is kept for when the band is back, if it [waits]. */
+    private fun forward(sbn: StatusBarNotification, came: Long, waits: Boolean = true) {
         val pkg = sbn.packageName
         val n = sbn.notification
         val s = settings()
@@ -238,7 +242,11 @@ class NotificationForwarder(
         )
         val sent = Sent(id, sbn.key, pkg, hash, n.contentIntent, note, content, written = content.times.lastOrNull())
         val label = "notification $id from $pkg (${note.body.length} chars)"
-        if (!connection.send(Alerts.notify(note), label, onLost = { neverArrived(sent, Missed(sbn, came)) })) return miss(Missed(sbn, came))
+        val late = if (waits) Missed(sbn, came) else null
+        if (!connection.send(Alerts.notify(note), label, onLost = { neverArrived(sent, late) })) {
+            late?.let(::miss)
+            return
+        }
         missed.remove(sbn.key)
         remember(sent)
         forwarded++
@@ -270,12 +278,12 @@ class NotificationForwarder(
 
     /** Sent to a band that was already gone, before the phone noticed. */
     @Synchronized
-    private fun neverArrived(sent: Sent, one: Missed) {
+    private fun neverArrived(sent: Sent, one: Missed?) {
         if (byKey[sent.sbnKey] !== sent) return // cleared or changed since
         // Stays under its id: the band may still show an older text of it.
         remember(sent.copy(hash = null))
         lastSentByApp -= sent.packageName // that buzz never happened
-        miss(one)
+        one?.let(::miss)
         keep()
     }
 

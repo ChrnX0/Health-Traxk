@@ -55,7 +55,7 @@
     <uses-permission android:name="android.permission.REQUEST_COMPANION_RUN_IN_BACKGROUND" />
     <uses-permission android:name="android.permission.REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND" />
 
-    <!-- Health Connect: what the band measured and the user noted goes out. -->
+    <!-- Health Connect: what the band and the person's own scale and blood pressure monitor measured goes out, and what the user noted. -->
     <uses-permission android:name="android.permission.health.WRITE_STEPS" />
     <uses-permission android:name="android.permission.health.WRITE_DISTANCE" />
     <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" />
@@ -75,6 +75,10 @@
     <uses-permission android:name="android.permission.health.WRITE_ACTIVITY_INTENSITY" />
     <uses-permission android:name="android.permission.health.WRITE_PLANNED_EXERCISE" />
     <uses-permission android:name="android.permission.health.WRITE_MINDFULNESS" />
+    <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
+    <uses-permission android:name="android.permission.health.WRITE_BODY_FAT" />
+    <uses-permission android:name="android.permission.health.WRITE_BASAL_METABOLIC_RATE" />
+    <uses-permission android:name="android.permission.health.WRITE_BLOOD_PRESSURE" />
     <!-- What other apps recorded, shown apart from the band's and used to leave out what they already have. -->
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
     <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
@@ -248,6 +252,9 @@
             android:exported="false" />
         <receiver
             android:name=".features.RepeatAlarm$Receiver"
+            android:exported="false" />
+        <receiver
+            android:name=".features.RestAlert$Receiver"
             android:exported="false" />
 
         <!-- Optional home-screen widgets. Only the system can send the update action. -->

@@ -31,6 +31,7 @@ import club.touchtech.openmemeband.health.SleepBandWriter
 import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.SleepSignalStore
+import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.TriggerTrialData
 import club.touchtech.openmemeband.health.WearLogStore
 import club.touchtech.openmemeband.health.WristRingStore
@@ -107,6 +108,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     )
     val notifications = NotificationForwarder(context, connection, current, ::ruleLets, yes = { question, day -> WristClock.record(context, question, day, yes = true) })
     val calls = CallAlerts(context, connection, current, ::ruleLetsCall)
+    internal val rests = RestAlert(context, scope, notifications)
     val find = FindAndSilent(context, connection, scope, current)
     val settingMemory = SettingMemory(context, scope, manager.settings.settings.map { it.band?.address })
     val weather = WeatherFeed(context, connection, scope, current, ::update, proved = { settingMemory.proved(BandListKeys.CITIES) })
@@ -430,10 +432,16 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         health.maxHeartRate = { state.value.profile?.maxHeartRate }
         WorkoutNotification(context, scope) { state.value.profile?.maxHeartRate }.start(health.workout, connection.state)
         scope.launch {
+            var going = false
             // Out of reach nobody knows (null), and the rule goes on. Back in contact it has to be told again that the workout does.
             health.workout.map { if (it.running) true else if (it.lostAt != null) null else false }.distinctUntilChanged().filterNotNull()
-                .collect { automations.on(Signal.Workout(it)) }
+                .collect {
+                    automations.on(Signal.Workout(it))
+                    if (going && !it) rests.stop()
+                    going = it
+                }
         }
+        scope.launch { StrengthLogStore.changes.drop(1).collect { rests.check() } }
         scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
         scope.launch { state.map { it.navOn }.distinctUntilChanged().collect { on -> if (!on) navigation.stop() } }
         scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }

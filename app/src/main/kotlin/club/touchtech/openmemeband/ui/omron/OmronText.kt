@@ -29,9 +29,6 @@ internal val OmronModel.title: Int get() = pick(R.string.omron_scale, R.string.o
 @get:DrawableRes
 internal val OmronModel.icon: Int get() = if (this == OmronModel.SCALE) R.drawable.ic_monitor_weight else R.drawable.ic_monitor_heart
 
-/** What Omron calls it, the same in every language. */
-internal val OmronModel.code: String get() = if (this == OmronModel.SCALE) "HBF-222T" else "HEM-6232T"
-
 /** The one number that a measurement is known by: "82.4 kg", "118/76 mmHg". */
 @Composable
 internal fun OmronReading.figure(): String = when (this) {
