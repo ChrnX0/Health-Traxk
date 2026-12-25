@@ -1,0 +1,18 @@
+name: Prova do visto
+on:
+  workflow_call:
+    inputs:
+      fail: {type: boolean, required: true}
+      run: {type: string, required: true}
+    outputs:
+      run:
+        value: ${{ jobs.look.outputs.run }}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - id: look
+        run: echo "run=${{ inputs.run }}" >> "$GITHUB_OUTPUT"
+      - run: test "${{ inputs.fail }}" = false

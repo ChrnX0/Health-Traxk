@@ -1,0 +1,414 @@
+name: Prova dos gráficos
+'on':
+  push:
+    branches:
+    - chrnx0/project-thread-l4ic31-prova
+permissions:
+  contents: read
+jobs:
+  pr-novo-tested:
+    if: '''pull_request'' != ''push'''
+    uses: ./.github/workflows/prova-visto.yml
+    with:
+      fail: false
+      run: ''
+  pr-novo-tests:
+    needs:
+    - pr-novo-tested
+    if: '''pull_request'' != ''push'' && needs.pr-novo-tested.outputs.run == '''''
+    uses: ./.github/workflows/prova-testes.yml
+    with:
+      fail: false
+  pr-novo-apk:
+    needs:
+    - pr-novo-tested
+    if: ${{ !cancelled() && needs.pr-novo-tested.outputs.run == '' }}
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+  pr-novo-lint:
+    needs:
+    - pr-novo-tested
+    if: '''pull_request'' != ''push'' && needs.pr-novo-tested.outputs.run == '''''
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+  pr-novo-build:
+    needs:
+    - pr-novo-tested
+    - pr-novo-tests
+    - pr-novo-apk
+    - pr-novo-lint
+    if: always() && 'pull_request' != 'push' && needs.pr-novo-tested.outputs.run == ''
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - name: a conta de verdade
+      run: test "${{ needs.pr-novo-tests.result }} ${{ needs.pr-novo-apk.result }} ${{ needs.pr-novo-lint.result }}" = "success success success"
+  pr-igual-tested:
+    if: '''pull_request'' != ''push'''
+    uses: ./.github/workflows/prova-visto.yml
+    with:
+      fail: false
+      run: '7'
+  pr-igual-tests:
+    needs:
+    - pr-igual-tested
+    if: '''pull_request'' != ''push'' && needs.pr-igual-tested.outputs.run == '''''
+    uses: ./.github/workflows/prova-testes.yml
+    with:
+      fail: false
+  pr-igual-apk:
+    needs:
+    - pr-igual-tested
+    if: ${{ !cancelled() && needs.pr-igual-tested.outputs.run == '' }}
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+  pr-igual-lint:
+    needs:
+    - pr-igual-tested
+    if: '''pull_request'' != ''push'' && needs.pr-igual-tested.outputs.run == '''''
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+  pr-igual-build:
+    needs:
+    - pr-igual-tested
+    - pr-igual-tests
+    - pr-igual-apk
+    - pr-igual-lint
+    if: always() && 'pull_request' != 'push' && needs.pr-igual-tested.outputs.run == ''
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - name: a conta de verdade
+      run: test "${{ needs.pr-igual-tests.result }} ${{ needs.pr-igual-apk.result }} ${{ needs.pr-igual-lint.result }}" = "success success success"
+  pr-falha-tested:
+    if: '''pull_request'' != ''push'''
+    uses: ./.github/workflows/prova-visto.yml
+    with:
+      fail: false
+      run: ''
+  pr-falha-tests:
+    needs:
+    - pr-falha-tested
+    if: '''pull_request'' != ''push'' && needs.pr-falha-tested.outputs.run == '''''
+    uses: ./.github/workflows/prova-testes.yml
+    with:
+      fail: true
+  pr-falha-apk:
+    needs:
+    - pr-falha-tested
+    if: ${{ !cancelled() && needs.pr-falha-tested.outputs.run == '' }}
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+  pr-falha-lint:
+    needs:
+    - pr-falha-tested
+    if: '''pull_request'' != ''push'' && needs.pr-falha-tested.outputs.run == '''''
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+  pr-falha-build:
+    needs:
+    - pr-falha-tested
+    - pr-falha-tests
+    - pr-falha-apk
+    - pr-falha-lint
+    if: always() && 'pull_request' != 'push' && needs.pr-falha-tested.outputs.run == ''
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - name: a conta de verdade
+      run: test "${{ needs.pr-falha-tests.result }} ${{ needs.pr-falha-apk.result }} ${{ needs.pr-falha-lint.result }}" = "success success success"
+  pr-lint-tested:
+    if: '''pull_request'' != ''push'''
+    uses: ./.github/workflows/prova-visto.yml
+    with:
+      fail: false
+      run: ''
+  pr-lint-tests:
+    needs:
+    - pr-lint-tested
+    if: '''pull_request'' != ''push'' && needs.pr-lint-tested.outputs.run == '''''
+    uses: ./.github/workflows/prova-testes.yml
+    with:
+      fail: false
+  pr-lint-apk:
+    needs:
+    - pr-lint-tested
+    if: ${{ !cancelled() && needs.pr-lint-tested.outputs.run == '' }}
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+  pr-lint-lint:
+    needs:
+    - pr-lint-tested
+    if: '''pull_request'' != ''push'' && needs.pr-lint-tested.outputs.run == '''''
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - run: 'false'
+  pr-lint-build:
+    needs:
+    - pr-lint-tested
+    - pr-lint-tests
+    - pr-lint-apk
+    - pr-lint-lint
+    if: always() && 'pull_request' != 'push' && needs.pr-lint-tested.outputs.run == ''
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - name: a conta de verdade
+      run: test "${{ needs.pr-lint-tests.result }} ${{ needs.pr-lint-apk.result }} ${{ needs.pr-lint-lint.result }}" = "success success success"
+  pr-quebra-tested:
+    if: '''pull_request'' != ''push'''
+    uses: ./.github/workflows/prova-visto.yml
+    with:
+      fail: true
+      run: ''
+  pr-quebra-tests:
+    needs:
+    - pr-quebra-tested
+    if: '''pull_request'' != ''push'' && needs.pr-quebra-tested.outputs.run == '''''
+    uses: ./.github/workflows/prova-testes.yml
+    with:
+      fail: false
+  pr-quebra-apk:
+    needs:
+    - pr-quebra-tested
+    if: ${{ !cancelled() && needs.pr-quebra-tested.outputs.run == '' }}
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+  pr-quebra-lint:
+    needs:
+    - pr-quebra-tested
+    if: '''pull_request'' != ''push'' && needs.pr-quebra-tested.outputs.run == '''''
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+  pr-quebra-build:
+    needs:
+    - pr-quebra-tested
+    - pr-quebra-tests
+    - pr-quebra-apk
+    - pr-quebra-lint
+    if: always() && 'pull_request' != 'push' && needs.pr-quebra-tested.outputs.run == ''
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - name: a conta de verdade
+      run: test "${{ needs.pr-quebra-tests.result }} ${{ needs.pr-quebra-apk.result }} ${{ needs.pr-quebra-lint.result }}" = "success success success"
+  main-tested:
+    if: '''push'' != ''push'''
+    uses: ./.github/workflows/prova-visto.yml
+    with:
+      fail: false
+      run: ''
+  main-tests:
+    needs:
+    - main-tested
+    if: '''push'' != ''push'' && needs.main-tested.outputs.run == '''''
+    uses: ./.github/workflows/prova-testes.yml
+    with:
+      fail: false
+  main-apk:
+    needs:
+    - main-tested
+    if: ${{ !cancelled() && needs.main-tested.outputs.run == '' }}
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+  main-lint:
+    needs:
+    - main-tested
+    if: '''push'' != ''push'' && needs.main-tested.outputs.run == '''''
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+  main-build:
+    needs:
+    - main-tested
+    - main-tests
+    - main-apk
+    - main-lint
+    if: always() && 'push' != 'push' && needs.main-tested.outputs.run == ''
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - name: a conta de verdade
+      run: test "${{ needs.main-tests.result }} ${{ needs.main-apk.result }} ${{ needs.main-lint.result }}" = "success success success"
+  pub-nova-tested:
+    uses: ./.github/workflows/prova-visto.yml
+    with:
+      fail: false
+      run: ''
+  pub-nova-tests:
+    needs:
+    - pub-nova-tested
+    if: needs.pub-nova-tested.outputs.run == ''
+    uses: ./.github/workflows/prova-testes.yml
+    with:
+      fail: false
+  pub-nova-package:
+    needs:
+    - pub-nova-tested
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - if: needs.pub-nova-tested.outputs.run == ''
+      run: 'echo passo: Upload the list of tests'
+  pub-nova-publish:
+    needs:
+    - pub-nova-tested
+    - pub-nova-tests
+    - pub-nova-package
+    if: '!cancelled() && needs.pub-nova-package.result == ''success'' && (needs.pub-nova-tests.result == ''success'' || needs.pub-nova-tests.result == ''skipped'' && needs.pub-nova-tested.outputs.run != '''')'
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - if: needs.pub-nova-tests.result == 'success'
+      run: 'echo passo: actions/download-artifact@v4'
+    - if: needs.pub-nova-tests.result == 'success'
+      run: 'echo passo: Check that every test ran once'
+  pub-igual-tested:
+    uses: ./.github/workflows/prova-visto.yml
+    with:
+      fail: false
+      run: '7'
+  pub-igual-tests:
+    needs:
+    - pub-igual-tested
+    if: needs.pub-igual-tested.outputs.run == ''
+    uses: ./.github/workflows/prova-testes.yml
+    with:
+      fail: false
+  pub-igual-package:
+    needs:
+    - pub-igual-tested
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - if: needs.pub-igual-tested.outputs.run == ''
+      run: 'echo passo: Upload the list of tests'
+  pub-igual-publish:
+    needs:
+    - pub-igual-tested
+    - pub-igual-tests
+    - pub-igual-package
+    if: '!cancelled() && needs.pub-igual-package.result == ''success'' && (needs.pub-igual-tests.result == ''success'' || needs.pub-igual-tests.result == ''skipped'' && needs.pub-igual-tested.outputs.run != '''')'
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - if: needs.pub-igual-tests.result == 'success'
+      run: 'echo passo: actions/download-artifact@v4'
+    - if: needs.pub-igual-tests.result == 'success'
+      run: 'echo passo: Check that every test ran once'
+  pub-falha-tested:
+    uses: ./.github/workflows/prova-visto.yml
+    with:
+      fail: false
+      run: ''
+  pub-falha-tests:
+    needs:
+    - pub-falha-tested
+    if: needs.pub-falha-tested.outputs.run == ''
+    uses: ./.github/workflows/prova-testes.yml
+    with:
+      fail: true
+  pub-falha-package:
+    needs:
+    - pub-falha-tested
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - if: needs.pub-falha-tested.outputs.run == ''
+      run: 'echo passo: Upload the list of tests'
+  pub-falha-publish:
+    needs:
+    - pub-falha-tested
+    - pub-falha-tests
+    - pub-falha-package
+    if: '!cancelled() && needs.pub-falha-package.result == ''success'' && (needs.pub-falha-tests.result == ''success'' || needs.pub-falha-tests.result == ''skipped'' && needs.pub-falha-tested.outputs.run != '''')'
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - if: needs.pub-falha-tests.result == 'success'
+      run: 'echo passo: actions/download-artifact@v4'
+    - if: needs.pub-falha-tests.result == 'success'
+      run: 'echo passo: Check that every test ran once'
+  pub-apk-tested:
+    uses: ./.github/workflows/prova-visto.yml
+    with:
+      fail: false
+      run: '7'
+  pub-apk-tests:
+    needs:
+    - pub-apk-tested
+    if: needs.pub-apk-tested.outputs.run == ''
+    uses: ./.github/workflows/prova-testes.yml
+    with:
+      fail: false
+  pub-apk-package:
+    needs:
+    - pub-apk-tested
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - if: needs.pub-apk-tested.outputs.run == ''
+      run: 'echo passo: Upload the list of tests'
+    - run: 'false'
+  pub-apk-publish:
+    needs:
+    - pub-apk-tested
+    - pub-apk-tests
+    - pub-apk-package
+    if: '!cancelled() && needs.pub-apk-package.result == ''success'' && (needs.pub-apk-tests.result == ''success'' || needs.pub-apk-tests.result == ''skipped'' && needs.pub-apk-tested.outputs.run != '''')'
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - if: needs.pub-apk-tests.result == 'success'
+      run: 'echo passo: actions/download-artifact@v4'
+    - if: needs.pub-apk-tests.result == 'success'
+      run: 'echo passo: Check that every test ran once'
+  pub-quebra-tested:
+    uses: ./.github/workflows/prova-visto.yml
+    with:
+      fail: true
+      run: ''
+  pub-quebra-tests:
+    needs:
+    - pub-quebra-tested
+    if: needs.pub-quebra-tested.outputs.run == ''
+    uses: ./.github/workflows/prova-testes.yml
+    with:
+      fail: false
+  pub-quebra-package:
+    needs:
+    - pub-quebra-tested
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - if: needs.pub-quebra-tested.outputs.run == ''
+      run: 'echo passo: Upload the list of tests'
+  pub-quebra-publish:
+    needs:
+    - pub-quebra-tested
+    - pub-quebra-tests
+    - pub-quebra-package
+    if: '!cancelled() && needs.pub-quebra-package.result == ''success'' && (needs.pub-quebra-tests.result == ''success'' || needs.pub-quebra-tests.result == ''skipped'' && needs.pub-quebra-tested.outputs.run != '''')'
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo rodou
+    - if: needs.pub-quebra-tests.result == 'success'
+      run: 'echo passo: actions/download-artifact@v4'
+    - if: needs.pub-quebra-tests.result == 'success'
+      run: 'echo passo: Check that every test ran once'
+  de-verdade:
+    uses: ./.github/workflows/tested.yml
+    permissions:
+      contents: read
+      actions: read

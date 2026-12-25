@@ -1,0 +1,48 @@
+# Whether a check has already passed with the very files of this commit: once it is green, android.yml keeps the name that Git gives them.
+# So the publication doesn't repeat the tests when main hasn't moved since the check. Nor does a pull request built on another one, when that
+# one enters main and no file changes.
+name: Tested
+
+on:
+  workflow_call:
+    outputs:
+      run:
+        description: The run of that check, or nothing.
+        value: ${{ jobs.look.outputs.run }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      # Only the tests of main keep the Androids of Robolectric for everyone (tests.yml): a new version of it has to be tested there.
+      - name: Find the version of Robolectric
+        id: robolectric
+        run: sed -n 's/^robolectric = "\(.*\)"/version=\1/p' gradle/libs.versions.toml >> "$GITHUB_OUTPUT"
+      - name: See if its Androids are kept
+        id: androids
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ steps.robolectric.outputs.version }}
+          lookup-only: true
+      - name: Look for a check that passed with these files
+        id: look
+        if: steps.androids.outputs.cache-hit == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          # Not one of a fork, which could say anything, nor this same run, which someone asked for again. When GitHub doesn't answer,
+          # nothing has passed.
+          if run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$tree" --jq "[.artifacts[].workflow_run
+              | select(.head_repository_id == .repository_id and .id != $GITHUB_RUN_ID)][0].id // empty")"; then
+            echo "run=$run" >> "$GITHUB_OUTPUT"
+            echo "${run:+Passed in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run}"
+          fi

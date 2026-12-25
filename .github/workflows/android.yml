@@ -15,16 +15,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  tested:
+    if: github.event_name != 'push'
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/tested.yml
+
   # Not for main: there the publication (publish-apk.yml) runs them if no check has, and gives no APK unless they pass. Run twice for each
   # commit, they took the machines that the pull requests were waiting for.
   tests:
-    if: github.event_name != 'push'
+    needs: tested
+    if: github.event_name != 'push' && needs.tested.outputs.run == ''
     permissions:
       contents: read
       actions: read
     uses: ./.github/workflows/tests.yml
 
   apk:
+    needs: tested
+    # On main too, where "tested" is skipped.
+    if: ${{ !cancelled() && needs.tested.outputs.run == '' }}
     runs-on: ubuntu-latest
     steps:
       - &checkout
@@ -96,7 +107,8 @@ jobs:
 
   # On a machine of its own, and with nothing else to do there: it reads the whole app in a single thread, and the check waits for it.
   lint:
-    if: github.event_name != 'push'
+    needs: tested
+    if: github.event_name != 'push' && needs.tested.outputs.run == ''
     runs-on: ubuntu-latest
     steps:
       - *checkout
@@ -117,10 +129,10 @@ jobs:
           if-no-files-found: ignore
 
   # The one to look at in a pull request: green only when all the others are. It always runs there, because GitHub takes a skipped job for
-  # a green one.
+  # a green one, unless another check has passed with the same files.
   build:
-    needs: [tests, apk, lint]
-    if: always() && github.event_name != 'push'
+    needs: [tested, tests, apk, lint]
+    if: always() && github.event_name != 'push' && needs.tested.outputs.run == ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -147,11 +159,11 @@ jobs:
           name: test-times
           path: test-times.json
           overwrite: true
-      # The publication looks for this name: when main gets these same files, it doesn't run the tests again.
+      # The name that tested.yml looks for.
       - name: Find what Git calls these files
         id: files
         run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
-      - name: Say that they were tested
+      - name: Say that they passed
         uses: actions/upload-artifact@v4
         with:
           name: tested-${{ steps.files.outputs.tree }}
