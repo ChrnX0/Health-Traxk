@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.MonthlyPatterns
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.counted
@@ -63,6 +64,7 @@ internal fun PatternsCard(p: MonthlyPatterns.Result, days: Int) {
             .map { stringResource(R.string.traxk_patterns_days, stringResource(it.kind.label()), it.days, counted(R.plurals.count_days, it.of)) }
         Text(parts.joinToString("\n"), style = Omb.text.rowSub, color = c.textSecondary)
         Text(stringResource(R.string.traxk_patterns_note), style = Omb.text.meta, color = c.textSecondary)
+        Explain(stringResource(R.string.traxk_patterns_how), stringResource(R.string.stand_how_kinds))
     }
 }
 
