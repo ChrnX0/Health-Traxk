@@ -65,19 +65,19 @@ class HealthConnectSources(private val context: Context, private val store: Heal
             Measure.STEPS -> {
                 counted[OWN] = store.minutes(from, until).filter { it.steps != null }
                     .map { Counted(Span(it.time, it.time + 60), (it.steps ?: 0).toDouble()) }
-                readAll(client(), StepsRecord::class, from, until).others().forEach { (app, records) ->
+                readAll(client(), StepsRecord::class, from, until) { it }.others().forEach { (app, records) ->
                     counted[app] = records.map { Counted(Span(it.startTime.epochSecond, it.endTime.epochSecond), it.count.toDouble()) }
                 }
             }
             Measure.SLEEP -> {
                 counted[OWN] = store.sleeps(from, until).map { minutesOf(it.start, it.end) }
-                readAll(client(), SleepSessionRecord::class, from, until).others().forEach { (app, records) ->
+                readAll(client(), SleepSessionRecord::class, from, until) { it }.others().forEach { (app, records) ->
                     counted[app] = records.map { minutesOf(it.startTime.epochSecond, it.endTime.epochSecond) }
                 }
             }
             Measure.HEART_RATE -> {
                 read[OWN] = store.minutes(from, until).mapNotNull { m -> m.hr?.let { Reading(m.time, it.toDouble()) } }
-                readAll(client(), HeartRateRecord::class, from, until).others().forEach { (app, records) ->
+                readAll(client(), HeartRateRecord::class, from, until) { it }.others().forEach { (app, records) ->
                     read[app] = records.flatMap { r -> r.samples.map { Reading(it.time.epochSecond, it.beatsPerMinute.toDouble()) } }
                 }
             }
@@ -91,7 +91,7 @@ class HealthConnectSources(private val context: Context, private val store: Heal
     suspend fun periods(zone: ZoneId = ZoneId.systemDefault()): List<Period> {
         val older = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY in client().permissionController.getGrantedPermissions()
         val now = Instant.now().epochSecond
-        return readAll(client(), MenstruationPeriodRecord::class, now - (if (older) 730L else 29L) * 86_400, now)
+        return readAll(client(), MenstruationPeriodRecord::class, now - (if (older) 730L else 29L) * 86_400, now) { it }
             .filter { it.metadata.dataOrigin.packageName != context.packageName }
             .map { r ->
                 fun day(at: Instant, offset: java.time.ZoneOffset?) = at.atZone(offset ?: zone).toLocalDate()
@@ -118,9 +118,15 @@ class HealthConnectSources(private val context: Context, private val store: Heal
         )
         val WORKOUT_PERMISSION: String = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
 
-        /** Every record of [type] that touches [from]..[until], page by page. */
-        internal suspend fun <T : Record> readAll(client: HealthConnectClient, type: KClass<T>, from: Long, until: Long, app: String? = null): List<T> {
-            val all = ArrayList<T>()
+        /** Hands [take] every record of [type] that touches [from]..[until], a page at a time. */
+        internal suspend fun <T : Record> pages(
+            client: HealthConnectClient,
+            type: KClass<T>,
+            from: Long,
+            until: Long,
+            app: String? = null,
+            take: (List<T>) -> Unit,
+        ) {
             var page: String? = null
             do {
                 val answer = client.readRecords(
@@ -128,14 +134,28 @@ class HealthConnectSources(private val context: Context, private val store: Heal
                         recordType = type,
                         timeRangeFilter = TimeRangeFilter.between(Instant.ofEpochSecond(from), Instant.ofEpochSecond(until)),
                         dataOriginFilter = setOfNotNull(app?.let(::DataOrigin)),
+                        pageSize = HealthConnectSize.page(type),
                         pageToken = page,
                     ),
                 )
-                all += answer.records
+                take(answer.records)
                 // Some versions end with an empty text instead of null.
                 page = answer.pageToken?.takeIf { it.isNotEmpty() }
             } while (page != null)
-            return all
+        }
+
+        /** What [keep] takes from every record of [type] that touches [from]..[until]. Of workouts never the record itself: all their routes would stay in memory. */
+        internal suspend fun <T : Record, K : Any> readAll(
+            client: HealthConnectClient,
+            type: KClass<T>,
+            from: Long,
+            until: Long,
+            app: String? = null,
+            keep: (T) -> K?,
+        ): List<K> {
+            val kept = ArrayList<K>()
+            pages(client, type, from, until, app) { records -> records.mapNotNullTo(kept, keep) }
+            return kept
         }
     }
 }
