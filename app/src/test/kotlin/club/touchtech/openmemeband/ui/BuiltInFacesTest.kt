@@ -133,10 +133,10 @@ class BuiltInFacesTest : RealApp() {
     fun `once one came back nobody asks, and who deletes one hears that it can come back`() {
         leather.hidden = true
         edition.hidden = false
-        app.features.settingMemory.proved(BandListKeys.FACE_BACK)
         show()
+        app.features.settingMemory.proved(BandListKeys.FACE_BACK)
         unfold()
-        assertFalse(sees("em teste"))
+        assertGone("em teste")
         tap("Trazer de volta")
         assertFalse(sees("Instalar o primeiro?"))
         assertTrue("${job()}", await { job() is FileJob.Done })

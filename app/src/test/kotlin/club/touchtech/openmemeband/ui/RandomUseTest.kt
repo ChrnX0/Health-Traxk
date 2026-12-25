@@ -54,7 +54,7 @@ class RandomUseTest : RealUse() {
     /** The only alarm that is on. It can be changed on the wrist, and the band tells nobody. */
     private var alarm = LocalTime.of(6, 30)
 
-    /** The battery that the app was told last. The band says by itself that it is on the charger, not how full it is. */
+    /** How full the band was when the app had to ask for it last. It also asks now and then by itself, and until the next time the level only goes down. */
     private var told = 0
 
     /** The messages in the phone's shade, and by their number what the wrist has to show and what still waits for it. */
@@ -147,7 +147,8 @@ class RandomUseTest : RealUse() {
             unsure = !knows
             knowsPause = false
         },
-        Act("pauses", 3, { band.exercise?.paused == false && band.exercise?.asking == false }) {
+        Act("pauses", 3, { band.exercise?.paused == false }) {
+            counted()
             band.pauseWorkout()
             if (near && linked) knowsPause = true else unsure = true
         },
@@ -155,8 +156,8 @@ class RandomUseTest : RealUse() {
             band.resumeWorkout()
             if (near && linked) knowsPause = false else unsure = true
         },
-        // The band names a workout's file by the second it began: two in the same second would share it.
-        Act("finishes", 3, { band.exercise?.pulse.orEmpty().size > 1 }) {
+        Act("finishes", 3, { band.exercise != null }) {
+            counted()
             band.finishWorkout()
             finished++
             if (near && linked) knows = false else unsure = true
@@ -214,6 +215,7 @@ class RandomUseTest : RealUse() {
             if (near) {
                 onWrist += waiting
                 waiting.clear()
+                told = band.battery.levelPercent
             }
             listen()
             open()
@@ -222,6 +224,12 @@ class RandomUseTest : RealUse() {
             page = null
         },
     )
+
+    /**
+     * Two seconds of the workout are on the band. It names a workout's file by the second it began: two in the same second would share it.
+     * Waited for, and not a condition: how much of it a slow computer has by then would draw other acts there.
+     */
+    private fun counted() = assertTrue("the band counts no workout", await { band.exercise!!.pulse.size > 1 })
 
     /** A new day, on the band's clock too. */
     private fun midnight() {
@@ -265,26 +273,28 @@ class RandomUseTest : RealUse() {
         val level = Regex("\\d+%")
         val inWidget = level.find(widget())?.value
         val batteries = listOf(inWidget) + (if (near) listOf(shade.firstNotNullOfOrNull { level.find(it)?.value }) else emptyList())
-        if (batteries.any { it != inWidget } || inWidget !in listOf("$told%", "${band.battery.levelPercent}%")) add("the batteries are $batteries, not $told%")
+        if (batteries.any { it != inWidget } || inWidget?.dropLast(1)?.toInt() !in band.battery.levelPercent..told) add("the batteries are $batteries, not from ${band.battery.levelPercent}% to $told%")
         if (!looking) return@buildList
         val texts = texts()
         fun has(text: String) = texts.any { text in it }
+        // A day that began in here is less than two minutes old. A count that the app didn't see start over may still be of the day before then, and it shows none.
+        val young = stepsBefore != null
         when {
             page == Metric.HEART_RATE -> {
                 if (near && bpm > 0 && !(has("ao vivo da pulseira") && has("$bpm"))) add("the heart page hasn't $bpm live")
                 if ((!near || bpm == 0) && has("ao vivo da pulseira")) add("the heart page has a live pulse")
             }
-            page == Metric.STEPS -> if (near && !has(grouped(steps)) && !(steps == 0 && has("Sem registros neste dia"))) add("the steps page hasn't $steps steps")
+            page == Metric.STEPS -> if (near && !has(grouped(steps)) && !((young || steps == 0) && has("Sem registros neste dia"))) add("the steps page hasn't $steps steps")
             tab == "Hoje" -> {
                 if (!has("$inWidget")) add("Hoje has no battery at $inWidget")
                 val live = texts.firstOrNull { "Ao vivo" in it }?.let { Regex("Ao vivo (\\d+) bpm").find(it)?.groupValues?.get(1)?.toInt() }
                 if (near && bpm > 0 && live != bpm) add("Hoje's live pulse is $live, not $bpm")
                 if ((!near || bpm == 0) && live != null) add("Hoje has a live pulse of $live")
-                if (near && !has(grouped(steps))) add("Hoje hasn't $steps steps")
+                if (near && !has(grouped(steps)) && !(young && has("Passos: —"))) add("Hoje hasn't $steps steps")
                 stepsBefore?.let { if (it != steps && it > 999 && has("Passos ${grouped(it)}")) add("Hoje still has yesterday's $it steps") }
             }
             tab == "Controle" -> if (near && "$alarm" !in row("Alarmes")) add("Controle says ${row("Alarmes")}, not the alarm at $alarm")
-            tab == "Histórico" -> if (near && steps > 0 && !has(grouped(steps)) && stepsBefore == null) add("Histórico hasn't $steps steps")
+            tab == "Histórico" -> if (near && steps > 0 && !has(grouped(steps)) && !young) add("Histórico hasn't $steps steps")
             tab == "Treinos" -> {
                 val card = when {
                     "AO VIVO" in texts -> "live"
@@ -314,12 +324,11 @@ class RandomUseTest : RealUse() {
         assertTrue("${problems()}\nafter\n${done.joinToString("\n")}\nbefore that ${wrong.entries.joinToString("\n") { "${it.key} with the shade ${it.value}" }}\n$now", fine)
     }
 
-    /** Does as many [acts] as asked, near midnight only counting those of the new day. The same [seed] does the same ones. */
-    private fun live(seed: Int, acts: Int, hour: Int = 14, minute: Int? = null, second: Int? = null) {
+    /** Does as many [acts] as asked, the last [tomorrow] of them after midnight. The same [seed] does the same ones, on any computer. */
+    private fun live(seed: Int, acts: Int, tomorrow: Int = 0) {
         random = Random(seed)
-        atHour(hour, minute, second)
+        if (tomorrow == 0) atHour(14) else atHour(23, 50)
         day = LocalDate.now()
-        val evening = day.takeIf { hour == 23 }
         band.memory.add(now() - 1_800, BandMinute(steps = 3_900, kcal = 156, meters = 2_700, heartRate = 74))
         band.counters = Counters(3_900, 156, 74, 5)
         told = band.battery.levelPercent
@@ -328,9 +337,8 @@ class RandomUseTest : RealUse() {
         assertTrue(await { app.features.state.value.notificationsOn })
         listen()
         check()
-        var left = acts
-        while (left > 0) {
-            if (LocalDate.now() != evening) left--
+        for (left in acts downTo 1) {
+            if (left == tomorrow) almostMidnight()
             val can = this.acts.filter { it.can() }
             var at = random.nextInt(can.sumOf { it.weight })
             val act = can.first { a -> (at < a.weight).also { at -= a.weight } }
@@ -364,7 +372,7 @@ class RandomUseTest : RealUse() {
     fun `an afternoon of things in no order`() = live(seed = 8, acts = 25)
 
     @Test
-    fun `a midnight of things in no order`() = live(seed = 10, acts = 10, hour = 23, minute = 59, second = 40)
+    fun `a midnight of things in no order`() = live(seed = 5001, acts = 50, tomorrow = 25)
 
     @After
     fun stopListening() {
