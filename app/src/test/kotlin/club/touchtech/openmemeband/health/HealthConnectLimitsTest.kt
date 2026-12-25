@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ActivityIntensityRecord
 import androidx.health.connect.client.records.CyclingPedalingCadenceRecord
@@ -19,16 +20,23 @@ import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.testing.stubs.Stub
+import androidx.health.connect.client.units.Energy
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,8 +46,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
 
-/** What the app sends, held against what Android's Health Connect takes at once ([AndroidLimits]). */
+/** What the app sends and asks, held against what Android's Health Connect takes ([AndroidLimits]). */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [37])
 class HealthConnectLimitsTest {
@@ -64,17 +74,20 @@ class HealthConnectLimitsTest {
     @After
     fun close() = store.close()
 
+    /** The sums of a workout, and nothing of its seconds. */
+    private fun noted(start: Long, seconds: Int, sport: Int = 1, file: Int = 22) = store.putWorkout(
+        HealthStore.Workout(
+            start = start, end = start + seconds, tz = -10_800, sport = sport, fileSubtype = file, durationS = seconds, distanceM = seconds * 10 / 9, kcal = 301,
+            avgHr = 101, maxHr = 132, minHr = 81, steps = null, avgPaceS = null, avgCadence = null, ascentM = 120, descentM = null, load = null, effect = null,
+            vo2max = 47,
+        ),
+        "band",
+    )
+
     /** [hours] outside from [start], 4 km in each, with the place and what the band read of each second. */
     private fun outside(start: Long, hours: Int, sport: Int, file: Int) {
         val seconds = start until start + hours * 3_600L
-        store.putWorkout(
-            HealthStore.Workout(
-                start = start, end = seconds.last + 1, tz = -10_800, sport = sport, fileSubtype = file, durationS = hours * 3_600, distanceM = hours * 4_000, kcal = 301,
-                avgHr = 101, maxHr = 132, minHr = 81, steps = null, avgPaceS = null, avgCadence = null, ascentM = 120, descentM = null, load = null, effect = null,
-                vo2max = 47,
-            ),
-            "band",
-        )
+        noted(start, hours * 3_600, sport, file)
         store.putRoute(start, seconds.map { HealthStore.Point(it, -23.5 + (it - start) * 1e-5, -46.6, 760.0, 5.0) }, source = 1)
         store.putSamples(start, seconds.map { HealthStore.Sample(it, hr = 100, speed = 4_000 / 3_600.0, cadence = 90) })
     }
@@ -144,6 +157,88 @@ class HealthConnectLimitsTest {
                 )
             },
         )
+    }
+
+    /** Android counts the calls of the app from here on, by a clock that goes on with this test's. When [spent], each comes just after the last one it takes. */
+    private fun TestScope.countCalls(spent: Boolean = false) {
+        AndroidLimits.forget()
+        var at = currentTime
+        var again = true
+        connect.onCall = { call ->
+            ShadowSystemClock.advanceBy(Duration.ofMillis(currentTime - at))
+            at = currentTime
+            fun count() = AndroidLimits.count(call.writes, inFront = false)
+            again = !again
+            if (spent && !again) while (runCatching(::count).isSuccess) Unit
+            count()
+        }
+    }
+
+    @Test
+    fun `the workouts of most of a year that another app has too are taken back within what Android takes`() = runTest {
+        val days = 1..250
+        days.forEach { noted(hour - it * 86_400L + 7_200, seconds = 1_800) }
+        assertTrue(export.exportAll().startsWith("Exported"))
+        assertEquals(250, connect.there<ExerciseSessionRecord>().size)
+        othersWalk(days)
+        countCalls()
+        val said = export.exportAll()
+        assertTrue(said, said.startsWith("Exported"))
+        assertEquals("nothing had to wait", 0L, currentTime)
+        assertEquals(emptyList<Record>(), connect.there<ExerciseSessionRecord>() + connect.there<ElevationGainedRecord>())
+        assertEquals("only the band has it", 250, connect.there<Vo2MaxRecord>().size)
+    }
+
+    @Test
+    fun `whatever is sent or taken back too soon for Android waits for its turn`() = runTest {
+        noted(hour - 86_400 + 7_200, seconds = 1_800)
+        export.exportAll()
+        noted(hour, seconds = 1_800)
+        othersWalk(1..1)
+        // Earlier versions sent these. They go in a call of their own, by time.
+        val total = TotalCaloriesBurnedRecord::class
+        connect.permissions.replaceGrantedPermissions(HealthConnectExport.PERMISSIONS + HealthPermission.getWritePermission(total))
+        val at = Instant.ofEpochSecond(hour)
+        connect.fake.insertRecords(
+            listOf(TotalCaloriesBurnedRecord(at, ZoneOffset.UTC, at.plusSeconds(900), ZoneOffset.UTC, Energy.kilocalories(31.0), Metadata.manualEntry("total", 1))),
+        )
+        countCalls(spent = true)
+        val said = export.exportAll()
+        assertTrue(said, said.startsWith("Exported"))
+        assertEquals("one is new, and another app has the other", listOf(hour), connect.there<ExerciseSessionRecord>().map { it.startTime.epochSecond })
+        assertEquals(emptyList<Record>(), connect.there<TotalCaloriesBurnedRecord>())
+        assertTrue("$currentTime ms", currentTime > 60_000)
+    }
+
+    @Test
+    fun `whatever is read too soon for Android waits for its turn`() = runTest {
+        val mirror = HealthConnectMirror(app, store, connect)
+        countCalls(spent = true)
+        // All there is the first time, and then what changed.
+        listOf(1..25, 26..50).forEach { days ->
+            othersWalk(days)
+            mirror.pull()
+            assertEquals(emptySet<String>(), mirror.state.value.failed)
+            assertEquals(days.last, store.externalCounts()["exercise"])
+        }
+        assertTrue("$currentTime ms", currentTime > 60_000)
+    }
+
+    @Test
+    fun `only what comes too soon waits, and not for ever`() = runTest {
+        noted(hour, seconds = 1_800)
+        connect.onCall = { if (it.writes) AndroidLimits.checkRecord(1_000_001) }
+        assertTrue(export.export().startsWith("Failed"))
+        assertEquals("what is too large never gets smaller", 0L, currentTime)
+        connect.onCall = { if (it.writes) throw IllegalStateException("busy") }
+        assertTrue(export.export().startsWith("Failed"))
+        assertEquals("it doesn't say when it will be free", 0L, currentTime)
+        // Its clock stands still, so no turn ever comes.
+        AndroidLimits.forget()
+        repeat(1_000) { AndroidLimits.count(writes = true) }
+        connect.onCall = { if (it.writes) AndroidLimits.count(writes = true) }
+        assertTrue(export.export().startsWith("Failed"))
+        assertTrue("$currentTime ms", currentTime in 60_000..300_000)
     }
 
     @Test

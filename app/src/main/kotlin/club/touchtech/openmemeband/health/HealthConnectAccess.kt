@@ -11,6 +11,9 @@ import kotlinx.coroutines.CancellationException
 open class HealthConnectAccess(private val context: Context) {
     open fun client(): HealthConnectClient = HealthConnectClient.getOrCreate(context)
 
+    /** The same for what can take many calls: one that comes too soon for Android waits. */
+    fun clientInTurn(): HealthConnectClient = HealthConnectInTurn(client())
+
     open fun availability(): HealthConnectExport.Availability = when (HealthConnectClient.getSdkStatus(context)) {
         HealthConnectClient.SDK_AVAILABLE -> HealthConnectExport.Availability.AVAILABLE
         HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> HealthConnectExport.Availability.NEEDS_UPDATE

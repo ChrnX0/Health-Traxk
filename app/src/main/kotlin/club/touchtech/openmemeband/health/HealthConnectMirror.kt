@@ -87,7 +87,7 @@ class HealthConnectMirror internal constructor(
     /** Whether anything stored changed. */
     private suspend fun read(kind: ExternalKind, install: String, history: Boolean): Boolean {
         val before = store.externalRead(kind.key)
-        val client = access.client()
+        val client = access.clientInTurn()
         val here = before?.takeIf { it.install == install }
         // Access to older data, once given, is worth one more full read.
         val changed = if (here == null || (history && !here.history)) null else follow(client, kind, here)
