@@ -233,7 +233,7 @@ class PageMarginTest : WholeTexts() {
     private fun used() {
         aDay()
         lit()
-        app.putSession(at(12, 0), "Supino" to "8x60 5x72.5 12")
+        app.putSession(at(12, 0), "Supino" to "8x60 5x72.5 12", "Supino reto" to "5x80")
         show()
     }
 
@@ -259,7 +259,7 @@ class PageMarginTest : WholeTexts() {
         lookAt(
             listOf(
                 Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH), Route.Records, Route.Discoveries, Route.Explorer, Route.StrengthLog, Route.StrengthExercises, Route.MuscleSets,
-                Route.StrengthExercise("Supino"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.LightMovement(today),
+                Route.StrengthExercise("Supino"), Route.StrengthExercise("Supino reto"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.LightMovement(today),
                 Route.ActiveMinutes(today), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.CpapNight(LocalDate.of(2025, 12, 28)),
             ),
             "on the page" to 20, "text buttons" to 20, "in several lines" to 50, "wide buttons" to 6, "figures" to 40, "icons" to 5, "periods" to 3, before = tabs,

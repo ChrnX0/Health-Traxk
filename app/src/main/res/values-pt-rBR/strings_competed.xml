@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Na página de um agachamento, de um supino ou de um levantamento terra: onde a carga da pessoa fica entre quem compete, e qual dos três o exercício é. -->
+<resources>
+    <string name="comp_title">Entre quem compete</string>
+    <!-- Vem depois de um número ou de uma faixa, "5 a 13 de cada 100", e a frase seguinte diz o que essas pessoas fazem. -->
+    <string name="comp_of_100">de cada 100</string>
+    <string name="comp_under">Menos de\u00A0%1$d</string>
+    <string name="comp_over">Mais de\u00A0%1$d</string>
+    <!-- %1$s: "40 a 44". -->
+    <string name="comp_men">Levantam menos que você, entre os homens de %1$s\u00A0anos e de peso parecido com o seu que competem neste exercício.</string>
+    <string name="comp_women">Levantam menos que você, entre as mulheres de %1$s\u00A0anos e de peso parecido com o seu que competem neste exercício.</string>
+
+    <!-- As cargas dessas pessoas, da maior para a menor, com a da pessoa no meio delas. -->
+    <string name="comp_above">Acima de %1$d de cada 100</string>
+    <string name="comp_above_half">Acima da metade</string>
+    <string name="comp_you">Você</string>
+    <string name="comp_weight">Seu peso</string>
+    <string name="comp_times">Vezes o seu peso</string>
+    <string name="comp_note">São pessoas que treinam para competir: levantar menos que metade delas não é fraqueza.</string>
+
+    <!-- O que falta para comparar. -->
+    <string name="comp_lacks_estimate">A comparação precisa de uma série de até 10\u00A0repetições com a sua maior carga.</string>
+    <string name="comp_lacks_profile">Com o seu perfil, o app mostra onde a sua carga fica entre quem compete neste exercício.</string>
+    <string name="comp_lacks_age">A comparação só vale dos %1$d aos %2$d\u00A0anos, pela sua idade no dia do recorde.</string>
+    <!-- %1$s: "57 a 165 kg". -->
+    <string name="comp_lacks_weight">A comparação só vale para quem pesa de %1$s, na sua idade e no seu sexo. Fora disso, poucas pessoas competem.</string>
+
+    <!-- Qual dos três o exercício é: a linha e o painel dela. -->
+    <string name="comp_compare">Comparar com quem compete</string>
+    <string name="comp_which">Toque para dizer qual levantamento é este</string>
+    <string name="comp_not">Não comparar</string>
+    <string name="comp_ask">Qual destes levantamentos é este exercício? Se for um deles, o app mostra onde a sua carga fica entre quem compete.</string>
+    <string name="comp_squat">Agachamento com barra</string>
+    <string name="comp_squat_sub">Barra nas costas, sem máquina</string>
+    <string name="comp_bench">Supino reto com barra</string>
+    <string name="comp_bench_sub">No banco reto, sem máquina</string>
+    <string name="comp_deadlift">Levantamento terra</string>
+    <string name="comp_deadlift_sub">Barra do chão até ficar em pé, convencional ou sumô</string>
+    <string name="comp_none">Nenhum deles</string>
+    <string name="comp_none_sub">Com halteres, em máquina ou de outro jeito</string>
+
+    <!-- Como é calculado. -->
+    <string name="comp_how_who">As pessoas da comparação competem em powerlifting, o esporte do agachamento, do supino e do levantamento terra. São cerca de 185\u00A0mil, em competições de dezembro de 2021 a dezembro de 2026 com exame antidoping e sem trajes nem faixas de joelho que ajudem a levantar mais. Elas treinam para isso e não representam as pessoas em geral.</string>
+    <string name="comp_how_data">O app tirou essas cargas dos resultados abertos do projeto OpenPowerlifting, com uma conta própria: elas não são uma tabela oficial. Com pessoas que ficaram fora da conta, cada carga caiu a cerca de 2\u00A0pessoas em 100 do lugar certo, e a 13 no pior caso.</string>
+    <string name="comp_how_range">O 1RM é uma estimativa, por isso o seu lugar é uma faixa: em cerca de 2\u00A0de cada 3\u00A0pessoas, a maior carga que levantariam uma vez fica dentro dela. Uma série de 1\u00A0repetição não precisa de estimativa e dá um número só. A idade e o peso são os do dia do recorde.</string>
+    <string name="comp_how_rules">Na competição, o agachamento desce até o quadril passar da linha dos joelhos, o supino para no peito antes de subir, e a carga conta o peso da barra. Feito de outro jeito, ou sem contar a barra, o exercício não se compara.</string>
+    <string name="comp_how_goal">As cargas da lista são as que essas pessoas levantaram uma vez. Não são metas nem cargas para tentar.</string>
+</resources>

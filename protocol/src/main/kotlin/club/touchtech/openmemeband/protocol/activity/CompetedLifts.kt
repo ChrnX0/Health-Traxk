@@ -21,9 +21,12 @@ public object CompetedLifts {
     /** Those of the results that were used. */
     public val AGES: IntRange = 18..74
 
+    /** Of so many in 100 the numbers tell, and of nobody nearer to either end. */
+    public val SHARES: IntRange = STEP..100 - STEP
+
     /** People of one sex, of [ages], at one body weight, in one lift. */
     public class People internal constructor(public val ages: IntRange, private val middle: Double, private val spread: Double, private val steps: DoubleArray) {
-        /** The load, in kilograms, that [share] in 100 of them don't reach. From 5 to 95. */
+        /** The load, in kilograms, that [share] in 100 of them don't reach, one of [SHARES]. */
         public fun mark(share: Int): Double {
             val i = (share / STEP - 1).coerceIn(0, steps.size - 2)
             return exp(middle + spread * (steps[i] + (steps[i + 1] - steps[i]) * (share.toDouble() / STEP - 1 - i)))
@@ -43,7 +46,7 @@ public object CompetedLifts {
             val at = (ln(kg) - middle) / spread
             val i = steps.indexOfLast { it <= at }.coerceIn(0, steps.size - 2)
             val share = (STEP * (i + 1 + (at - steps[i]) / (steps[i + 1] - steps[i]))).roundToInt()
-            return if (share < STEP) 0 else if (share > 100 - STEP) 100 else share
+            return if (share < SHARES.first) 0 else if (share > SHARES.last) 100 else share
         }
     }
 
