@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.bodyReadings
 import club.touchtech.openmemeband.health.pressureReadings
@@ -18,6 +19,7 @@ import club.touchtech.openmemeband.omron.Mishap
 import club.touchtech.openmemeband.omron.OmronStep
 import club.touchtech.openmemeband.omron.OmronTrouble
 import club.touchtech.openmemeband.omron.PretendOmron
+import club.touchtech.openmemeband.omron.proof
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -26,6 +28,9 @@ import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -502,5 +507,18 @@ class OmronScreenTest : RealOmron() {
         assertGone("Nenhum aparelho de verdade confirmou ainda")
         assertGone("em teste")
         assertSees("não muda nada no aparelho")
+    }
+
+    /** With no band the app would forget it, and with a second band ask for the proof again. */
+    @Test
+    fun `a device that was read has shown to work whichever band is in use`() {
+        page(scale)
+        scale.weigh(0, today("00:01"), 82.4)
+        paired(scale)
+        assertGone("em teste")
+        for (band in listOf(null, "AA:BB:CC:DD:EE:01")) {
+            val proven = SettingMemory(app, CoroutineScope(Dispatchers.Unconfined), flowOf(band)).records.value.proven
+            assertEquals("the app opened again with the band $band", setOf(OmronModel.SCALE.proof), proven)
+        }
     }
 }

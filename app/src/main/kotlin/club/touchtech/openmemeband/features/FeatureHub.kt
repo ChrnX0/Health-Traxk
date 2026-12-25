@@ -430,8 +430,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         health.recordings.onRead = { band -> settingMemory.proved(RecordingSyncer.PROOF, band) }
         // A file kept from another band may be read again meanwhile.
         health.syncer.onLight = { number -> connection.readyAddress?.takeIf { health.store.bandNumber(it) == number }?.let { settingMemory.proved(LightCalc.PROOF, it) } }
-        health.cpap.onProof = { settingMemory.proved(MyAirSyncer.PROOF) }
-        health.omron.forEach { (model, reader) -> reader.onProof = { settingMemory.proved(model.proof) } }
+        health.cpap.onProof = { settingMemory.provedApart(MyAirSyncer.PROOF) }
+        health.omron.forEach { (model, reader) -> reader.onProof = { settingMemory.provedApart(model.proof) } }
         scope.launch {
             // Null while out of reach: the band is heard again each time it comes back.
             bandSettings.values.map { all -> all[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled } }

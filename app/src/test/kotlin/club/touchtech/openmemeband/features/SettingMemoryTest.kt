@@ -640,6 +640,40 @@ class SettingMemoryTest {
         assertTrue(memory.records.value.proven.isEmpty())
     }
 
+    /** A scale or a CPAP works the same whichever band is on the wrist, and with none. */
+    @Test
+    fun `what something else than the band has shown to work stays, whichever band is in use`() = runTest {
+        val memory = memory()
+        memory.provedApart("scale")
+        assertEquals(setOf("scale"), memory.records.value.proven)
+        memory.proved("phone_alarm")
+        address.value = "CC:DD"
+        runCurrent()
+        assertEquals("and only that", setOf("scale"), memory.records.value.proven)
+        address.value = null
+        runCurrent()
+        assertEquals("no band at all", setOf("scale"), memory.records.value.proven)
+        memory.provedApart("cpap")
+        memory.changedOnPhone("theme", "light", "dark")
+        assertEquals("kept, with no band to keep it with", setOf("scale", "cpap"), memory().records.value.proven)
+        address.value = "AA:BB"
+        assertEquals(setOf("scale", "cpap", "phone_alarm"), memory().records.value.proven)
+    }
+
+    @Test
+    fun `what something else than the band has shown to work comes along to another phone`() = runTest {
+        val before = memory()
+        address.value = null
+        runCurrent()
+        before.changedOnPhone("theme", "light", "dark")
+        assertNull("nothing to take along", SettingMemory.choices(context))
+        before.provedApart("scale")
+        restoredOnto(::forget)
+        val here = memory()
+        assertEquals(setOf("scale"), here.records.value.proven)
+        assertTrue("the history stays on the other phone", here.records.value.changes.isEmpty())
+    }
+
     @Test
     fun `only the band that took a choice can prove it`() = runTest {
         val memory = memory()
