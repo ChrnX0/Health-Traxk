@@ -222,6 +222,7 @@ internal fun HeartChart(
     val length = ((data.lastOrNull()?.first ?: 0L) - start).coerceAtLeast(1L)
     ChartScrub(
         slots = if (data.size < 2) 0 else data.size,
+        name = description,
         // Time into the workout and the heart rate there.
         tip = { i ->
             data.getOrNull(i)?.let { (t, v) ->
@@ -232,7 +233,7 @@ internal fun HeartChart(
         center = { i -> data.getOrNull(i)?.let { (it.first - start) / length.toFloat() } ?: 0f },
         guide = line.copy(alpha = 0.5f),
     ) { picked ->
-        Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
+        Canvas(Modifier.fillMaxWidth().height(height)) {
             if (data.size < 2) return@Canvas
             val x0 = data.first().first
             val x1 = x0 + length
