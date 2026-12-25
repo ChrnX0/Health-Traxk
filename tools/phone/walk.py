@@ -1,11 +1,12 @@
 """Opens the app on an emulator, presses everything once on every page, and fails if it closes by itself. See README.md.
 
     python3 walk.py emulator-5554 days older.apk [--days 120]
-    python3 walk.py emulator-5554 walk newer.apk [--seconds 900] [--kills] [--out walk]
+    python3 walk.py emulator-5554 walk newer.apk [--seconds 900] [--kills] [--look largest] [--out walk]
 
 The first installs a version and gives it made-up days. The second installs another one over it, as an update does, and goes through it.
 """
 import argparse
+import datetime
 import os
 import re
 import sqlite3
@@ -26,6 +27,14 @@ WALK = "com.healthtraxk.walk"
 CODE = "club.touchtech.openmemeband"
 # What the app asks for again on purpose: a password, a pairing under way. And a page beside the app's own, which its icon closes.
 FORGETS = {"Entrar no myAir", "Parear a balança", "Parear o medidor", "Como o Health-Traxk usa dados de saúde"}
+
+# How people set a phone: letters and everything else as large as Android makes them, on its side and dark, or a tablet.
+LOOKS = {
+    "usual": "true",
+    "largest": "settings put system font_scale 2.0; settings put secure font_weight_adjustment 300; wm density 540",
+    "turned": "cmd uimode night yes; settings put system accelerometer_rotation 0; settings put system user_rotation 1",
+    "tablet": "wm size 1600x2560; wm density 320",
+}
 
 
 def tool(*line):
@@ -165,6 +174,7 @@ def main():
     parser.add_argument("--days", type=int, default=120)
     parser.add_argument("--seconds", type=int, default=900)
     parser.add_argument("--kills", action="store_true", help="on each page Android closes the app, and it has to open there again")
+    parser.add_argument("--look", choices=[*LOOKS, "day"], default="usual", help="how the phone is set; day: each day another one")
     parser.add_argument("--out", type=Path, default=Path("walk"))
     given = parser.parse_args()
     if not given.serial.startswith("emulator-"):
@@ -176,6 +186,8 @@ def main():
                  "for scale in window_animation_scale transition_animation_scale animator_duration_scale; do settings put global $scale 0; done")
         return days(phone, given.apk, given.days)
     given.out.mkdir(parents=True, exist_ok=True)
+    look = given.look if given.look in LOOKS else [*LOOKS][datetime.date.today().toordinal() % len(LOOKS)]
+    print("look:", look, phone.sh(LOOKS[look]).strip(), flush=True)
     phone.sh("logcat -G 16M; logcat -b all -c")
     done = False
     try:

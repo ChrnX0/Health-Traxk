@@ -1,7 +1,7 @@
 # The APK that everyone installs, on a real Android: an emulator with made-up days takes it as an update of the version that is published, and
 # everything on its pages is pressed once. Fails when the app closes by itself (tools/phone/README.md). In a check it goes on for some minutes.
 # Once a day it goes through all the pages of the newest version, over one of three days before, and on each page Android closes the app, which
-# has to come back to where it was.
+# has to come back to where it was. Each day the phone is set another way.
 name: Phone
 
 on:
@@ -14,6 +14,12 @@ on:
   schedule:
     - cron: '43 4 * * *'
   workflow_dispatch:
+    inputs:
+      look:
+        description: How the phone is set. "day" is what this day would have.
+        type: choice
+        options: [day, usual, largest, turned, tablet]
+        default: day
 
 permissions:
   contents: read
@@ -84,7 +90,7 @@ jobs:
       - name: Walk through the app
         run: |
           [ ! -d check ] || mv check/published/app-published.apk newer.apk
-          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --out walk ${{ inputs.check && '--seconds 150' || '--seconds 1500 --kills' }}
+          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --out walk ${{ inputs.check && '--seconds 150' || format('--seconds 1500 --kills --look {0}', inputs.look || 'day') }}
       - if: always()
         run: tail -20 emulator.log
       # What it saw: a picture and the texts of each page, what it pressed, and the log of Android.
