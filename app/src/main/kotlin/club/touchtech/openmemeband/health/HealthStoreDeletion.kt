@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SleepSession
+import java.io.File
 
 // Deleting for good: the rows, the raw files that hold nothing else, and the memory of what was deleted.
 // One subject of [HealthStore], which holds the database itself.
@@ -126,6 +127,8 @@ fun HealthStore.deleteWorkoutsRange(fromSeconds: Long, toSeconds: Long): Int {
         db.delete("raw_files", "type = $TYPE_WORKOUT AND ts >= ? AND ts <= ?", args)
         deleted = gone.size
     }
+    // What their routes gave is there too. The others are read again.
+    File(context.cacheDir, RouteTimes.FILE).delete()
     if (deleted > 0) notifyChanged()
     return deleted
 }

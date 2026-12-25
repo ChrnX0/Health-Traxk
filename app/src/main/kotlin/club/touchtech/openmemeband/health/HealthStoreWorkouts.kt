@@ -427,6 +427,11 @@ fun HealthStore.route(workout: Long): List<Point> {
     return bySource(0).ifEmpty { bySource(1) }
 }
 
+/** What tells the route of each workout from another one: how many places it has, when it was at the last one, and how many of them are the phone's. */
+internal fun HealthStore.routeMarks(): Map<Long, String> = readableDatabase.rawQuery(
+    "SELECT workout, COUNT(*), MAX(ts), SUM(source) FROM route WHERE workout > 0 GROUP BY workout", null,
+).use { c -> c.map { it.getLong(0) to "${it.getInt(1)}-${it.getLong(2)}-${it.getInt(3)}" } }.toMap()
+
 /**
  * Phone-recorded points are stored under workout 0 until the band's summary arrives; then the
  * ones inside the workout move to it.

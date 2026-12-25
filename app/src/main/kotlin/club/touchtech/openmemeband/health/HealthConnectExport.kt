@@ -561,7 +561,7 @@ class HealthConnectExport internal constructor(
                         Instant.ofEpochSecond(w.start), zone, Instant.ofEpochSecond(end), zone,
                         meta("workout-${w.start}"), sport.healthConnect, sport.name, null,
                         HealthConnectExtras.segments(w.start, end, sport.healthConnect, notes.sets[w.start].orEmpty()),
-                        if (sport.distance) HealthConnectExtras.laps(w.start, end, points) else emptyList(),
+                        if (sport.distance) HealthConnectExtras.laps(w, end, points) else emptyList(),
                         route, plan,
                     )
                     val plan = notes.plans[w.start]

@@ -10,7 +10,6 @@ import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RecordsStore
-import club.touchtech.openmemeband.health.RouteMarks
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.Sports
@@ -28,15 +27,18 @@ import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.suggestionReadings
 import club.touchtech.openmemeband.health.told
+import club.touchtech.openmemeband.health.way
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
 import club.touchtech.openmemeband.health.workoutFields
 import club.touchtech.openmemeband.health.workoutSummaryFile
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.protocol.activity.BestTimes
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.HeartRates
 import club.touchtech.openmemeband.protocol.activity.PulseDrop
 import club.touchtech.openmemeband.protocol.activity.RouteMatch
+import club.touchtech.openmemeband.protocol.activity.RouteWay
 import club.touchtech.openmemeband.protocol.activity.SplitReadings
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
@@ -54,6 +56,7 @@ import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -86,6 +89,8 @@ data class WorkoutExtras(
     /** Time in heart-rate zones. Null without zone data or a profile. */
     val zones: HeartZones?,
     val splits: List<Split>,
+    /** In how long the usual distances were gone, wherever in the workout that was. */
+    val times: List<BestTimes.Time>,
     val savedToHealthConnect: Boolean,
     /** The workout's own readings, which are what a shared file holds. */
     val samples: List<HealthStore.Sample> = emptyList(),
@@ -116,6 +121,8 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         val hr = readings.pulse
         val summary = health.store.workoutSummaryFile(w.start)?.let { runCatching { WorkoutParsers.summary(it)?.value }.getOrNull() }
         val fields = health.store.workoutFields(w.start)
+        val sport = Sports.of(w)
+        val way = if (sport.distance) w.way(route) else null
         val seconds = health.store.workoutDetailsFile(w.start)?.let { runCatching { WorkoutParsers.details(it)?.value }.getOrNull() }
         WorkoutExtras(
             heartRate = hr,
@@ -127,9 +134,10 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
                 hr = hr,
                 maxHr = hub.state.value.profile?.maxHeartRate,
                 maxGapS = if (fromMinutes) HeartZoneMath.MINUTE_GAP_S else HeartZoneMath.MAX_GAP_S,
-                own = SportZones.inForce(SportZonesStore.all(getApplication()), Sports.of(w).code, w.start),
+                own = SportZones.inForce(SportZonesStore.all(getApplication()), sport.code, w.start),
             ),
-            splits = if (Sports.of(w).distance) splits(route, hr, readings.samples, if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S) else emptyList(),
+            splits = splits(way, route, hr, readings.samples, if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S),
+            times = way?.takeIf { sport.timed }?.let { BestTimes.of(it, sport.pace) }.orEmpty(),
             savedToHealthConnect = inHealthConnect(w),
             samples = readings.samples,
             falls = health.store.falls(w, HeartRates.of(if (fromMinutes) emptyList() else hr)),
@@ -191,11 +199,12 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     // --- records ---
 
-    /** Over [workouts], without the ones that the user left out. */
-    internal suspend fun records(workouts: List<HealthStore.Workout>): Records = withContext(Dispatchers.IO) {
+    /** Over [workouts], without the ones that the user left out. The best times come once every route is read; until then it says how many are left. */
+    internal fun records(workouts: List<HealthStore.Workout>): Flow<Records> = health.routeTimes.of(workouts).map { found ->
         val leftOut = RecordsStore.leftOut(getApplication())
-        Records(workouts.records(leftOut), leftOut)
-    }
+        val times = if (found.unread == 0) found.of else emptyMap()
+        Records(workouts.records(leftOut, times), leftOut, times, found.unread)
+    }.flowOn(Dispatchers.IO)
 
     /** Whether the workout begun at [start] counts for the records. */
     fun setCounted(start: Long, counted: Boolean) {
@@ -300,17 +309,13 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         private const val SAMPLE_HOLD_S = 30
         private const val MINUTE_HOLD_S = 90
 
-        fun splits(
-            route: List<HealthStore.Point>,
-            heartRate: List<Pair<Long, Int>> = emptyList(),
-            samples: List<HealthStore.Sample> = emptyList(),
-            heartHoldS: Int = SAMPLE_HOLD_S,
-        ): List<Split> {
+        /** The kilometres of the [way] along its [route]. */
+        fun splits(way: RouteWay?, route: List<HealthStore.Point>, heartRate: List<Pair<Long, Int>>, samples: List<HealthStore.Sample>, heartHoldS: Int): List<Split> {
             val cadence = samples.mapNotNull { s -> s.cadence?.takeIf { it > 0 }?.let { s.time to it } }
-            return RouteMarks.kilometres(route).map { m ->
+            return way?.kilometres().orEmpty().map { m ->
                 Split(
                     km = m.metres / 1000.0,
-                    seconds = (m.to - m.from).toInt(),
+                    seconds = m.seconds,
                     avgHr = SplitReadings.average(heartRate, m.from, m.to, heartHoldS)?.value,
                     cadence = SplitReadings.average(cadence, m.from, m.to, SAMPLE_HOLD_S)?.value,
                     ascentM = SplitReadings.ascent(route.filter { it.time >= m.from && it.time <= m.to }.map { it.alt }),
