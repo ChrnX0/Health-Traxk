@@ -34,7 +34,7 @@
     <string name="lift_empty">Depois da primeira série anotada, a evolução e os recordes de cada exercício aparecem aqui.</string>
     <string name="lift_how_max">1RM é a carga que dá para levantar uma vez só. A estimativa usa a conta de Brzycki, carga\u00A0× 36\u00A0÷ (37\u00A0− repetições), em séries de até 10 repetições. Acima disso, as seis contas comparadas em um estudo com 220 homens erraram.</string>
     <string name="lift_how_limit">A conta supõe uma série feita até não sair mais nenhuma: se sobrou força, seu máximo é maior. Ela foi conferida no supino; no leg press, em que se repete mais com a mesma parte do máximo, passa do real. Serve para comparar você com você mesmo, não para escolher uma carga a tentar.</string>
-    <string name="lift_how_volume">Volume é a soma de repetições\u00A0× carga.</string>
+    <string name="lift_how_volume">Volume é a soma de repetições\u00A0× carga. As séries de aquecimento ficam fora dele e dos recordes.</string>
     <string name="lift_how_body">Séries só com o peso do corpo contam em repetições, porque a carga delas não foi anotada.</string>
     <string name="lift_how_names">Cada nome é um exercício, com maiúsculas ou sem: “Supino” e “supino reto” são dois.</string>
 </resources>

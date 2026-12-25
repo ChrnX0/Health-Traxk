@@ -75,11 +75,11 @@ class ExerciseNamesTest {
     private val pull = listOf("Barra fixa", "Remada", "Rosca")
     private val legs = listOf("Agachamento", "Leg press", "Panturrilha")
 
-    /** A session with one set of each of [names], in this order. */
+    /** A session with one set of each of [names], in this order. That of a name with a star is a warm-up. */
     private fun on(day: Int, vararg names: String) = on(day, names.toList())
 
     private fun on(day: Int, names: List<String>) = (day * 86_400L).let { start ->
-        val sets = names.withIndex().groupBy({ it.value }) { StrengthLog.Entry(10, 40.0, start + it.index * 60) }
+        val sets = names.withIndex().groupBy({ it.value.removeSuffix("*") }) { StrengthLog.Entry(10, 40.0, start + it.index * 60, warmUp = it.value.endsWith("*")) }
         StrengthLog.Session("$day", start, sets.map { (name, entries) -> StrengthLog.Exercise(name, entries) })
     }
 
@@ -119,6 +119,18 @@ class ExerciseNamesTest {
         assertEquals("Remada", next("Supino", "Remada", "Supino"))
         assertEquals("Rosca", next("Supino", "Remada", "Supino", "Remada"))
         assertEquals("Rosca", next("Supino", "Remada", "Supino", "Remada", "Remada"), "one set more than then")
+    }
+
+    @Test
+    fun `a warm-up is no set of the routine, and after one comes its exercise`() {
+        val log = listOf(on(1, "Supino*", "Supino", "Supino", "Remada*", "Remada", "Rosca"))
+        fun next(vararg done: String) = on(3, *done).let { ExerciseNames.own(log + it, it).first() }
+        assertEquals("Supino", next("Supino*"))
+        assertEquals("Supino", next("Supino*", "Supino*", "Supino"), "one warm-up more than then")
+        assertEquals("Remada", next("Supino", "Supino"), "none this time")
+        assertEquals("Rosca", next("Supino", "Supino", "Rosca*"), "what was passed over waits")
+        assertEquals("Prancha", next("Supino", "Prancha*"), "one that isn't of the routine")
+        assertEquals(listOf("Rosca", "Supino"), on(3, "Supino", "Rosca*").let { ExerciseNames.own(log + it, it, current = "Remada") } - "Remada", "another one was chosen since")
     }
 
     @Test

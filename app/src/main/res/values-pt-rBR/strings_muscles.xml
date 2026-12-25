@@ -44,7 +44,7 @@
     <string name="muscle_how_count">Cada série conta 1 para os músculos que fazem o trabalho do exercício e meia para os que só ajudam. De três jeitos de contar comparados em 67\u00A0estudos com 2.058\u00A0pessoas, este foi o que melhor acompanhou o ganho de músculo e de força (Pelland e colegas, 2026).</string>
     <string name="muscle_how_mark">O traço fica em 10\u00A0séries porque, nas revisões reunidas pelo Colégio Americano de Medicina Esportiva em 2026, o músculo cresceu mais com 10\u00A0séries ou mais por semana. Ele não é um mínimo: as primeiras séries são as que mais rendem, e cada uma a mais rende um pouco menos.</string>
     <string name="muscle_how_names">Os músculos vêm do nome que você escreveu, por uma lista do próprio app. Para corrigir um exercício, abra a página dele e toque em Músculos.</string>
-    <string name="muscle_how_limits">A conta não sabe o quanto cada série exigiu, e só vê as que foram anotadas.</string>
+    <string name="muscle_how_limits">A conta não sabe o quanto cada série exigiu, e só vê as que foram anotadas. As que você marcou como aquecimento ficam de fora.</string>
 
     <string name="muscle_chest">Peito</string>
     <string name="muscle_back">Costas</string>

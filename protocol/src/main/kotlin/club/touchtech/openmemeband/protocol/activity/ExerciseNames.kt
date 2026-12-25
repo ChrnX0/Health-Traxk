@@ -26,22 +26,25 @@ public object ExerciseNames {
     /**
      * Every name the person has used, the likeliest to come next in [session] first. It is taken to go on like one of the past sessions, set by set: what is
      * left of that one comes first, from the last exercise done here on, and then what is done already. The [current] exercise counts as done when it is one of
-     * theirs. The other names follow, from the last one used.
+     * theirs. The other names follow, from the last one used. A warm-up isn't one of the sets, but after one comes the exercise that it was for.
      */
     public fun own(sessions: List<StrengthLog.Session>, session: StrengthLog.Session, current: String = ""): List<String> {
         val written = sessions.sortedByDescending { it.start }.flatMap { s -> s.exercises.map { it.name.trim() } }.filter { it.isNotEmpty() }
             .distinctBy(StrengthLog::key).associateBy(StrengthLog::key)
-        val past = sessions.sortedByDescending { it.start }.asSequence().filter { it.start < session.start }.map(::sets).filter { it.isNotEmpty() }
+        val past = sessions.sortedByDescending { it.start }.asSequence().filter { it.start < session.start }.map { names(it.work()) }.filter { it.isNotEmpty() }
             .take(RECENT).toList().asReversed().toList()
-        val here = sets(session)
-        val done = here + listOfNotNull(StrengthLog.key(current).takeIf { it in written && it != here.lastOrNull() })
+        val here = names(session)
+        val chosen = StrengthLog.key(current).takeIf { it in written && it != here.lastOrNull() }
+        val done = here + listOfNotNull(chosen)
         val routine = routine(past, done)
         // Which set of its exercise each one is, and whether it is done already.
-        val times = done.groupingBy { it }.eachCount()
+        val times = (names(session.work()) + listOfNotNull(chosen)).groupingBy { it }.eachCount()
         val (made, left) = routine.indices.partition { i -> routine.take(i + 1).count { it == routine[i] } <= (times[routine[i]] ?: 0) }
         val last = done.lastOrNull(routine::contains)
-        val (before, after) = left.partition { it < (made.lastOrNull { i -> routine[i] == last } ?: 0) }
-        return ((after + before + made).map(routine::get) + written.keys).distinct().map(written::getValue)
+        val from = made.lastOrNull { i -> routine[i] == last } ?: routine.indexOf(last)
+        val (before, after) = left.partition { it < from }
+        val warmed = done.lastOrNull()?.takeIf { chosen == null && session.exercises.flatMap { it.sets }.maxBy { set -> set.at }.warmUp && it in written }
+        return (listOfNotNull(warmed) + (after + before + made).map(routine::get) + written.keys).distinct().map(written::getValue)
     }
 
     /**
@@ -63,7 +66,7 @@ public object ExerciseNames {
     private fun common(one: List<String>, other: List<String>): Int = one.distinct().count(other::contains)
 
     /** The exercise of each set of [session], in the order they were done. */
-    private fun sets(session: StrengthLog.Session): List<String> =
+    private fun names(session: StrengthLog.Session): List<String> =
         session.exercises.flatMap { e -> e.sets.map { it.at to StrengthLog.key(e.name) } }.filter { it.second.isNotEmpty() }.sortedBy { it.first }.map { it.second }
 
     private fun String.goesOnFrom(typed: String) = startsWith(typed) || ExerciseMuscles.singular(this) == ExerciseMuscles.singular(typed)

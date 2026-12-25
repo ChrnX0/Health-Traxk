@@ -333,9 +333,10 @@ class RareButtonsTest : RealApp() {
         StrengthLogStore.change(app, now) { StrengthLog.add(it, "Supino", StrengthLog.Entry(8, 40.0, now + 600)) }
         open()
         go(Route.StrengthSession(now))
+        tap("1. 8 × 40 kg")
         tap(s(R.string.traxk_strength_remove_set))
         assertTrue(await { StrengthLogStore.sessions(app).single().setCount == 0 })
-        assertGone(s(R.string.traxk_strength_remove_set))
+        assertGone("8 × 40 kg")
         assertSees(s(R.string.traxk_plan_field_note))
         assertSees(s(R.string.traxk_strength_delete))
     }

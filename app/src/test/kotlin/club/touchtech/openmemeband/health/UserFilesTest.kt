@@ -76,8 +76,9 @@ class UserFilesTest {
     }
 
     @Test
-    fun `strength sets come back with body weight apart from a load`() {
-        val s = StrengthLog.Session("1", 1, listOf(StrengthLog.Exercise("Row", listOf(StrengthLog.Entry(8, 42.5, 10), StrengthLog.Entry(12, null, 90)))), "ok")
+    fun `strength sets come back with body weight apart from a load, and a warm-up from the others`() {
+        val sets = listOf(StrengthLog.Entry(12, 20.0, 5, warmUp = true), StrengthLog.Entry(8, 42.5, 10), StrengthLog.Entry(12, null, 90, estimated = true))
+        val s = StrengthLog.Session("1", 1, listOf(StrengthLog.Exercise("Row", sets)), "ok")
         StrengthLogStore.change(context, 1) { s }
         StrengthLogStore.change(context, 2) { s.copy(id = "2") }
         assertEquals(listOf(s, s.copy(id = "2")), StrengthLogStore.sessions(context))

@@ -58,8 +58,8 @@ public object StrengthRecords {
         }
     }
 
-    /** Each exercise of [sessions] with something to measure, from the one done last to the one done longest ago. */
-    public fun of(sessions: List<StrengthLog.Session>): List<Exercise> = sessions.sortedBy { it.start }
+    /** Each exercise of [sessions] with something to measure, from the one done last to the one done longest ago. Warm-ups are none of it. */
+    public fun of(sessions: List<StrengthLog.Session>): List<Exercise> = sessions.map { it.work() }.sortedBy { it.start }
         .flatMap { s -> s.exercises.filter { it.name.isNotBlank() && it.sets.isNotEmpty() }.map { s.start to it } }
         .groupBy { (_, e) -> StrengthLog.key(e.name) }.values
         .map { each ->

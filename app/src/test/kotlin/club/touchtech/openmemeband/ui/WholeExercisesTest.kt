@@ -7,14 +7,14 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** The exercises are read whole at any text size, with long names and heavy loads: in the log, on their page, in a session, among the records and on a workout's. */
+/** The exercises are read whole at any text size, with long names and heavy loads: in the log, on their page, in a session and the sheet of a set, among the records and on a workout's. */
 class WholeExercisesTest : WholeTexts() {
     private fun noon(daysAgo: Long) = LocalDate.now().minusDays(daysAgo).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
 
     @Test
     fun `the exercises, their records and their sessions`() {
         app.putSession(noon(400), LONG to "200x12.25 12x997.5", ALONE to "150")
-        app.putSession(noon(20), LONG to "10x998.75 5x1000 9x999.5 200x22.25", ALONE to "180 200")
+        app.putSession(noon(20), LONG to "w200x997.75 10x998.75 5x1000 9x999.5 200x22.25", ALONE to "180 200")
         app.putSession(noon(10), LONG to "10x500", "Terra" to "3x200")
         app.features.health.store.putStrength(noon(20) - 300, 7_500)
         fun told(id: Int) = app.createConfigurationContext(activity.resources.configuration).getString(id)
@@ -41,12 +41,17 @@ class WholeExercisesTest : WholeTexts() {
             type(told(R.string.traxk_strength_exercise), LONG)
             assertSees("1.000".takeIf { "pt" in activity.resources.configuration.locales[0].language } ?: "1,000")
             val session = still().map { "session: $it" }
+            tap(written().first { it.startsWith("1. ") })
+            tap(told(R.string.oneset_warm_up))
+            assertSees(told(R.string.oneset_warm_up_out))
+            val set = still().map { "one set: $it" }
+            tap(told(R.string.sheet_handle))
             go(Route.Records)
             assertSees(told(R.string.lift_strength))
             val records = still().map { "records: $it" }
             go(Route.Workout(noon(20) - 300))
             assertSees(told(R.string.wstory_lifts))
-            log + exercises + exercise + alone + fresh + session + records + still().map { "workout: $it" }
+            log + exercises + exercise + alone + fresh + session + set + records + still().map { "workout: $it" }
         }
     }
 

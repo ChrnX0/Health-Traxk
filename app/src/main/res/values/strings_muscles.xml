@@ -44,7 +44,7 @@
     <string name="muscle_how_count">Each set counts 1 for the muscles that do the work of the exercise and half for those that only help. Of three ways of counting compared in 67\u00A0studies with 2,058\u00A0people, this is the one that best went along with the gains in muscle and strength (Pelland and colleagues, 2026).</string>
     <string name="muscle_how_mark">The mark is at 10\u00A0sets because, in the reviews that the American College of Sports Medicine put together in 2026, muscles grew more with 10\u00A0sets or more in a week. It isn\'t a minimum: the first sets are the ones that give the most, and each one after gives a little less.</string>
     <string name="muscle_how_names">The muscles come from the name that you wrote, through a list of the app\'s own. To correct an exercise, open its page and tap Muscles.</string>
-    <string name="muscle_how_limits">The count doesn\'t know how hard each set was, and only sees those that were written down.</string>
+    <string name="muscle_how_limits">The count doesn\'t know how hard each set was, and only sees those that were written down. Those you marked as warm-ups are left out.</string>
 
     <string name="muscle_chest">Chest</string>
     <string name="muscle_back">Back</string>

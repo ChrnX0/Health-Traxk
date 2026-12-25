@@ -108,6 +108,7 @@ class FastSetsTest : RealApp() {
         assertFields(12, "40")
         StrengthLogStore.change(app, noon(0)) { StrengthLog.add(it, "Supino reto", StrengthLog.Entry(12, 40.0, noon(0) + 60)) }
         assertFields(10, "50")
+        tap("1. 12 × 40 kg")
         tap("Remover série")
         assertFields(12, "40")
     }
