@@ -84,6 +84,11 @@
     <string name="workouts_zone_aerobic_advanced">Aerobic (advanced)</string>
     <string name="workouts_zone_lactate">Lactate threshold</string>
     <string name="workouts_splits">Splits</string>
+    <string name="workouts_split_full">Kilometre %1$s: %2$s</string>
+    <string name="workouts_split_rest">Last %1$s\u00A0km: %2$s</string>
+    <string name="workouts_split_pace">%1$d\u00A0min %2$d\u00A0s per km</string>
+    <string name="workouts_split_pace_minutes">%1$d\u00A0min per km</string>
+    <string name="workouts_split_climb">climb of %1$d\u00A0m</string>
     <string name="workouts_fastest_km">Fastest km %1$d\u00A0· %2$s</string>
     <string name="workouts_stride">Stride</string>
     <string name="workouts_saved_hc">Saved to Health Connect</string>

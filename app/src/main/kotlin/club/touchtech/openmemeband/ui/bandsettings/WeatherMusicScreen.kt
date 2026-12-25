@@ -77,6 +77,8 @@ import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.saidAsOne
+import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
@@ -354,7 +356,7 @@ private fun WeatherHero(s: FeatureState, snapshots: Map<WeatherPlace, WeatherSna
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).saidAsOne()) {
                 val place = s.weatherPlace
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (s.weatherFollow) Icon(painterResource(R.drawable.ic_gps_fixed), stringResource(R.string.bandsettings_place_follow), Modifier.size(14.dp), tint = c.onPrimary)
@@ -446,7 +448,7 @@ private fun MusicCard(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Switch) { onSwitch(!on) },
+            Modifier.fillMaxWidth().switched(on).clickable { onSwitch(!on) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -454,7 +456,7 @@ private fun MusicCard(
                 Text(stringResource(R.string.bandsettings_music_title), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = c.onRoseContainer)
                 Text(stringResource(R.string.bandsettings_music_sub), style = Omb.text.rowSub, color = c.onRoseContainer)
             }
-            CardSwitch(stringResource(R.string.bandsettings_music_title), on, onSwitch, on = c.onRoseContainer, off = c.roseContainer)
+            CardSwitch(null, on, onSwitch, on = c.onRoseContainer, off = c.roseContainer)
         }
         if (on) {
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.surface)) {

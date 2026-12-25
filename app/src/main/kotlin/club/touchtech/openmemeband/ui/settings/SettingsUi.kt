@@ -70,6 +70,8 @@ import club.touchtech.openmemeband.ui.components.RowGroupScope
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
+import club.touchtech.openmemeband.ui.components.opens
+import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.control.AnswerText
 import club.touchtech.openmemeband.ui.control.StatusText
 import club.touchtech.openmemeband.ui.control.bandDetails
@@ -161,7 +163,6 @@ internal fun SettingsSwitchRow(
     iconContainer: Color = Omb.colors.primaryContainer,
     iconContent: Color = Omb.colors.onPrimaryContainer,
     enabled: Boolean = true,
-    switchEnabled: Boolean = enabled,
     onRowClick: (() -> Unit)? = null,
     mark: (@Composable () -> Unit)? = null,
     onChange: (Boolean) -> Unit,
@@ -171,8 +172,9 @@ internal fun SettingsSwitchRow(
         subtitle = subtitle,
         enabled = enabled,
         onClick = onRowClick ?: { onChange(!checked) },
+        modifier = if (onRowClick == null) Modifier.switched(checked) else Modifier.opens(),
         leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
-        trailing = { OmbSwitch(title, checked, onChange, switchEnabled) },
+        trailing = { OmbSwitch(title.takeIf { onRowClick != null }, checked, onChange, enabled) },
         mark = mark,
     )
 }
@@ -218,7 +220,7 @@ private fun InnerRow(modifier: Modifier, side: @Composable () -> Unit, texts: @C
 /** A compact switch row for inside a card's [InnerGroup]. */
 @Composable
 internal fun InnerRows.InnerSwitch(title: String, subtitle: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
-    InnerRow(Modifier.heightIn(min = 60.dp).clickable(enabled = enabled, role = Role.Switch) { onChange(!checked) }, side = { OmbSwitch(title, checked, onChange, enabled) }) {
+    InnerRow(Modifier.heightIn(min = 60.dp).switched(checked).clickable(enabled = enabled) { onChange(!checked) }, side = { OmbSwitch(null, checked, onChange, enabled) }) {
         Column {
             val alpha = if (enabled) 1f else 0.5f
             WholeText(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha))

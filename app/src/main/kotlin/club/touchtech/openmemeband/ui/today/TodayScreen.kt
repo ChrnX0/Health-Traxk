@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.today
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.LineHeightStyle
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import club.touchtech.openmemeband.protocol.activity.Weights
@@ -69,6 +70,7 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ConnectionBanner
@@ -96,9 +98,11 @@ import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -468,16 +472,16 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
             TextWithSide(Modifier.fillMaxWidth(), gap = 0.dp, oneLine = largeText, side = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(enabled = index > 0, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, -1) },
-                        modifier = Modifier.semantics { contentDescription = moveUp }) { Text("↑") }
+                        modifier = Modifier.semantics { contentDescription = moveUp }) { Text("↑", Modifier.forTheEye()) }
                     TextButton(enabled = index < draftOrder.lastIndex, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, 1) },
-                        modifier = Modifier.semantics { contentDescription = moveDown }) { Text("↓") }
+                        modifier = Modifier.semantics { contentDescription = moveDown }) { Text("↓", Modifier.forTheEye()) }
                     Switch(checked = id !in draft, onCheckedChange = { visible ->
                         draft = if (visible) draft - id else draft + id
                     }, modifier = Modifier.semantics { contentDescription = labelText })
                 }
             }) {
                 Column {
-                    Text(labelText, style = Omb.text.body, color = Omb.colors.text)
+                    Text(labelText, Modifier.forTheEye(), style = Omb.text.body, color = Omb.colors.text)
                     notes[id]?.let { Text(stringResource(it), style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
                 }
             }
@@ -671,7 +675,7 @@ internal fun BandButton(battery: Int?, connected: Boolean, onClick: () -> Unit) 
             ) {
                 // No taller than its digits, for the same reason.
                 val digits = Omb.text.meta.copy(lineHeight = 1.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
-                Text(battery.toString(), style = digits, color = if (connected) c.onPrimary else c.surface)
+                Text(battery.toString(), Modifier.forTheEye(), style = digits, color = if (connected) c.onPrimary else c.surface)
             }
         }
     }
@@ -689,11 +693,18 @@ private fun WeekStrip(
     val c = Omb.colors
     val today = currentDate()
     val days = strip ?: (6L downTo 0L).map { StripDay(today.minusDays(it), GoalInputs.EMPTY) }
+    val locale = uiLocale()
+    val whole = remember(locale) { DateTimeFormatter.ofPattern(datePattern(locale, "EEEEdMMMM"), locale) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         days.forEach { sd ->
             val on = sd.date == selected
             val inputs = if (sd.date == today) sd.inputs.withLive(live) else sd.inputs
             val met = inputs.progress(goals).map { it.met }
+            // A letter, a number and dots of two colours.
+            val spoken = listOfNotNull(
+                whole.format(sd.date),
+                if (met.isEmpty()) null else stringResource(R.string.today_headline_past, met.count { it }, met.size),
+            ).joinToString(", ")
             Column(
                 Modifier
                     // Narrower where the seven don't fit: the last one, today, would get what the others leave.
@@ -702,7 +713,10 @@ private fun WeekStrip(
                     .clip(CircleShape)
                     .background(if (on) c.primary else androidx.compose.ui.graphics.Color.Transparent)
                     .clickable(role = Role.Tab) { onSelect(sd.date) }
-                    .semantics { this.selected = on }
+                    .clearAndSetSemantics {
+                        this.selected = on
+                        contentDescription = spoken
+                    }
                     .padding(top = 6.dp, bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -793,7 +807,8 @@ private fun GoalRingTile(p: GoalProgress, modifier: Modifier, wide: Boolean = fa
         Text(p.figure(), style = goalFigure, color = fg, maxLines = 1)
         Text(goalOf(p.goal), style = Omb.text.meta, color = fg, textAlign = if (wide) TextAlign.Start else TextAlign.Center)
     }
-    val tile = modifier.clip(OmbShapes.tile).background(bg).padding(10.dp)
+    val said = "${stringResource(p.goal.kind.label)}: ${p.figureInText()} ${goalOf(p.goal)}"
+    val tile = modifier.clip(OmbShapes.tile).background(bg).clearAndSetSemantics { contentDescription = said }.padding(10.dp)
     if (wide) {
         Row(tile, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             ring()

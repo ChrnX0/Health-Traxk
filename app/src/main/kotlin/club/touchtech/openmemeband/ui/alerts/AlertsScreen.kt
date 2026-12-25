@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.control.hexBytes
 import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.features.BandSupport
@@ -436,6 +437,8 @@ private fun Hero(
                     stringResource(R.string.alerts_hero_title),
                     style = Omb.text.barTitle.copy(lineHeight = 27.sp, letterSpacing = (-0.025).em),
                     color = c.onPrimary,
+                    // The switch says it.
+                    modifier = Modifier.forTheEye(),
                 )
                 Row(
                     Modifier.then(if (hasAccess) Modifier else Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onAccess)),

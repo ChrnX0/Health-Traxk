@@ -8,6 +8,9 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.role
@@ -666,7 +669,7 @@ fun ListRow(
         modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier.saidAsOne())
             .padding(horizontal = margin, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -710,6 +713,27 @@ fun Modifier.ticked(on: Boolean): Modifier = semantics {
     toggleableState = ToggleableState(on)
 }
 
+/** For a row that a tap turns on and off: a screen reader says it is a switch, and whether it is on. The switch in it goes without a name then, or it would be a second stop for the same. */
+fun Modifier.switched(on: Boolean): Modifier = semantics {
+    role = Role.Switch
+    toggleableState = ToggleableState(on)
+}
+
+/** As above, for a row where a finger has to find the switch itself, as in one that is dragged: a screen reader turns it from the row all the same. */
+fun Modifier.switched(on: Boolean, enabled: Boolean, turn: (Boolean) -> Unit): Modifier = switched(on).semantics {
+    if (enabled) onClick { turn(!on); true } else disabled()
+}
+
+/** For a row that opens something and has a switch besides: a screen reader says what each of the two is for. */
+@Composable
+internal fun Modifier.opens(): Modifier {
+    val open = stringResource(R.string.chart_open_value)
+    return semantics { onClick(open, action = null) }
+}
+
+/** What a screen reader has of a switch: its [name], or nothing in a row that is [switched]. The finger still finds it. */
+internal fun Modifier.switchCalled(name: String?): Modifier = if (name == null) clearAndSetSemantics {} else semantics { contentDescription = name }
+
 /** A row that opens another screen: chevron on the right. */
 @Composable
 fun NavRow(
@@ -750,8 +774,9 @@ fun SwitchListRow(
         subtitle = subtitle,
         enabled = enabled,
         onClick = { onChange(!checked) },
+        modifier = Modifier.switched(checked),
         leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
-        trailing = { OmbSwitch(title, checked, onChange, enabled) },
+        trailing = { OmbSwitch(null, checked, onChange, enabled) },
         margin = margin,
     )
 }
@@ -764,14 +789,14 @@ fun IconTile(@DrawableRes icon: Int, container: Color = Omb.colors.primaryContai
     }
 }
 
-/** The designs' 52×32 switch: filled primary when on, outlined when off. A screen reader stops on it alone, so it says its [name]. */
+/** The designs' 52×32 switch: filled primary when on, outlined when off. A screen reader stops on it alone, so it says its [name]; null in a row that is [switched]. */
 @Composable
-fun OmbSwitch(name: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+fun OmbSwitch(name: String?, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     val c = Omb.colors
     Switch(
         checked = checked,
         onCheckedChange = onChange,
-        modifier = Modifier.semantics { contentDescription = name },
+        modifier = Modifier.switchCalled(name),
         enabled = enabled,
         colors = SwitchDefaults.colors(
             checkedThumbColor = c.onPrimary,

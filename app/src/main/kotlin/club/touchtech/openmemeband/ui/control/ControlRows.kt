@@ -35,6 +35,9 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
+import club.touchtech.openmemeband.ui.components.opens
+import club.touchtech.openmemeband.ui.components.saidAsOne
+import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.features.tellsEndOf
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -166,12 +169,15 @@ internal fun ControlRow(item: ControlItem, f: ControlFacts, vm: FeaturesViewMode
         else -> true
     }
     val (container, content) = item.group.colors()
+    // Where a tap opens a page instead, the switch is a stop of its own.
+    val switched = opens == Opens.Nothing && on != null
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
+            .then(if (switched) Modifier.switched(on == true) else if (canTap && on != null) Modifier.opens() else Modifier)
             .then(
-                if (!canTap) Modifier else Modifier.clickable {
+                if (!canTap) Modifier.saidAsOne() else Modifier.clickable {
                     if (opens == Opens.Nothing) flip?.write?.invoke(vm, f, on != true) else onOpen(opens!!)
                 },
             )
@@ -184,7 +190,7 @@ internal fun ControlRow(item: ControlItem, f: ControlFacts, vm: FeaturesViewMode
             Modifier.weight(1f),
             side = {
                 if (flip != null && on != null) {
-                    OmbSwitch(stringResource(item.title), on, { flip.write(vm, f, it) })
+                    OmbSwitch(if (switched) null else stringResource(item.title), on, { flip.write(vm, f, it) })
                 } else if (canTap) {
                     Icon(
                         painterResource(if (opens == Opens.SendLanguage) R.drawable.ic_send else R.drawable.ic_chevron_right),

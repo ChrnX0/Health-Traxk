@@ -47,6 +47,7 @@ import org.robolectric.Shadows.shadowOf
 
 /** What makes room for whole words, each piece alone in a column that gets narrower. The pages that use them are in [WholeTexts] and [EveryScreenTest]. */
 class RoomForWordsTest : RealApp() {
+    override val drawsPages = false
     private var width by mutableStateOf(300.dp)
 
     private fun show(fontScale: Float = 1f, piece: @Composable () -> Unit) {

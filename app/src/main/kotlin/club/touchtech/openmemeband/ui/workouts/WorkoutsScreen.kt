@@ -71,6 +71,7 @@ import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.components.rowItems
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -411,7 +412,7 @@ private fun LiveDetails(s: LiveSession.Snapshot, gps: PhoneGps.State, pulse: Int
     val zone = s.zone?.takeIf { pulse != null && s.zoneSeconds.isNotEmpty() }
     val spent = s.zoneSeconds.withIndex().filter { it.value >= 60 }.map { (i, seconds) -> stringResource(R.string.effort_zone_time, i + 1, hm(seconds / 60)) }
     if (zone != null || spent.isNotEmpty()) {
-        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (zone != null) {
                 Text(stringResource(if (zone == 0) R.string.live_zone_below else R.string.live_zone, zone), style = Omb.text.chip, color = c.onPrimary)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -450,12 +451,14 @@ private fun WeekCard(log: List<WorkoutLog.Entry>) {
         Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TileTitle(R.drawable.ic_nav_workouts, stringResource(R.string.today_this_week), c.move, c.text)
-        if (now.count == 0) {
-            Text(stringResource(R.string.ux_workouts_week_none), style = Omb.text.figureM, color = c.text)
-        } else {
-            Text(hm(now.seconds / 60), style = Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp), color = c.text)
-            Text(totalsLine(now, withTime = false), style = Omb.text.rowSub, color = c.textSecondary)
+        Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TileTitle(R.drawable.ic_nav_workouts, stringResource(R.string.today_this_week), c.move, c.text)
+            if (now.count == 0) {
+                Text(stringResource(R.string.ux_workouts_week_none), style = Omb.text.figureM, color = c.text)
+            } else {
+                Text(hm(now.seconds / 60), style = Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp), color = c.text)
+                Text(totalsLine(now, withTime = false), style = Omb.text.rowSub, color = c.textSecondary)
+            }
         }
         DayBars(
             values = weeks.map { w -> w.totals.seconds.takeIf { it > 0 } },

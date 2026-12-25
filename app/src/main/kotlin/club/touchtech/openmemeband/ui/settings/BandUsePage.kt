@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -49,6 +48,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.countForm
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
@@ -206,7 +206,7 @@ private fun WhyCard(use: BandUse.Summary) {
             if (whole.isEmpty()) stringResource(R.string.band_use_sum_today) else pluralStringResource(R.plurals.band_use_sum, whole.size, whole.size),
         )
         sum.shares.forEach { share ->
-            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BothEnds(
                     start = { WholeText(stringResource(causeName(share.cause)), style = Omb.text.rowTitle, color = c.text) },
                     // Lit for less than a second, it was lit all the same.
@@ -253,8 +253,8 @@ private fun <T> LazyListScope.rows(key: String, @StringRes title: Int, all: List
     item(key = key) {
         var open by rememberSaveable { mutableStateOf(false) }
         RowGroup {
-            first?.let { row { OneText(it) } }
-            all.take(if (open) all.size else SHOWN).forEachIndexed { i, one -> row { OneText { row(i, one) } } }
+            first?.let { row { it() } }
+            all.take(if (open) all.size else SHOWN).forEachIndexed { i, one -> row { row(i, one) } }
             if (!open && all.size > SHOWN) {
                 row {
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -266,9 +266,6 @@ private fun <T> LazyListScope.rows(key: String, @StringRes title: Int, all: List
     }
 }
 
-/** A row that opens nothing: a screen reader says its texts together, and not one by one. */
-@Composable
-private fun OneText(row: @Composable () -> Unit) = Box(Modifier.semantics(mergeDescendants = true) {}) { row() }
 
 @StringRes
 private fun causeName(cause: BandUse.Cause) = when (cause) {

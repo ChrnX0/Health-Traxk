@@ -28,7 +28,9 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.onDays
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -110,21 +112,23 @@ private fun SignalLine(u: DiscoveryReport.Usual, readings: List<Reading>, apart:
     // A signal the newest night lacks shows an older one, so it carries its own date.
     val said = if (old) stringResource(R.string.disc_dated, dayText(u.newest.day), state) else state
     val outside = range != null && range.position(u.newest.value) != PersonalRange.Position.WITHIN
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextWithSide(Modifier.fillMaxWidth(), side = { Text(value, style = Omb.text.figureS, color = c.text) }) {
-            Text(name, style = Omb.text.rowTitle, color = c.text)
+    val byDay = remember(readings, u.newest) { readings.filter { it.day in u.newest.day - NIGHTS_DRAWN + 1..u.newest.day }.associate { it.day to it.value } }
+    // The dots say all of it themselves, one night alone has none.
+    val drawn = byDay.size > 1
+    val seen = if (drawn) Modifier.forTheEye() else Modifier
+    Column(if (drawn) Modifier else Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextWithSide(Modifier.fillMaxWidth(), side = { Text(value, seen, style = Omb.text.figureS, color = c.text) }) {
+            Text(name, seen, style = Omb.text.rowTitle, color = c.text)
         }
-        NightDots(u.metric, readings, apart, u.newest, range, "$name: $value. $said", if (outside) c.energy else u.metric.tint())
-        Text(said, style = Omb.text.rowSub, color = if (outside) c.energy else c.textSecondary)
+        if (drawn) NightDots(u.metric, byDay, apart, u.newest, range, "$name: $value. $said", if (outside) c.energy else u.metric.tint())
+        Text(said, seen, style = Omb.text.rowSub, color = if (outside) c.energy else c.textSecondary)
     }
 }
 
 /** One dot a night, hollow on the nights [apart] that the range isn't made of. Behind them the usual range as a band, and in full the newest night. */
 @Composable
-private fun NightDots(metric: NightMetric, readings: List<Reading>, apart: Set<Long>, newest: Reading, range: PersonalRange?, about: String, ink: Color) {
+private fun NightDots(metric: NightMetric, byDay: Map<Long, Double>, apart: Set<Long>, newest: Reading, range: PersonalRange?, about: String, ink: Color) {
     val c = Omb.colors
-    val byDay = remember(readings, newest) { readings.filter { it.day in newest.day - NIGHTS_DRAWN + 1..newest.day }.associate { it.day to it.value } }
-    if (byDay.size < 2) return
     // A short history fills the width instead of huddling at the end of six empty weeks.
     val first = minOf(byDay.keys.min(), newest.day - FEWEST_DRAWN + 1)
     val nights = (newest.day - first + 1).toInt()

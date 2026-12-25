@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -80,9 +81,11 @@ import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.fitSideBySide
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -261,8 +264,13 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
         Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.mintContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // With no distance the time stands alone, and only its place says what it is.
+        val time = "${stringResource(R.string.workouts_time)}: ${clock(w.seconds())}"
         Row(verticalAlignment = Alignment.Top) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                Modifier.weight(1f).then(if (distance != null) Modifier.saidAsOne() else Modifier.clearAndSetSemantics { contentDescription = time }),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 // The time of ten hours or more is wider than the narrowest screens leave it.
                 FitText(if (distance != null) km(distance) else clock(w.seconds()), heroFigure, fg, Modifier.weight(1f, fill = false).alignByBaseline())
                 if (distance != null) {
@@ -292,7 +300,7 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     cells.forEach { (label, value) ->
                         Column(
-                            Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(wash).padding(horizontal = 12.dp, vertical = 10.dp),
+                            Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(wash).saidAsOne().padding(horizontal = 12.dp, vertical = 10.dp),
                         ) {
                             Text(label, style = Omb.text.meta, color = fg)
                             Text(value, style = heroStatFigure, color = fg, maxLines = 1)
@@ -403,7 +411,7 @@ private fun ZoneRows(zones: HeartZones, colors: List<Color>, workoutSeconds: Int
             val bar: @Composable (Modifier) -> Unit = { ZoneBar(zone.seconds / longest.toFloat(), colors[zone.index], it) }
             if (largeText) {
                 // With large text, the name and the time leave no room for a bar between them.
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         ZoneName(zones.method, zone, Modifier.weight(1f))
                         ZoneTime(zone.seconds, percents[i])
@@ -411,7 +419,7 @@ private fun ZoneRows(zones: HeartZones, colors: List<Color>, workoutSeconds: Int
                     bar(Modifier.fillMaxWidth())
                 }
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.saidAsOne(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ZoneName(zones.method, zone, Modifier.width(108.dp))
                     bar(Modifier.weight(1f))
                     ZoneTime(zone.seconds, percents[i])
@@ -459,6 +467,22 @@ private fun SplitsCard(splits: List<Split>, sport: Sports.Sport) {
     val full = splits.filter { it.full }
     val fastest = full.minByOrNull { it.paceS }
     var more by rememberSaveable { mutableStateOf(false) }
+
+    // "1", "5:59" and "+18 m" would be read as a number, a time of day and a sum.
+    @Composable
+    fun spoken(split: Split, name: String): String = stringResource(
+        if (split.full) R.string.workouts_split_full else R.string.workouts_split_rest, name,
+        listOfNotNull(
+            when {
+                !sport.pace -> speed(split)
+                split.paceS % 60 == 0 -> stringResource(R.string.workouts_split_pace_minutes, split.paceS / 60)
+                else -> stringResource(R.string.workouts_split_pace, split.paceS / 60, split.paceS % 60)
+            },
+            split.avgHr?.let { stringResource(R.string.workouts_value_bpm, it) },
+            split.cadence?.takeIf { more }?.let { cadence(sport, it) },
+            split.ascentM?.takeIf { more && it > 0 }?.let { stringResource(R.string.workouts_split_climb, it) },
+        ).joinToString(", "),
+    )
     val slowestPace = full.maxOf { it.paceS }
     val fastestPace = fastest?.paceS ?: slowestPace
     fun fraction(p: Int): Float = if (slowestPace == fastestPace) 1f else (0.6f + 0.4f * (slowestPace - p) / (slowestPace - fastestPace).toFloat()).coerceIn(0.3f, 1f)
@@ -470,35 +494,38 @@ private fun SplitsCard(splits: List<Split>, sport: Sports.Sport) {
         val nameWidth = labelWidth(names, nameStyle).coerceAtLeast(28.dp)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             splits.forEachIndexed { i, split ->
-                Row(Modifier.heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(names[i], style = nameStyle, color = c.textSecondary, modifier = Modifier.width(nameWidth))
-                    val color = when {
-                        split === fastest -> c.move
-                        split.full -> c.move.copy(alpha = 0.35f)
-                        else -> c.move.copy(alpha = 0.2f)
+                val said = spoken(split, names[i])
+                Column(Modifier.clearAndSetSemantics { contentDescription = said }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(names[i], style = nameStyle, color = c.textSecondary, modifier = Modifier.width(nameWidth))
+                        val color = when {
+                            split === fastest -> c.move
+                            split.full -> c.move.copy(alpha = 0.35f)
+                            else -> c.move.copy(alpha = 0.2f)
+                        }
+                        Box(Modifier.weight(1f).height(16.dp)) {
+                            Box(Modifier.fillMaxWidth(fraction(split.paceS)).fillMaxHeight().clip(RoundedCornerShape(6.dp)).background(color))
+                        }
+                        Text(
+                            speed(split),
+                            style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight),
+                            color = c.text,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.widthIn(min = 40.dp),
+                        )
+                        if (!largeText && splits.any { it.avgHr != null }) {
+                            Text(split.avgHr?.let { stringResource(R.string.workouts_value_bpm, it) }.orEmpty(), Modifier.widthIn(min = 56.dp), style = Omb.text.meta, color = c.textSecondary, textAlign = TextAlign.End)
+                        }
                     }
-                    Box(Modifier.weight(1f).height(16.dp)) {
-                        Box(Modifier.fillMaxWidth(fraction(split.paceS)).fillMaxHeight().clip(RoundedCornerShape(6.dp)).background(color))
-                    }
-                    Text(
-                        speed(split),
-                        style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight),
-                        color = c.text,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.widthIn(min = 40.dp),
+                    // With large text there is no room for the heart rate beside the bar: it comes below, without asking.
+                    val readings = listOfNotNull(
+                        split.avgHr?.takeIf { largeText }?.let { stringResource(R.string.workouts_value_bpm, it) },
+                        split.cadence?.takeIf { more }?.let { cadence(sport, it) },
+                        split.ascentM?.takeIf { more && it > 0 }?.let { stringResource(R.string.traxk_splits_climb, it) },
                     )
-                    if (!largeText && splits.any { it.avgHr != null }) {
-                        Text(split.avgHr?.let { stringResource(R.string.workouts_value_bpm, it) }.orEmpty(), Modifier.widthIn(min = 56.dp), style = Omb.text.meta, color = c.textSecondary, textAlign = TextAlign.End)
+                    if (readings.isNotEmpty()) {
+                        Text(readings.joinToString("\u00A0· "), Modifier.padding(start = nameWidth + 12.dp), style = Omb.text.meta, color = c.textSecondary)
                     }
-                }
-                // With large text there is no room for the heart rate beside the bar: it comes below, without asking.
-                val readings = listOfNotNull(
-                    split.avgHr?.takeIf { largeText }?.let { stringResource(R.string.workouts_value_bpm, it) },
-                    split.cadence?.takeIf { more }?.let { cadence(sport, it) },
-                    split.ascentM?.takeIf { more && it > 0 }?.let { stringResource(R.string.traxk_splits_climb, it) },
-                )
-                if (readings.isNotEmpty()) {
-                    Text(readings.joinToString("\u00A0· "), Modifier.padding(start = nameWidth + 12.dp), style = Omb.text.meta, color = c.textSecondary)
                 }
             }
         }
@@ -543,7 +570,7 @@ private fun SameRouteCard(w: HealthStore.Workout, others: List<HealthStore.Worko
         fun line(label: String, mine: String, theirs: String, style: TextStyle, color: Color) {
             // With large text a third of the card is narrower than one long word: the name goes on its own line.
             val above = largeText
-            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+            Column(Modifier.fillMaxWidth().saidAsOne()) {
                 if (above && label.isNotEmpty()) Text(label, style = Omb.text.meta, color = c.textSecondary)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!above) Text(label, Modifier.weight(1f), style = Omb.text.meta, color = c.textSecondary)
@@ -677,7 +704,7 @@ private fun ExportCard(
                         val name = stringResource(R.string.traxk_route_zones_apply, config.zones.size)
                         Text(
                             name,
-                            Modifier.weight(1f),
+                            Modifier.weight(1f).forTheEye(),
                             style = Omb.text.rowSub,
                             color = c.text,
                         )

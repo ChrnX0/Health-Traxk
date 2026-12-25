@@ -2,7 +2,9 @@ package club.touchtech.openmemeband.ui.trends
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.semantics.semantics
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.today.ActiveViewModel
 import club.touchtech.openmemeband.ui.today.LightViewModel
@@ -571,6 +573,7 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
     val labelStyle = Omb.text.meta.copy(lineHeight = AXIS_LINE.em)
     val dim = c.sleep.copy(alpha = 0.45f)
     val goalText = stringResource(R.string.trends_goal_hours, goalHours)
+    val goal = stringResource(R.string.sleep_goal_label, goalHours)
     val goalStyle = labelStyle.copy(fontWeight = FontWeight.Bold)
     val goalWidth = (labelWidth(listOf(goalText), goalStyle) + 6.dp).coerceAtLeast(28.dp)
     // The day letters grow with the font size, so everything above them moves up. Taken from the letters: a height in sp grows less than they do.
@@ -604,7 +607,7 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
             goalText,
             style = goalStyle,
             color = on,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = (labels + goalH - line / 2).coerceAtLeast(0.dp)),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = (labels + goalH - line / 2).coerceAtLeast(0.dp)).semantics { contentDescription = goal },
         )
     }
 }
@@ -620,7 +623,7 @@ private fun AxisLabels(t: Trends, week: Boolean, locale: Locale, style: androidx
                     style = style,
                     color = color,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).forTheEye(),
                 )
             }
         }

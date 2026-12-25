@@ -264,6 +264,7 @@
     <string name="phase9_rest_last">Última medição: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, de %5$d a %6$d\u00A0· %3$d\u00A0s com leitura</string>
     <string name="phase9_routine_title">Rotina para dormir</string>
     <string name="phase9_routine_explain">Escolha a hora do lembrete. O Android pode atrasar ou pular o lembrete para economizar bateria. Ao salvar, ele já fica ligado.</string>
+    <string name="phase9_routine_time">Hora do lembrete</string>
     <string name="phase9_routine_channel">Lembrete para dormir</string>
     <string name="phase9_routine_notification">Hora de desacelerar</string>
     <string name="phase9_routine_notification_body">Um momento tranquilo para se preparar para dormir.</string>
@@ -635,6 +636,7 @@
     <string name="traxk_breath_start">Começar</string>
     <string name="traxk_breath_stop">Parar</string>
     <string name="traxk_breath_discard">Não salvar</string>
+    <string name="traxk_breath_left">Tempo restante: %1$s</string>
     <string name="traxk_breath_past">Sessões anteriores</string>
     <string name="traxk_breath_delete">Apagar sessão</string>
     <string name="traxk_breath_change">tensão %1$d\u00A0→ %2$d</string>

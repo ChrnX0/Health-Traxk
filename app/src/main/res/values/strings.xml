@@ -139,7 +139,6 @@
     <string name="wc_none">No world clocks yet.</string>
     <string name="wc_add">Add city</string>
     <string name="wc_remove">Remove</string>
-    <string name="wc_search">Search</string>
     <string name="rem_weekly">Weekly</string>
     <string name="rem_monthly">Monthly</string>
     <string name="rem_yearly">Yearly</string>
@@ -255,7 +254,6 @@
     <string name="h_no_sleep_title">No sleep yet</string>
     <string name="h_no_sleep_body">Wear the band to bed. The night shows up here after the next sync in the morning.</string>
     <string name="h_last_nap">Last nap</string>
-    <string name="h_stages">Sleep stages</string>
     <string name="h_no_workouts_title">No workouts yet</string>
     <string name="h_no_workouts_body">Start one here or on the band. Outdoors this phone\'s GPS records the route, which shows up here too.</string>
     <string name="h_steps">Steps</string>

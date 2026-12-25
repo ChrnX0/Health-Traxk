@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
 import club.touchtech.openmemeband.ui.components.BothEnds
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.morningAfter
@@ -465,7 +466,7 @@ internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCo
         TodayStory.Kind.NO_NIGHT, TodayStory.Kind.NOTHING -> null
     }
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(container).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(container).saidAsOne().padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(headlineText(headline, now != null, bedtime?.of), style = Omb.text.sheetTitle, color = ink)

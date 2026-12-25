@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -46,6 +47,7 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import java.time.LocalDate
@@ -104,7 +106,7 @@ fun noteStyle() = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold)
 fun StatCard(@DrawableRes icon: Int, label: String, value: String, modifier: Modifier = Modifier, tint: Color = Omb.colors.primary) {
     val c = Omb.colors
     Column(
-        modifier.clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).padding(16.dp),
+        modifier.clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -145,7 +147,7 @@ fun SettingsLink(@DrawableRes icon: Int, title: String, subtitle: String, onClic
 fun SpotCard(title: String, time: String, value: String) {
     val c = Omb.colors
     TextWithSide(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).saidAsOne().padding(horizontal = 16.dp, vertical = 14.dp),
         side = { Text(value, style = OmbType.figureS.copy(fontSize = OmbType.figureM.fontSize * 0.9f), color = c.text) },
     ) {
         Column {
@@ -202,8 +204,7 @@ fun WeekBars(
     val c = Omb.colors
     val top = (listOfNotNull(bars.mapNotNull { it.value }.maxOrNull(), goal.takeIf { goalColor != null }).maxOrNull() ?: 1).coerceAtLeast(1)
     val gap = 8.dp
-    // The letters under the bars are one stop, after the chart's own.
-    Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChartScrub(
             slots = if (tip == null) 0 else bars.size,
             name = description,
@@ -238,7 +239,7 @@ fun WeekBars(
                     style = Omb.text.meta.copy(fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold),
                     color = if (isSelected) c.primary else c.textSecondary,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).forTheEye(),
                 )
             }
         }

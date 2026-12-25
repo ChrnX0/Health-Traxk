@@ -233,7 +233,7 @@ class WorkoutMeasuresTest : RealApp() {
         withoutPulse(start, 120)
         show()
         assertSees("média 135 · máx. 150")
-        assertTrue("on top of the page: ${texts()}", await { ("Frequência cardíaca média" to "135 bpm") in texts().zipWithNext() })
+        assertSees("Frequência cardíaca média 135 bpm") // on top of the page
         tap("Comparar")
         assertSees("Frequência cardíaca média +20 bpm")
         go(Tab.WORKOUTS)

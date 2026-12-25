@@ -48,6 +48,7 @@ import club.touchtech.openmemeband.health.RecordKind
 import club.touchtech.openmemeband.health.RecordTime
 import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
@@ -357,7 +358,7 @@ private fun CountTile(@PluralsRes noun: Int, n: Int?) = CountTile(n, counted(nou
 
 @Composable
 private fun CountTile(value: Int?, label: String) {
-    Column(Modifier.clip(OmbShapes.inner).background(Omb.colors.surface).padding(14.dp)) {
+    Column(Modifier.clip(OmbShapes.inner).background(Omb.colors.surface).saidAsOne().padding(14.dp)) {
         Text(value?.let { "%,d".format(it) } ?: "–", style = Omb.text.figureM, color = Omb.colors.text)
         Text(label, style = Omb.text.meta, color = Omb.colors.textSecondary)
     }

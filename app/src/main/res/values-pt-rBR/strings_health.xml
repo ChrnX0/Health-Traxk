@@ -202,7 +202,6 @@
     <string name="today_goals_buzz_connect">Conecte a pulseira para alterar.</string>
     <string name="today_goals_buzz_reading">Consultando a pulseira…</string>
     <string name="today_goals_sent">Metas salvas e enviadas à pulseira</string>
-    <string name="today_goals_reorder">Arraste para reordenar</string>
     <string name="today_goals_less">Menos</string>
     <string name="today_goals_more">Mais</string>
     <string name="today_sub_steps_live">atualização ao vivo</string>
@@ -355,5 +354,10 @@
     <string name="workouts_aerobic">Efeito aeróbico</string>
     <string name="workouts_anaerobic">Efeito anaeróbico</string>
     <string name="workouts_splits">Parciais</string>
+    <string name="workouts_split_full">Quilômetro %1$s: %2$s</string>
+    <string name="workouts_split_rest">Últimos %1$s\u00A0km: %2$s</string>
+    <string name="workouts_split_pace">%1$d\u00A0min %2$d\u00A0s por km</string>
+    <string name="workouts_split_pace_minutes">%1$d\u00A0min por km</string>
+    <string name="workouts_split_climb">subida de %1$d\u00A0m</string>
     <string name="today_avg_full_days">Média, dias completos</string>
 </resources>

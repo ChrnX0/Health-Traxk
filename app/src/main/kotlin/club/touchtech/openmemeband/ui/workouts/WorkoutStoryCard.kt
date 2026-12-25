@@ -17,8 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
@@ -34,6 +32,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -105,10 +104,12 @@ internal fun WorkoutConclusion(page: WorkoutStoryPage, zone: ZoneId) {
         val value = s.value
         val usual = s.usual
         if (value != null && usual != null) {
-            Text(if (inDrop) stringResource(R.string.wstory_drop, value) else figure(value), style = Omb.text.figureS, color = ink)
-            // Next to a pace of its own, the usual heart rate is the one at that pace.
-            val about = if (page.heart != null && !inPace && !inDrop) R.string.wstory_usual_at_pace else R.string.wstory_usual_is
-            Text(stringResource(about, figure(usual), counted(R.plurals.count_workouts, s.others)), style = Omb.text.rowSub, color = c.textSecondary)
+            Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(if (inDrop) stringResource(R.string.wstory_drop, value) else figure(value), style = Omb.text.figureS, color = ink)
+                // Next to a pace of its own, the usual heart rate is the one at that pace.
+                val about = if (page.heart != null && !inPace && !inDrop) R.string.wstory_usual_at_pace else R.string.wstory_usual_is
+                Text(stringResource(about, figure(usual), counted(R.plurals.count_workouts, s.others)), style = Omb.text.rowSub, color = c.textSecondary)
+            }
         } else if (s.kind == WorkoutStory.Kind.TOO_FEW) {
             Text(stringResource(R.string.wstory_too_few_why, WorkoutStory.MIN_OTHERS, s.others), style = Omb.text.rowSub, color = c.textSecondary)
         }
@@ -134,11 +135,11 @@ internal fun WorkoutRibbon(ribbon: DayRibbon.Day, page: WorkoutStoryPage, second
     val knots = page.lifts.flatMap { it.sets }.filter { it.at in ribbon.start..ribbon.end }.map { it.at }
     val span = (ribbon.end - ribbon.start).coerceAtLeast(1L)
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.wstory_ribbon), style = Omb.text.cardTitle, color = c.text)
-        Canvas(Modifier.fillMaxWidth().height(80.dp).semantics { contentDescription = about }) {
+        Canvas(Modifier.fillMaxWidth().height(80.dp)) {
             fun x(at: Long) = size.width * (at - ribbon.start) / span
             drawRibbon(ribbon, colors, across = true, at = ::x)
             knots.forEach { at ->

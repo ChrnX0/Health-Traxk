@@ -195,7 +195,7 @@ class UnfinishedDayTest : InTheMorning() {
             assertEquals(range, listOf("9.000", "8.000", "10.000"), figures("Média por dia"))
             assertSees("Hoje fica fora da média e do menor, porque ainda não acabou.")
         }
-        assertEquals("the week that today is in", "9.000", texts()[texts().indexOf("Por semana") + 2])
+        assertEquals("the week that today is in", "9.000", texts()[texts().indexOf("Por semana") + 1].substringAfterLast(" "))
     }
 
     @Test

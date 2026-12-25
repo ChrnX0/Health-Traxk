@@ -263,6 +263,7 @@
     <string name="phase9_rest_last">Last measurement: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, from %5$d to %6$d\u00A0· %3$d\u00A0s with a reading</string>
     <string name="phase9_routine_title">Bedtime routine</string>
     <string name="phase9_routine_explain">Choose when to be reminded. Android may delay or skip the reminder to save battery. Saving turns it on.</string>
+    <string name="phase9_routine_time">Reminder time</string>
     <string name="phase9_routine_channel">Bedtime reminder</string>
     <string name="phase9_routine_notification">Time to wind down</string>
     <string name="phase9_routine_notification_body">A quiet moment to prepare for sleep.</string>
@@ -634,6 +635,7 @@
     <string name="traxk_breath_start">Start</string>
     <string name="traxk_breath_stop">Stop</string>
     <string name="traxk_breath_discard">Don’t save</string>
+    <string name="traxk_breath_left">Time left: %1$s</string>
     <string name="traxk_breath_past">Earlier sessions</string>
     <string name="traxk_breath_delete">Delete session</string>
     <string name="traxk_breath_change">tension %1$d\u00A0→ %2$d</string>

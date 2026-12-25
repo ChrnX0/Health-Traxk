@@ -230,7 +230,6 @@ private fun HideNotificationRow() {
         icon = R.drawable.ic_visibility_off,
         iconContainer = Omb.colors.primaryContainer,
         iconContent = Omb.colors.onPrimaryContainer,
-        onRowClick = open,
     ) { open() }
 }
 

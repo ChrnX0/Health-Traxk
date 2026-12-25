@@ -49,7 +49,7 @@ class DayExtremesScreenTest : RealApp() {
         go(Route.MetricDetail(metric, day, period))
     }
 
-    private fun says(text: String) = assertTrue("no text is '$text': ${texts().distinct().take(80)}", await { texts().any { it == text } })
+    private fun says(text: String) = assertExactly(text)
 
     /** The hour of the workout never came, and the band still knows how high the heart went in it. */
     private fun aDay() {
