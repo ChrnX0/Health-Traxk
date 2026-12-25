@@ -130,7 +130,7 @@
     <string name="traxk_sleep_complete_stages">Médias calculadas em %1$s com todos os estágios registrados.</string>
     <string name="traxk_sleep_missing_dates">Dias sem registro de sono</string>
     <string name="traxk_sleep_missing_dates_note">A pulseira pode não ter sido usada, não ter detectado o sono ou ainda não ter sincronizado esses dados.</string>
-    <string name="traxk_sleep_oxygen_night_average">Média noturna registrada: %1$d%%.</string>
+    <string name="traxk_sleep_oxygen_night_average">Média registrada: %1$d%%.</string>
     <string name="traxk_sleep_oxygen_day_average">Média das leituras do dia durante o sono: %1$d%%.</string>
     <string name="traxk_sleep_oxygen_day_below">No trecho do sono neste dia, abaixo de %3$d%%: %1$d de %2$s.</string>
     <string name="traxk_today_customize">Escolher cartões do resumo</string>

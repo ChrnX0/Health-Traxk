@@ -32,6 +32,13 @@
     <string name="disc_usual_daily">%1$s, dia a dia</string>
     <string name="disc_usual_oxygen">O número é a média registrada para a noite inteira.</string>
     <string name="disc_usual_how">A faixa de cada dia vem das %1$d\u00A0semanas antes dele, sem os dias que você marcou como atípicos. Cerca de nove em cada dez dias caem na faixa, então um em dez fora dela é comum.</string>
+    <!-- Embaixo da média de uma semana ou de um mês. %1$s é a faixa dela: "51 a 53 bpm". -->
+    <string name="usual_average_within">No seu normal para uma média: %1$s</string>
+    <string name="usual_average_above">Acima do seu normal para uma média: %1$s</string>
+    <string name="usual_average_below">Abaixo do seu normal para uma média: %1$s</string>
+    <string name="usual_average_how">O normal de uma média vem das 6\u00A0semanas antes da primeira noite dela, sem as que você marcou como atípicas. Ele é mais estreito que o de uma noite só, porque a média muda menos.</string>
+    <string name="usual_average_sleep">No tempo de sono, cada noite conta com o normal de um dia como o dela: folga ou trabalho.</string>
+    <string name="usual_average_nights">Média das noites: %1$s</string>
     <!-- Na página do estresse, só contra as mesmas horas dos outros dias. "Acima do seu normal para as horas medidas nas folgas" -->
     <string name="disc_usual_hours_within">No seu normal para as horas medidas</string>
     <string name="disc_usual_hours_above">Acima do seu normal para as horas medidas</string>

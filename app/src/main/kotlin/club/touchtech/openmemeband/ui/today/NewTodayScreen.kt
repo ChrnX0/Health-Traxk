@@ -561,6 +561,14 @@ internal fun NightMetric.text(value: Double): String = when (this) {
     NightMetric.SLEEP_MINUTES -> formatMinutes(value.roundToInt())
 }
 
+/** [text] without its unit. */
+@Composable
+internal fun NightMetric.number(value: Double): String = when (this) {
+    NightMetric.BREATHING -> "%.1f".format(locale(), value)
+    NightMetric.SLEEP_MINUTES -> formatMinutes(value.roundToInt())
+    else -> value.roundToInt().toString()
+}
+
 internal val NIGHT_ORDER = listOf(NightMetric.SLEEP_MINUTES, NightMetric.RESTING_HR, NightMetric.HRV, NightMetric.BREATHING, NightMetric.SPO2)
 
 @Composable

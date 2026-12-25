@@ -125,6 +125,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -303,8 +304,8 @@ fun MetricDetailScreen(
                     val flow = remember(period, start) { periods.data(period, start) }
                     val initial = remember(period, start) { periods.cached(period, start) }
                     val pd by flow.collectAsStateWithLifecycle(initial)
-                    val vitals by remember(metric, period, start) { metric.signal?.let { periods.vitals(it, period, start) } ?: flowOf(emptyMap()) }
-                        .collectAsStateWithLifecycle(emptyMap())
+                    val vitals by remember(metric, period, start) { metric.signal?.let { periods.vitals(it, period, start) } ?: emptyFlow() }
+                        .collectAsStateWithLifecycle(null)
                     PageCards {
                         val p = pd ?: return@PageCards
                         val x = PeriodContext(p, today, day, live, counted, vm, openDay, vitals, stress)
@@ -1208,8 +1209,12 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
     }
     val lowest = d.extremes.lowestSpo2
     val known = d.avgSpo2 != null || lowest != null
-    if (!known && spot == null) {
-        noReadings(d, Occurrences.OXYGEN)
+    val recorded = x.signal(NightMetric.SPO2)
+    // Of a nap too.
+    val recordedAverage = if (sleepSpan != null) night.session.avgSpo2 else null
+    if (!known && spot == null && recorded == null && recordedAverage == null) {
+        // Until the night is read too, nobody knows that there is nothing.
+        if (x.extras != null) noReadings(d, Occurrences.OXYGEN)
     } else {
         if (known) {
             item(key = "hero") {
@@ -1229,7 +1234,6 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
         }
         occurrences(Occurrences.OXYGEN, d.alerts)
         val during = sleepSpan?.let { (from, to) -> d.spo2.filter { it.first in from until to } }.orEmpty()
-        val recorded = x.signal(NightMetric.SPO2)
         if (recorded != null) {
             item(key = "usual") {
                 SignalCard(
@@ -1239,7 +1243,6 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
             }
         } else if (night != null && sleepSpan != null) {
             // A nap, or a night of which only some readings are known.
-            val recordedAverage = night.session.avgSpo2
             val avg = recordedAverage ?: during.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.roundToInt()
             if (avg != null) {
                 item(key = "sleep") {

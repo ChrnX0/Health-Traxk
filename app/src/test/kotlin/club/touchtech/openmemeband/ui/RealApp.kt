@@ -468,6 +468,9 @@ abstract class RealApp {
     /** Each text as it is drawn, by itself also where a row or a card is read out as one of the [texts]. */
     protected fun written(): List<String> = parts().filter { SemanticsActions.GetTextLayoutResult in it.config }.map(::words)
 
+    /** Whether [n] is on the page in front. Those beside it may be ready too, outside the window and with buttons of their own. */
+    protected fun inWindow(n: SemanticsNode): Boolean = n.positionInRoot.x in 0f..<(n.root as View).width.toFloat()
+
     /** What a finger reaches: an open sheet, question or menu takes every tap, and nothing behind it gets one. */
     protected fun inFront(): List<SemanticsNode> = windows().lastOrNull()?.let(::within).orEmpty()
 

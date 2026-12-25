@@ -759,9 +759,6 @@
     <string name="traxk_trend_week_avg">%1$s a day on average</string>
     <string name="traxk_trend_mixed_quarter">A mixed quarter for your goals.</string>
     <string name="traxk_trend_steady_quarter">Steady all quarter</string>
-    <string name="traxk_trend_below_quarter">%1$d below the 13\u00A0weeks before</string>
-    <string name="traxk_trend_above_quarter">%1$d above the 13\u00A0weeks before</string>
-    <string name="traxk_trend_same_quarter">Same as the 13\u00A0weeks before</string>
     <string name="traxk_patterns_title">Your routine</string>
     <string name="traxk_patterns_against">Compared with the %1$d\u00A0days before</string>
     <string name="traxk_patterns_steady">No clear change from the %1$d\u00A0days before.</string>

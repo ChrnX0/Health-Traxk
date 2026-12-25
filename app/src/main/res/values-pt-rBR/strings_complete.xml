@@ -893,12 +893,8 @@
     <string name="today_stress_range_meta">%1$s\u00A0· %2$d\u00A0– %3$d</string>
     <string name="today_sub">%1$s\u00A0· %2$s</string>
     <string name="today_time_range">%1$s\u00A0– %2$s</string>
-    <string name="trends_above_last_month">%1$d acima do mês anterior</string>
-    <string name="trends_above_last_week">%1$d acima da semana anterior</string>
     <string name="trends_as_of">Às %1$s</string>
     <string name="trends_as_of_day">%1$s, às %2$s</string>
-    <string name="trends_below_last_month">%1$d abaixo do mês anterior</string>
-    <string name="trends_below_last_week">%1$d abaixo da semana anterior</string>
     <string name="trends_bpm">bpm</string>
     <string name="trends_dur_hm">%1$dh\u00A0%2$02dm</string>
     <string name="trends_form_building">Carga mais elevada</string>
@@ -946,8 +942,6 @@
     <string name="trends_readiness_note">VFC e frequência em repouso comparadas com o que é normal para você, mais o sono e a carga recente.</string>
     <string name="trends_readiness_week">Média de 7\u00A0dias: %1$d</string>
     <string name="trends_rem_chip">REM %1$s</string>
-    <string name="trends_same_last_month">Igual ao mês anterior</string>
-    <string name="trends_same_last_week">Igual à semana passada</string>
     <string name="trends_short_days">%1$s abaixo da meta na maioria dos dias.</string>
     <string name="trends_short_nights">%1$s abaixo da meta na maioria das noites.</string>
     <string name="trends_spo2_range">Entre %1$d%% e %2$d%%</string>

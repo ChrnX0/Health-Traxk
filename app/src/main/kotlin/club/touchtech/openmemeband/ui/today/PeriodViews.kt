@@ -72,8 +72,8 @@ internal class PeriodContext(
     val vm: TodayViewModel,
     /** Opens the Day view on that day. */
     val openDay: (LocalDate) -> Unit,
-    /** What the nights gave of the number that this page has of them, each with what was usual on its morning. */
-    val vitals: Map<LocalDate, Vital> = emptyMap(),
+    /** What the nights gave of the number that this page has of them; null until they are read. */
+    val vitals: Vitals? = null,
     /** The stress of its days against what is usual in the hours each was read in. */
     val stress: Map<LocalDate, DayLevel> = emptyMap(),
 ) {
@@ -188,6 +188,7 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
                 c.onRoseContainer,
                 size = 64,
             )
+            AveragePlace(x.vitals?.usual, resting?.toDouble(), style = Omb.text.rowSub, ink = c.onRoseContainer)
             HeroStats(
                 c.onRoseContainer,
                 stringResource(R.string.h_average) to avg?.toString(),
@@ -245,20 +246,24 @@ private fun DaysOut(out: Int, judged: Int) {
     )
 }
 
-/** Each day's [PeriodContext.vitals] on the range that was usual that morning. The answer first: on how many of the days it was out of it. Nothing until some day has a range. */
-private fun LazyListScope.usualDays(x: PeriodContext, @StringRes name: Int, @StringRes about: Int? = null) {
+/**
+ * Each day's [PeriodContext.vitals] on the range that was usual that morning. The answer first: on how many of the days it was out of it. Nothing
+ * until some day has a range, unless the page has the [average] of the nights nowhere else: then that comes before all, and needs no range.
+ */
+private fun LazyListScope.usualDays(x: PeriodContext, @StringRes name: Int, @StringRes about: Int? = null, average: Boolean = false) {
+    val vitals = x.vitals ?: return
     // Only of these days: just after a move to another week the nights of the one before are still there.
-    val nights = x.days.mapNotNull { x.vitals[it.date] }
+    val nights = x.days.mapNotNull { vitals.days[it.date] }
     val judged = nights.filter { it.position != null }
-    if (judged.isEmpty()) return
+    if (if (average) nights.isEmpty() else judged.isEmpty()) return
     item(key = "usual") {
         val c = Omb.colors
         val title = stringResource(name)
         val out = judged.count { it.position.out }
-        val ink = judged.first().metric.tint()
+        val ink = nights.first().metric.tint()
         val band = ink.copy(alpha = 0.25f)
         val bars = x.days.map { d ->
-            val v = x.vitals[d.date]
+            val v = vitals.days[d.date]
             val amount = v?.let { it.metric.text(it.value) }
             ChartBar(
                 d.date, v?.range?.low?.toFloat(), v?.range?.high?.toFloat(), band, listOfNotNull(v?.let { it.value.toFloat() to if (it.position.out) c.energy else ink }),
@@ -269,14 +274,25 @@ private fun LazyListScope.usualDays(x: PeriodContext, @StringRes name: Int, @Str
         val room = ((shown.max() - shown.min()) / 10).coerceAtLeast(1.0)
         DetailCard {
             CardHeader(title)
-            DaysOut(out, judged.size)
+            if (average) Column {
+                val mean = nights.map { it.value }.average()
+                Text(stringResource(R.string.usual_average_nights, nights.first().metric.text(mean)), style = Omb.text.rowSub, color = c.text)
+                AveragePlace(vitals.usual, mean, style = Omb.text.rowSub)
+            }
+            if (judged.isNotEmpty()) DaysOut(out, judged.size)
             PeriodChart(bars, (shown.min() - room).toFloat(), (shown.max() + room).toFloat(), if (x.month) 120.dp else 140.dp, stringResource(R.string.disc_usual_daily, title), x)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                LegendItem(band, stringResource(R.string.disc_usual_title))
+                if (judged.isNotEmpty()) LegendItem(band, stringResource(R.string.disc_usual_title))
                 LegendItem(ink, title)
                 if (out > 0) LegendItem(c.energy, stringResource(R.string.disc_usual_out))
             }
-            Explain(*listOfNotNull(about?.let { stringResource(it) }, stringResource(R.string.disc_usual_how, PersonalRange.WINDOW_DAYS / 7)).toTypedArray())
+            Explain(
+                *listOfNotNull(
+                    about?.let { stringResource(it) },
+                    if (judged.isNotEmpty()) stringResource(R.string.disc_usual_how, PersonalRange.WINDOW_DAYS / 7) else null,
+                    vitals.usual?.let { stringResource(R.string.usual_average_how) },
+                ).toTypedArray(),
+            )
         }
     }
 }
@@ -386,9 +402,16 @@ internal fun LazyListScope.energyPeriod(x: PeriodContext) {
 
 // ------------------------------------------------------------------ Blood oxygen
 
+private fun LazyListScope.oxygenAsleep(x: PeriodContext) = usualDays(x, R.string.today_during_sleep, about = R.string.disc_usual_oxygen, average = true)
+
 internal fun LazyListScope.spo2Period(x: PeriodContext) {
     val counted = x.past.filter { it.avgSpo2 != null || it.minSpo2 != null }
-    if (counted.isEmpty()) return emptyPeriod(x, Occurrences.OXYGEN)
+    if (counted.isEmpty()) {
+        // Until the nights are read too, nobody knows that there is nothing.
+        if (x.vitals?.days?.isEmpty() == true) return emptyPeriod(x, Occurrences.OXYGEN)
+        oxygenAsleep(x)
+        return occurrences(Occurrences.OXYGEN, x)
+    }
     item(key = "hero") {
         val lowest = counted.filter { it.minSpo2 != null }.minByOrNull { it.minSpo2 ?: 100 }
         OxygenHero(stringResource(R.string.h_average), x.average { it.avgSpo2 }, lowest?.minSpo2, lowest?.let { shortDay(it.date) })
@@ -413,7 +436,7 @@ internal fun LazyListScope.spo2Period(x: PeriodContext) {
             }
         }
     }
-    usualDays(x, R.string.today_during_sleep, about = R.string.disc_usual_oxygen)
+    oxygenAsleep(x)
     occurrences(Occurrences.OXYGEN, x)
     dayList(x) { d ->
         DayRowText(d.avgSpo2?.let { stringResource(R.string.today_percent, it) }, d.minSpo2?.let { stringResource(R.string.today_lowest_value, it) })
