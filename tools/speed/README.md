@@ -56,4 +56,20 @@ Com 1, 3 e 5 anos de dados. Só vale a pena voltar a isto se mudar o que está e
 - **Cópia de segurança:** 39 MB em 3 s com 1 ano, 200 MB em 14 s com 5.
 - **Apagar todas as noites de 5 anos:** 3,5 s.
 - **Acertos de uma vez só**, depois de atualizar de uma versão antiga: não foram acelerados.
-- **Deixados de lado:** WAL, juntar as gravações da sincronização numa só, índices por `end_ts` e totais do dia guardados: complicam o banco e o ganho não aparece. O R8 deixaria o APK menor, mas pode tirar código que só é chamado pelo nome: é um passo à parte, com teste no celular.
+- **Deixados de lado:** WAL, juntar as gravações da sincronização numa só, índices por `end_ts` e totais do dia guardados: complicam o banco e o ganho não aparece.
+
+## O que o R8 mudou (25/12/2026)
+
+A versão 100235 inteira e a mesma só com o código que alguém usa, no Android 17 do GitHub, medianas de três voltas com 1 ano de dados:
+
+| | inteira | enxuta |
+|---|---|---|
+| APK | 54,7 MB | 13,8 MB |
+| Instalar | 6,3 s | 3,1 s |
+| Primeira abertura, até a tela parar de mudar | 6,0 s | 3,3 s |
+| Aberturas seguintes, até o primeiro quadro | 1,70 s | 1,68 s |
+| Memória logo depois de abrir | 117 MB | 69 MB |
+| Memória depois de usar | 125 MB | 76 MB |
+| Memória um minuto depois de sair | 121 MB | 71 MB |
+
+A rolagem não mudou: um em cada cinco quadros de Hoje e do Histórico, e um em cada dois de Treinos, passa de 8,3 ms nas duas.
