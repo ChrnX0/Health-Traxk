@@ -132,7 +132,7 @@ internal fun LazyListScope.sleepPeriod(
             HeroStats(
                 on,
                 stringResource(R.string.sleep_avg_score) to avgScore?.toString(),
-                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted(R.plurals.count_days, counted.size)),
+                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted(R.plurals.count_nights, counted.size)),
             )
         }
     }

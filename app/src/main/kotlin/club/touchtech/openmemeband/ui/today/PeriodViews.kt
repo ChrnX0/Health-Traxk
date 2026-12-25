@@ -489,7 +489,7 @@ internal fun LazyListScope.caloriesPeriod(x: PeriodContext) {
         val v = d.activeKcal
         DayRowText(
             v?.let { stringResource(R.string.today_kcal, formatInt(it)) },
-            v?.let { if (it >= goal) stringResource(R.string.today_goal_reached) else stringResource(R.string.today_kcal_short, formatInt(goal - it)) },
+            v?.let { if (it >= goal) stringResource(R.string.today_goal_met) else stringResource(R.string.today_kcal_short, formatInt(goal - it)) },
         )
     }
 }

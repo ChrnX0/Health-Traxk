@@ -281,7 +281,7 @@ class OneStopEachTest : WholeTexts() {
         aDay()
         app.features.update { it.copy(todayClassic = true) }
         show()
-        assertHeard("${onStrip(today)}, 1 de 3 metas concluídas")
+        assertHeard("${onStrip(today)}, 1 de 3 metas atingidas")
         assertHeard("Calorias: 252 de 600 kcal")
         assertHeard("Sono: 6h 42m de 8 h")
         assertEquals(emptyList<String>(), scraps())
@@ -355,7 +355,7 @@ class OneStopEachTest : WholeTexts() {
         go(Route.OtherAppMetric("weight"))
         assertTrue("${heard()}", await { heard().any { it.startsWith("81,0 kg, com.example · ") } })
         go(Tab.TRENDS)
-        assertHeard("Vitalidade · últimos 7 dias, 70")
+        assertHeard("Vitalidade · 7 dias, 70")
     }
 
     @Test

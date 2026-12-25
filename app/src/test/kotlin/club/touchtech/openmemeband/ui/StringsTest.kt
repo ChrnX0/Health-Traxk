@@ -266,6 +266,11 @@ class StringsTest {
         assertEquals("say \"seu normal\" and \"your usual\" in", "", found(other).joinToString("\n"))
     }
 
+    /** "Meta concluída" on the page of a week and "Meta atingida" on its chart were the same goal. */
+    @Test
+    fun `a goal that was met is said in one word`() =
+        assertEquals("say \"meta atingida\" in", "", found(mapOf("values-pt-rBR" to "\\bmetas?\\b.*\\bconclu")).joinToString("\n"))
+
     /** The lines of each folder's texts that hold one of its [words]. */
     private fun found(words: Map<String, String>): List<String> {
         // What stands for a number, "%2$02d", is no word.

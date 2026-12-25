@@ -84,7 +84,7 @@
     <string name="trends_load_very_high">Very high</string>
     <!-- "Today: load 45" -->
     <string name="trends_load_day">%1$s: load %2$d</string>
-    <string name="trends_vitality_title">Vitality\u00A0· 7-day score</string>
+    <string name="trends_vitality_title">Vitality\u00A0· 7\u00A0days</string>
     <string name="trends_vitality_info_title">Vitality</string>
     <!-- "Today: +12 points" -->
     <plurals name="trends_vitality_day">

@@ -598,7 +598,7 @@ private fun LazyListScope.stepsDetail(x: DetailContext) {
             FigureOf(formatInt(steps), stringResource(R.string.h_steps_of, formatInt(goal)), c.onWaterContainer)
             Track(steps / goal.toFloat(), c.surface, c.onWaterContainer, 12.dp)
             val note = when {
-                left <= 0 -> stringResource(R.string.today_goal_reached)
+                left <= 0 -> stringResource(R.string.today_goal_met)
                 x.isToday -> stringResource(R.string.today_steps_to_go, formatInt(left), counted(R.plurals.count_minutes, (left + STEPS_PER_MINUTE - 1) / STEPS_PER_MINUTE))
                 else -> stringResource(R.string.today_steps_short, formatInt(left))
             }
@@ -680,7 +680,7 @@ private fun LazyListScope.weekCard(x: DetailContext, kind: GoalKind, value: (Wee
         DetailCard {
             // The week of an older day has its dates, not "this week".
             val title = if (week.any { it.date == today }) stringResource(R.string.today_this_week) else dateRange(week.first().date, week.last().date)
-            CardHeader(title, if (tally.of > 0) stringResource(R.string.today_goal_met_days, tally.met, counted(R.plurals.count_days, tally.of)) else null)
+            CardHeader(title, if (tally.of > 0) stringResource(R.string.trends_goal_met_days, tally.met, counted(R.plurals.count_days, tally.of)) else null)
             WeekBars(
                 bars, x.day,
                 height = if (steps) 76.dp else 120.dp,
@@ -1372,7 +1372,7 @@ private fun CaloriesHero(active: Int, x: DetailContext) {
                 FigureOf(formatInt(active), stringResource(R.string.today_of_kcal, formatInt(goal)), c.onMintContainer, size = 64)
                 Text(
                     when {
-                        left <= 0 -> stringResource(R.string.today_goal_reached)
+                        left <= 0 -> stringResource(R.string.today_goal_met)
                         x.isToday -> stringResource(R.string.today_kcal_left, formatInt(left))
                         else -> stringResource(R.string.today_kcal_short, formatInt(left))
                     },

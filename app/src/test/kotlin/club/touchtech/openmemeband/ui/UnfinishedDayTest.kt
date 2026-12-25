@@ -24,6 +24,8 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 import java.util.TimeZone
 
 /** Today beside the days that are over: what adds up through a day is still half of it, and an average doesn't take that for a whole day. */
@@ -165,7 +167,7 @@ class UnfinishedDayTest : InTheMorning() {
             go(Route.MetricDetail(metric))
             assertSees("Meta atingida em ${tally(week)}")
             go(Route.MetricDetail(metric, today, Period.MONTH))
-            assertEquals(tally(today.dayOfMonth - 1), under("Meta concluída"))
+            assertEquals(tally(today.dayOfMonth - 1), under("Meta atingida"))
         }
     }
 
@@ -174,6 +176,17 @@ class UnfinishedDayTest : InTheMorning() {
 
     @Test
     fun `today counts once its goal is met`() = assertTallies(met = true)
+
+    @Test
+    fun `the nights of a week that met their goal are counted as nights`() {
+        val first = today.with(TemporalAdjusters.previousOrSame(firstDayOfWeek())).minusWeeks(1)
+        fun back(day: Long) = ChronoUnit.DAYS.between(first.plusDays(day), today)
+        night(back(2), "22:00" to "07:00")
+        night(back(3), "01:00" to "07:00")
+        look()
+        go(Route.Sleep(first.plusDays(3), Period.WEEK))
+        assertEquals("1 de 2 noites", under("Meta atingida"))
+    }
 
     // --- what another app counted ---
 

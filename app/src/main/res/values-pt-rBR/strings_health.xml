@@ -26,8 +26,8 @@
     <string name="today_headline_no_goals">Escolha até três metas diárias.</string>
     <string name="today_headline_nothing_yet">Aguardando as medições da pulseira.</string>
     <string name="today_headline_no_data">Sem dados neste dia.</string>
-    <string name="today_headline_all_met">Metas do dia concluídas</string>
-    <string name="today_headline_past">%1$d de %2$d metas concluídas</string>
+    <string name="today_headline_all_met">Metas do dia atingidas</string>
+    <string name="today_headline_past">%1$d de %2$d metas atingidas</string>
     <string name="today_done_calories">Meta de calorias atingida.</string>
     <string name="today_done_sleep">Meta de sono atingida.</string>
     <string name="today_done_workout">Treino concluído.</string>
@@ -95,8 +95,7 @@
     <string name="today_average_today">Média de hoje</string>
     <string name="today_time_asleep">%1$s\u00A0· dormindo</string>
     <string name="today_during_sleep">Durante o sono</string>
-    <string name="today_goal_met">Meta concluída</string>
-    <string name="today_goal_reached">Meta atingida</string>
+    <string name="today_goal_met">Meta atingida</string>
     <string name="today_sources">Fontes</string>
     <string name="readiness_title">Recuperação</string>
     <string name="readiness_ready">Boa recuperação</string>
@@ -216,7 +215,6 @@
     <string name="today_peak_at">Pico de %1$s às %2$s</string>
     <string name="today_peak_hour">Pico de %1$s</string>
     <string name="today_vitality_week">Vitalidade em 7\u00A0dias</string>
-    <string name="today_goal_met_days">Meta atingida em %1$d de %2$s</string>
     <string name="today_bpm_now">bpm agora</string>
     <string name="today_bpm_resting">bpm em repouso</string>
     <string name="today_bpm_at">bpm às %1$s</string>
@@ -293,7 +291,7 @@
     <string name="trends_load_optimal">Ideal</string>
     <string name="trends_load_high">Alta</string>
     <string name="trends_load_very_high">Muito alta</string>
-    <string name="trends_vitality_title">Vitalidade\u00A0· últimos 7\u00A0dias</string>
+    <string name="trends_vitality_title">Vitalidade\u00A0· 7\u00A0dias</string>
     <string name="trends_vitality_info_title">Vitalidade</string>
     <string name="trends_recovery">Tempo de recuperação</string>
     <string name="trends_form_title">Forma física</string>
