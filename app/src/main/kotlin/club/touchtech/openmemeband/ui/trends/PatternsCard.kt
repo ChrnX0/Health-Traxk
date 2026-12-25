@@ -26,6 +26,7 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.WholeLines
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -86,7 +87,7 @@ private fun ChangeLine(change: MonthlyPatterns.Change, before: Int = R.string.tr
     val action = stringResource(if (open) R.string.traxk_evidence_hide else R.string.traxk_evidence_show)
     Column(Modifier.fillMaxWidth().clickable(onClickLabel = action, role = Role.Button) { open = !open }.saidAsOne()) {
         Text(stringResource(phrase, stringResource(kind.label()), by), style = Omb.text.body, color = Omb.colors.text)
-        Text(
+        WholeText(
             stringResource(R.string.traxk_patterns_from_to, written(kind, change.before), written(kind, change.now)),
             style = Omb.text.meta,
             color = Omb.colors.textSecondary,
