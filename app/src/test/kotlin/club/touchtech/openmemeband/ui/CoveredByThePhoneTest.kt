@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.Context
+import android.graphics.Color
 import android.hardware.biometrics.BiometricManager
 import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
@@ -12,6 +13,9 @@ import androidx.core.graphics.Insets
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.SensitiveLock
 import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.data.halves
+import club.touchtech.openmemeband.data.inGallery
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.WristQuestionStore
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
@@ -23,8 +27,10 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
+import java.io.File
 import java.time.Duration
 import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -56,7 +62,10 @@ class CoveredByThePhoneTest : RealApp() {
     }
 
     @After
-    fun farAway() = band.disconnect()
+    fun farAway() {
+        band.disconnect()
+        File(app.filesDir, "photo-face").deleteRecursively()
+    }
 
     private fun write(on: Boolean) = cover(standing, keyboard = if (on) KEYBOARD else 0)
 
@@ -206,8 +215,10 @@ class CoveredByThePhoneTest : RealApp() {
         val right = maxOf(bars.right, camera.right)
         val pages = listOf(
             Route.Sleep(), Route.MetricDetail(Metric.HEART_RATE), Route.ActiveMinutes(), Route.Alarms, Route.QrCodes, Route.Tasks, Route.AppPicker, Route.VibrationEditor(),
-            Route.Explorer, Route.RibbonField, Route.Breathing, Route.Setup, Route.SettingsSub(SettingsPage.PROFILE),
+            Route.Explorer, Route.RibbonField, Route.Breathing, Route.Setup, Route.SettingsSub(SettingsPage.PROFILE), Route.PhotoFace,
         )
+        // Its button is only there with a photo.
+        runBlocking { app.features.photoFaces.add(listOf(inGallery(halves(Color.RED)))) }
         val found = Tab.entries.flatMap { tab ->
             go(tab)
             asides(tab, left, right)

@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.media.AudioManager
 import android.service.notification.StatusBarNotification
 import androidx.core.content.ContextCompat
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.delayWithSleep
@@ -44,6 +45,7 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.NightRecordingSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SettingValues
+import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
 import club.touchtech.openmemeband.service.WorkoutNotification
 import java.io.File
@@ -116,8 +118,35 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }
     val files = BandFiles(context, connection, scope, styleProved = { settingMemory.proved(BandListKeys.FACE_STYLE) }) { icons.busy }
     val bandApps = BandAppLink(connection, scope, files.apps)
+    val photoFaces = PhotoFaces(context, scope)
     val navigation = MapsNavigation(context, bandApps, scope, current)
     val qrCodes = QrCodes(context, bandApps, scope)
+
+    /** Puts the face of the person's photos on the wrist. */
+    fun installPhotoFace() = files.installMade(PhotoFaces.ID, former = photoFaces::tookThePlaceOf) { step ->
+        if (BandListKeys.PHOTO_FACE !in settingMemory.records.value.proven) readingsFirst(step)
+        step(R.string.photo_face_making)
+        photoFaces.file() ?: throw BandFiles.Stop(context.getString(R.string.photo_face_no_photos))
+    }
+
+    /** Has the band show [face] again, which came with it and which it hides. It takes a face made here for that, although it should show nothing of it. */
+    fun bringFaceBack(face: WatchFace, name: String) = files.bringBack(face, name, proved = { settingMemory.proved(BandListKeys.FACE_BACK) }) { step ->
+        if (settingMemory.records.value.proven.none { it == BandListKeys.PHOTO_FACE || it == BandListKeys.FACE_BACK }) readingsFirst(step)
+        step(R.string.photo_face_making)
+        photoFaces.standIn(face)
+    }
+
+    /**
+     * Nobody has seen a band with a face made by this app yet. One that brings the band down over and over ends in its emergency screen, where one of the
+     * ways out erases what it keeps: so what it keeps comes over before the first one.
+     */
+    private suspend fun readingsFirst(step: (Int) -> Unit) {
+        step(R.string.photo_face_readings)
+        health.syncer.sync(background = false)
+        health.syncer.awaitSync()
+        val sync = health.syncer.status.value
+        if (sync.interrupted || sync.deferredCount > 0) throw BandFiles.Stop(context.getString(R.string.photo_face_readings_missing))
+    }
 
     /** The band's lists as it last sent them, kept while it is out of reach, whether a screen was open or not. Its alarms and tasks: [BandAlarms.last], [BandSchedule.lastTasks]. */
     val lastClocks = schedule.clocks.kept()

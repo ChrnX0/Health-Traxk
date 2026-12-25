@@ -18,6 +18,13 @@ class WearLogTest {
     }
 
     @Test
+    fun `of two changes in one second the later one counts`() {
+        val log = listOf(Entry(10, Event.OFF), Entry(10, Event.ON))
+        assertEquals(Entry(20, Event.OFF), WearLog.next(log, Event.OFF, 20))
+        assertNull(WearLog.next(log, Event.ON, 20))
+    }
+
+    @Test
     fun `a disconnection ends what is known`() {
         val log = listOf(Entry(100, Event.OFF), Entry(0, Event.ON), Entry(400, Event.UNKNOWN), Entry(900, Event.ON), Entry(950, Event.OFF), Entry(970, Event.ON))
         assertEquals(listOf(Span(100, 400)), WearLog.offSpans(log, 0, 1_000))

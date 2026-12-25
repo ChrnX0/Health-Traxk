@@ -107,6 +107,7 @@ sealed interface Route : Serializable {
     data object Tasks : Route
     data object WorldClocks : Route
     data object FacesApps : Route
+    data object PhotoFace : Route
     data object Navigation : Route
     data object QrCodes : Route
     data object TraxkBand : Route
