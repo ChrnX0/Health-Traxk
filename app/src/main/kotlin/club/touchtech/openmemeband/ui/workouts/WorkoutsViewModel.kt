@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.UsualChanges
 import club.touchtech.openmemeband.health.WorkoutFalls
 import club.touchtech.openmemeband.health.WorkoutSuggestionStore
 import club.touchtech.openmemeband.health.addConfirmedWorkout
@@ -24,6 +25,7 @@ import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.suggestionReadings
 import club.touchtech.openmemeband.health.told
+import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.way
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
@@ -60,6 +62,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -200,8 +205,27 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     private val hearts = WorkoutHearts(application, health.store)
 
+    /** As it is saved: until that is read nobody knows whether there is one. */
+    private val maxHr: Flow<Int?> = hub.store.state.map { it.profile?.maxHeartRate }.distinctUntilChanged()
+
+    /** The days that the user said weren't ordinary; null until they are read. */
+    internal val unusual: StateFlow<Set<Long>?> =
+        UsualChanges.flow.map { unusualDays(application) }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** What the heart rate of each of [workouts] gives its week. The page of a workout tells the same. */
-    internal fun hearts(workouts: List<HealthStore.Workout>): Flow<Hearts> = hearts.of(workouts, hub.state.map { it.profile?.maxHeartRate }.distinctUntilChanged())
+    internal fun hearts(workouts: List<HealthStore.Workout>): Flow<Hearts> = hearts.of(workouts, maxHr)
+
+    /** The weeks up to the one that begins on [first], and again as anything they are told by changes. */
+    internal fun trainingWeeks(workouts: List<HealthStore.Workout>, first: LocalDate, zone: ZoneId): Flow<TrainingPage> = flow {
+        val log = workouts.log(zone)
+        fun weeks(hearts: Map<Long, TrainingWeeks.Heart>) = TrainingWeeks.of(log, hearts, first, first.dayOfWeek, WEEKS)
+        val inside = weeks(emptyMap()).flatMap { it.workouts }.mapTo(HashSet()) { it.id }
+        emitAll(
+            combine(hearts(workouts.filter { it.start in inside }), unusual.filterNotNull(), maxHr) { found, unusual, max ->
+                TrainingPage(weeks(found.of), log.minOfOrNull { it.date }, unusual, found.unread, zonesKnown = max != null)
+            },
+        )
+    }.flowOn(Dispatchers.IO)
 
     // --- records ---
 

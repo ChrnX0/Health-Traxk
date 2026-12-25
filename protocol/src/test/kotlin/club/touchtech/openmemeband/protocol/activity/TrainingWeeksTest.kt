@@ -54,6 +54,31 @@ class TrainingWeeksTest {
     }
 
     @Test
+    fun `a workout is looked at by the same measures as its week`() {
+        workout(back = 0, minutes = 60, zones = listOf(10, 20, 15, 10, 5))
+        workout(back = 0, minutes = 30, day = 1)
+        val (read, silent) = weeks().last().workouts
+        assertEquals(listOf<Int?>(160, 60, 15), Measure.entries.map { it.of(read) })
+        assertEquals(listOf(null, 30, null), Measure.entries.map { it.of(silent) })
+    }
+
+    @Test
+    fun `how much of the time has a heart rate is never told as more than it is`() {
+        entries += WorkoutLog.Entry(1, today, 10_000, null, null)
+        hearts[1] = Heart(listOf(0, 8_999, 0, 0, 0), 8_999)
+        val week = weeks().last()
+        assertEquals(89 to 89, week.readPercent to week.workouts.single().readPercent)
+        assertEquals(false to false, week.whole to week.workouts.single().whole)
+        entries += WorkoutLog.Entry(2, today, 10_000, null, null)
+        hearts[2] = Heart(listOf(0, 12_000, 0, 0, 0), 12_000)
+        assertEquals(94, weeks().last().readPercent, "what the band went on reading in a pause isn't the other one's")
+        assertEquals(100, weeks().last().workouts.last().readPercent)
+        assertTrue(weeks().last().whole)
+        entries += WorkoutLog.Entry(3, today, 1_800, null, null)
+        assertEquals(0 to false, weeks().last().workouts.last().let { it.readPercent to it.whole })
+    }
+
+    @Test
     fun `all the time of a week has a place, in a zone or out of them`() {
         workout(back = 0, minutes = 60, zones = listOf(10, 20, 15, 0, 0), unread = 5)
         workout(back = 0, minutes = 30, day = 1)

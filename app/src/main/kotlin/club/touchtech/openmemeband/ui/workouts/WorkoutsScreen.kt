@@ -54,7 +54,6 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutLog
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.IconTile
-import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NudgeCard
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -66,8 +65,6 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.card
-import club.touchtech.openmemeband.ui.components.chartCard
-import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.components.rowItems
@@ -76,27 +73,14 @@ import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.Period
-import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.Shortcuts
-import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
-import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.today.rememberClock
-import club.touchtech.openmemeband.ui.trends.DayBars
-import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.hm
-import club.touchtech.openmemeband.ui.trends.uiLocale
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 
 /** More than this at once would push the workouts themselves off the screen. */
 private const val MAX_SUGGESTIONS = 3
-
-/** The weeks of the summary's chart. */
-private const val WEEKS = 8
 
 @Composable
 fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = viewModel()) {
@@ -121,11 +105,8 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val active = filter?.takeIf { it in types }
     val shown = remember(all, active) { all?.filter { active == null || Sports.of(it).name == active } }
     val zone = currentZone()
-    val log = remember(shown, zone) {
-        shown.orEmpty().map { w ->
-            WorkoutLog.Entry(w.start, Instant.ofEpochSecond(w.start).atZone(zone).toLocalDate(), w.seconds(), w.shownDistance(), w.kcal?.takeIf { it > 0 })
-        }
-    }
+    val log = remember(shown, zone) { shown.orEmpty().log(zone) }
+    val unusual by vm.unusual.collectAsStateWithLifecycle()
     val months = remember(log) { WorkoutLog.months(log) }
     val byStart = remember(shown) { shown.orEmpty().associateBy { it.start } }
     val records = vm.rememberRecords(all)
@@ -177,7 +158,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
         suggestions.take(MAX_SUGGESTIONS).forEach { s ->
             card("suggest-${s.start}") { SuggestionCard(s, sports.map { it.code }, onAdd = { vm.confirm(s, it) }, onDismiss = { vm.dismiss(s) }) }
         }
-        if (log.isNotEmpty()) card("week") { WeekCard(log) }
+        if (log.isNotEmpty()) card("week") { WeekCard(log, unusual) { n.push(Route.TrainingWeeks(active)) } }
         card("tools") {
             Shortcuts(
                 listOf(
@@ -436,61 +417,6 @@ private fun LiveDetails(s: LiveSession.Snapshot, gps: PhoneGps.State, pulse: Int
 private const val SHOWN_SPLITS = 3
 
 // ---------------------------------------------------------------- List
-
-/** This week's training against the weeks before it. */
-@Composable
-private fun WeekCard(log: List<WorkoutLog.Entry>) {
-    val c = Omb.colors
-    val today = currentDate()
-    val weeks = remember(log, today) { WorkoutLog.weeks(log, today, Period.firstDayOfWeek(), WEEKS) }
-    val usual = remember(weeks) { WorkoutLog.usualSeconds(weeks, log.minOfOrNull { it.date }) }
-    val now = weeks.last().totals
-    val most = weeks.maxOf { it.totals.seconds }.coerceAtLeast(1)
-    Column(
-        Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        TileTitle(R.drawable.ic_nav_workouts, stringResource(R.string.today_this_week), c.move, c.text)
-        if (now.count == 0) {
-            Text(stringResource(R.string.ux_workouts_week_none), style = Omb.text.figureM, color = c.text)
-        } else {
-            Text(hm(now.seconds / 60), style = Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp), color = c.text)
-            Text(totalsLine(now, withTime = false), style = Omb.text.rowSub, color = c.textSecondary)
-        }
-        DayBars(
-            values = weeks.map { w -> w.totals.seconds.takeIf { it > 0 } },
-            name = stringResource(R.string.ux_workouts_weeks, WEEKS),
-            height = 56.dp,
-            gap = 6.dp,
-            corner = 6.dp,
-            scale = { it / most.toFloat() },
-            color = { c.move.copy(alpha = 0.4f) },
-            chosen = weeks.lastIndex,
-            strong = c.move,
-            stub = c.move.copy(alpha = 0.18f),
-            modifier = Modifier.padding(top = 6.dp),
-        ) { i ->
-            weeks.getOrNull(i)?.takeIf { it.totals.count > 0 }?.let { w ->
-                stringResource(R.string.today_sub, dateRange(w.window.start, w.window.end), totalsLine(w.totals, withTime = true))
-            }
-        }
-        // The first and the last week, by the day they begin on.
-        LabelsAlong(listOf(weeks.first(), weeks.last()).map { ShortDate.DAY.format(uiLocale()).format(it.window.start) }, Omb.text.meta, c.textSecondary)
-        Text(
-            usual?.let { stringResource(R.string.ux_workouts_usual, hm(it / 60)) } ?: stringResource(R.string.ux_workouts_weeks, WEEKS),
-            style = Omb.text.meta, color = c.textSecondary,
-        )
-    }
-}
-
-/** "3 workouts · 2h 49m · 13.7 km": what a week or a month adds up to. */
-@Composable
-private fun totalsLine(t: WorkoutLog.Totals, withTime: Boolean): String = listOfNotNull(
-    counted(R.plurals.traxk_workouts_count, t.count),
-    if (withTime) hm(t.seconds / 60) else null,
-    t.meters?.let { stringResource(R.string.workouts_value_km, km(it)) },
-    if (withTime) null else t.kcal?.let { stringResource(R.string.workouts_value_kcal, count(it)) },
-).joinToString("\u00A0· ")
 
 @Composable
 private fun MonthHead(month: WorkoutLog.Month) {

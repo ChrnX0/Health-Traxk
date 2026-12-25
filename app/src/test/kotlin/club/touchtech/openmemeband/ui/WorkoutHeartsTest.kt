@@ -1,16 +1,21 @@
 package club.touchtech.openmemeband.ui
 
+import club.touchtech.openmemeband.data.BandFiles
+import club.touchtech.openmemeband.data.BandWorkout
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.putMinutes
+import club.touchtech.openmemeband.health.putRaw
 import club.touchtech.openmemeband.health.putSamples
+import club.touchtech.openmemeband.health.putWorkout
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Heart
 import club.touchtech.openmemeband.protocol.features.UserProfile
+import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.workouts.Hearts
 import club.touchtech.openmemeband.ui.workouts.WorkoutsViewModel
 import java.time.LocalDate
@@ -19,6 +24,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -63,6 +69,36 @@ class WorkoutHeartsTest : RealApp() {
     }
 
     @Test
+    fun `readings of the speed alone leave the heart rate to the day's minutes, whenever they come`() {
+        store.putDone(RUN, sport = 1, seconds = 600)
+        store.putSamples(RUN, List(61) { HealthStore.Sample(RUN + it * 10, null, 2.5, null) })
+        assertEquals(emptySet<Long>(), hearts().keys)
+        store.putMinutes(-10_800, List(11) { MinuteSample(RUN + it * 60, heartRate = 150) })
+        store.notifyChanged()
+        assertEquals(Heart(listOf(0, 0, 0, 600, 0), 600), hearts()[RUN])
+        assertEquals(onItsPage(RUN), hearts()[RUN])
+    }
+
+    @Test
+    fun `the band's own time in each zone counts when it kept no reading`() {
+        val summary = BandFiles.workout(BandWorkout(STRENGTH, RUN, RUN + 1_800, List(1_800) { 130 }, kcal = 200)).first()
+        store.putRaw(summary)
+        store.putWorkout(
+            HealthStore.Workout(
+                start = RUN, end = RUN + 1_800, tz = -10_800, sport = STRENGTH, fileSubtype = 8, durationS = 1_800, distanceM = null, kcal = 200,
+                avgHr = null, maxHr = null, minHr = null, steps = null, avgPaceS = null, avgCadence = null, ascentM = null, descentM = null, load = null, effect = null,
+            ),
+            summary.key,
+        )
+        assertEquals(Heart(listOf(0, 0, 1_800, 0, 0), 1_800), hearts()[RUN])
+        assertEquals(onItsPage(RUN), hearts()[RUN])
+        open(height = 5000)
+        go(Route.Workout(RUN))
+        assertSees("90 pontos")
+        assertFalse("nobody told its average", sees("média 0"))
+    }
+
+    @Test
     fun `a stroll below the first zone was read, and gives no points`() {
         store.putBeats(RUN, 30 to 80)
         assertEquals(Heart(List(5) { 0 }, 1_800), hearts()[RUN])
@@ -96,7 +132,8 @@ class WorkoutHeartsTest : RealApp() {
         assertEquals(3, zone())
         SportZonesStore.add(app, SportZones.Version(SportZones.ALL_SPORTS, 0, 1, SportZones.Method.CUSTOM, listOf(100, 110, 120, 130, 140)))
         assertEquals(5, zone())
-        store.putSamples(RUN, List(181) { HealthStore.Sample(RUN + it * 10, 105, null, null) })
+        // The rest of it comes, with other readings for what was there.
+        store.putSamples(RUN, List(361) { HealthStore.Sample(RUN + it * 10, 105, null, null) })
         store.notifyChanged()
         assertEquals(1, zone())
     }
@@ -124,5 +161,6 @@ class WorkoutHeartsTest : RealApp() {
         const val DAY = 86_400L
         const val RUN = 1_797_800_000L
         const val RIDE = RUN + DAY
+        const val STRENGTH = 308
     }
 }

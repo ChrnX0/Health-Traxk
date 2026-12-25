@@ -306,6 +306,7 @@ class ScreenTour {
             "StrengthSession" -> Route.StrengthSession(arg.toLong())
             "StrengthExercise" -> Route.StrengthExercise(arg)
             "ActiveMinutes" -> Route.ActiveMinutes()
+            "TrainingWeeks" -> Route.TrainingWeeks(arg.ifEmpty { null })
             "OtherApp" -> Route.OtherAppMetric(arg)
             "AppRules" -> Route.AppRules(arg)
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route

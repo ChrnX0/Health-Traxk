@@ -65,8 +65,7 @@ internal class WorkoutHearts(private val context: Context, private val store: He
 
     /** What the heart rate of each workout depends on. One without readings of its own has those of the day's minutes, which any sync may bring. */
     private fun marks(workouts: List<HealthStore.Workout>, maxHr: Int?): Map<Long, Mark> {
-        val from = workouts.minOfOrNull { it.start } ?: return emptyMap()
-        val readings = store.kept("heart marks" to from) { store.heartMarks(from) }
+        val readings = store.kept("heart marks") { store.heartMarks() }
         val zones = SportZonesStore.all(context)
         return workouts.associate { it.start to Mark(readings[it.start] ?: "minutes ${store.changes.value}", SportZones.inForce(zones, Sports.of(it).code, it.start), maxHr) }
     }

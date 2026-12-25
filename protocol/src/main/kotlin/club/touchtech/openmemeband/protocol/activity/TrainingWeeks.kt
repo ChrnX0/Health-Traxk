@@ -19,6 +19,14 @@ public object TrainingWeeks {
     public data class Workout(val id: Long, val seconds: Int, val heart: Heart?) {
         /** In points, or null without a heart rate. When that is missing for a part of it, the effort was at least this. */
         val effort: Int? get() = heart?.let { DayEffort.points(it.zoneSeconds) }
+
+        private val unread: Int get() = (seconds - (heart?.read ?: 0)).coerceAtLeast(0)
+
+        /** Whether enough of it has a heart rate for the effort to be close to what it was. */
+        val whole: Boolean get() = unread <= seconds * MISSING
+
+        /** How much of it has a heart rate, rounded down. */
+        val readPercent: Int get() = percentRead(unread, seconds)
     }
 
     public data class Week(val window: TrendWindow, val totals: WorkoutLog.Totals, val workouts: List<Workout>) {
@@ -33,6 +41,9 @@ public object TrainingWeeks {
 
         /** Whether the heart rate of enough of it is known for the week to be held against others. */
         val whole: Boolean = unread <= totals.seconds * MISSING
+
+        /** How much of its training has a heart rate, rounded down. */
+        val readPercent: Int get() = percentRead(unread, totals.seconds)
 
         /** What its workouts add up to, each in the points that its own page tells; null when none of them has a heart rate. Unless [whole], it was more. */
         val effort: Int? = if (workouts.isEmpty()) 0 else workouts.mapNotNull { it.effort }.takeIf { it.isNotEmpty() }?.sum()
@@ -51,7 +62,13 @@ public object TrainingWeeks {
         public fun of(week: Week): Int? = when (this) {
             EFFORT -> week.effort
             MINUTES -> week.totals.seconds / 60
-            HARD_MINUTES -> if (week.effort == null) null else (week.zoneSeconds[ZONES - 2] + week.zoneSeconds[ZONES - 1]) / 60
+            HARD_MINUTES -> if (week.effort == null) null else hardMinutes(week.zoneSeconds)
+        }
+
+        public fun of(workout: Workout): Int? = when (this) {
+            EFFORT -> workout.effort
+            MINUTES -> workout.seconds / 60
+            HARD_MINUTES -> workout.heart?.let { hardMinutes(it.zoneSeconds) }
         }
     }
 
@@ -92,6 +109,10 @@ public object TrainingWeeks {
     }
 
     private fun Week.days(): List<Long> = window.days.map { it.toEpochDay() }
+
+    private fun hardMinutes(zoneSeconds: List<Int>): Int = zoneSeconds.takeLast(2).sum() / 60
+
+    private fun percentRead(unread: Int, of: Int): Int = if (of <= 0) 100 else (100L * (of - unread) / of).toInt()
 
     private const val ZONES = 5
 

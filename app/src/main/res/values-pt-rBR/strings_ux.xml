@@ -42,7 +42,6 @@
     <string name="ux_workouts_strength">Força</string>
     <string name="ux_workouts_zones">Zonas de batimentos</string>
     <string name="ux_workouts_week_none">Nenhum treino ainda</string>
-    <string name="ux_workouts_usual">Sua semana habitual: %1$s</string>
     <string name="ux_workouts_weeks">Últimas %1$d\u00A0semanas</string>
     <string name="ux_workout_compare">Comparar</string>
     <string name="ux_workout_export">Exportar e privacidade da rota</string>
