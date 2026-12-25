@@ -42,9 +42,13 @@ abstract class WholeTexts : RealUse() {
         app.features.health.store.writableDatabase.insertOrThrow(table, null, row)
     }
 
-    /** 22:20 of a day with a night, a pulse and a workout, which can have [more], after three weeks of nights, which tell the usual bedtime. */
+    /**
+     * 22:20 of a day with a night, a pulse and a workout, which can have [more], after three weeks of nights, which tell the usual bedtime. It is a
+     * working day, on whatever date this runs: what is usual is told by kind of day.
+     */
     protected fun aDay(sport: Int = STRENGTH, vararg more: Pair<String, Number>) {
         atHour(22, 20)
+        daysOff(5, 6)
         for (back in 0L..20L) {
             put(
                 "sleep", "start" to at(23, 28, today.minusDays(back + 1)), "end_ts" to at(6, 16, today.minusDays(back)),

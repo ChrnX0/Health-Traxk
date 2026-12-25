@@ -43,7 +43,7 @@ class SignalPagesTest : InTheMorning() {
 
     private fun day(date: LocalDate, bpm: Int = 52, oxygen: Int = 96) = day(ChronoUnit.DAYS.between(date, today), bpm, oxygen)
 
-    /** What the discoveries say is usual of [signal], as "49 bpm a 55 bpm". */
+    /** What the discoveries say is usual of [signal], as "49 a 55 bpm". */
     private fun usual(signal: String): String {
         go(Route.Discoveries)
         return said("$signal: ", "seu normal: ").substringAfter("seu normal: ").also { back() }

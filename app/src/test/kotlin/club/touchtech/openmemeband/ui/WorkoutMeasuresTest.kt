@@ -120,7 +120,7 @@ class WorkoutMeasuresTest : RealApp() {
         assertSees("média 9,0 · máx. 12,0")
         assertSees("180 kcal de atividade, das 245 kcal do treino")
         assertFalse("nothing to hold it against yet", sees("Linha tracejada"))
-        assertEquals(List(20) { "$it:00 · ${if (it < 10) "6,0" else "12,0"} kcal/min" }, tips("Calorias por minuto"))
+        assertEquals(List(20) { "$it:00 · ${if (it < 10) "6,0" else "12,0"} kcal por minuto" }, tips("Calorias por minuto"))
         tap("Como é calculado")
         assertSees("Cada barra é a média de 1 min de treino")
     }
@@ -139,7 +139,7 @@ class WorkoutMeasuresTest : RealApp() {
         strength(start, minutes = 20, active = 90, total = 90)
         seconds(start, 0 to burnt(5, every = 10), 15 * 60 to burnt(5, every = 5))
         show()
-        assertEquals((0..4).map { "$it:00 · 6,0 kcal/min" } + (15..19).map { "$it:00 · 12,0 kcal/min" }, tips("Calorias por minuto"))
+        assertEquals((0..4).map { "$it:00 · 6,0 kcal por minuto" } + (15..19).map { "$it:00 · 12,0 kcal por minuto" }, tips("Calorias por minuto"))
         assertFalse("there is nothing besides the activity", sees("kcal de atividade, das"))
         tap("Como é calculado")
         assertSees("Espaço vazio é pausa")
@@ -151,7 +151,7 @@ class WorkoutMeasuresTest : RealApp() {
         strength(start, minutes = 150, active = 900)
         seconds(start, 0 to burnt(150, every = 10))
         show()
-        assertEquals(List(30) { i -> "${if (i < 12) "${i * 5}" else "${i / 12}:${"%02d".format(i % 12 * 5)}"}:00 · 6,0 kcal/min" }, tips("Calorias por minuto"))
+        assertEquals(List(30) { i -> "${if (i < 12) "${i * 5}" else "${i / 12}:${"%02d".format(i % 12 * 5)}"}:00 · 6,0 kcal por minuto" }, tips("Calorias por minuto"))
         tap("Como é calculado")
         assertSees("Cada barra é a média de 5 min de treino")
     }
@@ -164,7 +164,7 @@ class WorkoutMeasuresTest : RealApp() {
         seconds(start, 0 to burnt(10, every = 10) + burnt(10, every = 5))
         seconds(start - DAY, 0 to burnt(20, every = 10))
         show()
-        assertSees("Linha tracejada: seu normal em 4 treinos, 9,0 kcal/min")
+        assertSees("Linha tracejada: seu normal em 4 treinos, 9,0 kcal por minuto")
         back()
         go(Route.Workout(start - DAY))
         assertSees("média 6,0 · máx. 6,0")
@@ -186,7 +186,7 @@ class WorkoutMeasuresTest : RealApp() {
         aSwim(start)
         show()
         assertSees("Mais medidas deste treino")
-        listOf("Piscinas 40 de 25 m", "Braçadas 620 28 por min · máx. 34", "SWOLF médio 42 melhor: 38").forEach(::assertSees)
+        listOf("Piscinas 40 de 25 m", "Braçadas 620 28 por minuto · máx. 34", "SWOLF médio 42 melhor: 38").forEach(::assertSees)
         listOf("Cadência", "Passos", "Séries", "Remadas", "Pulos", "Contato com o solo").forEach { assertFalse("$it came empty", sees(it)) }
         tap("Como é calculado")
         assertSees("SWOLF soma os segundos e as braçadas de uma piscina")
@@ -305,7 +305,7 @@ class WorkoutMeasuresTest : RealApp() {
         listOf("máx. 168", "Ritmo mais rápido", "Ganho de elevação", "Ponto mais alto").forEach { assertFalse(it, sees(it)) }
         back()
         go(Route.Workout(start + 7_200))
-        assertSees("Braçadas 620 28 por min")
+        assertSees("Braçadas 620 28 por minuto")
         assertSees("SWOLF médio 42")
         listOf("máx. 28", "melhor:").forEach { assertFalse(it, sees(it)) }
     }
@@ -320,8 +320,8 @@ class WorkoutMeasuresTest : RealApp() {
         }
         strength(start, minutes = 20, active = 100)
         show()
-        one(13, 13, WorkoutField.ROWING_STROKES to 480, WorkoutField.AVG_ROWING_RATE to 24, WorkoutField.MAX_ROWING_RATE to 30, sees = listOf("Remadas 480 24 por min · máx. 30"))
-        one(14, 14, WorkoutField.JUMPS to 1_250, WorkoutField.AVG_JUMP_RATE to 120, WorkoutField.MAX_JUMP_RATE to 0, WorkoutField.JUMP_INTERRUPTIONS to 3, sees = listOf("Pulos 1.250 120 por min", "Interrupções 3"))
+        one(13, 13, WorkoutField.ROWING_STROKES to 480, WorkoutField.AVG_ROWING_RATE to 24, WorkoutField.MAX_ROWING_RATE to 30, sees = listOf("Remadas 480 24 por minuto · máx. 30"))
+        one(14, 14, WorkoutField.JUMPS to 1_250, WorkoutField.AVG_JUMP_RATE to 120, WorkoutField.MAX_JUMP_RATE to 0, WorkoutField.JUMP_INTERRUPTIONS to 3, sees = listOf("Pulos 1.250 120 por minuto", "Interrupções 3"))
         one(308, 8, WorkoutField.SETS to 12, sees = listOf("Séries 12"))
         one(500, 8, WorkoutField.PUNCHES to 320, WorkoutField.PERFECT_PUNCHES to 120, WorkoutField.GOOD_PUNCHES to 150, WorkoutField.MISSED_PUNCHES to 50, sees = listOf("Socos 320", "Perfeitos 120", "Bons 150", "Errados 50"))
         one(807, 8, WorkoutField.LIGHT_THROWS to 20, WorkoutField.MEDIUM_THROWS to 15, WorkoutField.HARD_THROWS to 0, sees = listOf("Arremessos leves 20", "Arremessos médios 15"))

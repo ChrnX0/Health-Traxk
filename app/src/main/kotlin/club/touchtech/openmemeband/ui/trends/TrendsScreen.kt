@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.ui.today.ActiveViewModel
 import club.touchtech.openmemeband.ui.today.AveragePlace
 import club.touchtech.openmemeband.ui.today.LightViewModel
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.formatInt
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.kmText
@@ -22,7 +23,6 @@ import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.heightIn
 import club.touchtech.openmemeband.ui.theme.goTo
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.components.TableButton
@@ -119,7 +119,6 @@ import club.touchtech.openmemeband.ui.today.LiveWatch
 import club.touchtech.openmemeband.ui.today.Period
 import java.text.NumberFormat
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -304,7 +303,6 @@ private fun LazyListScope.explore(navigator: Navigator) {
 /** The period's dates and how far back it is, between arrows to the period before and after. */
 @Composable
 private fun PeriodRow(range: TrendRange, window: TrendWindow, today: LocalDate, back: Int, syncLine: String, onShift: (Int) -> Unit) {
-    val locale = uiLocale()
     val periodWhen = when {
         back <= 0 -> stringResource(
             when (range) {
@@ -320,7 +318,7 @@ private fun PeriodRow(range: TrendRange, window: TrendWindow, today: LocalDate, 
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundNav(R.drawable.ic_chevron_left, stringResource(R.string.trends_prev_period), enabled = back < pageCount(range) - 1) { onShift(-1) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(periodLabel(window.start, window.end, today, locale), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = Omb.colors.text)
+            Text(dateRange(window.start, window.end), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = Omb.colors.text)
             Text(
                 // When the band was last read matters for the days still coming in; beside an old period it reads as its age.
                 if (back <= 0) stringResource(R.string.trends_period_sub, periodWhen, syncLine) else periodWhen,
@@ -331,21 +329,6 @@ private fun PeriodRow(range: TrendRange, window: TrendWindow, today: LocalDate, 
         }
         RoundNav(R.drawable.ic_chevron_right, stringResource(R.string.trends_next_period), enabled = back > 0) { onShift(1) }
     }
-}
-
-@Composable
-internal fun periodLabel(start: LocalDate, end: LocalDate, today: LocalDate, locale: Locale): String {
-    val withYear = start.year != end.year || end.year != today.year
-    val full = (if (withYear) ShortDate.YEAR else ShortDate.DAY).format(locale)
-    val first = when {
-        withYear && start.year != end.year -> full.format(start)
-        // "Dec 13 – 19": where the month comes first it is said once, at the start.
-        start.month == end.month && !withYear && ShortDate.monthFirst(locale) ->
-            return stringResource(R.string.trends_range, full.format(start), end.dayOfMonth.toString())
-        start.month == end.month && !ShortDate.monthFirst(locale) -> DateTimeFormatter.ofPattern("d", locale).format(start)
-        else -> ShortDate.DAY.format(locale).format(start)
-    }
-    return stringResource(R.string.trends_range, first, full.format(end))
 }
 
 @Composable

@@ -28,6 +28,7 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CompletableDeferred
@@ -52,7 +53,9 @@ sealed interface LinkState {
     data object Idle : LinkState
     data object Connecting : LinkState
     data class LoggingIn(val stage: Stage) : LinkState
-    data class Connected(val info: DeviceInfo? = null, val battery: BatteryStatus? = null) : LinkState
+
+    /** [login] counts the logins: whoever looks late sees only the last state, and by it still knows a link that was lost and is back. */
+    data class Connected(val info: DeviceInfo? = null, val battery: BatteryStatus? = null, val login: Int = 0) : LinkState
 
     /** Between attempts. [lastError] is why the previous attempt ended; null for a clean start. */
     data class Waiting(val lastError: LinkError?, val retryAtMillis: Long?) : LinkState
@@ -97,6 +100,7 @@ data class Outcome(
 class BandConnection(private val context: Context, private val is24Hour: () -> Boolean) : BandLink {
     private val _state = MutableStateFlow<LinkState>(LinkState.Idle)
     override val state: StateFlow<LinkState> = _state.asStateFlow()
+    private val logins = AtomicInteger()
 
     private val _inbox = MutableStateFlow<List<RawCommand>>(emptyList())
 
@@ -230,7 +234,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                                 when (event.stage) {
                                     Stage.READY -> {
                                         readyAt = SystemClock.elapsedRealtime()
-                                        _state.value = LinkState.Connected()
+                                        _state.value = LinkState.Connected(login = logins.incrementAndGet())
                                         // The reader must finish acknowledging the login frame before
                                         // normal feature traffic can start on the writer.
                                         val readySession = session

@@ -84,6 +84,7 @@ import club.touchtech.openmemeband.ui.theme.code
 import club.touchtech.openmemeband.ui.today.readinessFactorName
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.dateTimeText
+import club.touchtech.openmemeband.ui.today.startOfRange
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
@@ -368,9 +369,8 @@ private fun LearnedRange(title: String, usual: PersonalRange?, value: @Composabl
 private fun LearnedRanges(title: String, usual: List<PersonalRange>, value: @Composable (Int) -> String) = ListRow(
     title = title,
     subtitle = usual.map {
-        stringResource(
-            R.string.traxk_learned_range, value(it.low.roundToInt()), onDays(value(it.high.roundToInt()), it.of), counted(R.plurals.count_days, it.typical.nights),
-        )
+        val high = value(it.high.roundToInt())
+        stringResource(R.string.traxk_learned_range, startOfRange(value(it.low.roundToInt()), high), onDays(high, it.of), counted(R.plurals.count_days, it.typical.nights))
     }.joinToString("\n").ifEmpty { stringResource(R.string.traxk_learned_none) },
 )
 

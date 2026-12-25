@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quantas séries cada músculo teve na semana, e o que cada exercício trabalha. -->
+<resources>
+    <string name="muscle_title">Séries por músculo</string>
+    <string name="muscle_page">O que cada músculo teve na semana</string>
+    <!-- %1$s já vem escrito, porque a conta pode ter meia série: "2,5 séries". -->
+    <plurals name="muscle_sets">
+        <item quantity="one">%1$s\u00A0série</item>
+        <item quantity="other">%1$s\u00A0séries</item>
+    </plurals>
+    <plurals name="muscle_days">
+        <item quantity="one">em %d\u00A0dia</item>
+        <item quantity="other">em %d\u00A0dias</item>
+    </plurals>
+    <string name="muscle_empty">Depois da primeira série anotada no registro de força, as de cada músculo aparecem aqui.</string>
+    <string name="muscle_none_week">Nenhuma série anotada</string>
+    <string name="muscle_none">Sem séries</string>
+    <string name="muscle_none_this">Sem séries nesta semana</string>
+    <string name="muscle_none_that">Sem séries na semana</string>
+    <string name="muscle_missing_yet">Ainda sem séries: %1$s.</string>
+    <string name="muscle_missing">Sem séries: %1$s.</string>
+    <string name="muscle_only_helps">só como ajuda</string>
+    <string name="muscle_mark">O traço marca %1$s</string>
+    <string name="muscle_line">A linha marca %1$s</string>
+    <string name="muscle_chart">%1$s: séries por semana</string>
+    <string name="muscle_half">conta metade</string>
+    <string name="muscle_unknown_title">O que estes exercícios trabalham?</string>
+    <string name="muscle_unknown_row">Fora da conta até você dizer</string>
+    <string name="muscle_row">Músculos</string>
+    <string name="muscle_trained_by">%1$s, com ajuda de %2$s</string>
+    <string name="muscle_trained_help">Só como ajuda: %1$s</string>
+    <string name="muscle_trained_none">Nenhum</string>
+    <string name="muscle_trained_unknown">Toque para dizer o que ele trabalha</string>
+    <string name="muscle_main">Fazem o trabalho</string>
+    <string name="muscle_main_note">Cada série conta inteira</string>
+    <string name="muscle_help">Só ajudam</string>
+    <string name="muscle_help_note">Cada série conta metade</string>
+    <string name="muscle_from_name">O app deduziu pelo nome do exercício. Toque para mudar.</string>
+    <string name="muscle_not_known">O app não reconheceu este exercício pelo nome. Marque os músculos que ele trabalha.</string>
+    <string name="muscle_would_be">Pelo nome, o app diria: %1$s.</string>
+    <string name="muscle_counts_none">As séries deste exercício não contam para nenhum músculo.</string>
+    <string name="muscle_none_of_them">Nenhum destes músculos</string>
+    <string name="muscle_undo">Desfazer a escolha</string>
+    <string name="muscle_how_count">Cada série conta 1 para os músculos que fazem o trabalho do exercício e meia para os que só ajudam. De três jeitos de contar comparados em 67\u00A0estudos com 2.058\u00A0pessoas, este foi o que melhor acompanhou o ganho de músculo e de força (Pelland e colegas, 2026).</string>
+    <string name="muscle_how_mark">O traço fica em 10\u00A0séries porque, nas revisões reunidas pelo Colégio Americano de Medicina Esportiva em 2026, o músculo cresceu mais com 10\u00A0séries ou mais por semana. Ele não é um mínimo: as primeiras séries são as que mais rendem, e cada uma a mais rende um pouco menos.</string>
+    <string name="muscle_how_names">Os músculos vêm do nome que você escreveu, por uma lista do próprio app. Para corrigir um exercício, abra a página dele e toque em Músculos.</string>
+    <string name="muscle_how_limits">A conta não sabe o quanto cada série exigiu, e só vê as que foram anotadas.</string>
+
+    <string name="muscle_chest">Peito</string>
+    <string name="muscle_back">Costas</string>
+    <string name="muscle_shoulders">Ombros</string>
+    <string name="muscle_biceps">Bíceps</string>
+    <string name="muscle_triceps">Tríceps</string>
+    <string name="muscle_abs">Abdômen</string>
+    <string name="muscle_glutes">Glúteos</string>
+    <string name="muscle_quads">Quadríceps</string>
+    <string name="muscle_hamstrings">Posterior da coxa</string>
+    <string name="muscle_calves">Panturrilhas</string>
+    <string name="muscle_forearms">Antebraços</string>
+    <string name="muscle_lower_back">Lombar</string>
+    <string name="muscle_adductors">Adutores</string>
+    <string name="muscle_traps">Trapézio</string>
+</resources>

@@ -14,7 +14,7 @@
     <string name="wfall_after_both">After the workout ended: %1$s in %2$s and %3$s in %4$s</string>
     <string name="wfall_after_one">After the workout ended: %1$s in %2$s</string>
     <!-- One rest: how far it fell, from what to what. -->
-    <string name="wfall_rest">%1$d\u00A0bpm, from %2$d to %3$d</string>
+    <string name="wfall_rest">%1$d\u00A0bpm, from %2$d\u00A0to\u00A0%3$d</string>
     <!-- %2$s: minutes and seconds since the workout began, "7:00". -->
     <string name="wfall_biggest">The biggest: %1$d\u00A0bpm, at %2$s into the workout</string>
     <string name="wfall_rests">Rests during the workout</string>

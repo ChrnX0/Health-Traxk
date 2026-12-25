@@ -27,8 +27,10 @@ import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.Button
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FigureWithNotes
 import club.touchtech.openmemeband.ui.components.LabelsAlong
+import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.TextButton
@@ -62,7 +64,7 @@ class RoomForWordsTest : RealApp() {
     }
 
     /** Where [text] is drawn, in dp, or null while it is left out. */
-    private fun at(text: String): Rect? = nodes().singleOrNull { words(it) == text && it.layoutInfo.isPlaced }?.boundsInRoot?.let { Rect(it.left / 2, it.top / 2, it.right / 2, it.bottom / 2) }
+    private fun at(text: String): Rect? = parts().singleOrNull { words(it) == text && it.layoutInfo.isPlaced }?.boundsInRoot?.let { Rect(it.left / 2, it.top / 2, it.right / 2, it.bottom / 2) }
 
     /** The part of its size at which [text] is drawn. */
     private fun share(text: String): Float = nodes().single { words(it) == text }.let { it.boundsInRoot.height / it.size.height }
@@ -167,6 +169,33 @@ class RoomForWordsTest : RealApp() {
         show { Column { FigureWithNotes(figure = { Text(figure, style = Omb.text.figureL) }) {}; Text("Passos") } }
         within(at(figure)!!.width.dp + 1.dp)
         assertEquals("room for notes that aren't there", at(figure)!!.bottom, at("Passos")!!.top, 1f)
+    }
+
+    @Test
+    fun `with large text the figure of a row stands at the end of its first line, or at the start of the next`() {
+        show(fontScale = 1.5f) { FigureRow("Corrida", "há 2\u00A0dias", "12,4\u00A0km") }
+        val ways = (400 downTo 120 step 10).map { room ->
+            within(room.dp)
+            assertEquals("in $room dp", emptyList<String>(), badTexts())
+            val (title, figure) = at("Corrida")!! to at("12,4 km")!!
+            val beside = figure.top < title.bottom
+            if (beside) assertEquals("in $room dp", room - 16f, figure.right, 0.5f) else assertEquals("in $room dp", title.left, figure.left, 0.5f)
+            assertTrue("in $room dp", at("há 2 dias")!!.top >= maxOf(title.bottom, figure.bottom) - 1)
+            beside
+        }
+        assertEquals(listOf(true, false), ways.distinct())
+    }
+
+    @Test
+    fun `lines of a row that say different things stand apart, also where one of them takes two`() {
+        val (newer, older) = "24 de dez., 22:41 · Conectado" to "24 de dez., 22:10 · Desconectado"
+        show { ListRow("Conexões recentes", "$newer\n$older") }
+        val taken = listOf(400, 200).map { room ->
+            within(room.dp)
+            assertEquals("in $room dp", 4f, at(older)!!.top - at(newer)!!.bottom, 0.5f)
+            lines(newer).size
+        }
+        assertEquals(listOf(1, 2), taken)
     }
 
     @Test
@@ -328,18 +357,18 @@ class RoomForWordsTest : RealApp() {
         return listOf(0, text.indexOf("  ") + 2, laid.getLineStart(1)).map { at(text)!!.left + laid.getHorizontalPosition(it, usePrimaryDirection = true) / 2 }
     }
 
-    /** The check that the other tests lean on. A range may go on after its dash, a unit after its slash, and the name of an app anywhere. */
+    /** The check that the other tests lean on. A range may go on after its dash, and the name of an app anywhere. */
     @Test
     fun `a number split in two or from its unit counts as torn`() {
-        val held = listOf("6h\u00A042m", "13.812", "1.614\u00A0kcal", "12:34:56", "24/12/2026")
-        val free = listOf("12.000–13.812", "46\u00A0ml/kg/min", "com.example.app")
+        val held = listOf("6h\u00A042m", "13.812", "1.614\u00A0kcal", "46\u00A0ml/\uFEFFkg/\uFEFFmin", "12:34:56", "24/12/2026")
+        val free = listOf("12.000–13.812", "com.example.app")
         var text by mutableStateOf("")
         show { Text(text, style = Omb.text.figureL) }
         (held + free).forEach {
             text = it
             within(300.dp)
             assertEquals(emptyList<String>(), badTexts())
-            val said = it.replace('\u00A0', ' ')
+            val said = it.replace('\u00A0', ' ').replace("\uFEFF", "")
             within((at(said)!!.width * 0.8f).dp)
             assertTrue("$it has one line", lines(said).size > 1)
             assertEquals(if (it in held) listOf("tears a word of '$said'") else emptyList(), badTexts())
