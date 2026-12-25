@@ -1,8 +1,8 @@
-"""Run after seed.py: adds body energy to the minutes, synthetic all-day sleep files (movement of every second and the breathing
-of each still stretch) for the last NIGHTS (60 when not told), and what the band says of each workout: the other fields of its
-summary and the calories of every second.
+"""Run after seed.py: adds body energy to the minutes, the light and the movement of each minute for the last 40 days, synthetic
+all-day sleep files (movement of every second and the breathing of each still stretch) for the last NIGHTS (60 when not told), and
+what the band says of each workout: the other fields of its summary and the calories of every second.
 python seed_extra.py health.db [NIGHTS]"""
-import sqlite3,random,sys,zlib
+import math,sqlite3,random,sys,zlib
 from struct import pack
 random.seed(11); db=sqlite3.connect(sys.argv[1]); c=db.cursor()
 sl=c.execute("select start,end_ts from sleep where is_nap=0 order by start").fetchall()
@@ -12,6 +12,22 @@ for ts,hr,st in c.execute("select ts,hr,steps from minutes order by ts").fetchal
     while k+1<len(sl) and sl[k+1][0]<=ts: k+=1
     e+=(.12 if asleep(ts) else -.045-(.12 if (hr or 0)>110 else 0)-(.02 if (st or 0)>60 else 0)); e=max(5,min(98,e))
     c.execute("update minutes set energy=? where ts=?",(round(e),ts))
+def lit(first):
+    """As a band gives them whose option was turned on on the day FIRST: lamps by day and dimmer ones at night, a way out in the sun, dark while asleep."""
+    global k; k=0; out=day=None; c.execute("update minutes set light=0,body_momentum=0")
+    for ts,hr,st in c.execute("select ts,hr,steps from minutes where ts>=? order by ts",(first,)).fetchall():
+        while k+1<len(sl) and sl[k+1][0]<=ts: k+=1
+        local=ts-10800; h=local%86400/3600
+        if local//86400!=day:
+            day=local//86400; free=(day+3)%7>=5; a=random.uniform(8.6,10.5) if free else random.uniform(7.2,7.9); b=random.uniform(12,12.6)
+            out=[(a,a+random.uniform(.6,2) if free else a+random.uniform(.2,.5)),(b,b+random.uniform(.1,.6))]; lamp=random.uniform(140,320)
+        if asleep(ts): light=random.choice([0]*30+[1,2,40]); move=random.choice([0]*6+[random.randint(60,900)])
+        else:
+            sun=any(x<=h<y for x,y in out)
+            light=random.lognormvariate(9.4,.8) if sun else random.lognormvariate(math.log(lamp if h<18 else 60 if h<21.5 else 14),.35)
+            steps=st or 0; move=random.gauss(11000,1500) if (hr or 0)>118 else random.gauss(3200+38*steps,500) if steps>20 else random.lognormvariate(7.1,.7)
+        c.execute("update minutes set light=?,body_momentum=? where ts=?",(max(0,min(65530,int(light))),max(0,min(65535,int(move))),ts))
+lit(c.execute("select max(ts) from minutes").fetchone()[0]-40*86400)
 MAG=bytes([0xFB,0xFA,0xFC,0xFF,17])
 pk=lambda ty,ts,p:MAG+pack("<Q",ts)+bytes([0,ty])+pack(">H",len(p))+p
 def night(a,b,stages):

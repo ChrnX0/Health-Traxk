@@ -110,10 +110,10 @@ fun HourAxis(color: Color, modifier: Modifier = Modifier) = LabelsAlong(axisHour
 
 /**
  * A small line of a day's readings, averaged into half-hour buckets and stretched over the time
- * the readings cover (the tiles' sparklines).
+ * the readings cover (the tiles' sparklines). Its bottom is the lowest of them, unless [from] says where it is.
  */
 @Composable
-fun Sparkline(points: List<Pair<Int, Int>>, color: Color, description: String, modifier: Modifier = Modifier, height: Dp = 34.dp, minRange: Int = 10) {
+fun Sparkline(points: List<Pair<Int, Int>>, color: Color, description: String, modifier: Modifier = Modifier, height: Dp = 34.dp, minRange: Int = 10, from: Int? = null) {
     val buckets = remember(points) {
         points.groupBy { it.first / 1800 }.toSortedMap().map { (k, v) -> k to v.map { it.second }.average().toFloat() }
     }
@@ -121,7 +121,7 @@ fun Sparkline(points: List<Pair<Int, Int>>, color: Color, description: String, m
         if (buckets.isEmpty()) return@Canvas
         val x0 = buckets.first().first
         val x1 = buckets.last().first.coerceAtLeast(x0 + 1)
-        val lo = buckets.minOf { it.second }
+        val lo = from?.toFloat() ?: buckets.minOf { it.second }
         val hi = buckets.maxOf { it.second }.coerceAtLeast(lo + minRange)
         val pad = 2.dp.toPx()
         var previous: Offset? = null
@@ -190,12 +190,14 @@ fun MiniHypnogram(stages: List<HealthStore.Stage>, start: Long, end: Long, descr
 }
 
 /**
- * A day-long line (x = seconds since midnight) with optional fill under it and a dashed
- * reference line. Breaks where readings are more than [LineSeries.gap] seconds apart.
+ * A day-long line (x = seconds since midnight) with optional fill under it and dashed lines
+ * across, at [reference] and at each of [limits]. Breaks where readings are more than
+ * [LineSeries.gap] seconds apart.
  * What is [usual] in each hour since midnight is a ribbon behind it, with a gap at an hour that has none.
  *
  * With [tip] the first series can be touched: a tap, or a hold and slide, picks the nearest point
- * and shows what [tip] says about it (its second of the day and value).
+ * and shows what [tip] says about it (its second of the day and value). [lead] is the room that the
+ * names beside the chart take, for a bubble wider than the chart.
  */
 @Composable
 fun DayLine(
@@ -207,8 +209,10 @@ fun DayLine(
     modifier: Modifier = Modifier,
     reference: Float? = null,
     referenceColor: Color = Color.Transparent,
+    limits: List<Float> = emptyList(),
     grid: Color? = null,
     marks: List<DayMark> = emptyList(),
+    lead: Dp = 0.dp,
     usual: List<ClosedRange<Double>?> = emptyList(),
     usualColor: Color = Color.Transparent,
     tip: (@Composable (second: Int, value: Int) -> String?)? = null,
@@ -234,9 +238,9 @@ fun DayLine(
                 drawLine(grid, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), stroke)
                 drawLine(grid, Offset(0f, size.height - half), Offset(size.width, size.height - half), stroke)
             }
-            if (reference != null) {
+            (listOfNotNull(reference) + limits).forEach { value ->
                 drawLine(
-                    referenceColor, Offset(0f, y(reference)), Offset(size.width, y(reference)), 2.dp.toPx(),
+                    referenceColor, Offset(0f, y(value)), Offset(size.width, y(value)), 2.dp.toPx(),
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
                 )
             }
@@ -269,6 +273,7 @@ fun DayLine(
             modifier = modifier.fillMaxWidth(),
             center = { i -> (points.getOrNull(i)?.first ?: 0) / 86_400f },
             guide = lines.first().first.color.copy(alpha = 0.35f),
+            lead = lead,
         ) { picked -> chart(picked?.let(points::getOrNull)) }
     }
 }

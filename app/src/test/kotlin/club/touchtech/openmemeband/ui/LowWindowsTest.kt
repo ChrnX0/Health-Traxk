@@ -31,8 +31,8 @@ class LowWindowsTest : WholeTexts() {
 
     /** One of each way in which a page has its title in place, some with buttons under it. */
     private val pages = listOf(
-        Tab.TRENDS, Route.Sleep(), Route.Sleep(period = Period.MONTH), Route.MetricDetail(Metric.SPO2), Route.ActiveMinutes(), Route.PhoneAlarm, Route.AppPicker,
-        Route.AppRules("com.example.chat"),
+        Tab.TRENDS, Route.Sleep(), Route.Sleep(period = Period.MONTH), Route.MetricDetail(Metric.SPO2), Route.ActiveMinutes(), Route.LightMovement(), Route.PhoneAlarm,
+        Route.AppPicker, Route.AppRules("com.example.chat"),
     )
 
     /** Half of the screen, with its largest zoom and the largest letters. */
@@ -70,7 +70,8 @@ class LowWindowsTest : WholeTexts() {
         band.connect()
         settle(1200)
         val routes = listOf(Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH)) + Metric.entries.map { Route.MetricDetail(it) } + listOf(
-            Route.ActiveMinutes(), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.SportZones, Route.TrainingCalendar, Route.TrainingWeeks(), Route.StrengthLog, Route.Symptoms,
+            Route.ActiveMinutes(), Route.LightMovement(), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.SportZones, Route.TrainingCalendar,
+            Route.TrainingWeeks(), Route.StrengthLog, Route.Symptoms,
             Route.Discoveries, Route.RibbonField, Route.Explorer, Route.Breathing, Route.Tips(), Route.CpapNight(LocalDate.of(2025, 12, 28)),
         ) + CONTROL_PAGES
         val height = 342 * dp
@@ -141,16 +142,20 @@ class LowWindowsTest : WholeTexts() {
     @Test
     fun `another day begins with its title`() {
         aDay()
+        lit()
         half()
-        go(Route.MetricDetail(Metric.STEPS))
-        val before = top()
-        read()
-        assertTrue("the title is still at ${top()}", top() < 0)
-        val days = nodes().first { SemanticsProperties.HorizontalScrollAxisRange in it.config && SemanticsActions.ScrollBy in it.config }
-        days.config[SemanticsActions.ScrollBy].action?.invoke(-320 * dp, 0f)
-        settle(900)
-        assertSees("Ontem")
-        assertEquals(before, top())
+        for (page in listOf(Route.MetricDetail(Metric.STEPS), Route.LightMovement())) {
+            go(page)
+            val before = top()
+            read()
+            assertTrue("$page: the title is still at ${top()}", top() < 0)
+            val days = nodes().first { SemanticsProperties.HorizontalScrollAxisRange in it.config && SemanticsActions.ScrollBy in it.config }
+            days.config[SemanticsActions.ScrollBy].action?.invoke(-320 * dp, 0f)
+            settle(900)
+            assertSees("Ontem")
+            assertEquals("$page", before, top())
+            back()
+        }
     }
 
     @Test

@@ -33,6 +33,7 @@ How OpenMemeBand talks to the Xiaomi Smart Band 10, and the file formats it read
 - [spec-activity-daily.md](spec-activity-daily.md): daily activity files: details, summary and manual samples.
 - [spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md): sleep and workout files, and phone-assisted GPS.
 - [spec-night-recording.md](spec-night-recording.md): the recording of a whole night's pulse and movement for apnea (8/71–8/78, channel 9), and the tables the app exports it as. Read in the band's program, unconfirmed on hardware.
+- [spec-light-movement.md](spec-light-movement.md): the light and the movement of every minute, which the band measures only while a setting of its own is on (8/61, 8/62). Read in the band's program; on hardware only the zeros of a band that has it off.
 - [sleep-score.md](sleep-score.md): sleep score on the Band 10.
 - [sport-types-and-hr-zones.md](sport-types-and-hr-zones.md): sport codes and names, GPS sports and heart-rate zones.
 - [spec-hrv-vo2-load.md](spec-hrv-vo2-load.md): HRV, VO₂ max, training load, recovery time and related metrics.

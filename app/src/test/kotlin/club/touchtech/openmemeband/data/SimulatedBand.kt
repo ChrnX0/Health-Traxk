@@ -334,6 +334,10 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     private fun yesNo(on: Boolean) = if (on) 1 else 2
 
     val memory = BandMemory()
+
+    /** What stands beside the switch of light and movement. The program of firmware 3.2.7 only keeps it. */
+    @Volatile
+    var lightNumber = 3
     val recordings = BandRecordings()
     val diary = BandDiary()
 
@@ -678,6 +682,16 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "8/5" -> r.message(10)?.bytes(3)?.let { id ->
                 memory.acknowledged(id)
                 memory.unasked(id)?.let(::sendFile)
+            }
+            "8/61" -> read(type, subtype) { it.message(10, Fields().message(58, Fields().bool(1, memory.lightAndMovement).int(2, lightNumber))) }
+            // It takes this one only whole, and says nothing to half of it.
+            "8/62" -> r.message(10)?.message(58)?.let { asked ->
+                val on = asked.int(1) ?: return
+                val number = asked.int(2) ?: return
+                write(type, subtype, no = { it.int(STATUS, 3) }) {
+                    memory.lightAndMovement = on == 1
+                    lightNumber = number
+                }
             }
             "8/71", "8/72" -> recordings.listed(subtype == 71).forEach { ids -> send(type, subtype) { it.message(10, Fields().bytes(2, ids)) } }
             // As with 8/3, the answer is the file.

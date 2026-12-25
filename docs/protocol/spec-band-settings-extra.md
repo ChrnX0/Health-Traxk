@@ -134,7 +134,7 @@ From a static read of the band's own program (firmware 3.2.7). From a real band 
 **The answer to a write.** It has no `Command.100` status:
 
 - Yes is an empty body, `10 {}` (`52 00`). No is an empty field 3 in it, `10 {3: ""}` (`52 02 1a 00`). `Incoming.Ack` tells the second as `NOT_TAKEN`.
-- 8/9 (oxygen) and 8/11 (heart rate) say no to a value they can't use. 8/62, 8/69 and 8/76 say no only when they can't store it. 8/13, 8/15, 8/22 and 8/36 always say yes.
+- 8/9 (oxygen) and 8/11 (heart rate) say no to a value they can't use. 8/62 ([light and movement](spec-light-movement.md)), 8/69 and 8/76 say no only when they can't store it, and by a status 3. 8/13, 8/15, 8/22 and 8/36 always say yes.
 - 2/30 (order of the apps) says yes with the list, `4 {10: …}`, and no with `4 {3: …}`: another number of apps than it has, or one it doesn't know. Nothing of the new order is kept then.
 - 8/0 (profile and goals) and 2/6 (language) get no answer at all. The app says when each was sent and that the band doesn't confirm it, not that something went wrong (`FeatureHub.UNCONFIRMED`). A 2/6 with the language the band already has changes nothing.
 
