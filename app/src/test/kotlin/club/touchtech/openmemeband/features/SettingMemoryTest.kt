@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
 import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.StressSettings
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -440,6 +441,110 @@ class SettingMemoryTest {
         memory.startedOver()
         assertEquals("what it had taken before that", "true", memory.records.value.owed(check))
         assertEquals("true", memory.records.value.chosen(check))
+    }
+
+    /** A backup made now, put back once the phone knows [then] of its bands. */
+    private fun restoredOnto(then: () -> Unit) {
+        val backup = SettingMemory.choices(context)!!
+        then()
+        File(context.filesDir, SettingMemory.CHOICES).writeBytes(backup)
+    }
+
+    @Test
+    fun `a choice comes along to a phone that knew nothing, and goes out again`() = runTest {
+        val before = memory()
+        before.chose(check, "false", "true")
+        before.taken(check, "true")
+        before.proved(check)
+        address.value = "CC:DD"
+        runCurrent()
+        before.chose(check, "false", "true")
+        before.taken(check, "true")
+        before.chose(check, "true", "false")
+        before.taken(check, "false")
+        address.value = "AA:BB"
+        restoredOnto(::forget)
+        val here = memory()
+        assertEquals("true", here.records.value.chosen(check))
+        assertEquals("the band may have been erased since", "true", here.records.value.owed(check))
+        assertEquals(setOf(check), here.records.value.proven)
+        assertTrue("the history stays on the other phone", here.records.value.changes.isEmpty())
+        here.sentAgain(check)
+        here.taken(check, "true")
+        address.value = "CC:DD"
+        runCurrent()
+        assertEquals("the other band has its own", "false", here.records.value.chosen(check))
+        assertTrue(here.records.value.proven.isEmpty())
+        address.value = "AA:BB"
+        assertNull("the backup was taken in once", memory().records.value.owed(check))
+    }
+
+    @Test
+    fun `the newer of two choices stands`() = runTest {
+        val memory = memory()
+        memory.chose(check, "false", "true")
+        memory.taken(check, "true")
+        restoredOnto {
+            now += 1_000
+            memory.chose(check, "true", "false")
+            memory.taken(check, "false")
+        }
+        val here = memory()
+        assertEquals("made here after the backup", "false", here.records.value.chosen(check))
+        assertNull(here.records.value.owed(check))
+        assertEquals("and the history is this phone's", 2, here.records.value.changes.size)
+
+        val older = context.getSharedPreferences(SettingMemory.PREFS, Context.MODE_PRIVATE).getString("AA:BB", null)
+        now += 1_000
+        here.chose(check, "false", "true")
+        here.taken(check, "true")
+        restoredOnto { context.getSharedPreferences(SettingMemory.PREFS, Context.MODE_PRIVATE).edit().putString("AA:BB", older).commit() }
+        assertEquals("made on another phone since", "true", memory().records.value.chosen(check))
+    }
+
+    @Test
+    fun `a backup doesn't ask the band again for what it turned down`() = runTest {
+        val memory = memory()
+        memory.chose(check, "false", "true")
+        memory.turnedDown(check, "true")
+        restoredOnto(::forget)
+        assertNull(memory().records.value.owed(check))
+        assertNull(memory().records.value.chosen(check))
+        assertEquals("and it still says how that went", SettingOutcome.REFUSED, memory().records.value.deliveries[check]?.outcome)
+
+        val here = memory()
+        here.chose(check, "false", "true")
+        here.taken(check, "true")
+        here.chose(check, "true", "false")
+        here.turnedDown(check, "false")
+        restoredOnto(::forget)
+        assertEquals("what it had taken before that", "true", memory().records.value.owed(check))
+    }
+
+    @Test
+    fun `what the band tells by itself stays out of a backup`() = runTest {
+        val memory = memory()
+        memory.read(stress, "01")
+        memory.delivered("language")
+        memory.changedOnPhone("theme", "light", "dark")
+        assertNull(SettingMemory.choices(context))
+        memory.chose(check, "false", "true")
+        memory.taken(check, "true")
+        val kept = SettingMemory.choices(context)!!.decodeToString()
+        assertTrue(kept, listOf(stress, "language", "theme", "phone").none { "\"$it\"" in kept })
+    }
+
+    @Test
+    fun `choices that can't be read change nothing`() = runTest {
+        val memory = memory()
+        memory.chose(check, "false", "true")
+        memory.taken(check, "true")
+        val file = File(context.filesDir, SettingMemory.CHOICES)
+        listOf("{", "[]", "{\"AA:BB\": {}}", "{\"AA:BB\": 1}").forEach {
+            file.writeText(it)
+            assertEquals(it, "true", memory().records.value.chosen(check))
+            assertFalse(it, file.exists())
+        }
     }
 
     @Test
