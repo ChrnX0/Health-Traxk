@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quantas repetições a pessoa busca em cada série de um exercício, e quando isso diz que dá para subir a carga dele. -->
+<resources>
+    <string name="heavier_goal">Meta de repetições</string>
+    <string name="heavier_goal_why">Com uma meta, o app diz quando dá para subir a carga</string>
+    <!-- "10 repetições por série" -->
+    <string name="heavier_goal_is">%1$s por série</string>
+    <string name="heavier_ask">Quantas repetições você busca em cada série?</string>
+    <string name="heavier_no_goal">Sem meta</string>
+    <!-- As séries, a carga delas, a meta e as cargas para as quais subir: "61,2 a 66 kg". -->
+    <plurals name="heavier_up">
+        <item quantity="one">Da última vez, a série com %2$s passou de %3$s. Dá para subir a carga: %4$s.</item>
+        <item quantity="other">Da última vez, as %1$d\u00A0séries com %2$s passaram de %3$s. Dá para subir a carga: %4$s.</item>
+    </plurals>
+    <!-- As séries, a carga delas e a meta. -->
+    <plurals name="heavier_none">
+        <item quantity="one">Da última vez, a série com %2$s não passou de %3$s. Quando passar, dá para subir a carga.</item>
+        <item quantity="other">Da última vez, nenhuma das %1$d\u00A0séries com %2$s passou de %3$s. Quando todas passarem, dá para subir a carga.</item>
+    </plurals>
+    <!-- Quantas passaram da meta, de quantas, a carga delas e a meta. -->
+    <plurals name="heavier_some">
+        <item quantity="one">Da última vez, %1$d das %2$d\u00A0séries com %3$s passou de %4$s. Quando todas passarem, dá para subir a carga.</item>
+        <item quantity="other">Da última vez, %1$d das %2$d\u00A0séries com %3$s passaram de %4$s. Quando todas passarem, dá para subir a carga.</item>
+    </plurals>
+    <!-- Uma carga maior, e a meta. -->
+    <string name="heavier_lighter">Da última vez, a carga foi menor que os %1$s com que você já chegou a %2$s.</string>
+    <string name="heavier_how_rule">Em 2009, o Colégio Americano de Medicina Esportiva recomendou subir a carga de 2%\u00A0a\u00A010% quando dá para fazer uma ou duas repetições a mais do que você busca.</string>
+    <string name="heavier_how_app">O app olha a maior carga da última vez e pede que todas as séries com ela passem da sua meta. As de aquecimento, e o que tem mais de 8\u00A0semanas, não contam. São escolhas do app.</string>
+    <string name="heavier_how_reps">Se o próximo peso da sua academia passa dessa faixa, fazer mais repetições com a mesma carga também serve: em um estudo de 8\u00A0semanas com 43\u00A0pessoas treinadas, o músculo melhorou dos dois jeitos.</string>
+    <string name="heavier_how_need">Subir não é obrigação. Em 2026, o mesmo colégio disse que há benefício sem isso, e que só deve fazer falta a quem quer continuar melhorando por muito tempo. O app não sabe como é a sua técnica, nem se algo doeu.</string>
+</resources>

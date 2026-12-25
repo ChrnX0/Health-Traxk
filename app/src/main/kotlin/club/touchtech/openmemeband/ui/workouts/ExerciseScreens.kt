@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.protocol.activity.HeavierLoad
 import club.touchtech.openmemeband.protocol.activity.RecordMark
 import club.touchtech.openmemeband.protocol.activity.RecordProgress
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
@@ -57,6 +58,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.startOfRange
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.text.NumberFormat
@@ -113,8 +115,11 @@ internal fun ExerciseScreen(name: String) {
     val n = nav
     val exercises = rememberExercises()
     val e = remember(exercises, name) { exercises?.firstOrNull { it.isCalled(name) } }
+    val goals = rememberRepGoals()
+    val goal = goals?.get(StrengthLog.key(name))
     var shown by rememberSaveable { mutableIntStateOf(PAGE) }
     var muscles by rememberSaveable { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
     val open = { session: Long -> n.push(Route.StrengthSession(session)) }
     PushedScreen(e?.name ?: name, onBack = { n.back() }, subtitle = e?.let { counted(R.plurals.lift_sessions, it.days.size) }) {
         if (exercises == null) return@PushedScreen
@@ -122,10 +127,15 @@ internal fun ExerciseScreen(name: String) {
             item(key = "none") { Card { Text(stringResource(R.string.lift_none), style = Omb.text.body, color = Omb.colors.textSecondary) } }
             return@PushedScreen
         }
-        item(key = "progress") { Progress(e, open) }
+        item(key = "progress") { Progress(e, goal, open) }
         item(key = "records-title") { SectionTitle(stringResource(R.string.records_title)) }
         item(key = "records") { RowGroup { e.records.forEach { r -> row { RecordRow(r, e.holder(r.kind), open) } } } }
-        item(key = "muscles") { ExerciseMusclesRow(e.name) { muscles = true } }
+        item(key = "choices") {
+            RowGroup {
+                if (e.has(Kind.LOAD)) row { RepGoalRow(goal, known = goals != null) { choosing = true } }
+                row { ExerciseMusclesRow(e.name) { muscles = true } }
+            }
+        }
         if (e.lifts.size > 1) item(key = "by-reps") { ByRepetitions(e.lifts) }
         item(key = "how") {
             Explain(
@@ -144,11 +154,12 @@ internal fun ExerciseScreen(name: String) {
         if (e.days.size > shown) item(key = "more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }) }
     }
     if (muscles) ExerciseMusclesSheet(e?.name ?: name) { muscles = false }
+    if (choosing) RepGoalSheet(e?.name ?: name, goal) { choosing = false }
 }
 
-/** One point for each session, by its date, and the record of what is being looked at. */
+/** One point for each session, by its date, and the record of what is being looked at. With a [goal] of repetitions, also whether the load can go up. */
 @Composable
-private fun Progress(e: Exercise, onOpen: (Long) -> Unit) {
+private fun Progress(e: Exercise, goal: Int?, onOpen: (Long) -> Unit) {
     val c = Omb.colors
     val kinds = CHARTED.filter(e::has)
     var chosen by rememberSaveable { mutableStateOf(kinds.first()) }
@@ -156,6 +167,8 @@ private fun Progress(e: Exercise, onOpen: (Long) -> Unit) {
     val record = e.records.first { it.kind == kind }
     val each = remember(e, kind) { e.days.mapNotNull { d -> StrengthRecords.best(d.sets, kind)?.let { d.session to it } } }
     val last = each.last()
+    val today = currentDate()
+    val heavier = remember(e, goal, today) { goal?.let { HeavierLoad.last(e, it, System.currentTimeMillis() / 1000) } }
     Column(
         Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -167,6 +180,7 @@ private fun Progress(e: Exercise, onOpen: (Long) -> Unit) {
             Text("${dayName(record.standing.start)}\u00A0· ${beat(record)}", style = Omb.text.rowSub, color = c.textSecondary)
             if (last.first != record.standing.start) Text(stringResource(R.string.lift_last, told(kind, last.second.value)), style = Omb.text.rowSub, color = c.textSecondary)
         }
+        if (goal != null && heavier != null) HeavierText(heavier, goal)
         if (each.size > 1) {
             // Another measure is another chart, read from its first session.
             key(kind) {
@@ -261,8 +275,9 @@ internal fun told(kind: Kind, value: Int): String = when (kind) {
     else -> kilos(value / 100.0)
 }
 
+/** "72.5 kg". */
 @Composable
-private fun kilos(kg: Double): String = stringResource(R.string.settings_kg, NumberFormat.getNumberInstance(uiLocale()).apply { maximumFractionDigits = 2 }.format(kg))
+internal fun kilos(kg: Double): String = stringResource(R.string.settings_kg, NumberFormat.getNumberInstance(uiLocale()).apply { maximumFractionDigits = 2 }.format(kg))
 
 /** What a session came to, with the set that did it where that says more: "79 kg · 5 × 70 kg". */
 @Composable
