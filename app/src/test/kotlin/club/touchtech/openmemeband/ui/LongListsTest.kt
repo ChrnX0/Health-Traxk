@@ -6,12 +6,14 @@ import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.OmronOwner
+import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.putCpap
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.health.putWorkout
+import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -186,6 +188,31 @@ class LongListsTest : RealApp() {
         assertSees("Evolução e recordes")
         scroll(3_000)
         assertSamePlaceAfter(Route.StrengthSession(sessionOf(40)))
+    }
+
+    /** Each asleep a minute later than the one after it, which tells them apart. */
+    private fun twoMonthsOfRecordings() = 60.also { nights ->
+        repeat(nights) {
+            val asleep = LocalDate.now().minusDays(it + 2L).atTime(23, it).atZone(zone).toEpochSecond()
+            RecordingStore.keep(app, recording(asleep - 600, awake = asleep + 7 * 3_600), now = asleep + 8 * 3_600)
+        }
+    }
+
+    @Test
+    fun `two months of recorded nights`() {
+        val nights = twoMonthsOfRecordings()
+        go(Route.NightRecordings)
+        assertSees("Exportar todas as noites")
+        assertMadeAFewAtATime((0 until nights).map { "23:%02d".format(it) }) { texts().mapNotNull { Regex("23:\\d\\d(?= – )").find(it)?.value } }
+    }
+
+    @Test
+    fun `two months of recorded nights, after a look at one of them`() {
+        twoMonthsOfRecordings()
+        go(Route.NightRecordings)
+        assertSees("Exportar todas as noites")
+        scroll(1_500)
+        assertSamePlaceAfter(Route.NightRecording(RecordingStore.list(app)[25].key))
     }
 
     @Test

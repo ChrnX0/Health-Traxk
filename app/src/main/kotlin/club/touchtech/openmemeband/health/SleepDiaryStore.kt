@@ -49,15 +49,18 @@ internal object SleepDiaryStore {
 
     fun get(context: Context, epochDay: Long): Entry? = all(context)[epochDay]
 
+    private val entries = file.kept { root ->
+        buildMap {
+            for (key in root.keys()) {
+                val day = key.toLongOrNull() ?: continue
+                put(day, entry(root, day) ?: continue)
+            }
+        }
+    }
+
     fun all(context: Context): Map<Long, Entry> {
         adoptQuickNotes(context)
-        val root = file.read(context)
-        val out = linkedMapOf<Long, Entry>()
-        root.keys().forEach { key ->
-            val day = key.toLongOrNull() ?: return@forEach
-            out[day] = entry(root, day) ?: return@forEach
-        }
-        return out
+        return entries(context)
     }
 
     private fun entry(root: JSONObject, day: Long): Entry? {

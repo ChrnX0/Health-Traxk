@@ -50,8 +50,6 @@ class HealthDataExportTest {
     @Before
     fun open() {
         context.filesDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
-        SleepMarksStore.forgetCache()
-        SleepAdjustmentsStore.forgetCache()
         context.deleteDatabase("health.db")
         store = HealthStore(context)
     }

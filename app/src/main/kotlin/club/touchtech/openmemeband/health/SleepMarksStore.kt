@@ -17,17 +17,9 @@ internal object SleepMarksStore {
     private val file = JsonFile("sleep_marks.json")
     val changes: StateFlow<Long> = file.changes
 
-    /** The parsed marks and the version of the file they came from: every sleep query asks for them. */
-    @Volatile private var cached: Pair<Long, List<Mark>>? = null
-
-    fun all(context: Context): List<Mark> {
-        val version = file.changes.value
-        cached?.takeIf { it.first == version }?.let { return it.second }
-        val marks = file.read(context).objects("marks") { o ->
-            Mark(o.getLong("start"), o.getLong("end"), Kind.valueOf(o.getString("kind")))
-        }
-        cached = version to marks
-        return marks
+    /** Every sleep query asks for them. */
+    val all: (Context) -> List<Mark> = file.kept { root ->
+        root.objects("marks") { o -> Mark(o.getLong("start"), o.getLong("end"), Kind.valueOf(o.getString("kind"))) }
     }
 
     /** Marks the session [start]–[end], or takes its mark away with a null [kind]. */
@@ -39,10 +31,5 @@ internal object SleepMarksStore {
             "marks",
             JSONArray(kept.map { JSONObject().put("start", it.start).put("end", it.end).put("kind", it.kind.name) }),
         )
-    }
-
-    /** Tests delete the file between runs. */
-    internal fun forgetCache() {
-        cached = null
     }
 }
