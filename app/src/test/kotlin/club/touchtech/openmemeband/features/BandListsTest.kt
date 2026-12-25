@@ -52,6 +52,29 @@ class BandListsTest {
 
     private val seven = BandAlarm(id = 1, hour = 7, minute = 0, repeat = AlarmRepeat.DAILY, days = 0, enabled = false, smart = false)
 
+    /** For whoever mustn't go by a guess, as a mode of life that has to know what to put back. */
+    @Test
+    fun `nothing is sure from the moment a switch goes out until a list tells how it ended`() = runTest {
+        val alarms = BandAlarms(link, backgroundScope)
+        val on = Incoming.AlarmList(listOf(seven.copy(enabled = true)), max = 10)
+        assertNull(alarms.confirmed)
+        alarms.onBand(on)
+        assertTrue(alarms.confirmed!!.alarms.single().enabled)
+        alarms.setEnabled(seven.copy(enabled = true), false)
+        // The band sends the list that was asked for before the switch.
+        alarms.onBand(on)
+        assertNull("on its way", alarms.confirmed)
+        alarms.onBand(Incoming.AlarmsChanged(subtype = 5, status = 0))
+        assertNull("answered, and not read back", alarms.confirmed)
+        alarms.onBand(Incoming.AlarmList(listOf(seven), max = 10))
+        assertFalse(alarms.confirmed!!.alarms.single().enabled)
+        alarms.setEnabled(seven, true)
+        advanceTimeBy(20_000)
+        assertNull("a band that says nothing may have taken it", alarms.confirmed)
+        alarms.onDisconnected()
+        assertNull(alarms.confirmed)
+    }
+
     private fun TestScope.refusals(answers: ListAnswers) = mutableListOf<BandRefusal>().also { list ->
         backgroundScope.launch { answers.refusals.collect { list += it } }
         runCurrent()

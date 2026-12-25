@@ -74,20 +74,12 @@ jobs:
           VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))
           echo "version-code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "version-name=build.$VERSION_CODE+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-      - name: Assemble the APKs, and unless a check did, test the protocol and list every test of the app
+      - name: Assemble the APKs, and unless a check did, test the protocol
         env:
           OMB_VERSION_CODE: ${{ steps.identity.outputs.version-code }}
           OMB_VERSION_NAME: ${{ steps.identity.outputs.version-name }}
-          UNTESTED: ${{ needs.tested.outputs.run == '' && ':protocol:test :app:testDebugUnitTest --test-dry-run' || '' }}
+          UNTESTED: ${{ needs.tested.outputs.run == '' && ':protocol:test' || '' }}
         run: ./gradlew :app:assemblePublished :app:assembleDebug $UNTESTED
-      - name: Upload the list of tests
-        if: needs.tested.outputs.run == ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: tests-all
-          path: app/build/test-results/testDebugUnitTest/*.xml
-          if-no-files-found: error
-          overwrite: true
       - name: Verify APK signing certificates
         run: |
           expected="a930e33bca6ea3ce3fade68780b88aca6195c050b9ee675511e7f9cc66fc66d7"

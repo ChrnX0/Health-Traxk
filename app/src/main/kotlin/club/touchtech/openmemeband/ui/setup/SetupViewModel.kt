@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.data.PairedDevice
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.data.RawCommand
 import club.touchtech.openmemeband.data.SavedBand
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.auth.AuthKey
 import club.touchtech.openmemeband.protocol.keyimport.FoundKey
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,7 @@ sealed interface ImportStatus {
     data object None : ImportStatus
     data object Working : ImportStatus
     data object NothingFound : ImportStatus
-    data class Error(val message: String) : ImportStatus
+    data object Error : ImportStatus
 
     /** One key put into the field, ready to save. */
     data class Filled(val from: FoundKey) : ImportStatus
@@ -111,7 +112,9 @@ class SetupViewModel(application: Application) : AndroidViewModel(application) {
                     else -> ImportStatus.Choose(found)
                 }
             } catch (e: Exception) {
-                ImportStatus.Error(e.message ?: e.javaClass.simpleName)
+                // Not its message: that could have a piece of the file, and the key with it.
+                LogBook.w("Key: the file of Mi Fitness can't be read (${e.javaClass.simpleName})")
+                ImportStatus.Error
             }
             local.update { it.copy(import = status) }
         }

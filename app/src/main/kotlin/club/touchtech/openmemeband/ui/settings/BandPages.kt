@@ -138,7 +138,7 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
             item {
                 SettingsCard(stringResource(profileName(profile))) {
                     BodyNote(stringResource(profileBody(profile)))
-                    val changes = SensorProfiles.changes(profile.targets, values)
+                    val changes = SensorProfiles.changes(SensorProfiles.wanted(profile, applied?.before.orEmpty()), values)
                     val inUse = readable && changes.isEmpty()
                     PillButton(
                         stringResource(if (inUse) R.string.traxk_sensor_in_use else R.string.traxk_sensor_use),

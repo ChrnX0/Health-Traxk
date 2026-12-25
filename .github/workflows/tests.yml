@@ -1,6 +1,6 @@
 # The tests of the app, divided among machines that run at the same time. The check of a pull request calls this, and so does the
-# publication of a commit that no check has tested. Each lists every test in another job, and in the end sees with tools/ci/test_parts.py
-# that all of them ran once.
+# publication of a commit that no check has tested. One part lists every test too, and in the end both see with tools/ci/test_parts.py that
+# all of them ran once.
 name: Tests
 
 on:
@@ -89,6 +89,19 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ steps.robolectric.outputs.version }}
+      - name: List every test of the app
+        # The last part does it for all: it has the quick tests.
+        if: matrix.part == strategy.job-total
+        run: |
+          ./gradlew :app:testDebugUnitTest --test-dry-run
+          mv app/build/test-results/testDebugUnitTest tests-all
+      - uses: actions/upload-artifact@v4
+        if: matrix.part == strategy.job-total
+        with:
+          name: tests-all
+          path: tests-all/*.xml
+          if-no-files-found: error
+          overwrite: true
       - name: Test this part of the app
         env:
           LIST: ${{ needs.divide.outputs.list }}

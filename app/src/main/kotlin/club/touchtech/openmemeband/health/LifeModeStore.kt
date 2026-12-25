@@ -31,7 +31,11 @@ internal object LifeModeStore {
     }
 
     /** Up to December 2026 only the alarm's number was kept. */
-    private fun off(entry: Any) = if (entry is JSONObject) LifeModes.Off(entry.getInt("id"), entry.objects("was", ::was)) else LifeModes.Off((entry as Number).toInt())
+    private fun off(entry: Any) = if (entry is JSONObject) {
+        LifeModes.Off(entry.getInt("id"), entry.objects("was", ::was), entry.optBoolean("settled"))
+    } else {
+        LifeModes.Off((entry as Number).toInt())
+    }
 
     private fun was(o: JSONObject) = LifeModes.Was(
         BandAlarm(
@@ -56,7 +60,7 @@ internal object LifeModeStore {
     }
 
     private fun put(root: JSONObject, p: LifeModes.Period) {
-        val alarms = p.alarms.map { off -> JSONObject().put("id", off.id).put("was", JSONArray(off.was.map(::json))) }
+        val alarms = p.alarms.map { off -> JSONObject().put("id", off.id).put("was", JSONArray(off.was.map(::json))).put("settled", off.settled) }
         val entry = JSONObject().put("id", p.id).put("mode", p.mode.name).put("from", p.from).put("to", p.to).put("silence", p.silence)
             .put("alarms", JSONArray(alarms)).put("sensors", p.sensors).put("reminded", p.reminded).put("since", p.since?.toString()).put("band", p.band)
         val all = root.objects(PERIODS) { it }

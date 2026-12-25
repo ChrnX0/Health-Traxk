@@ -135,6 +135,9 @@ class AppCallsInUseTest : WholeTexts() {
 
     private val buzzes get() = band.commands.count { it == "7/0" }
 
+    /** How many times the app has asked the band for its quick replies: once after each login. */
+    private val asked get() = band.commands.count { it == "7/9" }
+
     private val texts get() = shadowOf(app.getSystemService(SmsManager::class.java)).lastSentTextMessageParams
 
     private val aloud get() = !app.getSystemService(AudioManager::class.java).isStreamMute(AudioManager.STREAM_RING)
@@ -565,7 +568,10 @@ class AppCallsInUseTest : WholeTexts() {
     fun `a notice that has been there for long is no call`() {
         ready()
         whatsApp.age = 5 * 60_000
+        val logins = asked
         appRestarts { whatsApp.ring("Ana") }
+        // What rings goes to the wrist right before the app asks for the quick replies.
+        assertTrue("the app never went through all that comes after a login", await { asked > logins })
         thingsSettle()
         assertNull("the wrist shows $screen", screen)
     }

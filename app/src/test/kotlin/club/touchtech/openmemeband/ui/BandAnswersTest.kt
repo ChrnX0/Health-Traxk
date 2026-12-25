@@ -46,6 +46,21 @@ class BandAnswersTest : RealApp() {
         assertTrue(band.alarmOn(1))
     }
 
+    /** The band says yes to the switch and keeps the alarm as it was. What the message says, the history has to say too. */
+    @Test
+    fun `an alarm that the band leaves as it was isn't noted as changed`() {
+        openConnected()
+        go(Route.Alarms)
+        assertSees("06:30")
+        band.writes = Answers.YES_BUT_KEEPS
+        flip(0)
+        assertSees("Alarmes: a pulseira manteve o valor anterior")
+        assertTrue(band.alarmOn(1))
+        go(Route.ControlHistory)
+        assertSees("A pulseira ficou com outro valor")
+        assertGone("Confirmado pela pulseira")
+    }
+
     @Test
     fun `lists the band refuses to send aren't shown as empty`() {
         openConnected(reads = Answers.NO)

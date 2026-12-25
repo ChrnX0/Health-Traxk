@@ -27,7 +27,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.CompetedLiftStore
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.protocol.activity.HeavierLoad
 import club.touchtech.openmemeband.protocol.activity.RecordMark
@@ -56,15 +58,18 @@ import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.standingOut
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
+import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.startOfRange
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.withContext
 
 /**
@@ -110,17 +115,22 @@ internal fun ExerciseRow(e: Exercise) {
     )
 }
 
-/** One exercise: how it has gone, its records and the sessions it was in. */
+/** One exercise: how it has gone, its records, where they stand when people compete in it, and the sessions it was in. */
 @Composable
-internal fun ExerciseScreen(name: String) {
+internal fun ExerciseScreen(name: String, vm: WorkoutsViewModel = viewModel()) {
     val n = nav
+    val context = LocalContext.current
+    val zone = currentZone()
     val exercises = rememberExercises()
     val e = remember(exercises, name) { exercises?.firstOrNull { it.isCalled(name) } }
+    val comparing = remember(vm, e, zone) { if (e == null) emptyFlow() else vm.competed(e, zone) }
+    val competed by comparing.collectAsStateWithLifecycle(null)
     val goals = rememberRepGoals()
     val goal = goals?.get(StrengthLog.key(name))
     var shown by rememberSaveable { mutableIntStateOf(PAGE) }
     var muscles by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     val open = { session: Long -> n.push(Route.StrengthSession(session)) }
     PushedScreen(e?.name ?: name, onBack = { n.back() }, subtitle = e?.let { counted(R.plurals.lift_sessions, it.days.size) }) {
         if (exercises == null) return@PushedScreen
@@ -128,12 +138,16 @@ internal fun ExerciseScreen(name: String) {
             item(key = "none") { Card { Text(stringResource(R.string.lift_none), style = Omb.text.body, color = Omb.colors.textSecondary) } }
             return@PushedScreen
         }
+        val among = competed ?: return@PushedScreen
         item(key = "progress") { Progress(e, goal, open) }
         item(key = "records-title") { SectionTitle(stringResource(R.string.records_title)) }
         item(key = "records") { RowGroup { e.records.forEach { r -> row { RecordRow(r, e.holder(r.kind), open) } } } }
+        val standing = among.result
+        if (standing != null) item(key = "competed") { CompetedCard(standing, onProfile = { n.push(Route.SettingsSub(SettingsPage.PROFILE)) }) }
         item(key = "choices") {
             RowGroup {
                 if (e.has(Kind.LOAD)) row { RepGoalRow(goal, known = goals != null) { choosing = true } }
+                if (among.asked) row { CompetedRow(among) { asking = true } }
                 row { ExerciseMusclesRow(e.name) { muscles = true } }
             }
         }
@@ -156,6 +170,10 @@ internal fun ExerciseScreen(name: String) {
     }
     if (muscles) ExerciseMusclesSheet(e?.name ?: name) { muscles = false }
     if (choosing) RepGoalSheet(e?.name ?: name, goal) { choosing = false }
+    if (asking) CompetedSheet(e?.name ?: name, competed, onDismiss = { asking = false }) { lift ->
+        asking = false
+        CompetedLiftStore.say(context, e?.name ?: name, lift)
+    }
 }
 
 /** One point for each session, by its date, and the record of what is being looked at. With a [goal] of repetitions, also whether the load can go up. */

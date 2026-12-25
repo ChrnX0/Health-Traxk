@@ -1,0 +1,104 @@
+# The APK that everyone installs, on a real Android: an emulator with made-up days takes it as an update of the version that is published, and
+# everything on its pages is pressed once. Fails when the app closes by itself (tools/phone/README.md). In a check it goes on for some minutes.
+# Once a day it goes through all the pages of the newest version, over one of three days before, and on each page Android closes the app, which
+# has to come back to where it was. Each day the phone is set another way.
+name: Phone
+
+on:
+  workflow_call:
+    inputs:
+      check:
+        description: Opens the APK that the job "apk" of this same run builds, instead of the published one.
+        type: boolean
+        default: false
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+    inputs:
+      look:
+        description: How the phone is set. "day" is what this day would have.
+        type: choice
+        options: [day, usual, largest, turned, tablet]
+        default: day
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # To find a commit that was published.
+          fetch-depth: 300
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install Android
+        run: |
+          image="system-images;android-37.0;default;x86_64"
+          sdkmanager "platforms;android-37.1" "build-tools;37.0.0" emulator "$image" > sdk.log 2>&1 || { tail -30 sdk.log; exit 1; }
+          echo no | avdmanager create avd -n phone -k "$image" -d pixel_7
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+      - name: Take the published versions
+        run: |
+          if ${{ inputs.check || false }}; then
+            # The commit of main that these files were put together with, or the newest one before it.
+            git rev-list --first-parent HEAD^1 | tools/phone/published.sh older.apk
+          else
+            git rev-list --first-parent HEAD | tools/phone/published.sh newer.apk
+            git rev-list --first-parent --before='3 days ago' HEAD | tools/phone/published.sh older.apk
+          fi
+      - name: Start Android
+        run: |
+          timeout 300 adb wait-for-device
+          timeout 300 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+      - name: Give the older version made-up days
+        run: python3 -u tools/phone/walk.py emulator-5554 days older.apk --days ${{ inputs.check && 60 || 120 }}
+      - name: Wait for the APK of this check
+        if: inputs.check
+        run: |
+          here="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          for _ in $(seq 100); do
+            ready="$(gh api "$here/artifacts?name=health-traxk-debug" --jq .total_count)" || ready=0
+            [ "$ready" = 0 ] || exit 0
+            ended="$(gh api "$here/jobs?per_page=60" --jq '.jobs[] | select(.name == "apk") | .conclusion // empty')" || ended=
+            [ -z "$ended" ] || [ "$ended" = success ] || break
+            sleep 15
+          done
+          echo "::error::There is nothing to open: the job \"apk\" gave no APK (${ended:-not yet ended})."
+          exit 1
+      - uses: actions/download-artifact@v4
+        if: inputs.check
+        with:
+          name: health-traxk-debug
+          path: check
+      - name: Walk through the app
+        run: |
+          [ ! -d check ] || mv check/published/app-published.apk newer.apk
+          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --out walk ${{ inputs.check && '--seconds 150' || format('--seconds 1500 --kills --look {0}', inputs.look || 'day') }}
+      - if: always()
+        run: tail -20 emulator.log
+      # What it saw: a picture and the texts of each page, what it pressed, and the log of Android.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone
+          path: walk
+          if-no-files-found: ignore
+          retention-days: 14
+          overwrite: true
