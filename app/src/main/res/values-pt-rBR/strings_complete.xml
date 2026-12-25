@@ -654,7 +654,7 @@
     <string name="qrc_save">Salvar</string>
     <string name="qrc_saved">Salvo. O código chega à pulseira na próxima vez que você abrir os códigos QR nela.</string>
     <string name="qrc_scan_picture">Ler uma foto ou captura de tela</string>
-    <string name="qrc_share_label">Adicionar aos códigos QR da pulseira</string>
+    <string name="qrc_share_label">QR da pulseira</string>
     <string name="qrc_show_on_band">Mostrar na pulseira</string>
     <string name="qrc_show_offline">Conecte a pulseira para mostrar nela.</string>
     <string name="qrc_show_no_app">Instale o app de QR na pulseira para mostrar nela.</string>

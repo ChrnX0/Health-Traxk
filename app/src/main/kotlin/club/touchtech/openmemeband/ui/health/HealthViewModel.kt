@@ -406,7 +406,16 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun shareRawFiles() {
-        viewModelScope.launch { runCatching { RouteExport.shareRawFiles(getApplication(), store) }.onFailure { LogBook.w("Raw export failed", it) } }
+        viewModelScope.launch {
+            try {
+                RouteExport.shareRawFiles(getApplication(), store)
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                LogBook.w("Raw export failed", error)
+                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
+            }
+        }
     }
 
     fun reparse() {

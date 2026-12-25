@@ -184,6 +184,21 @@ class StringsTest {
         assertEquals("write it with dateTimeText or timeFormat, or end it with wholeHours() in", emptySet<String>(), files)
     }
 
+    /**
+     * Android's share sheet has one line of some 88 dp for the name of what takes the file, in letters of 12 sp: about 14 of them. The rest is cut,
+     * and nothing there shows it whole.
+     */
+    @Test
+    fun `the name on Android's share sheet is short enough for it`() {
+        val takes = Regex("android:label=\"@string/(\\w+)\"[^<]*<intent-filter>\\s*<action android:name=\"android.intent.action.SEND\"")
+        val name = takes.findAll(File(res.parentFile, "AndroidManifest.xml").readText()).map { it.groupValues[1] }.toList()
+        assertEquals("what takes a file from other apps", listOf("qrc_share_label"), name)
+        val said = listOf("values", "values-pt-rBR").map { folder ->
+            File(res, folder).listFiles()!!.firstNotNullOf { Regex("<string name=\"${name.single()}\">([^<]*)<").find(it.readText())?.groupValues?.get(1) }
+        }
+        assertEquals("longer than 14 letters", emptyList<String>(), said.filter { it.length > 14 })
+    }
+
     /** Every date goes through Format.kt, which keeps the day and the month on one line, and puts the month first where the language does. */
     @Test
     fun `a date is written in one place`() {

@@ -10,11 +10,13 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.Tab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
+import java.io.File
 
 /** What each screen says when the band refuses, stays silent or keeps its own value. */
 class BandAnswersTest : RealApp() {
@@ -196,6 +198,18 @@ class BandAnswersTest : RealApp() {
         go(Route.Cycle)
         assertSees("Não é enviado à pulseira por causa do sexo informado no perfil")
         assertFalse(sees("Será enviado à pulseira"))
+    }
+
+    @Test
+    fun `the report asked for where it says what went wrong tells when it couldn't be written`() {
+        // As on a phone with no room left for a file.
+        File(app.cacheDir, "shared").writeText("")
+        openConnected()
+        go(Tab.BAND)
+        band.disconnect(LinkState.Failed(LinkError.REJECTED))
+        tap("Por quê?")
+        tap("Compartilhar registros")
+        assertSees("Não foi possível exportar o arquivo.")
     }
 
     @Test

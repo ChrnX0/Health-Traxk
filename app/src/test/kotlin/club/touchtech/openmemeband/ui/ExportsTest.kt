@@ -312,6 +312,27 @@ class ExportsTest : InTheMorning() {
         assertEquals(listOf(recorded.start, recorded.end, at("23:30"), at("06:00")).map { "$it" }, listOf("start", "end_ts", "corrected_start", "corrected_end").map { row[it] })
     }
 
+    /** With no room for the files that leave the app, as on a full phone. */
+    private fun noRoom() = File(app.cacheDir, "shared").writeText("")
+
+    @Test
+    fun `the app's own report that couldn't be written is said to have failed`() {
+        noRoom()
+        open()
+        go(Route.SettingsSub(SettingsPage.DIAGNOSTICS))
+        tap("Compartilhar registros")
+        assertSees("Não foi possível exportar o arquivo.")
+    }
+
+    @Test
+    fun `the band's own files that couldn't be written are said to have failed`() {
+        noRoom()
+        open()
+        go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
+        tap("Compartilhar arquivos")
+        assertSees("Não foi possível exportar o arquivo.")
+    }
+
     @Test
     fun `a night that was hidden is no night in the spreadsheets either`() {
         night(0, "23:00" to "07:00")
