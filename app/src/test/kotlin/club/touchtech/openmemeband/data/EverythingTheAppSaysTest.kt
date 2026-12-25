@@ -66,6 +66,7 @@ import club.touchtech.openmemeband.protocol.features.SleepToBand
 import club.touchtech.openmemeband.protocol.features.SleepTrackingSettings
 import club.touchtech.openmemeband.protocol.features.SpO2Frequency
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
+import club.touchtech.openmemeband.protocol.features.SportBests
 import club.touchtech.openmemeband.protocol.features.StandingPause
 import club.touchtech.openmemeband.protocol.features.StandingSettings
 import club.touchtech.openmemeband.protocol.features.StressSettings
@@ -216,6 +217,7 @@ class EverythingTheAppSaysTest {
         "Screenshots.permissionGranted" to listOf(Screenshots.permissionGranted()),
         "Screenshots.request" to listOf(Screenshots.request()),
         "SleepToBand.encode" to offsets.flatMap { zone -> listOf(null, 0, 255).map { SleepToBand(1_797_000_000, 1_797_050_000, zone.totalSeconds, 500, it, it, it).encode() } },
+        "SportBests.encode" to listOf(0, Int.MAX_VALUE).map { n -> SportBests(SportBests.SPORTS.map { SportBests.Best(it, n, n) }).encode() },
         "StudySync.ack" to listOf(StudySync.ack(study)),
         "StudySync.pastIds" to listOf(StudySync.pastIds()),
         "StudySync.request" to listOf(StudySync.request(study)),

@@ -13,6 +13,7 @@ OpenMemeBand's code: `protocol/.../features/DeviceSettings.kt` (`SettingKind.NIG
 | Factory reset = unpair | 2/0, System.1 = 1 ("erase all") | Not yet confirmed on hardware |
 | Heart-rate broadcast | No command known; a switch on the band | — |
 | Sleep diary question | 8/63 read, 8/69 write, Health.59 `{1 on, 2 repeated {1 hour, 2 minute}}` | Read in its program (§12). Not yet confirmed on hardware |
+| Records of the workouts | 8/52 write, Health.44 `{1 repeated {1 sport, 2 seconds, 3 metres}}` | Read in its program (§13): taken without an answer, and never lowered. Not yet confirmed on hardware |
 
 None of these features has a known bit in the login capability word. Read the setting, and hide it when the band refuses the read or stays silent.
 
@@ -138,7 +139,7 @@ From a static read of the band's own program (firmware 3.2.7). From a real band 
 - 8/9 (oxygen) and 8/11 (heart rate) say no to a value they can't use. 8/62 ([light and movement](spec-light-movement.md)), 8/69 and 8/76 say it only when they can't store what was sent. 8/13, 8/15, 8/22 and 8/36 always say yes.
 - 2/30 (order of the apps) says yes with an empty list, `4 {10: {}}`, and no with field 3 in its place, `4 {3 {1: "", 2: ""}}`: another number of apps than it has, or one it doesn't know. Nothing of the new order is kept then.
 - How the other commands say yes and no is in [spec-message-formats.md](spec-message-formats.md) §3.
-- 8/0 (profile and goals) and 2/6 (language) get no answer at all. The app says when each was sent and that the band doesn't confirm it, not that something went wrong (`FeatureHub.UNCONFIRMED`). A 2/6 with the language the band already has changes nothing.
+- 8/0 (profile and goals), 2/6 (language) and 8/52 (records, §13) get no answer at all. The app says when each was sent and that the band doesn't confirm it, not that something went wrong (`FeatureHub.UNCONFIRMED`). A 2/6 with the language the band already has changes nothing.
 
 **A no leaves the first half.** 8/9 and 8/11 go through the fields in order and stop at the first value they can't use. What came before it is already in memory: the next read tells it, though it isn't stored and the sensors don't go by it. So after a no the app sends what the band had once more (`BandSettingsSync.putBack`).
 
@@ -233,3 +234,39 @@ Which hours the official app proposes isn't known, nor what a band has before an
 **In the app:** `DiaryReminderPage`, and `FeaturesViewModel.askForDiary` for the switch. Turned on for the first time, on a band with no hour, it asks half an hour after the user mostly gets up, by the nights of the last two weeks (`HealthStore.usualWakingUp`), or at 08:00 with fewer than three of them. The last hour can't be taken away there, for the switch is what stops the question.
 
 `BandSleepQuestion` in the tests is a band with these rules.
+
+## 13. The records of the workouts (Health.44, 8/52)
+
+From the same static read. **Not yet confirmed on hardware.**
+
+In the middle of a workout the band says "New record!" to someone who passes the longest distance or time they had in that sport. It goes by numbers that it keeps itself, and by itself it knows only the workouts that it recorded. 8/52 tells it of the others, with Health.44:
+
+| Field | Type | Meaning |
+|---|---|---|
+| 1 | repeated message | One for each sport |
+| 1.1 | uint, 2 bytes, required | The sport |
+| 1.2 | uint32, required | Longest time, in seconds |
+| 1.3 | uint32 | Longest distance, in metres |
+
+**What it does with them.**
+
+- Of each number it keeps the larger of what it has and what came. **Nothing that the phone sends makes one smaller**, so a wrong one stays. Whether erasing the band (2/0) takes them away wasn't read.
+- It answers nothing, and no command reads them back. It shows them nowhere, either.
+- After a workout of its own it raises them the same way.
+
+**When it tells of a new record.**
+
+- Only in an outdoor run (1), an outdoor walk (2), on a treadmill (3) and on an outdoor ride (6). It keeps the numbers of other sports too, and tells nothing of them.
+- With more than 100 m, or more than 120 s, above the number that it had as the workout began. Once in a workout for the distance, and once for the time.
+- Of a number that is 0, as in a new band, it tells nothing.
+
+Mi Fitness sends the numbers of the sports 1, 2, 3, 6 and 7 at each connection, with 0 for what it doesn't know, to the models that its server lists with `best_spport_data` (spelled so). Whether a Band 10 is one of them isn't known.
+
+**In the app:** `WristRecordsPage`, off until it is turned on. `List<Workout>.wristRecords` says which records go, and `RecordsBandWriter` sends them, all in one message.
+
+- They are the records of the page Recordes ([metricas-novas.md](../metricas-novas.md)) in the four sports, of every workout in the app, without the ones that the user leaves out.
+- A record goes a day after its workout ended. That is the time there is to leave out a workout that was measured wrongly. Until then the record before it goes.
+- They go at each connection, once the option is turned on, after a sync that brought something, and when a workout is left out or counted again. The same list doesn't go twice over one connection.
+- What reads the same on the screen is no new record there, so the number that goes can be less than 100 m or 1 min below the longest. The band adds more than that before it speaks, so what it tells is always true.
+
+`BandFromPhone` in the tests keeps them as the band does.

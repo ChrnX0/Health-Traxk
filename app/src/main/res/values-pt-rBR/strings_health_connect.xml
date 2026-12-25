@@ -145,7 +145,7 @@
     <string name="hc_privacy_here_band">O que a pulseira mede: passos, distância, calorias, frequência cardíaca, oxigênio no sangue, estresse, sono, treinos e rotas e, se você ligar, a luz recebida e o movimento do braço. O resto o app calcula aqui mesmo, como a variabilidade cardíaca da noite.</string>
     <string name="hc_privacy_here_use">O que a pulseira anota de si: quando você a pôs e tirou, as cargas e quando a tela acendeu.</string>
     <string name="hc_privacy_here_written">O que você escreve: peso, diário, sintomas, ciclo, treinos e anotações.</string>
-    <string name="hc_privacy_here_sent">A pulseira recebe daqui o seu perfil, as metas e, para o app Traxk dela, a última noite. O ciclo só vai se você ligar o acompanhamento.</string>
+    <string name="hc_privacy_here_sent">A pulseira recebe daqui o seu perfil, as metas e, para o app Traxk dela, a última noite. O ciclo e os recordes dos treinos só vão se você ligar cada um.</string>
     <string name="hc_privacy_here_night">A gravação da noite, se você ligar. Ela não entra nos backups nem na troca de celular.</string>
     <string name="hc_privacy_here_nobody">O app não tem servidor, cadastro nem anúncios. Quem o faz não recebe nada disso.</string>
     <string name="hc_privacy_in_title">Vem de outros apps</string>

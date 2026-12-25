@@ -287,7 +287,7 @@ public sealed interface Incoming {
                     LiveWorkout.SUB_OPEN, LiveWorkout.SUB_STATUS, LiveWorkout.SUB_ASK, LiveWorkout.SUB_STATS ->
                         return@run LiveWorkout.parse(subtype, cmd)?.let(::Workout)
                     CycleSync.SUB_RECORDS -> return@run CycleRecords(CycleSync.parseRecords(cmd.message(ActivitySync.F_HEALTH)), cmd.int(STATUS))
-                    SleepToBand.SUB_WRITE -> return@run Ack(type, subtype, cmd.int(STATUS) ?: 0)
+                    SleepToBand.SUB_WRITE, SportBests.SUB_WRITE -> return@run Ack(type, subtype, cmd.int(STATUS) ?: 0)
                     CycleSync.SUB_CONFIG, CycleSync.SUB_PREDICT, CycleSync.SUB_REMINDERS -> return@run Ack(type, subtype, cmd.int(STATUS) ?: 0)
                 }
             }
