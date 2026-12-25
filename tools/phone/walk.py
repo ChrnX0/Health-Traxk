@@ -1,0 +1,172 @@
+"""Opens the app on an emulator, presses everything once on every page, and fails if it closes by itself. See README.md.
+
+    python3 walk.py emulator-5554 days older.apk [--days 120]
+    python3 walk.py emulator-5554 walk newer.apk [--seconds 900] [--kills] [--out walk]
+
+The first installs a version and gives it made-up days. The second installs another one over it, as an update does, and goes through it.
+"""
+import argparse
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TOOLS = HERE.parent
+sys.path.insert(0, str(TOOLS / "speed"))
+from emulator import APP, HOME, TABS, Emulator  # noqa: E402
+
+WALK = "com.healthtraxk.walk"
+
+
+def tool(*line):
+    done = subprocess.run([str(part) for part in line], capture_output=True, text=True)
+    if done.returncode:
+        raise SystemExit(f"{line[0]} failed: {(done.stdout + done.stderr)[-2000:]}")
+    return done.stdout
+
+
+def build(into):
+    """The app that walks, without Gradle: one class and its manifest."""
+    sdk = Path(os.environ["ANDROID_HOME"])
+    tools, android = sdk / "build-tools/37.0.0", sdk / "platforms/android-37.1/android.jar"
+    tool("javac", "-nowarn", "--release", "17", "-cp", android, "-d", into / "classes", HERE / "Walk.java")
+    tool(tools / "d8", "--min-api", "34", "--lib", android, "--output", into, *(into / "classes").rglob("*.class"))
+    tool(tools / "aapt2", "link", "-o", into / "bare.apk", "--manifest", HERE / "AndroidManifest.xml", "-I", android)
+    with zipfile.ZipFile(into / "bare.apk", "a") as apk:
+        apk.write(into / "classes.dex", "classes.dex")
+    tool(tools / "zipalign", "-f", "4", into / "bare.apk", into / "walk.apk")
+    key = into / "walk.keystore"
+    tool("keytool", "-genkeypair", "-keystore", key, "-storepass", "android", "-keypass", "android", "-alias", "walk", "-keyalg", "RSA", "-dname", "CN=Walk")
+    tool(tools / "apksigner", "sign", "--ks", key, "--ks-pass", "pass:android", into / "walk.apk")
+    return into / "walk.apk"
+
+
+def stored(phone, folder):
+    """The app's database as it is now, with the app closed."""
+    phone.sh(f"am force-stop {APP}")
+    database = folder / "health.db"
+    phone.adb("pull", f"{HOME}/databases/health.db", database)
+    phone.adb("pull", f"{HOME}/databases/health.db-journal", f"{database}-journal")
+    return database
+
+
+def nights(database):
+    with sqlite3.connect(database) as days:
+        return days.execute("select count(*) from sleep").fetchone()[0]
+
+
+def days(phone, apk, count, every=5):
+    """Installs this version, and in the database that it makes puts made-up days, with a pulse every so many minutes."""
+    print("installed:", phone.install(apk), flush=True)
+    phone.open()
+    phone.settle()
+    with tempfile.TemporaryDirectory() as folder:
+        database = stored(phone, Path(folder))
+        for script in (["tour/seed.py", database, count, every], ["tour/seed_extra.py", database, count], ["speed/raw_days.py", database]):
+            tool(sys.executable, TOOLS / script[0], *script[1:])
+        phone.fill(database)
+        print("made-up nights:", nights(database), flush=True)
+
+
+def update(phone, apk):
+    """What the app has stored stays. An APK signed with another key, as those of a fork are, can't do that: there the data are carried over."""
+    said = phone.adb("install", "-r", "-d", "-t", "-g", apk)
+    if "Success" in said:
+        return "over the other version"
+    if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" not in said:
+        raise SystemExit(f"{apk} was not installed: {said[-400:]}")
+    phone.keep()
+    phone.install(apk)
+    phone.restore()
+    return "anew, with the data of the other version, because it is signed with another key"
+
+
+def closings(phone, out):
+    """What Android wrote down each time the app closed by itself, or stopped answering."""
+    (out / "log.txt").write_text(phone.adb("logcat", "-b", "main,system,crash,events", "-d"), encoding="utf-8")
+    crashes = re.split(r"(?m)^(?=.*FATAL EXCEPTION)", phone.adb("logcat", "-b", "crash", "-d"))[1:]
+    found = [crash for crash in crashes if f"Process: {APP}" in crash]
+    return found + [line for line in phone.adb("logcat", "-b", "events", "-d").splitlines() if "am_anr" in line and APP in line]
+
+
+def works(phone, out):
+    """Has Android run now every work that the app left for later, and says how each one ended."""
+    waiting = phone.sh("dumpsys jobscheduler")
+    (out / "jobs.txt").write_text(waiting, encoding="utf-8")
+    # One of WorkManager's has the name of its space before the number of the app, and again before the app's own.
+    found = dict.fromkeys(re.findall(rf"JOB (?:(\S+?):)?#?u\d+a\d+/(\d+): \S+ (?:@\S+?@)?{re.escape(APP)}/", waiting))
+    since = phone.sh("date '+%m-%d %H:%M:%S.000'").strip()
+    for space, job in found:
+        phone.sh(f"cmd jobscheduler run -f {'-n ' + space if space else ''} {APP} {job}")
+    time.sleep(20)
+    said = phone.adb("logcat", "-b", "main", "-d", "-T", since)
+    (out / "works.txt").write_text(said, encoding="utf-8")
+    print(f"works: {len(found)} asked for", flush=True)
+    for line in sorted(set(re.findall(r"WM-WorkerWrapper\s*: (.*)", said))):
+        print("  ", re.sub(r"\bid=[0-9a-f-]+, ", "", line)[:200], flush=True)
+
+
+def walked(phone, given):
+    """Installs the app over the one that is there and goes through it. Says whether it came to the end with all the nights still there."""
+    with tempfile.TemporaryDirectory() as folder:
+        folder = Path(folder)
+        before = nights(stored(phone, folder))
+        print("installed", update(phone, given.apk), flush=True)
+        print("opens:", phone.open(), flush=True)
+        print(phone.adb("install", "-r", "-t", "-g", build(folder)).strip().splitlines()[-1], flush=True)
+        line = f"am instrument -w -e app {APP} -e tabs '{','.join(TABS)}' -e seconds {given.seconds} -e kills {str(given.kills).lower()} {WALK}/.Walk"
+        said = []
+        with subprocess.Popen([os.environ.get("ADB", "adb"), "-s", given.serial, "shell", line], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as walking:
+            for heard in walking.stdout:
+                if heard.strip() == "KILL":
+                    phone.sh(f"kill -9 $(pidof {APP})")
+                    continue
+                said.append(heard.rstrip())
+                print(said[-1], flush=True)
+        phone.adb("pull", f"/sdcard/Android/data/{WALK}/files/walk/.", given.out)
+        works(phone, given.out)
+        after = nights(stored(phone, folder))
+        print(f"nights: {before} before, {after} after", flush=True)
+    return after >= before and any(line.startswith("END") for line in said)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("serial")
+    parser.add_argument("what", choices=["days", "walk"])
+    parser.add_argument("apk", type=Path)
+    parser.add_argument("--days", type=int, default=120)
+    parser.add_argument("--seconds", type=int, default=900)
+    parser.add_argument("--kills", action="store_true", help="on each page Android closes the app, and it has to open there again")
+    parser.add_argument("--out", type=Path, default=Path("walk"))
+    given = parser.parse_args()
+    if not given.serial.startswith("emulator-"):
+        parser.error("only on an emulator: this erases what the app has stored")
+    phone = Emulator(given.serial)
+    phone.prepare()
+    if given.what == "days":
+        phone.sh("cmd alarm set-timezone America/Sao_Paulo; settings put global hide_error_dialogs 1; "
+                 "for scale in window_animation_scale transition_animation_scale animator_duration_scale; do settings put global $scale 0; done")
+        return days(phone, given.apk, given.days)
+    given.out.mkdir(parents=True, exist_ok=True)
+    phone.sh("logcat -G 16M; logcat -b all -c")
+    done = False
+    try:
+        done = walked(phone, given)
+    finally:
+        # Also when it did not get that far: an app that closes as it opens says so only here.
+        closed = closings(phone, given.out)
+        for one in closed:
+            print("\nTHE APP CLOSED:\n" + one, flush=True)
+    if closed or not done:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
