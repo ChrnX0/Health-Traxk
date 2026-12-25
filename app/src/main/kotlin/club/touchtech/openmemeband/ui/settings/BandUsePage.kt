@@ -3,17 +3,11 @@ package club.touchtech.openmemeband.ui.settings
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -40,15 +34,12 @@ import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.ListRow
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
-import club.touchtech.openmemeband.ui.components.RowGroup
-import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.countForm
+import club.touchtech.openmemeband.ui.components.titledRows
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
@@ -81,9 +72,6 @@ private const val DAYS = 7L
 
 /** How far back its charges go: that many of them say how long one lasts. */
 private const val CHARGES_BACK = 180L
-
-/** Of a long list, what is in sight until somebody asks for the others. */
-private const val SHOWN = 5
 
 private const val DAY_S = 86_400L
 
@@ -128,12 +116,12 @@ internal fun BandUsePage(features: FeaturesViewModel = viewModel()) {
             item(key = "why") { WhyCard(use) }
             if (use.days.any { it != null }) item(key = "worn") { WornCard(use) }
         }
-        rows("off", R.string.band_use_off, use.off) { i, span -> OffRow(span, still = i == 0 && use.offAtLast, zone, clock) }
+        titledRows("off", R.string.band_use_off, use.off) { i, span -> OffRow(span, still = i == 0 && use.offAtLast, zone, clock) }
         val every = BandUse.chargedEvery(seen.charges)
-        rows("charges", R.string.band_use_charges, seen.charges.asReversed(), first = every?.let { { FigureRow(stringResource(R.string.band_use_charged_every), null, daysText(it)) } }) { _, charge ->
+        titledRows("charges", R.string.band_use_charges, seen.charges.asReversed(), first = every?.let { { FigureRow(stringResource(R.string.band_use_charged_every), null, daysText(it)) } }) { _, charge ->
             ListRow(readingTime(charge.start, clock), stringResource(R.string.band_use_charge, charge.from, charge.to, lasted(charge.end - charge.start)))
         }
-        rows("power", R.string.band_use_power, seen.power.asReversed()) { _, event ->
+        titledRows("power", R.string.band_use_power, seen.power.asReversed()) { _, event ->
             ListRow(stringResource(powerName(event.power)), readingTime(event.at, clock))
         }
         item(key = "how") {
@@ -245,30 +233,6 @@ private fun OffRow(span: WearLog.Span, still: Boolean, zone: ZoneId, clock: Cloc
         lasted(span.end - span.start),
     )
 }
-
-/** A titled list with the newest [all] first, the first few in sight. */
-private fun <T> LazyListScope.rows(key: String, @StringRes title: Int, all: List<T>, first: (@Composable () -> Unit)? = null, row: @Composable (Int, T) -> Unit) {
-    if (all.isEmpty()) return
-    item(key = "$key-title") { SectionTitle(stringResource(title)) }
-    item(key = key) {
-        var open by rememberSaveable { mutableStateOf(false) }
-        RowGroup {
-            first?.let { row { OneText(it) } }
-            all.take(if (open) all.size else SHOWN).forEachIndexed { i, one -> row { OneText { row(i, one) } } }
-            if (!open && all.size > SHOWN) {
-                row {
-                    Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        PillButton(stringResource(R.string.band_use_more, all.size - SHOWN), { open = true }, style = PillStyle.TONAL)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** A row that opens nothing: a screen reader says its texts together, and not one by one. */
-@Composable
-private fun OneText(row: @Composable () -> Unit) = Box(Modifier.semantics(mergeDescendants = true) {}) { row() }
 
 @StringRes
 private fun causeName(cause: BandUse.Cause) = when (cause) {

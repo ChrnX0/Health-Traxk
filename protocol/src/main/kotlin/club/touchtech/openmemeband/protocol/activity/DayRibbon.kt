@@ -43,8 +43,18 @@ public object DayRibbon {
 
     public enum class MomentKind { SLEEP, NAP, WORKOUT, WALK, PULSE_HIGH, NO_READING }
 
-    /** [steps] is only given for walks. [minutes] is what to say it lasted: a night leaves out the time awake. */
-    public data class Moment(val kind: MomentKind, val start: Long, val end: Long, val steps: Int = 0, val minutes: Int = ((end - start) / 60).toInt())
+    /**
+     * [steps] is only given for walks. [minutes] is what to say it lasted: a night leaves out the time awake. [missing] is why nothing was
+     * read, where a band noted it.
+     */
+    public data class Moment(
+        val kind: MomentKind,
+        val start: Long,
+        val end: Long,
+        val steps: Int = 0,
+        val minutes: Int = ((end - start) / 60).toInt(),
+        val missing: MissingReadings.Stretch? = null,
+    )
 
     public data class Day(
         val date: LocalDate,
@@ -206,7 +216,7 @@ public object DayRibbon {
         return Span(from - Math.floorMod(from, SLOT_SECONDS), end)
     }
 
-    /** [readings], [nights] and [workouts] may reach outside the day; only what touches it is used. */
+    /** [readings], [nights], [workouts] and [missing], when no band could read, may reach outside the day; only what touches it is used. */
     public fun build(
         date: LocalDate,
         zone: ZoneId,
@@ -214,6 +224,7 @@ public object DayRibbon {
         nights: List<Night>,
         workouts: List<Span>,
         normal: Normal,
+        missing: List<MissingReadings.Stretch> = emptyList(),
     ): Day {
         val (start, end) = bounds(date, nights, zone)
         val rows = readings.filter { it.time in start until end }.sortedBy { it.time }
@@ -249,7 +260,7 @@ public object DayRibbon {
             val near = listOfNotNull(raw.getOrNull(i - 1), raw.getOrNull(i + 1)).filter { it.read && it.depth == null }
             s.copy(movement = (2 * s.movement + near.sumOf { it.movement }) / (2 + near.size))
         }
-        return Day(date, start, end, slots, moments(start, end, slots, nights, workouts))
+        return Day(date, start, end, slots, moments(start, end, slots, nights, workouts, missing))
     }
 
     /** Readings this far apart still count as continuous: the band may measure every 1, 10 or 30 minutes. */
@@ -289,7 +300,7 @@ public object DayRibbon {
         return if (weight == 0L) -0.25 else sum / weight
     }
 
-    private fun moments(start: Long, end: Long, slots: List<Slot>, nights: List<Night>, workouts: List<Span>): List<Moment> {
+    private fun moments(start: Long, end: Long, slots: List<Slot>, nights: List<Night>, workouts: List<Span>, missing: List<MissingReadings.Stretch>): List<Moment> {
         val result = mutableListOf<Moment>()
         nights.filter { it.start < end && it.end > start }.forEach {
             val kind = if (it.nap) MomentKind.NAP else MomentKind.SLEEP
@@ -314,7 +325,15 @@ public object DayRibbon {
         fun List<Slot>.to(kind: MomentKind, steps: Int = 0) = Moment(kind, first().start, minOf(end, last().start + SLOT_SECONDS), steps)
         runs(1) { it.steps >= WALK_STEPS && !training(it) }.forEach { result += it.to(MomentKind.WALK, it.sumOf(Slot::steps)) }
         runs(2) { it.high && it.steps < WALK_STEPS && !training(it) }.forEach { result += it.to(MomentKind.PULSE_HIGH) }
-        runs(GAP_SLOTS) { !it.read }.forEach { result += it.to(MomentKind.NO_READING) }
+        val breaks = runs(1) { !it.read }.map { it.to(MomentKind.NO_READING) }
+        val known = missing.filter { why -> breaks.any { it.start < why.end && it.end > why.start } }.sortedBy { it.start }
+        known.forEach { result += Moment(MomentKind.NO_READING, maxOf(it.start, start), minOf(it.end, end), missing = it) }
+        breaks.forEach { gap ->
+            // What is left of it before, between and after what is known.
+            val ends = listOf(gap.start) + known.map { it.end.coerceIn(gap.start, gap.end) }
+            val starts = known.map { it.start.coerceIn(gap.start, gap.end) } + gap.end
+            ends.zip(starts).filter { (from, to) -> to - from >= GAP_SECONDS }.forEach { (from, to) -> result += Moment(MomentKind.NO_READING, from, to) }
+        }
         return result.sortedWith(compareBy({ it.start }, { it.kind }))
     }
 
@@ -353,5 +372,7 @@ public object DayRibbon {
     /** What makes a heart rate worth a line of its own: this many usual spreads from the hour's median, and at least this many bpm. */
     private const val FAR_SPREADS = 2.5
     private const val MIN_AWAY = 12.0
-    private const val GAP_SLOTS = 6
+
+    /** Nobody asks about a shorter break, unless it is known why. */
+    private const val GAP_SECONDS = 3600L
 }
