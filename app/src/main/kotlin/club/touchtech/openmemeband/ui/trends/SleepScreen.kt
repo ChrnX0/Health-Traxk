@@ -145,6 +145,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.startOfRange
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.whole
@@ -899,7 +900,7 @@ private fun SleepPatternCard(sleep: HealthStore.Sleep, measured: Int?, usual: Pe
     ) {
         Text(stringResource(R.string.traxk_sleep_pattern), style = Omb.text.cardTitle, color = c.text)
         if (usual != null) {
-            Text(
+            WholeText(
                 stringResource(
                     R.string.traxk_pattern_sleep_reference, hm(usual.low.roundToInt()), onDays(hm(usual.high.roundToInt()), usual.of),
                     counted(R.plurals.count_nights, usual.typical.nights),
@@ -1620,14 +1621,14 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, usua
         } else {
             val place = usual.position(minutes)
             RangeBar(minutes.toDouble(), usual.first.toDouble(), usual.last.toDouble(), look.color.copy(alpha = 1f))
-            Text(
+            WholeText(
                 stringResource(
                     when (place) {
                         PersonalRange.Position.ABOVE -> R.string.ux_disc_above
                         PersonalRange.Position.BELOW -> R.string.ux_disc_below
                         PersonalRange.Position.WITHIN -> R.string.ux_disc_within
                     },
-                    hm(usual.first), hm(usual.last),
+                    startOfRange(hm(usual.first), hm(usual.last)), hm(usual.last),
                 ),
                 style = Omb.text.meta, color = if (place.out) c.energy else c.textSecondary,
             )

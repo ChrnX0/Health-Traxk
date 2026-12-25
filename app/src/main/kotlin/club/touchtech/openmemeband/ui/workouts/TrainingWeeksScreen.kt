@@ -90,6 +90,7 @@ import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.shade
+import club.touchtech.openmemeband.ui.today.startOfRange
 import club.touchtech.openmemeband.ui.trends.DayBars
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.hm
@@ -152,7 +153,7 @@ internal fun WeekCard(log: List<WorkoutLog.Entry>, unusual: Set<Long>?, onOpen: 
             Text(totalsLine(now.totals, withTime = false), style = Omb.text.rowSub, color = c.textSecondary)
         }
         // The line keeps its place until it is known.
-        Text(usual?.let { verdict(now, running = true, MINUTES, it) } ?: " ", style = Omb.text.body, color = c.text)
+        WholeText(usual?.let { verdict(now, running = true, MINUTES, it) } ?: " ", style = Omb.text.body, color = c.text)
         DayBars(
             values = weeks.map { w -> w.totals.seconds.takeIf { it > 0 } },
             name = stringResource(R.string.ux_workouts_weeks, WEEKS),
@@ -272,7 +273,7 @@ private fun AgainstOthers(page: TrainingPage, running: Boolean, measure: Trainin
     val c = Omb.colors
     val week = page.week
     val usual = remember(page, measure) { page.usual(measure) }
-    Text(verdict(week, running, measure, usual), style = Omb.text.body, color = c.text)
+    WholeText(verdict(week, running, measure, usual), style = Omb.text.body, color = c.text)
     if (measure != MINUTES && week.effort != null && !week.whole) {
         Text(stringResource(R.string.weeks_partial, week.readPercent), style = Omb.text.rowSub, color = c.textSecondary)
     }
@@ -456,7 +457,7 @@ private fun told(value: Int, measure: TrainingWeeks.Measure): String = if (measu
 private fun verdict(week: TrainingWeeks.Week, running: Boolean, measure: TrainingWeeks.Measure, usual: TrainingWeeks.Usual): String {
     val range = usual.range ?: return counted(if (running) R.plurals.weeks_missing else R.plurals.weeks_were_missing, usual.missing)
     val high = told(range.last, measure)
-    val low = if (measure == EFFORT) count(range.first) else hm(range.first)
+    val low = if (measure == EFFORT) count(range.first) else startOfRange(hm(range.first), high)
     val between = if (range.first == 0) stringResource(R.string.weeks_range_to, high) else stringResource(R.string.weeks_range, low, high)
     val says = when (TrainingWeeks.position(week, running, measure, range)) {
         null -> R.string.weeks_usual
