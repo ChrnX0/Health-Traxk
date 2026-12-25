@@ -21,6 +21,9 @@ captures/
 *.dex
 *.xapk
 
+# Python
+__pycache__/
+
 # What tools/ci/test_parts.py makes on GitHub
 app/test-parts.txt
 
