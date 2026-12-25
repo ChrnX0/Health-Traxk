@@ -76,6 +76,13 @@ internal class PhonePlayer(context: Context, private val changed: () -> Unit) {
 /** Playing, or about to. */
 internal fun PlaybackState?.plays(): Boolean = this?.state == PlaybackState.STATE_PLAYING || this?.state == PlaybackState.STATE_BUFFERING
 
+/** The name of what plays, and whose it is. Some players only fill what is meant for a display. */
+internal val MediaMetadata?.title: String get() = first(MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+internal val MediaMetadata?.artist: String
+    get() = first(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
+
+private fun MediaMetadata?.first(vararg keys: String) = keys.firstNotNullOfOrNull { key -> this?.getString(key)?.takeIf { it.isNotBlank() } }.orEmpty()
+
 /** Unofficial but long-standing broadcast; if it ever stops, the volume just follows with the next change. */
 internal const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
 

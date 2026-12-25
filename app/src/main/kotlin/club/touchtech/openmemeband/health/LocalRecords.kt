@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import java.time.LocalDate
 
@@ -57,7 +58,7 @@ internal class LocalRecords(private val context: Context, private val store: Hea
         RecordKind.OMRON -> time.now().let { store.deleteOmronRange(it.first, it.last) }
         RecordKind.DIARY -> time.today().let { SleepDiaryStore.deleteRange(context, it.first, it.last) + DiscoveryStore.deleteReasons(context, it.first, it.last) }
         RecordKind.CONNECTIONS -> ConnectionHistoryStore.list(context).size.also { ConnectionHistoryStore.clear(context) }
-    }
+    }.also { DriveBackup.get(context).onErased() }
 
     private fun RecordTime.now() = seconds(System.currentTimeMillis() / 1000)
 

@@ -87,7 +87,8 @@ class StressPageTest : InTheMorning() {
         day(today, 0..8)
         page()
         assertSees("Seu normal em cada hora")
-        assertEquals("08:07 · ${40 + turn(today)} · leve · seu normal: 39 a 43", touched("Estresse", 8.1f / 24))
+        // The other days were read at 40, 41 and 42.
+        assertEquals("08:07 · ${40 + turn(today)} · leve · seu normal: 40 a 42", touched("Estresse", 8.1f / 24))
         val chart = picture("Estresse")
         val empty = chart.at(15.5f / 24, 80)
         assertNotEquals("usual in the afternoon, still to come", empty, chart.at(15.5f / 24, 41))
@@ -122,7 +123,7 @@ class StressPageTest : InTheMorning() {
         day(today)
         page()
         assertEquals("15:07 · ${40 + turn(today)} · leve", touched("Estresse", 15.1f / 24))
-        assertEquals("seu normal: 39 a 43", touched("Estresse", 10.1f / 24)?.substringAfter("leve · "))
+        assertEquals("seu normal: 40 a 42", touched("Estresse", 10.1f / 24)?.substringAfter("leve · "))
     }
 
     @Test

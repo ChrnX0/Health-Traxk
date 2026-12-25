@@ -47,10 +47,10 @@ class BandScreenshots(
     fun start() {
         scope.launch {
             combine(settings, support.known) { _, _ -> on }.distinctUntilChanged().collect { on ->
-                // Used by the next login; a band that is already connected is told now.
+                // Used by the next login; a band that is already connected, and that has pictures to give, is told now.
                 val changed = connection.takesScreenshots != on
                 connection.takesScreenshots = on
-                if (changed && connection.isReady) {
+                if (changed && connection.isReady && !support.never(BandSupport.SCREENSHOTS)) {
                     connection.sendCapabilities()
                     if (on) request()
                 }

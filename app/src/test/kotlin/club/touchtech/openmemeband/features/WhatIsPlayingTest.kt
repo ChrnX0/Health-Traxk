@@ -117,6 +117,28 @@ class WhatIsPlayingTest {
         assertEquals("on the screen", "Te Amo ❤️" to "Ana 🎶", screen.now.value?.let { it.title to it.artist })
     }
 
+    /** Podcast and radio apps, some of them. Android's own player goes by these names too. */
+    @Test
+    fun `a player that names it only for a display`() {
+        val track = MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "").putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, "Episode 12")
+            .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, "The show").build()
+        Player("podcasts").apply { opens(); says(PlaybackState.STATE_PLAYING, track); sounds() }
+        pass(1_000)
+        assertEquals("on the band", "Episode 12" to "The show", band().let { it.title to it.artist })
+        assertEquals("on the screen", "Episode 12" to "The show", screen.now.value?.let { it.title to it.artist })
+    }
+
+    /** Players that don't know how long it is write 0, -1, or the lowest number there is. */
+    @Test
+    fun `something with no known end`() {
+        val radio = Player("radio").apply { opens() }
+        for (length in listOf(0L, -1L, Long.MIN_VALUE + 1)) {
+            radio.says(PlaybackState.STATE_PLAYING, MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "News $length").putLong(MediaMetadata.METADATA_KEY_DURATION, length).build(), at = 90_000)
+            pass(1_000)
+            assertEquals("told as $length", Triple("News $length", 0, 0), band().let { Triple(it.title, it.at, it.length) })
+        }
+    }
+
     @Test
     fun `the volume, changed on the phone or on the band`() {
         Player("radio").apply { opens(); says(PlaybackState.STATE_PLAYING, "News"); sounds() }
@@ -148,12 +170,12 @@ class WhatIsPlayingTest {
         assertEquals("on the screen", title to playing, screen.now.value?.let { it.title to it.playing })
     }
 
-    private class OnBand(val title: String?, val artist: String?, val playing: Boolean, val volume: Int?)
+    private class OnBand(val title: String?, val artist: String?, val playing: Boolean, val volume: Int?, val at: Int?, val length: Int?)
 
     private fun band(): OnBand {
         assertTrue("the band was told something", link.sent.isNotEmpty())
         val info = Message(link.sent.last()).message(20)!!.message(1)!!
-        return OnBand(info.text(4), info.text(5), info.int(1) == 1, info.int(2))
+        return OnBand(info.text(4), info.text(5), info.int(1) == 1, info.int(2), info.int(6), info.int(7))
     }
 
     /**
@@ -173,16 +195,18 @@ class WhatIsPlayingTest {
 
         fun sounds() = tell()
 
-        fun says(now: Int, title: String, at: Long = 0, artist: String? = null) {
+        fun says(now: Int, title: String, at: Long = 0, artist: String? = null) =
+            says(now, MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, artist).build(), at)
+
+        fun says(now: Int, track: MediaMetadata, at: Long = 0) {
             if (now in STARTING && state !in STARTING) {
                 list.remove(controller)
                 list.add(0, controller)
             }
             state = now
             val said = PlaybackState.Builder().setState(now, at, 1f).build()
-            val track = MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, artist).build()
             val shadow = shadowOf(controller)
-            val newTrack = shadow.callbacks.isNotEmpty() && controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) != title
+            val newTrack = shadow.callbacks.isNotEmpty() && controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) != track.getString(MediaMetadata.METADATA_KEY_TITLE)
             shadow.setMetadata(track)
             shadow.setPlaybackState(said)
             if (newTrack) shadow.executeOnMetadataChanged(track)

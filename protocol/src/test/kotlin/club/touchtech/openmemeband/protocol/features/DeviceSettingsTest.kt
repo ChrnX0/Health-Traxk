@@ -176,6 +176,19 @@ class DeviceSettingsTest {
         assertEquals(7, out.message(2)!!.message(2)!!.int(1))
     }
 
+    /** A Band 10 always tells the last number of both, and drops a whole message that lacks it, without a word. */
+    @Test
+    fun `a part the band never told of is written whole`() {
+        fun part(written: ByteArray) = ProtoMessage.parse(written).message(2)!!
+        val sleep = SleepModeSettings.read(ByteArray(0))
+        val stress = StressSettings(allDay = true, relaxReminder = true)
+        assertEquals(0, part(sleep.applyTo(ByteArray(0))).int(3))
+        assertEquals(80, part(stress.applyTo(ByteArray(0))).int(2))
+        val told = ProtoWriter().message(2, ProtoWriter().uint(2, 70).uint(3, 5)).toByteArray()
+        assertEquals(5, part(sleep.applyTo(told)).int(3))
+        assertEquals(70, part(stress.applyTo(told)).int(2))
+    }
+
     @Test
     fun `requests, writes and replies`() {
         val get = ProtoMessage.parse(DeviceSettings.request(SettingKind.SPO2))
@@ -212,6 +225,15 @@ class DeviceSettingsTest {
     }
 
     @Test
+    fun `quick replies that the band didn't store are turned down`() {
+        // Read in the band's program, not seen from a band: it says no in the same field as the yes, and never with a status.
+        fun answer(code: Int) = ProtoWriter().uint(1, 7).uint(2, 12).message(9, ProtoWriter().uint(11, code)).toByteArray()
+        assertEquals(Incoming.Ack(7, 12, 3), Incoming.parse(7, 12, answer(2)))
+        // 1: it stored some of them. Which ones, its list tells.
+        assertEquals(Incoming.Ack(7, 12, 0), Incoming.parse(7, 12, answer(1)))
+    }
+
+    @Test
     fun `an order of apps that the band can't use is turned down`() {
         // Read in the band's program, not seen from a band: field 3 comes in place of the list.
         fun answer(field: Int) = ProtoWriter().uint(1, 2).uint(2, 30).message(4, ProtoWriter().bytes(field, ByteArray(0))).toByteArray()
@@ -245,6 +267,19 @@ class DeviceSettingsTest {
         assertEquals(10_000, info.int(7))
         assertEquals(12, info.int(9))
         assertEquals(30, info.int(11))
+    }
+
+    /** A Band 10 keeps each of them in one byte or two. It drops the whole message, without a word, when one of them doesn't fit. */
+    @Test
+    fun `a goal too large for the band doesn't cost it the rest of the profile`() {
+        val profile = UserProfile(
+            heightCm = 70_000, weightKg = 70.5f, birthday = java.time.LocalDate.of(2000, 3, 9), sex = 1,
+            goalSteps = 100_000, goalCalories = 70_000, goalStandingHours = 300, goalMovingMinutes = 70_000, maxHeartRateOverride = 70_000,
+        )
+        val info = ProtoMessage.parse(DeviceSettings.userInfo(profile)).message(10)!!.message(1)!!
+        for (field in listOf(1, 5, 6, 7, 11)) assertEquals(65_535, info.int(field), "field $field")
+        assertEquals(255, info.int(9))
+        assertEquals(20000309, info.int(3))
     }
 
     @Test

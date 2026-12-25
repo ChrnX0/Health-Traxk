@@ -17,8 +17,10 @@
     <string name="traxk_drive_restore">Restaurar do Drive</string>
     <string name="traxk_drive_restore_sub">Confira a cópia antes de trocar os dados deste celular pelos dela.</string>
     <string name="traxk_drive_scope">O Drive guarda a cópia criptografada mais recente deste celular. As cópias feitas antes de reinstalar o app ou de restaurar um backup, e as de outro celular, continuam lá, e você escolhe qual restaurar. Guarde a senha do backup, porque ela é necessária para restaurar.</string>
-    <string name="traxk_drive_last">Último envio: %1$s</string>
+    <string name="traxk_drive_last">Última cópia: %1$s</string>
     <string name="traxk_drive_working">Processando…</string>
+    <string name="traxk_drive_sending">Enviando: %1$s de %2$s</string>
+    <string name="traxk_drive_cut">Já foram %1$s de %2$s. O próximo envio continua daí.</string>
     <string name="traxk_drive_oauth_missing">Esta versão do app não tem registro no Google, então o backup no Drive não funciona nela.</string>
     <string name="traxk_drive_authorize_failed">Não foi possível concluir a autorização do Google.</string>
     <string name="traxk_drive_issue_auth">Autorize o acesso ao Drive novamente para continuar.</string>

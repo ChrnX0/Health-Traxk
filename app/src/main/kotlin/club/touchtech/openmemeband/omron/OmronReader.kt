@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.omron
 
 import android.content.Context
 import androidx.core.content.edit
+import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.OmronOwner
@@ -361,10 +362,12 @@ internal class OmronReader(
         val (future, records) = found.records.partition { it.reading.at > tomorrow }
         val owner = OmronOwner(who.device, person)
         var new = 0
+        var gone = 0
         store.tx {
-            store.forgetOmronOfOthers(model, owner)
+            gone = store.forgetOmronOfOthers(model, owner)
             new = store.putOmron(records, owner)
         }
+        if (gone > 0) DriveBackup.get(context).onErased()
         val state = _state.value.copy(
             paired = true, person = person, trouble = null, readAt = now().epochSecond, brought = new, battery = who.read.battery ?: _state.value.battery,
             clockAhead = who.read.clockAhead?.toMinutes()?.toInt(), clockUnset = !who.clockSet, future = future.size, spoiled = found.broken + found.unread,

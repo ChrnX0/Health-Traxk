@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.data
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import java.time.ZonedDateTime
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -144,7 +145,7 @@ class BandTraining(private val band: SimulatedBand) {
     private fun say(e: Exercise, status: Int, files: List<ActivityFile> = emptyList()) {
         if (!e.told) return
         band.send(8, 26) { out ->
-            val body = Fields().int(1, now()).int(3, e.sport).int(4, status)
+            val body = Fields().int(1, now()).message(2, Fields().int(1, zone())).int(3, e.sport).int(4, status)
             if (files.isNotEmpty()) body.bytes(5, files.fold(ByteArray(0)) { all, file -> all + file.id.toBytes() })
             out.message(10, Fields().message(20, body))
         }
@@ -239,6 +240,9 @@ class BandTraining(private val band: SimulatedBand) {
     }
 
     private fun now() = (System.currentTimeMillis() / 1000).toInt()
+
+    /** Its time zone in quarters of an hour, as a number that may be negative goes in a message. */
+    private fun zone() = (ZonedDateTime.now().offset.totalSeconds / 900).let { (it shl 1) xor (it shr 31) }
 
     companion object {
         /** Fields of 8/49. */

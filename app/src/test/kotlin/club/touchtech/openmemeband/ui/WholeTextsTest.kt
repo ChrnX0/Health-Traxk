@@ -74,6 +74,7 @@ import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import java.time.LocalDate
 import kotlin.math.ln
+import kotlin.math.roundToInt
 
 /** What the app itself says in its longest words: goals, levels, figures, windows, messages and states of the band. */
 class WholeTextsTest : WholeTexts() {
@@ -499,6 +500,35 @@ class WholeTextsTest : WholeTexts() {
         }
     }
 
+    /** All out of it. The further back the more deep sleep, REM and time awake a night has, the most in the last days: so it is whatever day this runs on. */
+    @Test
+    fun `where the average of each stage falls in the usual is told in whole words`() {
+        aDay()
+        app.features.health.store.writableDatabase.execSQL("DELETE FROM sleep WHERE is_nap = 0")
+        for (back in 0L..80L) {
+            val more = (14 * ln(1.0 + back)).roundToInt()
+            val (deep, rem, awake) = listOf(62 + more, 65 + more, 10 + more)
+            val light = 610 - 2 * more + (back * 7 % 31).toInt()
+            val end = at(8, 30, today.minusDays(back))
+            put(
+                "sleep", "start" to end - (deep + light + rem + awake) * 60, "end_ts" to end, "deep_min" to deep, "light_min" to light, "rem_min" to rem,
+                "awake_min" to awake, "is_nap" to 0, "avg_hr" to 58, "avg_spo2" to 96,
+            )
+        }
+        atEverySize {
+            listOf(Period.WEEK, Period.MONTH).flatMap { period ->
+                go(Route.Sleep(period = period))
+                val out = listOf("Abaixo do seu normal: ", "Acima do seu normal: ", "Below your usual: ", "Above your usual: ")
+                fun told() = parts().filter(::inWindow).map(::words).filter { text -> out.any(text::startsWith) }
+                await { told().size == 4 }
+                assertEquals("stages out of the usual by the $period: ${told()}", 4, told().size)
+                explain(activity.getString(R.string.sleep_stage_avgs), activity.getString(R.string.ux_explain))
+                await { texts().any { "Uma noite curta tem menos REM" in it || "A short night has less REM" in it } }
+                still().map { "Sono by the $period: $it" }.also { back() }
+            }
+        }
+    }
+
     /** Below it, on a day whose kind is known: the longest that is said of a day. */
     @Test
     fun `where the stress of a day falls in the usual is told in whole words`() {
@@ -515,6 +545,26 @@ class WholeTextsTest : WholeTexts() {
                 if (period == Period.DAY) touched(activity.getString(R.string.h_stress), 0.5f)
                 (page + badTexts()).distinct().map { "the stress by the $period: $it" }.also { back() }
             }
+        }
+    }
+
+    /** The same of the pulse, with its own range, of three figures each; and what is told of it, and of what is behind the line. */
+    @Test
+    fun `where the pulse of a day falls in the usual is told in whole words`() {
+        aDay()
+        app.features.health.store.writableDatabase.execSQL("UPDATE minutes SET hr = 100, steps = 0")
+        for (back in 1L..41L) for (hour in 0..23) put("minutes", "ts" to at(hour, 30, today.minusDays(back)), "hr" to 110 + back % 3)
+        atEverySize {
+            go(Route.MetricDetail(Metric.HEART_RATE))
+            // To 112 on a working day. A day off is held against the days off only, which are fewer: to 113.
+            val below = listOf("Abaixo do seu normal para as horas medidas: 110 a 11", "Below your usual for the hours measured: 110 to 11")
+            await { written().any { text -> below.any(text::startsWith) } }
+            assertTrue("the place of the day: ${written()}", written().any { text -> below.any(text::startsWith) })
+            for (card in listOf(R.string.today_through_day, R.string.pulse_still)) explain(activity.getString(card), activity.getString(R.string.ux_explain))
+            await { listOf("6 semanas antes" to "6 weeks before", "A faixa cinza" to "The grey band").all { (pt, en) -> texts().any { pt in it || en in it } } }
+            val page = still()
+            touched(activity.getString(R.string.h_heart_rate), 0.5f)
+            (page + badTexts()).distinct().map { "the pulse of a day: $it" }.also { back() }
         }
     }
 

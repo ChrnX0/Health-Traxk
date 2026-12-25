@@ -20,7 +20,7 @@ class BandAlarmPage(private val band: SimulatedBand) {
 
     /** Takes what the phone sends with a 17/16. */
     fun take(order: Message?) {
-        if (!known) return band.send(17, 16) { it.int(SimulatedBand.STATUS, 1) }
+        if (!known) return band.send(17, 16, no = true) { it.int(SimulatedBand.STATUS, 1) }
         val alarm = order?.message(2) ?: return
         if (order.int(1) == 0) {
             rings++

@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.health.wristRecords
 import club.touchtech.openmemeband.protocol.activity.BestTimes
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.HeartAtPace
+import club.touchtech.openmemeband.protocol.activity.HeartByMonth
 import club.touchtech.openmemeband.protocol.activity.HeartDrift
 import club.touchtech.openmemeband.protocol.activity.HeartRates
 import club.touchtech.openmemeband.protocol.activity.PulseDrop
@@ -53,6 +54,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.ui.today.Period
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -150,7 +152,6 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     /** How [w] compares with the user's own last ones like it, with its ribbon and the sets written down during it. */
     internal suspend fun story(w: HealthStore.Workout, extras: WorkoutExtras): WorkoutStoryPage = withContext(Dispatchers.IO) {
-        fun effort(x: HealthStore.Workout, drop: PulseDrop?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.shownDistance(), x.shownPace(), x.avgHr, drop)
         val date = Instant.ofEpochSecond(w.start).atZone(ZoneId.systemDefault()).toLocalDate()
         val resting = if (Sports.of(w).level) restingOn(date) else null
         val mine = effort(w, extras.falls.drop).copy(resting = resting)
@@ -188,6 +189,8 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             drift = resting?.let { w.way(extras.route) }?.let { HeartDrift.of(it, extras.heartRate, extras.heartHoldS, resting) },
         )
     }
+
+    private fun effort(x: HealthStore.Workout, drop: PulseDrop?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.shownDistance(), x.shownPace(), x.avgHr, drop)
 
     /** Other workouts of the same sport that went the same way, newest first (idea 058). */
     suspend fun sameRoute(w: HealthStore.Workout, route: List<HealthStore.Point>): List<HealthStore.Workout> = withContext(Dispatchers.IO) {
@@ -228,6 +231,22 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             },
         )
     }.flowOn(Dispatchers.IO)
+
+    // --- training months ---
+
+    /**
+     * What the heart rate of [runs], all of one sport, says of the months up to the one that begins on [first], each run carried to the same pace; and
+     * again as the usual resting heart rate changes. Null when it says nothing.
+     */
+    internal fun heartByMonth(runs: List<HealthStore.Workout>, first: LocalDate, zone: ZoneId): Flow<HeartMonths?> {
+        val efforts = runs.map { effort(it, null) }
+        fun of(resting: Int?) = HeartByMonth.of(efforts, resting, first, zone, MONTHS)
+        val end = Period.MONTH.endOf(first)
+        return combine(health.store.changes, UsualChanges.flow) { _, _ -> restingOn(LocalDate.now(zone).takeIf { it < end } ?: end) }.distinctUntilChanged()
+            // Any resting heart rate tells whether there are runs that only wait for it.
+            .map { resting -> if (resting != null) of(resting)?.let(::HeartMonths) else of(60)?.let { HeartMonths(null) } }
+            .flowOn(Dispatchers.IO)
+    }
 
     // --- records ---
 

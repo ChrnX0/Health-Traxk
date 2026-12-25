@@ -278,13 +278,18 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }
     }
 
-    /** Android lets the app see the phone's notifications, the ones in [shade]. Before the settings are read no app seems to be picked. */
+    /** Until they are read, [state] tells what nobody chose: no app picked, no call to show. */
+    private suspend fun settingsRead() {
+        val saved = store.current()
+        withTimeoutOrNull(SETTINGS_MS) { state.first { it == saved } }
+    }
+
+    /** Android lets the app see the phone's notifications, the ones in [shade]. */
     fun onShade(shade: () -> List<StatusBarNotification>?) {
         val since = notifications.sawUntil() // now: the next one may come before the settings do
         scope.launch {
             runCatching { phoneAlarm.onShade() }.onFailure { LogBook.w("The phone's alarm went unseen", it) }
-            val saved = store.current()
-            withTimeoutOrNull(SETTINGS_MS) { state.first { it == saved } }
+            settingsRead()
             runCatching { shade()?.let(navigation::onShade) }.onFailure { LogBook.w("Navigation update failed", it) }
             notifications.catchUp(since, shade)
         }
@@ -387,6 +392,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     fun start() {
         calls.start()
+        scope.launch {
+            settingsRead()
+            calls.askPhone()
+        }
         find.start()
         music.start()
         ContextCompat.registerReceiver(
@@ -456,6 +465,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             connection.ready.collect {
                 // Give the band a moment after login; it sends its own burst of requests first.
                 delay(POST_LOGIN_DELAY_MS)
+                runCatching { calls.onReady() }.onFailure { LogBook.w("Calls went unseen", it) } // first: a phone rings for half a minute
                 runCatching { weather.onReady() }.onFailure { LogBook.w("Weather setup failed", it) }
                 runCatching { find.sendSilentMode() }
                 runCatching { alarms.refresh() }
@@ -471,7 +481,6 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     }
                 }
                 runCatching { notifications.onReady() }
-                runCatching { calls.onReady() }
                 runCatching { sendProfile() }
                 runCatching { syncLanguage() }
                 runCatching { calendar.onReady() }.onFailure { LogBook.w("Calendar sync failed", it) }

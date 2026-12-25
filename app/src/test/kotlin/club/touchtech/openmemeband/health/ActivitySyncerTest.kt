@@ -3,15 +3,19 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import club.touchtech.openmemeband.data.BandFiles
 import club.touchtech.openmemeband.data.BandOccurrence
+import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.session.BandEvent
 import java.io.ByteArrayOutputStream
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.zip.CRC32
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -216,6 +220,16 @@ class ActivitySyncerTest {
     }
 
     @Test
+    fun `the first start of an app with no files tells of nothing new`() = runTest {
+        start()
+        val before = store.changes.value
+        val once = listOf(syncer.backfillOnce(), syncer.hrvBackfillOnce(), syncer.recoverNightsOnce())
+        runCurrent()
+        assertTrue(once.all { it.isCompleted })
+        assertEquals("every screen is read again, and a copy goes to Drive", before, store.changes.value)
+    }
+
+    @Test
     fun `files saved before an interruption are read at the next start, though one of them is damaged`() = runTest {
         val night = 1_795_212_600L
         store.writableDatabase.execSQL("INSERT INTO raw_files (key, ts, type, subtype, detail, bytes, parsed) VALUES ('damaged', 1, 0, 8, 0, X'00', 0)")
@@ -397,6 +411,112 @@ class ActivitySyncerTest {
         runCurrent()
         assertEquals("the second stretch of the night", 2, store.sleeps(0, Long.MAX_VALUE).size)
     }
+
+    /** Seven hours of sleep that ended [ago] minutes ago and came from [band] as soon as they did, with the minutes of the hours after. */
+    private fun cameOnWakingUp(ago: Long = 180, band: Int = 1): ActivityFile {
+        val woke = (System.currentTimeMillis() / 60_000 - ago) * 60
+        val sent = BandFiles.sleep(listOf(BandSleep(woke - 7 * 3_600, listOf(2 to 420))))
+        val file = ActivityFile(sent.id, sent.raw, band)
+        store.putRaw(file)
+        store.writableDatabase.execSQL("UPDATE raw_files SET received_at = ?", arrayOf<Any>(woke * 1_000))
+        HealthIngest(store).ingest(file)
+        store.putMinutes(0, (woke until woke + 4 * 3_600 step 60).map { MinuteSample(it, heartRate = 70) })
+        return file
+    }
+
+    /** Where it is two in the afternoon now, whenever this runs: there the last twelve hours are all of one day. */
+    private val afternoon: ZoneId = ZoneOffset.ofHours(14 - Instant.now().atZone(ZoneOffset.UTC).hour)
+
+    private fun isOver(): Boolean = store.nightIsOver(store.sleeps(0, Long.MAX_VALUE).byDay(afternoon).single().date, afternoon)
+
+    @Test
+    fun `a night that came on waking up is over once the band was asked again and had nothing newer of it`() = runTest {
+        cameOnWakingUp()
+        // An older night that the band lists and never sends says nothing of this one, nor does a file of something else.
+        earlier = listOf(allDaySleep(1_795_212_600L, 1_795_212_600L), file(System.currentTimeMillis() / 1_000 - 3_600), file(1_000))
+        mute += earlier.take(2).map { it.id }
+        start()
+        assertFalse("since then nobody has asked", isOver())
+        syncer.sync(background = true)
+        advanceTimeBy(20_002)
+        assertTrue(isOver())
+    }
+
+    @Test
+    fun `a night may still have grown when the band was asked too soon, or not all it has of its nights came`() = runTest {
+        start()
+        fun pass() {
+            syncer.sync(background = true)
+            advanceTimeBy(40_002)
+        }
+        for (ago in listOf(26 * 60L, 180L)) {
+            store.writableDatabase.execSQL("DELETE FROM sleep")
+            val night = cameOnWakingUp(ago)
+            earlier = listOf(night)
+            mute += night.id
+            pass()
+            assertFalse("the one of $ago minutes ago was listed again, and never came", isOver())
+        }
+        earlier = emptyList()
+        link.onSend = { if (FakeBandLink.commandOf(it) == "8/1") answer(it) }
+        pass()
+        assertFalse("without the list of the days before, where the nights are", isOver())
+        link.onSend = ::answer
+        link.address = "11:22:33:44:55:66"
+        pass()
+        assertFalse("that was the other band", isOver())
+        link.address = "AA:BB:CC:DD:EE:FF"
+        store.writableDatabase.execSQL("DELETE FROM sleep")
+        cameOnWakingUp(ago = 30)
+        pass()
+        assertFalse("asked half an hour after it ended", isOver())
+    }
+
+    /** The link can drop between one file and the next, and the minutes of the whole day come before the second stretch of the night. */
+    @Test
+    fun `a night in two stretches is not over while the second one has not come`() = runTest {
+        val now = System.currentTimeMillis() / 60_000 * 60
+        fun stretch(hoursAgo: Long, minutes: Int) = BandFiles.sleep(listOf(BandSleep(now - hoursAgo * 3_600, listOf(2 to minutes))))
+        val first = stretch(hoursAgo = 11, minutes = 240)
+        val second = stretch(hoursAgo = 6, minutes = 210)
+        store.putMinutes(0, (now - 6 * 3_600 until now step 60).map { MinuteSample(it, heartRate = 60) })
+        start()
+        fun pass() {
+            syncer.sync(background = true)
+            advanceTimeBy(20_001)
+        }
+        pass()
+        lastAsked(hoursAgo = 12)
+        earlier = listOf(first, second)
+        mute += second.id
+        pass()
+        assertEquals(1, store.sleeps(0, Long.MAX_VALUE).size)
+        assertFalse(isOver())
+        mute.clear()
+        pass()
+        assertEquals(2, store.sleeps(0, Long.MAX_VALUE).size)
+        assertTrue(isOver())
+    }
+
+    @Test
+    fun `a night that is listed and never sent is given up on, as any other file is`() = runTest {
+        val night = cameOnWakingUp()
+        earlier = listOf(night)
+        mute += night.id
+        start()
+        fun pass() {
+            syncer.sync(background = true)
+            advanceTimeBy(10_001)
+        }
+        repeat(2) { pass() }
+        assertFalse("it may still come", isOver())
+        pass()
+        assertTrue(isOver())
+    }
+
+    /** As if the last pass that brought all it had to had been [hoursAgo] hours ago: the wall clock doesn't move here. */
+    private fun lastAsked(hoursAgo: Long) = context.getSharedPreferences("activity_sync", Context.MODE_PRIVATE).edit()
+        .putLong("nights_taken_1", System.currentTimeMillis() / 1_000 - hoursAgo * 3_600).commit()
 
     private fun TestScope.announcements(): List<Long> {
         val said = mutableListOf<Long>()

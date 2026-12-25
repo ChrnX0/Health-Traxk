@@ -142,7 +142,7 @@ object AppBackup {
 
     private fun writeBackup(context: Context, openOutput: () -> OutputStream): Int {
         val base = context.dataDir
-        val tmp = Files.createTempDirectory(context.cacheDir.toPath(), "backup-").toFile()
+        val tmp = Files.createTempDirectory(context.cacheDir.toPath(), SNAPSHOT).toFile()
         try {
             // A consistent copy of the database (and its write-ahead log) while nothing writes to it.
             HealthStore.get(context).snapshotTo(File(tmp, "databases"))
@@ -183,7 +183,7 @@ object AppBackup {
                 it.fileName == ENCRYPTED_PAYLOAD && it.isEncrypted && it.encryptionMethod == EncryptionMethod.AES
             } ?: return RestoreResult.NotABackup
             // Authenticate the complete encrypted entry before the inner ZIP can stage any data.
-            val plaintext = File.createTempFile("restore-archive-", ".zip", context.cacheDir)
+            val plaintext = File.createTempFile(UNPACKED, ".zip", context.cacheDir)
             try {
                 zip.getInputStream(header).use { input ->
                     plaintext.outputStream().buffered().use { output -> copyRestoreArchive(input, output) }
@@ -301,6 +301,7 @@ object AppBackup {
 
     /** Puts a staged restore in place. Call first thing at startup, before any data is opened. */
     fun applyPending(context: Context) {
+        context.cacheDir.listFiles { file -> LEFT_BEHIND.any(file.name::startsWith) }?.forEach { it.deleteRecursively() }
         val restore = RestoreFiles(
             context.dataDir, staging(context), File(context.noBackupFilesDir, "restore-rollback"),
             withCopies(PATHS) + listOf("databases/health.db-shm", "databases/health.db-journal"),
@@ -330,6 +331,13 @@ object AppBackup {
         Runtime.getRuntime().exit(0)
     }
 
+    /**
+     * What an app that was closed in the middle of a backup, of a restore or of a move to another phone leaves in the cache: the whole
+     * history, some of it with no password. The copies on their way to Google Drive aren't here, because those go on.
+     */
+    private val LEFT_BEHIND = listOf(SNAPSHOT, UNPACKED, DriveBackup.RESTORING, PhoneMove.PREFIX)
+    private const val SNAPSHOT = "backup-"
+    private const val UNPACKED = "restore-archive-"
     private const val READY = ".ready"
     private const val ENCRYPTED_PAYLOAD = "health-traxk-backup.zip"
 
