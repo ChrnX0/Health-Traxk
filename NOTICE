@@ -46,6 +46,8 @@ Component                               Licence             Text
 Nunito and Bricolage Grotesque fonts    OFL-1.1             fonts-OFL.txt
 Material Symbols and Icons              Apache-2.0          material-symbols-Apache-2.0.txt
 GeoNames data (world clock cities)      CC-BY-4.0           geonames-CC-BY-4.0.txt
+OpenPowerlifting data (what people      Public domain       https://data.openpowerlifting.org
+  who compete lift)
 AndroidX, Jetpack Compose, Health       Apache-2.0          material-symbols-Apache-2.0.txt
   Connect client, WorkManager                                 (same licence text)
 Kotlin standard library                 Apache-2.0          same

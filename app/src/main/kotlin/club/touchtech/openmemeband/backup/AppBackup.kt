@@ -76,6 +76,7 @@ object AppBackup {
         "files/rest_times.json",
         "files/rep_goals.json",
         "files/weekly_exercise.json",
+        "files/competed_lifts.json",
         "files/wellbeing.json",
         "files/guidance.json",
         "files/readiness_feedback.json",
