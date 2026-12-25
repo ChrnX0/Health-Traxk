@@ -543,12 +543,12 @@ class ScreenTour {
         else -> emptyList()
     }
 
-    /** Of a field, what it asks for. */
+    /** Of a field, what it asks for. The spaces that hold a line together are written as any other in the script. */
     private fun words(n: SemanticsNode): String = listOf(
         n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text },
         n.config.getOrNull(SemanticsProperties.HintText).orEmpty(),
         n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" "),
-    ).filter(String::isNotBlank).joinToString(" ").trim()
+    ).filter(String::isNotBlank).joinToString(" ").replace('\u00a0', ' ').trim()
 
     private fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
 
