@@ -309,8 +309,8 @@ class PhotoFaceScreenTest : RealApp() {
 
     @Test
     fun `the face from before is one tap away`() {
-        app.features.settingMemory.proved(BandListKeys.PHOTO_FACE)
         show(photo(Color.RED), connected = true)
+        app.features.settingMemory.proved(BandListKeys.PHOTO_FACE)
         assertGone("Voltar ao mostrador")
         install()
         tap("Voltar ao mostrador “Clássico”")
@@ -320,7 +320,9 @@ class PhotoFaceScreenTest : RealApp() {
 
     @Test
     fun `without the band the face is made all the same`() {
-        show(photo(Color.RED))
+        show(photo(Color.RED), connected = true)
+        band.disconnect()
+        settle(500)
         tap("Grande")
         assertEquals(FaceClock.BIG, draft.look.clock)
         assertSees("O que você montou fica guardado")
