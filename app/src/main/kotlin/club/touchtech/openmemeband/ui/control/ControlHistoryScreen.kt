@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -55,7 +56,7 @@ internal fun ControlHistoryScreen(features: FeaturesViewModel = viewModel(), ban
     val support by features.bandSupport.collectAsStateWithLifecycle()
     val changes = records.changes.filter { it.moved }
     val undoable = remember(records, live, misc, s) { changes.filter(features::canUndo).map { it.id }.toSet() }
-    var clearing by remember { mutableStateOf(false) }
+    var clearing by rememberSaveable { mutableStateOf(false) }
 
     PushedScreen(stringResource(R.string.control_history), onBack = { navigator.back() }) {
         item { Footnote(stringResource(R.string.control_history_sub)) }

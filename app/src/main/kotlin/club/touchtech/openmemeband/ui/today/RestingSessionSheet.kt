@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.today
 
 import android.content.Context
 import android.os.SystemClock
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import club.touchtech.openmemeband.R
@@ -30,14 +30,11 @@ import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.delay
-import java.text.DateFormat
-import java.util.Date
 
 /** A local, explicitly saved observation; never changes the band records. */
 @Composable
 internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0]
     val prefs = remember { context.getSharedPreferences("resting_session", Context.MODE_PRIVATE) }
     var posture by rememberSaveable { mutableIntStateOf(0) }
     var running by rememberSaveable { mutableStateOf(false) }
@@ -111,7 +108,10 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
         }
         if (savedAt > 0) {
             val position = stringResource(if (prefs.getInt("posture", 0) == 0) R.string.phase9_rest_sitting else R.string.phase9_rest_lying)
-            val whenText = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(savedAt)).wholeHours()
+            val whenText = dateTimeText(
+                context, savedAt,
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH,
+            )
             Text(stringResource(R.string.phase9_rest_last, whenText, position, prefs.getInt("count", 0), prefs.getInt("median", 0), prefs.getInt("min", 0), prefs.getInt("max", 0)), style = Omb.text.body, color = Omb.colors.textSecondary)
             Text(stringResource(R.string.phase9_rest_span, prefs.getLong("span", 0L)), style = Omb.text.body, color = Omb.colors.textSecondary)
             PillButton(stringResource(R.string.phase9_rest_delete), { prefs.edit().clear().apply(); savedAt = 0L }, style = PillStyle.OUTLINED)

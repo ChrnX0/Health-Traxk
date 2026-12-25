@@ -263,7 +263,7 @@ class WorkoutMeasuresTest : RealApp() {
         tap("Comparar")
         assertSees("No mesmo percurso")
         assertSees("Frequência cardíaca média 135 bpm 115 bpm")
-        assertSees("FC máxima 150 bpm 130 bpm")
+        assertSees("Batimento máximo 150 bpm 130 bpm")
     }
 
     @Test

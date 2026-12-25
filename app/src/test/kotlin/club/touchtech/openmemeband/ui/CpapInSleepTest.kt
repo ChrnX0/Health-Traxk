@@ -47,7 +47,7 @@ class CpapInSleepTest : RealCpap() {
             ),
             tips(chart),
         )
-        assertEquals(listOf("Profundo 1 evento em 1h 30m", "Leve 2 eventos em 5h 00m", "REM 1 evento em 50 min"), under("Em cada fase do sono", 3))
+        assertEquals(listOf("Profundo 1 evento em 1h 30m", "Leve 2 eventos em 5h 00m", "REM 1 evento em 50 min"), under("Em cada estágio do sono", 3))
     }
 
     @Test

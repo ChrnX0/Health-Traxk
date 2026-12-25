@@ -152,7 +152,7 @@
     <string name="settings_perms_sms">SMS</string>
     <string name="settings_perms_sms_why">Text back from the band when you can’t answer</string>
     <string name="settings_perms_access">Notification access</string>
-    <string name="settings_perms_access_why">Mirror chats and app alerts</string>
+    <string name="settings_perms_access_why">Show chats and app alerts on the band</string>
 
     <!-- Setup -->
     <string name="settings_setup_step">Step %1$d of %2$d</string>

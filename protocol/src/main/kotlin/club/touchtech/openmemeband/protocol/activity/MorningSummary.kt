@@ -13,6 +13,9 @@ public object MorningSummary {
         SLEEP_SHORT,
         SLEEP_LONG,
         SLEEP_ON_TARGET,
+
+        /** Only how long it was: there is no usual yet to hold it against. */
+        SLEEP_MEASURED,
         SLEEP_MISSING,
         BEDTIME_LATE,
         BEDTIME_EARLY,
@@ -66,6 +69,7 @@ public object MorningSummary {
                     measuredMinutes = recordedSleepMinutes,
                 )
             }
+            else -> out += Observation(kind = Kind.SLEEP_MEASURED, measuredMinutes = recordedSleepMinutes)
         }
 
         // 2. Bedtime regularity vs typical start

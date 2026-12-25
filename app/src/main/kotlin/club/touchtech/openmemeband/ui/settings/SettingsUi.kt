@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -256,7 +257,7 @@ internal fun <T> ChoicePills(options: List<Pair<T, String>>, selected: T, enable
 /** A "From 09:00" row that opens the time picker. */
 @Composable
 internal fun TimePickRow(label: String, time: DayTime, enabled: Boolean = true, onChange: (DayTime) -> Unit) {
-    var picking by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     val alpha = if (enabled) 1f else 0.5f
     InnerRow(
         Modifier.heightIn(min = 56.dp).clickable(enabled = enabled) { picking = true },

@@ -60,8 +60,10 @@ class MorningSummaryTest {
     }
 
     @Test
-    fun `says nothing of the duration while the usual is unknown`() {
-        assertEquals(emptyList(), MorningSummary.build(390, null, 0L, 0, null, null))
+    fun `tells only how long the night was while the usual is unknown`() {
+        val told = MorningSummary.build(390, null, 0L, 0, null, null).single()
+        assertEquals(MorningSummary.Kind.SLEEP_MEASURED, told.kind)
+        assertEquals(390, told.measuredMinutes)
     }
 
     @Test

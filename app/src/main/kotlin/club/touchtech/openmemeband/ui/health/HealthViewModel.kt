@@ -15,16 +15,16 @@ import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthDataExport
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.LocalRecords
 import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.PhoneDay
-import club.touchtech.openmemeband.health.RecordingStore
+import club.touchtech.openmemeband.health.RecordCount
+import club.touchtech.openmemeband.health.RecordKind
+import club.touchtech.openmemeband.health.RecordTime
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.SleepPdfReport
 import club.touchtech.openmemeband.health.SleepReportExport
 import club.touchtech.openmemeband.health.alerts
-import club.touchtech.openmemeband.health.deleteCpapRange
-import club.touchtech.openmemeband.health.deleteSleepRange
-import club.touchtech.openmemeband.health.deleteWorkoutsRange
 import club.touchtech.openmemeband.health.external
 import club.touchtech.openmemeband.health.externalCounts
 import club.touchtech.openmemeband.health.hrvFor
@@ -411,7 +411,16 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun shareRawFiles() {
-        viewModelScope.launch { runCatching { RouteExport.shareRawFiles(getApplication(), store) }.onFailure { LogBook.w("Raw export failed", it) } }
+        viewModelScope.launch {
+            try {
+                RouteExport.shareRawFiles(getApplication(), store)
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                LogBook.w("Raw export failed", error)
+                tell(getApplication<Application>().getString(R.string.traxk_export_failed))
+            }
+        }
     }
 
     fun reparse() {
@@ -436,19 +445,12 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         )
     }
 
-    fun deleteSleepData(fromSeconds: Long, toSeconds: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val count = store.deleteSleepRange(fromSeconds, toSeconds) + RecordingStore.deleteRange(getApplication(), fromSeconds, toSeconds) +
-                store.deleteCpapRange(fromSeconds, toSeconds)
-            tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, count))
-        }
-    }
+    private val records = LocalRecords(application, store)
 
-    fun deleteWorkoutData(fromSeconds: Long, toSeconds: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val count = store.deleteWorkoutsRange(fromSeconds, toSeconds)
-            tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, count))
-        }
+    internal suspend fun countRecords(kind: RecordKind, time: RecordTime): RecordCount = withContext(Dispatchers.IO) { records.count(kind, time) }
+
+    internal fun deleteRecords(kind: RecordKind, time: RecordTime) {
+        viewModelScope.launch(Dispatchers.IO) { tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, records.delete(kind, time))) }
     }
 
     private val _phoneGpsEnabled = MutableStateFlow(hub.gps.enabled)

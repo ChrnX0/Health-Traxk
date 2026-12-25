@@ -18,12 +18,15 @@ import com.google.android.gms.auth.api.identity.AuthorizationClient
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.tasks.Tasks
 import java.lang.reflect.Proxy
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -67,7 +70,7 @@ class DriveBackupTest : RealApp() {
 
     /** The automatic copy is on, and the last one went so many minutes ago, if any did. */
     private fun turnedOn(copiedMinutesAgo: Long?) {
-        prefs.edit().clear().putString("email", PretendDrive.EMAIL).putString("password", KeyVault.seal("a passphrase of the tests")).putBoolean("automatic", true)
+        prefs.edit().clear().putString("email", PretendDrive.EMAIL).putString("password", KeyVault.seal(PASSWORD)).putBoolean("automatic", true)
             .apply { copiedMinutesAgo?.let { putLong("last_upload", System.currentTimeMillis() - it * 60_000) } }.commit()
         startAgain()
     }
@@ -152,6 +155,31 @@ class DriveBackupTest : RealApp() {
     }
 
     @Test
+    fun `a copy goes on coming back while the phone is turned`() {
+        history()
+        turnedOn(copiedMinutesAgo = null)
+        assertTrue(upload(Cause.ASKED))
+        val network = CountDownLatch(1)
+        pretend.beforeDownload = { network.await(30, TimeUnit.SECONDS) }
+        open()
+        go(Route.SettingsSub(SettingsPage.DRIVE_BACKUP))
+        tap("Restaurar do Drive")
+        type("Senha do backup", PASSWORD)
+        rotate()
+        assertEquals("the password was lost", PASSWORD, typed("Senha do backup"))
+        assertFalse("the password was written out", PASSWORD in savedState())
+        tap("Conferir cópia")
+        rotate()
+        assertSees("Processando…")
+        network.countDown()
+        assertSees("Restaurar este backup?")
+        rotate()
+        assertSees("Restaurar este backup?")
+        tap("Agora não")
+        assertGone("Restaurar este backup?")
+    }
+
+    @Test
     fun `without wi-fi for two days any network will do`() {
         history()
         turnedOn(copiedMinutesAgo = 47 * 60)
@@ -187,5 +215,9 @@ class DriveBackupTest : RealApp() {
         val client = PretendDrive.real
         assertEquals("a limit for the whole upload", 0, client.callTimeoutMillis)
         assertTrue("no limit for a network gone silent", client.writeTimeoutMillis in 1..120_000 && client.readTimeoutMillis in 1..120_000)
+    }
+
+    private companion object {
+        const val PASSWORD = "a passphrase of the tests"
     }
 }

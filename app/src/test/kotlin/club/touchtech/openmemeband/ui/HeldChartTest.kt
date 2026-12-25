@@ -39,7 +39,7 @@ class HeldChartTest : RealApp() {
         }
         open(height = 7000, width = 384, fontScale = fontScale)
         ViewModelProvider(activity)[Navigator::class.java].select(Tab.TRENDS)
-        assertTrue("no cards", await { sees("FC em repouso") })
+        assertTrue("no cards", await { sees("Frequência em repouso") })
         tap(range)
         settle(1500)
     }

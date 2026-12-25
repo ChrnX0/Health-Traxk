@@ -146,8 +146,13 @@ internal object SleepDiaryStore {
         if (get(context, epochDay) != null) file.edit(context) { it.remove(epochDay.toString()) }
     }
 
+    private fun days(context: Context, fromEpochDay: Long, toEpochDay: Long) = all(context).keys.filter { it in fromEpochDay..toEpochDay }
+
+    /** How many entries [deleteRange] would delete. */
+    fun countRange(context: Context, fromEpochDay: Long, toEpochDay: Long): Int = days(context, fromEpochDay, toEpochDay).size
+
     fun deleteRange(context: Context, fromEpochDay: Long, toEpochDay: Long): Int {
-        val gone = all(context).keys.filter { it in fromEpochDay..toEpochDay }
+        val gone = days(context, fromEpochDay, toEpochDay)
         if (gone.isNotEmpty()) file.edit(context) { root -> gone.forEach { root.remove(it.toString()) } }
         return gone.size
     }
