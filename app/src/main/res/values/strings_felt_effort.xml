@@ -21,6 +21,10 @@
     <string name="felt_past_very_hard">Between very hard and maximal</string>
     <string name="felt_maximal">Maximal</string>
 
+    <!-- On the Workouts tab. %1$s: "7 of 10". -->
+    <string name="felt_kept">Rating kept: %1$s. It\'s on the workout\'s page.</string>
+    <string name="felt_no_more">The app won\'t ask here any more. To give a rating, open the workout\'s page.</string>
+
     <!-- %1$s: "315 points"; %3$s: "45 minutes". -->
     <string name="felt_points">%1$s by the rating: %2$d\u00A0×\u00A0%3$s of training</string>
 
@@ -59,6 +63,6 @@
 
     <string name="felt_how_scale">The rating goes from 0, rest, to 10, the hardest effort you ever made. The words are those of the published scale. It has none for 6, 8 and 9, and the app says which ones they are between.</string>
     <string name="felt_how_points">The points are the rating times the minutes of the workout. They don\'t use the heart rate, so they also tell of strength training and games. In a study with cycling and basketball they went along with the points made from the heart rate, but with larger numbers: don\'t hold them against the effort, which shows on this page when there is a heart rate.</string>
-    <string name="felt_how_when">The rating was made for half an hour after the end. In the studies it changed little from 1\u00A0minute to 14\u00A0days later, so the app only asks about workouts that ended in the last 14\u00A0days.</string>
+    <string name="felt_how_when">The rating was made for half an hour after the end. In the studies it changed little from 1\u00A0minute to 14\u00A0days later, so the app only asks about workouts that ended in the last 14\u00A0days. On the Workouts tab it asks for 2\u00A0days, and stops after 3\u00A0questions in a row without a rating, until you give one.</string>
     <string name="felt_how_limits">It is your opinion. It can\'t be held against another person\'s rating, and it doesn\'t say whether the workout did you good or was too much.</string>
 </resources>

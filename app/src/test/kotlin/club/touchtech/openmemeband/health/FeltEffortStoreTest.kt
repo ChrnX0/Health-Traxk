@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.protocol.activity.FeltEffort.Answer
 import club.touchtech.openmemeband.protocol.activity.FeltEffort.Given
 import club.touchtech.openmemeband.protocol.data.Span
 import java.io.File
@@ -20,6 +21,7 @@ class FeltEffortStoreTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     private val file get() = File(context.filesDir, "felt_effort.json")
     private val given get() = FeltEffortStore.given(context)
+    private val answers get() = FeltEffortStore.answers(context)
 
     private val run = Span(1_000, 4_600)
     private val ride = Span(9_000, 12_600)
@@ -40,10 +42,26 @@ class FeltEffortStoreTest {
     }
 
     @Test
-    fun `taking back what was never given is no news`() {
+    fun `a workout left without a number keeps that as the answer, for nobody to ask again`() {
         FeltEffortStore.rate(context, run, 7, now = 5_000)
-        val before = FeltEffortStore.changes.value
+        FeltEffortStore.rate(context, run, null, now = 6_000)
         FeltEffortStore.rate(context, ride, null, now = 13_000)
+        assertEquals(emptyList<Given>(), given)
+        assertEquals(listOf(Answer(run, null, 6_000), Answer(ride, null, 13_000)), answers)
+        FeltEffortStore.rate(context, ride, 4, now = 14_000)
+        assertEquals(listOf(Answer(run, null, 6_000), Answer(ride, 4, 14_000)), answers)
+    }
+
+    @Test
+    fun `a workout that is gone leaves no answer behind`() {
+        FeltEffortStore.rate(context, run, 7, now = 5_000)
+        FeltEffortStore.rate(context, ride, null, now = 13_000)
+        FeltEffortStore.forget(context, Span(1_012, 4_580))
+        assertEquals("the band's record of the same session", listOf(Answer(ride, null, 13_000)), answers)
+        FeltEffortStore.forget(context, ride)
+        assertEquals(emptyList<Answer>(), answers)
+        val before = FeltEffortStore.changes.value
+        FeltEffortStore.forget(context, run)
         assertEquals("no page has to read again", before, FeltEffortStore.changes.value)
     }
 
@@ -72,6 +90,7 @@ class FeltEffortStoreTest {
         )
         file.writeText("""{"ratings":[${wrong.joinToString(",")},{"start":9000,"end":12600,"rating":10,"at":1}]}""")
         assertEquals(listOf(Given(ride, 10)), given)
+        assertEquals("only the one without any number is an answer", listOf(Answer(run, null, 0), Answer(ride, 10, 1)), answers)
         file.writeText("not it")
         assertEquals(emptyList<Given>(), given)
     }
@@ -91,13 +110,15 @@ class FeltEffortStoreTest {
         val now = System.currentTimeMillis() / 1000
         val (old, recent) = listOf(100, 3).map { days -> (now - days * 86_400L).let { Span(it, it + 3_600) } }
         FeltEffortStore.rate(context, old, 5)
-        FeltEffortStore.rate(context, recent, 7)
-        val store = HealthStore(context)
-        try {
-            LocalRecords(context, store).delete(RecordKind.WORKOUTS, RecordTime.LAST_30D)
-        } finally {
-            store.close()
+        for (rating in listOf(7, null)) {
+            FeltEffortStore.rate(context, recent, rating)
+            val store = HealthStore(context)
+            try {
+                LocalRecords(context, store).delete(RecordKind.WORKOUTS, RecordTime.LAST_30D)
+            } finally {
+                store.close()
+            }
+            assertEquals("when a workout was, and how it felt, is a trace of it", listOf(old), answers.map { it.workout })
         }
-        assertEquals("when a workout was, and how it felt, is a trace of it", listOf(Given(old, 5)), given)
     }
 }

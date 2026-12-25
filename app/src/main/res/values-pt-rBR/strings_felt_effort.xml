@@ -21,6 +21,10 @@
     <string name="felt_past_very_hard">Entre muito difícil e máximo</string>
     <string name="felt_maximal">Máximo</string>
 
+    <!-- Na aba Treinos. %1$s: "7 de 10". -->
+    <string name="felt_kept">Nota guardada: %1$s. Ela fica na página do treino.</string>
+    <string name="felt_no_more">O app não pergunta mais por aqui. Para dar uma nota, abra a página do treino.</string>
+
     <!-- %1$s: "315 pontos"; %3$s: "45 minutos". -->
     <string name="felt_points">%1$s pela nota: %2$d\u00A0×\u00A0%3$s de treino</string>
 
@@ -59,6 +63,6 @@
 
     <string name="felt_how_scale">A nota vai de 0, repouso, a 10, o maior esforço que você já fez. As palavras são as da escala publicada em português. Para 6, 8 e 9 ela não tem palavra, e o app diz entre quais ficam.</string>
     <string name="felt_how_points">Os pontos são a nota vezes os minutos do treino. Não usam o batimento, então valem também para musculação e jogos. Em um estudo com ciclismo e basquete, eles acompanharam os pontos feitos pelo batimento, mas com números maiores: não compare com o esforço, que aparece nesta página quando há batimento.</string>
-    <string name="felt_how_when">A nota foi pensada para meia hora depois do fim. Nos estudos ela mudou pouco de 1\u00A0minuto a 14\u00A0dias depois, por isso o app só pergunta de treinos que terminaram nos últimos 14\u00A0dias.</string>
+    <string name="felt_how_when">A nota foi pensada para meia hora depois do fim. Nos estudos ela mudou pouco de 1\u00A0minuto a 14\u00A0dias depois, por isso o app só pergunta de treinos que terminaram nos últimos 14\u00A0dias. Na aba Treinos ele pergunta por 2\u00A0dias, e para depois de 3\u00A0perguntas seguidas sem nota, até você dar uma.</string>
     <string name="felt_how_limits">É a sua opinião. Não dá para comparar com a nota de outra pessoa, e ela não diz se o treino fez bem nem se foi demais.</string>
 </resources>

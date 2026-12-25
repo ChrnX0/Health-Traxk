@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.health.removeConfirmedWorkout
 import club.touchtech.openmemeband.health.route
 import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
+import club.touchtech.openmemeband.health.span
 import club.touchtech.openmemeband.health.suggestionReadings
 import club.touchtech.openmemeband.health.told
 import club.touchtech.openmemeband.health.unusualDays
@@ -226,11 +227,12 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     /** The weeks up to the one that begins on [first], and again as anything they are told by changes. */
     internal fun trainingWeeks(workouts: List<HealthStore.Workout>, first: LocalDate, zone: ZoneId): Flow<TrainingPage> = flow {
         val log = workouts.log(zone)
-        fun weeks(hearts: Map<Long, TrainingWeeks.Heart>) = TrainingWeeks.of(log, hearts, first, first.dayOfWeek, WEEKS)
-        val inside = weeks(emptyMap()).flatMap { it.workouts }.mapTo(HashSet()) { it.id }
+        fun weeks(hearts: Map<Long, TrainingWeeks.Heart>, ratings: Map<Long, Int>) = TrainingWeeks.of(log, hearts, first, first.dayOfWeek, WEEKS, ratings)
+        val inside = weeks(emptyMap(), emptyMap()).flatMap { it.workouts }.mapTo(HashSet()) { it.id }
+        val those = workouts.filter { it.start in inside }
         emitAll(
-            combine(hearts(workouts.filter { it.start in inside }), unusual.filterNotNull(), maxHr) { found, unusual, max ->
-                TrainingPage(weeks(found.of), log.minOfOrNull { it.date }, unusual, found.unread, zonesKnown = max != null)
+            combine(hearts(those), ratings(those), unusual.filterNotNull(), maxHr) { found, ratings, unusual, max ->
+                TrainingPage(weeks(found.of, ratings), log.minOfOrNull { it.date }, unusual, found.unread, zonesKnown = max != null)
             },
         )
     }.flowOn(Dispatchers.IO)
@@ -271,21 +273,29 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     // --- how hard it was to the user ---
 
-    /** The number given to [w] and those of the [workouts] of its sport, and again as any of them changes. */
-    internal fun felt(w: HealthStore.Workout, workouts: List<HealthStore.Workout>): Flow<Felt> = FeltEffortStore.changes.map {
-        val sport = Sports.of(w).name
-        val alike = (workouts.filter { Sports.of(it).name == sport } + w).distinctBy { it.start }
-        val given = FeltEffort.of(alike.map { it.span }, FeltEffortStore.given(getApplication())).map { (start, rating) -> FeltEffort.Rated(start, rating) }
-        val mine = given.firstOrNull { it.start == w.start }
-        Felt(mine?.rating, mine?.let { FeltEffort.against(it, given) }, asking = FeltEffort.canAsk(w.end, now = System.currentTimeMillis() / 1000))
-    }.flowOn(Dispatchers.IO)
+    /** The numbers given to [workouts], by when each began, and again as any of them changes. */
+    private fun ratings(workouts: List<HealthStore.Workout>): Flow<Map<Long, Int>> =
+        FeltEffortStore.changes.map { FeltEffort.of(workouts.map { it.span }, FeltEffortStore.given(getApplication())) }
 
-    /** Gives [w] a number, or takes back the one it has when [rating] is null. */
-    fun rate(w: HealthStore.Workout, rating: Int?) {
-        viewModelScope.launch(Dispatchers.IO) { FeltEffortStore.rate(getApplication(), w.span, rating) }
+    /** The number given to [w] and those of the [workouts] of its sport, and again as any of them changes. */
+    internal fun felt(w: HealthStore.Workout, workouts: List<HealthStore.Workout>): Flow<Felt> {
+        val sport = Sports.of(w).name
+        return ratings((workouts.filter { Sports.of(it).name == sport } + w).distinctBy { it.start }).map { ratings ->
+            val given = ratings.map { (start, rating) -> FeltEffort.Rated(start, rating) }
+            val mine = given.firstOrNull { it.start == w.start }
+            Felt(mine?.rating, mine?.let { FeltEffort.against(it, given) }, asking = FeltEffort.canAsk(w.end, now = System.currentTimeMillis() / 1000))
+        }.flowOn(Dispatchers.IO)
     }
 
-    private val HealthStore.Workout.span get() = Span(start, end)
+    /** Which of the [workouts] to ask about where they are listed, and again as one gets an answer. */
+    internal fun question(workouts: List<HealthStore.Workout>): Flow<FeltEffort.Question?> = FeltEffortStore.changes.map {
+        FeltEffort.question(workouts.map { it.span }, FeltEffortStore.answers(getApplication()), now = System.currentTimeMillis() / 1000)
+    }.flowOn(Dispatchers.IO)
+
+    /** Gives a [workout] a number, or leaves it without one when [rating] is null. */
+    internal fun rate(workout: Span, rating: Int?) {
+        viewModelScope.launch(Dispatchers.IO) { FeltEffortStore.rate(getApplication(), workout, rating) }
+    }
 
     // --- suggested workouts (idea 055) ---
 
@@ -344,7 +354,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     /** Takes away [w], which the user had confirmed, and what they said of it. */
     fun removeConfirmed(w: HealthStore.Workout) {
-        viewModelScope.launch(Dispatchers.IO) { if (health.store.removeConfirmedWorkout(w.start)) FeltEffortStore.rate(getApplication(), w.span, null) }
+        viewModelScope.launch(Dispatchers.IO) { if (health.store.removeConfirmedWorkout(w.start)) FeltEffortStore.forget(getApplication(), w.span) }
     }
 
     // --- zones per sport (idea 056) ---
