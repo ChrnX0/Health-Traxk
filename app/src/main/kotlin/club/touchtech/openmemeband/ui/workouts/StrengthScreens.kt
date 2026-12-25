@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.protocol.activity.ExerciseNames
+import club.touchtech.openmemeband.protocol.activity.HeavierLoad
 import club.touchtech.openmemeband.protocol.activity.RestTimes
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords
@@ -192,6 +193,11 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     val load = ownLoad ?: next?.kg?.let { asTyped(it) }.orEmpty()
     val previous = remember(all, exercise) { StrengthLog.previous(all, exercise, start)?.sets.orEmpty().filter { !it.warmUp } }
     val toBeat = remember(chosen) { chosen?.let { it.holder(Kind.LOAD) ?: it.holder(Kind.SET_REPS) } }
+    val goal = rememberRepGoals()?.get(StrengthLog.key(exercise))
+    // Until the first set that counts: from then on the load of the day is chosen.
+    val heavier = remember(chosen, goal, session) {
+        if (chosen == null || goal == null || session.work().exercises.any { chosen.isCalled(it.name) }) null else HeavierLoad.last(chosen, goal, start)?.takeIf { it.canGoUp }
+    }
     // A set noted on the wrist may have come since this was drawn. With no sets left it stays until it is deleted below.
     fun change(change: (StrengthLog.Session) -> StrengthLog.Session) = StrengthLogStore.change(context, start, kept = true, change)
 
@@ -230,6 +236,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                     )
                 }
                 if (toBeat != null) Text(stringResource(R.string.lift_to_beat, setText(toBeat)), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                if (goal != null && heavier != null) HeavierText(heavier, goal)
                 SetFields(
                     reps,
                     {

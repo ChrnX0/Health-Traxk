@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How many repetitions the person goes for in each set of an exercise, and when that says that its load can go up. -->
+<resources>
+    <string name="heavier_goal">Repetition goal</string>
+    <string name="heavier_goal_why">With a goal, the app tells you when you can go up in load</string>
+    <!-- "10 reps per set" -->
+    <string name="heavier_goal_is">%1$s per set</string>
+    <string name="heavier_ask">How many repetitions do you go for in each set?</string>
+    <string name="heavier_no_goal">No goal</string>
+    <!-- The sets, their load, the goal and the loads to go up to: "61.2 to 66 kg". -->
+    <plurals name="heavier_up">
+        <item quantity="one">Last time, the set with %2$s went past %3$s. You can go up in load: %4$s.</item>
+        <item quantity="other">Last time, the %1$d\u00A0sets with %2$s went past %3$s. You can go up in load: %4$s.</item>
+    </plurals>
+    <!-- The sets, their load and the goal. -->
+    <plurals name="heavier_none">
+        <item quantity="one">Last time, the set with %2$s didn\'t go past %3$s. Once it does, you can go up in load.</item>
+        <item quantity="other">Last time, none of the %1$d\u00A0sets with %2$s went past %3$s. Once they all do, you can go up in load.</item>
+    </plurals>
+    <!-- How many went past the goal, of how many, their load and the goal. -->
+    <plurals name="heavier_some">
+        <item quantity="one">Last time, %1$d of the %2$d\u00A0sets with %3$s went past %4$s. Once they all do, you can go up in load.</item>
+        <item quantity="other">Last time, %1$d of the %2$d\u00A0sets with %3$s went past %4$s. Once they all do, you can go up in load.</item>
+    </plurals>
+    <!-- A heavier load, and the goal. -->
+    <string name="heavier_lighter">Last time, the load was less than the %1$s you have already done for %2$s.</string>
+    <string name="heavier_how_rule">In 2009, the American College of Sports Medicine recommended going up by 2%\u00A0to\u00A010% once you can do one or two repetitions more than you go for.</string>
+    <string name="heavier_how_app">The app looks at the heaviest load of the last time, and asks that every set with it goes past your goal. Warm-ups, and what is more than 8\u00A0weeks old, don\'t count. These are choices of the app.</string>
+    <string name="heavier_how_reps">If the next weight at your gym is above that range, doing more repetitions with the same load works too: in a study of 8\u00A0weeks with 43\u00A0trained people, muscles got better either way.</string>
+    <string name="heavier_how_need">Going up isn\'t a must. In 2026, the same college said that there are benefits without it, and that it probably only matters to those who want to keep improving for a long time. The app doesn\'t know your technique, or whether something hurt.</string>
+</resources>
