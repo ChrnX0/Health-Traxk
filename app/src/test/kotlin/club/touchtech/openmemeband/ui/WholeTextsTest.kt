@@ -74,6 +74,7 @@ import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import java.time.LocalDate
 import kotlin.math.ln
+import kotlin.math.roundToInt
 
 /** What the app itself says in its longest words: goals, levels, figures, windows, messages and states of the band. */
 class WholeTextsTest : WholeTexts() {
@@ -496,6 +497,35 @@ class WholeTextsTest : WholeTexts() {
                 }
             }
             found
+        }
+    }
+
+    /** All out of it. The further back the more deep sleep, REM and time awake a night has, the most in the last days: so it is whatever day this runs on. */
+    @Test
+    fun `where the average of each stage falls in the usual is told in whole words`() {
+        aDay()
+        app.features.health.store.writableDatabase.execSQL("DELETE FROM sleep WHERE is_nap = 0")
+        for (back in 0L..80L) {
+            val more = (14 * ln(1.0 + back)).roundToInt()
+            val (deep, rem, awake) = listOf(62 + more, 65 + more, 10 + more)
+            val light = 610 - 2 * more + (back * 7 % 31).toInt()
+            val end = at(8, 30, today.minusDays(back))
+            put(
+                "sleep", "start" to end - (deep + light + rem + awake) * 60, "end_ts" to end, "deep_min" to deep, "light_min" to light, "rem_min" to rem,
+                "awake_min" to awake, "is_nap" to 0, "avg_hr" to 58, "avg_spo2" to 96,
+            )
+        }
+        atEverySize {
+            listOf(Period.WEEK, Period.MONTH).flatMap { period ->
+                go(Route.Sleep(period = period))
+                val out = listOf("Abaixo do seu normal: ", "Acima do seu normal: ", "Below your usual: ", "Above your usual: ")
+                fun told() = parts().filter(::inWindow).map(::words).filter { text -> out.any(text::startsWith) }
+                await { told().size == 4 }
+                assertEquals("stages out of the usual by the $period: ${told()}", 4, told().size)
+                explain(activity.getString(R.string.sleep_stage_avgs), activity.getString(R.string.ux_explain))
+                await { texts().any { "Uma noite curta tem menos REM" in it || "A short night has less REM" in it } }
+                still().map { "Sono by the $period: $it" }.also { back() }
+            }
         }
     }
 

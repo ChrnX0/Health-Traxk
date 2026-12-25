@@ -16,6 +16,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.ContactsContract
 import android.telecom.TelecomManager
+import android.telephony.PhoneStateListener
 import android.telephony.SmsManager
 import android.telephony.TelephonyManager
 import androidx.core.app.NotificationCompat
@@ -42,7 +43,8 @@ data class QuickReplies(val replies: List<String>, val min: Int, val max: Int) {
 
 /**
  * Incoming calls on the band: caller on ring, close the call screen when it stops ringing,
- * reject/mute from the band, and quick SMS replies. With "Answer from the band", one quick reply
+ * reject/mute from the band, and quick SMS replies. Both hold for a band that was out of reach, and for an
+ * app that was closed, when the phone began to ring or stopped. With "Answer from the band", one quick reply
  * is the "Answer call" entry: picking it answers the call (Android puts it on a connected headset, otherwise
  * the earpiece; switching to the speaker needs the watch companion role, deferred). Numbers, names
  * and reply text are never logged.
@@ -54,12 +56,24 @@ class CallAlerts(
     /** Whether the user's rules let a call through: the contact's name, and whether the app may know it. */
     private val lets: (String?, Boolean) -> Boolean = { _, _ -> true },
 ) {
-    @Volatile private var ringing = false
+    /** A call that rings, as the wrist shows it: without a number when the caller hides it, or the app may not know it. */
+    private class Call(val name: String?, val number: String?)
+
+    /** The one that rings. Null too for one that stays off the wrist, by the switch or by the user's rules. */
+    @Volatile private var ringing: Call? = null
+
+    /** Its screen on the wrist leads to the quick replies. */
+    private var withReplies = false
+
+    /** "Mute" was pressed on the wrist for it. */
+    private var muted = false
+
+    /** The bands with a call screen of ours: one out of reach keeps it when the call ends. */
+    private val screens = ShownOnBands(context, "calls")
+    private val ringer = Ringer(context)
 
     /** The user was in a call when the phone last told of anything but ringing: one that rings now is a second one. */
     @Volatile private var inCall = false
-    private var shownNumber: String? = null
-    private var mutedVolume: Int? = null
     private var calls = 0
     private var smsSent = 0
     private var smsFailed = 0
@@ -119,16 +133,54 @@ class CallAlerts(
         val filter = IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
         runCatching { ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED) }
             .onFailure { LogBook.w("Couldn't listen for calls", it) }
-        inCall = callState() == TelephonyManager.CALL_STATE_OFFHOOK
         runCatching {
             ContextCompat.registerReceiver(context, smsSentReceiver, IntentFilter(ACTION_SMS_SENT), ContextCompat.RECEIVER_NOT_EXPORTED)
         }.onFailure { LogBook.w("Couldn't listen for SMS results", it) }
     }
 
-    /** Reads the band's quick replies; called after every login. */
+    /**
+     * Asks the phone what it is doing, once the settings are read. Android starts the app at any moment: the phone may ring by now, or
+     * the call that the app had on the wrist, or had muted, may be over, and none of that is told again. Only who begins to listen
+     * this way is told at once, with the number.
+     */
+    @Suppress("DEPRECATION") // what replaces it never tells the number
+    @SuppressLint("MissingPermission") // refused without it
+    fun askPhone() {
+        val telephony = context.getSystemService(TelephonyManager::class.java)
+        val once = object : PhoneStateListener(context.mainExecutor) {
+            override fun onCallStateChanged(state: Int, number: String?) {
+                main.post { runCatching { telephony.listen(this, LISTEN_NONE) } }
+                // Of two SIM cards, who begins to listen is told of the main one only.
+                when (callState() ?: state) {
+                    TelephonyManager.CALL_STATE_RINGING -> {
+                        // Started in the middle of a call, with another one ringing: it is the second that rings.
+                        inCall = onTheLine()
+                        muted = ringer.hushed
+                        onPhoneState(TelephonyManager.EXTRA_STATE_RINGING, number)
+                    }
+                    TelephonyManager.CALL_STATE_OFFHOOK -> onPhoneState(TelephonyManager.EXTRA_STATE_OFFHOOK, number)
+                    else -> onPhoneState(TelephonyManager.EXTRA_STATE_IDLE, number)
+                }
+            }
+        }
+        runCatching { telephony.listen(once, PhoneStateListener.LISTEN_CALL_STATE) }.onFailure {
+            LogBook.i("The phone doesn't tell of its calls: ${it.javaClass.simpleName}")
+            ringer.letSound()
+        }
+    }
+
+    /** After every login: tells the band what the phone does by now, and reads the band's quick replies. */
     fun onReady() {
         answerEntryWritten = false
+        catchUp()
         readQuickReplies()
+    }
+
+    /** The phone may have begun to ring, or stopped, with the band out of reach. */
+    @Synchronized
+    private fun catchUp() {
+        val call = ringing
+        if (call == null) closeScreen() else if (!muted) show(call)
     }
 
     fun readQuickReplies() {
@@ -194,36 +246,62 @@ class CallAlerts(
         wantAnswerEntry() && _quickReplies.value?.replies?.any(::isAnswer) == true
 
     @Synchronized
-    private fun onPhoneState(state: String?, number: String?) {
+    private fun onPhoneState(state: String?, told: String?) {
+        val number = told?.takeIf { it.isNotBlank() } // it is told as "" when the caller hides it
         if (state != TelephonyManager.EXTRA_STATE_RINGING) inCall = state == TelephonyManager.EXTRA_STATE_OFFHOOK
         when (state) {
             TelephonyManager.EXTRA_STATE_RINGING -> {
                 if (!settings().callsOn) return
                 // The broadcast comes twice when we may read the number: once without, once with it.
                 // The second one re-sends id 0 with the number, which replaces the first on the band.
-                if (ringing && (number == null || number == shownNumber)) return
+                val known = ringing
+                if (known != null && (number == null || number == known.number)) return
                 val name = number?.let(::contactName)
                 // Held without its number, a call can still show when the second broadcast brings a name.
-                if (!ringing && !lets(name, granted(Manifest.permission.READ_CALL_LOG) && granted(Manifest.permission.READ_CONTACTS))) return
-                if (!ringing) calls++
-                ringing = true
-                shownNumber = number
-                connection.send(
-                    Alerts.incomingCall(
-                        name?.let(context.wristText::name), number, LocalDateTime.now(),
-                        repliesAllowed = (number != null && smsRepliesAllowed()) || answerAllowed(),
-                    ),
-                    "incoming call (number ${if (number != null) "known" else "hidden"}, contact ${name != null})",
-                )
+                if (known == null && !lets(name, granted(Manifest.permission.READ_CALL_LOG) && granted(Manifest.permission.READ_CONTACTS))) return
+                if (known == null) calls++
+                val call = Call(name, number)
+                ringing = call
+                if (!muted) show(call)
             }
             TelephonyManager.EXTRA_STATE_OFFHOOK, TelephonyManager.EXTRA_STATE_IDLE -> {
-                if (!ringing) return
-                ringing = false
-                shownNumber = null
-                connection.send(Alerts.callEnded(), "call ended")
-                restoreRinger()
+                ringing = null
+                muted = false
+                ringer.letSound()
+                closeScreen()
             }
         }
+    }
+
+    /** Puts the call screen on the band, in the place of the one it may have. */
+    private fun show(call: Call) {
+        withReplies = offersReplies(call)
+        screens.shownOn(connection.readyAddress)
+        connection.send(
+            Alerts.incomingCall(call.name?.let(context.wristText::name), call.number, LocalDateTime.now(), withReplies),
+            "incoming call (number ${if (call.number != null) "known" else "hidden"}, contact ${call.name != null})",
+        )
+    }
+
+    /** Sent only to a band that has one of ours. */
+    private fun closeScreen() = screens.takeBack(connection, Alerts.callEnded(), "call ended")
+
+    /** Without a number there is nobody to text. */
+    private fun offersReplies(call: Call) = (call.number != null && smsRepliesAllowed()) || answerAllowed()
+
+    /** The band told its quick replies only now, as it does when the app has just started: the call that rings gets them too. */
+    @Synchronized
+    private fun offerReplies() {
+        val call = ringing ?: return
+        if (!muted && !withReplies && offersReplies(call)) show(call)
+    }
+
+    /** Takes the sound from the ringer and leaves the call ringing. */
+    @Synchronized
+    private fun mute() {
+        if (ringing == null) return
+        muted = true
+        ringer.hush()
     }
 
     @SuppressLint("MissingPermission") // checked just before use
@@ -235,7 +313,7 @@ class CallAlerts(
             } else {
                 turnDown("rejected from the band")
             }
-            Incoming.MuteCall -> silenceRinger()
+            Incoming.MuteCall -> mute()
             is Incoming.SmsReply -> sendQuickReply(event)
             is Incoming.CannedReplies -> {
                 _repliesRefused.value = false
@@ -243,6 +321,7 @@ class CallAlerts(
                 saving?.let { settle(it, if (event.replies.filter { r -> r != FILLER } == it.replies.filter { r -> r != FILLER }) SettingOutcome.CONFIRMED else SettingOutcome.KEPT_OTHER) }
                 LogBook.i("Band quick replies: ${event.replies.size} (min ${event.min}, max ${event.max}), answer entry ${event.replies.any(::isAnswer)}")
                 syncAnswerEntry()
+                offerReplies()
             }
             is Incoming.Ack -> if (event.type == TYPE_NOTIFICATION && (event.status ?: 0) != 0) when (event.subtype) {
                 SUB_CANNED_GET -> _repliesRefused.value = true
@@ -257,7 +336,7 @@ class CallAlerts(
      * answered on the phone, and a call can ring in the middle of another.
      */
     private fun turnDown(why: String) {
-        val rings = callState()?.let { it == TelephonyManager.CALL_STATE_RINGING } ?: ringing
+        val rings = callState()?.let { it == TelephonyManager.CALL_STATE_RINGING } ?: (ringing != null)
         if (!rings) return LogBook.i("Call $why: none is ringing")
         val second = inCall && onTheLine()
         val how = when {
@@ -310,7 +389,7 @@ class CallAlerts(
         // Set first: the band's own reject may arrive while we're still in here.
         ignoreRejectUntil = SystemClock.elapsedRealtime() + IGNORE_REJECT_MS
         if (reply.message?.trim()?.let(::isAnswer) == true) return answerCall()
-        val number = reply.number?.takeIf { it.isNotBlank() }
+        val number = reply.number?.takeIf { it.any(Char::isDigit) } // "?" stands for one that isn't known
         val text = reply.message?.takeIf { it.isNotBlank() && it.trim() != FILLER }
         if (number == null || text == null || !granted(Manifest.permission.SEND_SMS)) {
             LogBook.w("Quick reply refused (number ${number != null}, text ${text != null}, SMS permission ${granted(Manifest.permission.SEND_SMS)})")
@@ -355,7 +434,7 @@ class CallAlerts(
     /** "Answer call" was picked on the band: pick up. */
     @SuppressLint("MissingPermission") // checked on the first line
     private fun answerCall() {
-        val ok = ringing && granted(Manifest.permission.ANSWER_PHONE_CALLS) && runCatching {
+        val ok = ringing != null && granted(Manifest.permission.ANSWER_PHONE_CALLS) && runCatching {
             @Suppress("DEPRECATION") // still works with ANSWER_PHONE_CALLS; the replacement needs a full InCallService
             context.getSystemService(TelecomManager::class.java).acceptRingingCall()
         }.onFailure { LogBook.w("Couldn't answer the call", it) }.isSuccess
@@ -364,7 +443,7 @@ class CallAlerts(
             answers++
             LogBook.i("Call answered from the band")
         } else {
-            LogBook.w("Answer from the band refused (ringing $ringing, permission ${granted(Manifest.permission.ANSWER_PHONE_CALLS)})")
+            LogBook.w("Answer from the band refused (ringing ${ringing != null}, permission ${granted(Manifest.permission.ANSWER_PHONE_CALLS)})")
         }
         connection.send(Alerts.smsReplyResult(sent = ok), "answer result")
     }
@@ -377,26 +456,6 @@ class CallAlerts(
         if (ok) smsSent++ else smsFailed++
         LogBook.i("Quick reply ${if (ok) "sent" else "failed ($detail)"}")
         connection.send(Alerts.smsReplyResult(sent = ok), "quick reply result")
-    }
-
-    /** TelecomManager.silenceRinger needs a system permission, so mute the ring stream until the call stops ringing. */
-    @Synchronized
-    private fun silenceRinger() {
-        if (!ringing || mutedVolume != null) return
-        val audio = context.getSystemService(AudioManager::class.java)
-        runCatching {
-            mutedVolume = audio.getStreamVolume(AudioManager.STREAM_RING)
-            audio.adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_MUTE, 0)
-        }.onSuccess { LogBook.i("Ring stream muted from the band") }.onFailure { LogBook.w("Couldn't mute the ringer", it) }
-    }
-
-    @Synchronized
-    private fun restoreRinger() {
-        if (mutedVolume == null) return
-        mutedVolume = null
-        runCatching {
-            context.getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_UNMUTE, 0)
-        }
     }
 
     private fun contactName(number: String): String? {
@@ -414,7 +473,7 @@ class CallAlerts(
     fun report(): List<String> = listOf(
         "Calls on: ${settings().callsOn}; phone state: ${granted(Manifest.permission.READ_PHONE_STATE)}, " +
             "call log (number): ${granted(Manifest.permission.READ_CALL_LOG)}, contacts: ${granted(Manifest.permission.READ_CONTACTS)}, " +
-            "end calls: ${granted(Manifest.permission.ANSWER_PHONE_CALLS)}; calls shown since start: $calls",
+            "end calls: ${granted(Manifest.permission.ANSWER_PHONE_CALLS)}; calls shown since start: $calls; ringer kept mute: ${ringer.hushed}",
         "Quick replies: ${_quickReplies.value?.let { "${it.replies.size} on band (min ${it.min}, max ${it.max}), answer entry ${it.replies.any(::isAnswer)}" } ?: "not read"}; " +
             "SMS permission: ${granted(Manifest.permission.SEND_SMS)}; replies sent $smsSent, failed $smsFailed; answered from the band $answers",
     )

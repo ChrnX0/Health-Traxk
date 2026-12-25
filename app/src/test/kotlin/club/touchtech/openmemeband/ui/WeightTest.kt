@@ -9,22 +9,33 @@ import androidx.health.connect.client.units.Pressure
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.FakeHealthConnect
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.OmronOwner
+import club.touchtech.openmemeband.health.bodyReadings
+import club.touchtech.openmemeband.health.deleteOmron
+import club.touchtech.openmemeband.health.putExternal
+import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.omron.BodyReading
+import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.Period
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -32,8 +43,8 @@ import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
 /**
- * The weight has two ways in: typed in the profile, or measured by a scale whose app writes it to Health Connect. There is only one
- * weight, though, the last one known, wherever the app shows it, counts with it or tells it to the band.
+ * The weight has three ways in: typed in the profile, measured by a scale whose app writes it to Health Connect, or by one that this phone
+ * reads itself. There is only one weight, though, the last one known, wherever the app shows it, counts with it or tells it to the band.
  */
 class WeightTest : RealUse() {
     private val zone = ZoneId.systemDefault()
@@ -53,6 +64,15 @@ class WeightTest : RealUse() {
     private fun weighs(kg: Double, at: Instant = Instant.now().minusSeconds(60), id: String = "w${readings++}") = runBlocking<Unit> {
         connect!!.from("com.scale") { insertRecords(listOf(WeightRecord(at, null, Mass.kilograms(kg), Metadata.manualEntry(id, 1)))) }
     }
+
+    /** Someone steps on the scale that this phone reads itself, and it is read. */
+    private fun stepsOn(kg: Double, at: Instant = Instant.now().minusSeconds(60)) {
+        val clock = LocalDateTime.ofInstant(at, zone).withNano(0)
+        val reading = BodyReading(clock, kg, fat = 28.1, muscle = 31.9, visceral = 11, bmr = 1_700, bmi = 25.4, number = ++readings)
+        app.features.health.store.putOmron(listOf(OmronRecord(0, ByteArray(32), reading)), OmronOwner("scale", 0))
+    }
+
+    private fun withoutHealthConnect() = app.features.health.setAutomaticHealthConnect(false)
 
     /** As the app does when it comes back to the screen, or on its own in the [background], without the minutes it leaves between two of them. */
     private fun read(background: Boolean = false) = runBlocking { app.features.health.readOthers(background, minGapSeconds = 0L) }
@@ -78,14 +98,14 @@ class WeightTest : RealUse() {
     private fun kcal(n: Int) = String.format(Locale.forLanguageTag("pt-BR"), "%,d kcal", n)
 
     /** On Hoje, in the profile, in the row of Controle and on the band; the profile also says who measured it, if anyone did. */
-    private fun assertWeight(kg: Double, text: String, typed: Boolean = false) {
+    private fun assertWeight(kg: Double, text: String, typed: Boolean = false, by: String = "com.scale") {
         assertSees("Último peso")
         assertSees(text)
         if (typed) assertSees("Do seu perfil") else assertGone("Do seu perfil")
         assertTrue("the band was told ${band.fromPhone.weight}", await { band.fromPhone.weight == kg.toFloat() })
         go(Route.SettingsSub(SettingsPage.PROFILE))
         assertSees(text)
-        if (typed) assertGone("Medido por") else assertSees("Medido por com.scale")
+        if (typed) assertGone("Medido por") else assertSees("Medido por $by")
         back()
         tap("Controle")
         assertSees("Você e suas metas")
@@ -159,6 +179,140 @@ class WeightTest : RealUse() {
         read()
         assertWeight(80.4, "80,4 kg")
     }
+
+    /** Switched off, the app shows nothing that other apps wrote. It was still the last weight known, and the user's. */
+    @Test
+    fun `with Health Connect off the weight of another app leaves Hoje and stays the user's`() {
+        weighs(80.4)
+        useAtRest()
+        assertWeight(80.4, "80,4 kg")
+        withoutHealthConnect()
+        dropScreen()
+        open()
+        assertSees("Passos")
+        settle(2_000)
+        assertGone("Último peso")
+        assertEquals(80.4f, band.fromPhone.weight)
+    }
+
+    // --- the scale that this phone reads itself ---
+
+    /** The first reading of all comes page by page, and Android may end the app in the middle of it. */
+    @Test
+    fun `a weight of another app doesn't count while only part of them was read`() {
+        withoutHealthConnect()
+        useAtRest()
+        val now = Instant.now().epochSecond
+        app.features.health.store.putExternal(listOf(ExternalRow("w", "weight", now - 60, now - 60, null, 82.0, app = "com.scale")), pass = 1)
+        stepsOn(80.4, Instant.now().minusSeconds(3_600))
+        assertWeight(80.4, "80,4 kg", by = "Balança Omron")
+    }
+
+    @Test
+    fun `the weight of the own scale is the weight everywhere, with Health Connect off too`() {
+        withoutHealthConnect()
+        useAtRest()
+        stepsOn(80.4)
+        assertWeight(80.4, "80,4 kg", by = "Balança Omron")
+        // The next one, while the app is open.
+        stepsOn(79.9, Instant.now())
+        assertWeight(79.9, "79,9 kg", by = "Balança Omron")
+    }
+
+    @Test
+    fun `of two scales the last weighing is the one that counts`() {
+        weighs(82.0, Instant.now().minusSeconds(7_200))
+        useAtRest()
+        stepsOn(80.4, Instant.now().minusSeconds(3_600))
+        assertWeight(80.4, "80,4 kg", by = "Balança Omron")
+        weighs(81.0)
+        read()
+        assertWeight(81.0, "81,0 kg")
+    }
+
+    /** The scale took a guest for the user, who deletes that one here. */
+    @Test
+    fun `an own weighing deleted here gives way to the one before, and the last of them to the weight typed`() {
+        val store = app.features.health.store
+        fun delete(kg: Double) = store.deleteOmron(OmronModel.SCALE, store.bodyReadings(0, Long.MAX_VALUE).single { it.reading.kg == kg }.id)
+        useAtRest()
+        edit("78", "Peso (kg)" to "79,5")
+        stepsOn(82.0, Instant.now())
+        stepsOn(60.0, Instant.now())
+        assertTrue("the band was told ${band.fromPhone.weight}", await { band.fromPhone.weight == 60.0f })
+        delete(60.0)
+        assertWeight(82.0, "82,0 kg", by = "Balança Omron")
+        delete(82.0)
+        assertTrue("the band was told ${band.fromPhone.weight}", await { band.fromPhone.weight == 79.5f })
+        assertGone("Último peso")
+        go(Route.SettingsSub(SettingsPage.PROFILE))
+        assertSees("79,5 kg")
+        assertGone("Medido por")
+    }
+
+    @Test
+    fun `with Health Connect off an own weighing deleted here gives way to the one before too`() {
+        val store = app.features.health.store
+        withoutHealthConnect()
+        useAtRest()
+        stepsOn(82.0, Instant.now().minusSeconds(120))
+        stepsOn(60.0)
+        assertTrue("the band was told ${band.fromPhone.weight}", await { band.fromPhone.weight == 60.0f })
+        store.deleteOmron(OmronModel.SCALE, store.bodyReadings(0, Long.MAX_VALUE).single { it.reading.kg == 60.0 }.id)
+        assertWeight(82.0, "82,0 kg", by = "Balança Omron")
+    }
+
+    @Test
+    fun `without the permission for other apps the own scale still says that it measured the weight`() {
+        weighs(82.0, Instant.now().minusSeconds(3_600))
+        useAtRest()
+        stepsOn(80.4)
+        assertWeight(80.4, "80,4 kg", by = "Balança Omron")
+        connect!!.permissions.replaceGrantedPermissions(HealthConnectExport.PERMISSIONS - HealthPermission.getReadPermission(WeightRecord::class))
+        read()
+        assertWeight(80.4, "80,4 kg", by = "Balança Omron")
+    }
+
+    /** It was the last one known, so it stays, as the user's own; the own scale goes on from there. */
+    @Test
+    fun `without the permission the later weight of another app stays until the own scale has a new one`() {
+        stepsOn(82.0, Instant.now().minusSeconds(3_600))
+        weighs(80.4)
+        useAtRest()
+        assertWeight(80.4, "80,4 kg")
+        connect!!.permissions.replaceGrantedPermissions(HealthConnectExport.PERMISSIONS - HealthPermission.getReadPermission(WeightRecord::class))
+        read()
+        assertWeight(80.4, "80,4 kg", typed = true)
+        stepsOn(79.9, Instant.now())
+        assertWeight(79.9, "79,9 kg", by = "Balança Omron")
+    }
+
+    @Test
+    fun `a day keeps the weight that the own scale measured`() {
+        withoutHealthConnect()
+        burned(yesterday, 450)
+        stepsOn(90.0, yesterday.minusDays(2).atTime(8, 0).atZone(zone).toInstant())
+        stepsOn(80.0)
+        useAtRest()
+        go(Route.MetricDetail(Metric.CALORIES, yesterday))
+        assertSees(kcal(rest(90.0, yesterday)))
+        assertSees(kcal(450 + rest(90.0, yesterday)))
+    }
+
+    /** The last weight is the same as before, and only that day has another one. */
+    @Test
+    fun `an open day follows an older weighing that is read later`() {
+        withoutHealthConnect()
+        burned(yesterday, 450)
+        stepsOn(80.0)
+        useAtRest()
+        go(Route.MetricDetail(Metric.CALORIES, yesterday))
+        assertSees(kcal(rest(80.0, yesterday)))
+        stepsOn(90.0, yesterday.minusDays(2).atTime(8, 0).atZone(zone).toInstant())
+        assertSees(kcal(rest(90.0, yesterday)))
+    }
+
+    // --- however it came ---
 
     @Test
     fun `a weighing read with the app away reaches the band once it is back`() {

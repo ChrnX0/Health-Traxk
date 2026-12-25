@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.discovery
 
 import club.touchtech.openmemeband.protocol.activity.SleepDays
+import club.touchtech.openmemeband.protocol.activity.SleepStageAverages
 import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.data.Span
@@ -59,6 +60,13 @@ public data class NightHistory(
 
     /** The stages of the night that ended on [day], beside what is usual in one as long. Null without a night. */
     public fun stagesOf(day: Long): NightStages? = stages[day]?.let { NightStages(it, StageRanges.before(stages, day, it, unusual)) }
+
+    /**
+     * The average of the stages over the nights from [first] to [last], beside what was usual for one on the morning of [first]. Null without a night
+     * whose stages are all known: only those count.
+     */
+    public fun averageStages(first: Long, last: Long): AverageStages? = SleepStageAverages.from(stages.filterKeys { it in first..last }.values.toList())
+        ?.let { AverageStages(it, StageRanges.ofAverage(stages, first, it, unusual)) }
 
     private fun source(metric: NightMetric, day: Long): String? = readings[metric].orEmpty().filter { it.day <= day }.maxByOrNull { it.day }?.source
 

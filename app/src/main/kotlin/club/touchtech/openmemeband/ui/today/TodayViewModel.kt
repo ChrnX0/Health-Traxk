@@ -139,7 +139,9 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
     /** What the user weighed on [day], for what is worked out from it. */
     fun weightOn(day: LocalDate): Flow<Float?> {
         val until = day.plusDays(1).atStartOfDay(zone).toEpochSecond()
-        return combine(settings.map { it.weights }.distinctUntilChanged(), hub.health.others.state.map { it.version }.distinctUntilChanged()) { weights, _ -> weights.by(until, store.weighings())?.kg }
+        val others = hub.health.others.state.map { it.version }.distinctUntilChanged()
+        return combine(settings.map { it.weights }.distinctUntilChanged(), others, store.changes) { weights, _, _ -> weights.by(until, store.weighings())?.kg }
+            .distinctUntilChanged()
             .flowOn(Dispatchers.IO)
     }
 

@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import android.provider.Settings
 import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import java.time.LocalDate
@@ -16,6 +17,7 @@ internal val CONTROL_PAGES = listOf(
     Route.DisplayLock, Route.BandLayout, Route.BandWidgets, Route.WeatherMusic, Route.Cycle, Route.Alerts, Route.AppPicker, Route.AppRulesList,
     Route.AppRules("com.example.chat"), Route.Automations, Route.QuickReplies, Route.Vibrations, Route.VibrationEditor(), Route.FavouriteContacts, Route.SosContacts,
     Route.GoalPauses, Route.WristQuestions, Route.Setup, Route.ControlHistory, Route.NightRecordings, Route.Cpap,
+    Route.Omron(OmronModel.SCALE), Route.Omron(OmronModel.PRESSURE),
 ) + SettingsPage.entries.map(Route::SettingsSub)
 
 /** Control and settings, screen by screen: nothing is cut, torn or covered, and a screen reader has words for all that can be tapped. */

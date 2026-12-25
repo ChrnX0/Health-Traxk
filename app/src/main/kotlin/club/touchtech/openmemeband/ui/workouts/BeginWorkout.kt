@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.settings.NOBODY_ANSWERS_MS
 import club.touchtech.openmemeband.ui.settings.SettingsSwitchRow
 import club.touchtech.openmemeband.ui.settings.hasPermission
 import club.touchtech.openmemeband.ui.settings.openAppDetails
@@ -213,9 +214,6 @@ private fun phoneLocationOn(): Boolean {
         awaitDispose { context.unregisterReceiver(changes) }
     }.value
 }
-
-/** Sooner than this nobody reads and answers a question. */
-private const val NOBODY_ANSWERS_MS = 500L
 
 /** A phone that knows its place says so every second. */
 private const val SIGNAL_MS = 10_000L
