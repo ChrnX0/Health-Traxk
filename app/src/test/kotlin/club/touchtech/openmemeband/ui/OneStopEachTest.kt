@@ -304,6 +304,18 @@ class OneStopEachTest : WholeTexts() {
     }
 
     @Test
+    @Test
+    fun `a panel and a calendar are told in the words of the app`() {
+        show()
+        go(Route.Tasks)
+        tap("Nova tarefa")
+        assertTrue("${heard()}", await { parts().any { it.config.getOrNull(SemanticsProperties.PaneTitle) == "Painel" } })
+        tap("Início")
+        assertHeard("Digitar a data")
+        tap("Digitar a data")
+        assertHeard("Escolher no calendário")
+    }
+
     fun `a quick reply is heard with its number`() {
         show()
         go(Route.QuickReplies)

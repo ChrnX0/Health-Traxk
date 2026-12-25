@@ -257,14 +257,14 @@ class StringsTest {
     /** What no screen shows any more would go on being translated, checked and shipped. */
     @Test
     fun `every text is shown somewhere`() {
-        // Material's own, said in the words of the app.
-        val material = setOf("close_sheet", "m3c_bottom_sheet_dismiss_description")
         val used = Regex("(?:\\bR\\.(?:string|plurals)\\.|@(?:string|plurals)/)(\\w+)")
         val shown = listOf("main", "debug", "published").map { File(res.parentFile.parentFile, it) }.flatMap { it.walk() }
             .filter { it.extension in setOf("kt", "java", "xml") }.flatMapTo(mutableSetOf()) { file -> used.findAll(file.readText()).map { it.groupValues[1] } }
         val texts = File(res, "values").listFiles { f -> f.name.startsWith("strings") }!!
             .flatMap { file -> Regex("<(?:string|plurals) name=\"(\\w+)\"").findAll(file.readText()).map { it.groupValues[1] } }
-        assertEquals("take out, in both languages,", "", (texts - shown - material).sorted().joinToString("\n"))
+        // Material's own, said in the words of the app.
+        val material = { name: String -> name == "close_sheet" || name.startsWith("m3c_") }
+        assertEquals("take out, in both languages,", "", (texts - shown).filterNot(material).sorted().joinToString("\n"))
     }
 
     /** Every date goes through Format.kt, which keeps the day and the month on one line, and puts the month first where the language does. */
