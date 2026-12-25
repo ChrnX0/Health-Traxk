@@ -592,15 +592,17 @@ Rules:
 
 ## 7. Phone-assisted GPS (live)
 
-The Band 10 has no GNSS. At the start of a workout it asks the phone for location. If the phone agrees, the band records the phone's fixes into its own GPS file (§5).
+The Band 10 has no GNSS. For a workout it asks the phone for location. If the phone agrees, the band records the phone's fixes into its own GPS file (§5).
 
-The band sends this request (8/30) at the start of **every** workout, including indoor and strength workouts (**Confirmed on a Band 10**). The phone should only lend its location to sports that have a route: see [sport-types-and-hr-zones.md](sport-types-and-hr-zones.md) §2.
+It asks (8/30) for **every** sport, indoor and strength included (**Confirmed on a Band 10**). The phone should only lend its location to sports that have a route: see [sport-types-and-hr-zones.md](sport-types-and-hr-zones.md) §2.
+
+**The question says nothing about a workout.** Two pages of the band ask it: the one that a workout is begun from, and the one of the workout that goes on, whoever began it. Each asks as it opens and then every 5 s for as long as the screen is lit, answered or not (read in the program of 3.2.7; one strength workout on a real Band 10 brought 242 questions, 5 s apart while its screen was on). So a question must never begin, end or restart a workout. What goes on is told by 8/26, by 8/50 and by the answer to 8/29.
 
 ### 7.1 Messages
 
 | T/S | Dir | Health field | Content |
 |---|---|---|---|
-| 8/30 | band→phone | 25 WorkoutOpen | 1 sport (§3.4 code), 2 supported protocol versions, 3 main sport (for multisport; equal to field 1 otherwise) |
+| 8/30 | band→phone | 25 WorkoutOpen | 1 sport (§3.4 code), 2 protocol version (the Band 10 offers one, 2), 3 main sport (for multisport; equal to field 1 otherwise) |
 | 8/30 | phone→band | 26 WorkoutOpenReply | 1 code, 2 selected version, 3 location accuracy |
 | 8/26 | band→phone | 20 WorkoutStatus | 1 ts, 2 {1 tz: sint32 quarter-hours}, 3 sport, 4 status, 5 bytes: file IDs (7 bytes each, on finish), 6 versions, 7 targets, 8 course, 9 wear mode, 11 extra finish data |
 | 8/26 | phone→band | 20 WorkoutStatus | an order: begin, pause, resume or end a workout (§7.5) |
@@ -631,13 +633,26 @@ The band sends this request (8/30) at the start of **every** workout, including 
 | 9 | wear mode mismatch | |
 | 10 | unknown | |
 
-**Accuracy** in the reply: 0 low or none, 1 medium, 2 high, 10 unknown.
+**Accuracy** in the reply: 0 low or none, 1 medium, 2 high, 10 unknown. The wrist shows it as the bars of its GPS signal, and the level in each 8/48 (§7.2) moves the same bars. All of this was read in the program of 3.2.7, **Not yet confirmed on hardware**:
+
+| Level | Bars after an answer | Bars after a place |
+|---|---|---|
+| 2 | 5 | 5 |
+| 1 | 3 | 4 |
+| 0 | 1 | 2 |
+| anything else | as they were: the wrist goes on searching | none: the signal is lost |
+
+- When the bars go from none to any number, the band vibrates and says that the signal is back. A "high" sent before the phone knows its place therefore tells the user something untrue. So OpenMemeBand says 10 until the first place comes, and then answers once more at once, without waiting for the next question.
+- On the page that a workout is begun from, places move the bars only after an answer with 10, or after 5 s without any. On the page of a workout both do, so with a weaker signal the bars go down by one for a moment at each answer.
+- Of the codes only 3 makes a difference: it never counts as a signal, whatever accuracy comes with it, and the page that a sport with GPS is begun from says once that the phone has no permission.
+- The start button doesn't look at the signal. In a sport with GPS it only asks first when the phone or its app isn't connected.
+- Mi Fitness answers code 0 for each place of the next 15 s, with how good that one is, and code 0 with accuracy 10 when none comes. It says nothing special when the phone's location is switched off.
 
 ### 7.2 WorkoutLocation (8/48), Health.40
 
 | # | Wire type | Meaning |
 |---|---|---|
-| 1 | varint | accuracy level (same scale as the reply accuracy). OpenMemeBand sends 2 for ≤ 20 m, 1 for ≤ 50 m, 0 above, and 10 when the fix has no accuracy. |
+| 1 | varint | accuracy level (same scale as the reply accuracy, and shown on the wrist as that is, §7.1). OpenMemeBand sends 2 for ≤ 20 m, 1 for ≤ 50 m, and 0 above or when the fix has no accuracy. |
 | 2 | varint | fix ts, seconds |
 | 3 | double | longitude |
 | 4 | double | latitude |
@@ -680,12 +695,12 @@ Example (made up): `08 08 10 32 52 0D D2 02 0A 08 78 10 55 18 DC 0B 20 B0 09`. T
 
 | Step | Who | What |
 |---|---|---|
-| 1 | user | starts a workout on the band |
-| 2 | band | **8/30** WorkoutOpen {sport, versions, main sport}. The band waits, may show "connecting GPS", and **repeats** the request until it gets a reply. |
+| 1 | user | opens the page of a sport on the band |
+| 2 | band | **8/30** WorkoutOpen {sport, version, main sport}, and again every 5 s while the screen is lit, here and all through the workout. Every one wants an answer. |
 | 3a | phone | Sport without a route (indoor, strength, …): reply **8/30** {code 0, version 2, accuracy 0} at once and lend no location. |
 | 3b | phone | Location not allowed: reply **8/30** {code 3, version 2, accuracy 10} at once. The band then records without a route. |
-| 3c | phone | Allowed: start location updates at 1 Hz (high accuracy). On the **first fix** reply **8/30** {code 0, version 2, accuracy 2}. Send the 8/48 for that fix immediately. |
-| 4 | band | **8/26** status 0 started {ts, tz, sport}. |
+| 3c | phone | Allowed: start location updates at 1 Hz (high accuracy). On the **first fix** reply **8/30** {code 0, version 2, how good the signal is}. Send the 8/48 for that fix immediately. With no fix after 4 s, reply {code 0, version 2, accuracy 10}, and once more on the first fix. |
+| 4 | user, band | The user starts it. The band counts 3 s down, which a touch can't stop, and says **8/26** status 0 started {ts, tz, sport}. |
 | 5 | phone | **8/48** for every new fix (1 Hz) until stop. |
 | 6 | band | **8/50** about every second. If they stop for 60 s, treat the workout as over and stop location, but take it up again if they come back. A workout that began (step 4) and never sent any is different: its silence says nothing (see [spec-activity-sync.md](spec-activity-sync.md) §6). |
 | 7 | band | **8/26** status 1 paused and 2 resumed. Keeping location on while paused is safe. |
@@ -693,10 +708,11 @@ Example (made up): `08 08 10 32 52 0D D2 02 0A 08 78 10 55 18 DC 0B 20 B0 09`. T
 
 Edge cases:
 
-- **Reconnect mid-workout:** in a sport that uses GPS, started on the wrist, the band says 8/26 started once more when the link is back, to get the phone's location for the workout it already has going. Its ts is the moment of the reconnect, not the start, and no 8/30 comes before it, as one does with a new workout (read in the program of 3.2.7, **Not yet confirmed on hardware**). So keep the start time and the numbers of the workout that was running. In any other sport it resends neither 8/30 nor 8/26 started. Restart location as soon as an 8/50 arrives with no active session. An 8/50, or an 8/26 with status 1 or 2, also shows a workout that began while the link was down; ignore an 8/50 after status 3, which was still on its way. Optionally send 8/29 to learn the sport and start time.
-- **Firmware that stops repeating 8/30 early:** the first reply must arrive quickly. Send "OK" from the last known fix if it is under about 10 s old. OpenMemeBand otherwise sends OK after 4 s even without a fix, then streams fixes. Whether the band accepts OK before the first fix is **Not yet confirmed on hardware**.
+- **The page is left without beginning:** nothing tells the phone. A sport that uses GPS stops asking; any other goes on, every 5 s of lit screen, until the page of another workout opens and closes (read in the program of 3.2.7, **Not yet confirmed on hardware**). OpenMemeBand takes its location back 60 s after the last question.
+- **Reconnect mid-workout:** in a sport that uses GPS, started on the wrist, the band says 8/26 started once more when the link is back, to get the phone's location for the workout it already has going. Its ts is the moment of the reconnect, not the start (read in the program of 3.2.7, **Not yet confirmed on hardware**). So keep the start time and the numbers of the workout that was running. A question (8/30) may come before it, as before a new workout. What tells the two apart is the 3 s that the wrist counts down: a new one is said at least that long after the first question. OpenMemeBand asks for 2 s, since either message may be late. In any other sport the band doesn't say 8/26 started again; it only asks 8/30, as always. Restart location as soon as an 8/50 arrives with no active session. An 8/50, or an 8/26 with status 1 or 2, also shows a workout that began while the link was down; ignore an 8/50 after status 3, which was still on its way. Optionally send 8/29 to learn the sport and start time.
+- **How long the band waits:** 5 s for each answer. Without one it notes that the phone's GPS timed out and goes by the places that come; the next question is asked as usual. So send "OK" from the last known fix if it is under about 10 s old, and otherwise after 4 s even without a fix. The band takes an OK before the first fix (read in the program of 3.2.7, **Not yet confirmed on hardware**).
 - **Android:** the phone needs fine location, background location (the screen may be off for the whole run), and a **foreground service of type `location`** while streaming. Show that service's notification only during a workout.
-- **Versions:** the band offers a version set in 8/30 field 2. OpenMemeBand selects 2 when offered, else the highest. Version 3 may belong to a "synthetic workout" mode (**Not yet confirmed on hardware**).
+- **Versions:** the Band 10 offers only 2 in 8/30 field 2 (read in the program of 3.2.7). OpenMemeBand selects 2 when offered, else the highest. Version 3 may belong to a "synthetic workout" mode (**Not yet confirmed on hardware**).
 
 ### 7.5 A workout begun on the phone
 
@@ -723,7 +739,7 @@ In some wearing modes it doesn't answer at all. Mi Fitness waits 15 s for an ans
 - The phone keeps the record. **The band saves no file** of such a workout; its closing page says that the report is in the app.
 - A pause, resume or end ordered by the phone is not echoed. One made on the wrist is told with 8/26, its ts the moment it happened.
 
-**When the link drops:** the band ends the workout right there and says nothing later. OpenMemeBand goes on by itself with the time and the GPS. When the band is back it asks with 8/29, and with nothing going on tells it to begin again. The band then counts from 0 once more, so the counts are added up. Out of reach for 10 minutes, or paused for 2 hours, the workout is taken as over.
+**When the link drops:** the band shows a notice. When that goes, by a touch, with the screen or by itself, the band ends the workout if the phone is still away, and says nothing of it later. OpenMemeBand goes on by itself with the time and the GPS. When the band is back it asks with 8/29, and with nothing going on tells it to begin again. The band then counts from 0 once more, so the counts are added up. Out of reach for 10 minutes, or paused for 2 hours, the workout is taken as over.
 
 **One begun on the wrist** is only followed. The band tells of pauses, resumes and the end only when the phone was connected at the start, or came back in a sport that uses GPS. So on each connect OpenMemeBand asks 8/29 too. With automatic pause on, outdoor cycling is an exception: its own pauses are not told, and 8/29 says "not paused".
 
@@ -954,5 +970,5 @@ TCX works for indoor workouts with no GPS (HR and distance only). Prefer it to G
 6. Whether the band uses a reply of the phone (Health.21) to its own 8/26.
 7. Everything of §7.5 on a real Band 10. Above all: whether 8/29 field 8 is set for a workout that OpenMemeBand began, and whether 8/50 goes on during a pause.
 8. What the results in Health.21 field 7 hold after a workout begun on the phone.
-9. Does the Band 10 accept an 8/30 OK before the first fix? How long does it keep repeating 8/30 on firmware 3.x?
+9. On a real Band 10: the bars and the vibration of §7.1, whether 8/30 goes on after the page of an indoor sport was left, and whether a workout that the band begins by itself asks 8/30 before it says 8/26.
 10. Units of race predictions (153–156) and recovery time (29).

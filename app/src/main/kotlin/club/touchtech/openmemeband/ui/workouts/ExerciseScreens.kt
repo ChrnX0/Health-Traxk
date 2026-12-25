@@ -111,6 +111,7 @@ internal fun ExerciseScreen(name: String) {
     val exercises = rememberExercises()
     val e = remember(exercises, name) { exercises?.firstOrNull { it.isCalled(name) } }
     var shown by rememberSaveable { mutableIntStateOf(PAGE) }
+    var muscles by rememberSaveable { mutableStateOf(false) }
     val open = { session: Long -> n.push(Route.StrengthSession(session)) }
     PushedScreen(e?.name ?: name, onBack = { n.back() }, subtitle = e?.let { counted(R.plurals.lift_sessions, it.days.size) }) {
         if (exercises == null) return@PushedScreen
@@ -121,6 +122,7 @@ internal fun ExerciseScreen(name: String) {
         item(key = "progress") { Progress(e, open) }
         item(key = "records-title") { SectionTitle(stringResource(R.string.records_title)) }
         item(key = "records") { RowGroup { e.records.forEach { r -> row { RecordRow(r, e.holder(r.kind), open) } } } }
+        item(key = "muscles") { ExerciseMusclesRow(e.name) { muscles = true } }
         if (e.lifts.size > 1) item(key = "by-reps") { ByRepetitions(e.lifts) }
         item(key = "how") {
             Explain(
@@ -137,6 +139,7 @@ internal fun ExerciseScreen(name: String) {
         item(key = "sessions") { RowGroup { e.days.asReversed().take(shown).forEach { d -> row { DayRow(d, e.takenBy(d.session).any { it.before != null }) { open(d.session) } } } } }
         if (e.days.size > shown) item(key = "more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }) }
     }
+    if (muscles) ExerciseMusclesSheet(e?.name ?: name) { muscles = false }
 }
 
 /** One point for each session, by its date, and the record of what is being looked at. */

@@ -18,7 +18,7 @@ setup|tall|route:Setup
 hoje|tall|
 hoje-fold||
 treinos||tab:WORKOUTS
-treino-ao-vivo|tall|tab:WORKOUTS>live>wait:1500
+treino-ao-vivo|tall,band|tab:WORKOUTS>live>wait:1500
 controle|tall|tab:BAND
 spo2|tall|route:Metric:SPO2
 calorias|tall|route:Metric:CALORIES
@@ -33,7 +33,7 @@ treino-night|tall,night|route:Workout:1797887400
 hoje-big|tall,big|
 hist-night|tall,night|tab:TRENDS
 treinos-big|tall,big|tab:WORKOUTS
-treino-ao-vivo-big|tall,big|tab:WORKOUTS>live>wait:1500
+treino-ao-vivo-big|tall,big,band|tab:WORKOUTS>live>wait:1500
 sono-night|tall,night|route:Sleep
 treino-big|tall,big|route:Workout:1797887400
 sono-big|tall,big|route:Sleep
@@ -82,3 +82,11 @@ cpap-noite-grande|tall big|cpap>route:CpapNight:1>wait:3000
 sono-cpap|tall|cpap>route:Sleep>wait:3000>scroll:3000
 sono-cpap-escuro|tall night|cpap>route:Sleep>wait:3000>scroll:3000
 sono-cpap-grande|tall big|cpap>route:Sleep>wait:3000>scroll:3000
+musculos|tall|routine>route:MuscleSets>Semana anterior
+musculos-escuro|tall night|routine>route:MuscleSets>Semana anterior>Semana anterior>Como é calculado
+musculos-grande|tall big|routine>route:MuscleSets>Semana anterior
+musculo|tall|routine>route:MuscleSets>Semana anterior>Semana anterior>Ombros
+musculo-escuro|tall night|routine>route:MuscleSets>Semana anterior>Semana anterior>Costas
+exercicio-musculos|tall|routine>route:StrengthExercise:Supino reto>shot:pagina>Músculos
+exercicio-musculos-escuro|tall night|routine>route:StrengthExercise:Circuito do professor>shot:pagina>Músculos
+exercicio-musculos-grande|tall big|routine>route:StrengthExercise:Supino reto>shot:pagina>Músculos

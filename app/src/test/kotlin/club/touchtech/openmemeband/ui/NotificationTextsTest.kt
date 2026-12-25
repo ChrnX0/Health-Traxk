@@ -7,6 +7,8 @@ import android.bluetooth.BluetoothManager
 import android.media.AudioManager
 import androidx.core.app.NotificationCompat
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.backup.DriveBackup
+import club.touchtech.openmemeband.backup.DriveBackupNotice
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.AutomationNotifier
@@ -121,6 +123,7 @@ class NotificationTextsTest : InTheMorning() {
         for (screen in Screen.entries) keep("fast heart, $screen") {
             AutomationNotifier.offer(app, AutomationRule("r", Trigger.HeartHigh(150, 30), Action.Open(screen)), screen)
         }
+        for (why in DriveBackup.Issue.entries) keep("no copy goes to Drive, $why") { DriveBackupNotice.tell(app, why) }
         val evening = ZonedDateTime.now().withHour(21).withMinute(5)
         BedtimeReminder.set(app, true, 21 * 60, evening.minusHours(1))
         keep("bedtime") { BedtimeReminder.deliver(app, evening) }

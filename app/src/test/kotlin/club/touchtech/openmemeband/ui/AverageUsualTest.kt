@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import androidx.compose.ui.semantics.SemanticsActions
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.putHrv
@@ -24,6 +25,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 
 /**
  * The average of a week or a month is held against what is usual for an average, and not against the one before it. It moves less than the number
@@ -306,6 +308,42 @@ class AverageUsualTest : InTheMorning() {
         assertWritten("56 bpm")
         assertWritten("96%")
         assertWritten("14,0 por minuto")
+    }
+
+    /** The page of a week had only its own mornings: on the third of them it told another average than the page of thirteen weeks. */
+    @Test
+    fun `the recovery of the last seven mornings is one number, however few of them the page has`() = assertOneRecovery(week.plusDays(2))
+
+    @Test
+    fun `on the first day of a week the seven mornings of recovery are those of the week before`() = assertOneRecovery(week)
+
+    /** Seven weeks of nights up to the [last] one, with the last three better than the others. */
+    private fun assertOneRecovery(last: LocalDate) {
+        for (back in 0L..48L) night(last.minusDays(back), hrv = if (back < 3) 70.0 else 44.0 + back % 5 * 3)
+        val mornings = ReadinessCalc.days(store, List(7) { last.minusDays(6L - it) }, ZoneId.systemDefault()).map { it.score!!.value }
+        assertNotEquals("three mornings would do", mornings.average().roundToInt(), mornings.takeLast(3).average().roundToInt())
+        open()
+        history()
+        assertEquals(mornings.average().roundToInt().toString(), recovery())
+        tap("Trimestre")
+        assertEquals(mornings.average().roundToInt().toString(), recovery())
+    }
+
+    /** The average of seven mornings in the card of recovery. */
+    private fun recovery(): String {
+        fun found() = onPage().dropWhile { it != "Recuperação" }.firstOrNull { "Média de 7 dias: " in it }
+        await { found() != null }
+        return found()?.substringAfter("Média de 7 dias: ") ?: throw AssertionError("nothing is said of the recovery: ${onPage()}")
+    }
+
+    @Test
+    fun `a week without a night doesn't tell the recovery of the week before it`() {
+        for (back in 1L..30L) night(week.minusDays(back), hrv = 44.0 + back % 5 * 3)
+        eachOf(week) { store.putSummary(DailySummary(at("00:00", ChronoUnit.DAYS.between(it, today)), ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds, steps = 7_000), Instant.now().epochSecond) }
+        open()
+        history()
+        assertWritten("7.000")
+        assertTrue("${onPage()}", "Recuperação" !in onPage())
     }
 
     private companion object {

@@ -350,6 +350,26 @@ class WholeTextsTest : WholeTexts() {
         }
     }
 
+    /** The page of a walk is open on the wrist, and asks for the phone's location. */
+    @Test
+    fun `what is told of the location before a workout begins on the wrist is whole`() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        atEverySize {
+            band.openWorkoutPage(WALK)
+            go(Tab.WORKOUTS)
+            listOf(R.string.workouts_live_waiting, R.string.workouts_live_ready).flatMap { said ->
+                if (said == R.string.workouts_live_ready) fix()
+                assertTrue("not told: ${texts()}", await { app.getString(said) in written() })
+                still().map { "${app.getString(said)}: $it" }
+            }.also {
+                band.leaveWorkoutPage()
+                // Turned off and on again, the phone's GPS has to look anew.
+                app.features.health.gps.setEnabled(false)
+                app.features.health.gps.setEnabled(true)
+            }
+        }
+    }
+
     /** A 1 is narrower than a 4, and the seconds go by: where each one is can't depend on that. */
     @Test
     fun `the figures of a workout stay in their places while they count`() {

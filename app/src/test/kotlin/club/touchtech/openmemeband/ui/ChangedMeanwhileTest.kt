@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.text.AnnotatedString
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.PersonalAlertNotifier
@@ -92,11 +93,15 @@ class ChangedMeanwhileTest : RealApp() {
     fun `a note goes to the file once, and not at each letter`() {
         opened()
         val before = StrengthLogStore.changes.value
-        "ombro bem".let { note -> note.indices.forEach { write(note.take(it + 1)) } }
-        assertEquals("while it is being written", before, StrengthLogStore.changes.value)
-        assertTrue(note(), await { note() == "ombro bem" })
+        fun writes() = StrengthLogStore.changes.value - before
+        val whole = "ombro bem"
+        // The clock that the typing has to rest by goes on while a busy computer draws a letter. One that takes half a second makes it rest.
+        val letters = whole.indices.map { i -> DelayClock.now().also { write(whole.take(i + 1)) } } + List(2) { DelayClock.now() }
+        val rests = letters.windowed(3).count { it.last() - it.first() >= 500_000_000 }
+        assertTrue("while it is being written: ${writes()} times, with $rests rests", writes() <= rests)
+        assertTrue(note(), await { note() == whole })
         settle(2_000)
-        assertEquals(before + 1, StrengthLogStore.changes.value)
+        assertTrue("${writes()} times, with $rests rests", writes() in 1..rests + 1)
     }
 
     @Test

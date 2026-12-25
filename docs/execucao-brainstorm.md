@@ -109,6 +109,6 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 103 · Diário de sintomas | Em código | Diário com intensidade, horário, duração e nota; compara medianas de sono, repouso e treino em dias com e sem o sintoma, com mínimo de 3 e 7 dias. |
 | 104 · Metas sustentáveis | Em código | Pausas por período; os dias em pausa saem do numerador e do denominador das metas em Tendências. |
 | 105 · Respiração guiada | Em código | Três ritmos, avaliação antes e depois e frequência ao vivo quando a pulseira envia. |
-| 106 · Padrões mensais | Em código | Um painel no mês e no trimestre reúne mudanças de rotina, diferença entre dias úteis e fins de semana e cobertura. |
+| 106 · Padrões mensais | Em código | Um painel no mês e no trimestre reúne as mudanças de rotina maiores que a variação dos próprios dias, a diferença entre folgas e dias de trabalho e quanto foi registrado. |
 | 107 · Relatório para consulta ou treino | Em código | O relatório aceita 7 ou 30 dias, com seções de sono, treinos, leituras e diário, campos à escolha e revisão antes de compartilhar. |
 | 108 · Experiência comparada | Externo | Medir as mesmas tarefas na Band e nos apps concorrentes usando o roteiro documentado. |

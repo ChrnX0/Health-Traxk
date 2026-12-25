@@ -52,6 +52,8 @@ class OneNotificationTest : RealApp() {
             assertNull(shade.getNotification(1).extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
             val gps = app.features.health.gps
             gps.onBand(Incoming.Workout(WorkoutMessage.Open(308, listOf(2), null)))
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
+            gps.onBand(Incoming.Workout(WorkoutMessage.Status(null, 308, 0, emptyList())))
             await("the workout's") { shadowOf(service).lastForegroundNotificationId == WorkoutNotification.ID && shade.getNotification(1) == null }
             assertNotNull(shade.getNotification(WorkoutNotification.ID))
             gps.onBand(Incoming.Workout(WorkoutMessage.Status(null, 308, 3, emptyList())))

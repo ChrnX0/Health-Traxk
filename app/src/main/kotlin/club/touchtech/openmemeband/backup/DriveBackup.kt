@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.backup
 import android.accounts.Account
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.Data
@@ -11,9 +12,11 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.KeyVault
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.backup.DailyCopy
@@ -31,15 +34,24 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal class DriveBackup(private val context: Context) {
-    enum class Issue { AUTHORIZATION, PASSWORD, CONNECTION, EMPTY_HISTORY, STORAGE_FULL }
+    /** Why the last copy didn't go, in [text]. One that is [forUser] keeps every other from going until they do something about it. */
+    enum class Issue(@StringRes val text: Int, val forUser: Boolean) {
+        AUTHORIZATION(R.string.traxk_drive_issue_auth, forUser = true),
+        PASSWORD(R.string.traxk_drive_issue_password, forUser = true),
+        CONNECTION(R.string.traxk_drive_issue_connection, forUser = false),
+        EMPTY_HISTORY(R.string.traxk_drive_issue_empty, forUser = false),
+        STORAGE_FULL(R.string.traxk_drive_issue_full, forUser = true),
+    }
 
     /** What makes a copy go. It says how long the copy may wait. */
     enum class Cause {
@@ -69,7 +81,10 @@ internal class DriveBackup(private val context: Context) {
         val lastUpload: Long?,
         val issue: Issue?,
         val busy: Boolean = false,
-    )
+    ) {
+        /** Why no copy goes any more. */
+        val stopped: Issue? get() = issue?.takeIf { it.forUser }
+    }
 
     private val prefs = context.getSharedPreferences("drive_backup", Context.MODE_PRIVATE)
     private val state = MutableStateFlow(
@@ -82,6 +97,25 @@ internal class DriveBackup(private val context: Context) {
     )
     val status = state.asStateFlow()
     private val operation = Mutex()
+
+    /** Nobody opens the page of the copies to see whether they still go, so the phone's notifications tell when they stop. */
+    private var current: Status
+        get() = state.value
+        set(value) {
+            val before = state.value.stopped
+            state.value = value
+            if (value.stopped != before) DriveBackupNotice.tell(context, value.stopped)
+        }
+
+    /** The user asked for a copy, or chose a new password, and none has gone since. */
+    private val owed get() = prefs.getBoolean("owed", false)
+
+    /** When the last copy went. While one is owed, those before it count as none. */
+    private val copied get() = current.lastUpload.takeUnless { owed }
+
+    /** Whether the copy asked for still waits for a network, or for its next try. */
+    fun waiting(): Flow<Boolean> =
+        WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(RUN_NOW).map { works -> works.any { it.state == WorkInfo.State.ENQUEUED } }
 
     suspend fun authorize(email: String? = null): AuthorizationResult {
         val builder = AuthorizationRequest.builder()
@@ -98,21 +132,23 @@ internal class DriveBackup(private val context: Context) {
     suspend fun connect(result: AuthorizationResult) = operation.withLock {
         val token = result.accessToken?.takeIf { SCOPE in result.grantedScopes } ?: throw AuthorizationRequired()
         val email = withContext(Dispatchers.IO) { DriveBackupApi.account(token) }
-        if (state.value.email == email) {
+        if (current.email == email) {
             updateIssue(null)
+            // What the lack of an authorization held back.
+            if (owed) enqueueNow() else onNewData()
         } else {
             cancelWork()
             prefs.edit().clear().putString("email", email).apply()
-            state.value = Status(email, automatic = false, lastUpload = null, issue = null)
+            current = Status(email, automatic = false, lastUpload = null, issue = null)
         }
     }
 
     suspend fun enable(password: String) = operation.withLock {
-        check(state.value.email != null)
+        check(current.email != null)
         require(password.trim().length >= MIN_PASSWORD)
         val sealed = withContext(Dispatchers.IO) { KeyVault.seal(password) }
         prefs.edit().putString("password", sealed).putBoolean("automatic", true).apply()
-        state.value = state.value.copy(automatic = true)
+        current = current.copy(automatic = true)
         updateIssue(null)
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
@@ -127,34 +163,35 @@ internal class DriveBackup(private val context: Context) {
     suspend fun disable() = operation.withLock {
         cancelWork()
         prefs.edit().remove("password").putBoolean("automatic", false).apply()
-        state.value = state.value.copy(automatic = false)
+        current = current.copy(automatic = false)
         updateIssue(null)
     }
 
     suspend fun disconnect() = operation.withLock {
         cancelWork()
         prefs.edit().clear().apply()
-        state.value = Status(null, automatic = false, lastUpload = null, issue = null)
+        current = Status(null, automatic = false, lastUpload = null, issue = null)
     }
 
-    /** The user wants one now. */
+    /** The user wants one now, and not when one that failed would have its next try. */
     fun enqueueNow() {
-        if (state.value.automatic) enqueue(RUN_NOW, Cause.ASKED, NetworkType.CONNECTED)
+        if (!current.automatic) return
+        prefs.edit().putBoolean("owed", true).apply()
+        enqueue(RUN_NOW, Cause.ASKED, NetworkType.CONNECTED, ExistingWorkPolicy.REPLACE)
     }
 
     /** New data came in, as it does all day long. The copy of the day waits for Wi-Fi, and has what comes in until then as well. */
     fun onNewData() {
-        val current = state.value
         if (!current.automatic) return
         val tried = prefs.getLong("last_try", 0L).takeIf { it > 0 }
-        if (DailyCopy.due(current.lastUpload, tried, System.currentTimeMillis(), ZoneId.systemDefault())) {
-            enqueue(RUN_DAILY, Cause.NEW_DATA, NetworkType.UNMETERED)
+        if (DailyCopy.due(copied, tried, System.currentTimeMillis(), ZoneId.systemDefault())) {
+            enqueue(RUN_DAILY, Cause.NEW_DATA, NetworkType.UNMETERED, ExistingWorkPolicy.KEEP)
         }
     }
 
-    private fun enqueue(name: String, cause: Cause, network: NetworkType) {
+    private fun enqueue(name: String, cause: Cause, network: NetworkType, already: ExistingWorkPolicy) {
         WorkManager.getInstance(context).enqueueUniqueWork(
-            name, ExistingWorkPolicy.KEEP,
+            name, already,
             OneTimeWorkRequestBuilder<DriveBackupWorker>().setInputData(cause.data).setConstraints(over(network)).build(),
         )
     }
@@ -163,18 +200,18 @@ internal class DriveBackup(private val context: Context) {
 
     /** Returns false on a temporary error to let WorkManager retry. */
     suspend fun upload(cause: Cause): Boolean = operation.withLock {
-        val current = state.value
         val email = current.email ?: return@withLock true
         if (!current.automatic) return@withLock true
         val started = System.currentTimeMillis()
         // It may have waited long for its network, and another one gone in the meantime.
+        val last = copied
         val wanted = when (cause) {
-            Cause.ASKED -> current.lastUpload == null || started - current.lastUpload !in 0 until MIN_UPLOAD_GAP
-            Cause.NEW_DATA -> DailyCopy.due(current.lastUpload, tried = null, started, ZoneId.systemDefault())
-            Cause.DAILY -> DailyCopy.late(current.lastUpload, started)
+            Cause.ASKED -> last == null || started - last !in 0 until MIN_UPLOAD_GAP
+            Cause.NEW_DATA -> DailyCopy.due(last, tried = null, started, ZoneId.systemDefault())
+            Cause.DAILY -> DailyCopy.late(last, started)
         }
         if (!wanted) return@withLock true
-        state.value = current.copy(busy = true)
+        current = current.copy(busy = true)
         try {
             withContext(Dispatchers.IO) {
                 val password = prefs.getString("password", null)?.let(KeyVault::open)?.toCharArray()
@@ -193,8 +230,8 @@ internal class DriveBackup(private val context: Context) {
                     AppBackup.backupEncrypted(context, file, password)
                     val copy = DriveBackupApi.upload(token, file, prefs.getString("copy", null))
                     val now = System.currentTimeMillis()
-                    prefs.edit().putLong("last_upload", now).putString("copy", copy).apply()
-                    state.value = state.value.copy(lastUpload = now)
+                    prefs.edit().putLong("last_upload", now).putString("copy", copy).remove("last_try").remove("owed").apply()
+                    current = current.copy(lastUpload = now)
                     updateIssue(null)
                     true
                 } finally {
@@ -214,18 +251,27 @@ internal class DriveBackup(private val context: Context) {
             updateIssue(Issue.CONNECTION)
             false
         } finally {
-            state.value = state.value.copy(busy = false)
+            current = current.copy(busy = false)
         }
     }
 
     /** The copies in the account, newest first, for the user to choose which one to bring back. */
     suspend fun copies(): List<DriveBackupApi.Copy> = operation.withLock {
-        val email = state.value.email ?: throw AuthorizationRequired()
-        withContext(Dispatchers.IO) { signedIn { DriveBackupApi.copies(accessToken(email)) } }
+        val email = current.email ?: throw AuthorizationRequired()
+        withContext(Dispatchers.IO) { signedIn { DriveBackupApi.copies(accessToken(email)) } }.also(::lookForOurs)
+    }
+
+    /** The user can delete in Drive what the app keeps there. Then nothing was sent, as far as anyone can tell, and another copy goes. */
+    private fun lookForOurs(found: List<DriveBackupApi.Copy>) {
+        val ours = prefs.getString("copy", null)
+        if (found.any { ours == null || it.id == ours }) return
+        prefs.edit().remove("copy").remove("last_upload").apply()
+        current = current.copy(lastUpload = null)
+        onNewData()
     }
 
     suspend fun restore(copy: DriveBackupApi.Copy, password: String): AppBackup.RestoreResult = operation.withLock {
-        val email = state.value.email ?: throw AuthorizationRequired()
+        val email = current.email ?: throw AuthorizationRequired()
         withContext(Dispatchers.IO) {
             val archive = File.createTempFile("drive-restore-", ".zip", context.cacheDir)
             val secret = password.toCharArray()
@@ -272,7 +318,7 @@ internal class DriveBackup(private val context: Context) {
 
     private fun updateIssue(issue: Issue?) {
         prefs.edit().putString("issue", issue?.name).apply()
-        state.value = state.value.copy(issue = issue)
+        current = current.copy(issue = issue)
     }
 
     internal class AuthorizationRequired : IOException("Google authorization required")
@@ -294,6 +340,14 @@ internal class DriveBackup(private val context: Context) {
 
         fun get(context: Context): DriveBackup = instance ?: synchronized(this) {
             instance ?: DriveBackup(context.applicationContext).also { instance = it }
+        }
+
+        /**
+         * A restored backup is in the place of the history that this phone's copy holds. The next copy gets a file of its own, or the days
+         * that came after that backup would be gone for good. Call it at startup, before anything asks for the copies.
+         */
+        fun historyReplaced(context: Context) {
+            context.getSharedPreferences("drive_backup", Context.MODE_PRIVATE).edit().remove("copy").commit()
         }
     }
 }
