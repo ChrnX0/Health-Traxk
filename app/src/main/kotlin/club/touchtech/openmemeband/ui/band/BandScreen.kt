@@ -413,11 +413,6 @@ internal fun FacesTile(
     }
 }
 
-/** A face's name, or "Face 2F1A" when the band has none for it. */
-@Composable
-internal fun faceName(face: club.touchtech.openmemeband.protocol.features.WatchFace): String =
-    face.name.trim().ifEmpty { stringResource(R.string.band_face_unnamed, face.id.takeLast(4).uppercase()) }
-
 // ------------------------------------------------------------------ Subtitles
 
 @Composable

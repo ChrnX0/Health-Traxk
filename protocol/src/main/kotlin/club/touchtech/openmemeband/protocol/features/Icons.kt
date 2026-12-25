@@ -79,6 +79,16 @@ public data class UploadAck(val md5: ByteArray?, val errno: Int, val resumePosit
             resumePosition == other.resumePosition && chunkSize == other.chunkSize
 
     override fun hashCode(): Int = (md5?.contentHashCode() ?: 0) * 31 + errno * 7 + resumePosition * 3 + chunkSize
+
+    /** What [errno] says when it isn't 0, which is a yes. Read in the program of firmware 3.2.7; any other is a failure without a name. */
+    public companion object {
+        public const val BUSY: Int = 1
+
+        /** It is still taking this very file. */
+        public const val BUSY_WITH_IT: Int = 2
+        public const val NO_SPACE: Int = 3
+        public const val LOW_BATTERY: Int = 4
+    }
 }
 
 /** Generic file upload (type 22, Command field 24). Icons use upload type 50. */
@@ -112,24 +122,25 @@ public object DataUpload {
      * CRC-32 of all that, split into numbered parts that each fit [chunkSize] with their 4-byte header.
      */
     public fun parts(uploadType: Int, data: ByteArray, resumePosition: Int, chunkSize: Int): List<ByteArray> {
+        val from = resumePosition.coerceIn(0, data.size)
         val inner = ByteArrayOutputStream()
         inner.write(0)
         inner.write(uploadType)
         inner.write(md5(data))
         inner.writeLe32(data.size.toLong())
-        inner.write(data, resumePosition.coerceIn(0, data.size), data.size - resumePosition.coerceIn(0, data.size))
+        inner.write(data, from, data.size - from)
         val body = inner.toByteArray()
         val crc = CRC32().apply { update(body) }.value
         val blob = ByteArrayOutputStream().apply { write(body); writeLe32(crc) }.toByteArray()
 
-        val room = chunkSize - 4
-        val count = (blob.size + room - 1) / room
-        return (0 until count).map { i ->
-            val part = blob.copyOfRange(i * room, minOf(blob.size, (i + 1) * room))
+        // Of a file that goes on from the middle, the last part has the whole sum: the band only joins one split in two when it took the file from the start.
+        val lastStart = if (from > 0) body.size else blob.size
+        val starts = (0 until blob.size step chunkSize - 4).map { minOf(it, lastStart) }
+        return starts.mapIndexed { i, start ->
             ByteArrayOutputStream().apply {
-                write(count and 0xFF); write(count ushr 8 and 0xFF)
+                write(starts.size and 0xFF); write(starts.size ushr 8 and 0xFF)
                 write((i + 1) and 0xFF); write((i + 1) ushr 8 and 0xFF)
-                write(part)
+                write(blob, start, starts.getOrElse(i + 1) { blob.size } - start)
             }.toByteArray()
         }
     }
