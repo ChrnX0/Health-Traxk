@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.activity.MissingReadings.Stretch
+import club.touchtech.openmemeband.protocol.activity.MissingReadings.Why
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
@@ -30,7 +32,8 @@ class DayRibbonTest {
         nights: List<DayRibbon.Night> = emptyList(),
         workouts: List<DayRibbon.Span> = emptyList(),
         normal: DayRibbon.Normal = this.normal,
-    ) = DayRibbon.build(date, zone, rows, nights, workouts, normal)
+        missing: List<Stretch> = emptyList(),
+    ) = DayRibbon.build(date, zone, rows, nights, workouts, normal, missing)
 
     @Test
     fun `heart rate is judged against the same hour`() {
@@ -177,6 +180,44 @@ class DayRibbonTest {
         assertEquals(at(10), gap.start)
         assertEquals(at(13, 10), gap.end)
         assertFalse(day.slots.first { it.start == at(11) }.read)
+    }
+
+    private fun gaps(day: DayRibbon.Day) = day.moments.filter { it.kind == DayRibbon.MomentKind.NO_READING }
+
+    @Test
+    fun `a break says why, and when to the second, where a band noted it`() {
+        val rows = readings(date, 10, hr = { m -> if (m in 600..780) null else 60 })
+        val charging = Stretch(at(10) + 40, at(13, 2), Why.CHARGING, BandUse.Charge(at(10, 5), at(11), 20, 100, full = true))
+        assertEquals(listOf(DayRibbon.Moment(DayRibbon.MomentKind.NO_READING, at(10) + 40, at(13, 2), missing = charging)), gaps(build(rows, missing = listOf(charging))))
+        // From one day to the next, only what is in this one.
+        val since = Stretch(at(-30), at(6), Why.TURNED_OFF)
+        val late = build(readings(date, 10, hr = { m -> if (m < 360) null else 60 }), missing = listOf(since))
+        assertEquals(listOf(DayRibbon.Moment(DayRibbon.MomentKind.NO_READING, at(0), at(6), missing = since)), gaps(late))
+    }
+
+    @Test
+    fun `a short break is told only where it is known why`() {
+        val rows = readings(date, 10, hr = { m -> if (m in 600..649) null else 60 })
+        assertEquals(emptyList(), gaps(build(rows)))
+        val off = Stretch(at(10, 1), at(10, 49), Why.OFF_WRIST)
+        assertEquals(listOf(off), gaps(build(rows, missing = listOf(off))).map { it.missing })
+        // Off for a moment, the ribbon goes on over it.
+        val moment = Stretch(at(16), at(16, 12), Why.OFF_WRIST)
+        assertEquals(listOf(off), gaps(build(rows, missing = listOf(off, moment))).map { it.missing })
+    }
+
+    @Test
+    fun `what no band explains of a break is still told`() {
+        val rows = readings(date, 10, hr = { m -> if (m in 600..959) null else 60 })
+        val off = Stretch(at(11, 30), at(12), Why.OFF_WRIST)
+        val dark = Stretch(at(12), at(14, 30), Why.BATTERY_EMPTY)
+        assertEquals(
+            listOf(at(10) to at(11, 30), at(11, 30) to at(12), at(12) to at(14, 30), at(14, 30) to at(16)),
+            gaps(build(rows, missing = listOf(off, dark))).map { it.start to it.end },
+        )
+        // Less than an hour of it is nothing to ask about.
+        val most = Stretch(at(10, 40), at(15, 20), Why.BATTERY_EMPTY)
+        assertEquals(listOf<Stretch?>(most), gaps(build(rows, missing = listOf(most))).map { it.missing })
     }
 
     @Test

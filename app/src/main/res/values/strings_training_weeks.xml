@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The weeks of training: their card on the Workouts tab, the page that it opens and the effort on the page of a workout. -->
+<resources>
+    <string name="weeks_title">Training weeks</string>
+    <string name="weeks_all">All workouts</string>
+    <string name="weeks_hard">Zones 4 and 5</string>
+    <!-- The name of the chart, with what it shows: "Effort per week". -->
+    <string name="weeks_chart">%1$s per week</string>
+    <string name="weeks_none">No workouts</string>
+    <string name="weeks_empty">No workouts in these %1$d\u00A0weeks</string>
+    <string name="weeks_no_heart">No heart rate</string>
+    <!-- What is usual in a week, at the end of the sentences below. -->
+    <string name="weeks_range">%1$s to %2$s</string>
+    <string name="weeks_range_to">up to %1$s</string>
+    <string name="weeks_usual">Your usual is %1$s a week</string>
+    <string name="weeks_within">Within your usual, %1$s</string>
+    <string name="weeks_above">Above your usual, %1$s</string>
+    <string name="weeks_already_above">Already above your usual, %1$s</string>
+    <string name="weeks_below">Below your usual, %1$s</string>
+    <plurals name="weeks_missing">
+        <item quantity="one">%1$d\u00A0more week to know your usual</item>
+        <item quantity="other">%1$d\u00A0more weeks to know your usual</item>
+    </plurals>
+    <plurals name="weeks_were_missing">
+        <item quantity="one">%1$d\u00A0week too few before this one to know your usual</item>
+        <item quantity="other">%1$d\u00A0weeks too few before this one to know your usual</item>
+    </plurals>
+    <plurals name="weeks_unread">
+        <item quantity="one">Reading the heart rate: %1$d\u00A0workout left</item>
+        <item quantity="other">Reading the heart rate: %1$d\u00A0workouts left</item>
+    </plurals>
+    <string name="weeks_partial">Only %1$d%% of the training time has a heart rate, so the real number may be higher.</string>
+    <string name="weeks_at_least">at least %1$s</string>
+    <string name="weeks_only_time">No workout of these weeks has a heart rate, so only the time can be added up.</string>
+    <string name="weeks_workouts">Workouts of the week</string>
+
+    <!-- The time in each zone, of this week and of those of the chart. -->
+    <string name="weeks_zones">Time in each zone</string>
+    <string name="weeks_zones_below">Below zone 1</string>
+    <string name="weeks_zones_all">The %1$d\u00A0weeks</string>
+    <string name="weeks_zones_row">%1$s\u00A0· %2$d%% over the %3$d\u00A0weeks</string>
+
+    <!-- The effort on the page of a workout. -->
+    <string name="weeks_effort_scale">1\u00A0point a minute in zone 1, up to 5 in zone 5</string>
+    <string name="weeks_effort_partial">Only %1$d%% of the workout has a heart rate, so it was at least this</string>
+
+    <string name="weeks_how_effort">Each minute counts by its heart rate zone: 1\u00A0point in zone 1, up to 5 in zone 5. It is the method of Edwards (1993), made for workouts. The week adds up the points of your workouts, the same as on the page of each. The day\'s effort, on Today, also counts what happens outside of them.</string>
+    <string name="weeks_how_basis">In a study of 15\u00A0well-trained cyclists this sum went along with the change in fitness over 10\u00A0weeks, though less closely than one made from the lactate in each one\'s blood.</string>
+    <string name="weeks_how_hard">It is the training time with the heart rate in the two highest zones.</string>
+    <string name="weeks_how_usual">Your usual is where about nine in ten of the earlier weeks of the chart fall, since your first workout. It takes at least 7, and leaves out those with most days marked as unusual, of travel or of illness.</string>
+    <string name="weeks_how_unread">For the effort and the zones, weeks with more than a tenth of the time without a heart rate don\'t count either.</string>
+    <string name="weeks_how_limits">Above or below doesn\'t mean too much or too little, and predicts no injury. Strength training gets fewer points than it feels like, because the heart rate rises less.</string>
+    <string name="weeks_how_limits_time">Above or below doesn\'t mean too much or too little, and predicts no injury.</string>
+    <string name="weeks_how_zones">The zones are those on the page of each workout: the ones you set, those of the band, or those worked out from your maximum heart rate. The percentages are of the training time, of this week and of the weeks of the chart.</string>
+    <string name="weeks_how_split">No share of the zones is right for everyone: in a review of 13\u00A0studies with 348\u00A0athletes, two of the most used gave similar gains on average.</string>
+    <string name="weeks_how_percent" formatted="false">Zones by percentage are approximate: in a test with 100\u00A0people, the first threshold of effort was at 60% to 90% of the maximum heart rate, depending on the person.</string>
+</resources>

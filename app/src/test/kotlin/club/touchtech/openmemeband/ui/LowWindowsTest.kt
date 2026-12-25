@@ -70,7 +70,8 @@ class LowWindowsTest : WholeTexts() {
         band.connect()
         settle(1200)
         val routes = listOf(Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH)) + Metric.entries.map { Route.MetricDetail(it) } + listOf(
-            Route.ActiveMinutes(), Route.LightMovement(), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.SportZones, Route.TrainingCalendar, Route.StrengthLog, Route.Symptoms,
+            Route.ActiveMinutes(), Route.LightMovement(), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.SportZones, Route.TrainingCalendar,
+            Route.TrainingWeeks(), Route.StrengthLog, Route.Symptoms,
             Route.Discoveries, Route.RibbonField, Route.Explorer, Route.Breathing, Route.Tips(), Route.CpapNight(LocalDate.of(2025, 12, 28)),
         ) + CONTROL_PAGES
         val height = 342 * dp
