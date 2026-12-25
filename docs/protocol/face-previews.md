@@ -27,8 +27,8 @@ All integers are little-endian.
 
 | Offset | Size | Field |
 |---|---|---|
-| +0 | u8 | Pixel format ("sign"): **0x00** 32-bit, **0x10** palette |
-| +1 | u8 | Flags: 0 = stored as is, **4** = compressed. A value of 8 is said to be a second compressed variant; it hasn't been seen in a Band 10 face |
+| +0 | u8 | Pixel format ("sign"): **0x00** 32-bit, **0x10** palette. The band reads others too ([spec-face-rpk-formats.md](spec-face-rpk-formats.md) §1.4), which haven't been seen in a preview |
+| +1 | u8 | Flags: 0 = stored as is, **4** = compressed. A value of 8 is said to be a second compressed variant. Firmware 3.2.7 doesn't support it (read in its program), and it hasn't been seen in a Band 10 face |
 | +2 | 2 | 0 in every preview |
 | +4 | u16 | Width |
 | +6 | u16 | Height |
@@ -111,5 +111,4 @@ The app paints them instead: the background colour of the style in use and one o
 
 ## 5. Open questions
 
-1. Is flags 8 (a second compressed variant) ever used on a Band 10? If one turns up, the decoder returns no preview and the plain tile shows.
-2. Do faces from Xiaomi's store use the same preview formats? Expected, since the band runs the same binary format, but not yet checked.
+1. Do faces from Xiaomi's store use the same preview formats? Expected, since the band runs the same binary format, but not yet checked.

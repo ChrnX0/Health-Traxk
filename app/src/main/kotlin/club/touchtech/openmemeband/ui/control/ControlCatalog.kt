@@ -205,6 +205,7 @@ internal object ControlCatalog {
     val items: List<ControlItem> = listOf(
         // ---------------------------------------------------------------- Screen
         ControlItem("faces", R.string.band_row_faces, ControlGroup.SCREEN, R.drawable.ic_nav_band, R.string.control_words_faces, Opens.Screen(Route.FacesApps), listed = false),
+        ControlItem("photo_face", R.string.photo_face_title, ControlGroup.SCREEN, R.drawable.ic_image, R.string.control_words_photo_face, Opens.Screen(Route.PhotoFace), proof = BandListKeys.PHOTO_FACE),
         ControlItem(
             "layout", R.string.bandsettings_layout_title, ControlGroup.SCREEN, R.drawable.ic_tune, R.string.control_words_layout, Opens.Screen(Route.BandLayout),
             kind = SettingKind.APP_MENU,

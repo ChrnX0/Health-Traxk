@@ -15,7 +15,8 @@ public object WearLog {
 
     /** The entry to add for [event], or null when the log already says so. */
     public fun next(log: List<Entry>, event: Event, at: Long): Entry? {
-        val last = log.maxByOrNull { it.at }
+        // Of two in the same second, the later one is further down.
+        val last = log.sortedBy { it.at }.lastOrNull()
         // Without a reading before it, a disconnection says nothing.
         if (last == null) return if (event == Event.UNKNOWN) null else Entry(at, event)
         return if (last.event == event || at < last.at) null else Entry(at, event)

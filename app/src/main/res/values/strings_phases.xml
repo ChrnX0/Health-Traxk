@@ -1073,8 +1073,8 @@
     <string name="traxk_file_starting">Starting the upload</string>
     <string name="traxk_file_upload_no_answer">The band didn\'t answer the upload</string>
     <string name="traxk_file_upload_other">The band answered a different upload</string>
-    <string name="traxk_file_upload_resume">The band wanted to resume an earlier upload; try again in a minute</string>
     <string name="traxk_file_sending">Sending</string>
+    <string name="traxk_file_going_on">Going on from where it stopped</string>
     <string name="traxk_file_busy">The band is busy; try again in a moment</string>
     <string name="traxk_file_no_room_one">Not enough room on the band. Delete a face and try again.</string>
     <string name="traxk_file_no_room">Not enough room on the band. Delete some faces and try again.</string>

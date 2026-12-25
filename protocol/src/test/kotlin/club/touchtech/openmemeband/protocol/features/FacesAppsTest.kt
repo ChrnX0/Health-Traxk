@@ -99,6 +99,33 @@ class FacesAppsTest {
     }
 
     @Test
+    fun `the list tells the version of each face`() {
+        val list = ProtoWriter().uint(1, 4).uint(2, 0).message(
+            6,
+            ProtoWriter().message(
+                1,
+                ProtoWriter()
+                    .message(1, ProtoWriter().string(1, "1").string(2, "Classic").bool(3, true).bool(4, false))
+                    .message(1, ProtoWriter().string(1, "365001234").string(2, "Sunrise").bool(3, false).bool(4, true).uint(5, 30_931_200)),
+            ),
+        ).toByteArray()
+        assertEquals(listOf(0, 30_931_200), (Incoming.parse(4, 0, list) as Incoming.FaceList).faces.map { it.version })
+    }
+
+    @Test
+    fun `a face file gets another version in place`() {
+        val data = ByteArray(0x200) { it.toByte() }
+        byteArrayOf(0x5A, 0xA5.toByte(), 0x34, 0x12).copyInto(data)
+        put(data, 0x28, "365001234\u0000")
+        put(data, 0x68, "Sunrise\u0000")
+        val before = data.copyOf()
+        val newer = BandFilesFormat.withVersion(data, 30_931_201)
+        assertEquals(FaceFile("5AA5", "365001234", "Sunrise", 30_931_201), BandFilesFormat.face(newer))
+        assertEquals(before.toList(), data.toList(), "the one that was given stays as it was")
+        assertEquals((4..7).toList(), data.indices.filter { data[it] != newer[it] })
+    }
+
+    @Test
     fun `the install request tells the version of the file`() {
         val data = ByteArray(0x200)
         byteArrayOf(0x5A, 0xA5.toByte(), 0x34, 0x12, 0, 0, 1, 0).copyInto(data)
