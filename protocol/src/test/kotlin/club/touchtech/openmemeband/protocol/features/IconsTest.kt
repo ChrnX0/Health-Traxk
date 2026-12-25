@@ -6,6 +6,7 @@ import java.util.zip.CRC32
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class IconsTest {
     // Opaque pure red, and half-transparent white.
@@ -38,28 +39,44 @@ class IconsTest {
         assertEquals(300, req.int(3))
     }
 
-    @Test
-    fun `parts reassemble into header, data and crc`() {
-        val data = ByteArray(5000) { (it * 7).toByte() }
-        val parts = DataUpload.parts(DataUpload.TYPE_ICON, data, resumePosition = 0, chunkSize = 1000)
-        val headerSize = 1 + 1 + 16 + 4
-        val blobSize = headerSize + data.size + 4
-        assertEquals((blobSize + 995) / 996, parts.size)
+    private val file = ByteArray(5000) { (it * 7).toByte() }
+
+    /** What [parts] of at most 1,000 bytes put together: `0x00 | type | md5 | length | data`, once their numbers and the sum at the end are right. */
+    private fun joined(parts: List<ByteArray>): ByteArray {
         parts.forEachIndexed { i, p ->
-            assert(p.size <= 1000)
+            assertTrue(p.size in 5..1000, "part ${i + 1} has ${p.size} bytes")
             assertEquals(parts.size, (p[0].toInt() and 0xFF) or ((p[1].toInt() and 0xFF) shl 8))
             assertEquals(i + 1, (p[2].toInt() and 0xFF) or ((p[3].toInt() and 0xFF) shl 8))
         }
         val blob = parts.fold(ByteArray(0)) { acc, p -> acc + p.copyOfRange(4, p.size) }
-        assertEquals(blobSize, blob.size)
-        assertEquals(0, blob[0].toInt())
-        assertEquals(50, blob[1].toInt())
-        assertContentEquals(DataUpload.md5(data), blob.copyOfRange(2, 18))
-        assertEquals("88130000", hex(blob.copyOfRange(18, 22)), "total length 5000, little-endian")
-        assertContentEquals(data, blob.copyOfRange(22, 22 + data.size))
-        val crc = CRC32().apply { update(blob, 0, blob.size - 4) }.value
-        val written = blob.copyOfRange(blob.size - 4, blob.size).foldIndexed(0L) { i, acc, b -> acc or ((b.toLong() and 0xFF) shl (8 * i)) }
-        assertEquals(crc, written)
+        val body = blob.copyOf(blob.size - 4)
+        val written = blob.drop(body.size).foldIndexed(0L) { i, acc, b -> acc or ((b.toLong() and 0xFF) shl (8 * i)) }
+        assertEquals(CRC32().apply { update(body) }.value, written)
+        return body
+    }
+
+    @Test
+    fun `parts reassemble into header, data and crc`() {
+        val parts = DataUpload.parts(DataUpload.TYPE_ICON, file, resumePosition = 0, chunkSize = 1000)
+        val whole = joined(parts)
+        assertEquals((22 + 5000 + 4 + 995) / 996, parts.size)
+        assertEquals(0, whole[0].toInt())
+        assertEquals(50, whole[1].toInt())
+        assertContentEquals(DataUpload.md5(file), whole.copyOfRange(2, 18))
+        assertEquals("88130000", hex(whole.copyOfRange(18, 22)), "total length 5000, little-endian")
+        assertContentEquals(file, whole.drop(22).toByteArray())
+    }
+
+    /** The band puts a sum together from two parts only when the file began at its first byte. */
+    @Test
+    fun `a file that goes on from the middle has its sum whole in the last part`() {
+        for (from in 1..996) {
+            val parts = DataUpload.parts(DataUpload.TYPE_WATCHFACE, file, resumePosition = from, chunkSize = 1000)
+            val rest = joined(parts)
+            assertContentEquals(DataUpload.md5(file) + byteArrayOf(0x88.toByte(), 0x13, 0, 0), rest.copyOfRange(2, 22), "from $from")
+            assertContentEquals(file.copyOfRange(from, file.size), rest.drop(22).toByteArray(), "from $from")
+            assertTrue(parts.last().size >= 4 + 4, "from $from the last part has ${parts.last().size - 4} bytes of the sum")
+        }
     }
 
     @Test

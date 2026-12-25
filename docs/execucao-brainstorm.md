@@ -98,7 +98,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 092 · Perfis de sensores | Em código | Sono, Treino e Autonomia mostram cada mudança antes do envio e só tocam nos campos que a pulseira informou. Os valores anteriores ficam salvos e podem voltar. Falta confirmar na Band. |
 | 093 · Saúde da pulseira | Em código | A página reúne modelo, firmware, bateria, última sincronização, desconexões e consumo medido em % por dia, também por perfil. A pulseira não informa desgaste da bateria. |
 | 094 · Miniapps compatíveis | Em código | Instalação e remoção de pacotes compatíveis existem. Falta validar tamanhos, versões e falhas em outras variantes. |
-| 095 · Mostrador noturno | Externo | Depende do formato binário dos mostradores e de medir brilho, alarmes e consumo na Band. Fica junto da etapa de ROM. |
+| 095 · Mostrador noturno | Externo | O app já monta e instala um mostrador próprio, com as fotos da pessoa e um desenho à parte para a tela sempre ativa (`spec-face-rpk-formats.md` §1.10). Falta fazer o noturno e medir brilho, alarmes e consumo na Band. |
 | 096 · Formatos sintéticos | Em código | Os testes do protocolo usam amostras fictícias de sono, atividade, treino e transporte. |
 | 097 · Comparação de firmware | Externo | Registrar cobertura e consumo de versões oficiais usando a mesma variante. |
 | 098 · Firmware autorizado | Externo | Identificar revisão da placa, ambiente autorizado e recuperação demonstrada em bancada. |
