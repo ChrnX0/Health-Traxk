@@ -203,6 +203,20 @@ class HealthStoreQueriesTest {
     }
 
     @Test
+    fun `a day the export is to come back to waits as what changes again meanwhile does, and is no file`() {
+        val night = day - 90 * 86_400
+        store.queueDayExport(night)
+        store.queueDayExport(day)
+        assertEquals(listOf(night, day), store.pendingHealthExport().fileTimes)
+        assertEquals(0 to 2, store.pendingHealthFileCount() to store.pendingHealthExportCount())
+        val going = store.pendingHealthExport().sequence
+        assertEquals("nothing to take back whole", emptyList<Long>(), store.workoutsTakenBack(going))
+        store.queueDayExport(night)
+        store.acknowledgeHealthExport(going)
+        assertEquals(listOf(night), store.pendingHealthExport().fileTimes)
+    }
+
+    @Test
     fun `sleep and training files are picked by their kind`() {
         val nap = raw(day, 0, 7, 0)
         val allDay = raw(day + 1, 0, 8, 0)
