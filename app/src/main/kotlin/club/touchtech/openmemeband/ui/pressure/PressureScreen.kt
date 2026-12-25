@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.pressure
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,7 +117,7 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
                 val row = mine.rows[i]
                 FigureRow(dateText(row, zone), notes(row, mine.leftOut[i], app == TOGETHER), externalText(PRESSURE, row.value, row.value2), Omb.text.rowTitle)
             }
-            if (seen.places.size > shown) card("more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }) }
+            if (seen.places.size > shown) card("more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
         }
         card("how") { HowToMeasure() }
         card("why") {
