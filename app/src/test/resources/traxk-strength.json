@@ -1,0 +1,209 @@
+{
+  "what": [
+    "Strength sessions that the phone and the Traxk wrist app have to go through alike. TraxkPlanTest.kt reads this file, and so does bandapp/traxk/test/strength.test.mjs.",
+    "A set is written 'Supino 8x60': the exercise, the repetitions and the kilograms. With no load it is body weight only, and a star makes it a warm-up.",
+    "log: the sessions that are over, the first one first. rests: the rests chosen, the last one last, each with the exercise, whether it is for its warm-ups, and the seconds.",
+    "plan: what the phone sends. x: the exercises, each with its name n, the sets s that counted the last time, the warm-ups u that it began with, and its rests p and pu where they aren't those of the plan. q: the sessions in their turn, as pairs of an exercise's place in x and its sets in a row.",
+    "steps: a session set by set. did: the set just done. left: the exercises still to come, the next one first. next: the set that comes then; otherwise: that set, when the person says that it is a warm-up or that it isn't one. over: nothing is left, and next is one more of the last exercise. rest: the seconds to rest after did.",
+    "after: once that session is over, the turns, each as exercises with their sets in a row, and the sets of the last time of what was done."
+  ],
+  "cases": [
+    {
+      "name": "three sessions in their turn",
+      "log": [
+        ["Supino 8x60", "Supino 8x60", "Desenvolvimento 10x30", "Tríceps 12x20"],
+        ["Remada 8x50", "Remada 8x50", "Rosca 10x12.5"],
+        ["Agachamento 6x100", "Agachamento 6x100", "Agachamento 5x105", "Leg press 10x180"],
+        ["Supino 8x62.5", "Supino 7x62.5", "Desenvolvimento 10x30", "Tríceps 12x20"],
+        ["Remada 8x52.5", "Remada 8x52.5", "Rosca 10x12.5"]
+      ],
+      "plan": {
+        "p": 90,
+        "q": [[[0, 3], [1, 1]], [[2, 2], [3, 1], [4, 1]], [[5, 2], [6, 1]]],
+        "x": [
+          {"n": "Agachamento", "s": [[6, 100], [6, 100], [5, 105]]},
+          {"n": "Leg press", "s": [[10, 180]]},
+          {"n": "Supino", "s": [[8, 62.5], [7, 62.5]]},
+          {"n": "Desenvolvimento", "s": [[10, 30]]},
+          {"n": "Tríceps", "s": [[12, 20]]},
+          {"n": "Remada", "s": [[8, 52.5], [8, 52.5]]},
+          {"n": "Rosca", "s": [[10, 12.5]]}
+        ]
+      },
+      "steps": [
+        {"left": ["Agachamento", "Leg press"], "next": "Agachamento 6x100"},
+        {"did": "Agachamento 6x100", "left": ["Agachamento", "Leg press"], "next": "Agachamento 6x100", "rest": 90},
+        {"did": "Agachamento 6x100", "left": ["Agachamento", "Leg press"], "next": "Agachamento 5x105"},
+        {"did": "Agachamento 5x105", "left": ["Leg press"], "next": "Leg press 10x180"},
+        {"did": "Leg press 9x180", "left": [], "next": "Leg press 9x180", "over": true}
+      ],
+      "after": {
+        "turns": [["Supino 2", "Desenvolvimento 1", "Tríceps 1"], ["Remada 2", "Rosca 1"], ["Agachamento 3", "Leg press 1"]],
+        "sets": {"Agachamento": ["6x100", "6x100", "5x105"], "Leg press": ["9x180"]}
+      }
+    },
+    {
+      "name": "another session than the one whose turn it is",
+      "log": [
+        ["Supino 8x60", "Tríceps 12x20"],
+        ["Remada 8x50", "Rosca 10x12.5"],
+        ["Agachamento 6x100", "Leg press 10x180"],
+        ["Supino 8x60", "Tríceps 12x20"],
+        ["Remada 8x50", "Rosca 10x12.5"]
+      ],
+      "plan": {
+        "p": 90,
+        "q": [[[0, 1], [1, 1]], [[2, 1], [3, 1]], [[4, 1], [5, 1]]],
+        "x": [
+          {"n": "Agachamento", "s": [[6, 100]]},
+          {"n": "Leg press", "s": [[10, 180]]},
+          {"n": "Supino", "s": [[8, 60]]},
+          {"n": "Tríceps", "s": [[12, 20]]},
+          {"n": "Remada", "s": [[8, 50]]},
+          {"n": "Rosca", "s": [[10, 12.5]]}
+        ]
+      },
+      "steps": [
+        {"left": ["Agachamento", "Leg press"], "next": "Agachamento 6x100"},
+        {"did": "Supino 8x60", "left": ["Tríceps"], "next": "Tríceps 12x20"},
+        {"did": "Tríceps 12x20", "left": [], "next": "Tríceps 12x20", "over": true}
+      ],
+      "after": {
+        "turns": [["Remada 1", "Rosca 1"], ["Supino 1", "Tríceps 1"], ["Agachamento 1", "Leg press 1"]],
+        "sets": {"Supino": ["8x60"], "Tríceps": ["12x20"]}
+      }
+    },
+    {
+      "name": "the same session every time, with another load",
+      "log": [["Supino 8x60", "Supino 8x60", "Supino 8x60"]],
+      "plan": {"p": 90, "q": [[[0, 3]]], "x": [{"n": "Supino", "s": [[8, 60], [8, 60], [8, 60]]}]},
+      "steps": [
+        {"next": "Supino 8x60"},
+        {"did": "Supino 8x65", "next": "Supino 8x65"},
+        {"did": "Supino 6x65", "next": "Supino 6x65"},
+        {"did": "Supino 5x65", "next": "Supino 5x65", "over": true}
+      ],
+      "after": {"turns": [["Supino 3"]], "sets": {"Supino": ["8x65", "6x65", "5x65"]}}
+    },
+    {
+      "name": "warm-ups come back by themselves, each kind with its rest",
+      "log": [["Supino 10x20*", "Supino 5x40*", "Supino 8x60", "Supino 8x60", "Crucifixo 12x14"]],
+      "rests": [["Supino", true, 60], ["Supino", false, 180], ["Crucifixo", false, 120]],
+      "plan": {
+        "p": 120,
+        "pu": 60,
+        "q": [[[0, 2], [1, 1]]],
+        "x": [{"n": "Supino", "s": [[8, 60], [8, 60]], "u": [[10, 20], [5, 40]], "p": 180}, {"n": "Crucifixo", "s": [[12, 14]]}]
+      },
+      "steps": [
+        {"left": ["Supino", "Crucifixo"], "next": "Supino 10x20*", "otherwise": "Supino 8x60"},
+        {"did": "Supino 10x20*", "left": ["Supino", "Crucifixo"], "next": "Supino 5x40*", "otherwise": "Supino 8x60", "rest": 60},
+        {"did": "Supino 5x42.5*", "next": "Supino 8x60", "otherwise": "Supino 5x42.5*"},
+        {"did": "Supino 8x60", "next": "Supino 8x60", "otherwise": "Supino 5x42.5*", "rest": 180},
+        {"did": "Supino 8x60", "left": ["Crucifixo"], "next": "Crucifixo 12x14", "otherwise": "Crucifixo 10*"},
+        {"did": "Crucifixo 12x10*", "left": ["Crucifixo"], "next": "Crucifixo 12x14", "otherwise": "Crucifixo 12x10*", "rest": 60},
+        {"did": "Crucifixo 12x14", "left": [], "next": "Crucifixo 12x14", "over": true, "rest": 120}
+      ],
+      "after": {
+        "turns": [["Supino 2", "Crucifixo 1"]],
+        "sets": {"Supino": ["10x20*", "5x42.5*", "8x60", "8x60"], "Crucifixo": ["12x10*", "12x14"]}
+      }
+    },
+    {
+      "name": "two exercises done in turns",
+      "log": [["Supino 8x60", "Remada 8x50", "Supino 8x60", "Remada 8x50", "Rosca 10x12.5"]],
+      "plan": {
+        "p": 90,
+        "q": [[[0, 1], [1, 1], [0, 1], [1, 1], [2, 1]]],
+        "x": [{"n": "Supino", "s": [[8, 60], [8, 60]]}, {"n": "Remada", "s": [[8, 50], [8, 50]]}, {"n": "Rosca", "s": [[10, 12.5]]}]
+      },
+      "steps": [
+        {"left": ["Supino", "Remada", "Rosca"], "next": "Supino 8x60"},
+        {"did": "Supino 8x60", "left": ["Remada", "Supino", "Rosca"], "next": "Remada 8x50"},
+        {"did": "Remada 8x50", "next": "Supino 8x60"},
+        {"did": "Supino 8x60", "next": "Remada 8x50"},
+        {"did": "Remada 8x50", "left": ["Rosca"], "next": "Rosca 10x12.5"},
+        {"did": "Rosca 10x12.5", "left": [], "next": "Rosca 10x12.5", "over": true}
+      ],
+      "after": {
+        "turns": [["Supino 1", "Remada 1", "Supino 1", "Remada 1", "Rosca 1"]],
+        "sets": {"Supino": ["8x60", "8x60"], "Remada": ["8x50", "8x50"], "Rosca": ["10x12.5"]}
+      }
+    },
+    {
+      "name": "a set left out, and an exercise passed over",
+      "log": [["Supino 8x60", "Supino 8x60", "Supino 8x60", "Remada 8x50", "Remada 8x50", "Rosca 10x12.5", "Prancha 1"]],
+      "plan": {
+        "p": 90,
+        "q": [[[0, 3], [1, 2], [2, 1], [3, 1]]],
+        "x": [
+          {"n": "Supino", "s": [[8, 60], [8, 60], [8, 60]]},
+          {"n": "Remada", "s": [[8, 50], [8, 50]]},
+          {"n": "Rosca", "s": [[10, 12.5]]},
+          {"n": "Prancha", "s": [[1]]}
+        ]
+      },
+      "steps": [
+        {"did": "Supino 8x60", "next": "Supino 8x60"},
+        {"did": "Supino 8x60", "next": "Supino 8x60"},
+        {"did": "Remada 8x50", "left": ["Remada", "Rosca", "Prancha", "Supino"], "next": "Remada 8x50"},
+        {"did": "Remada 8x50", "left": ["Rosca", "Prancha", "Supino"], "next": "Rosca 10x12.5"},
+        {"did": "Prancha 1", "left": ["Supino", "Rosca"], "next": "Supino 8x60"}
+      ]
+    },
+    {
+      "name": "an exercise of another session, and one never done before",
+      "log": [["Prancha 1", "Prancha 1", "Terra 5x120"], ["Supino 8x60", "Remada 8x50", "Remada 8x50"]],
+      "plan": {
+        "p": 90,
+        "q": [[[0, 2], [1, 1]], [[2, 1], [3, 2]]],
+        "x": [{"n": "Prancha", "s": [[1], [1]]}, {"n": "Terra", "s": [[5, 120]]}, {"n": "Supino", "s": [[8, 60]]}, {"n": "Remada", "s": [[8, 50], [8, 50]]}]
+      },
+      "steps": [
+        {"left": ["Prancha", "Terra"], "next": "Prancha 1"},
+        {"did": "Supino 8x60", "left": ["Remada"], "next": "Remada 8x50"},
+        {"did": "Remada 8x50", "left": ["Remada"], "next": "Remada 8x50"},
+        {"did": "Prancha 1", "left": ["Remada"], "next": "Prancha 1"},
+        {"did": "Prancha 1", "left": ["Remada"], "next": "Remada 8x50"},
+        {"did": "Série livre 12", "left": ["Remada"], "next": "Série livre 12"},
+        {"did": "Série livre 10x5", "left": ["Remada"], "next": "Série livre 10x5"},
+        {"did": "Remada 8x50", "left": [], "next": "Remada 8x50", "over": true}
+      ]
+    },
+    {
+      "name": "one that was only warmed up for the last time",
+      "log": [["Rosca 10x12.5", "Supino 8x60"], ["Agachamento 10x20*"]],
+      "plan": {
+        "p": 90,
+        "q": [[[0, 1], [1, 1]]],
+        "x": [{"n": "Rosca", "s": [[10, 12.5]]}, {"n": "Supino", "s": [[8, 60]]}, {"n": "Agachamento", "u": [[10, 20]]}]
+      },
+      "steps": [
+        {"left": ["Rosca", "Supino"], "next": "Rosca 10x12.5"},
+        {"did": "Agachamento 10x20*", "left": ["Agachamento", "Rosca", "Supino"], "next": "Agachamento 10x20"},
+        {"did": "Agachamento 8x60", "left": ["Rosca", "Supino"], "next": "Agachamento 8x60"},
+        {"did": "Supino 10x20*", "left": ["Supino", "Rosca"], "next": "Supino 8x60"}
+      ]
+    },
+    {
+      "name": "a name written in another way is the same exercise",
+      "log": [["barra fixa 10", "Mergulho 8"], ["Barra fixa 12", "Mergulho 8"]],
+      "plan": {"p": 90, "q": [[[0, 1], [1, 1]]], "x": [{"n": "Barra fixa", "s": [[12]]}, {"n": "Mergulho", "s": [[8]]}]},
+      "steps": [
+        {"left": ["Barra fixa", "Mergulho"], "next": "Barra fixa 12"},
+        {"did": "BARRA FIXA 12", "left": ["Mergulho"], "next": "Mergulho 8"}
+      ],
+      "after": {"turns": [["Barra fixa 1", "Mergulho 1"], ["Barra fixa 1"]], "sets": {"Barra fixa": ["12"]}}
+    },
+    {
+      "name": "nothing was ever noted",
+      "log": [],
+      "plan": {"p": 90},
+      "steps": [
+        {"left": []},
+        {"did": "Série livre 10", "left": [], "next": "Série livre 10"}
+      ],
+      "after": {"turns": [["Série livre 1"]], "sets": {"Série livre": ["10"]}}
+    }
+  ]
+}

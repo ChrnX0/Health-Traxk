@@ -50,7 +50,7 @@
 
     <!-- Strength: which exercise. -->
     <scroll if="{{ state === 'pick' }}" class="list" scroll-y="true">
-      <text class="listTitle">{{ t.pick }}</text>
+      <text class="listTitle">{{ pickTitle }}</text>
       <div for="{{ (n, e) in exercises }}" class="{{ e.row }}" onclick="pickExercise(n)">
         <text class="{{ e.cls }}">{{ e.n }}</text>
       </div>
@@ -60,8 +60,9 @@
 
     <!-- The set being done. -->
     <div if="{{ state === 'set' }}" class="full">
-      <text class="{{ exerciseClass }}">{{ exercise }}</text>
-      <text class="setNo">{{ setTitle }}</text>
+      <!-- A tap on the title turns the set into a warm-up, and back. The plate is a button beside the name's: inside it, it might keep the tap. -->
+      <div class="head" onclick="turnWarm"><text class="{{ exerciseClass }}">{{ exercise }}</text></div>
+      <div class="pill" onclick="turnWarm"><text class="{{ warm ? 'pillWarm' : 'pillText' }}">{{ setTitle }}</text></div>
       <div class="minusA" onclick="lessReps"><text class="sign">−</text></div>
       <text class="valueA">{{ reps }}</text>
       <div class="plusA" onclick="moreReps"><text class="sign">+</text></div>
@@ -80,8 +81,11 @@
       <text class="eyebrow">{{ t.resting }}</text>
       <text class="count">{{ left }}</text>
       <div class="track"><div class="fill" style="width: {{ fill }}px;"></div></div>
-      <text class="lastSet">{{ lastSet }}</text>
-      <text class="nextSet">{{ nextSet }}</text>
+      <div class="around">
+        <text class="{{ lastClass }}">{{ lastSet }}</text>
+        <text class="{{ nextClass }}">{{ nextSet }}</text>
+        <text if="{{ nextLoad !== '' }}" class="{{ nextLoadClass }}">{{ nextLoad }}</text>
+      </div>
       <div class="restA" onclick="moreRest"><text class="bigText">{{ t.plus }}</text></div>
       <div class="restB" onclick="skipRest"><text class="bigTextDark">{{ t.skip }}</text></div>
       <div class="low" onclick="undoSet"><text class="lowText">{{ t.undo }}</text></div>
@@ -90,7 +94,7 @@
     <!-- What was done. -->
     <div if="{{ state === 'end' }}" class="full">
       <text class="eyebrowOn">{{ t.summary }}</text>
-      <text class="endSets">{{ endSets }}</text>
+      <text class="{{ endClass }}">{{ endSets }}</text>
       <text class="endKg">{{ endKg }}</text>
       <text class="endWhere">{{ where }}</text>
       <div class="low" onclick="goHome"><text class="lowText">{{ t.done }}</text></div>
@@ -494,6 +498,20 @@
   lines: 8;
   text-overflow: ellipsis;
 }
+/* What parts the list: a title, which answers to no tap. */
+.rowHead {
+  width: 184px;
+  height: 30px;
+  margin-top: 12px;
+  align-items: center;
+  justify-content: center;
+}
+.rowTextHead {
+  font-size: 14px;
+  font-weight: bold;
+  color: #8c8c8c;
+  text-align: center;
+}
 .rowQuiet {
   width: 184px;
   height: 48px;
@@ -509,10 +527,17 @@
   text-align: center;
 }
 /* The exercise of the set, as wide as the round end of the screen lets its first line be: NAME_STEPS picks one. */
-.exercise {
+.head {
   position: absolute;
   left: 22px;
-  top: 38px;
+  top: 36px;
+  width: 168px;
+  height: 60px;
+}
+.exercise {
+  position: absolute;
+  left: 0px;
+  top: 2px;
   width: 168px;
   height: 58px;
   font-size: 20px;
@@ -524,8 +549,8 @@
 }
 .exerciseLong {
   position: absolute;
-  left: 22px;
-  top: 38px;
+  left: 0px;
+  top: 2px;
   width: 168px;
   height: 58px;
   font-size: 16px;
@@ -537,8 +562,8 @@
 }
 .exerciseLonger {
   position: absolute;
-  left: 22px;
-  top: 38px;
+  left: 0px;
+  top: 2px;
   width: 168px;
   height: 58px;
   font-size: 14px;
@@ -548,15 +573,27 @@
   lines: 3;
   text-overflow: ellipsis;
 }
-.setNo {
+.pill {
   position: absolute;
-  left: 14px;
-  top: 94px;
-  width: 184px;
-  height: 22px;
-  font-size: 16px;
+  left: 22px;
+  top: 96px;
+  width: 168px;
+  height: 20px;
+  border-radius: 10px;
+  background-color: #1a1a1a;
+  justify-content: center;
+  align-items: center;
+}
+.pillText {
+  font-size: 14px;
   font-weight: bold;
   color: #3ee08f;
+  text-align: center;
+}
+.pillWarm {
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffb74d;
   text-align: center;
 }
 .minusA {
@@ -712,34 +749,110 @@
   border-radius: 5px;
   background-color: #3ee08f;
 }
-.lastSet {
+/* What was done and what comes, one under the other: LAST_STEPS, NEXT_STEPS and NEXT_LOAD_STEPS pick the letters. */
+.around {
   position: absolute;
   left: 14px;
-  top: 194px;
+  top: 182px;
   width: 184px;
-  height: 26px;
-  font-size: 18px;
+  height: 106px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.lastSet {
+  width: 184px;
+  height: 20px;
+  font-size: 14px;
+  color: #8c8c8c;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.lastSetLong {
+  width: 184px;
+  height: 18px;
+  font-size: 12px;
+  color: #8c8c8c;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.nextSet {
+  width: 184px;
+  height: 22px;
+  font-size: 16px;
+  margin-top: 6px;
   color: #d6d6d6;
   text-align: center;
   lines: 1;
+  text-overflow: ellipsis;
 }
-.nextSet {
-  position: absolute;
-  left: 14px;
-  top: 222px;
+.nextSetLong {
   width: 184px;
-  height: 24px;
+  height: 44px;
   font-size: 16px;
-  color: #8c8c8c;
+  margin-top: 4px;
+  color: #d6d6d6;
   text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.nextSetSmall {
+  width: 184px;
+  height: 40px;
+  font-size: 14px;
+  color: #d6d6d6;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.nextSetLonger {
+  width: 184px;
+  height: 58px;
+  font-size: 14px;
+  color: #d6d6d6;
+  text-align: center;
+  lines: 3;
+  text-overflow: ellipsis;
+}
+.nextLoad {
+  width: 184px;
+  height: 26px;
+  font-size: 18px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.nextLoadLong {
+  width: 184px;
+  height: 20px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.nextLoadLonger {
+  width: 184px;
+  height: 18px;
+  font-size: 12px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
 }
 .restA {
   position: absolute;
   left: 14px;
-  top: 274px;
+  top: 292px;
   width: 184px;
-  height: 64px;
-  border-radius: 32px;
+  height: 56px;
+  border-radius: 28px;
   background-color: #2a2a2a;
   justify-content: center;
   align-items: center;
@@ -747,10 +860,10 @@
 .restB {
   position: absolute;
   left: 14px;
-  top: 350px;
+  top: 356px;
   width: 184px;
-  height: 64px;
-  border-radius: 32px;
+  height: 56px;
+  border-radius: 28px;
   background-color: #3ee08f;
   justify-content: center;
   align-items: center;
@@ -762,6 +875,17 @@
   width: 184px;
   height: 48px;
   font-size: 34px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.endWarm {
+  position: absolute;
+  left: 14px;
+  top: 140px;
+  width: 184px;
+  height: 30px;
+  font-size: 20px;
   font-weight: bold;
   color: #ffffff;
   text-align: center;
@@ -794,8 +918,9 @@ import { createLink } from '../../../../shared/link.js'
 import { firstFit } from '../../../../shared/letters.js'
 import {
   textsFor, duration, countdown, local, clock, nightLabel, cleanNight, against, nightBlocks,
-  RESTS, STEPS, nextOf, kgText, stepKg, stepReps, cleanExercises, setsOf, totals, resumable, restLeft,
-  newId, BATCH, confirmed
+  RESTS, STEPS, nextOf, kgText, stepKg, stepReps,
+  cleanPlan, planOfPieces, planOfList, isSame, exerciseGroups, setName, nextExercise, nextSet, restAfter, turnedPlan,
+  totals, SESSION_MS, lastOf, resumable, isOver, restLeft, newId, BATCH, confirmed
 } from '../../common/logic.js'
 
 // Each module on its own: a missing one must not take the page down. No heart rate is read here:
@@ -830,6 +955,25 @@ const LOAD_STEPS = [
   { name: 'valueB', size: 26, lines: 1 },
   { name: 'valueBLong', size: 22, lines: 1 }
 ]
+// What was done and what comes, on the page of the rest.
+const LINE_ROOM = 184
+const LAST_STEPS = [
+  { name: 'lastSet', size: 14, lines: 1 },
+  { name: 'lastSetLong', size: 12, lines: 1 }
+]
+const NEXT_STEPS = [
+  { name: 'nextSet', size: 16, lines: 1 },
+  { name: 'nextSetLong', size: 16, lines: 2 },
+  { name: 'nextSetSmall', size: 14, lines: 2 },
+  { name: 'nextSetLonger', size: 14, lines: 3 }
+]
+const NEXT_LOAD_STEPS = [
+  { name: 'nextLoad', size: 18, lines: 1 },
+  { name: 'nextLoadLong', size: 14, lines: 1 },
+  { name: 'nextLoadLonger', size: 12, lines: 1 }
+]
+// The list begins with this many exercises, and grows by as many with a tap.
+const LIST_STEP = 12
 const STRIP_W = 184
 const STRIP_ROW = 14
 const TRACK_W = 184
@@ -842,9 +986,10 @@ const SEND_TRIES = 3
 const LATE_MS = 5000
 const READ_AGAIN_MS = 3000
 
-// Storage keys: cfg and night are the phone's last word, out is what waits for the phone,
-// iron the workout under way.
+// Storage keys: cfg and night are the phone's last word, plan the strength sessions to come, out what
+// waits for the phone, iron the workout under way.
 const K_CFG = 'cfg'
+const K_PLAN = 'plan'
 const K_NIGHT = 'night'
 const K_OUT = 'out'
 const K_IRON = 'iron'
@@ -865,12 +1010,19 @@ let unsaved = false
 let screenKept = false
 let night = null
 let phoneEmpty = false
-let cfg = { l: 'en', o: null, h24: true, x: [] }
+let cfg = { l: 'en', o: null, h24: true }
 let out = []
-let session = null // {st, sets: [{x, r, w, at}]}
-let choice = null // {x, r, w}: the set being done
+let plan = planOfList([]) // what comes in a workout, set by set: logic.js tells how it is made
+let planKnown = false // it was read here or told by the phone: only then may it be written or moved on
+let planAt = 0 // when the phone told it, in seconds
+let turnedBy = 0 // the workout that moved it on last
+let wanted = null // {v, n, got, tries}: another plan, on its way from the phone in n pieces
+let planTimer = null
+let shown = LIST_STEP
+let session = null // {st, sets: [{x, r, w, u, at}]}
+let choice = null // {x, r, w, u, ownR, ownW, over}: the set being done; own: set by hand; over: nothing is left of the routine
 let rest = null // {until, total}
-let restS = 90
+let restS = 0 // the rest chosen here for this workout, 0 for that of the phone
 let step = 2.5
 let moodId = null // the note just made, so Change replaces it
 let noteId = null // the last note made, to say whether it reached the phone
@@ -924,12 +1076,14 @@ export default {
     moods: [],
     noted: { c: '#000000', text: '', at: '' },
     where: '',
+    pickTitle: '',
     exercises: [],
     restText: '',
     hasSession: false,
     exercise: '',
     exerciseClass: 'exercise',
     setTitle: '',
+    warm: false,
     reps: 10,
     load: '',
     loadClass: 'valueB',
@@ -937,8 +1091,13 @@ export default {
     left: '',
     fill: 0,
     lastSet: '',
+    lastClass: 'lastSet',
     nextSet: '',
+    nextClass: 'nextSet',
+    nextLoad: '',
+    nextLoadClass: 'nextLoad',
     endSets: '',
+    endClass: 'endSets',
     endKg: ''
   },
 
@@ -951,24 +1110,47 @@ export default {
       if (c && !cfgHeard) { this.takeConfig(c); if (loaded) this.redraw() }
       sget(K_NIGHT, (n) => {
         if (!nightHeard) { night = cleanNight(n); if (this.state === 'home') this.drawNight() }
-        this.readOut(() => {
-          sget(K_IRON, (s) => {
-            const saved = ironMoved ? null : resumable(s, Date.now())
-            if (!loaded) {
-              session = saved
-              if (session && s.rest) rest = s.rest
-              this.begin()
-            } else if (saved) {
-              session = saved
-              if (s.rest && restLeft(s.rest.until, Date.now())) rest = s.rest
-              if (!choice) this.chooseLast()
-              this.hasSession = true
-              this.redraw()
-            }
-          })
+        sget(K_PLAN, (p, ok) => {
+          if (ok && !planKnown) this.readPlan(p, c)
+          this.readOut(() => sget(K_IRON, (s) => this.readIron(s)))
         })
       })
     })
+  },
+
+  // The plan kept here, or else the list of exercises that an earlier version of this app kept with the configuration.
+  readPlan(p, c) {
+    const kept = cleanPlan(p)
+    plan = kept || planOfList(c && c.x)
+    planKnown = true
+    if (kept) {
+      planAt = p.at || 0
+      turnedBy = p.st || 0
+    } else if (plan.x.length) {
+      this.savePlan()
+    }
+    if (loaded) this.redraw()
+  },
+
+  readIron(s) {
+    const now = Date.now()
+    const saved = ironMoved ? null : resumable(s, now)
+    if (saved) {
+      session = saved
+      if (!restS) restS = s.rs || 0
+      if (s.rest && (!loaded || restLeft(s.rest.until, now))) rest = s.rest
+    } else if (!ironMoved && planKnown && isOver(s, now)) {
+      // It was left without an end.
+      this.moveOn(s)
+      this.saveSession()
+    }
+    if (!loaded) {
+      this.begin()
+    } else if (saved) {
+      if (!choice) this.nextChoice()
+      this.hasSession = true
+      this.redraw()
+    }
   },
 
   // Until this works nothing is written to `out`, so it's tried again while the app is open.
@@ -994,21 +1176,16 @@ export default {
     loaded = true
     this.hasSession = session !== null
     if (session) {
-      this.chooseLast()
+      this.nextChoice()
       if (rest && restLeft(rest.until, Date.now())) this.showRest()
       else { rest = null; this.showSet() }
     } else {
       this.goHome()
     }
     link = createLink(interconnect, {
-      hello: { v: 1 },
+      hello: { v: 2 }, // from 2 on, this keeps a plan
       onMessage: (msg) => this.onMessage(msg)
     })
-  },
-
-  chooseLast() {
-    const last = session.sets[session.sets.length - 1]
-    choice = { x: last.x, r: last.r, w: last.w }
   },
 
   onShow() {
@@ -1024,6 +1201,7 @@ export default {
     if (ticker) clearInterval(ticker)
     if (notedTimer) clearTimeout(notedTimer)
     if (sendTimer) clearTimeout(sendTimer)
+    if (planTimer) clearTimeout(planTimer)
     if (readTimer) clearTimeout(readTimer)
     this.keepOn(false)
     if (link) link.stop()
@@ -1056,10 +1234,9 @@ export default {
 
   // Left for hours with the app open: the next set begins another workout.
   dropOld() {
-    session = null
-    this.hasSession = false
-    this.saveSession()
+    this.closeSession()
     if (this.state === 'set') this.drawSet()
+    else if (this.state === 'pick') this.drawPick()
   },
 
   // ---- the phone ----
@@ -1069,6 +1246,8 @@ export default {
       cfgHeard = true
       this.takeConfig(msg)
       sset(K_CFG, cfg)
+      if (typeof msg.iv === 'string') this.want(msg.iv, msg.in)
+      else if (Array.isArray(msg.x)) this.takePlan(planOfList(msg.x))
       this.redraw()
       sendTries = 0
       this.flush()
@@ -1085,6 +1264,8 @@ export default {
       sendTries = 0
       this.flush()
       this.drawPending()
+    } else if (msg.t === 'iron') {
+      this.takePiece(msg)
     }
   },
 
@@ -1092,10 +1273,61 @@ export default {
     cfg = {
       l: c.l === 'pt' ? 'pt' : 'en',
       o: typeof c.o === 'number' ? c.o : null,
-      h24: c.h24 !== false,
-      x: cleanExercises(c.x)
+      h24: c.h24 !== false
     }
     this.t = textsFor(cfg.l)
+  },
+
+  // The phone has the plan [v], in [n] pieces. It's asked for only when it is another one.
+  want(v, n) {
+    if (wanted && wanted.v === v) { wanted.tries = 0; return }
+    if (planTimer) { clearTimeout(planTimer); planTimer = null }
+    wanted = v === plan.v ? null : { v, n, got: [], tries: 0 }
+  },
+
+  // One piece at a time, after the notes: the plan that the phone makes has them in it.
+  ask() {
+    if (planTimer || sendTimer || !link || !wanted || wanted.tries >= SEND_TRIES) return
+    wanted.tries++
+    link.send({ t: 'iron', v: wanted.v, k: wanted.got.length })
+    planTimer = setTimeout(() => {
+      planTimer = null
+      this.ask()
+    }, SEND_AGAIN_MS)
+  },
+
+  takePiece(m) {
+    if (!wanted || m.v !== wanted.v || m.k !== wanted.got.length) return
+    if (planTimer) { clearTimeout(planTimer); planTimer = null }
+    wanted.got.push(m)
+    wanted.tries = 0
+    if (wanted.got.length < wanted.n) { this.ask(); return }
+    const whole = cleanPlan(planOfPieces(wanted.got))
+    wanted = null
+    if (!whole) return
+    this.takePlan(whole)
+    this.redraw()
+  },
+
+  // The set on the screen stays as it is.
+  takePlan(p) {
+    plan = p
+    planKnown = true
+    planAt = Math.floor(Date.now() / 1000)
+    this.savePlan()
+  },
+
+  savePlan() {
+    sset(K_PLAN, { v: plan.v, p: plan.p, pu: plan.pu, q: plan.q, x: plan.x, at: planAt, st: turnedBy })
+  },
+
+  // The workout [done] is over: it's now the last time of its exercises, and the next one is that of the turn after it.
+  // The phone's plan has a workout only once it's over, so one told after that isn't moved on again.
+  moveOn(done) {
+    if (!planKnown || done.st === turnedBy || planAt * 1000 - lastOf(done) >= SESSION_MS) return
+    plan = turnedPlan(plan, done.sets)
+    turnedBy = done.st
+    this.savePlan()
   },
 
   redraw() {
@@ -1133,7 +1365,8 @@ export default {
 
   // The oldest notes first, one batch at a time, again until the phone confirms them.
   flush() {
-    if (sendTimer || !link || !out.length || sendTries >= SEND_TRIES) return
+    if (sendTimer || !link) return
+    if (!out.length || sendTries >= SEND_TRIES) { this.ask(); return }
     sendTries++
     link.send({ t: 'notes', e: out.slice(0, BATCH) })
     sendTimer = setTimeout(() => {
@@ -1221,29 +1454,52 @@ export default {
   },
 
   openPick() {
+    shown = LIST_STEP
     this.drawPick()
     this.state = 'pick'
   },
 
+  sets() {
+    return session ? session.sets : []
+  },
+
   drawPick() {
-    const free = this.t.free
-    // What this workout already used comes first, then what the phone knows.
+    const t = this.t
+    const groups = exerciseGroups(plan, this.sets())
     const rows = []
-    const add = (e) => {
-      if (rows.some((r) => r.n === e.n)) return
-      const step = firstFit(e.n, ROW_ROOM, ROW_STEPS)
-      rows.push({ n: e.n, r: e.r, w: e.w, row: step.row, cls: step.name })
+    let title = ''
+    let room = shown
+    const add = (names, head) => {
+      if (!names.length || !room) return
+      // With nothing before them, the others are just the exercises.
+      if (title) rows.push({ kind: 'head', n: head, row: 'rowHead', cls: 'rowTextHead' })
+      else title = names === groups.others ? t.pick : head
+      names.slice(0, room).forEach((n) => {
+        const step = firstFit(n, ROW_ROOM, ROW_STEPS)
+        rows.push({ kind: 'exercise', n, row: step.row, cls: step.name })
+      })
+      room = Math.max(0, room - names.length)
     }
-    if (session) session.sets.slice().reverse().forEach((s) => add({ n: s.x, r: s.r, w: s.w }))
-    cfg.x.forEach(add)
-    add({ n: free, r: 10, w: null })
+    add(groups.left, t.upNext)
+    add(groups.done, t.made)
+    add(groups.others, t.others)
+    const quiet = (kind, n) => rows.push({ kind, n, row: 'rowQuiet', cls: 'rowTextQuiet' })
+    if (groups.left.length + groups.done.length + groups.others.length > shown) quiet('more', t.moreRows)
+    if (!rows.some((r) => r.kind === 'exercise' && isSame(r.n, t.free))) quiet('exercise', t.free)
+    this.pickTitle = title || t.pick
     this.exercises = rows
-    this.restText = this.t.restFor + countdown(restS)
+    this.drawRestText()
+  },
+
+  // The phone's rests are each exercise's own. A phone that tells none leaves the choice to be made here.
+  drawRestText() {
+    this.restText = restS || !plan.v ? this.t.restFor + countdown(restS || plan.p) : this.t.phoneRest
   },
 
   cycleRest() {
-    restS = nextOf(RESTS, restS)
-    this.restText = this.t.restFor + countdown(restS)
+    restS = plan.v ? nextOf([0].concat(RESTS), restS) : nextOf(RESTS, restS || plan.p)
+    if (session) this.saveSession()
+    this.drawRestText()
   },
 
   leavePick() {
@@ -1253,9 +1509,37 @@ export default {
 
   pickExercise(n) {
     const e = this.exercises[n]
-    if (!e) return
-    choice = { x: e.n, r: e.r, w: e.w }
+    if (!e || e.kind === 'head') return
+    if (e.kind === 'more') {
+      shown += LIST_STEP
+      this.drawPick()
+      return
+    }
+    this.choose(e.n)
     this.showSet()
+  },
+
+  // The set to do of the exercise [x], as the last time or like the one before it.
+  choose(x) {
+    const s = nextSet(plan, this.sets(), x)
+    choice = { x, r: s.r, w: s.w, u: s.u, ownR: false, ownW: false, over: false }
+  },
+
+  // What comes after the sets done: the routine goes on by itself.
+  nextChoice() {
+    const sets = session.sets
+    const x = nextExercise(plan, sets)
+    this.choose(x || sets[sets.length - 1].x)
+    choice.over = !x
+  },
+
+  // What was set by hand stays.
+  turnWarm() {
+    const s = nextSet(plan, this.sets(), choice.x, !choice.u)
+    choice.u = s.u
+    if (!choice.ownR) choice.r = s.r
+    if (!choice.ownW) choice.w = s.w
+    this.drawSet()
   },
 
   showSet() {
@@ -1269,17 +1553,31 @@ export default {
     this.hasSession = session !== null
     this.exercise = choice.x
     this.exerciseClass = firstFit(choice.x, NAME_ROOM, NAME_STEPS).name
-    this.setTitle = t.set + ((session ? setsOf(session, choice.x) : 0) + 1)
+    this.setTitle = setName(plan, this.sets(), choice.x, choice.u, t.setWords.title)
+    this.warm = choice.u
     this.reps = choice.r
     this.load = choice.w === null ? t.body : kgText(choice.w, cfg.l)
     this.loadClass = firstFit(this.load, LOAD_ROOM, LOAD_STEPS).name
     this.stepText = t.step + kgText(step, cfg.l)
   },
 
-  lessReps() { choice.r = stepReps(choice.r, false); this.drawSet() },
-  moreReps() { choice.r = stepReps(choice.r, true); this.drawSet() },
-  lessKg() { choice.w = stepKg(choice.w, step, false); this.drawSet() },
-  moreKg() { choice.w = stepKg(choice.w, step, true); this.drawSet() },
+  lessReps() { this.setReps(false) },
+  moreReps() { this.setReps(true) },
+  lessKg() { this.setKg(false) },
+  moreKg() { this.setKg(true) },
+
+  setReps(up) {
+    choice.r = stepReps(choice.r, up)
+    choice.ownR = true
+    this.drawSet()
+  },
+
+  setKg(up) {
+    choice.w = stepKg(choice.w, step, up)
+    choice.ownW = true
+    this.drawSet()
+  },
+
   cycleStep() { step = nextOf(STEPS, step); this.drawSet() },
 
   closeSet() {
@@ -1291,19 +1589,33 @@ export default {
     const sets = session.sets
     if (sets.length && sets[sets.length - 1].at >= at) at = sets[sets.length - 1].at + 1
     const set = { x: choice.x, r: choice.r, w: choice.w, at }
+    if (choice.u) set.u = 1
     session.sets = sets.concat([set])
-    rest = { until: now + restS * 1000, total: restS * 1000 }
+    const total = (restS || restAfter(plan, set.x, choice.u)) * 1000
+    rest = { until: now + total, total }
     this.saveSession()
     buzz('short')
     const e = { k: 'set', st: session.st, at, x: set.x, r: set.r }
     if (set.w !== null) e.w = set.w
+    if (set.u) e.u = 1
     this.note(e)
+    this.nextChoice()
     this.showRest()
   },
 
   saveSession() {
     ironMoved = true
-    sset(K_IRON, session ? { st: session.st, sets: session.sets, rest } : null)
+    sset(K_IRON, session ? { st: session.st, sets: session.sets, rest, rs: restS } : null)
+  },
+
+  // The workout is over: the plan is written first, as what is left of the workout here can still move it on.
+  closeSession() {
+    this.moveOn(session)
+    session = null
+    rest = null
+    restS = 0
+    this.hasSession = false
+    this.saveSession()
   },
 
   showRest() {
@@ -1316,8 +1628,15 @@ export default {
   drawRest() {
     const t = this.t
     const s = session.sets[session.sets.length - 1]
-    this.lastSet = s.r + ' × ' + (s.w === null ? t.body : kgText(s.w, cfg.l) + ' kg')
-    this.nextSet = t.next + (setsOf(session, s.x) + 1)
+    const load = (e) => e.r + ' × ' + (e.w === null ? t.body : kgText(e.w, cfg.l) + ' kg')
+    this.lastSet = (s.u ? t.lastWarm : t.lastSet) + load(s)
+    this.lastClass = firstFit(this.lastSet, LINE_ROOM, LAST_STEPS).name
+    // Another exercise is told by its name, and then whether it begins with a warm-up.
+    const same = isSame(choice.x, s.x)
+    this.nextSet = choice.over ? t.turnDone : t.next + (same ? setName(plan, session.sets, choice.x, choice.u, t.setWords.inside) : choice.x)
+    this.nextClass = firstFit(this.nextSet, LINE_ROOM, NEXT_STEPS).name
+    this.nextLoad = choice.over ? '' : (choice.u && !same ? t.lastWarm : '') + load(choice)
+    this.nextLoadClass = firstFit(this.nextLoad, LINE_ROOM, NEXT_LOAD_STEPS).name
     this.drawCount(Date.now())
   },
 
@@ -1360,7 +1679,7 @@ export default {
   undoSet() {
     if (this.state !== 'rest' || !session) return
     const gone = session.sets[session.sets.length - 1]
-    choice = { x: gone.x, r: gone.r, w: gone.w }
+    choice = { x: gone.x, r: gone.r, w: gone.w, u: !!gone.u, ownR: true, ownW: true, over: false }
     this.note({ k: 'undo', st: session.st, at: gone.at })
     session.sets = session.sets.slice(0, -1)
     if (!session.sets.length) session = null
@@ -1372,13 +1691,11 @@ export default {
   finish() {
     if (!session) { choice = null; this.goHome(); return }
     const sum = totals(session)
-    this.endSets = sum.sets + (sum.sets === 1 ? this.t.setsOne : this.t.sets)
+    this.endSets = sum.sets ? sum.sets + (sum.sets === 1 ? this.t.setsOne : this.t.sets) : this.t.onlyWarm
+    this.endClass = sum.sets ? 'endSets' : 'endWarm'
     this.endKg = sum.kg === null ? '' : kgText(sum.kg, cfg.l) + this.t.volume
-    session = null
+    this.closeSession()
     choice = null
-    rest = null
-    this.hasSession = false
-    this.saveSession()
     this.drawPending()
     this.state = 'end'
   }
