@@ -1,0 +1,2 @@
+# The names stay as they are written: what the app notes in its log, and what Android says when it closes, can be read as it comes.
+-dontobfuscate
