@@ -304,24 +304,31 @@ object OmbType {
     val figureS = style(17, 700, 1.15.em, -0.2f, Bricolage)
 }
 
+/**
+ * Material's sizes in the app's letters, for its own parts: fields, clocks, calendars, buttons. A text that names no style is written in
+ * [Typography.bodyLarge], so that one is the app's body.
+ */
 private val AppTypography = Typography().let { t ->
+    // Material puts up to half a point between the letters. A line is as high as a share of them, as in the app's styles: the label of a field goes from bodyLarge
+    // to bodySmall, and Compose can't go from a share to a size.
+    fun TextStyle.ours(weight: Int = 700, family: FontFamily = Nunito) =
+        copy(fontFamily = family, fontWeight = FontWeight(weight), letterSpacing = TextUnit.Unspecified, lineHeight = (lineHeight.value / fontSize.value).em)
     Typography(
-        displayLarge = t.displayLarge.copy(fontFamily = Bricolage, fontWeight = FontWeight.Bold),
-        displayMedium = t.displayMedium.copy(fontFamily = Bricolage, fontWeight = FontWeight.Bold),
-        displaySmall = t.displaySmall.copy(fontFamily = Bricolage, fontWeight = FontWeight.Bold),
-        headlineLarge = t.headlineLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
-        headlineMedium = t.headlineMedium.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
-        headlineSmall = t.headlineSmall.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
-        titleLarge = t.titleLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
-        titleMedium = t.titleMedium.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
-        titleSmall = t.titleSmall.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
-        bodyLarge = t.bodyLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.Medium),
-        bodyMedium = t.bodyMedium.copy(fontFamily = Nunito, fontWeight = FontWeight.Medium),
-        bodySmall = t.bodySmall.copy(fontFamily = Nunito, fontWeight = FontWeight.SemiBold),
-        labelLarge = t.labelLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
-        labelMedium = t.labelMedium.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
-        labelSmall = t.labelSmall.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
-    )
+        displayLarge = t.displayLarge.ours(family = Bricolage), displayMedium = t.displayMedium.ours(family = Bricolage), displaySmall = t.displaySmall.ours(family = Bricolage),
+        headlineLarge = t.headlineLarge.ours(), headlineMedium = t.headlineMedium.ours(), headlineSmall = t.headlineSmall.ours(),
+        titleLarge = t.titleLarge.ours(), titleMedium = t.titleMedium.ours(), titleSmall = t.titleSmall.ours(),
+        bodyLarge = OmbType.body, bodyMedium = t.bodyMedium.ours(500), bodySmall = t.bodySmall.ours(600),
+        labelLarge = t.labelLarge.ours(), labelMedium = t.labelMedium.ours(), labelSmall = t.labelSmall.ours(),
+    ).run {
+        // The chosen hour of a wheel is written in one of these. Without them it has the letters of the phone.
+        copy(
+            displayLargeEmphasized = displayLarge, displayMediumEmphasized = displayMedium, displaySmallEmphasized = displaySmall,
+            headlineLargeEmphasized = headlineLarge, headlineMediumEmphasized = headlineMedium, headlineSmallEmphasized = headlineSmall,
+            titleLargeEmphasized = titleLarge, titleMediumEmphasized = titleMedium, titleSmallEmphasized = titleSmall,
+            bodyLargeEmphasized = bodyLarge, bodyMediumEmphasized = bodyMedium, bodySmallEmphasized = bodySmall,
+            labelLargeEmphasized = labelLarge, labelMediumEmphasized = labelMedium, labelSmallEmphasized = labelSmall,
+        )
+    }
 }
 
 private fun OmbColors.toMaterial() = if (isDark) {

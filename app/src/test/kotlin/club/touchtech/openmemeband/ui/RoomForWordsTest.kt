@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +23,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +43,8 @@ import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.WholeText
+import club.touchtech.openmemeband.ui.theme.Bricolage
+import club.touchtech.openmemeband.ui.theme.Nunito
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.today.StatCard
@@ -162,6 +166,27 @@ class RoomForWordsTest : RealApp() {
             }
             assertEquals("grid $i, from the taller name to the figures", 1, ends.distinct().size)
         }
+    }
+
+    /** The routine for the night was written in Material's letters, larger than the app's and half a point apart, and the chosen hour of the wheels in the phone's. */
+    @Test
+    fun `a text that names no style is written like the rest of the app, and Material's own parts in its letters`() {
+        var styles = emptyMap<String, TextStyle>()
+        show {
+            val typography = MaterialTheme.typography
+            styles = typography.javaClass.methods.filter { it.returnType == TextStyle::class.java && it.parameterCount == 0 }.associate { it.name.removePrefix("get") to it.invoke(typography) as TextStyle }
+            Column {
+                Text("sem estilo")
+                Text("com o do app", style = Omb.text.body)
+            }
+        }
+        assertEquals("${styles.keys}", 30, styles.size)
+        assertEquals("other letters", emptySet<String>(), styles.filterValues { it.fontFamily !in setOf(Nunito, Bricolage) }.keys)
+        assertEquals("room between the letters", emptyMap<String, Any>(), styles.mapValues { it.value.letterSpacing }.filterValues { it.isSp && it.value != 0f })
+        assertEquals("a line that isn't a share of the letters", emptySet<String>(), styles.filterValues { !it.lineHeight.isEm }.keys)
+        // Material centres each line of what it styles in its height, which changes no letter.
+        fun style(text: String) = laid(text).layoutInput.style.copy(platformStyle = null, lineHeightStyle = null)
+        assertEquals(style("com o do app"), style("sem estilo"))
     }
 
     @Test
