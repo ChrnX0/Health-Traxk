@@ -202,6 +202,14 @@ class MissingReadingsTest {
     }
 
     @Test
+    fun `half of a day is enough to explain that nothing was read in it`() {
+        val parts = listOf(Stretch(at(0), at(7), Why.CHARGING), Stretch(at(19), at(24), Why.OFF_WRIST))
+        assertEquals(true, MissingReadings.explain(parts, day))
+        assertEquals(false, MissingReadings.explain(listOf(parts[0], parts[1].copy(start = at(19, 1))), day))
+        assertEquals(false, MissingReadings.explain(emptyList(), day))
+    }
+
+    @Test
     fun `an hour is explained by what took most of it`() {
         val hour = listOf(Stretch(at(13), at(14, 15), Why.OFF_WRIST), Stretch(at(14, 20), at(14, 45), Why.CHARGING), Stretch(at(14, 45), at(15, 30), Why.OFF_WRIST))
         assertEquals(Why.OFF_WRIST, MissingReadings.mostOf(hour, at(14), at(15)))

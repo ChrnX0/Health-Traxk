@@ -813,7 +813,7 @@ internal fun EmptyDay(d: DayData) {
     ) {
         Text(stringResource(R.string.h_no_data_title), style = Omb.text.cardTitle, color = c.text)
         if (d.explained) {
-            d.missing.forEach { Text("${stringResource(it.why.title)}\u00A0· ${it.timesText(d.daySeconds)}", style = Omb.text.body, color = c.textSecondary) }
+            d.missing.forEach { Text(it.lineText(d.daySeconds), style = Omb.text.body, color = c.textSecondary) }
         } else {
             Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = c.textSecondary)
         }

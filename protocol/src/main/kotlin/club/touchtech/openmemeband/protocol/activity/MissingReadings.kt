@@ -51,6 +51,9 @@ public object MissingReadings {
     public fun inEmptyHours(stretches: List<Stretch>, read: Set<Int>, hourOf: (Long) -> Int): List<Stretch> =
         stretches.filter { one -> (hourOf(one.start)..hourOf(one.end - 1)).any { it !in read } }
 
+    /** Whether [stretches] of a time of [seconds] took half of it, at least. That nothing was read in it isn't waiting for a sync then. */
+    public fun explain(stretches: List<Stretch>, seconds: Long): Boolean = stretches.sumOf { it.end - it.start } * 2 >= seconds
+
     /** What took most of the time from [start] to [end], if any of [stretches] took some of it. */
     public fun mostOf(stretches: List<Stretch>, start: Long, end: Long): Why? = stretches
         .groupingBy { it.why }.fold(0L) { sum, one -> sum + (minOf(one.end, end) - maxOf(one.start, start)).coerceAtLeast(0) }

@@ -111,8 +111,8 @@ data class DayData(
     /** The times in which the band is known not to have been worn, and why, by when they began. */
     val missing: List<MissingReadings.Stretch> = emptyList(),
 ) {
-    /** Whether the band was away for most of the day: what is missing isn't waiting for a sync then. */
-    val explained: Boolean = missing.sumOf { it.end - it.start } * 2 >= daySeconds
+    /** Whether the band was away for so much of the day that what is missing isn't waiting for a sync. */
+    val explained: Boolean = MissingReadings.explain(missing, daySeconds.toLong())
     val minHr: Int? = extremes.lowestHr?.value
     val maxHr: Int? = extremes.highestHr?.value
 

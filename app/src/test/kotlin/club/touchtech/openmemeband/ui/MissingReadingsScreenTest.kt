@@ -152,7 +152,8 @@ class MissingReadingsScreenTest : RealUse() {
         for (classic in listOf(false, true)) {
             app.features.update { it.copy(todayClassic = classic) }
             assertSees("Sem registros neste dia")
-            assertSees("Fora do pulso · o dia todo")
+            // The newer one opens with it.
+            assertTimes(if (classic) 1 else 2, "Fora do pulso · o dia todo")
             assertGone(waiting)
         }
         app.features.update { it.copy(todayClassic = false) }
@@ -269,7 +270,13 @@ class MissingReadingsScreenTest : RealUse() {
     }
 
     /** What Hoje opens with, and what its card of the sleep says. */
-    private fun assertTwice(text: String) = assertTrue("${texts().take(60)}", await { texts().sumOf { it.windowed(text.length).count(text::equals) } == 2 })
+    private fun assertTwice(text: String) = assertTimes(2, text)
+
+    private fun assertTimes(times: Int, text: String) {
+        fun told() = texts().sumOf { it.windowed(text.length).count(text::equals) }
+        await { told() == times }
+        assertEquals("$text in ${texts().take(60)}", times, told())
+    }
 
     @Test
     fun `a night without sleep says what the band was doing`() {

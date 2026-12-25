@@ -78,6 +78,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.TextButton
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -404,10 +405,10 @@ private fun DateRow(day: LocalDate, today: LocalDate, battery: Int?, connected: 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Arrow(R.drawable.ic_chevron_left, stringResource(R.string.day_previous), true) { onDay(day.minusDays(1)) }
         val pick = stringResource(R.string.day_pick)
-        Text(
-            dayName(day),
-            Modifier.weight(1f).clip(OmbShapes.small).clickable(onClickLabel = pick, role = Role.Button, onClick = onPick).padding(vertical = 8.dp),
-            style = Omb.text.screenTitle, color = Omb.colors.text, textAlign = TextAlign.Center,
+        WholeText(
+            dayName(day), style = Omb.text.screenTitle, color = Omb.colors.text,
+            modifier = Modifier.weight(1f).clip(OmbShapes.small).clickable(onClickLabel = pick, role = Role.Button, onClick = onPick).padding(vertical = 8.dp),
+            textAlign = TextAlign.Center,
         )
         Arrow(R.drawable.ic_chevron_right, stringResource(R.string.day_next), day < today) { onDay(day.plusDays(1)) }
         BandButton(battery, connected, onBand)
@@ -532,6 +533,7 @@ private fun whyText(h: TodayStory.Headline, page: TodayPage, extras: DayExtras?,
         h.kind == TodayStory.Kind.WORKOUT_NEXT -> extras?.readiness?.score?.let { stringResource(R.string.day_why_readiness, it.value) + " " + readinessReason(it.reason) }
         h.kind == TodayStory.Kind.NO_NIGHT -> page.noNight?.nightText() ?: stringResource(R.string.day_no_night_why)
         h.kind == TodayStory.Kind.IN_BED -> stringResource(R.string.day_in_bed_why)
+        h.kind == TodayStory.Kind.NOTHING -> page.ribbon.awayText()
         !night -> null
         page.odd != null -> page.odd?.let { odd ->
             val above = odd.position == PersonalRange.Position.ABOVE
