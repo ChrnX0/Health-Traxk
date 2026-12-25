@@ -24,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
@@ -482,7 +483,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         field(session, "stage").set(session, Stage.READY)
         field(connection, "session").set(connection, session)
         field(connection, "addressInUse").set(connection, address)
-        state().value = LinkState.Connected(DeviceInfo(model, firmware, serial), battery)
+        state().value = LinkState.Connected(DeviceInfo(model, firmware, serial), battery, logins.incrementAndGet())
         (field(connection, "_batteryReadAt").get(connection) as MutableStateFlow<Long?>).value = System.currentTimeMillis() - batteryAge
         (field(connection, "_capabilities").get(connection) as MutableStateFlow<BandCapabilities?>).value = BandCapabilities(capabilities)
         (field(connection, "_ready").get(connection) as MutableSharedFlow<Unit>).tryEmit(Unit)
@@ -899,6 +900,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     companion object {
         /** Those of the running test. As it ends, each is asked whether it broke and what it was sent [inVain]. */
         internal val made = CopyOnWriteArrayList<SimulatedBand>()
+
+        /** Of all bands, for the app may go from one to another. Far from the numbers that the app gives to its own logins. */
+        private val logins = AtomicInteger(1_000_000)
 
         /** What the app may send a Band 10 [inVain]. */
         val ASKED_ANYWAY = setOf(
