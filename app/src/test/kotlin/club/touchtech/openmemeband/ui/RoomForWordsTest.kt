@@ -519,6 +519,25 @@ class RoomForWordsTest : RealApp() {
         }
     }
 
+    /** So is what a hand or a code leaves in a text by mistake. */
+    @Test
+    fun `a slip of the pen counts as a fault`() {
+        val slips = listOf(
+            "Dormiu  bem", "Dormiu bem..", "Dormiu bem , e acordou", "Dormiu bem .", "Média de %1\$s", "Meta de null passos", "1\u00A0noites", "0 de 1\u00A0metas", "1\u00A0days",
+        )
+        val right = listOf(
+            "Buscando…", "Buscando...", "1.\u00A0\u00A0Uma resposta", "•\u00A0\u00A0Uma resposta", "Um arquivo\u00A0.fit", "1\u00A0noite", "21\u00A0noites", "2,1\u00A0horas",
+            "1\u00A0mês", "100%",
+        )
+        var text by mutableStateOf("")
+        show { Text(text, style = Omb.text.body) }
+        (slips + right).forEach {
+            text = it
+            within(300.dp)
+            assertEquals(if (it in slips) listOf("has a slip in '${it.replace('\u00A0', ' ')}'") else emptyList(), badTexts())
+        }
+    }
+
     /** Else the title of a page touches the status bar above it and the first card below. */
     @Test
     fun `a title of any number of lines has air over and under it`() {
