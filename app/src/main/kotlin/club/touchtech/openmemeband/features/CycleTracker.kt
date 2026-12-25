@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Context
+import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.cycle.CycleImport
@@ -112,7 +113,10 @@ class CycleTracker(
     fun setBandReminders(on: Boolean) = change(touchHistory = false) { it.copy(bandReminders = on) }
 
     /** Removes every logged period and setting from the phone and switches tracking off. */
-    fun clearAll() = change(touchHistory = false) { CycleData() }
+    fun clearAll() {
+        change(touchHistory = false) { CycleData() }
+        DriveBackup.get(app).onErased()
+    }
 
     private fun change(touchHistory: Boolean = true, edit: (CycleData) -> CycleData) {
         val before = _data.value

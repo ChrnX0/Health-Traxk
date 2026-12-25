@@ -238,7 +238,7 @@ class ActivitySyncer(
         if (result.isSuccess) {
             prefs.edit { putInt("training_backfill", 1) }
             LogBook.i("Activity: training backfill: $days daily summaries, $workouts workouts")
-            store.notifyChanged()
+            if (days + workouts > 0) store.notifyChanged()
         }
     }
 
@@ -268,7 +268,7 @@ class ActivitySyncer(
                 if (needsSleepReadings) putBoolean("sleep_readings_by_session", true)
             }
             LogBook.i("Activity: HRV backfill: $files sleep files, $nights nights")
-            store.notifyChanged()
+            if (files > 0) store.notifyChanged()
         }
     }
 
@@ -279,7 +279,7 @@ class ActivitySyncer(
             .onSuccess {
                 prefs.edit { putBoolean("nights_recovered", true) }
                 LogBook.i("Activity: read $it sleep files again")
-                store.notifyChanged()
+                if (it > 0) store.notifyChanged()
             }
             .onFailure { LogBook.w("Activity: reading the sleep files again failed", it) }
     }

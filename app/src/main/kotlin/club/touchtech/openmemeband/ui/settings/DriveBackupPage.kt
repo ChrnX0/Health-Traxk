@@ -3,10 +3,10 @@ package club.touchtech.openmemeband.ui.settings
 import android.app.Activity
 import android.app.PendingIntent
 import android.text.format.DateUtils
-import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.backup.DriveBackupApi
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.fileSize
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -54,6 +55,7 @@ internal fun DriveBackupPage() {
     val context = LocalContext.current
     val drive = remember(context) { DriveBackup.get(context) }
     val status by drive.status.collectAsStateWithLifecycle()
+    val progress by drive.progress.collectAsStateWithLifecycle()
     val waiting by remember(drive) { drive.waiting() }.collectAsStateWithLifecycle(false)
     // A copy takes a while to come from Google Drive, and the phone may be turned meanwhile.
     val scope = retainScope()
@@ -102,6 +104,7 @@ internal fun DriveBackupPage() {
         connect.launch(IntentSenderRequest.Builder(question.intentSender).build())
     }
     val email = status.email
+    // While a copy goes, all there is to do is to stop it.
     val enabled = !working && !status.busy
 
     PushedScreen(stringResource(R.string.traxk_drive_title), onBack = { navigator.back() }) {
@@ -128,7 +131,7 @@ internal fun DriveBackupPage() {
                 SettingsNavRow(
                     stringResource(R.string.traxk_drive_disconnect),
                     stringResource(R.string.traxk_drive_disconnect_sub),
-                    enabled = enabled,
+                    enabled = !working,
                 ) { run { drive.disconnect() } }
             }
         }
@@ -138,7 +141,7 @@ internal fun DriveBackupPage() {
                     stringResource(if (status.automatic) R.string.traxk_drive_turn_off else R.string.traxk_drive_turn_on),
                     stringResource(R.string.traxk_drive_daily),
                     icon = R.drawable.ic_sync,
-                    enabled = enabled,
+                    enabled = enabled || (status.automatic && !working),
                 ) {
                     if (status.automatic) run { drive.disable() }
                     else passwordAction = PasswordAction.ENABLE
@@ -172,9 +175,13 @@ internal fun DriveBackupPage() {
             SettingsCard(null) {
                 Text(stringResource(R.string.traxk_drive_scope), style = Omb.text.body, color = Omb.colors.text)
                 status.lastUpload?.let { BodyNote(lastCopyText(it)) }
-                if (status.busy || working) BodyNote(stringResource(R.string.traxk_drive_working))
+                val went = progress
+                if (status.busy && went != null) BodyNote(went.told(R.string.traxk_drive_sending))
+                else if (status.busy || working) BodyNote(stringResource(R.string.traxk_drive_working))
                 else if (waiting) BodyNote(stringResource(R.string.traxk_drive_queued))
-                status.issue?.let { BodyNote(stringResource(it.text)) }
+                if (!status.busy && went != null) BodyNote(went.told(R.string.traxk_drive_cut))
+                // One that goes, or that goes on later by itself, needs nothing from the user.
+                status.issue?.takeIf { it.forUser || (!status.busy && went == null) }?.let { BodyNote(stringResource(it.text)) }
                 message?.takeIf { it != status.issue?.text }?.let { BodyNote(stringResource(it)) }
             }
         }
@@ -207,7 +214,7 @@ internal fun DriveBackupPage() {
                         context, copy.modifiedAt,
                         DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
                     )
-                    SettingsNavRow(made, Formatter.formatShortFileSize(context, copy.size)) {
+                    SettingsNavRow(made, context.fileSize(copy.size)) {
                         chosen = copy
                         copies = emptyList()
                         passwordAction = PasswordAction.RESTORE
@@ -223,6 +230,11 @@ internal fun DriveBackupPage() {
         }
     }
 }
+
+/** [text] with how much of a copy went, and how much there is of it. */
+@Composable
+private fun DriveBackup.Progress.told(@StringRes text: Int): String =
+    LocalContext.current.let { stringResource(text, it.fileSize(sent), it.fileSize(size)) }
 
 @Composable
 private fun lastCopyText(at: Long): String =
