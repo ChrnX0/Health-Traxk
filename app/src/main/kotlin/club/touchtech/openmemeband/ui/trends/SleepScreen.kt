@@ -614,7 +614,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                             item(key = "report") {
                                 val guardExport = rememberSensitiveExport()
                                 PillButton(
-                                    stringResource(R.string.traxk_sleep_pdf_export), { guardExport { health.shareSleepPdf(p.past.map { it.date to it.night }) } }, style = PillStyle.TONAL,
+                                    stringResource(R.string.traxk_sleep_pdf_export), { guardExport { health.shareSleepPdf(p.past.map { it.date to it.night }) } },
+                                    Modifier.fillMaxWidth(), style = PillStyle.TONAL, icon = R.drawable.ic_ios_share,
                                 )
                             }
                         }

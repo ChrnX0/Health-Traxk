@@ -247,7 +247,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             if (includeSleep && nights != null) {
                 PillButton(
                     stringResource(if (selectingNights) R.string.phase9_report_hide_nights else R.string.phase9_report_choose_nights),
-                    { selectingNights = !selectingNights }, style = PillStyle.TONAL,
+                    { selectingNights = !selectingNights }, Modifier.fillMaxWidth(), style = PillStyle.TONAL,
                 )
                 if (selectingNights) {
                     val today = currentDate()

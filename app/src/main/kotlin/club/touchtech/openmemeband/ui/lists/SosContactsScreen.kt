@@ -7,7 +7,8 @@ import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -146,13 +148,15 @@ fun SosContactsScreen(vm: SosViewModel = viewModel(), setup: SetupViewModel = vi
                 }
                 if (s.contacts.size < EmergencySos.MAX_CONTACTS) {
                     item {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             PillButton(
                                 stringResource(R.string.sos_pick),
                                 onClick = { if (context.granted(Manifest.permission.READ_CONTACTS)) pick() else perms.ask(Perm.CONTACTS) },
+                                Modifier.fillMaxWidth(),
+                                large = true,
                                 icon = R.drawable.ic_contacts,
                             )
-                            PillButton(stringResource(R.string.sos_type), onClick = { typing = true }, style = PillStyle.TONAL, icon = R.drawable.ic_add)
+                            PillButton(stringResource(R.string.sos_type), { typing = true }, Modifier.fillMaxWidth(), style = PillStyle.TONAL, large = true, icon = R.drawable.ic_add)
                         }
                     }
                 }
