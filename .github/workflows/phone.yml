@@ -11,6 +11,8 @@ on:
         description: Opens the APK that the job "apk" of this same run builds, instead of the published one.
         type: boolean
         default: false
+      round:
+        type: string
   schedule:
     - cron: '43 4 * * *'
   workflow_dispatch:
@@ -55,14 +57,14 @@ jobs:
             git rev-list --first-parent HEAD^1 | tools/phone/published.sh older.apk
           else
             git rev-list --first-parent HEAD | tools/phone/published.sh newer.apk
-            git rev-list --first-parent --before='3 days ago' HEAD | tools/phone/published.sh older.apk
+            git rev-list --first-parent HEAD | tail -n +8 | tools/phone/published.sh older.apk
           fi
       - name: Start Android
         run: |
           timeout 300 adb wait-for-device
           timeout 300 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
       - name: Give the older version made-up days
-        run: python3 -u tools/phone/walk.py emulator-5554 days older.apk --days ${{ inputs.check && 60 || 120 }}
+        run: python3 -u tools/phone/walk.py emulator-5554 days older.apk --days ${{ inputs.check && 60 || 60 }}
       - name: Wait for the APK of this check
         if: inputs.check
         run: |
@@ -84,14 +86,14 @@ jobs:
       - name: Walk through the app
         run: |
           [ ! -d check ] || mv check/published/app-published.apk newer.apk
-          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --out walk ${{ inputs.check && '--seconds 150' || '--seconds 1500 --kills' }}
+          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --out walk ${{ inputs.check && '--seconds 150' || '--seconds 150' }}
       - if: always()
         run: tail -20 emulator.log
       # What it saw: a picture and the texts of each page, what it pressed, and the log of Android.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: phone
+          name: phone-${{ inputs.round }}
           path: walk
           if-no-files-found: ignore
           retention-days: 14

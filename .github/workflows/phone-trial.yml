@@ -1,0 +1,25 @@
+# Only on this branch: the short walk of a check, six times over, to see that it never fails by itself.
+name: Phone trial
+
+on:
+  push:
+    branches: [chrnx0/project-thread-l4ic31-android]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: phone-trial
+  cancel-in-progress: true
+
+jobs:
+  short:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        round: [1, 2, 3, 4, 5, 6]
+    uses: ./.github/workflows/phone.yml
+    with:
+      round: ${{ format('{0}', matrix.round) }}
