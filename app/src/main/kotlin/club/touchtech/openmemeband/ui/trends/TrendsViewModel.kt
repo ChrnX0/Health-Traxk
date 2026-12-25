@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.stretches
+import club.touchtech.openmemeband.health.usualAverages
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.ui.today.Period.Companion.firstDayOfWeek
@@ -130,7 +131,7 @@ data class Trends(val range: TrendRange, val end: LocalDate, val days: List<Tren
 
 /**
  * Everything one Trends page shows: the days of its window ([trends]) and, index for index,
- * workouts, standing hours and the night's sleep score; plus the period before (for "vs last week").
+ * workouts, standing hours and the night's sleep score; plus what its averages are held against.
  */
 data class TrendPage(
     val trends: Trends,
@@ -138,8 +139,8 @@ data class TrendPage(
     val standingHours: List<Int?>,
     /** Score of the longest night that ended on each day. */
     val sleepScores: List<NightScore?>,
-    /** Average resting heart rate over the period just before this one. */
-    val previousRestingHr: Int?,
+    /** What was usual for the average of each number of its nights, from the nights before them. */
+    val usual: Map<NightMetric, PersonalRange> = emptyMap(),
     val training: TrainingPage = TrainingPage(),
     /** Routine changes and coverage (idea 106); null for a week, which is too short. */
     val patterns: MonthlyPatterns.Result? = null,
@@ -221,14 +222,16 @@ data class RecoverySnapshot(val hours: Int, val asOf: Long?) {
 
 /**
  * Overnight HRV (RMSSD, ms) for the newest night in the window, which ended on [date]. [weekAvg]
- * averages the nights of the 7 days up to it (needs [HRV_WEEK_MIN] of them); [usual] is what the
- * [nightsBefore] it make normal, the same range every other page holds the night against, with
- * [position] of this night in it. [days] is index for index with the window: each day's night, rounded.
+ * averages the nights of the 7 days up to it (needs [HRV_WEEK_MIN] of them), with [weekUsual] what was
+ * usual for that average; [usual] is what the [nightsBefore] it make normal, the same range every other
+ * page holds the night against, with [position] of this night in it. [days] is index for index with the
+ * window: each day's night, rounded.
  */
 data class HrvSnapshot(
     val date: LocalDate,
     val last: Int,
     val weekAvg: Int?,
+    val weekUsual: PersonalRange?,
     val usual: PersonalRange?,
     val position: PersonalRange.Position?,
     val nightsBefore: Int,
@@ -315,12 +318,11 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         }
         val slept = store.whole(days.mapNotNull(nights::get).filter { !it.main.nap })
         val scores = days.map { date -> slept[date]?.let { SleepScores.of(it.session, it.stages, sleeps) } }
-        // Newest first.
-        val before = range.window(today, back + 1, firstDay).days.reversed().let { it.zip(store.dayCounts(it, zone)) }
-        val previous = before.mapNotNull { (_, count) -> count.summary?.restingHr }
+        // The period before this one, newest first, for what changed in the routine. A week is too short to tell that.
+        val before = if (range == TrendRange.WEEK) null else range.window(today, back + 1, firstDay).days.reversed().let { it.zip(store.dayCounts(it, zone)) }
         val loads = ReadinessCalc.dailyLoads(store, zone)
-        // Read once, so the recovery and the HRV of a page tell of the same nights.
-        val history = DiscoveryHistory.read(getApplication(), store, days.first().minusDays(PersonalRange.WINDOW_DAYS + 1L), days.last(), zone)
+        // Read once, so the recovery and the HRV of a page tell of the same nights. The average of seven nights of HRV may begin six days before it.
+        val history = DiscoveryHistory.read(getApplication(), store, days.first().minusDays(PersonalRange.WINDOW_DAYS + 7L), days.last(), zone)
         val readiness = ReadinessCalc.days(store, past, zone, loads, sleepScores = days.zip(scores).toMap(), history = history)
         val training = training(days, summaries, to, zone)
             .copy(hrv = hrv(days, history), fitness = fitness(days, loads), readiness = readinessSnapshot(days, readiness))
@@ -329,10 +331,10 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
             workouts = days.map { perDayWorkouts[it] ?: 0 },
             standingHours = days.map { summaries[it]?.standingHours },
             sleepScores = scores,
-            previousRestingHr = previous.takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() },
+            usual = history.usualAverages(first, end),
             training = training,
-            patterns = if (range == TrendRange.WEEK) null else patterns(trendDays, nights, before, zone),
-            previousDays = before.size,
+            patterns = before?.let { patterns(trendDays, nights, it, zone) },
+            previousDays = before?.size ?: 0,
         )
     }
 
@@ -424,12 +426,13 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         val byDay = history.readings[NightMetric.HRV].orEmpty().associate { LocalDate.ofEpochDay(it.day) to it.value }
         val date = days.lastOrNull { it in byDay } ?: return null
         val last = byDay.getValue(date)
-        val week = byDay.filterKeys { it in date.minusDays(6)..date }.values
+        val week = byDay.filterKeys { it in date.minusDays(6)..date }.values.takeIf { it.size >= HRV_WEEK_MIN }
         val usual = history.usual(NightMetric.HRV, date.toEpochDay())
         return HrvSnapshot(
             date = date,
             last = Math.round(last).toInt(),
-            weekAvg = week.takeIf { it.size >= HRV_WEEK_MIN }?.average()?.let { Math.round(it).toInt() },
+            weekAvg = week?.average()?.let { Math.round(it).toInt() },
+            weekUsual = week?.let { history.usualAverage(NightMetric.HRV, date.minusDays(6).toEpochDay(), date.toEpochDay()) },
             usual = usual,
             position = usual?.position(last),
             nightsBefore = history.counted(NightMetric.HRV, date.toEpochDay()).size,

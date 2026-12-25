@@ -4,6 +4,7 @@ import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import java.time.Instant
@@ -62,3 +63,7 @@ internal object DiscoveryHistory {
         ).copy(unusual = unusualDays(context), calendar = DaysOffStore.calendar(context), stages = sleeps.byDay(zone).stages())
     }
 }
+
+/** What is usual for the average of each number of the nights from [first] to [last]. Without those that can't tell it. */
+internal fun NightHistory.usualAverages(first: LocalDate, last: LocalDate): Map<NightMetric, PersonalRange> =
+    NightMetric.entries.mapNotNull { metric -> usualAverage(metric, first.toEpochDay(), last.toEpochDay())?.let { metric to it } }.toMap()
