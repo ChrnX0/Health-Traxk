@@ -50,6 +50,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     val recordings = RecordingSyncer(context, connection, scope, store::bandNumber, store::isSleepDeleted)
     val syncer = ActivitySyncer(context, connection, scope, store, recordings = recordings)
 
+    /** The nights of the CPAP, out of the person's myAir account. */
+    internal val cpap = MyAirSyncer(context, store, scope)
+
     /** The profile's highest heart rate, given by the feature hub, which holds the profile. */
     var maxHeartRate: () -> Int? = { null }
 
@@ -161,6 +164,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.fillMotionOnce()
         syncer.recoverMinutesOnce()
         syncer.readAlertsOnce()
+        cpap.start()
         gps.start()
         phone.takeUp()
         scope.launch { syncer.completedWithData.collect { gps.onSynced() } }
@@ -186,6 +190,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             while (true) {
                 delayWithSleep(BACKGROUND_SYNC_MS)
                 syncAutomatically(minGapMillis = BACKGROUND_SYNC_MS / 2)
+                cpap.readIfDue()
             }
         }
     }
@@ -341,6 +346,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Someone opened the app and wants to see what the band has measured since. Right after a login its own sync is about to do that. */
     fun onAppOpened() {
         if (loginSynced) syncIfStale()
+        cpap.readIfDue(opened = true)
     }
 
     /** Returns once the night is in: the phone is kept awake only as long as this takes. */
@@ -363,7 +369,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private fun syncAutomatically(minGapMillis: Long = 0L): Boolean =
         syncer.sync(background = true, minGapMillis = minGapMillis)
 
-    fun report(): List<String> = syncer.report() + recordings.report() + gps.report() + phone.report() + after.report() +
+    fun report(): List<String> = syncer.report() + recordings.report() + cpap.report() + gps.report() + phone.report() + after.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}") +
         others.state.value.let { listOf("Health Connect, other apps: ${if (it.lastReadMillis == null) "never read" else "read"}, failed: ${it.failed.ifEmpty { "none" }}") }
 

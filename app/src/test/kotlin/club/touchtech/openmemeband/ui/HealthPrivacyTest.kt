@@ -77,6 +77,15 @@ class HealthPrivacyTest : WholeTexts() {
         assertSees(app.getString(R.string.hcx_forget))
     }
 
+    /** The password of another company's account is kept here, and it is deleted on another page than the rest. */
+    @Test
+    fun `it tells of the myAir account, and where that and the nights of the CPAP are deleted`() {
+        ask()
+        assertSees("lê dela as noites do seu CPAP")
+        assertSees("só para a ResMed")
+        for (button in listOf(R.string.cpap_sign_out, R.string.cpap_erase)) assertSees(app.getString(button))
+    }
+
     @Test
     fun `lying down, nothing is under the camera or under the buttons`() {
         ask(size = Size(1f, width = 832), height = 384)

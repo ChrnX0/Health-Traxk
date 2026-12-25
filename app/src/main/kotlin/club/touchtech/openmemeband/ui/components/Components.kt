@@ -413,11 +413,13 @@ fun PushedScreen(
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
     state: LazyListState = rememberLazyListState(),
+    // None where the rows of a group are items of the list: there each [card] brings its own.
+    gap: Dp = CARD_GAP,
     content: LazyListScope.() -> Unit,
 ) {
     PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         OmbTopBar(title, onBack, subtitle, actions = actions)
-        PageCards(Modifier.page(), state, content)
+        PageCards(Modifier.page(), state, gap, content)
     }
 }
 
@@ -487,13 +489,14 @@ private object Page
 
 /** The cards under the bar of a pushed screen, or of one of its pages: a lazy column with the 16 dp gutter, clear of the phone's own bar at the end. */
 @Composable
-internal fun PageCards(modifier: Modifier = Modifier, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
+internal fun PageCards(modifier: Modifier = Modifier, state: LazyListState = rememberLazyListState(), gap: Dp = CARD_GAP, content: LazyListScope.() -> Unit) {
     KeepPlace(state, content)
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = state,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        // With no gap, the first card brings more than this by itself.
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (gap < CARD_GAP) 0.dp else 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(gap),
         content = {
             content()
             item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }

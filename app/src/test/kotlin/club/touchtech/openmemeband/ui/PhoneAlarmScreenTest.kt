@@ -287,7 +287,7 @@ class PhoneAlarmScreenTest : RealApp() {
         val now = LocalTime.now()
         band.alarms += 3 to SimulatedBand.alarm(now.hour, now.minute, on = true)
         openPage()
-        settle(1500)
+        assertTrue("the band's alarms weren't read", await { app.features.alarms.last.value != null })
         tap("Testar na pulseira")
         assertSees("Um alarme da própria pulseira toca agora. Teste de novo em 2 minutos")
         assertEquals("it was sent all the same", 0, wrist.rings)
