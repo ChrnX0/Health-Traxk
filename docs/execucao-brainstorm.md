@@ -69,7 +69,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 063 · Registro de força | Em código | Exercícios, séries, repetições, carga e descanso, gravados a cada série. Série sem batimentos mostra "sem leitura"; carga vazia é peso do corpo, e não zero. |
 | 064 · Matriz da Conexão Saúde | Em código | O painel informa autorização por leitura e escrita e contagens por tipo no envio mais recente. Os estágios exportados são limitados à sessão e não se sobrepõem; a regra tem teste sintético. |
 | 065 · Incremental por tipo | Em código | A fila incremental preserva os identificadores e permite reenviar uma categoria. Mudanças durante um envio agendam uma tentativa seguinte; o APK compilou, mas a alteração ainda precisa de teste no Android. |
-| 066 · Medições externas | Em código | Peso e pressão arterial autorizados aparecem com origem e data. |
+| 066 · Medições externas | Em código | Peso e pressão arterial autorizados aparecem com origem e data. A balança HBF-222T e o medidor HEM-6232T da Omron também são lidos direto por Bluetooth, com página própria. Falta provar com os aparelhos. |
 | 067 · Duplicação entre apps | Em código | O reenvio usa IDs estáveis. A opção Não repetir treinos, desligada por padrão, deixa de enviar um treino que outro app já gravou e retira o que tiver sido enviado antes. Falta validar no aparelho. |
 | 068 · Cópia cifrada no Drive | Externo | O app implementa o backup. Falta OAuth cadastrado e teste completo no aparelho. |
 | 069 · Restauração verificável | Em código | A validação confere os arquivos e o banco antes de aplicar a cópia. A troca guarda originais para recuperar uma interrupção. |
