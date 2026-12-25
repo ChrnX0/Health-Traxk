@@ -83,6 +83,7 @@ import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -198,7 +199,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
             }
         }
         story?.ribbon?.let { found -> item(key = "ribbon") { WorkoutRibbon(found, story!!, w.seconds()) } }
-        story?.lifts?.takeIf { it.isNotEmpty() }?.let { item(key = "lifts") { WorkoutLifts(it) } }
+        story?.lifts?.takeIf { it.isNotEmpty() }?.let { item(key = "lifts") { WorkoutLifts(it) { name -> n.push(Route.StrengthExercise(name)) } } }
         val splits = extras?.splits.orEmpty()
         if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits, sport) }
         val fields = extras?.fields.orEmpty()

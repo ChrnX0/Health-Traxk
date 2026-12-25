@@ -82,11 +82,14 @@ public object StrengthLog {
         .filter { it.sets.isNotEmpty() && it.name.isNotBlank() }
         .map { e -> Exercise(e.name.trim(), listOf(e.sets.maxBy { it.at })) }
         .sortedByDescending { it.sets.single().at }
-        .distinctBy { it.name.lowercase() }
+        .distinctBy { key(it.name) }
         .take(max)
 
     /** "12,5" or "12.5" as kilograms; null for an empty or impossible load. */
     public fun parseKg(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 && it <= 1000 }
 
-    private fun same(a: String, b: String) = a.trim().equals(b.trim(), ignoreCase = true)
+    /** What tells one exercise from another: two names are the same whatever their case and outer spaces. */
+    internal fun key(name: String): String = name.trim().lowercase()
+
+    private fun same(a: String, b: String) = key(a) == key(b)
 }
