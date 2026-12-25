@@ -32,8 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -469,6 +467,7 @@ private fun PeriodChart(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChartScrub(
             slots = bars.size,
+            name = description,
             // The arrow says a second tap opens the day.
             tip = { i ->
                 bars.getOrNull(i)?.let { b ->
@@ -480,7 +479,7 @@ private fun PeriodChart(
             modifier = Modifier.fillMaxWidth(),
             onOpen = { i -> bars.getOrNull(i)?.takeIf { !it.date.isAfter(x.today) }?.let { x.openDay(it.date) } },
         ) { picked ->
-            PeriodBars(bars, lo, range, height, description, month, gapDp, stub, goal, goalColor, picked)
+            PeriodBars(bars, lo, range, height, month, gapDp, stub, goal, goalColor, picked)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gapDp)) {
             bars.forEach { b ->
@@ -510,7 +509,6 @@ private fun PeriodBars(
     lo: Float,
     range: Float,
     height: Dp,
-    description: String,
     month: Boolean,
     gapDp: Dp,
     stub: Color,
@@ -518,7 +516,7 @@ private fun PeriodBars(
     goalColor: Color?,
     picked: Int?,
 ) {
-    Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
+    Canvas(Modifier.fillMaxWidth().height(height)) {
         val gap = gapDp.toPx()
         val w = (size.width - gap * (bars.size - 1)) / bars.size
         val radius = min(w / 2, (if (month) 4.dp else 10.dp).toPx())

@@ -95,6 +95,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.corners
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.lowWindow
 import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -207,17 +208,22 @@ fun SetupFlowScreen(
                 },
             )
         }
+        val low = lowWindow
+        val foot: @Composable () -> Unit = {
+            when (step) {
+                2 -> SetupFooter(state, onSave = onSave, onConnect = onConnectOnly)
+                3 -> StepThreeFooter(onFinish = { navigator.finishSetup() })
+            }
+        }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             when (step) {
                 1 -> StepOne(state, setup, totalSteps, asRoot, onChosen = { choosing = false }, onSkip = { SetupSkip.set(context); navigator.finishSetup() })
                 2 -> StepTwo(state, setup, totalSteps, onChange = { choosing = true })
                 else -> SetupStepThree(state = state, setup = setup, settingsVm = settingsVm, onEditKey = { onFinishStep = false })
             }
+            if (low && step > 1) Box(Modifier.padding(top = 16.dp)) { foot() }
         }
-        when (step) {
-            2 -> SetupFooter(state, onSave = onSave, onConnect = onConnectOnly)
-            3 -> StepThreeFooter(onFinish = { navigator.finishSetup() })
-        }
+        if (!low && step > 1) AtTheFoot(Modifier.padding(top = 16.dp), foot)
     }
 
     (state.import as? ImportStatus.Choose)?.let { choose ->
@@ -710,23 +716,21 @@ private fun HelpCard(title: String, body: String, actionHint: String? = null, on
 @Composable
 private fun SetupFooter(state: SetupUiState, onSave: () -> Unit, onConnect: () -> Unit) {
     val reconnectOnly = state.keyInput.isEmpty() && state.savedKey != null
-    AtTheFoot(Modifier.padding(top = 16.dp)) {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillButton(
-                stringResource(if (reconnectOnly) R.string.settings_setup_connect else R.string.settings_setup_save),
-                if (reconnectOnly) onConnect else onSave,
-                Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                large = true,
-                enabled = reconnectOnly || state.keyValidation == KeyValidation.Valid,
-            )
-            Text(
-                stringResource(R.string.settings_setup_footer),
-                style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight),
-                color = Omb.colors.textSecondary,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-            )
-        }
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PillButton(
+            stringResource(if (reconnectOnly) R.string.settings_setup_connect else R.string.settings_setup_save),
+            if (reconnectOnly) onConnect else onSave,
+            Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            large = true,
+            enabled = reconnectOnly || state.keyValidation == KeyValidation.Valid,
+        )
+        Text(
+            stringResource(R.string.settings_setup_footer),
+            style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight),
+            color = Omb.colors.textSecondary,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

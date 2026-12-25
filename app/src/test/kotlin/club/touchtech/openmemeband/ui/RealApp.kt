@@ -45,6 +45,7 @@ import androidx.work.Configuration
 import androidx.work.WorkManager
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSettingsRepository
 import club.touchtech.openmemeband.data.DelayClock
@@ -442,12 +443,15 @@ abstract class RealApp {
         else -> emptyList()
     }
 
-    private fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
+    protected fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
 
     private fun within(window: View): List<SemanticsNode> = found(window).flatMap { all(it.semanticsOwner.rootSemanticsNode) }
 
     /** Front window first. */
     protected fun nodes(): List<SemanticsNode> = windows().reversed().flatMap(::within)
+
+    /** As [nodes], with each text on its own, also those that a button or a chart is read out together with. */
+    protected fun parts(): List<SemanticsNode> = windows().reversed().flatMap(::found).flatMap { apart(it.semanticsOwner.unmergedRootSemanticsNode) }
 
     /** What a finger reaches: an open sheet, question or menu takes every tap, and nothing behind it gets one. */
     protected fun inFront(): List<SemanticsNode> = windows().lastOrNull()?.let(::within).orEmpty()
@@ -457,6 +461,9 @@ abstract class RealApp {
         n.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty(),
         n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" "),
     ).filter { it.isNotEmpty() }.joinToString(" ").replace('\u00a0', ' ').replace("\uFEFF", "")
+
+    /** A chart being read has its bubble among its [words] too. */
+    private fun called(n: SemanticsNode, name: String) = n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.replace('\u00a0', ' ') == name }
 
     protected fun texts(): List<String> = nodes().map(::words).filter { it.isNotEmpty() }
 
@@ -548,12 +555,27 @@ abstract class RealApp {
     /** The texts that are drawn as [how]. */
     private fun laidOut(how: (TextLayoutResult) -> Boolean): List<String> = layouts().filter { how(it.second) }.map { words(it.first) }.distinct()
 
-    /** Things that can be tapped and that a screen reader has no words for. */
+    /** Things that can be tapped, and charts, that a screen reader has no words for. */
     protected fun unnamed(): List<String> = nodes().filter {
         val c = it.config
         (c.contains(SemanticsActions.OnClick) || c.contains(SemanticsProperties.ToggleableState)) && !c.contains(SemanticsProperties.LinkTestMarker) &&
             all(it).all { n -> words(n).isBlank() } && it.size.width > 0
-    }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" }
+    }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" } + silentCharts()
+
+    /**
+     * Charts that a screen reader can't step through, or has no name for. It stops at what gathers the parts inside it. Without that it stops
+     * at the drawing inside the chart, and never offers what the chart around it can do.
+     */
+    private fun silentCharts(): List<String> = parts()
+        .filter { n -> n.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == activity.getString(R.string.chart_next_value) } }
+        .mapNotNull {
+            val name = all(it).map(::words).filter(String::isNotBlank)
+            when {
+                name.isEmpty() -> "a chart at ${it.boundsInRoot}, after '${before(it)}'"
+                !it.config.isMergingSemanticsOfDescendants -> "the values of the chart $name"
+                else -> null
+            }
+        }
 
     private fun before(n: SemanticsNode): String = nodes().lastOrNull { words(it).isNotBlank() && it.boundsInRoot.top <= n.boundsInRoot.bottom && it.root === n.root }?.let(::words).orEmpty()
 
@@ -670,15 +692,20 @@ abstract class RealApp {
         settle(600)
     }
 
+    /** The name of the chart with all these [words] in it. While a chart is being read, its bubble is among its [texts] too. */
+    protected fun chartNamed(vararg words: String): String {
+        fun found() = nodes().filter { SemanticsActions.CustomActions in it.config }
+            .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            .map { it.replace('\u00a0', ' ') }.firstOrNull { name -> words.all { it in name } }
+        await { found() != null }
+        return found() ?: throw AssertionError("no chart named with ${words.toList()}: ${texts().distinct().take(80)}")
+    }
+
     /** The chart called [name]: the part of the page that answers to a finger. */
     protected fun chart(name: String): SemanticsNode {
         assertSees(name)
-        return nodes().last { isChart(it, name) }
+        return nodes().last { SemanticsActions.CustomActions in it.config && called(it, name) }
     }
-
-    /** Whether [n] can be stepped through and is called [name], alone or with the names of its days beside it. */
-    private fun isChart(n: SemanticsNode, name: String) = n.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() &&
-        all(n).any { inside -> words(inside) == name || inside.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.replace('\u00a0', ' ') == name } }
 
     /** What the chart called [name] says when it is touched [part] of the way across. */
     protected fun touched(name: String, part: Float): String? {
@@ -698,7 +725,7 @@ abstract class RealApp {
     /** The chart called [name] as it is drawn. */
     protected fun picture(name: String): Bitmap {
         assertSees(name)
-        val chart = nodes().last { words(it) == name }
+        val chart = nodes().last { words(it) == name || called(it, name) }
         val at = chart.boundsInRoot
         return Bitmap.createBitmap(at.width.toInt(), at.height.toInt(), Bitmap.Config.ARGB_8888)
             .also { (chart.root as View).draw(Canvas(it).apply { translate(-at.left, -at.top) }) }
@@ -709,7 +736,7 @@ abstract class RealApp {
 
     /** What the chart called [name] says at each of its values, as a screen reader steps through them; the empty places it passes over. */
     protected fun tips(name: String): List<String> {
-        fun chart() = nodes().firstOrNull { isChart(it, name) }
+        fun chart() = nodes().firstOrNull { SemanticsActions.CustomActions in it.config && called(it, name) }
             ?: throw AssertionError("no chart called '$name': ${texts().distinct().take(80)}")
         await { sees(name) }
         val said = mutableListOf<String>()

@@ -137,6 +137,7 @@ internal val tileFigure get() = Omb.text.figureL.copy(fontSize = 28.sp, letterSp
 @Composable
 internal fun DayBars(
     values: List<Int?>,
+    name: String,
     height: Dp,
     gap: Dp,
     corner: Dp,
@@ -166,7 +167,9 @@ internal fun DayBars(
         bars(modifier, null)
     } else {
         // Nothing to read on any day: no hold either (it would dim the app over an empty chart).
-        ChartScrub(slots = if (values.all { it == null }) 0 else values.size, tip = tip, modifier = modifier.then(width), tapToPick = tapToPick, mirrorInRtl = true) { picked -> bars(Modifier, picked) }
+        ChartScrub(slots = if (values.all { it == null }) 0 else values.size, name = name, tip = tip, modifier = modifier.then(width), tapToPick = tapToPick, mirrorInRtl = true) { picked ->
+            bars(Modifier, picked)
+        }
     }
 }
 
