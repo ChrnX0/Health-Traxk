@@ -158,6 +158,16 @@ class PersonalRangeTest {
     }
 
     @Test
+    fun `the range of the oxygen ends at 100, however wide it is`() {
+        val range = assertNotNull(PersonalRange.of(NightMetric.SPO2, List(20) { Reading(it.toLong(), 95.0 + it % 6) }))
+        assertEquals(100.0, range.high)
+        assertEquals(PersonalRange.Position.WITHIN, range.position(100.0))
+        assertEquals(PersonalRange.Position.BELOW, range.position(range.low - 1))
+        val pulse = assertNotNull(PersonalRange.of(NightMetric.RESTING_HR, List(20) { Reading(it.toLong(), 95.0 + it % 6) }))
+        assertTrue(pulse.high > 100)
+    }
+
+    @Test
     fun `a value printed like the limit is not above it`() {
         val range = assertNotNull(PersonalRange.of(NightMetric.BREATHING, Noise.breathing(Random(5), 60)))
         val limit = Math.round(range.high * 10) / 10.0

@@ -75,7 +75,8 @@ public class PersonalRange internal constructor(
                 metric,
                 Estimate(metric.unscaled(centre), metric.unscaled(centre - margin), metric.unscaled(centre + margin), values.size),
                 metric.unscaled(centre - WIDTH * spread),
-                metric.unscaled(centre + WIDTH * spread),
+                // Oxygen can't go past 100, whatever the spread says.
+                metric.unscaled(centre + WIDTH * spread).let { if (metric == NightMetric.SPO2) it.coerceAtMost(100.0) else it },
                 centre,
                 spread,
                 kind,
@@ -84,17 +85,18 @@ public class PersonalRange internal constructor(
 
         /** The range [before] tells, for a number that isn't a [NightMetric]. Less than [step] between two days says nothing. */
         public fun rangeBefore(days: List<Reading>, day: Long, unusual: Set<Long>, step: Double): ClosedRange<Double>? =
-            range(counted(days, day, unusual).map { it.value }, step)
+            rangeOf(counted(days, day, unusual).map { it.value }, step)
+
+        /** The range [values] tell, one for each day that counts. */
+        internal fun rangeOf(values: List<Double>, step: Double): ClosedRange<Double>? =
+            middle(values, step)?.let { (centre, spread) -> centre - WIDTH * spread..centre + WIDTH * spread }
 
         /** [rangeBefore] for a number that can be zero but not less, and is shown whole. */
         public fun wholeBefore(nights: List<Reading>, day: Long, unusual: Set<Long> = emptySet()): IntRange? =
             rangeBefore(nights, day, unusual, step = 1.0)?.whole()
 
         /** [wholeBefore] over [values] that aren't of days, such as weeks. Whoever asks picks which of them count, by the same rules. */
-        public fun wholeOf(values: List<Int>): IntRange? = range(values.map { it.toDouble() }, step = 1.0)?.whole()
-
-        private fun range(values: List<Double>, step: Double): ClosedRange<Double>? =
-            middle(values, step)?.let { (centre, spread) -> centre - WIDTH * spread..centre + WIDTH * spread }
+        public fun wholeOf(values: List<Int>): IntRange? = rangeOf(values.map { it.toDouble() }, step = 1.0)?.whole()
 
         private fun ClosedRange<Double>.whole(): IntRange = start.roundToInt().coerceAtLeast(0)..endInclusive.roundToInt()
 

@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.today.Period
 import java.io.File
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -70,7 +71,7 @@ class LowWindowsTest : WholeTexts() {
         settle(1200)
         val routes = listOf(Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH)) + Metric.entries.map { Route.MetricDetail(it) } + listOf(
             Route.ActiveMinutes(), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.SportZones, Route.TrainingCalendar, Route.TrainingWeeks(), Route.StrengthLog, Route.Symptoms,
-            Route.Discoveries, Route.RibbonField, Route.Explorer, Route.Breathing, Route.Tips(),
+            Route.Discoveries, Route.RibbonField, Route.Explorer, Route.Breathing, Route.Tips(), Route.CpapNight(LocalDate.of(2025, 12, 28)),
         ) + CONTROL_PAGES
         val height = 342 * dp
         val strips = (Tab.entries + routes).mapNotNull { page ->

@@ -564,11 +564,9 @@ internal val NIGHT_ORDER = listOf(NightMetric.SLEEP_MINUTES, NightMetric.RESTING
 @Composable
 internal fun VitalRow(v: Vital, onClick: (() -> Unit)? = null) {
     val range = v.range
-    // Oxygen can't go past 100, whatever the spread says.
-    val high = range?.high?.let { if (v.metric == NightMetric.SPO2) minOf(it, 100.0) else it }
     RangeRow(
-        stringResource(v.metric.title), v.metric.text(v.value), v.value, range?.low, high,
-        if (range != null && high != null) onDays("${v.metric.text(range.low)}\u00A0– ${v.metric.text(high)}", range.of) else null,
+        stringResource(v.metric.title), v.metric.text(v.value), v.value, range?.low, range?.high,
+        range?.let { onDays("${v.metric.text(it.low)}\u00A0– ${v.metric.text(it.high)}", it.of) },
         inside = v.position == PersonalRange.Position.WITHIN, onClick = onClick,
     )
 }

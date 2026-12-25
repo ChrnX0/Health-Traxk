@@ -51,6 +51,7 @@ import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.theme.code
+import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.TodaySyncCard
 import club.touchtech.openmemeband.ui.trends.FitnessSnapshot
 import club.touchtech.openmemeband.ui.trends.HrvSnapshot
@@ -390,6 +391,51 @@ class WholeTextsTest : WholeTexts() {
             still().map { "Hoje $it" } + pages.flatMap { page ->
                 go(page)
                 still().map { "$page $it" }.also { back() }
+            }
+        }
+    }
+
+    /** Today's pulse is out of it and the oxygen in it. */
+    @Test
+    fun `where the pulse and the oxygen of the night fall in the usual is told in whole words`() {
+        aDay()
+        val db = app.features.health.store.writableDatabase
+        db.execSQL("UPDATE sleep SET avg_spo2 = 95 + (start / 86400) % 3")
+        db.execSQL("UPDATE summaries SET resting_hr = 68, avg_spo2 = 96, min_spo2 = 91")
+        for (back in 1L..20L) {
+            val midnight = at(0, day = today.minusDays(back))
+            put(
+                "summaries", "ts" to midnight, "resting_hr" to 53 + back % 4, "avg_hr" to 71, "min_hr" to 48, "max_hr" to 131,
+                "avg_spo2" to 96, "min_spo2" to 90, "updated_at" to midnight,
+            )
+        }
+        atEverySize {
+            listOf(Metric.HEART_RATE to R.string.ux_vital_resting, Metric.SPO2 to R.string.today_during_sleep).flatMap { (metric, name) ->
+                Period.entries.flatMap { period ->
+                    go(Route.MetricDetail(metric, period = period))
+                    explain(activity.getString(name), activity.getString(R.string.ux_explain))
+                    await { texts().any { "6 semanas antes" in it || "6 weeks before" in it } }
+                    still().map { "$metric by the $period: $it" }.also { back() }
+                }
+            }
+        }
+    }
+
+    /** Below it, on a day whose kind is known: the longest that is said of a day. */
+    @Test
+    fun `where the stress of a day falls in the usual is told in whole words`() {
+        aDay()
+        app.features.health.store.writableDatabase.execSQL("UPDATE minutes SET stress = 26")
+        for (back in 1L..41L) for (hour in 0..23) put("minutes", "ts" to at(hour, 30, today.minusDays(back)), "stress" to 40 + back % 3)
+        atEverySize {
+            Period.entries.flatMap { period ->
+                go(Route.MetricDetail(Metric.STRESS, period = period))
+                explain(activity.getString(if (period == Period.DAY) R.string.today_through_day else R.string.today_each_day), activity.getString(R.string.ux_explain))
+                await { texts().any { "6 semanas antes" in it || "6 weeks before" in it } }
+                val page = still()
+                // What a touch tells stands over the line above the chart while it is there.
+                if (period == Period.DAY) touched(activity.getString(R.string.h_stress), 0.5f)
+                (page + badTexts()).distinct().map { "the stress by the $period: $it" }.also { back() }
             }
         }
     }
