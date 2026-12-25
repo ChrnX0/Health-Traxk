@@ -46,6 +46,9 @@ class OwnMeasurementsTest : RealOmron() {
     /** What other apps wrote comes in, as when the app is opened again. */
     private fun fetch() = runBlocking { app.features.health.readOthers(background = false, minGapSeconds = 0L) }
 
+    /** As if the last time that it came in were an hour ago. */
+    private fun fetchedLongAgo() = store.writableDatabase.execSQL("UPDATE external_reads SET read_at = read_at - 3600")
+
     /** The app reads it, and nothing stands in the way. */
     private fun reads(device: PretendOmron) = assertNull(read(device))
 
@@ -209,6 +212,7 @@ class OwnMeasurementsTest : RealOmron() {
             assertSees(weight)
             assertEquals("the weight at the top of its page", weight, written().first { it.endsWith(" kg") })
             assertEquals("and in the list", weight, records().first { it.endsWith(" kg") })
+            assertEquals("and the last in the chart", weight, tips("Peso").last().substringAfter(" · "))
             back()
         }
     }
@@ -301,6 +305,25 @@ class OwnMeasurementsTest : RealOmron() {
         scale.weigh(0, today("00:01").minusDays(40), 81.0)
         reads(scale)
         assertSees("O registro mais recente é de")
+    }
+
+    @Test
+    fun `what another app wrote comes in when the page of its measure is opened, and while it is open`() {
+        TourHealthConnect.turnOn(app)
+        open(height = 6_000)
+        fetch()
+        fun follows(kind: String, before: Pair<Record, String>, then: Pair<Record, String>) {
+            wrote("com.scale", before.first)
+            fetchedLongAgo()
+            go(Route.OtherAppMetric(kind))
+            assertSees(before.second)
+            wrote("com.scale", then.first)
+            fetch()
+            assertSees(then.second)
+            back()
+        }
+        follows("weight", weight(at("00:10"), 79.2) to "79,2 kg", weight(at("00:20"), 78.8) to "78,8 kg")
+        follows("pressure", cuff(at("00:10"), 129.0, 81.0) to "129/81 mmHg", cuff(at("00:20"), 125.0, 79.0) to "125/79 mmHg")
     }
 
     @Test

@@ -196,7 +196,7 @@ class PressureReportTest : RealPressure() {
         assertEquals("Período: ${date(6)} a ${date(0)}", report.lines()[1])
         assertEquals(listOf("Sono", "Treinos", "Pressão arterial"), report.split("\n\n").drop(1).map { it.lines().first() })
         assertEquals("Média: 124/79 mmHg, de 8 medidas em 2 dias", part(report).first())
-        assertEquals(listOf(date(2), date(1)).map { "$it: $four" }, part(report).filter { "Média 124" in it })
+        assertEquals("and nothing of the day before the first", listOf(date(2), date(1)).map { "$it: $four" }, part(report).filter { ", pulso" in it })
     }
 
     @Test

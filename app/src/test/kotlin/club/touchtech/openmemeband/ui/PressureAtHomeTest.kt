@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
 import java.time.Instant
@@ -31,6 +32,14 @@ class PressureAtHomeTest : RealPressure() {
 
     private fun span(from: Long, to: Long) = LocalDate.now().let { plain(app.resources.dateRange(it.minusDays(from), it.minusDays(to), it, portuguese)) }
     private fun day(back: Long) = LocalDate.now().let { plain(activity.resources.dayName(it.minusDays(back), inside = false, it, portuguese)) }
+    private fun away(hours: Int) = ZoneOffset.ofTotalSeconds(ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds + hours * 3600)
+
+    /** What stands under a chart that goes from the first to the last of these days. */
+    private fun dates(vararg back: Long) = LocalDate.now().let { today ->
+        back.map { today.minusDays(it) }.map { plain((if (it.year == today.year) ShortDate.DAY else ShortDate.YEAR).format(portuguese).format(it)) }
+    }
+
+    private fun under(chart: String, count: Int) = between(chart, "Média").takeWhile { !it.startsWith("Cada traço vai") }.takeLast(count)
 
     // --- the average ---
 
@@ -130,6 +139,11 @@ class PressureAtHomeTest : RealPressure() {
             records().filter { "mmHg" in it || "pulso" in it }.chunked(2).flatMap { it.sortedBy { text -> "pulso" in text } },
         )
         assertEquals("the chart has only what counts", listOf("${day(1)} · 123/80 mmHg"), tips("Pressão arterial"))
+        assertSees("Medidor de pressão Omron · ontem, 19:12 · pulso 62")
+        dropScreen()
+        kept(taken(0, "07:10", 130, 84, moved = true))
+        page()
+        assertSees("Medidor de pressão Omron · hoje, 07:10 · pulso 62 · com aviso do medidor · fora da média")
     }
 
     @Test
@@ -187,6 +201,7 @@ class PressureAtHomeTest : RealPressure() {
         assertSees("Média de cada dia")
         assertSees("limite de 130")
         assertSees("limite de 80")
+        assertEquals("also where the first of its days are empty", dates(29, 14, 0), under("Média de cada dia", 3))
         assertEquals(8, records().count { it.endsWith(" mmHg") })
         tap("90 dias")
         assertEquals(listOf("${day(40)} · 131/84 mmHg", "${day(2)} · 124/79 mmHg", "${day(1)} · 124/79 mmHg"), tips("Pressão arterial"))
@@ -195,6 +210,7 @@ class PressureAtHomeTest : RealPressure() {
         assertSees("Média de cada semana")
         assertGone("Média de cada dia")
         assertGone("dias com registros")
+        assertEquals(dates(363, 181, 0), under("Média de cada semana", 3))
         // Weeks that end today: the 14th back begins 104 days ago and ends 98 days ago.
         assertEquals(listOf("${span(104, 98)} · 142/92 mmHg", "${span(41, 35)} · 131/84 mmHg", "${span(6, 0)} · 124/79 mmHg"), tips("Pressão arterial"))
         assertEquals("122 a 143", under("Primeiro número"))
@@ -237,6 +253,17 @@ class PressureAtHomeTest : RealPressure() {
         tap("90 dias")
         assertEquals(listOf("121/78 mmHg", "131/84 mmHg"), records().filter { it.endsWith(" mmHg") })
         assertEquals(2, tips("Pressão arterial").size)
+    }
+
+    /** The later of the two was taken where it was still the day before. */
+    @Test
+    fun `where a reach begins each reading is in it by the day of its own place`() {
+        kept(listOf(taken(29, "05:00", 121, 78)), away(5))
+        kept(listOf(taken(30, "23:00", 131, 84)), away(-5))
+        page()
+        assertEquals(listOf("121/78 mmHg"), records().filter { it.endsWith(" mmHg") })
+        tap("90 dias")
+        assertEquals(listOf("131/84 mmHg", "121/78 mmHg"), records().filter { it.endsWith(" mmHg") })
     }
 
     @Test
@@ -336,9 +363,8 @@ class PressureAtHomeTest : RealPressure() {
     /** The last one may count for an earlier day than the one before it: at nine in the morning here it is still night five hours to the west. */
     @Test
     fun `the week ends with the last day of all, wherever the last reading was taken`() {
-        val here = ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds
         kept(taken(0, "08:00", 121, 78))
-        kept(listOf(taken(0, "03:30", 125, 80)), ZoneOffset.ofTotalSeconds(here - 5 * 3600))
+        kept(listOf(taken(0, "03:30", 125, 80)), away(-5))
         page()
         assertEquals("125/80 mmHg", written().first { it.endsWith(" mmHg") })
         assertEquals(listOf(span(6, 0), "123/79 mmHg", "2 medidas em 2 dias"), average().drop(1).take(3))
@@ -359,7 +385,7 @@ class PressureAtHomeTest : RealPressure() {
     @Test
     fun `a reading keeps the hour and the day of the place where it was taken`() {
         // Five hours behind this phone, where ten in the evening was three in the morning of today.
-        val there = ZoneOffset.ofTotalSeconds(ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds - 5 * 3600)
+        val there = away(-5)
         kept(listOf(taken(1, "22:00", 121, 78), taken(1, "22:02", 125, 80)), there)
         val weighed = moment(1, "22:05").toEpochSecond(there)
         store.putExternal(listOf(ExternalRow("w", "weight", weighed, weighed, there.totalSeconds, 80.4, app = clinic)), 1)
@@ -373,6 +399,7 @@ class PressureAtHomeTest : RealPressure() {
         go(Route.OtherAppMetric("weight"))
         assertSees("$clinic · ontem, 22:05")
         assertEquals("the hour is in its row too", 2, written().count { "ontem, 22:05" in it.lowercase() })
+        assertEquals(listOf("${day(1)} · 80,4 kg"), tips("Peso"))
     }
 
     // --- the words ---
