@@ -182,6 +182,17 @@ class RoomForWordsTest : RealApp() {
         }.joinToString("\n"))
     }
 
+    /** The box of the lowest one went under the average with large text, and its words still ended at the right, each beginning somewhere else. */
+    @Test
+    fun `the words of the lowest oxygen begin one under the other`() {
+        val told = listOf("Mínima", "92%", "00:30 · dormindo")
+        show { OxygenHero("Média do dia", 96, 92, told[2]) }
+        for (room in listOf(344, 200)) {
+            within(room.dp)
+            assertEquals("in $room dp: ${told.map(::at)}", 1, told.map { at(it)!!.left }.distinct().size)
+        }
+    }
+
     /** "Frequência cardíaca média" takes two lines beside "Ritmo médio": its figure stood one line under the other. */
     @Test
     fun `figures side by side stand on one line, however many their names take`() {

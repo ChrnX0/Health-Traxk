@@ -1206,10 +1206,7 @@ internal fun OxygenHero(title: String, average: Int?, lowest: Int?, lowestNote: 
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.waterContainer).padding(20.dp), below = 12.dp, under = Alignment.Start,
         side = {
             if (lowest != null) {
-                Column(
-                    Modifier.clip(OmbShapes.inner).background(c.surface).saidAsOne().padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalAlignment = Alignment.End,
-                ) {
+                Column(Modifier.clip(OmbShapes.inner).background(c.surface).saidAsOne().padding(horizontal = 14.dp, vertical = 10.dp)) {
                     Text(stringResource(R.string.h_lowest), style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.text)
                     Text(stringResource(R.string.today_percent, lowest), style = OmbType.figureM.copy(fontSize = 22.sp), color = c.onRoseContainer)
                     Text(lowestNote.orEmpty(), style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.text)
