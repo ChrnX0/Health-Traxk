@@ -113,6 +113,7 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
                 }
             }
         }
+        item(key = "strength-how") { Footnote(stringResource(R.string.traxk_band_strength_how)) }
         if (app != null) {
             item(key = "app-title") { SectionTitle(stringResource(R.string.qrc_on_band)) }
             item(key = "app") {
