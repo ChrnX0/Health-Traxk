@@ -6,6 +6,7 @@ import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.request.ChangesTokenRequest
+import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.diagnostics.LogBook
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,7 +82,10 @@ class HealthConnectMirror internal constructor(
 
     /** Erases the copies, and returns how many records they were. The next read, if there is one, starts over. */
     suspend fun forget(): Int = lock.withLock {
-        store.forgetExternals().also { _state.value = State(version = _state.value.version + 1) }
+        store.forgetExternals().also {
+            _state.value = State(version = _state.value.version + 1)
+            DriveBackup.get(context).onErased()
+        }
     }
 
     /** Whether anything stored changed. */
