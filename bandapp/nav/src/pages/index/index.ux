@@ -19,7 +19,7 @@
       <div elif="{{ state === 'arrived' }}" class="plate" style="background-color: {{ accent }};">
         <image class="icon" src="/common/status/flag.png"></image>
       </div>
-      <div elif="{{ state === 'off' }}" class="ring">
+      <div elif="{{ state === 'off' }}" class="{{ lastInstr ? 'ringSmall' : 'ring' }}">
         <image class="icon" src="/common/status/phone-off.png"></image>
       </div>
       <div else class="ring">
@@ -42,13 +42,14 @@
       <text if="{{ state === 'off' }}" class="statusTitle">{{ t.off }}</text>
       <text if="{{ state === 'off' }}" class="statusDetailTight">{{ t.reconnecting }}</text>
       <text if="{{ state === 'off' && lastInstr }}" class="lastLabel">{{ t.last }}</text>
-      <text if="{{ state === 'off' && lastInstr }}" class="lastInstr">{{ lastInstr }}</text>
+      <text if="{{ state === 'off' && lastInstr }}" class="{{ lastInstrClass }}">{{ lastInstr }}</text>
     </div>
 
     <!-- 15-dot progress arc in the bottom end of the pill. -->
     <div for="{{ dot in dots }}" class="dot" style="left: {{ dot.l }}px; top: {{ dot.t }}px; background-color: {{ dot.c }};"></div>
 
-    <text if="{{ state === 'step' || state === 'off' }}" class="{{ state === 'off' ? 'arrivalDim' : 'arrival' }}">{{ arrival }}</text>
+    <text if="{{ state === 'step' || state === 'off' }}" class="{{ (state === 'off' ? 'arrivalDim' : 'arrival') + arrival.size }}" style="left: 29px; top: {{ arrival.top }}px; width: 154px;">{{ arrival.text }}</text>
+    <text if="{{ (state === 'step' || state === 'off') && arrival.next }}" class="{{ (state === 'off' ? 'arrivalDim' : 'arrival') + arrival.size }}" style="left: 45px; top: {{ arrival.nextTop }}px; width: 122px;">{{ arrival.next }}</text>
     <text if="{{ state === 'waiting' }}" class="appLabel">{{ t.name }}</text>
     <div if="{{ state === 'idle' }}" class="connected">
       <div class="connectedDot"></div>
@@ -95,6 +96,15 @@
   width: 180px;
   height: 180px;
   border-radius: 90px;
+  border-width: 3px;
+  border-color: #2a2a2a;
+  justify-content: center;
+  align-items: center;
+}
+.ringSmall {
+  width: 112px;
+  height: 112px;
+  border-radius: 56px;
   border-width: 3px;
   border-color: #2a2a2a;
   justify-content: center;
@@ -154,13 +164,24 @@
   margin-left: 4px;
   margin-bottom: 9px;
 }
+/* The instruction, from the largest letters to the smallest: STEPS and ALONE in the script pick one. */
+.instrShort {
+  width: 184px;
+  margin-top: 6px;
+  font-size: 26px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
 .instr {
   width: 184px;
   margin-top: 6px;
   font-size: 20px;
   color: #d6d6d6;
   text-align: center;
-  lines: 3;
+  lines: 4;
   text-overflow: ellipsis;
 }
 .instrLong {
@@ -172,24 +193,63 @@
   lines: 4;
   text-overflow: ellipsis;
 }
-.instrShort {
+.instrLonger {
   width: 184px;
   margin-top: 6px;
-  font-size: 26px;
-  font-weight: bold;
-  color: #ffffff;
+  font-size: 16px;
+  color: #d6d6d6;
   text-align: center;
-  lines: 2;
+  lines: 5;
   text-overflow: ellipsis;
 }
-.instrNoDist {
+.instrLongest {
+  width: 184px;
+  margin-top: 2px;
+  font-size: 14px;
+  color: #d6d6d6;
+  text-align: center;
+  lines: 6;
+  text-overflow: ellipsis;
+}
+/* Without a distance above it. */
+.alone {
   width: 184px;
   margin-top: 20px;
   font-size: 24px;
   font-weight: bold;
   color: #ffffff;
   text-align: center;
-  lines: 4;
+  lines: 5;
+  text-overflow: ellipsis;
+}
+.aloneLong {
+  width: 184px;
+  margin-top: 20px;
+  font-size: 20px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 6;
+  text-overflow: ellipsis;
+}
+.aloneLonger {
+  width: 184px;
+  margin-top: 20px;
+  font-size: 18px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 7;
+  text-overflow: ellipsis;
+}
+.aloneLongest {
+  width: 184px;
+  margin-top: 20px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 8;
   text-overflow: ellipsis;
 }
 .statusTitle {
@@ -216,7 +276,7 @@
 }
 .lastLabel {
   width: 184px;
-  margin-top: 18px;
+  margin-top: 14px;
   font-size: 12px;
   font-weight: bold;
   color: #8c8c8c;
@@ -228,7 +288,16 @@
   font-size: 16px;
   color: #8c8c8c;
   text-align: center;
-  lines: 3;
+  lines: 5;
+  text-overflow: ellipsis;
+}
+.lastInstrLong {
+  width: 184px;
+  margin-top: 4px;
+  font-size: 14px;
+  color: #8c8c8c;
+  text-align: center;
+  lines: 6;
   text-overflow: ellipsis;
 }
 .arrivedTitle {
@@ -252,25 +321,59 @@
   height: 8px;
   border-radius: 4px;
 }
-.arrival {
+.arrival18 {
   position: absolute;
-  left: 0px;
-  top: 430px;
-  width: 212px;
   font-size: 18px;
   font-weight: bold;
   color: #3ee08f;
   text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
 }
-.arrivalDim {
+.arrival16 {
   position: absolute;
-  left: 0px;
-  top: 430px;
-  width: 212px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #3ee08f;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.arrival14 {
+  position: absolute;
+  font-size: 14px;
+  font-weight: bold;
+  color: #3ee08f;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.arrivalDim18 {
+  position: absolute;
   font-size: 18px;
   font-weight: bold;
   color: #8c8c8c;
   text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.arrivalDim16 {
+  position: absolute;
+  font-size: 16px;
+  font-weight: bold;
+  color: #8c8c8c;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.arrivalDim14 {
+  position: absolute;
+  font-size: 14px;
+  font-weight: bold;
+  color: #8c8c8c;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
 }
 .appLabel {
   position: absolute;
@@ -306,7 +409,7 @@
 .closing {
   position: absolute;
   left: 0px;
-  top: 431px;
+  top: 386px;
   width: 212px;
   font-size: 16px;
   color: #8c8c8c;
@@ -316,6 +419,7 @@
 
 <script>
 import { createLink } from '../../../../shared/link.js'
+import { ASCENT, firstFit, widthOf } from '../../../../shared/letters.js'
 
 let interconnect = null
 let brightness = null
@@ -376,11 +480,38 @@ const CLOCK_EVERY_MS = 5000
 const DOTS = [[18, 410], [20, 429], [26, 446], [36, 462], [50, 476], [66, 486], [83, 492], [102, 494],
   [121, 492], [138, 486], [154, 476], [168, 462], [178, 446], [184, 429], [186, 410]]
 
+// The sizes of an instruction, each with its class and the lines it has above the dots. Past the last one it ends in "…".
+const INSTR_ROOM = 184
+const INSTR_SHORT = 12 // letters: a road or a "Turn left" stands out
+const STEPS = [
+  { name: 'instrShort', size: 26, lines: 2 },
+  { name: 'instr', size: 20, lines: 4 },
+  { name: 'instrLong', size: 18, lines: 4 },
+  { name: 'instrLonger', size: 16, lines: 5 },
+  { name: 'instrLongest', size: 14, lines: 6 }
+]
+const ALONE = [
+  { name: 'alone', size: 24, lines: 5 },
+  { name: 'aloneLong', size: 20, lines: 6 },
+  { name: 'aloneLonger', size: 18, lines: 7 },
+  { name: 'aloneLongest', size: 16, lines: 8 }
+]
+const LAST = [
+  { name: 'lastInstr', size: 16, lines: 5 },
+  { name: 'lastInstrLong', size: 14, lines: 6 }
+]
+
+// The arrival line stands between the dots: its first line on 445 px and a second one on 466 px, each as wide as the dots leave it.
+const ARRIVAL_SIZES = [18, 16, 14]
+const ARRIVAL_ROOM = [154, 122]
+const ARRIVAL_FOOT = [445, 466]
+
 let link = null
 let lastKey = null
 let screenKept = false
 let closeTimer = null
 let progress = -1
+let lastFacts = null
 let traffic = null // 15 colours from the phone ('tc'), '' where traffic is normal
 let clockTimer = null
 // From the phone ('clock'): its UTC offset and 12/24-hour setting. Until then, the band's own zone.
@@ -438,6 +569,24 @@ function litCount(p) {
   return p < 0 ? 0 : Math.round(p * DOTS.length / 100)
 }
 
+// ["13 min", "4.6 km", "11:55"] in one line, or in two where the dots leave no room for it. A single long text goes on at a space.
+function arrivalLines(facts) {
+  const mark = facts.length > 1 ? ' · ' : ' '
+  const parts = facts.length > 1 ? facts : (facts[0] || '').split(' ')
+  const fits = (text, line, size) => widthOf(text, size) <= ARRIVAL_ROOM[line]
+  for (let s = 0; ; s++) {
+    const size = ARRIVAL_SIZES[s]
+    let n = parts.length
+    while (n > 1 && !fits(parts.slice(0, n).join(mark), 0, size)) n--
+    const text = parts.slice(0, n).join(mark)
+    const next = parts.slice(n).join(mark)
+    if (s === ARRIVAL_SIZES.length - 1 || (fits(text, 0, size) && fits(next, 1, size))) {
+      const top = (line) => Math.round(ARRIVAL_FOOT[line] - ASCENT * size)
+      return { size, text, next, top: top(0), nextTop: top(1) }
+    }
+  }
+}
+
 // "350 m" -> ["350", "m"]; anything else stays whole.
 function splitDistance(d) {
   const m = /^\s*([\d.,]+)\s*(.*)$/.exec(d || '')
@@ -446,7 +595,8 @@ function splitDistance(d) {
 
 // Close to the turn: the plate and distance light up.
 function isClose(value, unit) {
-  const n = parseFloat(String(value).replace(',', '.'))
+  // "1,000" ft is a thousand: these units never come with three decimals.
+  const n = parseFloat(String(value).replace(/[.,](?=\d{3}$)/, '').replace(',', '.'))
   if (isNaN(n)) return false
   const u = String(unit).toLowerCase()
   if (u === 'm') return n <= 50
@@ -467,8 +617,9 @@ export default {
     distUnit: '',
     instr: '',
     instrClass: 'instr',
-    arrival: '',
+    arrival: arrivalLines([]),
     lastInstr: '',
+    lastInstrClass: 'lastInstr',
     clock: clockText(),
     dots: dotsFor(0, ACCENT)
   },
@@ -520,6 +671,7 @@ export default {
       onClose: () => {
         if (this.state === 'step') {
           this.lastInstr = this.instr
+          this.lastInstrClass = firstFit(this.instr, INSTR_ROOM, LAST).name
           this.state = 'off'
           this.updateDots()
         } else if (this.state === 'idle') {
@@ -560,11 +712,11 @@ export default {
 
     const i = m.i || ''
     if (this.instr !== i) this.instr = i
-    const cls = !parts[0] ? 'instrNoDist' : i.length <= 12 ? 'instrShort' : i.length > 34 ? 'instrLong' : 'instr'
+    const cls = firstFit(i, INSTR_ROOM, !parts[0] ? ALONE : i.length <= INSTR_SHORT ? STEPS : STEPS.slice(1)).name
     if (this.instrClass !== cls) this.instrClass = cls
 
-    const a = (m.e || []).map((s) => String(s).replace(/\s*ETA$/, '')).join(' · ')
-    if (this.arrival !== a) this.arrival = a
+    const facts = (m.e || []).map((s) => String(s).replace(/\s*ETA$/, ''))
+    if (String(facts) !== lastFacts) { lastFacts = String(facts); this.arrival = arrivalLines(facts) }
     const p = typeof m.p === 'number' ? m.p : -1
     const tc = Array.isArray(m.tc) && m.tc.length === DOTS.length ? m.tc : null
     const trafficChanged = String(tc) !== String(traffic)
