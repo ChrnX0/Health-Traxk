@@ -24,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,7 +96,7 @@ fun NavigationScreen() {
     val perms = rememberPermissionFlow()
     val resume = rememberResumeTick()
     val hasAccess = remember(resume) { NotificationForwarder.hasAccess(context) }
-    var confirmRemove by remember { mutableStateOf(false) }
+    var confirmRemove by rememberSaveable { mutableStateOf(false) }
     CollectBandMessages(files.messages)
     // The band's app list is read after login; until then, trust what the navigation feature last saw.
     val app = apps?.firstOrNull { it.packageName == MapsNavigation.NAV_APP }

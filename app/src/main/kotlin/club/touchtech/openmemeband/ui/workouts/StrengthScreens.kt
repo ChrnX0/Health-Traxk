@@ -122,7 +122,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     var exercise by rememberSaveable { mutableStateOf("") }
     var reps by rememberSaveable { mutableIntStateOf(10) }
     var load by rememberSaveable { mutableStateOf("") }
-    var deleting by remember { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
     val rests = remember(session) { StrengthLog.rests(session) }
     val changes by health.changes.collectAsStateWithLifecycle()
     val hearts by produceState<Map<Long, Int>>(emptyMap(), session, changes) { value = heartAt(context, session) }

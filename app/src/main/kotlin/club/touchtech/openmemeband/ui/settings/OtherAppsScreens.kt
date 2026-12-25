@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
+import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -62,7 +63,8 @@ import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
-import club.touchtech.openmemeband.ui.today.wholeHours
+import club.touchtech.openmemeband.ui.today.dateTimeText
+import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.math.RoundingMode
@@ -71,8 +73,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -88,7 +88,7 @@ internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
     LaunchedEffect(enabled) { if (enabled) health.readOthers() }
     val tick = rememberSettingsResumeTick()
     val reading by produceState<Boolean?>(null, enabled, tick) { value = health.readsOthers() }
-    var erasing by remember { mutableStateOf(false) }
+    var erasing by rememberSaveable { mutableStateOf(false) }
     PushedScreen(
         stringResource(R.string.hcx_others_title), onBack = { navigator.back() },
         subtitle = others.lastReadMillis?.let { stringResource(R.string.hcx_read_last, ago(it)) },
@@ -388,10 +388,10 @@ private fun dayText(day: Long): String {
 }
 
 @Composable
-private fun dateText(seconds: Long, zone: ZoneId): String {
-    val locale = uiLocale()
-    return remember(seconds, locale) { Instant.ofEpochSecond(seconds).atZone(zone).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale)).wholeHours() }
-}
+private fun dateText(seconds: Long, zone: ZoneId): String = dateTimeText(
+    LocalContext.current, seconds * 1000,
+    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH, zone.id,
+)
 
 /** Android counts steps by itself and signs them with a made-up package: "android", or a long code after this prefix. */
 internal fun isPhoneItself(source: String): Boolean = source == "android" || source.startsWith("com.android.healthconnect.phone")
@@ -406,7 +406,7 @@ internal fun otherAppName(source: String): String {
 /** Who measured something and on which day, kept in one piece when the line breaks: "Omron Connect · Dec 24, 2026". */
 @Composable
 internal fun sourceText(app: String, at: Long): String {
-    val day = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(uiLocale()))
+    val day = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).format(fullDate(uiLocale()))
     return stringResource(R.string.today_sub, otherAppName(app), day.replace(' ', '\u00A0'))
 }
 

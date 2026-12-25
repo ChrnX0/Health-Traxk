@@ -132,7 +132,7 @@ class NightMotionScreenTest : RealApp() {
         assertFalse("a single night has nothing beside it", sees("As noites anteriores foram"))
         explain(title)
         assertSees("A pulseira anota, segundo a segundo, se o seu braço se mexe")
-        assertSees("Na faixa Movimento, junto das fases do sono, cada barra são 5 minutos")
+        assertSees("Na faixa Movimento, junto dos estágios do sono, cada barra são 5 minutos")
         assertSees("O selo diz quanto do sono tem esse registro.")
         assertSees("não serve para diagnóstico")
         assertFalse("nothing to call usual yet", sees("Seu normal é onde caem"))

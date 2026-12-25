@@ -27,8 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,8 +43,6 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.PairedDevices
-import club.touchtech.openmemeband.diagnostics.LogBook
-import club.touchtech.openmemeband.diagnostics.LogExport
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.IndicatorDisc
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -59,11 +55,11 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.rememberLogSharing
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.Instant
 import java.time.ZoneId
-import kotlinx.coroutines.launch
 
 /** Every way a connection can fail, in the order the sheet lists them. */
 private val ALL_ERRORS = listOf(
@@ -169,12 +165,9 @@ internal fun rememberFixAction(setup: SetupViewModel, connect: () -> Unit): (Lin
 internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (LinkError) -> Unit, onDismiss: () -> Unit) {
     val c = Omb.colors
     val current = currentError(link)
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val shareLogs: () -> Unit = {
-        scope.launch { runCatching { LogExport.share(context) }.onFailure { LogBook.w("Log export failed", it) } }
-    }
-    var expanded by remember { mutableStateOf<LinkError?>(null) }
+    val share = rememberLogSharing()
+    val shareLogs: () -> Unit = { share(null) }
+    var expanded by rememberSaveable { mutableStateOf<LinkError?>(null) }
     var showOthers by rememberSaveable { mutableStateOf(current == null) }
 
     OmbSheet(onDismiss) {

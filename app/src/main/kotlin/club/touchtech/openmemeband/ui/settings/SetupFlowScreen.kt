@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -137,7 +138,7 @@ fun SetupFlowScreen(
     val totalSteps = if (asRoot) 3 else 2
     var choosing by rememberSaveable { mutableStateOf(false) }
     var onFinishStep by rememberSaveable { mutableStateOf(false) }
-    var after by remember { mutableStateOf(AfterSave.NONE) }
+    var after by rememberSaveable { mutableStateOf(AfterSave.NONE) }
 
     fun leave() {
         if (asRoot) navigator.finishSetup() else navigator.back()
@@ -286,8 +287,8 @@ private fun StepOne(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
     var refresh by remember { mutableIntStateOf(0) }
     val hasPermission = remember(tick, refresh) { PairedDevices.hasPermission(context) }
     val bluetoothOn = phoneBluetoothOn()
-    var askNearby by remember { mutableStateOf(false) }
-    var doubtful by remember { mutableStateOf<PairedDevice?>(null) }
+    var askNearby by rememberSaveable { mutableStateOf(false) }
+    var doubtful by retain { mutableStateOf<PairedDevice?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
     val bluetoothLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh++ }
 
@@ -517,7 +518,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
     val scope = rememberCoroutineScope()
     // The key shows in full only while it's being entered; the eye hides it.
     var visible by rememberSaveable { mutableStateOf(true) }
-    var nothingToPaste by remember { mutableStateOf(false) }
+    var nothingToPaste by rememberSaveable { mutableStateOf(false) }
     val pickLogs = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) setup.importLogs(uri) }
     val validation = state.keyValidation
     val bad = validation is KeyValidation.NotHex || validation is KeyValidation.WrongLength

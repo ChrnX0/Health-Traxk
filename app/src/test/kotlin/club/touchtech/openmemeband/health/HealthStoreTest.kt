@@ -631,6 +631,26 @@ class HealthStoreTest {
     }
 
     @Test
+    fun `before a deletion as many are counted as it deletes`() {
+        val nap = nightStart + 12 * 3600
+        val end = nightStart + 86_400
+        sync(allDay(nightStart, nap), workoutSummary)
+        assertEquals(1, store.countSleepRange(nightStart, nightStart + 60))
+        assertEquals(2, store.countSleepRange(0, end))
+        // One that only its raw file still knows.
+        store.writableDatabase.execSQL("DELETE FROM sleep WHERE start = $nap")
+        assertEquals(2, store.countSleepRange(0, end))
+        assertEquals("counting takes nothing away", listOf(nightStart), sleeps().map { it.start })
+        assertEquals(2, store.deleteSleepRange(0, end))
+        assertEquals(0, store.countSleepRange(0, end))
+
+        assertEquals(0, store.countWorkoutsRange(0, workoutStart - 1))
+        assertEquals(1, store.countWorkoutsRange(0, workoutStart))
+        assertEquals(1, store.deleteWorkoutsRange(0, workoutStart))
+        assertEquals(0, store.countWorkoutsRange(0, workoutStart))
+    }
+
+    @Test
     fun `an import can bring a deleted night back and reading again keeps it`() {
         sync(night)
         store.deleteSleepRange(nightStart, nightStart)

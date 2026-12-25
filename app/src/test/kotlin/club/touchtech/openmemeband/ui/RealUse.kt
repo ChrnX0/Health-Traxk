@@ -31,6 +31,7 @@ import club.touchtech.openmemeband.update.AppUpdater
 import club.touchtech.openmemeband.widget.BatteryWidget
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.TimeZone
 import kotlinx.coroutines.cancel
@@ -53,11 +54,11 @@ abstract class RealUse : RealApp() {
     private var widget = 0
     private val home = TimeZone.getDefault()
 
-    /** Makes it [hour] o'clock and something, or that hour, [minute] and [second], where the phone is: the real clock can't be moved, the place can. */
-    protected fun atHour(hour: Int, minute: Int? = null, second: Int? = null) {
+    /** Makes it [hour] o'clock and something, or that hour and [minute], where the phone is: the real clock can't be moved, the place can. */
+    protected fun atHour(hour: Int, minute: Int? = null) {
         val now = Instant.now().atZone(ZoneOffset.UTC)
         val ahead = Math.floorMod((hour - now.hour) * 60 + (minute?.minus(now.minute) ?: 0) + 11 * 60, 24 * 60) - 11 * 60
-        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(ahead * 60 + (second?.minus(now.second) ?: 0))))
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(ahead * 60)))
         app.features.onClockChanged()
     }
 
@@ -73,6 +74,15 @@ abstract class RealUse : RealApp() {
     protected fun later(minutes: Int) {
         val ahead = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000
         TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(ahead + minutes * 60)))
+    }
+
+    /** Midnight comes in a moment, in the middle of what the test does next. Nobody tells the app, as at any midnight. */
+    protected fun almostMidnight() {
+        // A place is whole seconds away: the rest is waited for.
+        Thread.sleep(Math.floorMod(900 - System.currentTimeMillis(), 1_000L))
+        val left = Duration.between(LocalTime.now(), LocalTime.MAX).seconds
+        val ahead = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(ahead + left.toInt())))
     }
 
     /**

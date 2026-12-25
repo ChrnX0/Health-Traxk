@@ -254,7 +254,7 @@ internal class WorkoutNotification(private val context: Context, private val sco
                 val since = clockTime(shown.lostAt)
                 val lost = context.getString(R.string.live_workout_lost)
                 // Under a title that says it already, only the time is new.
-                if (lost in title) context.getString(R.string.live_workout_since, since).let { it to it } else context.getString(R.string.live_workout_lost_since_short, since) to lost
+                if (lost in title) context.getString(R.string.live_workout_since, since) to since else context.getString(R.string.live_workout_lost_since_short, since) to lost
             }
             shown.heartRate != null -> context.getString(R.string.workouts_value_bpm, shown.heartRate).let { it to it }
             else -> context.getString(R.string.live_workout_no_pulse_short) to context.getString(R.string.live_workout_no_pulse_shortest)

@@ -54,7 +54,6 @@
     <string name="today_stress_high_cap">Alto</string>
     <string name="today_stood">Em pé por %1$d de %2$d\u00A0h</string>
     <string name="today_no_sleep">Sem registro de sono</string>
-    <string name="today_sleep_meta">Pontuação\u00A0%1$d\u00A0· %2$s–%3$s</string>
     <string name="today_spo2">SpO₂</string>
     <string name="today_blood_oxygen">Oxigênio no sangue</string>
     <string name="today_calories">Calorias</string>
@@ -269,7 +268,7 @@
     <string name="readiness_reason_none">Nada baixou muito a sua pontuação.</string>
     <string name="readiness_chip_hrv">VFC %1$d\u00A0ms\u00A0· seu normal %2$d a %3$d</string>
     <string name="readiness_chip_sleep">Pontuação do sono %1$d</string>
-    <string name="readiness_chip_resting_hr">FC em repouso %1$d\u00A0· seu normal %2$d a %3$d</string>
+    <string name="readiness_chip_resting_hr">Frequência em repouso %1$d\u00A0· seu normal %2$d a %3$d</string>
     <string name="readiness_chip_form">Forma física na véspera: %1$s</string>
     <string name="readiness_chip_recovery">Faltam %1$d\u00A0h de recuperação</string>
     <string name="trends_all_on_track">Metas em dia</string>
@@ -278,7 +277,7 @@
     <string name="trends_deep_chip">Profundo %1$s</string>
     <string name="trends_score_chip">Pontuação média %1$d</string>
     <string name="trends_goal_met_days">Meta atingida em %1$d de %2$s</string>
-    <string name="trends_resting_hr">FC em repouso</string>
+    <string name="trends_resting_hr">Frequência em repouso</string>
     <string name="trends_stress">Estresse</string>
     <string name="trends_no_data">Ainda sem dados</string>
     <string name="trends_training">Treino</string>
@@ -311,7 +310,7 @@
     <string name="sleep_no_beats_close">Ocultar</string>
     <string name="sleep_title">Sono</string>
     <string name="sleep_last_night">Última noite</string>
-    <string name="sleep_night_of">Noite de %1$s para %2$s</string>
+    <string name="sleep_last_night_of">Última noite, de %1$s para %2$s</string>
     <string name="sleep_night_of_dated">Noite de %1$s para %2$s\u00A0· %3$s</string>
     <string name="sleep_naps">Cochilos e outros períodos de sono</string>
     <string name="sleep_nap">Cochilo</string>
