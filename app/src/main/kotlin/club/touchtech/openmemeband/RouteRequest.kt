@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ object RouteRequest {
     const val QUESTIONS = "club.touchtech.openmemeband.OPEN_QUESTIONS"
     const val LIFE_MODE = "club.touchtech.openmemeband.OPEN_LIFE_MODE"
     const val DISCOVERIES = "club.touchtech.openmemeband.OPEN_DISCOVERIES"
+    const val DRIVE_BACKUP = "club.touchtech.openmemeband.OPEN_DRIVE_BACKUP"
 
     /** With [HEART] or [SLEEP]: the day to open, in days since 1970. One that can't be is left out. */
     private const val DAY = "club.touchtech.openmemeband.DAY"
@@ -67,6 +69,7 @@ object RouteRequest {
             QUESTIONS -> Route.WristQuestions
             LIFE_MODE -> Route.LifeModes
             DISCOVERIES -> Route.Discoveries
+            DRIVE_BACKUP -> Route.SettingsSub(SettingsPage.DRIVE_BACKUP)
             else -> null
         }
         if (tab == null && route == null) return

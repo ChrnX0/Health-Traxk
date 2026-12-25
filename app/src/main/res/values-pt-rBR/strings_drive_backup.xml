@@ -16,7 +16,7 @@
     <string name="traxk_drive_queued">Backup agendado.</string>
     <string name="traxk_drive_restore">Restaurar do Drive</string>
     <string name="traxk_drive_restore_sub">Confira a cópia antes de trocar os dados deste celular pelos dela.</string>
-    <string name="traxk_drive_scope">O Drive guarda a cópia criptografada mais recente deste celular. As cópias feitas antes de reinstalar o app ou por outro celular continuam lá, e você escolhe qual restaurar. Guarde a senha do backup, porque ela é necessária para restaurar.</string>
+    <string name="traxk_drive_scope">O Drive guarda a cópia criptografada mais recente deste celular. As cópias feitas antes de reinstalar o app ou de restaurar um backup, e as de outro celular, continuam lá, e você escolhe qual restaurar. Guarde a senha do backup, porque ela é necessária para restaurar.</string>
     <string name="traxk_drive_last">Último envio: %1$s</string>
     <string name="traxk_drive_working">Processando…</string>
     <string name="traxk_drive_oauth_missing">Esta versão do app não tem registro no Google, então o backup no Drive não funciona nela.</string>
@@ -33,6 +33,8 @@
     <string name="traxk_drive_password_repeat">Repetir senha</string>
     <string name="traxk_drive_check_copy">Conferir cópia</string>
     <string name="traxk_drive_issue_full">O Google Drive está cheio. Libere espaço para o próximo backup.</string>
+    <string name="traxk_drive_stopped">Backup parado</string>
+    <string name="traxk_drive_stopped_row">O backup no Google Drive parou</string>
     <string name="traxk_drive_choose">Escolher uma cópia</string>
     <string name="traxk_drive_choose_help">Uma cópia bem menor costuma ter menos histórico.</string>
 </resources>
