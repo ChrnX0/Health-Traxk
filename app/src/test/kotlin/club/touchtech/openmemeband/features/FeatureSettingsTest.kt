@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.features
 
+import androidx.datastore.preferences.core.edit
 import club.touchtech.openmemeband.protocol.activity.Weighing
 import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -36,7 +37,7 @@ class FeatureSettingsTest {
         weights = Weights(Weighing(80.5f, 1_766_000_000), Weighing(81.25f, 1_765_000_000, "com.scale")),
         bandLanguage = "pt_BR", calendarOn = true, favouritesOn = true, quietHours = QuietHours(enabled = true, startMinute = 23 * 60 + 5, endMinute = 6 * 60 + 40),
         followPhoneDnd = true, appRules = mapOf("com.chat" to AppRule(onlyIf = listOf("urgente"), priority = true)), themeMode = ThemeMode.DARK, highContrast = true,
-        reduceMotion = true, dailyGoals = listOf(DailyGoal(GoalKind.STEPS, 9_000)), sendGoalsToBand = false, sendSleepToBand = true, phoneUseAtBedtime = false, bandScreenshots = true,
+        reduceMotion = true, dailyGoals = listOf(DailyGoal(GoalKind.STEPS, 9_000)), sendGoalsToBand = false, sendSleepToBand = true, sendRecordsToBand = true, phoneUseAtBedtime = false, bandScreenshots = true,
         hiddenTodayCards = setOf("oxygen"), todayCardOrder = listOf("heart", "sleep", "light", "energy", "oxygen", "stress", "activity", "active"), todayClassic = true, todayList = true, todayTone = false,
     )
 
@@ -63,6 +64,13 @@ class FeatureSettingsTest {
         assertEquals("left out of this test", emptyList<String>(), kept.filter { it.get(set) == it.get(FeatureState()) }.map { it.name })
         settings.update { set }
         assertEquals(set, settings.current())
+    }
+
+    /** So a setting that came with an update is as it is for who installs the app today, and nothing is on that nobody turned on. */
+    @Test
+    fun `what was never set is as on a new phone`() = runBlocking {
+        RuntimeEnvironment.getApplication().featureStore.edit { it.clear() }
+        assertEquals(FeatureState(), settings.current())
     }
 
     @Test
