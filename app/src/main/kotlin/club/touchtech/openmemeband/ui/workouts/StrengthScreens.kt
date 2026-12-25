@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.protocol.activity.ExerciseNames
+import club.touchtech.openmemeband.protocol.activity.HeavierLoad
 import club.touchtech.openmemeband.protocol.activity.RestTimes
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords
@@ -64,6 +65,7 @@ import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.FilledField
@@ -192,6 +194,11 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     val load = ownLoad ?: next?.kg?.let { asTyped(it) }.orEmpty()
     val previous = remember(all, exercise) { StrengthLog.previous(all, exercise, start)?.sets.orEmpty().filter { !it.warmUp } }
     val toBeat = remember(chosen) { chosen?.let { it.holder(Kind.LOAD) ?: it.holder(Kind.SET_REPS) } }
+    val goal = rememberRepGoals()?.get(StrengthLog.key(exercise))
+    // Until the first set that counts: from then on the load of the day is chosen.
+    val heavier = remember(chosen, goal, session) {
+        if (chosen == null || goal == null || session.work().exercises.any { chosen.isCalled(it.name) }) null else HeavierLoad.last(chosen, goal, start)?.takeIf { it.canGoUp }
+    }
     // A set noted on the wrist may have come since this was drawn. With no sets left it stays until it is deleted below.
     fun change(change: (StrengthLog.Session) -> StrengthLog.Session) = StrengthLogStore.change(context, start, kept = true, change)
 
@@ -225,11 +232,13 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                 if (previous.isNotEmpty()) {
                     Text(
                         stringResource(R.string.traxk_strength_last, previous.map { setText(it) }.joinToString("\u00A0· ")),
+                        Modifier.onPage(),
                         style = Omb.text.rowSub,
                         color = Omb.colors.textSecondary,
                     )
                 }
-                if (toBeat != null) Text(stringResource(R.string.lift_to_beat, setText(toBeat)), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                if (toBeat != null) Text(stringResource(R.string.lift_to_beat, setText(toBeat)), Modifier.onPage(), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                if (goal != null && heavier != null) HeavierText(heavier, goal, Modifier.onPage())
                 SetFields(
                     reps,
                     {
@@ -471,6 +480,7 @@ private fun RestTimer(session: StrengthLog.Session, times: RestTimesNow) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(if (elapsed >= target) R.string.traxk_strength_rest_over else R.string.traxk_strength_rest, clock(elapsed.toInt())),
+            Modifier.onPage(),
             style = Omb.text.sheetTitle,
             color = Omb.colors.text,
         )
@@ -478,7 +488,7 @@ private fun RestTimer(session: StrengthLog.Session, times: RestTimesNow) {
             RestTimesStore.choose(context, last.exercise, last.set.warmUp, it)
             context.features.rests.follow(session.start)
         }
-        WholeText(stringResource(if (last.set.warmUp) R.string.rest_of_warm_up else R.string.rest_of, last.exercise), Omb.text.rowSub, Omb.colors.textSecondary)
+        WholeText(stringResource(if (last.set.warmUp) R.string.rest_of_warm_up else R.string.rest_of, last.exercise), Omb.text.rowSub, Omb.colors.textSecondary, Modifier.onPage())
     }
 }
 
@@ -503,6 +513,7 @@ private fun RestTelling(told: Boolean, onChanged: () -> Unit) {
             stringResource(R.string.rest_how_strength),
             stringResource(R.string.rest_how_doubt),
             stringResource(R.string.rest_how_band),
+            modifier = Modifier.onPage(),
             label = stringResource(R.string.rest_how),
         )
     }

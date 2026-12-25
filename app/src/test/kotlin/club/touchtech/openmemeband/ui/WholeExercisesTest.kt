@@ -3,13 +3,14 @@ package club.touchtech.openmemeband.ui
 import android.app.NotificationManager
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.RepGoalsStore
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** The exercises are read whole at any text size, with long names and heavy loads: in the log, on their page, in a session, while one rests too, and the sheet of a set, among the records and on a workout's. */
+/** The exercises are read whole at any text size, with long names and heavy loads: in the log, on their page, in a session, while one rests too, and the sheets of a set and of a goal, among the records and on a workout's. */
 class WholeExercisesTest : WholeTexts() {
     private fun noon(daysAgo: Long) = LocalDate.now().minusDays(daysAgo).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
 
@@ -54,6 +55,27 @@ class WholeExercisesTest : WholeTexts() {
             go(Route.Workout(noon(20) - 300))
             assertSees(told(R.string.wstory_lifts))
             log + exercises + exercise + alone + fresh + session + set + records + still().map { "workout: $it" }
+        }
+    }
+
+    @Test
+    fun `the repetitions gone for, and what they say of the load`() {
+        app.putSession(noon(10), LONG to "200x997.75 199x997.75 198x997.75")
+        RepGoalsStore.choose(app, LONG, 20)
+        atEverySize {
+            go(Route.StrengthExercise(LONG))
+            assertSees(told(R.string.heavier_goal))
+            assertSees("1.017,8".takeIf { "pt" in activity.resources.configuration.locales[0].language } ?: "1,017.8")
+            val up = still().map { "up: $it" }
+            tap(told(R.string.heavier_goal))
+            tap(told(R.string.ux_explain))
+            assertSees(told(R.string.heavier_how_app))
+            val goal = still().map { "goal: $it" }
+            tap(told(R.string.sheet_handle))
+            go(Route.StrengthSession(noon(0)))
+            type(told(R.string.traxk_strength_exercise), LONG)
+            assertSees("1.017,8".takeIf { "pt" in activity.resources.configuration.locales[0].language } ?: "1,017.8")
+            up + goal + still().map { "session: $it" }
         }
     }
 
