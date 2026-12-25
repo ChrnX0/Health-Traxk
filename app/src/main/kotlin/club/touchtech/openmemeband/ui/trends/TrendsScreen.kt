@@ -194,7 +194,7 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
     // The newest day of the period that has come, for the screens the cards open.
     val end = minOf(window.end, today)
     val data by remember(range, today, back) { vm.page(range, back, today) }.collectAsStateWithLifecycle()
-    var info by remember { mutableStateOf<MetricInfo?>(null) }
+    var info by rememberSaveable { mutableStateOf<MetricInfo?>(null) }
     var table by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),

@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -95,10 +94,10 @@ private fun NumberField(name: String, value: String, modifier: Modifier, onChang
 internal fun InspectorPage(setup: SetupViewModel = viewModel(), features: FeaturesViewModel = viewModel()) {
     val navigator = nav
     val state by setup.state.collectAsStateWithLifecycle()
-    var probing by remember { mutableStateOf<Boolean?>(null) }
+    var probing by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var type by rememberSaveable { mutableStateOf("") }
     var subtype by rememberSaveable { mutableStateOf("") }
-    var notConnected by remember { mutableStateOf(false) }
+    var notConnected by rememberSaveable { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     val mono = Omb.text.rowSub.code()
 

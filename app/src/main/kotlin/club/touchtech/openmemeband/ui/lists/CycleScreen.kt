@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,9 +56,9 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
     val status by vm.status.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
     val sends by vm.sends.collectAsStateWithLifecycle()
-    var picking by remember { mutableStateOf<Boolean?>(null) } // true: start, false: end
-    var deleting by remember { mutableStateOf<Period?>(null) }
-    var clearing by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf<Boolean?>(null) } // true: start, false: end
+    var deleting by retain { mutableStateOf<Period?>(null) }
+    var clearing by rememberSaveable { mutableStateOf(false) }
     CollectBandMessages(vm.messages)
     val today = currentDate()
     val forecast = remember(d, today) { CycleForecast(d.periods, d.settings, today) }

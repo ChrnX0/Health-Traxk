@@ -72,7 +72,6 @@ import club.touchtech.openmemeband.ui.today.Track
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -308,7 +307,7 @@ internal fun PairChart(pair: MeasurePair) {
     val c = Omb.colors
     val language = uiLocale()
     // Over a year the same day and month come twice.
-    val format = remember(language, pair.a.size) { DateTimeFormatter.ofPattern(if (pair.a.size > 300) "d MMM yy" else "d MMM", language) }
+    val format = remember(language, pair.a.size) { (if (pair.a.size > 300) ShortDate.YEAR else ShortDate.DAY).format(language) }
     val name1 = measureName(pair.first)
     val name2 = measureName(pair.second)
     if (!pair.hasLine) {

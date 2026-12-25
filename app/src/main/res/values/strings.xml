@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="traxk_readings_coverage">Reading coverage</string>
+    <string name="traxk_readings_coverage">Hours with readings</string>
     <plurals name="traxk_readings_summary">
         <item quantity="one">%1$s reading across %2$d of %3$s</item>
         <item quantity="other">%1$s readings across %2$d of %3$s</item>
@@ -10,26 +10,22 @@
     <string name="traxk_readings_source_count">%1$s (%2$s)</string>
     <string name="traxk_readings_source_band">Band sync</string>
     <string name="traxk_readings_source_import">Mi Fitness import</string>
-    <string name="traxk_readings_source_unknown">Origin unavailable</string>
-    <string name="traxk_sleep_source_band">Source: band sleep file. The band estimates the stages.</string>
-    <string name="traxk_sleep_reading_source">Readings: band all-day file, type %1$d, version %2$d; %3$d\u00A0s interval.</string>
-    <string name="traxk_sleep_evidence_missing">%1$s: no readings available for this night.</string>
-    <string name="traxk_readings_single_hours">Hours with only one reading: %1$d. This describes coverage, not measurement accuracy.</string>
+    <string name="traxk_readings_source_unknown">Unknown source</string>
+    <string name="traxk_sleep_source_band">Source: the band’s own record. The band estimates the stages.</string>
+    <string name="traxk_sleep_reading_source">One reading every %1$d\u00A0s.</string>
+    <string name="traxk_sleep_evidence_missing">%1$s: no readings for this night.</string>
+    <string name="traxk_readings_single_hours">Hours with a single reading: %1$d. That doesn’t mean the reading is wrong.</string>
     <string name="traxk_sleep_week_pattern">Typical times by wake day\u00A0· last 2\u00A0weeks</string>
     <string name="traxk_sleep_week_pattern_row">%1$s (%2$s): bed %3$s\u00A0· midpoint\u00A0%4$s\u00A0· wake\u00A0%5$s</string>
-    <string name="traxk_band_morning_days">Days for wake-up sync</string>
+    <string name="traxk_band_morning_days">Days to try to sync when you wake up</string>
     <string name="traxk_band_morning_days_selected">%1$d of 7\u00A0days selected</string>
     <string name="traxk_band_morning_days_hint">Choose the days when the app should try to sync at your wake time.</string>
     <string name="traxk_sleep_briefing_days">Days for the morning summary</string>
     <string name="traxk_sleep_briefing_days_hint">Choose the days when you want a summary if sleep has synced.</string>
     <string name="traxk_sleep_briefing_reference">Your usual: %1$s to %2$s (%3$s).</string>
     <string name="traxk_sleep_complete_stages">Averages use %1$s with all stages recorded.</string>
-    <string name="traxk_sleep_missing_dates">Days without a local sleep record</string>
+    <string name="traxk_sleep_missing_dates">Days without a sleep record</string>
     <string name="traxk_sleep_missing_dates_note">The band may not have been worn, may not have detected sleep, or may not have synced yet.</string>
-    <string name="traxk_sleep_time_zone">Timeline times</string>
-    <string name="traxk_sleep_zone_recorded">Saved offset (%1$s)</string>
-    <string name="traxk_sleep_zone_phone">Phone time zone</string>
-    <string name="traxk_sleep_zone_import_note">If the import did not specify an offset, the phone time zone at import was used.</string>
     <string name="traxk_sleep_oxygen_night_average">Recorded overnight average: %1$d%%.</string>
     <string name="traxk_sleep_oxygen_day_average">Average of this day’s readings during sleep: %1$d%%.</string>
     <string name="traxk_sleep_oxygen_day_below">In this day’s portion of sleep, below %3$d%%: %1$d of %2$s.</string>
@@ -44,8 +40,8 @@
     <string name="traxk_sleep_hr_series">Heart rate (bpm)</string>
     <string name="traxk_sleep_oxygen_series">Blood oxygen (%)</string>
     <string name="traxk_sleep_hrv_series">Heart rate variability (ms)</string>
-    <string name="traxk_sleep_hrv_source">RMSSD calculated from the band’s pulse intervals in usable five-minute windows.</string>
-    <string name="traxk_sleep_no_series">No timed heart rate or oxygen samples are available for this night.</string>
+    <string name="traxk_sleep_hrv_source">How much the time between beats varies (RMSSD), worked out every 5\u00A0minutes that have enough readings.</string>
+    <string name="traxk_sleep_no_series">This night came without heart rate or oxygen readings.</string>
     <string name="traxk_sleep_sample_range">%1$s\u00A0· %2$d–%3$d</string>
     <string name="traxk_sleep_sample_at">%1$s\u00A0· %2$d at %3$s</string>
     <string name="app_name">Health-Traxk</string>
@@ -263,10 +259,8 @@
     <string name="h_no_workouts_title">No workouts yet</string>
     <string name="h_no_workouts_body">Start one here or on the band. Outdoors this phone\'s GPS records the route, which shows up here too.</string>
     <string name="h_steps">Steps</string>
-    <string name="h_pace">Pace</string>
     <string name="h_cadence">Cadence</string>
     <string name="h_ascent">Ascent</string>
-    <string name="h_effect">Training effect</string>
     <string name="h_load">Load</string>
     <string name="h_route">Route</string>
     <string name="h_trend_week">Week</string>
@@ -282,7 +276,6 @@
     <string name="h_import_password_title">Export password</string>
     <string name="h_import_password_body">The password from Xiaomi\'s email. It\'s used for this import only and isn\'t saved. Leave it empty for CSV files you already unzipped.</string>
     <string name="h_import_password">Password</string>
-    <string name="h_import_start">Import</string>
     <string name="h_data_csv">Export as CSV</string>
     <string name="h_data_csv_note">A zip with one spreadsheet per kind of data. The one named days_as_shown has each day with the numbers you see in the app. The others have what was recorded: daily totals, every minute, sleep with your corrections beside it, workouts and routes.</string>
     <string name="h_hc_title">Health Connect</string>

@@ -216,7 +216,7 @@ class PhoneFindingsTest : RealApp() {
         go(Route.Sleep())
         tap("Mês")
         tap("Mês anterior")
-        assertSees("Dias sem registro local de sono")
+        assertSees("Dias sem registro de sono")
         assertTrue("${texts()}", texts().any { Regex("^1 \\S+ a 14 \\S+ · 16 \\S+ a \\d+ \\S+$").matches(it) })
     }
 
@@ -224,7 +224,7 @@ class PhoneFindingsTest : RealApp() {
     fun `the report and the resting minute choose as the rest of the app does`() {
         open()
         tap("Todas")
-        tap("Medição guiada em repouso")
+        tap("Medir em repouso")
         assertTrue("${texts()}", nodes().any { words(it) == "Deitado(a)" && choice(it) && it.config.getOrNull(SemanticsProperties.Role) != null })
         back()
         open()

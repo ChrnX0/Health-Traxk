@@ -147,8 +147,8 @@ internal fun NewTodayTab(
     }
 
     val ring = page?.takeIf { it.bandAlarm != null }?.ahead?.firstOrNull { it.kind == DayAhead.Kind.ALARM }?.start
-    var alarmSteps by remember(ring) { mutableIntStateOf(0) }
-    var askAlarm by remember(ring) { mutableStateOf(false) }
+    var alarmSteps by rememberSaveable(ring) { mutableIntStateOf(0) }
+    var askAlarm by rememberSaveable(ring) { mutableStateOf(false) }
 
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }

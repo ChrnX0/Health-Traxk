@@ -166,7 +166,7 @@ class LightElsewhereTest : LitDays() {
         aDay(ahead = 2)
         sono()
         says("Dormindo 0 lux acima de 1 lux por 25 min; a mais forte, 120 lux, às 05:12")
-        tap("Local atual")
+        tap("Fuso de agora")
         says("Dormindo 0 lux acima de 1 lux por 25 min; a mais forte, 120 lux, às 03:12")
     }
 

@@ -111,7 +111,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     LaunchedEffect(connected) { if (connected) health.syncIfStale() }
 
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
-    var picking by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     var beginning by rememberSaveable { mutableStateOf(false) }
 
     val all = workouts

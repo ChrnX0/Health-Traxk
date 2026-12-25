@@ -13,7 +13,9 @@ import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -103,6 +105,31 @@ class OpenDuringASyncTest : InTheMorning() {
     }
 
     @Test
+    fun `the workout picked to compare with stays when another one comes, and when the phone is turned`() {
+        for (back in 1L..3) {
+            aRun(at("18:00", back))
+            route(at("18:00", back))
+        }
+        see(Route.Workout(at("18:00", 1)))
+        fun picked() = nodes().filter { it.config.getOrNull(SemanticsProperties.Selected) == true }.map(::words)
+        tap("Comparar")
+        val first = picked().single()
+        val other = nodes().first { it.config.getOrNull(SemanticsProperties.Selected) == false }
+        val chosen = words(other)
+        assertNotEquals(first, chosen)
+        tap(chosen)
+        assertTrue("${picked()}", await { picked() == listOf(chosen) })
+        sync {
+            aRun(at("18:00", 4))
+            route(at("18:00", 4))
+        }
+        assertTrue("the third one isn't there: ${texts()}", await { nodes().count { SemanticsProperties.Selected in it.config } == 3 })
+        assertEquals(listOf(chosen), picked())
+        rotate()
+        assertTrue("${picked()}", await { picked() == listOf(chosen) })
+    }
+
+    @Test
     fun `a set has the pulse that the band sends later`() {
         val start = at("08:00")
         StrengthLogStore.change(app, start) { StrengthLog.add(it, "Supino", StrengthLog.Entry(8, 40.0, start + 300)) }
@@ -120,9 +147,9 @@ class OpenDuringASyncTest : InTheMorning() {
         see(Route.Sleep())
         tap("Comparar com outras noites")
         tap("Treinou no dia")
-        assertSees("Com: 1 · Sem: 6")
+        assertSees("Noites com: 1 · sem: 6")
         sync { strength(at("18:00", 1)) }
-        assertSees("Com: 2 · Sem: 5")
+        assertSees("Noites com: 2 · sem: 5")
     }
 
     @Test
@@ -164,9 +191,8 @@ class OpenDuringASyncTest : InTheMorning() {
         sync { store.putMinutes(offset, listOf(MinuteSample(at("08:00", 2), steps = 6_000))) }
         waitForReaders()
         tap("Revisar relatório")
-        assertSees("Revise antes de compartilhar")
-        val report = texts().single { it.startsWith("Relatório de saúde em PDF\n") }
+        val report = reviewedReport()
         val day = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag("pt-BR")).format(LocalDate.now().minusDays(2))
-        assertTrue(report, report.lines().any { it.startsWith("$day: ") && "Passos 6000" in it })
+        assertTrue(report, report.lines().any { it.startsWith("$day: ") && "Passos 6.000" in it })
     }
 }

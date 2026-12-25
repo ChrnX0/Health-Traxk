@@ -109,14 +109,18 @@ private fun nightsAround(db: SQLiteDatabase, from: Long, to: Long) = readNights(
 /** Each event and each time the mask was on between two moments, Unix seconds by the CPAP's clock, whichever evening they belong to. */
 internal fun HealthStore.cpapBetween(from: Long, to: Long): CpapStretch = nightsAround(readableDatabase, from, to).between(from, to)
 
-/**
- * Deletes the nights that began from [from] to [to], Unix seconds, and remembers them, so that the next reading of myAir doesn't bring them
- * back. One that never said when it began is taken as from 22:00 of its evening.
- */
+/** The nights that began from [from] to [to], Unix seconds. One that never said when it began is taken as from 22:00 of its evening. */
+private fun nightsBegun(db: SQLiteDatabase, from: Long, to: Long) =
+    nightsAround(db, from, to).filter { (it.began ?: it.evening.atTime(22, 0).atZone(ZoneId.systemDefault()).toEpochSecond()) in from..to }
+
+/** How many nights [deleteCpapRange] would delete. */
+internal fun HealthStore.countCpapRange(from: Long, to: Long): Int = nightsBegun(readableDatabase, from, to).size
+
+/** Deletes the nights that began from [from] to [to], Unix seconds, and remembers them, so that the next reading of myAir doesn't bring them back. */
 internal fun HealthStore.deleteCpapRange(from: Long, to: Long): Int {
     var deleted = 0
     tx { db ->
-        nightsAround(db, from, to).filter { (it.began ?: it.evening.atTime(22, 0).atZone(ZoneId.systemDefault()).toEpochSecond()) in from..to }.forEach { night ->
+        nightsBegun(db, from, to).forEach { night ->
             val day = night.evening.toEpochDay()
             remove(db, day)
             db.execSQL("INSERT OR REPLACE INTO deleted_records (kind, start, end_ts) VALUES ($DELETED_CPAP, ?, ?)", arrayOf<Any>(day, day))

@@ -95,5 +95,5 @@
     <string name="day_alarm_short_less">%1$s a menos que o habitual</string>
     <string name="day_alarm_short_more">%1$s a mais que o habitual</string>
     <string name="day_in_bed">Tempo na cama</string>
-    <string name="day_in_bed_why">A pulseira enviou esta noite sem as fases do sono, então não dá para saber quanto você dormiu.</string>
+    <string name="day_in_bed_why">A pulseira enviou esta noite sem os estágios do sono, então não dá para saber quanto você dormiu.</string>
 </resources>

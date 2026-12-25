@@ -150,7 +150,7 @@
     <string name="hc_privacy_in_cpap">Se você entrar na sua conta do myAir, da ResMed, o app lê dela as noites do seu CPAP e as guarda neste celular. O e-mail e a senha ficam protegidos por uma chave do aparelho, fora dos backups e da troca de celular.</string>
     <string name="hc_privacy_out_title">Só sai daqui se você ligar ou pedir</string>
     <string name="hc_privacy_out_hc">O que a pulseira mediu e os treinos que você anotou ou planejou, dos tipos que você permitir. Os apps que você autorizar lá podem ler.</string>
-    <string name="hc_privacy_out_drive">Uma cópia automática, cifrada com a sua senha.</string>
+    <string name="hc_privacy_out_drive">Uma cópia automática, criptografada com a sua senha.</string>
     <string name="hc_privacy_out_ai_title">Consultas à IA</string>
     <string name="hc_privacy_out_ai">Sua pergunta e o relatório da noite, que você confere antes de enviar, para o serviço que você escolher.</string>
     <string name="hc_privacy_out_cpap">O e-mail e a senha dela, só para a ResMed, para ler as noites do seu CPAP.</string>

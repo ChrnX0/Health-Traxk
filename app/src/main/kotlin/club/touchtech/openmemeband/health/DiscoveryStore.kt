@@ -44,8 +44,13 @@ internal object DiscoveryStore {
         if (hadReason == null) reasons.remove(day.toString()) else reasons.put(day.toString(), hadReason)
     }
 
+    private fun reasonsIn(context: Context, fromDay: Long, toDay: Long) = read(context).reasons.keys.filter { it in fromDay..toDay }
+
+    /** How many answers [deleteReasons] would delete. */
+    fun countReasons(context: Context, fromDay: Long, toDay: Long): Int = reasonsIn(context, fromDay, toDay).size
+
     fun deleteReasons(context: Context, fromDay: Long, toDay: Long): Int {
-        val gone = read(context).reasons.keys.filter { it in fromDay..toDay }
+        val gone = reasonsIn(context, fromDay, toDay)
         if (gone.isNotEmpty()) file.edit(context) { root -> root.optJSONObject(REASONS)?.let { r -> gone.forEach { r.remove(it.toString()) } } }
         return gone.size
     }

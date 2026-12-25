@@ -67,6 +67,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -176,6 +177,7 @@ import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.PeriodArrows
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.NightLightCard
+import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.today.lightDayOf
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.today.rememberClock
@@ -186,7 +188,6 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -223,7 +224,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     val context = LocalContext.current
     val still = LocalReduceMotion.current
     var showHrvInfo by rememberSaveable { mutableStateOf(false) }
-    var stageTable by remember { mutableStateOf<List<TableRow>?>(null) }
+    var stageTable by retain { mutableStateOf<List<TableRow>?>(null) }
     // The open sheet, by the start of its session: a turned phone comes back to it with what was typed.
     var assistantStart by rememberSaveable { mutableStateOf<Long?>(null) }
     var diaryDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -562,7 +563,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                                     NightBreathingCard(breaths, details.breathingStretches, vitals.firstOrNull { it.metric == NightMetric.BREATHING }, s, displayZone)
                                 }
                                 SleepEvidenceCard(night, details.readings, details.readingSources)
-                                if (interruptions.awakeCount > 0 || interruptions.offWristCount > 0 || interruptions.gapCount > 0 || offWrist.times.isNotEmpty()) {
+                                if (night.stages.isNotEmpty() || offWrist.times.isNotEmpty()) {
                                     SleepInterruptionsCard(interruptions, offWrist, displayZone)
                                 }
                                 if (night.stages.isNotEmpty()) {
@@ -681,7 +682,7 @@ private fun HiddenButton(count: Int, onClick: () -> Unit) {
 internal fun sessionText(s: HealthStore.Sleep, clock: DateTimeFormatter): String {
     val zone = ZoneOffset.ofTotalSeconds(s.timelineZoneContext().effectiveOffsetSeconds(TimelineZone.Mode.ORIGIN))
     val locale = java.util.Locale.getDefault()
-    val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+    val dates = fullDate(locale)
     val from = dates.format(zoned(s.start, zone))
     val to = dates.format(zoned(s.end, zone))
     val start = clock.format(zoned(s.start, zone))
@@ -692,7 +693,7 @@ internal fun sessionText(s: HealthStore.Sleep, clock: DateTimeFormatter): String
 @Composable
 private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, maximum: Int) {
     val c = Omb.colors
-    var offset by remember(current.start) { mutableStateOf(1) }
+    var offset by rememberSaveable(current.start) { mutableStateOf(1) }
     val otherStart = current.period.shift(current.start, -offset.toLong())
     val flow = remember(current.period, otherStart) { vm.period(current.period, otherStart) }
     val other by flow.collectAsStateWithLifecycle(vm.cachedPeriod(current.period, otherStart))
@@ -703,7 +704,7 @@ private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, ma
             vm.comparison(current.past) to vm.comparison(window.past.take(current.past.size))
         }
     }
-    val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(uiLocale())
+    val dates = fullDate(uiLocale())
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -954,7 +955,7 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
             val napZone = remember(s.start, s.tz, zoneMode, currentZone()) {
                 ZoneOffset.ofTotalSeconds(s.timelineZoneContext().effectiveOffsetSeconds(zoneMode))
             }
-            var expanded by remember(s.start) { mutableStateOf(false) }
+            var expanded by rememberSaveable(s.start) { mutableStateOf(false) }
             val hasDetails = nap.stages.isNotEmpty()
             val label = stringResource(if (s.nap) R.string.sleep_nap else R.string.sleep_extra)
             val metaParts = buildList {
@@ -1077,11 +1078,7 @@ private fun sleepDaySubtitle(s: HealthStore.Sleep, endedToday: Boolean, zone: Zo
         s.nap -> stringResource(R.string.sleep_nap_on, ShortDate.WEEKDAY.format(locale).format(s.nightDate(zone)))
         s.nightDate(zone) == zoned(s.end, zone).toLocalDate() ->
             stringResource(R.string.sleep_same_day, ShortDate.WEEKDAY.format(locale).format(s.nightDate(zone)))
-        endedToday -> stringResource(
-            R.string.today_sub,
-            stringResource(R.string.sleep_last_night),
-            stringResource(R.string.sleep_night_of, day.format(s.nightDate(zone)), day.format(zoned(s.end, zone))),
-        )
+        endedToday -> stringResource(R.string.sleep_last_night_of, day.format(s.nightDate(zone)), day.format(zoned(s.end, zone)))
         else -> stringResource(
             R.string.sleep_night_of_dated,
             day.format(s.nightDate(zone)),
@@ -1316,8 +1313,6 @@ private fun SleepEvidenceCard(night: SleepNight, readings: SleepReadings?, sourc
         Text(stringResource(R.string.traxk_sleep_evidence), style = Omb.text.cardTitle, color = c.text)
         Text(stringResource(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent),
             style = Omb.text.rowSub, color = c.textSecondary)
-        Text(stringResource(R.string.traxk_sleep_evidence_interruptions, evidence.awakenings, evidence.outOfBed),
-            style = Omb.text.rowSub, color = c.textSecondary)
         listOf(Triple(R.string.traxk_sleep_hr_series, evidence.heartRate, sources?.heartRate),
             Triple(R.string.traxk_sleep_oxygen_series, evidence.oxygen, sources?.oxygen))
             .forEach { (label, coverage, source) ->
@@ -1327,7 +1322,7 @@ private fun SleepEvidenceCard(night: SleepNight, readings: SleepReadings?, sourc
                         style = Omb.text.rowSub, color = c.textSecondary,
                     )
                     if (source != null) Text(
-                        stringResource(R.string.traxk_sleep_reading_source, source.file.subtype, source.file.version, source.series.intervalSeconds),
+                        stringResource(R.string.traxk_sleep_reading_source, source.series.intervalSeconds),
                         style = Omb.text.rowSub, color = c.textSecondary,
                     )
                 } else {

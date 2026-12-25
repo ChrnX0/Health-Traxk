@@ -74,7 +74,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.min
 
@@ -296,7 +295,7 @@ internal fun NightBars(
     val stub = c.textSecondary.copy(alpha = 0.2f)
     val lineColor = c.textSecondary.copy(alpha = 0.7f)
     val locale = uiLocale()
-    val shortDay = remember(locale) { DateTimeFormatter.ofPattern("EEE d", locale) }
+    val shortDay = remember(locale) { ShortDate.IN_PERIOD.format(locale) }
     fun opens(d: SleepPeriodDay) = !d.date.isAfter(today) && d.main != null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChartScrub(

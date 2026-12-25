@@ -99,7 +99,7 @@ class StringsTest {
     private val written = Regex("\"(?:[^\"\\\\]|\\\\.)*\"")
 
     /** The lines of code of the screens, each with the name of its file. */
-    private fun code(): List<Pair<String, String>> = File(res.parentFile, "kotlin/club/touchtech/openmemeband/ui").walk().filter { it.extension == "kt" }
+    private fun code(folder: String = "ui"): List<Pair<String, String>> = File(res.parentFile, "kotlin/club/touchtech/openmemeband/$folder").walk().filter { it.extension == "kt" }
         .flatMap { file -> file.readLines().map { file.name to it.trim() } }.filterNot { (_, line) -> line.startsWith("/*") || line.startsWith("*") || line.startsWith("//") }.toList()
 
     /** The same for what the screens put together themselves: "$metres m", or the pattern "h:mm a". */
@@ -182,5 +182,67 @@ class StringsTest {
         val android = Regex("DateUtils\\.formatDateTime\\(|getTimeFormat\\(|getDateTimeInstance\\(|ofLocalizedDateTime\\(|\"hm\"")
         val files = code().groupBy({ it.first }, { it.second }).filterValues { lines -> lines.any(android::containsMatchIn) && lines.none { "wholeHours()" in it } }.keys
         assertEquals("write it with dateTimeText or timeFormat, or end it with wholeHours() in", emptySet<String>(), files)
+    }
+
+    /**
+     * Android's share sheet has one line of some 88 dp for the name of what takes the file, in letters of 12 sp: about 14 of them. The rest is cut,
+     * and nothing there shows it whole.
+     */
+    @Test
+    fun `the name on Android's share sheet is short enough for it`() {
+        val takes = Regex("android:label=\"@string/(\\w+)\"[^<]*<intent-filter>\\s*<action android:name=\"android.intent.action.SEND\"")
+        val name = takes.findAll(File(res.parentFile, "AndroidManifest.xml").readText()).map { it.groupValues[1] }.toList()
+        assertEquals("what takes a file from other apps", listOf("qrc_share_label"), name)
+        val said = listOf("values", "values-pt-rBR").map { folder ->
+            File(res, folder).listFiles()!!.firstNotNullOf { Regex("<string name=\"${name.single()}\">([^<]*)<").find(it.readText())?.groupValues?.get(1) }
+        }
+        assertEquals("longer than 14 letters", emptyList<String>(), said.filter { it.length > 14 })
+    }
+
+    /**
+     * "Ant. 28d", "Lotes pendentes p/ Conexão Saúde", "cobertura esparsa": cut to fit, or words of those who made the app. Not asked of the words to search
+     * a setting by, which are as people type them, nor of what is told to an assistant.
+     */
+    @Test
+    fun `no text needs a dictionary`() {
+        val hard = mapOf(
+            "values-pt-rBR" to "\\d+d\\b| p/|\\bAnt\\.|\\blotes?\\b|espars[ao]|majoritariamente|localmente|(registros?|histórico|arquivos?|dados|resumo|comparação) loca(l|is)\\b|" +
+                "auditoria|auditando|\\bFC\\b|\\blog\\b|\\w\\(s\\)|\\bmedian[ao]s?\\b|\\bamostra(s|gem|gens)?\\b|metadado|sess(ão|ões) (principa|de sono)|\\blacunas?\\b|" +
+                "\\bcobertura\\b|evidência|keystore|\\bcache\\b|OAuth|\\bdespertares\\b|cifrad|\\bfases? d[eo] sono",
+            "values" to "\\d+d\\b|\\bPrev\\b|\\bmedian|\\bsampl|\\bvs\\b|\\bdeltas?\\b|\\w\\(s\\)|\\bbatch|unparsed|\\baudit|metadata|payload|\\blocally\\b|" +
+                "\\blocal (record|history|summary|comparison|file|send|request|sleep|night|category|data|health)|keystore|\\bcache\\b|\\bcoverage\\b|\\bsparse|\\bHR\\b|\\bsleep sessions?\\b|" +
+                "\\bdefer|OAuth|evidence|awakening",
+        )
+        // What stands for a number, "%2$02d", is no word.
+        val filled = Regex("%\\d\\$[\\d.]*[a-z]")
+        val found = hard.flatMap { (folder, words) ->
+            val one = Regex(words, RegexOption.IGNORE_CASE)
+            File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
+                file.readLines().filter { ("<string " in it || "<item " in it) && "name=\"control_words" !in it && "name=\"traxk_ai_told" !in it }
+                    .mapNotNull { line -> one.find(line.substringAfter('>').replace(filled, ""))?.let { "$folder/${file.name} [${it.value.trim()}]: ${line.trim()}" } }
+            }
+        }
+        assertEquals("say it as you would to a friend in", "", found.joinToString("\n"))
+    }
+
+    /** What no screen shows any more would go on being translated, checked and shipped. */
+    @Test
+    fun `every text is shown somewhere`() {
+        // Material's own, said in the words of the app.
+        val material = setOf("close_sheet", "m3c_bottom_sheet_dismiss_description")
+        val used = Regex("(?:\\bR\\.(?:string|plurals)\\.|@(?:string|plurals)/)(\\w+)")
+        val shown = listOf("main", "debug", "published").map { File(res.parentFile.parentFile, it) }.flatMap { it.walk() }
+            .filter { it.extension in setOf("kt", "java", "xml") }.flatMapTo(mutableSetOf()) { file -> used.findAll(file.readText()).map { it.groupValues[1] } }
+        val texts = File(res, "values").listFiles { f -> f.name.startsWith("strings") }!!
+            .flatMap { file -> Regex("<(?:string|plurals) name=\"(\\w+)\"").findAll(file.readText()).map { it.groupValues[1] } }
+        assertEquals("take out, in both languages,", "", (texts - shown - material).sorted().joinToString("\n"))
+    }
+
+    /** Every date goes through Format.kt, which keeps the day and the month on one line, and puts the month first where the language does. */
+    @Test
+    fun `a date is written in one place`() {
+        val byHand = Regex("ofLocalizedDate\\(|ofLocalizedDateTime\\(|getDate(?:Time)?Instance\\((?:\\w+\\.)*(?:MEDIUM|LONG|FULL)|getBestDateTimePattern\\(|formatDateRange\\(|formatDateTime\\(|\"[^\"]*(?:d[^\"A-Za-z]+MMM|MMM[^\"A-Za-z]+d)[^\"]*\"")
+        val found = code("").filter { (file, line) -> file != "Format.kt" && byHand.containsMatchIn(line) }.map { (file, line) -> "$file: $line" }
+        assertEquals("write it with fullDate, ShortDate, datePattern or dateTimeText", "", found.joinToString("\n"))
     }
 }

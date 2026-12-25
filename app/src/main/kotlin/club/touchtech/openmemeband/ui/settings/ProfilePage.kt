@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.semantics
@@ -58,9 +57,9 @@ import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.formatInt
+import club.touchtech.openmemeband.ui.today.fullDate
+import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** The Settings row's line: "178 cm · 74 kg · stays on phone and band". */
 @Composable
@@ -101,7 +100,7 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
                             s.weights.now?.run { app?.let { stringResource(R.string.prof_weight_measured, sourceText(it, at)) } },
                         )
                         InnerDivider()
-                        ValueRow(stringResource(R.string.prof_birthday), p.birthday.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))
+                        ValueRow(stringResource(R.string.prof_birthday), p.birthday.format(fullDate(uiLocale())))
                         InnerDivider()
                         ValueRow(stringResource(R.string.settings_profile_sex), stringResource(if (p.sex == 2) R.string.prof_female else R.string.prof_male))
                     }
@@ -208,7 +207,7 @@ internal fun ProfileEditorSheet(
     var calories by rememberSaveable { mutableStateOf(start(current?.goalCalories, GoalKind.CALORIES)) }
     var standing by rememberSaveable { mutableStateOf(start(current?.goalStandingHours, GoalKind.STANDING)) }
     var moving by rememberSaveable { mutableStateOf((current?.goalMovingMinutes ?: 30).toString()) }
-    var pickingDate by remember { mutableStateOf(false) }
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
 
     val parsed = run {
         val h = height.trim().toIntOrNull()?.takeIf { it in 100..250 }
@@ -231,7 +230,7 @@ internal fun ProfileEditorSheet(
             NumberField(label, weight, room, decimal = true) { weight = it }
         }
         InnerGroupOnContainer {
-            TimeLikeRow(stringResource(R.string.prof_birthday), birthday.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))) { pickingDate = true }
+            TimeLikeRow(stringResource(R.string.prof_birthday), birthday.format(fullDate(uiLocale()))) { pickingDate = true }
         }
         ChoiceLabel(stringResource(R.string.prof_sex))
         ChoicePillsOnSheet(listOf(1 to stringResource(R.string.prof_male), 2 to stringResource(R.string.prof_female)), sex) { sex = it }
