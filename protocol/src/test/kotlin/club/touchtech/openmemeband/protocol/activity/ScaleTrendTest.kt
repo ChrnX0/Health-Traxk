@@ -298,6 +298,97 @@ class ScaleTrendTest {
         }
     }
 
+    /** The weight and the fat on each of these days. */
+    private fun both(days: Iterable<Int>, kg: (Int) -> Double, percent: (Int) -> Double) =
+        ScaleTrend.days(days.map { reading(it, kg(it)) }) to ScaleTrend.days(days.map { reading(it, percent(it)) })
+
+    @Test
+    fun `the parts are those of the two trends, each at its last day`() {
+        val (weights, fats) = both(0..40, { 85 - it * 0.05 }, { 27 - it * 0.02 })
+        val parts = assertNotNull(ScaleTrend.parts(weights, fats))
+        assertEquals(ScaleTrend.tenths(weights.last().trend), parts.weight)
+        assertEquals(ScaleTrend.tenths(fats.last().trend), parts.percent)
+        // Of whoever steps on it with socks on now and then, the scale has the weight alone.
+        val socks = assertNotNull(ScaleTrend.parts(weights, fats.dropLast(5)))
+        assertEquals(parts.weight, socks.weight, "the same weight that the page tells")
+        assertEquals(ScaleTrend.tenths(fats[35].trend), socks.percent)
+    }
+
+    @Test
+    fun `a fat of more than four weeks before the last weighing says nothing of it`() {
+        val fat = ScaleTrend.days(listOf(reading(0, 27.0)))
+        assertNotNull(ScaleTrend.parts(ScaleTrend.days(same(listOf(28))), fat))
+        assertNull(ScaleTrend.parts(ScaleTrend.days(same(listOf(29))), fat))
+        assertNotNull(ScaleTrend.parts(fat, ScaleTrend.days(same(listOf(28)))), "nor the other way round")
+        assertNull(ScaleTrend.parts(fat, ScaleTrend.days(same(listOf(29)))))
+        assertNull(ScaleTrend.parts(fat, emptyList()))
+        assertNull(ScaleTrend.parts(emptyList(), fat))
+    }
+
+    @Test
+    fun `what the parts changed by is the difference of the kilos that stand on the page`() {
+        val (weights, fats) = both(0..99, { 90 - it * 0.05 }, { 30 - it * 0.03 })
+        val change = assertNotNull(ScaleTrend.partsChange(weights, fats, day(99), 90))
+        assertEquals(day(10), change.since)
+        val from = ScaleTrend.Parts(weights.on(10).trend, fats.on(10).trend)
+        val to = ScaleTrend.Parts(weights.on(99).trend, fats.on(99).trend)
+        assertEquals(ScaleTrend.tenths(to.fat - from.fat), change.fat)
+        assertEquals(ScaleTrend.tenths(to.lean - from.lean), change.lean)
+        assertEquals(from.weight + change.fat + change.lean, to.weight, 1e-9, "together they are what the weight changed by")
+        assertTrue(change.fatChanged && !change.leanChanged, "${change.fat} of ${change.fatMargin}, ${change.lean} of ${change.leanMargin}")
+    }
+
+    @Test
+    fun `the fat has its own start, and the weight is taken as it stood there`() {
+        // Weighed since day 0, and with a scale that sees the fat since day 40.
+        val weights = ScaleTrend.days((0..90).map { reading(it, 85 - it * 0.05) })
+        val fats = ScaleTrend.days((40..90).map { reading(it, 27.0) })
+        val change = assertNotNull(ScaleTrend.partsChange(weights, fats, day(90), 90))
+        assertEquals(day(42), change.since, "the third day with a fat")
+        assertEquals(ScaleTrend.Parts(weights.on(42).trend, 27.0).lean, change.from.lean)
+        // Without a weight from about that day there is nothing to take the fat of.
+        val late = weights.filter { it.day >= day(60) }
+        assertNull(ScaleTrend.partsChange(late, fats, day(90), 90))
+        assertNull(ScaleTrend.partsChange(weights.filter { it.day <= day(13) || it.day >= day(60) }, fats, day(90), 90), "of 29 days before")
+        assertNotNull(ScaleTrend.partsChange(weights.filter { it.day <= day(14) || it.day >= day(60) }, fats, day(90), 90), "of 28 days before")
+        assertNull(ScaleTrend.partsChange(weights, fats, day(150), 90 - 31), "nothing in the period")
+    }
+
+    private fun parts(from: ScaleTrend.Parts, to: ScaleTrend.Parts, few: Boolean = false) = ScaleTrend.PartsChange(from, to, day(0), few)
+
+    @Test
+    fun `the fat in kilos has to move by more than the scale errs, and the rest by more than the water besides`() {
+        val from = ScaleTrend.Parts(85.0, 27.0)
+        assertEquals(2.2, parts(from, from).fatMargin, "2.6 in a hundred of the weight")
+        assertEquals(2.8, parts(from, from).leanMargin, "and 2 in a hundred of water, as two errors that know nothing of each other")
+        assertEquals(3.4, parts(from, from, few = true).fatMargin)
+        assertEquals(4.3, parts(from, from, few = true).leanMargin)
+    }
+
+    @Test
+    fun `at the margin itself nothing has changed yet`() {
+        val from = ScaleTrend.Parts(100.0, 30.0)
+        assertEquals(2.6 to 3.3, parts(from, from).let { it.fatMargin to it.leanMargin })
+        fun fat(kg: Double) = parts(from, ScaleTrend.Parts(100.0 + kg, (30 + kg) / (100 + kg) * 100))
+        assertEquals(listOf(-2.6, false), fat(-2.6).let { listOf(it.fat, it.fatChanged) })
+        assertEquals(listOf(-2.7, true), fat(-2.7).let { listOf(it.fat, it.fatChanged) })
+        assertEquals(listOf(2.7, true), fat(2.7).let { listOf(it.fat, it.fatChanged) })
+        fun lean(kg: Double) = parts(from, ScaleTrend.Parts(100.0 + kg, 30 / (100 + kg) * 100))
+        assertEquals(listOf(3.3, false), lean(3.3).let { listOf(it.lean, it.leanChanged) })
+        assertEquals(listOf(3.4, true), lean(3.4).let { listOf(it.lean, it.leanChanged) })
+        assertEquals(listOf(-3.4, true), lean(-3.4).let { listOf(it.lean, it.leanChanged) })
+    }
+
+    @Test
+    fun `few weighings at either end of either trend ask for more`() {
+        fun few(weights: List<Day>, fats: List<Day>) = ScaleTrend.partsChange(weights, fats, day(90), 90)!!.let { it.fatMargin > 3 }
+        val firm = ScaleTrend.days(same(0..90))
+        val rare = ScaleTrend.days(same(0..90 step 15))
+        assertFalse(few(firm, firm))
+        assertTrue(few(firm, rare))
+        assertTrue(few(rare, firm))
+    }
+
     @Test
     fun `half of a tenth goes up, as wherever a weight is written`() {
         assertEquals(80.5, ScaleTrend.tenths(80.45))

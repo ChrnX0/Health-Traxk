@@ -8,6 +8,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.pow
 
 /**
@@ -67,6 +68,20 @@ public object ScaleTrend {
         public val percent: Double = tenths(percent)
         public val fat: Double = tenths(this.weight * this.percent / 100)
         public val lean: Double = tenths(this.weight - fat)
+    }
+
+    /**
+     * How the two parts of the weight changed between two days, in kilos, and what each has to pass to be more than an error. The fat is a share of the weight
+     * that the scale gets wrong. The rest is what is left of the weight, so it has that error too and, besides, the water, nearly all of which is in it: with the
+     * margin of the fat alone, a lean mass that stays the same would be told as changed on up to 10 days in 100, and with both on up to 4.
+     */
+    public class PartsChange(public val from: Parts, public val to: Parts, public val since: LocalDate, few: Boolean) {
+        public val fat: Double = tenths(to.fat - from.fat)
+        public val lean: Double = tenths(to.lean - from.lean)
+        public val fatMargin: Double = tenths(from.weight * fatPoints(few) / 100)
+        public val leanMargin: Double = tenths(hypot(fatMargin, tenths(from.weight * waterShare(few))))
+        public val fatChanged: Boolean get() = abs(fat) > fatMargin
+        public val leanChanged: Boolean get() = abs(lean) > leanMargin
     }
 
     /** The day that a weighing counts for: before four in the morning it is still the day before. */
@@ -145,17 +160,40 @@ public object ScaleTrend {
      * What a change of the weight has to pass to be more than water, in kilos: 2% of the weight or, with few weighings, 3%. With 2% for those too, a weight that
      * stays the same would be told as changed on 1 day in 10.
      */
-    public fun weightMargin(change: Change): Double = tenths(change.from.trend * if (change.few) 0.03 else 0.02)
+    public fun weightMargin(change: Change): Double = tenths(change.from.trend * waterShare(change.few))
+
+    private fun waterShare(few: Boolean): Double = if (few) 0.03 else 0.02
 
     /**
      * What a change of the fat has to pass to be more than the scale's own error, in points of the percentage. Over some months the change that a scale for the home
      * sees lies up to 2.6 points from that of a laboratory (https://doi.org/10.1017/S0007114522003749).
      */
-    public fun fatMargin(change: Change): Double = if (change.few) 4.0 else 2.6
+    public fun fatMargin(change: Change): Double = fatPoints(change.few)
+
+    private fun fatPoints(few: Boolean): Double = if (few) 4.0 else 2.6
 
     public fun weightChanged(change: Change): Boolean = abs(change.by) > weightMargin(change)
 
     public fun fatChanged(change: Change): Boolean = abs(change.by) > fatMargin(change)
+
+    /** The two parts of the weight as the trends have them now. Null where the last fat and the last weight are more than four weeks from each other. */
+    public fun parts(weights: List<Day>, fats: List<Day>): Parts? {
+        val weight = weights.lastOrNull() ?: return null
+        val fat = fats.lastOrNull() ?: return null
+        return if (abs(ChronoUnit.DAYS.between(fat.day, weight.day)) > WEEKS) null else Parts(weight.trend, fat.trend)
+    }
+
+    /**
+     * How they changed in the [reach] days up to [until], from where the [change] of the fat starts: whoever weighs may have a scale that sees the fat only since
+     * lately. Null without such a start, or without a weight of the four weeks up to it.
+     */
+    public fun partsChange(weights: List<Day>, fats: List<Day>, until: LocalDate, reach: Int): PartsChange? {
+        val now = parts(weights, fats) ?: return null
+        val change = change(fats, until, reach) ?: return null
+        val since = change.from.day
+        val weight = weights.lastOrNull { it.day in since.minusDays(WEEKS.toLong())..since } ?: return null
+        return PartsChange(Parts(weight.trend, change.from.trend), now, since, few = change.few || !weight.firm || !weights.last().firm)
+    }
 
     /** A number with one decimal, as the page writes it: half of one goes up, and what a computer loses in a sum doesn't count. */
     public fun tenths(value: Double): Double = BigDecimal.valueOf(value).setScale(6, RoundingMode.HALF_UP).setScale(1, RoundingMode.HALF_UP).toDouble()
