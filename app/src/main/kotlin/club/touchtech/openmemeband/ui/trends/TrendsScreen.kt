@@ -258,7 +258,7 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
             GoalsCard(goalDays(goals, page, pauses), t.range)
         }
         explore(navigator)
-        trainingSection(t, page.training) { info = it }
+        trainingSection(t, page.training, onVo2 = { navigator.push(Route.Vo2Max) }) { info = it }
         page.patterns?.let { p -> item(key = "patterns") { PatternsCard(p, page.previousDays) } }
         item(key = "table") { TableButton({ table = true }) }
     }

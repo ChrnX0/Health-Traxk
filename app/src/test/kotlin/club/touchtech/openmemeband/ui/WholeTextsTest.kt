@@ -325,7 +325,7 @@ class WholeTextsTest : WholeTexts() {
             FitnessFatigue.Zone.entries.indices.flatMap { i ->
                 activity.setContent {
                     OpenMemeBandTheme(reduceMotion = true) {
-                        LazyColumn(contentPadding = PaddingValues(16.dp)) { trainingSection(Trends(TrendRange.WEEK, today, days), page(i)) {} }
+                        LazyColumn(contentPadding = PaddingValues(16.dp)) { trainingSection(Trends(TrendRange.WEEK, today, days), page(i), onVo2 = {}) {} }
                     }
                 }
                 settle(600)

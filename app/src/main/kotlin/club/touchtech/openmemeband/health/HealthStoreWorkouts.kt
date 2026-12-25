@@ -93,7 +93,7 @@ fun HealthStore.vo2s(before: Long = Long.MAX_VALUE): List<Vo2> {
 }
 
 /** The latest VO₂ max at or before [before], the first of [vo2s]: every page has to tell the same one. */
-fun HealthStore.latestVo2(before: Long): Vo2? = vo2s(before).firstOrNull()
+fun HealthStore.latestVo2(before: Long = Long.MAX_VALUE): Vo2? = vo2s(before).firstOrNull()
 
 /**
  * Adds a workout the user confirmed from a suggestion, unless something already covers that time.

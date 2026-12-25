@@ -190,6 +190,10 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 ),
             )
         }
+        card("vo2") {
+            val latest by vm.latestVo2.collectAsStateWithLifecycle()
+            RowGroup { row { Vo2Row(latest) { n.push(Route.Vo2Max) } } }
+        }
         if (all != null && all.isEmpty()) card("empty") { EmptyCard() }
         months.forEach { month ->
             card(month.month.toString()) { MonthHead(month) { n.push(Route.TrainingMonths(active, month.month.atDay(1))) } }

@@ -192,7 +192,7 @@ class PageMarginTest : WholeTexts() {
         show()
         val data = listOf(
             Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH), Route.Records, Route.Discoveries, Route.Explorer, Route.StrengthLog, Route.StrengthExercises, Route.MuscleSets,
-            Route.StrengthExercise("Supino"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.LightMovement(today),
+            Route.StrengthExercise("Supino"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.LightMovement(today),
             Route.ActiveMinutes(today), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.CpapNight(LocalDate.of(2025, 12, 28)),
         ) + Metric.entries.flatMap { m -> listOf(Period.DAY, Period.WEEK, Period.MONTH).map { Route.MetricDetail(m, period = it) } }
         val wrong = Tab.entries.flatMap { tab ->

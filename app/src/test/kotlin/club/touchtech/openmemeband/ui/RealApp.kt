@@ -955,7 +955,7 @@ abstract class RealApp {
         while (true) {
             chart().config[SemanticsActions.CustomActions].first().action()
             settle(240)
-            val now = chart().config.getOrNull(SemanticsProperties.StateDescription)?.replace('\u00a0', ' ')
+            val now = chart().config.getOrNull(SemanticsProperties.StateDescription)?.replace('\u00a0', ' ')?.replace("\uFEFF", "")
             if (now == null || now == said.lastOrNull()) return said
             said += now
         }

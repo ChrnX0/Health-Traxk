@@ -12,11 +12,11 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 
 /** A workout of [seconds] begun at [at], without its readings. */
-internal fun HealthStore.putDone(at: Long, sport: Int, seconds: Int, metres: Int? = null, climbed: Int? = null, avgHr: Int = 130) = putWorkout(
+internal fun HealthStore.putDone(at: Long, sport: Int, seconds: Int, metres: Int? = null, climbed: Int? = null, avgHr: Int = 130, vo2: Int? = null) = putWorkout(
     HealthStore.Workout(
         start = at, end = at + seconds, tz = -10_800, sport = sport, fileSubtype = Sports.subtype(sport, route = false), durationS = seconds,
         distanceM = metres, kcal = 300, avgHr = avgHr, maxHr = avgHr + 25, minHr = 90, steps = null, avgPaceS = metres?.let { seconds * 1000 / it }, avgCadence = null,
-        ascentM = climbed, descentM = null, load = null, effect = null,
+        ascentM = climbed, descentM = null, load = null, effect = null, vo2max = vo2,
     ),
     null,
 )

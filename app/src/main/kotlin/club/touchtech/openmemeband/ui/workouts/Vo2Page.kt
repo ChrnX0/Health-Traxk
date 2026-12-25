@@ -13,9 +13,6 @@ import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
-/** What was measured in a [month], the oldest first, and the [mean] that is told of it; null while there is none to tell. */
-internal data class MonthDots(val month: YearMonth, val values: List<Int>, val mean: Int?)
-
 /** The whole numbers that get a [rating]: from [least] to [most], and with no end below the first of them or above the last. */
 internal data class Vo2Class(val rating: Vo2Rating, val least: Int?, val most: Int?)
 
@@ -32,22 +29,24 @@ internal data class Vo2Page(
     val answer: Answer?,
     val today: LocalDate,
     val zone: ZoneId,
+    /** Whether other apps wrote theirs in Health Connect. */
+    val others: Boolean = false,
 ) {
     /** What there is no estimate without, in the order it is asked for. */
     enum class Missing { PROFILE, AGE, EXERCISE, RESTING, NUMBERS }
 
     val latest: Vo2? = values.firstOrNull()
 
-    private fun age(on: LocalDate): Int? = profile?.let { Period.between(it.birthday, on).years }
+    val age: Int? = profile?.let { Period.between(it.birthday, today).years }
 
     val estimate: RestingVo2.Range? = profile?.let { p ->
-        if (resting == null || answer == null) null else RestingVo2.of(Period.between(p.birthday, today).years, p.sex, p.heightCm, p.weightKg.toDouble(), resting, answer.exercise)
+        if (resting == null || answer == null) null else RestingVo2.of(age ?: 0, p.sex, p.heightCm, p.weightKg.toDouble(), resting, answer.exercise)
     }
 
     val missing: Missing? = when {
         estimate != null -> null
         profile == null -> Missing.PROFILE
-        age(today) !in RestingVo2.AGES -> Missing.AGE
+        age !in RestingVo2.AGES -> Missing.AGE
         answer == null -> Missing.EXERCISE
         resting == null -> Missing.RESTING
         else -> Missing.NUMBERS
