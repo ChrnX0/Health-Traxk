@@ -21,6 +21,9 @@ captures/
 *.dex
 *.xapk
 
+# What tools/ci/test_parts.py makes on GitHub
+app/test-parts.txt
+
 # Local only
 .claude/
 docs/testing/

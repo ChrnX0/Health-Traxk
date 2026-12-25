@@ -175,12 +175,13 @@ class RareButtonsTest : RealApp() {
 
     @Test
     fun `a day of the week's list opens that day`() {
-        for (i in 0L..13L) put("summaries", "ts" to at(today.minusDays(i), 0), "tz" to offset(at(today.minusDays(i), 0)), "steps" to 4321 + i)
+        // Not in even steps: then the week's average is what its middle day has, and on a Wednesday that is the day looked for.
+        for (i in 0L..13L) put("summaries", "ts" to at(today.minusDays(i), 0), "tz" to offset(at(today.minusDays(i), 0)), "steps" to 4321 + i * i)
         open()
         go(Route.MetricDetail(Metric.STEPS, today.minusDays(7)))
         tap("Semana")
-        assertSees("4.328")
-        tap(texts().first { "4.328" in it && it.length > 5 })
+        assertSees("4.370")
+        tap(texts().first { "4.370" in it && it.length > 5 })
         assertSees("Por hora")
     }
 
