@@ -639,7 +639,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     val flow = remember(period, start) { sleepVm.period(period, start) }
                     val initial = remember(period, start) { sleepVm.cachedPeriod(period, start) }
                     val pd by flow.collectAsStateWithLifecycle(initial)
-                    val usual by remember(period, start) { sleepVm.usualAverages(period, start) }.collectAsStateWithLifecycle(emptyMap())
+                    val usual by remember(period, start) { sleepVm.usualAverages(period, start) }.collectAsStateWithLifecycle(UsualAverages())
                     PageCards {
                         val p = pd ?: return@PageCards
                         sleepPeriod(p, usual, goalHours, today, selectedDate) { picked ->
@@ -1619,22 +1619,24 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, usua
         ) {
             if (fill > 0f) Box(Modifier.fillMaxWidth(fill.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(look.color))
         } else {
-            val place = usual.position(minutes)
             RangeBar(minutes.toDouble(), usual.first.toDouble(), usual.last.toDouble(), look.color.copy(alpha = 1f))
-            WholeText(
-                stringResource(
-                    when (place) {
-                        PersonalRange.Position.ABOVE -> R.string.ux_disc_above
-                        PersonalRange.Position.BELOW -> R.string.ux_disc_below
-                        PersonalRange.Position.WITHIN -> R.string.ux_disc_within
-                    },
-                    startOfRange(hm(usual.first), hm(usual.last)), hm(usual.last),
-                ),
-                style = Omb.text.meta, color = if (place.out) c.energy else c.textSecondary,
-            )
+            StagePlace(minutes, usual)
         }
         Text(stringResource(R.string.sleep_pct_night, pct), style = Omb.text.meta, color = c.textSecondary)
     }
+}
+
+/** Where the [minutes] of a stage fall in what is [usual] of it. */
+@Composable
+internal fun StagePlace(minutes: Int, usual: IntRange) {
+    val place = usual.position(minutes)
+    val words = when (place) {
+        PersonalRange.Position.ABOVE -> R.string.ux_disc_above
+        PersonalRange.Position.BELOW -> R.string.ux_disc_below
+        PersonalRange.Position.WITHIN -> R.string.ux_disc_within
+    }
+    val last = hm(usual.last)
+    WholeText(stringResource(words, startOfRange(hm(usual.first), last), last), Omb.text.meta, if (place.out) Omb.colors.energy else Omb.colors.textSecondary)
 }
 
 // ------------------------------------------------------------------ Vitals
