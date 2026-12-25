@@ -254,8 +254,8 @@ What a real band does with its call screen when the link falls is **not known**.
 
 | Band button | Command | Payload | Expected phone reaction |
 |---|---|---|---|
-| Reject | 7/2 | none | Turn down the ringing call and no other: see "Turning down only the call that rings" below. Then send 2.2. |
-| Mute / ignore | 7/5 | none | Silence only the ringer and keep the call ringing: see "Muting the ringer" below. |
+| Reject | 7/2 | field 2, with id 0: it names no call | Turn down the ringing call and no other: see "Turning down only the call that rings" below. Then send 2.2. |
+| Mute / ignore | 7/5 | the same as 7/2 | Silence only the ringer and keep the call ringing: see "Muting the ringer" below. |
 | Quick reply (SMS) | 7/13 | `notificationReply` (field 12) = `NotificationReply`, see below | Send the SMS, reject the call, then answer with 7/14. |
 | Accept | none | The band has no accept command. The Band 10 has no mic or speaker. | See "Answer from the band" below. |
 

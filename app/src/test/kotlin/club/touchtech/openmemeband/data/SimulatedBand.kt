@@ -385,8 +385,11 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** "Find phone", which makes the phone ring. */
     fun findPhone() = send(2, 17) { it.message(4, Fields().int(5, 0)) }
 
-    /** "Reject" on the call screen. */
+    /** "Reject" on the call screen. It names no call. */
     fun turnDownCall() = send(7, 2) { it.message(9, Fields().message(2, Fields().int(1, 0))) }
+
+    /** "Ignore" on the call screen, which leaves the call ringing. */
+    fun muteCall() = send(7, 5) { it.message(9, Fields().message(2, Fields().int(1, 0))) }
 
     /** One of the quick replies picked on the call screen. A Band 10 then turns the call down by itself, about 60 ms later. */
     fun replyToCall(text: String) {
