@@ -67,6 +67,22 @@ class TakenWithoutAWordTest : RealApp() {
         assertFalse("${texts()}", sees("Dados salvos"))
     }
 
+    /** The app's own goals go no higher. And the band drops the whole profile, without a word, when a number in it has no room there. */
+    @Test
+    fun `a goal higher than the app has isn't taken, and the window says how high it goes`() {
+        start()
+        go(Route.SettingsSub(SettingsPage.PROFILE))
+        tap("Editar perfil e metas")
+        for ((goal, most) in listOf("Passos diários" to 50_000, "Calorias diárias (kcal)" to 5_000, "Horas em pé" to 16)) {
+            type(goal, "${most + 1}")
+            assertSees("no máximo 50.000 passos, 5.000 kcal e 16 horas em pé")
+            type(goal, "$most")
+            assertFalse("$most isn't taken: ${texts()}", sees("Confira os valores"))
+        }
+        tap("Salvar")
+        assertTrue("the band was told ${band.fromPhone.stepGoal}", await { band.fromPhone.stepGoal == 50_000 })
+    }
+
     @Test
     fun `saved out of reach it goes at the next connection`() {
         start()

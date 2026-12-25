@@ -219,11 +219,24 @@ public object Music {
             info.string(3, "")
                 .string(4, Alerts.clip(np.title, Alerts.MAX_TITLE_BYTES * 2))
                 .string(5, Alerts.clip(np.artist, Alerts.MAX_TITLE_BYTES * 2))
-                .uint(6, np.positionSeconds.coerceAtLeast(0))
-                .uint(7, np.durationSeconds.coerceAtLeast(0))
+                .uint(6, at(np))
+                .uint(7, np.durationSeconds.coerceIn(0, MAX_SECONDS))
         }
         return ProtoWriter().uint(1, TYPE).uint(2, SUB_INFO).message(F_COMMAND, ProtoWriter().message(1, info)).toByteArray()
     }
+
+    /**
+     * The band only draws how much of the track is over, so a longer one than it can count keeps that. It draws nothing for a
+     * track with no known end that is at 0; at any other place it leaves what the one before had.
+     */
+    private fun at(np: NowPlaying): Int {
+        val whole = np.durationSeconds.coerceAtLeast(0)
+        val over = np.positionSeconds.coerceIn(0, whole)
+        return if (whole <= MAX_SECONDS) over else (over.toLong() * MAX_SECONDS / whole).toInt()
+    }
+
+    /** The band keeps the length and the place in two bytes each. It drops the whole message for a larger number. */
+    private const val MAX_SECONDS = 0xFFFF
 
     internal const val TYPE = 18
     internal const val F_COMMAND = 20

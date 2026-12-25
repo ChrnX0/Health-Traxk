@@ -13,6 +13,9 @@ internal class ProtoPatch(raw: ByteArray) {
 
     fun uint(field: Int, value: Int): ProtoPatch = put(field, WIRE_VARINT, varint(value.toLong() and 0xFFFF_FFFFL))
 
+    /** [value] where the message has no [field] yet: what the band has to find there and never told. */
+    fun uintIfNone(field: Int, value: Int): ProtoPatch = if (entries.any { it.field == field }) this else uint(field, value)
+
     fun bool(field: Int, value: Boolean): ProtoPatch = uint(field, if (value) 1 else 0)
 
     /** A 64-bit varint (`uint64`), e.g. a time in seconds. */

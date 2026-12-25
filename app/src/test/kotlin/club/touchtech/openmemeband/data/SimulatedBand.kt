@@ -150,6 +150,12 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** What the app sent, as in [commands], though this band has nothing for it: it ignored that, or said that it doesn't know it. */
     val inVain = CopyOnWriteArraySet<String>()
 
+    /** What the app sent that a Band 10 can't read ([BandFormats]). It drops the whole message, or only what it doesn't know, and says nothing of it. */
+    val unreadable = CopyOnWriteArraySet<String>()
+
+    /** What this band said that no Band 10 says, or not in that way ([BandSays]). The app would be tested with an answer that it never gets. */
+    val impossible = CopyOnWriteArraySet<String>()
+
     /** A setting that is one message: read with [get], written with [set], inside field [outer] then [inner]. */
     class Setting(
         val type: Int,
@@ -187,7 +193,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     }
 
     val nightMode = Setting(2, 10, 11, 4, 23, Fields().int(1, 2).message(2, time(22, 0)).message(3, time(7, 0)).encode())
-    val stress = Setting(8, 14, 15, 10, 10, Fields().bool(1, true).message(2, Fields().bool(1, false)).encode())
+    val stress = Setting(8, 14, 15, 10, 10, Fields().bool(1, true).message(2, Fields().bool(1, false).int(2, 80)).encode())
     val appMenu = Setting(2, 29, 30, 4, 10, BandPreferences.APPS, BandPreferences.apps)
     val workoutList = Setting(2, 39, 40, 4, 14, BandPreferences.WORKOUTS)
     val alwaysOn = Setting(2, 65, 66, 4, 11, Fields().int(1, 1).message(2, time(8, 0)).message(3, time(20, 0)).encode())
@@ -348,13 +354,16 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     private var told: Counters? = null
 
     /** Something on its screen: a message, or with [call] the screen of a call that rings. */
-    class Notice(val title: String, val body: String, val call: Boolean, val app: String, val appName: String, val key: String?)
+    class Notice(val title: String, val body: String, val call: Boolean, val app: String, val appName: String, val key: String?, val replies: Boolean)
 
     /** What was sent to the wrist and is still there, by its id. The band keeps it until it is told that it was read. */
     val notices = ConcurrentHashMap<Int, Notice>()
 
     /** Who is calling, as its call screen says. */
     val caller: String? get() = notices.values.firstOrNull { it.call }?.body
+
+    /** The call screen has a way to the quick replies: only where the phone says so. */
+    val offersReplies: Boolean get() = notices.values.any { it.call && it.replies }
 
     /** Asks the phone whose [number] it is. What it is told goes to [namedAs]. */
     fun asksWhose(number: String) = send(21, 2) { it.message(23, Fields().text(2, number)) }
@@ -376,14 +385,18 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** "Find phone", which makes the phone ring. */
     fun findPhone() = send(2, 17) { it.message(4, Fields().int(5, 0)) }
 
-    /** "Reject" on the call screen. */
-    fun turnDownCall() = send(7, 2)
+    /** "Reject" on the call screen. It names no call. */
+    fun turnDownCall() = send(7, 2) { it.message(9, Fields().message(2, Fields().int(1, 0))) }
+
+    /** "Ignore" on the call screen, which leaves the call ringing. */
+    fun muteCall() = send(7, 5) { it.message(9, Fields().message(2, Fields().int(1, 0))) }
 
     /** One of the quick replies picked on the call screen. A Band 10 then turns the call down by itself, about 60 ms later. */
     fun replyToCall(text: String) {
+        check(offersReplies) { "nothing to pick on the call screen" }
         val number = caller.orEmpty()
         send(7, 13) { it.message(9, Fields().message(12, Fields().int(1, 1).text(2, text).int(3, 1).text(4, number))) }
-        after(60) { send(7, 2) }
+        after(60) { turnDownCall() }
     }
 
     private fun named(id: Int, notice: Notice) = Fields().int(1, id).text(2, notice.app).also { fields -> notice.key?.let { fields.text(4, it) } }
@@ -572,8 +585,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** What went wrong inside the simulated band itself, which its own thread would otherwise swallow. */
     @Volatile var failure: Throwable? = null
 
-    fun send(type: Int, subtype: Int, body: (Fields) -> Unit = {}) {
-        val command = Fields().int(1, type).int(2, subtype).also(body).encode()
+    /** [no] is for a refusal that the test asked for, whether a Band 10 says one or not. */
+    fun send(type: Int, subtype: Int, no: Boolean = false, body: (Fields) -> Unit = {}) {
+        val command = says(Fields().int(1, type).int(2, subtype).also(body).encode(), no)
         val open = line
         if (open != null) {
             after(answerMs) { open.say(command) }
@@ -616,23 +630,44 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         val type = request.int(1) ?: 0
         val subtype = request.int(2) ?: 0
         commands += "$type/$subtype"
-        if ("$type/$subtype" !in deafTo) answer(type, subtype, request)
+        if (reads(command) && "$type/$subtype" !in deafTo) answer(type, subtype, request)
+    }
+
+    /** Whether it can read [command] at all. */
+    internal fun reads(command: ByteArray): Boolean {
+        if (model != BAND_10) return true
+        val read = BandFormats.read(command)
+        unreadable += Message(command).let { "${it.int(1)}/${it.int(2)}" }.let { name -> (read.wrong + read.skipped).map { "$name: $it" } }
+        return read.wrong.isEmpty()
+    }
+
+    /** [command], on its way to the phone. */
+    internal fun says(command: ByteArray, no: Boolean = false): ByteArray {
+        if (model == BAND_10) impossible += BandSays.strange(command, no)
+        return command
     }
 
     private fun read(type: Int, subtype: Int, body: (Fields) -> Unit) = when (reads) {
-        Answers.NO -> send(type, subtype) { it.int(STATUS, 1) }
+        Answers.NO -> send(type, subtype, no = true) { it.int(STATUS, 1) }
         Answers.SILENCE -> Unit
-        else -> send(type, subtype, body)
+        else -> send(type, subtype, body = body)
     }
 
-    private fun write(type: Int, subtype: Int, ok: (Fields) -> Unit = { it.int(STATUS, 0) }, no: (Fields) -> Unit = { it.int(STATUS, 1) }, change: () -> Unit) {
+    /** The status of a no. A Band 10 says 3 to what it knows and won't do, and 1 only to what it doesn't know. */
+    private val turnsDown get() = if (model == BAND_10) 3 else 1
+
+    /** The answers to a write about health: its field, empty for a yes, and without a [STATUS]. */
+    private val healthYes: (Fields) -> Unit = { it.message(HEALTH, Fields()) }
+    private val healthNo: (Fields) -> Unit = { it.message(HEALTH, Fields().text(3, "")) }
+
+    private fun write(type: Int, subtype: Int, ok: (Fields) -> Unit = { it.int(STATUS, 0) }, no: (Fields) -> Unit = { it.int(STATUS, turnsDown) }, change: () -> Unit) {
         when (if ("$type/$subtype" in refuses) Answers.NO else writes) {
-            Answers.NO -> return send(type, subtype, no)
+            Answers.NO -> return send(type, subtype, no = true, body = no)
             Answers.SILENCE -> return
             Answers.YES -> change()
             Answers.YES_BUT_KEEPS -> Unit
         }
-        send(type, subtype, ok)
+        send(type, subtype, body = ok)
     }
 
     private fun answer(type: Int, subtype: Int, r: Message) {
@@ -656,21 +691,27 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             val change = { asked?.let { taken = s.take(it, model == BAND_10) } ?: Unit }
             // Taken without a word.
             if (model == BAND_10 && s === goalsShown) return change()
-            // The apps come back in the order it has now, and a no has something else in their place.
+            // A yes to a new order of the apps is an empty list of them, and a no has something else in its place.
             val apps = model == BAND_10 && s === appMenu
             val yes: (Fields) -> Unit = {
                 when {
-                    s.outer == HEALTH -> it.message(HEALTH, Fields())
-                    apps -> it.message(s.outer, Fields().bytes(s.inner, s.tell(band10 = true)))
+                    s.outer == HEALTH -> healthYes(it)
+                    apps -> it.message(s.outer, Fields().message(s.inner, Fields()))
                     else -> it.int(STATUS, 0)
                 }
             }
-            val no: (Fields) -> Unit = { if (s.outer == HEALTH || apps) it.message(s.outer, Fields().text(3, "")) else it.int(STATUS, 1) }
+            val no: (Fields) -> Unit = {
+                when {
+                    s.outer == HEALTH -> healthNo(it)
+                    apps -> it.message(s.outer, Fields().message(3, Fields().text(1, "").text(2, "")))
+                    else -> it.int(STATUS, turnsDown)
+                }
+            }
             return write(type, subtype, ok = { if (taken) yes(it) else no(it) }, no = no, change = change)
         }
         if (weather.hears("$type/$subtype", r)) return
-        // The profile with its goals, the language and the records: a Band 10 takes them without a word.
-        if (model == BAND_10 && "$type/$subtype" in setOf("8/0", "2/6", "8/52")) return fromPhone.take("$type/$subtype", r)!!.invoke()
+        // The profile with its goals, the language, the calendar and the records: a Band 10 takes them without a word.
+        if (model == BAND_10 && "$type/$subtype" in setOf("8/0", "2/6", "12/1", "8/52")) return fromPhone.take("$type/$subtype", r)!!.invoke()
         (fromPhone.take("$type/$subtype", r) ?: weather.take("$type/$subtype", r))?.let { return write(type, subtype, change = it) }
         when ("$type/$subtype") {
             "2/1" -> send(type, subtype) { it.message(4, Fields().message(2, Fields().message(1, Fields().int(1, battery.levelPercent).int(2, if (battery.charging == true) 1 else 2)))) }
@@ -695,18 +736,18 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "8/62" -> r.message(10)?.message(58)?.let { asked ->
                 val on = asked.int(1) ?: return
                 val number = asked.int(2) ?: return
-                write(type, subtype, no = { it.int(STATUS, 3) }) {
+                write(type, subtype, ok = healthYes, no = healthNo) {
                     memory.lightAndMovement = on == 1
                     lightNumber = number
                 }
             }
             "8/63" -> read(type, subtype) { it.message(10, Fields().message(59, sleepQuestion.told())) }
-            "8/69" -> r.message(10)?.message(59)?.let { asked -> write(type, subtype, no = { it.int(STATUS, 3) }) { sleepQuestion.take(asked) } }
+            "8/69" -> r.message(10)?.message(59)?.let { asked -> write(type, subtype, ok = healthYes, no = healthNo) { sleepQuestion.take(asked) } }
             "8/71", "8/72" -> recordings.listed(subtype == 71).forEach { ids -> send(type, subtype) { it.message(10, Fields().bytes(2, ids)) } }
             // As with 8/3, the answer is the file.
             "8/73" -> r.message(10)?.bytes(2)?.let(recordings::file)?.let { sendFile(it.raw, DataPayload.CHANNEL_STUDY) }
             "8/75" -> r.message(10)?.bytes(3)?.let(recordings::stored)
-            "8/76" -> recordings.takes(r.message(10)?.message(60))?.let { asked -> write(type, subtype, no = { it.int(STATUS, 3) }) { recordings.study = asked } }
+            "8/76" -> recordings.takes(r.message(10)?.message(60))?.let { asked -> write(type, subtype, ok = healthYes, no = healthNo) { recordings.study = asked } }
             "8/78" -> read(type, subtype) { it.message(10, Fields().message(62, recordings.told())) }
             "10/5" -> read(type, subtype) { it.message(12, weather.listPlaces()) }
             "21/3" -> r.message(23)?.message(3)?.let { namedAs = it.text(1).orEmpty() to it.text(2).orEmpty() }
@@ -730,15 +771,18 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "8/46" -> counting = false
             // The periods that it keeps. With none, whether the list comes empty or doesn't come wasn't read.
             "8/20" -> read(type, subtype) { it.message(10, Fields().message(12, Fields())) }
+            // Whichever of the three groups is asked for, a Band 10 tells them all, and it has nothing about a wrist that is down.
             "2/14" -> read(type, subtype) { out ->
-                val group = when (r.message(4)?.message(34)?.int(1)) {
-                    1 -> Fields().message(1, Fields().int(1, wakes).int(2, onlyLocked).int(3, onlyWorn).int(4, wristDown))
-                    2 -> Fields().message(2, Fields().bool(1, false))
-                    else -> Fields().message(3, Fields().int(1, wornAs))
+                val asked = if (model == BAND_10) null else r.message(4)?.message(34)?.int(1)
+                val told = Fields()
+                if (asked == null || asked == 1) {
+                    told.message(1, Fields().int(1, wakes).int(2, onlyLocked).int(3, onlyWorn).apply { if (model != BAND_10) int(4, wristDown) })
                 }
-                out.message(4, Fields().message(35, group))
+                if (asked == null || asked == 2) told.message(2, Fields().bool(1, false))
+                if (asked == null || asked == 4) told.message(3, Fields().int(1, wornAs))
+                out.message(4, Fields().message(35, told))
             }
-            "2/15" -> write(type, subtype) {
+            "2/15" -> write(type, subtype, ok = { if (model == BAND_10) it.message(4, Fields()) else it.int(STATUS, 0) }) {
                 val group = r.message(4)?.message(35)
                 // 0 leaves it as it is.
                 group?.message(1)?.let { asked ->
@@ -753,8 +797,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "2/18" -> write(type, subtype) { sought = r.message(4)?.int(5) == 0 }
             "2/46" -> read(type, subtype) { it.message(4, vibrations.list()) }
             "2/47", "2/58", "2/60", "2/61" -> {
-                var ack = 0
-                write(type, subtype, ok = { it.int(STATUS, 0).message(4, Fields().message(43, Fields().int(1, ack))) }) { ack = vibrations.change(subtype, r.message(4)!!) }
+                fun told(code: Int): (Fields) -> Unit = { it.message(4, Fields().message(43, Fields().int(1, code))) }
+                var code = 0
+                write(type, subtype, ok = { told(code)(it) }, no = told(BandVibrations.FAILED)) { code = vibrations.change(subtype, r.message(4)!!) }
             }
             "2/59", "2/103" -> vibrations.play(r.message(4))
             "2/83" -> read(type, subtype) { it.message(4, Fields().message(53, widgets.list())) }
@@ -778,18 +823,23 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                 val list = Fields().apply { apps.forEach { message(1, Fields().text(1, it.id).bytes(2, byteArrayOf(1, 2)).int(3, 1).bool(4, it.removable).text(5, it.name)) } }
                 out.message(22, Fields().message(1, list))
             }
-            "20/3" -> write(type, subtype) { apps.removeAll { it.id == r.message(22)?.message(5)?.text(1) } }
+            // Whether it went is only seen in the list.
+            "20/3" -> if (writes == Answers.YES && "20/3" !in refuses) apps.removeAll { it.id == r.message(22)?.message(5)?.text(1) }
             "20/4" -> r.message(22)?.message(6)?.message(1)?.text(1)?.let(miniApps::open)
             "20/7" -> r.message(22)?.message(8)?.let { miniApps.phoneIs(it.message(1)?.text(1), there = it.int(2) == 1) }
             "20/8" -> r.message(22)?.message(9)?.let { miniApps.hears(it.message(1)?.text(1), it.bytes(2)!!.decodeToString()) }
             "7/0" -> r.message(9)?.message(3)?.message(1)?.let {
-                notices[it.int(7) ?: 0] = Notice(it.text(3).orEmpty(), it.text(5).orEmpty(), call = it.int(8) == 1, app = it.text(1).orEmpty(), appName = it.text(2).orEmpty(), key = it.text(12))
+                notices[it.int(7) ?: 0] = Notice(it.text(3).orEmpty(), it.text(5).orEmpty(), call = it.int(8) == 1, app = it.text(1).orEmpty(), appName = it.text(2).orEmpty(), key = it.text(12), replies = it.int(11) == 1)
             }
             "7/1" -> r.message(9)?.message(4)?.all(1)?.forEach { notices.remove(Message(it).int(1) ?: 0) }
             "7/6" -> read(type, subtype) { it.message(9, Fields().bool(7, lightsUp)) }
-            "7/7" -> write(type, subtype) { lightsUp = r.message(9)?.int(7) == 1 }
+            // It has no way of saying no to this one.
+            "7/7" -> write(type, subtype, ok = { it.message(9, Fields()) }) { lightsUp = r.message(9)?.int(7) == 1 }
             "7/9" -> read(type, subtype) { out -> out.message(9, Fields().message(9, Fields().int(1, 1).apply { replies.forEach { text(2, it) } }.int(3, 5))) }
-            "7/12" -> write(type, subtype) { replies = r.message(9)!!.message(9)!!.all(2).map { String(it) } }
+            // 1 is for some of them that didn't fit, and 2 for none taken.
+            "7/12" -> write(type, subtype, ok = { it.message(9, Fields().int(11, 0)) }, no = { it.message(9, Fields().int(11, 2)) }) {
+                replies = r.message(9)!!.message(9)!!.all(2).map { String(it) }
+            }
             "17/0" -> read(type, subtype) { out ->
                 out.message(19, Fields().message(1, listing(alarms.sortedBy { it.first }, ALARMS).bool(3, alarmsByDaysOff).bool(4, true)))
             }
@@ -802,11 +852,14 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "17/5" -> {
                 val info = r.message(19)!!.message(3)!!
                 val at = alarms.indexOfFirst { it.first == info.int(1) }
-                // One that it doesn't have comes back as an alarm with nothing in it, and with no error.
-                if (at < 0) return send(type, subtype) { it.message(19, Fields().message(3, Fields().int(1, 0).bytes(2, alarm(0, 0, on = false)))) }
-                write(type, subtype) { alarms[at] = alarms[at].first to kept(info.message(2)!!) }
+                if (at < 0) return send(type, subtype, no = true, body = noAlarm)
+                write(type, subtype, ok = { it.message(19, Fields()) }, no = noAlarm) { alarms[at] = alarms[at].first to kept(info.message(2)!!) }
             }
-            "17/4" -> write(type, subtype) { remove(alarms, r.message(19)!!.message(5)!!) }
+            "17/4" -> {
+                val asked = r.message(19)!!.message(5)!!
+                val all = ids(asked).all { id -> alarms.any { it.first == id } }
+                write(type, subtype, ok = { if (all) it.message(19, Fields()) else noAlarm(it) }, no = noAlarm) { remove(alarms, asked) }
+            }
             // Nothing comes back until the alarm ends there.
             "17/16" -> alarmPage.take(r.message(19)?.message(16))
             "17/10" -> read(type, subtype) { out -> out.message(19, Fields().message(11, Fields().apply { clocks.forEach { text(1, it) } })) }
@@ -817,8 +870,18 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "17/13" -> write(type, subtype, ok = { it.message(19, Fields().int(13, 0)) }) { clocks -= r.message(19)!!.message(11)!!.all(1).map { String(it) }.toSet() }
             "17/14" -> read(type, subtype) { out -> out.message(19, Fields().message(10, listing(tasks, 50))) }
             "17/15" -> write(type, subtype, ok = { it.message(19, Fields().int(4, nextId - 1)) }) { tasks += nextId++ to r.message(19)!!.bytes(14)!! }
-            "17/17" -> write(type, subtype, ok = { it.message(19, Fields()) }) { replace(tasks, r.message(19)!!.message(15)!!) }
-            "17/18" -> write(type, subtype, ok = { it.message(19, Fields()) }) { remove(tasks, r.message(19)!!.message(17)!!) }
+            "17/17" -> {
+                val task = r.message(19)!!.message(15)!!
+                val no: (Fields) -> Unit = { it.message(19, Fields().int(8, 1)) }
+                val has = tasks.any { it.first == task.int(1) }
+                write(type, subtype, ok = { if (has) it.message(19, Fields().int(4, task.int(1)!!)) else no(it) }, no = no) { replace(tasks, task) }
+            }
+            // 3 is for one that it didn't have.
+            "17/18" -> {
+                val asked = r.message(19)!!.message(17)!!
+                val all = ids(asked).all { id -> tasks.any { it.first == id } }
+                write(type, subtype, ok = { it.message(19, Fields().int(8, if (all) 0 else 3)) }, no = { it.message(19, Fields().int(8, 3)) }) { remove(tasks, asked) }
+            }
             // A task ticked or unticked on the phone. It says nothing back.
             "17/20" -> if (writes == Answers.YES) r.message(19)!!.message(18)!!.let { tick(it.int(1), it.int(3)) }
             "21/0" -> read(type, subtype) { out -> sos?.let { out.message(23, Fields().bytes(1, it)) } ?: out.int(STATUS, 1) }
@@ -833,14 +896,14 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
 
     /**
      * Firmware 3.2.7 puts an alarm in the first free place of its list, also one that it takes [out] to change. That place is its id, which
-     * the answer tells (docs/protocol/spec-weather-music-schedule.md §3.3). What it says with no place left wasn't read.
+     * the answer tells (docs/protocol/spec-weather-music-schedule.md §3.3). With no place left, or asked to change one that it doesn't
+     * have, it says 3 where the new id goes, as if that were it.
      */
     private fun place(subtype: Int, asked: Message, out: Int? = null) {
-        // Asked to change one that it doesn't have, it says 3 where the new id goes, as if that were it.
-        if (out != null && alarms.none { it.first == out }) return send(17, subtype) { it.message(19, Fields().int(4, 3)) }
+        fun told(id: Int): (Fields) -> Unit = { it.message(19, Fields().int(4, id)) }
         val free = (0 until ALARMS).firstOrNull { place -> place == out || alarms.none { it.first == place } }
-            ?: return send(17, subtype) { it.int(STATUS, 1) }
-        write(17, subtype, ok = { it.int(STATUS, 0).message(19, Fields().int(4, free)) }) {
+        if (free == null || out != null && alarms.none { it.first == out }) return send(17, subtype, body = told(3))
+        write(17, subtype, ok = told(free), no = told(3)) {
             alarms.removeAll { it.first == out }
             alarms += free to kept(asked)
         }
@@ -888,9 +951,13 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         if (at >= 0) items[at] = items[at].first to new.bytes(2)!!
     }
 
-    private fun remove(items: MutableList<Pair<Int, ByteArray>>, which: Message) {
-        val ids = which.fields.map { (it.second as Long).toInt() }
-        items.removeAll { it.first in ids }
+    private fun ids(which: Message) = which.fields.map { (it.second as Long).toInt() }
+
+    private fun remove(items: MutableList<Pair<Int, ByteArray>>, which: Message) = ids(which).let { ids -> items.removeAll { it.first in ids } }
+
+    /** How it says that it doesn't have an alarm: as one with nothing in it, and with no error. */
+    private val noAlarm: (Fields) -> Unit = {
+        it.message(19, Fields().message(3, Fields().int(1, 0).message(2, Fields().message(2, time(0, 0)).int(3, 0).bool(5, false))))
     }
 
     init {

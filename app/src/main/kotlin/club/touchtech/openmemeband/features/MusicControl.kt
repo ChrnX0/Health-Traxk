@@ -115,10 +115,10 @@ class MusicControl(
         return NowPlaying(
             state = state,
             volumePercent = volume,
-            title = wrist.name(meta?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()),
-            artist = wrist.name((meta?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty()),
-            positionSeconds = (c.playbackState?.let { positionAt(it, SystemClock.elapsedRealtime()) } ?: 0L).div(1000).toInt(),
-            durationSeconds = ((meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L) / 1000).toInt(),
+            title = wrist.name(meta.title),
+            artist = wrist.name(meta.artist),
+            positionSeconds = seconds(c.playbackState?.let { positionAt(it, SystemClock.elapsedRealtime()) }),
+            durationSeconds = seconds(meta?.getLong(MediaMetadata.METADATA_KEY_DURATION)),
         )
     }
 
@@ -129,6 +129,9 @@ class MusicControl(
     internal companion object {
         private const val GATHER_MS = 300L
         private const val JUMP_SECONDS = 3
+
+        /** A player that doesn't know how long the track is writes 0, -1, or the lowest number there is. */
+        private fun seconds(ms: Long?): Int = ((ms ?: 0) / 1000).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
 
         /** Whether [now] is somewhere the track would not have reached by itself in [elapsedMs]: someone moved it. */
         fun jumped(before: NowPlaying, now: NowPlaying, elapsedMs: Long): Boolean {

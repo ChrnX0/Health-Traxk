@@ -122,4 +122,23 @@ class WeatherMusicTest {
         val button = ProtoWriter().uint(1, 18).uint(2, 2).message(20, ProtoWriter().message(2, ProtoWriter().uint(1, 5).uint(2, 70))).toByteArray()
         assertEquals(Incoming.MediaButton(5, 70), Incoming.parse(18, 2, button))
     }
+
+    @Test
+    fun `a track longer than the band can count keeps how much of it is over`() {
+        fun sent(position: Int, duration: Int) = ProtoMessage.parse(Music.nowPlaying(NowPlaying(PlayState.PLAYING, 55, "Book", "Author", position, duration)))
+            .message(20)!!.message(1)!!.let { it.int(6) to it.int(7) }
+        // It keeps both in two bytes, and drops the whole message for more: 65,535 s are 18 h 12 min.
+        assertEquals(65_535 to 65_535, sent(65_535, 65_535))
+        assertEquals(16_383 to 65_535, sent(18_000, 72_000), "a book of 20 hours, 5 hours in")
+        assertEquals(65_535 to 65_535, sent(72_000, 72_000), "at its end")
+        assertEquals(65_535 to 65_535, sent(90_000, 72_000), "said to be past its end")
+    }
+
+    @Test
+    fun `something with no end has no place in it either`() {
+        // The band draws no progress for a length of 0 at 0. At any other place it leaves what the track before had.
+        val radio = ProtoMessage.parse(Music.nowPlaying(NowPlaying(PlayState.PLAYING, 55, "Radio", "", 1_790_000_000, 0))).message(20)!!.message(1)!!
+        assertEquals(0, radio.int(6))
+        assertEquals(0, radio.int(7))
+    }
 }

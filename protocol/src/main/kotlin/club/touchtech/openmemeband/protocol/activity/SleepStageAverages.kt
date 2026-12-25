@@ -19,6 +19,9 @@ public data class SleepStageMinutes(val deep: Int?, val light: Int?, val rem: In
 }
 
 public data class SleepStageAverages(val deep: Int, val light: Int, val rem: Int, val awake: Int, val nights: Int) {
+    /** The average night. */
+    public val each: SleepStageMinutes get() = SleepStageMinutes(deep, light, rem, awake)
+
     public companion object {
         /** Compare stages only across the same complete, nonnegative nights. */
         public fun from(nights: List<SleepStageMinutes>): SleepStageAverages? {
