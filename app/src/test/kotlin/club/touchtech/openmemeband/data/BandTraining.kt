@@ -12,7 +12,12 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 class BandTraining(private val band: SimulatedBand) {
     class Exercise(val sport: Int, val telling: Telling, val byPhone: Boolean, internal val from: Counters) {
-        val start = System.currentTimeMillis() / 1000
+        private val at = System.currentTimeMillis()
+        private val began = DelayClock.now()
+        val start = at / 1000
+
+        /** Its end, should that be now. The seconds it counts go by faster than those on the wall, and one it has begun is a whole one. */
+        val end get() = (at + (DelayClock.now() - began) / 1_000_000) / 1000 + 1
 
         /** The pulse of each second that wasn't paused. */
         val pulse = ArrayList<Int>()
@@ -36,9 +41,15 @@ class BandTraining(private val band: SimulatedBand) {
     @Volatile var exercise: Exercise? = null
         private set
 
+    /** The second in which the last one of the wrist began, on the wall. */
+    private var last = 0L
+
     /** Someone begins one on the wrist. The band then asks for the phone's position, whatever the sport, until it hears back. */
     fun start(sport: Int, telling: Telling) {
+        // Its file is named by that second, and here the whole of the one before can go by within a single one.
+        while (System.currentTimeMillis() / 1000 == last) Thread.sleep(10)
         val e = Exercise(sport, telling, byPhone = false, from = band.counters)
+        last = e.start
         exercise = e
         ask(e)
         train(e)
@@ -96,7 +107,7 @@ class BandTraining(private val band: SimulatedBand) {
     fun finish(): BandWorkout {
         val e = checkNotNull(exercise)
         exercise = null
-        val done = BandWorkout(e.sport, e.start, System.currentTimeMillis() / 1000, e.pulse.toList(), e.kcal)
+        val done = BandWorkout(e.sport, e.start, e.end, e.pulse.toList(), e.kcal)
         say(e, 3, if (e.byPhone) emptyList() else band.memory.finish(done))
         return done
     }

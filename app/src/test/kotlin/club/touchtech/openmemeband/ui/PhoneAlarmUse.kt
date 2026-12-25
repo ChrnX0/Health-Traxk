@@ -28,6 +28,9 @@ abstract class PhoneAlarmUse(private val kind: PhoneClockApp.Kind) : RealUse() {
     protected val clock by lazy { PhoneClockApp(app, kind) }
     protected val page get() = band.alarmPage
 
+    /** The clock on the wall says for how long the phone has been quiet. */
+    override val inRealTime = true
+
     /** A new simulated band has an alarm at 06:30, and about that time the app leaves the wrist to it. These tests run at any hour. */
     @Before
     fun noAlarmsOfItsOwn() = band.alarms.clear()
