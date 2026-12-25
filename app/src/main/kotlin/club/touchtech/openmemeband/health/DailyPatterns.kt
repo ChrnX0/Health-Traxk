@@ -17,7 +17,7 @@ data class DailyPatterns(
             val nights = store.sleeps(from, to).byDay(zone)
             return DailyPatterns(
                 sleepMinutes = nights.firstOrNull { it.date == date && !it.main.nap }?.sleptMinutes,
-                usualSleep = nights.usualSleep(date, unusualDays(context)),
+                usualSleep = nights.usualSleep(date, unusualDays(context), DaysOffStore.calendar(context)),
             )
         }
     }

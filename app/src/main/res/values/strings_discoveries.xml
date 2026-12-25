@@ -22,6 +22,9 @@
     <string name="disc_coverage_part">%1$s: %2$d</string>
     <string name="disc_usual_title">Your usual</string>
     <string name="disc_usual_intro">The latest night against your own %1$d\u00A0weeks before it, without the nights you marked as unusual. About nine in ten nights fall inside the range, so one in ten outside is ordinary.</string>
+    <string name="disc_usual_apart">Hollow dots are nights that don’t count towards the range.</string>
+    <!-- One of those nights, touched on the chart: "Dec 12 · 7h 02m · not counted" -->
+    <string name="disc_usual_not_counted">%1$s\u00A0· not counted</string>
     <string name="disc_usual_missing">Nights still needed to know your usual: %1$d</string>
     <string name="disc_sentinel_title">Nights your body was under strain</string>
     <string name="disc_sentinel_intro">These are the mornings on which the app would have warned you, using only the nights before each one. Did you have a reason, such as illness, alcohol, heat or hard training?</string>

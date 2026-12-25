@@ -64,6 +64,20 @@ public data class MarkedDays(val from: LocalDate, val to: LocalDate, val works: 
     }
 }
 
+/** What somebody does on a day off is not what they do on a day of work, so each is held against the days of its own kind. */
+public enum class DayKind {
+    WORK, OFF;
+
+    public companion object {
+        /** Days of a kind from which they alone say what is usual on it: from 7 a range holds about as many ordinary days as from more. */
+        public const val MIN_DAYS: Int = 7
+    }
+}
+
+/** Those of this [kind], or null when fewer than [least] are, too few to say what is usual on it, or when all are: then every one says it. */
+internal fun <T> List<T>.alike(kind: DayKind, least: Int = DayKind.MIN_DAYS, of: (T) -> DayKind): List<T>? =
+    filter { of(it) == kind }.takeIf { it.size in least until size }
+
 /** On which dates somebody works: their week, the holidays they keep and the days they marked. */
 public data class WorkCalendar(val free: Set<DayOfWeek>, val holidays: Set<BrazilHoliday> = emptySet(), val marked: List<MarkedDays> = emptyList()) {
     /** A day marked as worked wins over everything: it is the exception somebody took the trouble to write down. */
@@ -75,6 +89,8 @@ public data class WorkCalendar(val free: Set<DayOfWeek>, val holidays: Set<Brazi
             else -> date.dayOfWeek !in free
         }
     }
+
+    public fun kind(date: LocalDate): DayKind = if (works(date)) DayKind.WORK else DayKind.OFF
 
     /** What the band asks about: the year of [today] and the next. */
     public fun years(today: LocalDate): List<HolidayYear> = listOf(today.year, today.year + 1).map { HolidayYear.of(it, ::works) }
