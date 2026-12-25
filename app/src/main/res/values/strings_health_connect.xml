@@ -139,7 +139,7 @@
     <string name="hc_privacy_here_band">What the band measures: steps, distance, calories, heart rate, blood oxygen, stress, sleep, workouts and routes, and the light received and the movement of the arm if you turn that on. The rest is worked out right here, such as overnight heart rate variability.</string>
     <string name="hc_privacy_here_use">What the band notes about itself: when you put it on and took it off, its charges and when its screen lit up.</string>
     <string name="hc_privacy_here_written">What you write: weight, diary, symptoms, cycle, workouts and notes.</string>
-    <string name="hc_privacy_here_sent">The band gets your profile and goals from here, and last night for its Traxk app. The cycle goes only if you turn tracking on.</string>
+    <string name="hc_privacy_here_sent">The band gets your profile and goals from here, and last night for its Traxk app. The cycle and the records of your workouts go only if you turn each one on.</string>
     <string name="hc_privacy_here_night">The recording of the night, if you turn it on. It stays out of backups and of a move to another phone.</string>
     <string name="hc_privacy_here_nobody">The app has no server, no sign-up and no ads. Whoever makes it gets none of this.</string>
     <string name="hc_privacy_in_title">Comes from other apps</string>
