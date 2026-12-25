@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -19,10 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,7 +26,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -45,7 +39,6 @@ import club.touchtech.openmemeband.protocol.activity.RestingVo2.Exercise
 import club.touchtech.openmemeband.protocol.activity.Training.Vo2Rating
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.alerts.HintRow
-import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FoldGroup
@@ -76,7 +69,6 @@ import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.insideText
 import club.touchtech.openmemeband.ui.today.rangeText
-import club.touchtech.openmemeband.ui.trends.FigureUnit
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.label
 import club.touchtech.openmemeband.ui.workouts.Vo2Page.Missing
@@ -86,8 +78,6 @@ private const val VALUES = 30
 
 /** From the middle of the chart to its edge, at least. */
 private const val LEAST_REACH = 3f
-
-private const val RUNG_ALPHA = 0.18f
 
 /** How much oxygen the body can use: the latest value, how it stands for the person's age and sex, the ones before it, and the estimate at rest. */
 @Composable
@@ -187,7 +177,7 @@ private fun LatestVo2(value: Vo2, day: String, from: String, rating: Vo2Rating?,
 ) {
     CardHead(stringResource(R.string.vo2_latest), day, R.drawable.ic_monitor_heart, Omb.colors.heart)
     Text(from, style = Omb.text.body, color = Omb.colors.textSecondary)
-    Amount(value.value.toString())
+    Amount(value.value.toString(), stringResource(R.string.trends_vo2_unit))
     if (rating != null) Text(ratings(setOf(rating)), style = Omb.text.body, color = Omb.colors.text)
 }
 
@@ -196,7 +186,7 @@ private fun LatestVo2(value: Vo2, day: String, from: String, rating: Vo2Rating?,
 private fun EstimatedVo2(range: RestingVo2.Range, here: Set<Vo2Rating>) = Card {
     Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         CardHead(stringResource(R.string.vo2_rest), null, R.drawable.ic_monitor_heart, Omb.colors.heart)
-        Amount(rangeText("${range.least}", "${range.most}"))
+        Amount(rangeText("${range.least}", "${range.most}"), stringResource(R.string.trends_vo2_unit))
         if (here.isNotEmpty()) Text(ratings(here), style = Omb.text.body, color = Omb.colors.text)
         Note(stringResource(R.string.vo2_rest_share))
     }
@@ -215,13 +205,6 @@ private fun NoVo2(missing: Missing, onProfile: () -> Unit, onAsk: () -> Unit) = 
     }
 }
 
-/** [figure] with its unit, which goes under it where there is no room beside. */
-@Composable
-private fun Amount(figure: String) = FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-    WholeText(figure, style = Omb.text.figureL, color = Omb.colors.text, modifier = Modifier.alignByBaseline())
-    FigureUnit(stringResource(R.string.trends_vo2_unit), Modifier.alignByBaseline())
-}
-
 /** The ratings as rungs, the best on top, each with the numbers that get it. Those where the person stands are marked, by what was [measured] or by the estimate. */
 @Composable
 private fun ClassesCard(classes: Vo2Classes, man: Boolean, measured: Boolean) = Card {
@@ -229,23 +212,8 @@ private fun ClassesCard(classes: Vo2Classes, man: Boolean, measured: Boolean) = 
     val people = stringResource(if (man) R.string.vo2_men else R.string.vo2_women, rangeText("${classes.ages.first}", "${classes.ages.last}"))
     CardHead(people, stringResource(R.string.trends_vo2_unit))
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        classes.all.forEach { rung ->
-            val here = rung.rating in classes.here
-            val color = if (here) c.heart else c.heart.copy(alpha = RUNG_ALPHA)
-            BothEnds(
-                Modifier.fillMaxWidth().saidAsOne().drawBehind {
-                    val wide = 6.dp.toPx()
-                    drawRoundRect(color, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - wide else 0f, 0f), Size(wide, size.height), CornerRadius(wide / 2))
-                }.padding(start = 18.dp, top = 8.dp, bottom = 8.dp),
-                start = {
-                    Column {
-                        WholeText(stringResource(rung.rating.label()), style = Omb.text.rowTitle, color = c.text)
-                        if (here) Text(stringResource(if (measured) R.string.vo2_here else R.string.vo2_within), style = Omb.text.meta, color = c.textSecondary)
-                    }
-                },
-                end = { Text(span(rung), style = Omb.text.figureS, color = c.text) },
-            )
-        }
+        val here = stringResource(if (measured) R.string.vo2_here else R.string.vo2_within)
+        classes.all.forEach { rung -> LadderRung(stringResource(rung.rating.label()), span(rung), c.heart, here.takeIf { rung.rating in classes.here }) }
     }
     if (!classes.own) Note(stringResource(R.string.vo2_table_ages))
 }

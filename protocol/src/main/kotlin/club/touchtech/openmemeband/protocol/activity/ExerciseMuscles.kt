@@ -53,7 +53,7 @@ public object ExerciseMuscles {
     }
 
     /** The words of [text] with no accents, figures or plurals, so that "Flexões" and "flexao" are one. */
-    private fun words(text: String): List<String> = plain(text).split(NOT_A_LETTER).filter { it.isNotEmpty() }.map(::singular)
+    internal fun words(text: String): List<String> = plain(text).split(NOT_A_LETTER).filter { it.isNotEmpty() }.map(::singular)
 
     internal fun plain(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD).replace(ACCENTS, "").lowercase()
 
