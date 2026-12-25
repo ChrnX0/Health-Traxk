@@ -100,6 +100,9 @@ sealed interface Route : Serializable {
 
     /** One of them, by its [name] in the log. */
     data class StrengthExercise(val name: String) : Route
+
+    /** How many sets each muscle had in a week. */
+    data object MuscleSets : Route
     data object Records : Route
 
     /** The training of each week: of the one [sport], by its name in `Sports`, or of all. */

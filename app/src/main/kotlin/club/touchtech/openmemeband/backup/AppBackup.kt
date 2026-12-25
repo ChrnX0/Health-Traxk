@@ -71,6 +71,7 @@ object AppBackup {
         "files/workout_suggestions.json",
         "files/training_plan.json",
         "files/strength_log.json",
+        "files/exercise_muscles.json",
         "files/wellbeing.json",
         "files/guidance.json",
         "files/readiness_feedback.json",

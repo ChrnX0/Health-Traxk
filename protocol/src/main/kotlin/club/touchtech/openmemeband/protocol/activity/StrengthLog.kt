@@ -89,7 +89,7 @@ public object StrengthLog {
     public fun parseKg(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 && it <= 1000 }
 
     /** What tells one exercise from another: two names are the same whatever their case and outer spaces. */
-    internal fun key(name: String): String = name.trim().lowercase()
+    public fun key(name: String): String = name.trim().lowercase()
 
     private fun same(a: String, b: String) = key(a) == key(b)
 }
