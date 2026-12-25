@@ -71,6 +71,7 @@ internal fun registerPermissionSpec() = PermissionSpec(
     reasons = listOfNotNull(
         if (codesNeedTheBand) stringResource(R.string.alerts_register_why_codes) else null,
         stringResource(R.string.alerts_register_why_open),
+        stringResource(R.string.alerts_register_why_answer),
         stringResource(R.string.alerts_register_why_reconnect),
     ),
     privacy = stringResource(if (codesNeedTheBand) R.string.alerts_register_codes_privacy else R.string.settings_perm_companion_privacy),

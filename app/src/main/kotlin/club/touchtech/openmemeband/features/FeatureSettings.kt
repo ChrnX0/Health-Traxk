@@ -38,6 +38,8 @@ data class FeatureState(
     /** An "Answer call" entry in the band's call quick replies; picking it answers the call. */
     val answerFromBand: Boolean = true,
     val callsOn: Boolean = false,
+    /** With [callsOn], the calls of WhatsApp and other apps go to the band too. */
+    val appCallsOn: Boolean = true,
     val findPhoneOn: Boolean = true,
     /** An alarm of the phone's rings on the band too. */
     val phoneAlarm: Boolean = false,
@@ -124,6 +126,7 @@ class FeatureSettings(private val context: Context) {
             p[EMOJI_NAMES] = new.emojiNames
             p[ANSWER_FROM_BAND] = new.answerFromBand
             p[CALLS] = new.callsOn
+            p[APP_CALLS] = new.appCallsOn
             p[FIND_PHONE] = new.findPhoneOn
             p[PHONE_ALARM] = new.phoneAlarm
             p[SILENT] = new.silentSyncOn
@@ -171,6 +174,7 @@ class FeatureSettings(private val context: Context) {
         emojiNames = p[EMOJI_NAMES] != false,
         answerFromBand = p[ANSWER_FROM_BAND] != false,
         callsOn = p[CALLS] == true,
+        appCallsOn = p[APP_CALLS] != false,
         findPhoneOn = p[FIND_PHONE] != false,
         phoneAlarm = p[PHONE_ALARM] == true,
         silentSyncOn = p[SILENT] == true,
@@ -256,6 +260,7 @@ class FeatureSettings(private val context: Context) {
         val EMOJI_NAMES = booleanPreferencesKey("emoji_names")
         val ANSWER_FROM_BAND = booleanPreferencesKey("answer_from_band")
         val CALLS = booleanPreferencesKey("calls")
+        val APP_CALLS = booleanPreferencesKey("app_calls")
         val FIND_PHONE = booleanPreferencesKey("find_phone")
         val PHONE_ALARM = booleanPreferencesKey("phone_alarm")
         val SILENT = booleanPreferencesKey("silent_sync")
