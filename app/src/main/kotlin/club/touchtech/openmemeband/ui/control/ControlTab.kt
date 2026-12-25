@@ -46,7 +46,6 @@ import club.touchtech.openmemeband.features.DaysOffFeed
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.weatherNow
 import club.touchtech.openmemeband.ui.alerts.Access
-import club.touchtech.openmemeband.ui.alerts.SearchField
 import club.touchtech.openmemeband.ui.alerts.onThisPhone
 import club.touchtech.openmemeband.ui.alerts.rememberDenied
 import club.touchtech.openmemeband.ui.band.AlarmsTile
@@ -74,6 +73,7 @@ import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SearchField
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen

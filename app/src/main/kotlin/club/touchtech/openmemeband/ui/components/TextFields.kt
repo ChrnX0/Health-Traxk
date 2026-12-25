@@ -97,6 +97,15 @@ internal object NoSpaces : InputTransformation {
     }
 }
 
+/** For a number of up to [max] characters: its digits, and with [decimal] the mark of its decimals. */
+@Stable
+internal data class NumbersOnly(private val max: Int, private val decimal: Boolean = false) : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        for (i in length - 1 downTo 0) charAt(i).let { if (!it.isDigit() && !(decimal && (it == ',' || it == '.'))) replace(i, i + 1, "") }
+        if (length > max) replace(max, length, "")
+    }
+}
+
 /** This style for a field to type in: a hyphen of ours at the end of a line would look typed. */
 internal fun TextStyle.typed(): TextStyle = copy(hyphens = Hyphens.None)
 

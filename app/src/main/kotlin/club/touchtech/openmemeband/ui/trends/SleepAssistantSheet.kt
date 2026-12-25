@@ -1,9 +1,15 @@
 package club.touchtech.openmemeband.ui.trends
 
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import club.touchtech.openmemeband.ui.components.OmbField
+import club.touchtech.openmemeband.ui.components.OmbSwitch
+import club.touchtech.openmemeband.ui.components.OptionPill
+import club.touchtech.openmemeband.ui.components.Options
+import club.touchtech.openmemeband.ui.components.Pick
+import club.touchtech.openmemeband.ui.components.SecretField
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.nav.nav
@@ -12,21 +18,13 @@ import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -41,8 +39,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.AssistantHistoryStore
@@ -60,14 +56,12 @@ import club.touchtech.openmemeband.protocol.activity.AssistantCostEstimate
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.features.clipWords
 import club.touchtech.openmemeband.ui.components.Button
-import club.touchtech.openmemeband.ui.components.KeepFirst
-import club.touchtech.openmemeband.ui.components.NoLineBreaks
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.TextButton
-import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.dateTimeText
 import kotlin.math.roundToInt
@@ -187,35 +181,24 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
         }
         val promptLength = question.length + (if (provider.usesSleepReport) editablePayload.length else 0)
         ProviderKeyFields(primary, busy, promptLength)
-        OutlinedTextField(rememberHoistedTextFieldState(question) { question = it }, label = { Text(stringResource(R.string.traxk_ai_question)) },
-            inputTransformation = KeepFirst(2000), enabled = !busy, modifier = Modifier.fillMaxWidth())
+        OmbField(stringResource(R.string.traxk_ai_question), question, { question = it }, enabled = !busy, max = 2000, breaks = true)
         if (baseData != null && provider.usesSleepReport) {
             SwitchLine(stringResource(R.string.traxk_ai_include_dates), includeDates, !busy) { includeDates = it }
             SwitchLine(stringResource(R.string.traxk_ai_strip_meta), stripSourceMeta, !busy) { stripSourceMeta = it }
             Text(stringResource(R.string.traxk_ai_categories), style = Omb.text.body, color = Omb.colors.text)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Options {
                 SleepReportExport.Category.entries.forEach { category ->
                     val kept = category !in leftOut
-                    FilterChip(
-                        selected = kept,
-                        enabled = !busy,
-                        label = { Text(stringResource(category.label())) },
-                        onClick = { leftOut = if (kept) leftOut + category else leftOut - category },
-                    )
+                    OptionPill(stringResource(category.label()), kept, Pick.ANY, enabled = !busy) { leftOut = if (kept) leftOut + category else leftOut - category }
                 }
             }
             TextButton(onClick = { expanded = !expanded }, Modifier.inLine()) {
                 Text(stringResource(if (expanded) R.string.traxk_ai_hide_data else R.string.traxk_ai_preview))
             }
             if (expanded) {
-                OutlinedTextField(
-                    value = editablePayload,
-                    onValueChange = { if (it.length <= 32_000) edited = it },
-                    label = { Text(stringResource(R.string.traxk_ai_edit_preview_label)) },
-                    enabled = !busy,
-                    minLines = 4,
-                    maxLines = 10,
-                    modifier = Modifier.fillMaxWidth(),
+                OmbField(
+                    stringResource(R.string.traxk_ai_edit_preview_label), editablePayload, { edited = it }, enabled = !busy, max = 32_000, breaks = true,
+                    lines = TextFieldLineLimits.MultiLine(minHeightInLines = 4, maxHeightInLines = 10),
                 )
                 if (editablePayload != baseData) {
                     TextButton(onClick = { edited = null }, Modifier.inLine(), enabled = !busy) {
@@ -381,30 +364,14 @@ private fun ProviderChips(
     enabled: Boolean,
     onSelect: (SleepAssistantProvider) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { option ->
-            FilterChip(
-                selected = selected == option,
-                enabled = enabled,
-                label = { Text(option.label) },
-                onClick = { if (selected != option) onSelect(option) },
-            )
-        }
-    }
+    ChoicePills(options.map { it to it.label }, selected, enabled, onSelect)
 }
 
 /** API key (optional Keystore save), model and the cost estimate of one provider. */
 @Composable
 private fun ProviderKeyFields(credentials: ProviderCredentials, busy: Boolean, promptLength: Int) {
     val context = LocalContext.current
-    OutlinedSecureTextField(
-        state = credentials.keyState,
-        label = { Text(stringResource(R.string.phase10_ai_key_for, credentials.provider.label)) },
-        enabled = !busy,
-        modifier = Modifier.fillMaxWidth(),
-        textObfuscationMode = TextObfuscationMode.Hidden,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-    )
+    SecretField(stringResource(R.string.phase10_ai_key_for, credentials.provider.label), credentials.keyState, enabled = !busy, showable = !credentials.hasSavedKey)
     SwitchLine(stringResource(R.string.traxk_ai_save_key), credentials.saveKey || credentials.hasSavedKey, !busy) { checked ->
         credentials.saveKey = checked
         if (!checked && credentials.hasSavedKey) {
@@ -423,10 +390,10 @@ private fun ProviderKeyFields(credentials: ProviderCredentials, busy: Boolean, p
             Text(stringResource(R.string.traxk_ai_remove_key))
         }
     }
-    OutlinedTextField(rememberHoistedTextFieldState(credentials.model) { credentials.model = it },
-        label = { Text(stringResource(R.string.phase10_ai_model_for, credentials.provider.label)) },
-        inputTransformation = NoLineBreaks.then(KeepFirst(100)), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        enabled = !busy, modifier = Modifier.fillMaxWidth())
+    OmbField(
+        stringResource(R.string.phase10_ai_model_for, credentials.provider.label), credentials.model, { credentials.model = it }, enabled = !busy, max = 100,
+        capitalization = KeyboardCapitalization.None,
+    )
     val estimate = remember(credentials.model, promptLength) { AssistantCostEstimate.estimate(credentials.cleanModel, promptLength) }
     estimate?.let { est ->
         Text(
@@ -441,7 +408,7 @@ private fun ProviderKeyFields(credentials: ProviderCredentials, busy: Boolean, p
 private fun SwitchLine(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).forTheEye(), style = Omb.text.body)
-        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.semantics { contentDescription = label }, enabled = enabled)
+        OmbSwitch(label, checked, onChange, enabled)
     }
 }
 

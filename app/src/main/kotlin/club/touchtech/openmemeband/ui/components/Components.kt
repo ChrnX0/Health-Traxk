@@ -847,7 +847,7 @@ fun PillButton(
             .then(if (style == PillStyle.OUTLINED) Modifier.border(BorderStroke(1.5.dp, if (enabled) fg else fg.copy(alpha = 0.3f)), OmbShapes.button) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             // An icon already gives the label air: narrower sides keep two large buttons on one line each.
-            .padding(horizontal = if (!large) (if (style == PillStyle.TEXT) 12.dp else 14.dp) else if (icon != null) 16.dp else 24.dp, vertical = 6.dp),
+            .padding(horizontal = if (!large) (if (style == PillStyle.TEXT) BUTTON_SIDE else 14.dp) else if (icon != null) 16.dp else 24.dp, vertical = BUTTON_OVER),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
@@ -1110,15 +1110,16 @@ fun FoldGroup(
 fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String = stringResource(R.string.ux_explain)) {
     var open by rememberSaveable { mutableStateOf(false) }
     val state = stringResource(if (open) R.string.ux_fold_open else R.string.ux_fold_closed)
-    Column(modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Of the size of a text button, and where one would stand.
         Row(
-            Modifier.heightIn(min = 48.dp).clip(OmbShapes.tile).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state },
+            Modifier.inLine().heightIn(min = 36.dp).clip(OmbShapes.button).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state }.padding(BUTTON_SIDE, BUTTON_OVER),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(label, style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.primary)
             Icon(painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more), null, Modifier.size(18.dp), tint = Omb.colors.primary)
         }
-        if (open) notes.forEach { Text(it, Modifier.padding(bottom = 8.dp), style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
+        if (open) notes.forEach { Text(it, style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
     }
 }
 

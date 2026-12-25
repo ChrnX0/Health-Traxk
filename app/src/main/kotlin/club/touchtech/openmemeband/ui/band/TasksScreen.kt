@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.OmbDialog
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -66,7 +67,6 @@ import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WideSegmented
-import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.lists.PickerField
@@ -388,15 +388,10 @@ private fun TaskEditorSheet(
 
     OmbSheet(onDismiss) {
         Text(stringResource(if (task == null) R.string.band_task_new else R.string.band_task_edit), style = BandType.sheetTitle, color = c.text)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FilledField(stringResource(R.string.band_task_field), title, { title = it }, max = titleMax)
-            Text(
-                if (nameless) stringResource(R.string.band_task_needs_title) else "${title.length}\u00A0/ $titleMax",
-                style = Omb.text.meta,
-                color = c.textSecondary,
-                modifier = Modifier.align(Alignment.End).padding(end = 4.dp),
-            )
-        }
+        OmbField(
+            stringResource(R.string.band_task_field), title, { title = it }, max = titleMax,
+            hint = if (nameless) stringResource(R.string.band_task_needs_title) else "${title.length}\u00A0/ $titleMax",
+        )
         if (withoutTime) {
             RowGroup { row { SwitchListRow(stringResource(R.string.band_task_remind), stringResource(R.string.band_task_remind_sub), checked = remind) { remind = it } } }
         }

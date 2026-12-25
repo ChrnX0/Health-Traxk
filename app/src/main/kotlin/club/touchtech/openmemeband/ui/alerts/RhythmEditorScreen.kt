@@ -56,12 +56,12 @@ import club.touchtech.openmemeband.protocol.features.VibrationSegment
 import club.touchtech.openmemeband.protocol.features.VibrationStrength
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.WholeText
-import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.delay
@@ -170,17 +170,14 @@ fun RhythmEditorScreen(event: Int?) {
                     playing = !playing && vm.play(rhythm)
                 },
                 Modifier.fillMaxWidth(),
-                style = PillStyle.OUTLINED,
+                style = PillStyle.TONAL,
                 large = true,
                 enabled = rhythm.isNotEmpty(),
                 icon = if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow,
             )
         }
         item(key = "name") {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilledField(stringResource(R.string.sos_name), name, { name = it }, max = VIBRATION_NAME_MAX)
-                if (taken) Text(stringResource(R.string.vib_name_taken), Modifier.padding(horizontal = 4.dp), style = Omb.text.rowSub, color = Omb.colors.error)
-            }
+            OmbField(stringResource(R.string.sos_name), name, { name = it }, error = if (taken) stringResource(R.string.vib_name_taken) else null, max = VIBRATION_NAME_MAX)
         }
         item(key = "save") {
             PillButton(

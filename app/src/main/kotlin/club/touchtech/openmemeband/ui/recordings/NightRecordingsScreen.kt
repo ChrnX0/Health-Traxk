@@ -139,7 +139,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
                 card("export") {
                     PillButton(
                         stringResource(if (exporting) R.string.settings_hc_status_exporting else R.string.rec_export_all), { protect { vm.export(all) } },
-                        Modifier.fillMaxWidth(), PillStyle.OUTLINED, enabled = !exporting, icon = R.drawable.ic_ios_share,
+                        Modifier.fillMaxWidth(), PillStyle.TONAL, enabled = !exporting, icon = R.drawable.ic_ios_share,
                     )
                 }
             }
