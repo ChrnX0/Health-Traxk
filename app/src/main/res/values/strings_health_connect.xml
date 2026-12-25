@@ -21,6 +21,13 @@
     <string name="hcx_history_stop">Stop sending</string>
     <string name="hcx_history_stopped">Stopped. What was sent stays in Health Connect.</string>
     <string name="hcx_history_sent">All history was sent to Health Connect</string>
+    <!-- The same for one kind alone, by its name. -->
+    <string name="hcx_kind_history">%1$s: sending the history</string>
+    <string name="hcx_kind_sent">%1$s: history sent to Health Connect</string>
+    <!-- In the row of that kind. -->
+    <string name="hcx_kind_begun">Sending the history</string>
+    <string name="hcx_kind_reached">Sent up to %1$s</string>
+    <string name="hcx_kind_stop">Stop</string>
     <string name="hcx_missing_title">Allow what\'s missing</string>
     <plurals name="hcx_missing_sub">
         <item quantity="one">%1$d permission still off</item>
@@ -44,7 +51,7 @@
     </plurals>
     <string name="hcx_state_empty">Allowed\u00A0· no records</string>
     <string name="hcx_records">Records kept: %1$s</string>
-    <string name="hcx_why_month">What the band records goes on its own. Of an imported or restored history only the last 30\u00A0days do, and so it is with a kind you allow later. Send all history sends the rest, and if you close the app it goes on from where it was.</string>
+    <string name="hcx_why_month">What the band records goes on its own. Of an imported or restored history only the last 30\u00A0days do, and so it is with a kind you allow later. Send all history sends the rest, and Send, beside a kind, only what there is of that one. If you close the app, it goes on from where it was.</string>
     <string name="hcx_why_twice">A workout, a night or a measurement another app already has isn\'t sent again. Steps, distance and calories are: Health Connect itself counts only one app at a time, in the order you set there.</string>
     <string name="hcx_why_devices">From the scale go your weight, body fat and basal metabolism and, from the monitor, your blood pressure, always since the first measurement. Muscle, visceral fat, BMI, pulse and the monitor’s warnings stay here.</string>
     <string name="hcx_why_intensity" formatted="false">Active minutes use the intensity the band measures every minute. Where it is missing, steps stand in, 100\u00A0a minute for moderate and 130 for vigorous, and during a workout heart rate, 64% and 77% of your highest.</string>

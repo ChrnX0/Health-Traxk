@@ -64,7 +64,7 @@ class HealthConnectWorker(context: Context, parameters: WorkerParameters) : Coro
     }
 }
 
-/** Sends the whole history. Android ends a work that takes more than ten minutes and runs it again later: it goes on from where it got. */
+/** Sends the history that was asked for. Android ends a work that takes more than ten minutes and runs it again later: it goes on from where it got. */
 class HealthConnectHistoryWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = if (applicationContext.features.health.sendHistory()) Result.success() else Result.retry()
 }

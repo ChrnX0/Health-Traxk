@@ -140,6 +140,16 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
 internal suspend fun HealthConnectExport.exportAll(): String {
     askForHistory()
     exportAutomatically(hasPending = true)
-    while (history.value != null) if (!sendHistory()) return "Failed"
-    return status.value.lastResult!!
+    return if (sendWhatIsLeft()) status.value.lastResult!! else "Failed"
+}
+
+/** All there is of one kind, as the button beside it sends it. Whether that went. */
+internal suspend fun HealthConnectExport.exportOnly(kind: String): Boolean {
+    askForHistory(kind)
+    return sendWhatIsLeft()
+}
+
+private suspend fun HealthConnectExport.sendWhatIsLeft(): Boolean {
+    while (history.value != null) if (!sendHistory()) return false
+    return true
 }

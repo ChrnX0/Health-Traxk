@@ -2,22 +2,50 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ActivityIntensityRecord
+import androidx.health.connect.client.records.BasalMetabolicRateRecord
+import androidx.health.connect.client.records.BloodPressureRecord
+import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.CyclingPedalingCadenceRecord
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.MindfulnessSessionRecord
+import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
+import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.SpeedRecord
+import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.Vo2MaxRecord
+import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.response.InsertRecordsResponse
+import androidx.health.connect.client.testing.stubs.Stub
+import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.omron.BodyReading
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
+import club.touchtech.openmemeband.protocol.omron.PressureReading
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlin.random.Random
+import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -66,13 +94,19 @@ class HealthConnectHistoryTest {
 
     private fun ago(days: Int) = hour - days * 86_400L
 
-    private fun ran(start: Long, sport: Int = 1) = store.putWorkout(
+    private fun ran(start: Long, sport: Int = 1, file: Int = 22, vo2: Int? = null) = store.putWorkout(
         HealthStore.Workout(
-            start = start, end = start + 1_800, tz = -10_800, sport = sport, fileSubtype = 22, durationS = 1_800, distanceM = 5_010, kcal = 301,
+            start = start, end = start + 1_800, tz = -10_800, sport = sport, fileSubtype = file, durationS = 1_800, distanceM = 5_010, kcal = 301,
             avgHr = 141, maxHr = 172, minHr = 91, steps = null, avgPaceS = null, avgCadence = null, ascentM = 40, descentM = null, load = null, effect = null,
+            vo2max = vo2,
         ),
         "band",
     )
+
+    /** What the band read, minute by minute, in the workout that began at [start]: a pulse, how fast it was, and the steps or the turns of the pedals. */
+    private fun read(start: Long) = store.putSamples(start, List(30) { HealthStore.Sample(start + it * 60, hr = 120 + it, speed = 2.8, cadence = 80) })
+
+    private fun rode(start: Long, vo2: Int? = null) = ran(start, sport = 6, file = 23, vo2 = vo2)
 
     /** With a breathing of its own, from 13 to 17 a minute. */
     private fun slept(start: Long) {
@@ -112,13 +146,17 @@ class HealthConnectHistoryTest {
     private fun workouts(starts: Collection<Long>) = starts.map { "workout-$it" }.toSet()
     private fun nights(starts: Collection<Long>) = starts.map { "sleep-$it" }.toSet()
 
-    /** All that this app has there, but for when it was sent. */
-    private suspend fun FakeHealthConnect.told(): String {
-        val all = listOf<List<Record>>(
-            there<ExerciseSessionRecord>(), there<SleepSessionRecord>(), there<StepsRecord>(), there<HeartRateRecord>(), there<ActivityIntensityRecord>(), there<MindfulnessSessionRecord>(),
-            there<RespiratoryRateRecord>(),
-        )
-        return all.flatten().map { "${it.metadata.clientRecordId} ${it.toString().replace(it.metadata.toString(), "")}" }.sorted().joinToString("\n")
+    /** All that this app has there by its name, but for when it was sent. */
+    private suspend fun FakeHealthConnect.told(): Map<String, String> = TYPES.flatMap { type ->
+        HealthConnectSources.readAll(fake, type, 0, FAR, app.packageName) { r: Record -> r }
+    }.associate { it.metadata.clientRecordId!!.removePrefix("health-traxk-") to it.toString().replace(it.metadata.toString(), "") }
+
+    /** Of these, what goes under [kind]. */
+    private fun <T> Map<String, T>.of(kind: String) = filterKeys { it.substringBefore('-') in NAMES.getValue(kind) }
+
+    private fun assertSame(message: String, expected: Map<String, String>, there: Map<String, String>) {
+        assertEquals("$message: missing", emptySet<Any>(), expected.entries - there.entries)
+        assertEquals("$message: too much", emptySet<Any>(), there.entries - expected.entries)
     }
 
     /** Sends what is left, piece by piece, until [there]. */
@@ -134,31 +172,90 @@ class HealthConnectHistoryTest {
 
     private fun counted(kind: String) = export.typeStatuses().single { it.key == kind }.lastCount
 
-    /** Cut, refused and with the app closed, at any call of any piece, for as long as it takes. */
-    @Test
-    fun `wherever it stops, all of it is there in the end, and only the piece it was in goes again`() = runBlocking {
-        for (seed in 1..LIVES) {
-            close()
-            open()
-            val random = Random(seed)
-            fun some(every: Int, hours: Int) = (0..200 step every).filter { random.nextInt(4) > 0 }.map { ago(it) + hours * 3_600 }
-            val runs = some(every = 4, hours = 0).onEach(::ran)
-            val nights = some(every = 3, hours = -11).onEach(::slept)
-            val steps = some(every = 5, hours = 4).sumOf { at -> random.nextInt(1, 180).also { walked(at, it) } * 10L }
-            val lifts = some(every = 40, hours = 6).onEach(::lifted)
-            WellbeingStore.save(app, Wellbeing.Breathing(ago(70), 180, "box", null, null, null, null))
-            val theirRuns = runs.filter { random.nextInt(5) == 0 }.onEach { anotherAppHas(it) }
-            val theirNights = nights.filter { random.nextInt(5) == 0 }.onEach { anotherAppHas(it, night = true) }
+    /**
+     * More than half a year of someone, drawn, with some of all there is to send and nothing of it at a full hour, where one piece ends and the next begins.
+     * Of some of the workouts and the nights another app has its own.
+     */
+    private inner class Life(private val random: Random) {
+        private fun some(every: Int, hours: Int) = (0..200 step every).filter { random.nextInt(4) > 0 }.map { ago(it) + hours * 3_600 + random.nextLong(3_600) }
 
-            val told = StringBuilder("life $seed:")
-            val pieces = HashMap<String, MutableSet<Long?>>()
-            export.askForHistory()
+        /** By it the pieces begin at any time of the day. */
+        private val first = ago(210) + random.nextLong(24) * 3_600
+
+        val runs = some(every = 4, hours = 0).onEach { start ->
+            val vo2 = random.nextInt(40, 50).takeIf { random.nextBoolean() }
+            if (random.nextInt(4) == 0) rode(start, vo2) else ran(start, vo2 = vo2)
+            if (random.nextInt(3) > 0) read(start)
+            if (random.nextInt(3) == 0) store.putRoute(start, List(9) { HealthStore.Point(start + it * 200, -23.5 + it * 1e-4, -46.6, 760.0, 5.0) }, source = 1)
+        }
+        val nights = some(every = 3, hours = -11).onEach { start ->
+            slept(start)
+            store.putHrv(HealthStore.Hrv(start, start + 7 * 3_600, -10_800, random.nextInt(20, 90).toDouble(), 84, 80), "band")
+        }
+        val lifts = some(every = 40, hours = 6).onEach(::lifted)
+        val days = some(every = 2, hours = 0).map { Math.floorDiv(it - 10_800, 86_400L) * 86_400 + 10_800 }.distinct()
+            .onEach { store.putSummary(DailySummary(it, -10_800, restingHr = random.nextInt(45, 60)), it + 86_000) }
+
+        /** In the walks, which begin at a full minute. */
+        val steps = (some(every = 5, hours = 4) + first).sumOf { at ->
+            val each = random.nextInt(1, 180)
+            store.putMinutes(-10_800, List(10) { MinuteSample(at / 60 * 60 + it * 60, steps = each, distanceM = each / 2, activeKcal = 4, heartRate = 100, spo2 = 90 + it) })
+            each * 10L
+        }
+        val theirRuns = runs.filter { random.nextInt(5) == 0 }
+        private val theirNights = nights.filter { random.nextInt(5) == 0 }
+        val myWorkouts = workouts(runs - theirRuns.toSet()) + lifts.map { "strength-$it" }
+        val myNights = nights(nights - theirNights.toSet())
+
+        init {
+            some(every = 20, hours = 9).forEach { store.putManual(listOf(ManualSample(it, ManualKind.HEART_RATE, 71), ManualSample(it + 60, ManualKind.SPO2, 96))) }
+            WellbeingStore.save(app, Wellbeing.Breathing(ago(70), 180, "box", null, null, null, null))
+            val measured = (listOf(0) + some(every = 30, hours = 2).indices).flatMapIndexed { place, month ->
+                val at = LocalDateTime.ofEpochSecond(ago(month * 30 + 1), 0, ZoneOffset.ofHours(-3))
+                listOf(
+                    BodyReading(at, 80.0 + place / 10.0, fat = 28.1, muscle = 31.9, visceral = 11, bmr = 1717, bmi = 27.0, number = place + 1),
+                    PressureReading(at, 121 + place, 78, 61, moved = false, irregular = false, cuffWell = true, wristWell = true),
+                )
+            }
+            store.putOmron(measured.mapIndexed { place, it -> OmronRecord(place, byteArrayOf(place.toByte()), it) }, OmronOwner("5f1c09aa", 0), ZoneOffset.ofHours(-3))
+        }
+
+        suspend fun othersIn(connect: FakeHealthConnect) {
+            theirRuns.forEach { anotherAppHas(it, connect = connect) }
+            theirNights.forEach { anotherAppHas(it, night = true, connect = connect) }
+        }
+
+        /** What an empty Health Connect has of it once it got all of it without a stop. */
+        suspend fun allAtOnce(): Map<String, String> {
+            app.getSharedPreferences("new_health_connect", Context.MODE_PRIVATE).edit().clear().commit()
+            val elsewhere = object : ContextWrapper(app) {
+                override fun getSharedPreferences(name: String, mode: Int) = super.getSharedPreferences("new_$name", mode)
+            }
+            val empty = FakeHealthConnect(installation = "new").also { othersIn(it) }
+            assertTrue(HealthConnectExport(elsewhere, store, empty) { 180 }.exportAll().startsWith("Exported"))
+            return empty.told()
+        }
+    }
+
+    /** A history that is cut, refused or left with the app closed, at any call of any piece, for as long as it takes. */
+    private inner class Stumbling(private val random: Random, name: String) {
+        val told = StringBuilder(name)
+
+        /** In which pieces each record went, or was taken back. */
+        val sent = HashMap<String, MutableSet<Long?>>()
+        val takenBack = HashSet<String>()
+
+        /** Each time it stops after [most] calls or before. */
+        suspend fun goOn(most: Int) = coroutineScope {
+            var stops = 0
             while (export.history.value != null) {
-                var left = random.nextInt(1, 60)
+                assertTrue("$told goes on for ever", stops++ < 500)
+                var left = random.nextInt(1, most)
                 val how = random.nextInt(3)
                 val sending = launch(start = CoroutineStart.LAZY) { while (export.history.value != null && export.sendHistory()) Unit }
                 connect.onCall = { call ->
-                    call.sends.forEach { pieces.getOrPut(it, ::HashSet) += export.history.value!!.next }
+                    call.sends.forEach { sent.getOrPut(it.removePrefix("health-traxk-"), ::HashSet) += export.history.value!!.next }
+                    call.takesBack.mapTo(takenBack) { it.removePrefix("health-traxk-") }
                     if (left-- == 0) when (how) {
                         0 -> sending.cancel()
                         1 -> throw IllegalStateException("busy")
@@ -171,24 +268,145 @@ class HealthConnectHistoryTest {
                 if (left < 0) told.append(listOf(" cut", " refused", " closed")[how])
                 if (random.nextBoolean()) export = opened()
             }
-            assertEquals("$told", workouts(runs - theirRuns.toSet()) + lifts.map { "strength-$it" }, workoutsThere())
-            assertEquals("$told", nights(nights - theirNights.toSet()), nightsThere())
-            assertEquals("$told", steps, connect.there<StepsRecord>().sumOf { it.count })
-            assertEquals("$told", 1, connect.there<MindfulnessSessionRecord>().size)
-            assertEquals("$told: in more than one piece", emptyMap<String, Any>(), pieces.filterValues { it.size > 1 })
-            assertEquals("$told", workoutsThere().size to nightsThere().size, counted("workout") to counted("sleep"))
-
-            // An empty Health Connect, given it all without a stop, has the same.
-            app.getSharedPreferences("new_health_connect", Context.MODE_PRIVATE).edit().clear().commit()
-            val elsewhere = object : ContextWrapper(app) {
-                override fun getSharedPreferences(name: String, mode: Int) = super.getSharedPreferences("new_$name", mode)
-            }
-            val empty = FakeHealthConnect(installation = "new")
-            theirRuns.forEach { anotherAppHas(it, connect = empty) }
-            theirNights.forEach { anotherAppHas(it, night = true, connect = empty) }
-            HealthConnectExport(elsewhere, store, empty) { 180 }.exportAll()
-            assertEquals("$told", empty.told(), connect.told())
         }
+    }
+
+    private fun drawn(what: suspend (seed: Int, random: Random, life: Life) -> Unit) = runBlocking {
+        for (seed in 1..LIVES) {
+            close()
+            open()
+            val random = Random(seed)
+            what(seed, random, Life(random).also { it.othersIn(connect) })
+        }
+    }
+
+    @Test
+    fun `wherever it stops, all of it is there in the end, and only the piece it was in goes again`() = drawn { seed, random, life ->
+        val way = Stumbling(random, "life $seed:")
+        export.askForHistory()
+        way.goOn(most = 60)
+        assertEquals("${way.told}", life.myWorkouts, workoutsThere())
+        assertEquals("${way.told}", life.myNights, nightsThere())
+        assertEquals("${way.told}", life.steps, connect.there<StepsRecord>().sumOf { it.count })
+        assertEquals("${way.told}: in more than one piece", emptyMap<String, Any>(), way.sent.filterValues { it.size > 1 })
+        val there = connect.told()
+        assertEquals("${way.told}", NAMES.keys.associateWith { there.of(it).size }, NAMES.keys.associateWith(::counted))
+        assertSame("${way.told}", life.allAtOnce(), there)
+    }
+
+    /** What the button beside each kind sends. */
+    @Test
+    fun `wherever it stops, all of one kind is there in the end, and nothing of the others went or was taken back`() = drawn { seed, random, life ->
+        val kind = NAMES.keys.elementAt(seed % NAMES.size)
+        val way = Stumbling(random, "life $seed, $kind:")
+        export.askForHistory(kind)
+        way.goOn(most = 12)
+        val there = connect.told()
+        val all = life.allAtOnce()
+        assertTrue("${way.told} there is none", all.of(kind).isNotEmpty())
+        assertSame("${way.told}", all.of(kind), there)
+        assertEquals("${way.told}: in more than one piece", emptyMap<String, Any>(), way.sent.filterValues { it.size > 1 })
+        assertEquals("${way.told}: of another kind", emptySet<String>(), way.sent.keys - way.sent.of(kind).keys)
+        // A workout is taken back with all of its parts.
+        val parts = listOf(kind) + if (kind == "workout") listOf("speed", "cadence", "climb") else emptyList()
+        assertEquals("${way.told}: of another kind", emptySet<String>(), way.takenBack.filterNotTo(HashSet()) { name -> parts.any { mapOf(name to 0).of(it).isNotEmpty() } })
+
+        assertEquals("${way.told}", mapOf(kind to there.size), export.typeStatuses().filter { it.key != "route" && it.lastCount != null }.associate { it.key to it.lastCount })
+        assertEquals("${way.told}: the others are still to go", HealthConnectExport.Status(), opened().status.value)
+        assertEquals("${way.told}", if (kind == "workout") life.theirRuns.toSet() else emptySet<Long>(), export.leftOut)
+    }
+
+    /** The month that the first one sends goes in pieces too, and a night can begin in one and end in the next. */
+    @Test
+    fun `the usual export tells how many went as they are, each of them once`() = runBlocking {
+        val now = hour + 12 * 3_600
+        val nights = List(28) { now - (it + 1) * 86_400L - 3 * 3_600 }.onEach(::slept)
+        nights.forEach { store.putSummary(DailySummary(Math.floorDiv(it - 10_800, 86_400L) * 86_400 + 10_800, -10_800, restingHr = 52), it) }
+        val sent = ArrayList<String>()
+        connect.onCall = { sent += it.sends }
+        export.export()
+        assertEquals("sent twice", emptyList<String>(), sent.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.toList())
+        assertEquals(nights(nights), nightsThere())
+        assertEquals(List(3) { 28 }, listOf("sleep", "breathing", "resting HR").map(::counted))
+    }
+
+    /** The steps and how fast they came share a permission, and the turns of the pedals go by that of the workouts. */
+    @Test
+    fun `steps, cadence and workouts go each on its own, and take back nothing of one another`() = runBlocking {
+        val (run, walk, ride) = listOf(60, 50, 40).map(::ago)
+        ran(run)
+        rode(ride)
+        listOf(run, ride).forEach(::read)
+        walked(walk)
+        val names = mapOf("cadence" to setOf("cadence-$run", "pedals-$ride"), "steps" to setOf("steps-$walk"), "workout" to setOf("workout-$run", "workout-$ride"))
+        val there = HashSet<String>()
+        (names.keys + names.keys).forEach { kind ->
+            assertTrue(export.exportOnly(kind))
+            there += names.getValue(kind)
+            assertEquals(kind, there, connect.told().keys)
+        }
+    }
+
+    @Test
+    fun `the workouts alone take back all that went of one that another app has by now, or that the band sent again`() = runBlocking {
+        val (theirs, before, mine) = listOf(90, 60, 30).map(::ago).onEach {
+            ran(it, vo2 = 44)
+            read(it)
+        }
+        export.exportAll()
+        val parts = setOf("workout", "speed", "cadence", "climb", "vo2")
+        suspend fun there() = listOf(theirs, before, mine).map { start -> connect.told().keys.filter { it.endsWith("-$start") }.map { it.substringBefore('-') }.toSet().intersect(parts) }
+        assertEquals(List(3) { parts }, there())
+        anotherAppHas(theirs)
+        store.deleteWorkoutsRange(before, before)
+        ran(before + 40)
+        // By the workout that is still there the next export finds what else is left of it.
+        assertTrue(export.exportOnly("cadence"))
+        assertEquals(listOf(parts - "cadence", parts, parts), there())
+        assertTrue(export.exportOnly("workout"))
+        assertEquals("only the band has the VO2 max", listOf(setOf("vo2"), emptySet(), parts), there())
+        assertEquals(workouts(listOf(before + 40, mine)), workoutsThere())
+    }
+
+    @Test
+    fun `one kind that may no longer go isn't waited for, but not hearing what may is no reason to give it up`() = runBlocking {
+        val ends = ArrayList<HealthConnectExport.History>()
+        val listening = launch(start = CoroutineStart.UNDISPATCHED) { export.historySent.collect { ends += it } }
+        val starts = listOf(90, 60, 30).map(::ago).onEach(::ran)
+        export.askForHistory("workout")
+        goOnUntil { workoutsThere().size == 1 }
+        val before = export.history.value!!
+        connect.permissions.overrides.getGrantedPermissions = Stub { throw IllegalStateException("busy") }
+        assertTrue(!export.sendHistory())
+        assertEquals(before.copy(failed = true), opened().history.value)
+        connect.permissions.overrides.getGrantedPermissions = null
+        goOnUntil { workoutsThere().size == 2 }
+        connect.permissions.replaceGrantedPermissions(HealthConnectExport.PERMISSIONS - HealthPermission.getWritePermission(ExerciseSessionRecord::class))
+        assertTrue(export.sendHistory())
+        assertNull(opened().history.value)
+        yield()
+        assertEquals(workouts(starts.take(2)), workoutsThere())
+        assertEquals("told that they all went", emptyList<Any>(), ends)
+        listening.cancel()
+    }
+
+    @Test
+    fun `planned workouts go alone too`() = runBlocking {
+        ran(ago(3))
+        WellbeingStore.save(app, Wellbeing.Breathing(ago(3), 180, "box", null, null, null, null))
+        TrainingPlanStore.save(app, listOf(TrainingPlan.Session("p", LocalDate.now().toEpochDay() + 3, 420, 1, 30, null)))
+        val sent = ArrayList<String>()
+        connect.onCall = { sent += it.sends }
+        connect.fake.overrides.insertRecords = Stub { InsertRecordsResponse(it.map { "hc" }) }
+        assertTrue(export.exportOnly("planned"))
+        assertEquals(listOf("health-traxk-plan-p"), sent)
+        assertEquals(1, counted("planned"))
+    }
+
+    @Test
+    fun `the kinds are those that the page has a button for`() {
+        // Google's fake can't hold planned workouts.
+        assertEquals(HealthConnectExport.METRIC_SPECS.map { it.key } - "route" - "planned", NAMES.keys.toList())
     }
 
     @Test
@@ -234,7 +452,7 @@ class HealthConnectHistoryTest {
     @Test
     fun `stopped on its way, even in its last piece, what went stays and nobody is told that all of it did`() = runBlocking {
         val starts = listOf(90, 60, 3).map(::ago).onEach(::ran)
-        val ends = ArrayList<Boolean>()
+        val ends = ArrayList<HealthConnectExport.History>()
         val listening = launch(start = CoroutineStart.UNDISPATCHED) { export.historySent.collect { ends += it } }
         for (last in 1..2) {
             export.askForHistory()
@@ -245,7 +463,7 @@ class HealthConnectHistoryTest {
             assertEquals("the piece that was going still arrives", workouts(starts.take(last + 1)), workoutsThere())
         }
         yield()
-        assertEquals(emptyList<Boolean>(), ends)
+        assertEquals(emptyList<Any>(), ends)
         assertNull(export.status.value.lastResult)
         listening.cancel()
     }
@@ -264,6 +482,17 @@ class HealthConnectHistoryTest {
         assertEquals((nights - nights[2]).associateWith(::breaths), breathingThere())
         goOn()
         assertEquals(nights.associateWith(::breaths), breathingThere())
+    }
+
+    @Test
+    fun `the breathing of a night that never went doesn't go because the steps are on their way`() = runBlocking {
+        val nights = listOf(120, 1).map(::ago).onEach(::slept)
+        walked(ago(60))
+        export.askForHistory("steps")
+        goOnUntil { connect.there<StepsRecord>().isNotEmpty() }
+        assertNotNull(export.history.value)
+        export.export()
+        assertEquals(nights.drop(1).toSet(), breathingThere().keys)
     }
 
     @Test
@@ -303,10 +532,10 @@ class HealthConnectHistoryTest {
         connect.takenBackBy<HeartRateRecord>(app.packageName)
         connect.takenBackBy<ActivityIntensityRecord>(app.packageName)
         connect.takenBackBy<MindfulnessSessionRecord>(app.packageName)
-        assertEquals("", connect.told())
+        assertEquals(emptyMap<String, String>(), connect.told())
         export.askForHistory()
         goOn()
-        assertEquals(all, connect.told())
+        assertSame("again", all, connect.told())
     }
 
     @Test
@@ -348,7 +577,7 @@ class HealthConnectHistoryTest {
 
     @Test
     fun `it is told once that all of it went, or that there was nothing`() = runBlocking {
-        val ends = ArrayList<Boolean>()
+        val ends = ArrayList<HealthConnectExport.History>()
         val listening = launch(start = CoroutineStart.UNDISPATCHED) { export.historySent.collect { ends += it } }
         export.askForHistory()
         goOn()
@@ -358,9 +587,13 @@ class HealthConnectHistoryTest {
         export.askForHistory()
         goOn()
         yield()
-        assertEquals(listOf(false, true), ends)
+        assertEquals(listOf(emptyMap(), mapOf("distance" to 2, "workout" to 1, "climb" to 1)), ends.map { it.sent })
         assertEquals("Exported 2 distance, 1 workout, 1 climb", export.status.value.lastResult)
         assertEquals(export.status.value, opened().status.value)
+        assertTrue(export.exportOnly("climb"))
+        yield()
+        assertEquals("climb" to mapOf("climb" to 1), ends.last().let { it.only to it.sent })
+        assertEquals(3, ends.size)
         listening.cancel()
     }
 
@@ -372,7 +605,9 @@ class HealthConnectHistoryTest {
         goOnUntil { workoutsThere().isNotEmpty() }
         assertNotNull(opened().history.value)
         assertNull(HealthConnectExport(app, store, FakeHealthConnect(installation = "new phone")) { 180 }.history.value)
-        listOf("", "{", "{}", "[]", "{\"from\":1,\"to\":2,\"sent\":[],\"failed\":false}").forEach {
+        listOf(
+            "", "{", "{}", "[]", "{\"from\":1,\"to\":2,\"sent\":[],\"failed\":false}", "{\"from\":1,\"to\":2,\"sent\":{},\"failed\":false,\"only\":\"gravity\"}",
+        ).forEach {
             prefs.edit().putString("last_install", connect.installation).putString("history", it).commit()
             assertNull(it, opened().history.value)
         }
@@ -388,7 +623,25 @@ class HealthConnectHistoryTest {
     }
 
     private companion object {
-        const val LIVES = 20
+        /** One for each kind, and some more. */
+        const val LIVES = 24
         const val STRENGTH_TRAINING = 308
+        const val FAR = 4_102_444_800L
+
+        val TYPES: List<KClass<out Record>> = listOf(
+            StepsRecord::class, DistanceRecord::class, ActiveCaloriesBurnedRecord::class, HeartRateRecord::class, RestingHeartRateRecord::class, OxygenSaturationRecord::class,
+            SleepSessionRecord::class, ExerciseSessionRecord::class, Vo2MaxRecord::class, HeartRateVariabilityRmssdRecord::class, SpeedRecord::class, StepsCadenceRecord::class,
+            CyclingPedalingCadenceRecord::class, ElevationGainedRecord::class, RespiratoryRateRecord::class, ActivityIntensityRecord::class, MindfulnessSessionRecord::class,
+            WeightRecord::class, BodyFatRecord::class, BasalMetabolicRateRecord::class, BloodPressureRecord::class,
+        )
+
+        /** What the names of the records of each kind begin with. */
+        val NAMES: Map<String, Set<String>> = mapOf(
+            "steps" to setOf("steps"), "distance" to setOf("dist"), "active kcal" to setOf("kcal"), "heart rate" to setOf("hr", "hrm"), "resting HR" to setOf("rhr"),
+            "SpO2" to setOf("spo2", "spo2m"), "sleep" to setOf("sleep"), "workout" to setOf("workout", "strength"), "VO₂ max" to setOf("vo2"), "HRV" to setOf("hrv"),
+            "speed" to setOf("speed"), "cadence" to setOf("cadence", "pedals"), "climb" to setOf("climb"), "breathing" to setOf("breathing"), "intensity" to setOf("intensity"),
+            "mindfulness" to setOf("breath"), "weight" to setOf("weight"), "body_fat" to setOf("body_fat"), "bmr" to setOf("bmr"),
+            "pressure" to setOf("pressure"),
+        )
     }
 }

@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.ui
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.response.InsertRecordsResponse
@@ -14,6 +13,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.FakeHealthConnect
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.exportOnly
 import club.touchtech.openmemeband.health.importBatch
 import club.touchtech.openmemeband.health.markParsed
 import club.touchtech.openmemeband.health.putMinutes
@@ -148,7 +148,7 @@ class SentToHealthConnectTest : RealApp() {
     fun `one sent with the others of its kind is said to be there`() {
         val start = at(40, 9)
         imported(start)
-        runBlocking { export.exportCategory(HealthPermission.getWritePermission(ExerciseSessionRecord::class)) }
+        assertTrue(runBlocking { export.exportOnly("workout") })
         assertEquals(listOf(start), there())
         open()
         assertTrue(said(start))
