@@ -741,7 +741,7 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
                         size = 64,
                     )
                 }
-                val range = if (d.minHr != null && d.maxHr != null) "${d.minHr}–${d.maxHr}" else null
+                val range = if (d.minHr != null && d.maxHr != null) shortRange("${d.minHr}", "${d.maxHr}") else null
                 // Without a reading, the figure above is one of them already.
                 val above = if (!summaryOnly) null else if (d.avgHr != null) R.string.h_average else R.string.h_resting
                 val stats = listOf(R.string.h_resting to d.restingHr?.toString(), R.string.h_average to d.avgHr?.toString(), R.string.h_range to range)

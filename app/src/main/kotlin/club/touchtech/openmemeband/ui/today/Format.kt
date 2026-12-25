@@ -201,6 +201,11 @@ private val ONE_AMOUNT = Regex("([−+-]?[\\d.,]+)(\u00A0\\D+)")
 internal fun rangeText(first: String, last: String): String =
     if (first == last) last else stringResource(R.string.disc_amount_span, startOfRange(first, last), last)
 
+/** [rangeText] where there is little room, in a cell or beside a chart: "53 – 61 bpm", and in English "53–61 bpm". */
+@Composable
+internal fun shortRange(first: String, last: String): String =
+    if (first == last) last else stringResource(R.string.today_day_range, startOfRange(first, last), last)
+
 /** "Today, 08:40" for a reading's time. */
 @Composable
 fun readingTime(epochSeconds: Long, clock: Clock): String {

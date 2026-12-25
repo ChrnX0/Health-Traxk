@@ -308,4 +308,15 @@ class StringsTest {
         }
         assertEquals("give FigureText a null in", "", (code + texts).joinToString("\n"))
     }
+
+    /** "44 – 156" in Portuguese, "44–156" in English, where only whole dates have the spaces: what joins the two ends is a text, and none of the code writes it. */
+    @Test
+    fun `a range is written the way its language writes it`() {
+        val code = code("").filter { (_, line) -> Regex("(?:\\}|\\$\\w+)–\\$|\\\\u00A0–\\\\u00A0\\$").containsMatchIn(line) }.map { (file, line) -> "$file: $line" }
+        val end = "%\\d\\$[\\d.,]*[ds](?:%%)?"
+        val texts = mapOf("values" to Regex("$end\\\\u00A0–(?: |\\\\u00A0)$end"), "values-pt-rBR" to Regex("$end–$end")).flatMap { (folder, wrong) ->
+            (strings(folder) - "today_date_range").filterValues(wrong::containsMatchIn).map { (name, text) -> "$folder $name: $text" }
+        }
+        assertEquals("shortRange() or a text joins the two ends in", "", (code + texts).joinToString("\n"))
+    }
 }

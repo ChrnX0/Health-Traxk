@@ -816,7 +816,6 @@
     <string name="settings_sleep_standard_short">Padrão</string>
     <string name="settings_spo2_summary_alert">%1$s\u00A0· alerta abaixo de %2$d%%</string>
     <string name="settings_stress_summary_relax">Dia todo\u00A0· lembretes para relaxar ativados</string>
-    <string name="settings_time_range">%1$s\u00A0– %2$s</string>
     <string name="settings_upd_section_auto">Verificação automática</string>
     <string name="settings_upd_section_channel">Canal de atualização</string>
     <string name="settings_upd_section_version">Versão instalada</string>

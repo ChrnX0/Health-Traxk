@@ -147,11 +147,11 @@ class OneNumberTest : RealApp() {
         band.counters = band.counters.copy(heartRate = 90)
         assertSees("Ao vivo 90 bpm 74 – 131 bpm")
         go(Route.MetricDetail(Metric.HEART_RATE))
-        assertSees("74–131")
+        assertSees("74 – 131")
         assertSees("Mais alto 131 bpm ")
         band.disconnect()
         settle(1500)
-        assertSees("74–131")
+        assertSees("74 – 131")
         tap("Semana")
         tap("Ver em texto")
         assertSees("mínima 74 bpm · máxima 131 bpm")
@@ -163,7 +163,7 @@ class OneNumberTest : RealApp() {
         live(Counters(steps = 8_100, kcal = 300, heartRate = 58, standingHours = 5))
         assertSees("Ao vivo 58 bpm 58 – 74 bpm")
         go(Route.MetricDetail(Metric.HEART_RATE))
-        assertSees("58–74")
+        assertSees("58 – 74")
         assertSees("Mais baixo 58 bpm ")
     }
 

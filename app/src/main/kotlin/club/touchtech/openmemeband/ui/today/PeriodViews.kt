@@ -189,7 +189,7 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
             HeroStats(
                 c.onRoseContainer,
                 stringResource(R.string.h_average) to avg?.toString(),
-                stringResource(R.string.h_range) to if (lo != null && hi != null) "$lo–$hi" else null,
+                stringResource(R.string.h_range) to if (lo != null && hi != null) shortRange("$lo", "$hi") else null,
             )
         }
     }

@@ -36,7 +36,7 @@
     <string name="traxk_sleep_evidence_interruptions">Acordou %1$s\u00A0· saiu da cama %2$s</string>
     <string name="traxk_sleep_evidence_samples">%1$s\u00A0· %2$s, em %3$d%% da noite</string>
     <string name="traxk_sleep_evidence_oxygen_bands">Leituras de oxigênio por faixa</string>
-    <string name="traxk_sleep_evidence_oxygen_bin">%1$d–%2$d%%</string>
+    <string name="traxk_sleep_evidence_oxygen_bin">%1$d\u00A0–\u00A0%2$d%%</string>
     <string name="traxk_sleep_evidence_heart_by_stage">Frequência cardíaca em cada estágio</string>
     <string name="traxk_sleep_evidence_stage_row">%1$s\u00A0· %2$.1f\u00A0bpm\u00A0· %3$s</string>
     <string name="traxk_sleep_pdf_export">Compartilhar PDF do sono</string>
@@ -146,7 +146,7 @@
     <string name="traxk_sleep_hrv_series">Variabilidade cardíaca (ms)</string>
     <string name="traxk_sleep_hrv_source">Quanto varia o tempo entre uma batida e outra (RMSSD), calculado a cada 5\u00A0minutos com leituras suficientes.</string>
     <string name="traxk_sleep_no_series">Esta noite veio sem leituras de batimentos nem de oxigênio.</string>
-    <string name="traxk_sleep_sample_range">%1$s\u00A0· %2$d–%3$d</string>
+    <string name="traxk_sleep_sample_range">%1$s\u00A0· %2$d\u00A0–\u00A0%3$d</string>
     <string name="traxk_sleep_sample_at">%1$s\u00A0· %2$d às %3$s</string>
     <string name="traxk_google_data">Sincronização automática com a Conexão Saúde</string>
     <string name="traxk_google_data_sub">Envia os dados autorizados à Conexão Saúde neste celular.</string>

@@ -333,7 +333,7 @@ class BandUseScreenTest : RealUse() {
         // Another band was left on a table for all of it.
         told(listOf(putOn(at(9, 8)), takenOff(at(1, 20))), ANOTHER)
         lookAtTheNight()
-        assertSees("A pulseira anotou que estava fora do pulso: 03:12–03:40.")
+        assertSees("A pulseira anotou que estava fora do pulso: 03:12 – 03:40.")
     }
 
     @Test
@@ -344,7 +344,7 @@ class BandUseScreenTest : RealUse() {
         band.connect()
         band.diary.files += listOf("1,18,${at(0, 3, 12)},0", "1,17,${at(0, 3, 40)},0")
         app.features.usage.refresh()
-        assertSees("fora do pulso: 03:12–03:40.")
+        assertSees("fora do pulso: 03:12 – 03:40.")
     }
 
     private companion object {

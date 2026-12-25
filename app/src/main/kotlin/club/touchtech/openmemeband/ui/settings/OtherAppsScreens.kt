@@ -67,6 +67,7 @@ import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dateTimeText
 import club.touchtech.openmemeband.ui.today.fullDate
+import club.touchtech.openmemeband.ui.today.shortRange
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.math.RoundingMode
@@ -451,7 +452,7 @@ private fun rowNote(key: String, row: ExternalRow): String? {
     val low = row.value2 ?: return null
     val high = row.value3
     return when (key) {
-        "skin_temp" -> if (high == null || low == high) null else "${number(low, 1)}–${externalText(key, high, null)}"
+        "skin_temp" -> if (high == null || low == high) null else shortRange(number(low, 1), externalText(key, high, null))
         "sleep" -> high?.let { stringResource(R.string.hcx_sleep_note, hm(low.roundToInt()), hm(it.roundToInt())) }
         "food" -> high?.let { stringResource(R.string.hcx_food_note, number(low, 0), number(it, 0)) }
         else -> null

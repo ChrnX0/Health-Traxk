@@ -463,7 +463,7 @@ internal fun SleepInterruptionsCard(interruptions: SleepInterruptions, offWrist:
             )
         }
         if (offWrist.times.isNotEmpty()) {
-            val times = offWrist.times.map { "${clock(it.start, zone)}–${clock(it.end, zone)}" }.joinToString(", ")
+            val times = offWrist.times.map { stringResource(R.string.today_time_range, clock(it.start, zone), clock(it.end, zone)) }.joinToString(", ")
             Text(stringResource(if (offWrist.noted) R.string.traxk_interruptions_noted else R.string.traxk_interruptions_worn, times), style = Omb.text.body, color = c.text)
         }
         if (interruptions.gapCount > 0) {

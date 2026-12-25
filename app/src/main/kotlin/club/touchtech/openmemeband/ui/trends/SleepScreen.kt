@@ -1568,7 +1568,7 @@ private fun stageRows(n: SleepNight, zone: ZoneId): List<TableRow> {
     val names = sleepStageLooks().associate { it.stage to stringResource(it.label) }
     return n.stages.sortedBy { it.start }.map {
         TableRow(
-            stringResource(R.string.traxk_table_span, clock(it.start, zone), clock(it.end, zone)),
+            stringResource(R.string.today_time_range, clock(it.start, zone), clock(it.end, zone)),
             stringResource(R.string.today_sub, names[it.stage] ?: stringResource(if (it.stage == SleepStage.OUT_OF_BED) R.string.traxk_table_stage_out else R.string.traxk_table_stage_unknown), hm(((it.end - it.start) / 60).toInt())),
         )
     }

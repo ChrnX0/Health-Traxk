@@ -67,7 +67,7 @@ internal fun momentText(millis: Long): String {
 
 @Composable
 private fun range(on: Boolean, start: DayTime, end: DayTime): String =
-    if (on) stringResource(R.string.settings_time_range, formatDayTime(start), formatDayTime(end)) else stringResource(R.string.settings_off)
+    if (on) stringResource(R.string.today_time_range, formatDayTime(start), formatDayTime(end)) else stringResource(R.string.settings_off)
 
 /** The parts of the heart-rate setting, which three cards share. */
 internal enum class HeartPart { MEASURING, ALERTS, SLEEP }
@@ -278,7 +278,7 @@ private val LISTS = setOf(
 @Composable
 internal fun plainValue(key: String, value: String): String = when (key) {
     PhoneSettings.QUIET -> PhoneSettings.quiet(value)?.let { q ->
-        if (q.enabled) stringResource(R.string.settings_time_range, clockText(q.startMinute), clockText(q.endMinute)) else stringResource(R.string.settings_off)
+        if (q.enabled) stringResource(R.string.today_time_range, clockText(q.startMinute), clockText(q.endMinute)) else stringResource(R.string.settings_off)
     } ?: value
     PhoneSettings.GOALS -> dailyGoalsSummary(DailyGoal.decode(value))
     PhoneSettings.THEME -> stringResource(

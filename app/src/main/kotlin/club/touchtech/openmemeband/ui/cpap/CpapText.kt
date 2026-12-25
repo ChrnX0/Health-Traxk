@@ -109,10 +109,10 @@ internal fun secondsText(seconds: Int): String = when {
 @Composable
 internal fun MaskSpan.text(zone: ZoneId): String {
     val off = end ?: return stringResource(R.string.cpap_mask_from, clock(start, zone))
-    return listOf(stringResource(R.string.settings_time_range, clock(start, zone), clock(off, zone)), lengthOf(clockMinutes(start, off))).joinToString("\u00A0· ")
+    return listOf(stringResource(R.string.today_time_range, clock(start, zone), clock(off, zone)), lengthOf(clockMinutes(start, off))).joinToString("\u00A0· ")
 }
 
 /** "23:50 – 07:20": from when the mask first went on to when it last came off. Null when nobody knows. */
 @Composable
 internal fun List<MaskSpan>.text(zone: ZoneId): String? =
-    lastOrNull()?.end?.let { off -> stringResource(R.string.settings_time_range, clock(first().start, zone), clock(off, zone)) }
+    lastOrNull()?.end?.let { off -> stringResource(R.string.today_time_range, clock(first().start, zone), clock(off, zone)) }

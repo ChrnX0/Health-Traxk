@@ -751,7 +751,6 @@
     <string name="traxk_table_hour">Média\u00A0%1$s\u00A0· de %2$s\u00A0a\u00A0%3$s\u00A0· %4$s</string>
     <string name="traxk_table_low">mínima %1$s</string>
     <string name="traxk_table_high">máxima %1$s</string>
-    <string name="traxk_table_span">%1$s\u00A0– %2$s</string>
     <string name="traxk_table_stage_unknown">Dormindo, sem estágio registrado</string>
     <string name="traxk_table_stage_out">Fora da cama</string>
     <string name="traxk_cover_days">%1$d de %2$d. As médias usam só esses dias.</string>

@@ -750,7 +750,6 @@
     <string name="traxk_table_hour">Average\u00A0%1$s\u00A0· from %2$s\u00A0to\u00A0%3$s\u00A0· %4$s</string>
     <string name="traxk_table_low">lowest %1$s</string>
     <string name="traxk_table_high">highest %1$s</string>
-    <string name="traxk_table_span">%1$s\u00A0– %2$s</string>
     <string name="traxk_table_stage_unknown">Asleep, stage not recorded</string>
     <string name="traxk_table_stage_out">Out of bed</string>
     <string name="traxk_cover_days">%1$d of %2$d. Averages use only those days.</string>
