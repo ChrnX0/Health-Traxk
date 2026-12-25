@@ -31,8 +31,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
-/** The page of the phone's alarm on the wrist: the setting, what is missing for it, what became of the last one, and a try. */
-class PhoneAlarmScreenTest : RealApp() {
+/**
+ * The page of the phone's alarm on the wrist: the setting, what is missing for it, what became of the last one, and a try. It keeps
+ * away from 06:30, when the band's own alarm rings and the app leaves the wrist to it.
+ */
+class PhoneAlarmScreenTest : InTheMorning() {
     private val band by lazy { SimulatedBand(app) }
     private val wrist get() = band.alarmPage
 
