@@ -270,7 +270,7 @@ internal fun NewTodayTab(
             }
         }
         // Each row by itself, made as it comes into sight: all of them at once held the list up while it scrolled.
-        if (empty) item(key = "empty") { EmptyDay() } else tiles.forEach { row ->
+        if (empty) item(key = "empty") { data?.value?.let { EmptyDay(it) } } else tiles.forEach { row ->
             item(key = "cards ${row.first()}") {
                 data?.value?.let { TileRow(row, TileData(it, extras, dayLive(), counted.value, isToday, vm.target(GoalKind.STANDING))) }
             }

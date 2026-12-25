@@ -100,6 +100,7 @@ internal fun LazyListScope.sleepPeriod(
         item(key = "empty") {
             NoDataCard(
                 stringResource(if (nights.isNotEmpty()) R.string.sleep_no_stages_period else if (month) R.string.sleep_no_data_month else R.string.sleep_no_data_week),
+                explained = data.noNight.size * 2 >= data.past.size,
             )
         }
         if (data.past.all { it.main == null }) {

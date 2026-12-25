@@ -584,7 +584,7 @@ private fun LazyListScope.stepsDetail(x: DetailContext) {
     val d = x.d
     val steps = d.activity.withLive(x.live.takeIf { x.isToday }).steps
     if (steps == null) {
-        item(key = "empty") { NoDataCard() }
+        item(key = "empty") { NoDataCard(explained = d.explained) }
         return
     }
     item(key = "hero") {
@@ -703,7 +703,7 @@ private fun LazyListScope.weekCard(x: DetailContext, kind: GoalKind, value: (Wee
 
 /** A day none of whose readings came: what the band noticed on it all the same, or that there is nothing. */
 private fun LazyListScope.noReadings(d: DayData, vararg what: Occurrences) {
-    if (what.all { it.of(d.alerts).isEmpty() }) item(key = "empty") { NoDataCard() }
+    if (what.all { it.of(d.alerts).isEmpty() }) item(key = "empty") { NoDataCard(explained = d.explained) }
     what.forEach { occurrences(it, d.alerts) }
 }
 
@@ -1104,7 +1104,7 @@ private fun LazyListScope.energyDetail(x: DetailContext) {
     val d = x.d
     val energy = BodyEnergy.of(d.energy)
     if (energy == null) {
-        item(key = "empty") { NoDataCard() }
+        item(key = "empty") { NoDataCard(explained = d.explained) }
     } else {
         item(key = "hero") {
             val c = Omb.colors
@@ -1335,7 +1335,7 @@ private fun LazyListScope.caloriesDetail(x: DetailContext, onEditGoals: () -> Un
     val active = inputs?.activeKcal ?: d.activity.withLive(x.live.takeIf { x.isToday }).activeKcal
     val ex = x.extras
     if (active == null) {
-        item(key = "empty") { NoDataCard() }
+        item(key = "empty") { NoDataCard(explained = d.explained) }
     } else {
         item(key = "hero") { CaloriesHero(active, x) }
         if (ex != null) {

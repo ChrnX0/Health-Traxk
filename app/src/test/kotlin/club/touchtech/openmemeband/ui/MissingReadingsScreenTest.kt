@@ -75,6 +75,9 @@ class MissingReadingsScreenTest : RealUse() {
     private val off = "Fora do pulso 14:00 – 17:00 3h 00m"
     private val turnedOff = "Desligada 23:00 – 00:00 1h 00m"
 
+    /** What a day without readings says when nobody knows why. */
+    private val waiting = "Os dados aparecem aqui após a sincronização"
+
     @Test
     fun `the page of the pulse says why each piece of the day is missing, when and for how long`() {
         aDayInPieces()
@@ -127,7 +130,32 @@ class MissingReadingsScreenTest : RealUse() {
             assertSees("Sem registros neste dia")
             assertSees("Por que faltam leituras")
             assertEquals("$metric", listOf("Fora do pulso o dia todo 24h 00m"), reasons())
+            assertGone(waiting)
         }
+    }
+
+    /** What isn't explained may still come from the band. */
+    @Test
+    fun `a day without a reading of which little is known still waits for a sync`() {
+        noted(putOn(at(-60)), takenOff(at(14)), putOn(at(17)))
+        show(Metric.HEART_RATE)
+        assertSees("Sem registros neste dia")
+        assertEquals(listOf(off), reasons())
+        assertSees(waiting)
+    }
+
+    @Test
+    fun `Hoje says of an empty day where the band was`() {
+        noted(putOn(at(-60)), takenOff(at(-30)), putOn(at(40)))
+        open(height = 5200, width = 384)
+        repeat(8) { tap("Dia anterior") }
+        for (classic in listOf(false, true)) {
+            app.features.update { it.copy(todayClassic = classic) }
+            assertSees("Sem registros neste dia")
+            assertSees("Fora do pulso · o dia todo")
+            assertGone(waiting)
+        }
+        app.features.update { it.copy(todayClassic = false) }
     }
 
     @Test
@@ -237,6 +265,7 @@ class MissingReadingsScreenTest : RealUse() {
         assertSees("Fora do pulso ${said(1)} a ${said(month.lengthOfMonth())}")
         assertGone("Sem motivo anotado")
         assertGone("A pulseira pode não ter sido usada")
+        assertGone(waiting)
     }
 
     /** What Hoje opens with, and what its card of the sleep says. */

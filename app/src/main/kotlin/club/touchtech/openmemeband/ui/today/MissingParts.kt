@@ -32,17 +32,20 @@ internal val Why.icon: Int get() = if (this == Why.CHARGING || this == Why.BATTE
 @Composable
 internal fun MissingReadings.Stretch.chargeText(): String? = charge?.let { stringResource(R.string.missing_charge, it.from, it.to) }
 
+/** "14:00 – 17:00 · carga de 35% a 100%", in a day of [daySeconds]. */
+@Composable
+internal fun MissingReadings.Stretch.timesText(daySeconds: Int): String {
+    val clock = rememberClock()
+    val times = if (end - start < daySeconds) stringResource(R.string.today_time_range, clock.at(start), clock.at(end)) else stringResource(R.string.missing_all_day)
+    return listOfNotNull(times, chargeText()).joinToString("\u00A0· ")
+}
+
 /** Why pieces of a day of [daySeconds] have no readings. Of many, the longest are in sight, by the hour like the others. */
 internal fun LazyListScope.missingReadings(missing: List<MissingReadings.Stretch>, daySeconds: Int) = titledRows(
     "missing", R.string.missing_title, missing,
     few = missing.sortedByDescending { it.end - it.start }.take(ROWS_IN_SIGHT).sortedBy { it.start },
     last = { Explain(stringResource(R.string.missing_how_who), stringResource(R.string.missing_how_gap)) },
-) { _, one ->
-    val clock = rememberClock()
-    val lasted = one.end - one.start
-    val times = if (lasted < daySeconds) stringResource(R.string.today_time_range, clock.at(one.start), clock.at(one.end)) else stringResource(R.string.missing_all_day)
-    FigureRow(stringResource(one.why.title), listOfNotNull(times, one.chargeText()).joinToString("\u00A0· "), formatMinutes((lasted / 60).toInt()))
-}
+) { _, one -> FigureRow(stringResource(one.why.title), one.timesText(daySeconds), formatMinutes(((one.end - one.start) / 60).toInt())) }
 
 /** "A pulseira ficou fora do pulso das 22:40 às 07:10.", or that it was so all night, when its hours are of other days. */
 @Composable

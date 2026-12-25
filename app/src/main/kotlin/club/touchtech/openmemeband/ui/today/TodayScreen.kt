@@ -80,6 +80,7 @@ import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.rememberMillis
+import club.touchtech.openmemeband.ui.health.DayData
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.nav.Tab
@@ -198,7 +199,7 @@ private fun DayCards(health: HealthViewModel, vm: TodayViewModel, date: LocalDat
         }
         when {
             d == null -> Unit
-            !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay()
+            !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay(d)
             else -> {
                 val rows = remember(d, settings) { tileRows(settings.todayCardOrder, settings.hiddenTodayCards, BodyEnergy.of(d.energy) != null) }
                 HealthTiles(rows, TileData(d, dayExtras, dayLive, counted, isToday, vm.target(GoalKind.STANDING)))
@@ -802,14 +803,19 @@ private fun GoalRingTile(p: GoalProgress, modifier: Modifier, wide: Boolean = fa
     }
 }
 
+/** A day without readings, and where the band was, when it says so. */
 @Composable
-internal fun EmptyDay() {
+internal fun EmptyDay(d: DayData) {
     val c = Omb.colors
     Column(
         Modifier.fillMaxWidth().padding(top = 0.dp).clip(OmbShapes.group).background(c.surfaceContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.h_no_data_title), style = Omb.text.cardTitle, color = c.text)
-        Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = c.textSecondary)
+        if (d.explained) {
+            d.missing.forEach { Text("${stringResource(it.why.title)}\u00A0· ${it.timesText(d.daySeconds)}", style = Omb.text.body, color = c.textSecondary) }
+        } else {
+            Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = c.textSecondary)
+        }
     }
 }
