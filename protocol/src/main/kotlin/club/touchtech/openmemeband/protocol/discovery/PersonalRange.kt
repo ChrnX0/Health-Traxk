@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.activity.alike
 import java.time.LocalDate
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sqrt
@@ -72,8 +73,17 @@ public class PersonalRange internal constructor(
         /** Few nights know neither the middle nor the spread well: 27% wider with 7 nights, 12% with 14, 4% with 42. Within 1% of what Student's t asks for. */
         private const val WIDER_WITH_FEW = 1.6
 
-        /** Standard error of a mean without its outer fifths against that of a plain mean, times 1.96. */
-        private const val MIDDLE_MARGIN = 1.07 * 1.96
+        /** Standard error of a mean without its outer fifths against that of a plain mean. */
+        private const val WITHOUT_FIFTHS = 1.07
+
+        /** How far to each side something known 95% of the time reaches, in its spreads. */
+        private const val MARGIN = 1.96
+
+        /** How much a night goes along with the one before it. The same for everybody: worked out from the nights of each, it told no better. */
+        private const val CARRY = 0.3
+
+        /** How much further off the middle of some nights may be, squared, because they go along with each other and it leaves out the outer fifths. */
+        private const val MIDDLE_DOUBT = WITHOUT_FIFTHS * WITHOUT_FIFTHS * (1 + CARRY) / (1 - CARRY)
 
         /** Null with fewer than [MIN_NIGHTS] usable nights. */
         public fun of(metric: NightMetric, nights: List<Reading>): PersonalRange? = of(metric, nights, null)
@@ -81,18 +91,42 @@ public class PersonalRange internal constructor(
         private fun of(metric: NightMetric, nights: List<Reading>, kind: DayKind?): PersonalRange? {
             val values = nights.usable().map { metric.scaled(it.value) }
             val (centre, spread) = middle(values, metric.step) ?: return null
-            val margin = MIDDLE_MARGIN * spread / sqrt(values.size.toDouble())
-            return PersonalRange(
-                metric,
-                Estimate(metric.unscaled(centre), metric.unscaled(centre - margin), metric.unscaled(centre + margin), values.size),
-                metric.unscaled(centre - WIDTH * spread),
-                // Oxygen can't go past 100, whatever the spread says.
-                metric.unscaled(centre + WIDTH * spread).let { if (metric == NightMetric.SPO2) it.coerceAtMost(100.0) else it },
-                centre,
-                spread,
-                kind,
-            )
+            return around(metric, centre, spread, WITHOUT_FIFTHS * spread / sqrt(values.size.toDouble()), values.size, kind)
         }
+
+        /** [doubt] is how far the [centre] itself may be from the true one, in the same spreads as [spread]. */
+        private fun around(metric: NightMetric, centre: Double, spread: Double, doubt: Double, nights: Int, kind: DayKind?): PersonalRange = PersonalRange(
+            metric,
+            Estimate(metric.unscaled(centre), metric.unscaled(centre - MARGIN * doubt), metric.unscaled(centre + MARGIN * doubt), nights),
+            metric.unscaled(centre - WIDTH * spread),
+            // Oxygen can't go past 100, whatever the spread says.
+            metric.unscaled(centre + WIDTH * spread).let { if (metric == NightMetric.SPO2) it.coerceAtMost(100.0) else it },
+            centre,
+            spread,
+            kind,
+        )
+
+        /**
+         * What is usual for the average of some nights, from what is usual for [each] of them. An average moves less than one night, the less the
+         * more nights it has, but it can't be told apart from the middle any better than that middle is known.
+         */
+        internal fun ofAverage(each: List<PersonalRange>): PersonalRange? {
+            if (each.size < 2) return each.firstOrNull()
+            val metric = each.first().metric
+            val kinds = each.groupBy { it.of }.values
+            val even = evened(each.size) * each.map { it.spread * it.spread }.average()
+            val doubt = kinds.sumOf { nights ->
+                val share = nights.size.toDouble() / each.size
+                share * share * nights.first().let { it.spread * it.spread * MIDDLE_DOUBT / it.typical.nights }
+            }
+            // The average of numbers that lean upwards, as those compared by their logarithm do, is above the middle one.
+            val lean = if (metric == NightMetric.HRV) (each.first().spread.let { it * it } - even) / 2 else 0.0
+            return around(metric, each.map { it.centre }.average() + lean, sqrt(even + doubt), sqrt(doubt), kinds.sumOf { it.first().typical.nights }, null)
+        }
+
+        /** How far the average of so many [nights] in a row usually is from the middle, squared, where one of them alone is at 1. */
+        private fun evened(nights: Int): Double =
+            (1 + 2 * (1 until nights).sumOf { (1 - it.toDouble() / nights) * CARRY.pow(it) }) / nights
 
         /** The range [before] tells, for a number that isn't a [NightMetric]. Less than [step] between two days says nothing. */
         public fun rangeBefore(days: List<Reading>, day: Long, unusual: Set<Long>, step: Double): ClosedRange<Double>? =

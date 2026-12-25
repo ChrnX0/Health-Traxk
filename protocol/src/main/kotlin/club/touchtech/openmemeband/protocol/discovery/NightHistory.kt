@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.data.Span
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** Everything the discoveries read, one value per signal and waking day. */
@@ -38,6 +39,20 @@ public data class NightHistory(
 
     /** What was usual on the morning of [day], with or without a reading on it; null with too few nights. The same for every screen, score and notice. */
     public fun usual(metric: NightMetric, day: Long): PersonalRange? = PersonalRange.before(metric, readings[metric].orEmpty(), day, source(metric, day), unusual, calendar)
+
+    /**
+     * What is usual for the average of the nights there are from [first] to [last], as it was known on the morning of [first]. Each time asleep is
+     * held against the nights before a day like its own, so a week half gone isn't short for having had no day off yet. Null without a night, with too
+     * few before them, or when they come from more than one source.
+     */
+    public fun usualAverage(metric: NightMetric, first: Long, last: Long): PersonalRange? {
+        val all = readings[metric].orEmpty()
+        val nights = all.filter { it.day in first..last }.usable()
+        if (nights.isEmpty() || metric != NightMetric.SLEEP_MINUTES && nights.distinctBy { it.source }.size > 1) return null
+        val kinds = nights.map { calendar?.kind(LocalDate.ofEpochDay(it.day)) }
+        val usual = kinds.distinct().associateWith { PersonalRange.before(metric, all, first, nights.first().source, unusual, calendar, it) ?: return null }
+        return PersonalRange.ofAverage(kinds.map(usual::getValue))
+    }
 
     /** The nights behind [usual], from the source that measured last. */
     public fun counted(metric: NightMetric, day: Long): List<Reading> = PersonalRange.counted(metric, readings[metric].orEmpty(), day, source(metric, day), unusual, calendar)
