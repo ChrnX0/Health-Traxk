@@ -4,13 +4,19 @@ import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.activity.alike
 import java.time.LocalDate
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
+
+/** The whole numbers inside a range: what the screens print of it, beside numbers that are printed whole too. */
+public fun ClosedRange<Double>.integers(): IntRange = ceil(start).toInt()..floor(endInclusive).toInt()
 
 /**
  * A number that is read all day long, such as the stress, against what is usual. The average of a day moves with the hours it was read in, down
  * with the night and up with the afternoon, so a day is held against the same hours of the days before it, of work or off as it is.
  */
 public data class DayLevel(
-    /** The average of the hours read, each counting as much as any other. */
+    /** The average of the hours read, each counting as much as any other; without those that too few other days have, while enough are left. */
     val value: Double,
     /** Where about nine in ten of those averages fall; null while too few days are known. */
     val range: ClosedRange<Double>?,
@@ -21,12 +27,17 @@ public data class DayLevel(
     /** Where about nine in ten of the quarters of each hour fall, also of the hours not read on this day. */
     val hours: Map<Int, ClosedRange<Double>>,
 ) {
-    /** Where [value] falls in [range]; null while there is none. */
+    /** What the screens print of [range]. */
+    public val whole: IntRange?
+        get() = range?.integers()
+
+    /** Where [value] falls, both as printed, so that 74 never reads "above" a range that ends at 74. Null while there is no [range]. */
     public val position: PersonalRange.Position?
-        get() = range?.let {
+        get() = whole?.let {
+            val printed = value.roundToInt()
             when {
-                value < it.start -> PersonalRange.Position.BELOW
-                value > it.endInclusive -> PersonalRange.Position.ABOVE
+                printed < it.first -> PersonalRange.Position.BELOW
+                printed > it.last -> PersonalRange.Position.ABOVE
                 else -> PersonalRange.Position.WITHIN
             }
         }
@@ -48,20 +59,29 @@ public data class DayLevel(
         public fun of(
             read: Map<LocalDate, Map<Int, List<Double>>>, date: LocalDate, unusual: Set<Long>, calendar: WorkCalendar, scale: ClosedRange<Double>,
         ): DayLevel? {
-            val today = read[date].orEmpty().takeIf { it.size >= MIN_HOURS } ?: return null
+            val all = read[date].orEmpty().takeIf { it.size >= MIN_HOURS } ?: return null
             val before = read.filterKeys { it >= date.minusDays(PersonalRange.WINDOW_DAYS.toLong()) && it < date }
+            val (known, _) = before.keys.told(date, unusual, calendar)
+            // Nothing says what is usual in the small hours of the one party, and the days without them would not be held against this one.
+            val common = all.filterKeys { hour -> known.count { hour in before.getValue(it) } >= PersonalRange.MIN_NIGHTS }
+            val today = common.takeIf { it.size >= MIN_HOURS } ?: all
             val same = before.mapValues { (_, hours) -> hours.filterKeys { it in today } }.filterValues { it.size >= today.size * SHARED }
             val (alike, kind) = same.keys.told(date, unusual, calendar)
-            val (known, _) = before.keys.told(date, unusual, calendar)
             return DayLevel(today.average(), PersonalRange.rangeOf(alike.map { same.getValue(it).average() }, STEP), alike.size, kind, hours(known.map(before::getValue), scale))
         }
 
         private fun Map<Int, List<Double>>.average(): Double = values.sumOf { it.average() } / size
 
-        /** By the quarter, as the line of a day is drawn. Those move more than the averages of whole hours, and a common day would often leave a range made of these. */
+        /**
+         * By the quarter, as the line of a day is drawn. Those move more than the averages of whole hours, and a common day would often leave a
+         * range made of these. An hour that is slept on some days only has a middle that none of them has, and a range around it would end far
+         * beyond all that was ever read in it.
+         */
         private fun hours(days: List<Map<Int, List<Double>>>, scale: ClosedRange<Double>): Map<Int, ClosedRange<Double>> = (0..23).mapNotNull { hour ->
-            val read = days.mapNotNull { it[hour] }.takeIf { it.size >= PersonalRange.MIN_NIGHTS } ?: return@mapNotNull null
-            PersonalRange.rangeOf(read.flatten(), STEP)?.let { hour to it.start.coerceIn(scale)..it.endInclusive.coerceIn(scale) }
+            val read = days.mapNotNull { it[hour] }.takeIf { it.size >= PersonalRange.MIN_NIGHTS }?.flatten() ?: return@mapNotNull null
+            PersonalRange.rangeOf(read, STEP)?.let {
+                hour to maxOf(it.start, read.min() - STEP).coerceIn(scale)..minOf(it.endInclusive, read.max() + STEP).coerceIn(scale)
+            }
         }.toMap()
 
         /** Those of these days that say what is usual on [date], and the kind they are of when they all are of one. */
