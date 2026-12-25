@@ -5,9 +5,11 @@ import club.touchtech.openmemeband.protocol.activity.SleepStage.AWAKE
 import club.touchtech.openmemeband.protocol.activity.SleepStage.DEEP
 import club.touchtech.openmemeband.protocol.activity.SleepStage.LIGHT
 import club.touchtech.openmemeband.protocol.activity.SleepStage.REM
+import club.touchtech.openmemeband.protocol.activity.SleepStageAverages
 import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Position
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlin.random.asJavaRandom
 import kotlin.test.Test
@@ -199,6 +201,104 @@ class StageRangesTest {
             }
             assertTrue(inside in 510..570, "$inside of 600 with $known nights known, in one of $asleep minutes")
         }
+    }
+
+    /** What is usual for the average of nights like [night], as many as [nights], by the ones before them. */
+    private fun usualAverage(night: SleepStageMinutes, nights: Int, before: Map<Long, SleepStageMinutes> = sixWeeks(), unusual: Set<Long> = emptySet()) =
+        StageRanges.ofAverage(before, day, SleepStageAverages.from(List(nights) { night })!!, unusual)
+
+    @Test
+    fun `a week of short nights has no less REM than usual on average, for it is held against nights as short`() {
+        val week = night(360)
+        val usual = usualAverage(week, 7)
+        assertEquals(setOf(DEEP, LIGHT, REM, AWAKE), usual.keys)
+        for ((stage, minutes) in listOf(DEEP to week.deep!!, LIGHT to week.light!!, REM to week.rem!!)) {
+            assertEquals(Position.WITHIN, usual.place(stage, minutes), "$stage: $minutes in ${usual[stage]}")
+        }
+        val whole = sixWeeks().values.map { it.rem!! }
+        assertTrue(whole.average() - week.rem > 15, "a plain average of the six weeks has ${whole.average()} minutes")
+    }
+
+    @Test
+    fun `a little less of a stage night after night is told of the average, though of none of its nights`() {
+        val little = night(420, rem = rem(420) - 14)
+        assertEquals(Position.WITHIN, usual(little).place(REM, little.rem!!), "${usual(little)}")
+        assertEquals(Position.BELOW, usualAverage(little, 7).place(REM, little.rem), "${usualAverage(little, 7)}")
+        val more = night(420, deep = 75 + 14)
+        assertEquals(Position.WITHIN, usual(more).place(DEEP, more.deep!!), "${usual(more)}")
+        assertEquals(Position.ABOVE, usualAverage(more, 7).place(DEEP, more.deep), "${usualAverage(more, 7)}")
+    }
+
+    @Test
+    fun `the more nights an average has the less it moves, down to how well what is usual is known`() {
+        // The seven nights of the test above. Of the 56.6 minutes to each side of one night an average keeps, by hand, sqrt(0.65 + 2.1262 / 7) with two nights,
+        // sqrt(0.2403 + 2.1262 / 7) with seven and sqrt(0.0605 + 2.1262 / 7) with thirty: how evenly they go along with each other, and how far off the middle
+        // of the seven known ones may be.
+        val off = listOf(-24, 24, 0, 0, 0, 24, -24)
+        val before = off.withIndex().associate { (i, minutes) -> day - 1 - i to night(390 + 10 * i, deep = 85 + 5 * i + minutes) }
+        assertEquals(43..157, usualAverage(night(420), 1, before)[DEEP], "the average of one night is that night")
+        assertEquals(45..155, usualAverage(night(420), 2, before)[DEEP])
+        assertEquals(58..142, usualAverage(night(420), 7, before)[DEEP])
+        assertEquals(66..134, usualAverage(night(420), 30, before)[DEEP])
+        assertEquals(62..168, usualAverage(night(450), 7, before)[DEEP], "30 minutes from the known ones, the line says less")
+        assertEquals(usual(night(450), before), usualAverage(night(450), 1, before))
+    }
+
+    @Test
+    fun `the time awake of an average goes by the plain mean, which the few bad nights are part of`() {
+        // Fourteen nights of 400 minutes: 8% of it awake in five, 10% in five, 12% in two and 30% in two. On average 12.4%, and 9.8% without the outer fifths.
+        val before = (List(5) { 32 } + List(5) { 40 } + List(2) { 48 } + List(2) { 120 }).withIndex().associate { (i, awake) -> day - 1 - i to night(400 - awake, awake = awake) }
+        assertEquals(0..112, usual(night(440, awake = 60), before)[AWAKE], "one night goes by the 9.8%")
+        assertEquals(5..119, usualAverage(night(440, awake = 60), 2, before)[AWAKE])
+        assertEquals(22..102, usualAverage(night(440, awake = 60), 7, before)[AWAKE])
+        assertEquals(33..91, usualAverage(night(440, awake = 60), 30, before)[AWAKE])
+        assertEquals(usual(night(440, awake = 60), before)[AWAKE], usualAverage(night(440, awake = 60), 1, before)[AWAKE])
+    }
+
+    @Test
+    fun `an average is held against the ordinary nights before its first, a week of them at least`() {
+        val told = usualAverage(night(420), 7)
+        val sick = night(420, deep = 0, rem = 0, awake = 200)
+        val others = (-6L..0L).associate { day - it to sick } + (43L..90L).associate { day - it to sick }
+        assertEquals(told, usualAverage(night(420), 7, sixWeeks() + others))
+        val fever = (5L..12L).map { day - it }.toSet()
+        assertEquals(usualAverage(night(420), 7, sixWeeks() - fever), usualAverage(night(420), 7, sixWeeks() + fever.associateWith { sick }, unusual = fever))
+        val seven = sixWeeks().filterKeys { it >= day - 7 }
+        assertEquals(4, usualAverage(night(420), 7, seven).size)
+        assertEquals(emptyMap(), usualAverage(night(420), 7, seven - (day - 3)))
+    }
+
+    @Test
+    fun `about nine in ten averages of common nights fall inside, of a week and of a month, with a week of nights known too`() {
+        for (known in listOf(42, 14, 7)) for (nights in listOf(7, 30)) {
+            val inside = (1..600).count { seed ->
+                val gauss = Random(seed).asJavaRandom()
+                var carried = gauss.nextGaussian()
+                // What makes a night differ goes along with the one before it.
+                fun next(): Double = (0.3 * carried + sqrt(1 - 0.3 * 0.3) * gauss.nextGaussian()).also { carried = it }
+                fun common() = (420 + 40 * gauss.nextGaussian()).roundToInt().let { length -> night(length, rem = (rem(length) + 15 * next()).roundToInt().coerceAtLeast(0)) }
+                val before = (known downTo 1).associate { day - it to common() }
+                val average = SleepStageAverages.from(List(nights) { common() })!!
+                StageRanges.ofAverage(before, day, average, emptySet()).place(REM, average.rem) == Position.WITHIN
+            }
+            assertTrue(inside in 525..585, "$inside of 600 with $known nights known, for $nights of them")
+        }
+    }
+
+    @Test
+    fun `the history tells the average of the nights whose stages are all known, beside what was usual before the first`() {
+        val fever = (5L..12L).map { day - it }.toSet()
+        val sick = night(420, deep = 0, rem = 0, awake = 200)
+        val week = (0L..6L).associate { day + it to night(400 + 10 * it.toInt()) }
+        val nights = sixWeeks() + fever.associateWith { sick } + week
+        fun history(nights: Map<Long, SleepStageMinutes>) = NightHistory(emptyMap(), emptyList(), emptyMap(), emptyList(), fever, stages = nights)
+        val average = SleepStageAverages.from(week.values.toList())!!
+        assertEquals(AverageStages(average, StageRanges.ofAverage(nights, day, average, fever)), history(nights).averageStages(day, day + 6))
+        assertEquals(average, history(nights + (day + 7 to sick)).averageStages(day, day + 6)?.minutes, "the night after isn't part of it")
+        val noAwake = history(nights + (day + 2 to night(420, awake = null))).averageStages(day, day + 6)!!
+        assertEquals(6, noAwake.minutes.nights, "one without its time awake is left out")
+        assertEquals(null, history(sixWeeks()).averageStages(day, day + 6))
+        assertEquals(emptyMap(), history(week).averageStages(day, day + 6)?.usual, "nothing is known before them")
     }
 
     @Test
