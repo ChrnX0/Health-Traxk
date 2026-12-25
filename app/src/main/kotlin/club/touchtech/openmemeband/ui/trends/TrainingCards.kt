@@ -118,8 +118,8 @@ internal fun LazyListScope.trainingSection(t: Trends, training: TrainingPage, on
         item(key = "training_row") {
             if (recovery != null && vo2 != null) {
                 AdaptiveCards(
-                    { m -> RecoveryTile(recovery, m, beside = stringResource(R.string.trends_vo2)) { onInfo(MetricInfo.RECOVERY) } },
-                    { m -> Vo2Tile(vo2, m, beside = stringResource(R.string.trends_recovery)) { onInfo(MetricInfo.VO2) } },
+                    { m -> RecoveryTile(recovery, m, shared = true) { onInfo(MetricInfo.RECOVERY) } },
+                    { m -> Vo2Tile(vo2, m, shared = true) { onInfo(MetricInfo.VO2) } },
                 )
             } else {
                 if (recovery != null) RecoveryTile(recovery) { onInfo(MetricInfo.RECOVERY) }
@@ -380,15 +380,15 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
 }
 
 /**
- * A card with a [figure] and no chart, which shares its line with the one that has the title [beside], or has it for itself. There it begins as the
- * other cards do; beside another the "?" stands on the figure's line, because on the title's it takes the room that its longest word needs.
+ * A card with a [figure] and no chart, which has its line for itself or [shared] with another. For itself it begins as the other cards do; beside
+ * another the "?" stands on the figure's line, because on the title's it takes the room that its longest word needs.
  */
 @Composable
 private fun FigureCard(
-    @DrawableRes icon: Int, title: String, iconTint: Color, modifier: Modifier, beside: String?, onInfo: () -> Unit, figure: @Composable () -> Unit, notes: @Composable () -> Unit,
+    @DrawableRes icon: Int, title: String, iconTint: Color, modifier: Modifier, shared: Boolean, onInfo: () -> Unit, figure: @Composable () -> Unit, notes: @Composable () -> Unit,
 ) {
     val c = Omb.colors
-    if (beside == null) {
+    if (!shared) {
         Card(c.surfaceContainer, modifier) {
             TopWithLevel(title, onInfo) {
                 TileTitle(icon, title, iconTint, c.text)
@@ -401,7 +401,7 @@ private fun FigureCard(
             modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TileTitle(icon, title, iconTint, c.text, beside)
+            TileTitle(icon, title, iconTint, c.text)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { figure() }
                 InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
@@ -412,11 +412,11 @@ private fun FigureCard(
 }
 
 @Composable
-private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier = Modifier, beside: String? = null, onInfo: () -> Unit) {
+private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier = Modifier, shared: Boolean = false, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
     val figure = @Composable { Text(stringResource(R.string.trends_hours, r.hours), style = tileFigure, color = c.text) }
-    FigureCard(R.drawable.ic_battery_charging, stringResource(R.string.trends_recovery), c.move, modifier, beside, onInfo, figure) {
+    FigureCard(R.drawable.ic_battery_charging, stringResource(R.string.trends_recovery), c.move, modifier, shared, onInfo, figure) {
         r.asOf?.let { at ->
             val date = Instant.ofEpochSecond(at).atZone(currentZone()).toLocalDate()
             val text = if (date == currentDate()) {
@@ -430,7 +430,7 @@ private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier = Modifier, bes
 }
 
 @Composable
-private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier = Modifier, beside: String? = null, onInfo: () -> Unit) {
+private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier = Modifier, shared: Boolean = false, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
     val figure = @Composable {
@@ -440,7 +440,7 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier = Modifier, beside: Strin
             FigureUnit(stringResource(R.string.trends_vo2_unit), Modifier.alignByBaseline())
         }
     }
-    FigureCard(R.drawable.ic_monitor_heart, stringResource(R.string.trends_vo2), c.heart, modifier, beside, onInfo, figure) {
+    FigureCard(R.drawable.ic_monitor_heart, stringResource(R.string.trends_vo2), c.heart, modifier, shared, onInfo, figure) {
         v.rating?.let { Meta(stringResource(R.string.trends_vo2_rating, stringResource(it.label())), c.text) }
         val date = Instant.ofEpochSecond(v.time).atZone(currentZone()).toLocalDate()
         Meta(stringResource(R.string.trends_vo2_measured, dayWord(date, locale, inside = true)), c.textSecondary)

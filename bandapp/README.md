@@ -6,7 +6,7 @@ Quick apps (`.rpk`) for the Xiaomi Smart Band 10, written for Xiaomi's Vela JS f
 |---|---|---|
 | `nav/` | Navigate (`club.touchtech.openmemeband.nav`) | Google Maps turn-by-turn directions. The phone opens it when directions start; it keeps the screen on and buzzes at each new turn |
 | `qr/` | QR codes (`club.touchtech.openmemeband.qr`) | QR codes and barcodes synced from the phone and kept on the band, so they work with the phone away. While one shows, the screen stays on at full brightness |
-| `traxk/` | Traxk (`club.touchtech.openmemeband.traxk`) | Last night kept on the band, mood notes in two taps, and strength sets with a rest timer. Works with the phone away; notes wait on the band until the phone has them |
+| `traxk/` | Traxk (`club.touchtech.openmemeband.traxk`) | Last night kept on the band, mood notes in two taps, and strength sessions: the exercises in the order of the routine, each set as the last time, warm-ups told apart, and the rest chosen for each exercise. Works with the phone away; notes wait on the band until the phone has them |
 
 ## Building
 
@@ -94,13 +94,24 @@ Codes are drawn like Navigate's arrow: black blocks on a white panel, one per ru
 
 | Direction | `t` | Fields |
 |---|---|---|
-| band → phone | `hello` | App opened (`v` 1); answered with `welcome`, `cfg` and `night` |
-| phone → band | `cfg` | `l` `pt` or `en`, `o` the phone's UTC offset in minutes, `h24`, `x` the exercises done last, newest first, at most 12 `{n name, r reps, w kg}` (`w` is left out for body weight) |
+| band → phone | `hello` | App opened (`v` 2; 1 until 0.1.2, which keeps no plan); answered with `welcome`, `cfg` and `night` |
+| phone → band | `cfg` | `l` `pt` or `en`, `o` the phone's UTC offset in minutes, `h24`; for a `hello` with `v` 2, `iv` the version of the strength plan and `in` in how many pieces it goes, and for one with `v` 1, `x` the exercises done last, newest first, at most 12 `{n name, r reps, w kg}` (`w` is left out for body weight). Sent again after an `ok` when the notes made another plan |
+| band → phone | `iron` | The app hasn't the plan `v` and asks for its piece `k`, the first being 0 (0.2.0). One piece at a time, after the notes, again every 4 s, 3 times at most, then at the next `cfg`. The phone answers with the piece, or with a `cfg` when that isn't its plan any more |
+| phone → band | `iron` | A piece of the plan: `v` and `k`, and what the next lines tell of `p`, `pu`, `q` and `x` |
 | phone → band | `night` | `d` the day it ended, `m` minutes asleep, `a` / `b` when it began and ended as text, `s` the stages, one letter for each of 46 columns (`NightStrip.kt`), and when known: `u` usual minutes, `hr` / `hu` resting heart rate and its usual, `v` / `vu` HRV and its usual. Only `t` when there's no night. Sent again if a sync ends within 10 min of the last `hello` |
-| band → phone | `notes` | `e`: at most 8 of the notes waiting, each with an id `i` and a kind `k`: `mood` (`m` which mood, so a correction replaces it, `at`, `v` 1–5), `set` (`st` when the session began, `at`, `x` exercise, `r` reps, `w` kg) or `undo` (`st`, `at` of the set to take back). Sent again every 4 s, 3 times at most, then at the next `hello` |
+| band → phone | `notes` | `e`: at most 8 of the notes waiting, each with an id `i` and a kind `k`: `mood` (`m` which mood, so a correction replaces it, `at`, `v` 1–5), `set` (`st` when the session began, `at`, `x` exercise, `r` reps, `w` kg, `u` 1 for a warm-up) or `undo` (`st`, `at` of the set to take back). Sent again every 4 s, 3 times at most, then at the next `hello` |
 | phone → band | `ok` | `i`: the ids the band can forget. Also those the phone couldn't read, or they would be sent for ever |
 
-The band keeps `cfg`, `night`, `out` (notes waiting) and `iron` (the workout under way) in `@system.storage`. The phone remembers the last 500 ids it filed (`files/traxk_band.json`), so a note deleted on the phone doesn't come back when an `ok` gets lost.
+The plan is all that the band needs to go through a session with the phone in a locker. `StrengthPlan.kt` works it out from the sessions that are over, and `TraxkPlan.kt` cuts it in pieces:
+- `x`: at most 30 exercises `{n name, s sets, u warm-ups, p, pu}`, those of the routine first. `s` and `u` are those of the last time, `[reps, kg]` each, or `[reps]` for body weight.
+- `q`: the sessions in their turn, the one to come first, each a list of `[place of the exercise in x, how many sets in a row]`.
+- `p` and `pu`: seconds to rest after a set and after a warm-up. Those of the first piece are for every exercise that doesn't bring its own; `pu` is left out when it's the same as `p`.
+
+A piece holds whole items, at most 520 bytes of them, and the lists of the pieces are joined in order. Messages of up to about 600 bytes were seen to arrive on a Band 10; nobody has seen a longer one. A session under way isn't in the plan, so the plan doesn't change with every set: the band adds what it did itself, and once the session is over it moves its own plan on to the next turn (`turnedPlan`), so two sessions in a row work without the phone. A session is over after 2 hours without a set, on both sides.
+
+The rules for what comes next live twice, in `ExerciseNames.kt`, `StrengthLog.kt` and `RestTimes.kt` for the phone and in `src/common/logic.js` for the band. `app/src/test/resources/traxk-strength.json` has sessions made step by step that both sides are tested with (`TraxkPlanTest.kt` and `test/strength.test.mjs`): change a rule on both, and add its case there.
+
+The band keeps `cfg`, `night`, `plan`, `out` (notes waiting) and `iron` (the workout under way) in `@system.storage`. The phone remembers the last 500 ids it filed (`files/traxk_band.json`), so a note deleted on the phone doesn't come back when an `ok` gets lost.
 
 The app only buzzes `long` or `short`: Xiaomi's docs list no custom patterns for the Band 10. It never reads the heart rate itself: a developer reports `service.health` restarting the Band 10.
 

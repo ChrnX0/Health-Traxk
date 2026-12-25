@@ -527,10 +527,12 @@ class GattOmronLinkTest {
 
     @Test
     fun `the log says what happened, and not with whom`() = runTest {
-        val from = LogBook.tail.value.size
+        // The log keeps its last lines only: once the tests before filled it, counting them would leave out all that comes.
+        val mark = "here begins what is told of the ones below"
+        LogBook.i(mark)
         trouble { link(reach { connects = { 133 } }) }
         trouble { visit(reach { bond = BluetoothDevice.BOND_BONDED }) }
-        val told = LogBook.tail.value.drop(from).joinToString("\n")
+        val told = LogBook.tail.value.takeLastWhile { mark !in it }.joinToString("\n")
         assertTrue(told, "133" in told)
         for (address in listOf(device().mac, device().mac.replace(":", ""), device().mac.takeLast(8))) assertFalse(told, address in told)
     }

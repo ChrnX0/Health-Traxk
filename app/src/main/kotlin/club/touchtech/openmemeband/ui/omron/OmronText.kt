@@ -15,9 +15,8 @@ import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronReading
 import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.ui.settings.externalText
-import club.touchtech.openmemeband.ui.workouts.dayName
 import club.touchtech.openmemeband.ui.workouts.oneDecimal
-import club.touchtech.openmemeband.ui.workouts.timeOfDay
+import club.touchtech.openmemeband.ui.workouts.whenText
 import java.time.ZoneOffset
 
 /** One text for each device, where the two aren't told in the same words. */
@@ -76,10 +75,7 @@ internal val PressureReading.warnings: List<Int>
 
 /** "Today, 07:10", as the clock of the device said, wherever the phone is by now. */
 @Composable
-internal fun OwnReading<*>.moment(): String {
-    val zone = ZoneOffset.ofTotalSeconds(tz)
-    return stringResource(R.string.workouts_day_at, dayName(at, zone), timeOfDay(at, zone))
-}
+internal fun OwnReading<*>.moment(): String = whenText(at, ZoneOffset.ofTotalSeconds(tz))
 
 /** What the app is doing, beside a circle that turns. A percent that counted one by one would never let a screen reader finish. */
 @Composable

@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.settings
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,7 +52,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ago
-import club.touchtech.openmemeband.ui.today.fullDate
+import club.touchtech.openmemeband.ui.today.dayName
 import java.time.Instant
 import java.time.ZoneId
 
@@ -238,15 +238,13 @@ private fun HealthConnectSummary(health: HealthViewModel, on: Boolean, granted: 
     val history = asked?.takeIf { on }
     val lastRead = others.lastReadMillis
     SettingsCard(
-        stringResource(
-            when {
-                !on -> R.string.hcx_off
-                status.issue != null || status.failed || others.failed.isNotEmpty() || history?.failed == true -> R.string.hcx_failed
-                history != null -> R.string.hcx_history
-                status.lastExportMillis == null || lastRead == null -> R.string.hcx_waiting
-                else -> R.string.hcx_on
-            },
-        ),
+        when {
+            !on -> stringResource(R.string.hcx_off)
+            status.issue != null || status.failed || others.failed.isNotEmpty() || history?.failed == true -> stringResource(R.string.hcx_failed)
+            history != null -> historyTitle(history)
+            status.lastExportMillis == null || lastRead == null -> stringResource(R.string.hcx_waiting)
+            else -> stringResource(R.string.hcx_on)
+        },
     ) {
         Text(
             stringResource(R.string.hcx_counts, writes.count { it in granted }, writes.size, reads.count { it in granted }, reads.size),
@@ -274,7 +272,7 @@ private fun HealthConnectSummary(health: HealthViewModel, on: Boolean, granted: 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(stringResource(R.string.hcx_now), { health.exportNow() }, enabled = on && !busy)
             if (history == null) {
-                PillButton(stringResource(R.string.h_hc_export_all), health::sendAllHistory, style = PillStyle.TONAL, enabled = on && !busy)
+                PillButton(stringResource(R.string.h_hc_export_all), { health.sendHistory() }, style = PillStyle.TONAL, enabled = on && !busy)
             } else {
                 PillButton(stringResource(R.string.hcx_history_stop), health::stopHistory, style = PillStyle.TONAL)
             }
@@ -282,11 +280,20 @@ private fun HealthConnectSummary(health: HealthViewModel, on: Boolean, granted: 
     }
 }
 
-/** How far the whole history got, by the day that it got to. */
+/** Which history is on its way: all of it or, by its name, one kind. */
+@Composable
+internal fun historyTitle(history: HealthConnectExport.History): String =
+    history.only?.let { stringResource(R.string.hcx_kind_history, stringResource(healthMetricLabel(it))) } ?: stringResource(R.string.hcx_history)
+
+/** The day that the history got to, once some of it went. */
+@Composable
+private fun reachedDay(history: HealthConnectExport.History): String? = history.next?.takeIf { it > history.from }
+    ?.let { dayName(Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).toLocalDate(), inside = true) }
+
+/** How far the history got, by the day that it got to. */
 @Composable
 internal fun HistoryProgress(history: HealthConnectExport.History) {
-    val day = history.next?.takeIf { it > history.from }
-        ?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(fullDate(LocalConfiguration.current.locales[0])) }
+    val day = reachedDay(history)
     BodyNote(
         when {
             history.failed && day != null -> stringResource(R.string.hcx_history_failed, day)
@@ -301,26 +308,34 @@ internal fun HistoryProgress(history: HealthConnectExport.History) {
 
 @Composable
 private fun WrittenKinds(health: HealthViewModel, status: HealthConnectExport.Status, granted: Set<String>, on: Boolean) {
-    val kinds = remember(status, granted) { health.healthConnectTypeStatuses() }
+    val history by health.history.collectAsStateWithLifecycle()
+    val kinds = remember(status, history, granted) { health.healthConnectTypeStatuses() }
     RowGroup {
         kinds.forEach { kind ->
             row {
                 val allowed = kind.permission in granted
+                val going = history?.takeIf { on && it.only == kind.key }
                 Column {
                     ListRow(
-                        healthMetricLabel(kind.key),
+                        stringResource(healthMetricLabel(kind.key)),
                         when {
                             !allowed -> stringResource(R.string.hcx_state_off)
+                            // Where it stopped is said at the top of the page.
+                            going?.failed == true -> stringResource(R.string.settings_hc_last_failed)
+                            going != null -> reachedDay(going)?.let { stringResource(R.string.hcx_kind_reached, it) } ?: stringResource(R.string.hcx_kind_begun)
                             kind.lastExportMillis == null && kind.held == 0 -> stringResource(R.string.hcx_state_waiting)
                             else -> listOfNotNull(
                                 kind.lastExportMillis?.let { counted(R.plurals.traxk_hc_type_last, kind.lastCount ?: 0, ago(it)) },
                                 kind.held.takeIf { it > 0 }?.let { counted(R.plurals.hcx_state_held, it) },
                             ).joinToString("\n")
                         },
-                        // The route goes with its workout.
-                        trailing = if (on && allowed && kind.key != "route") ({
-                            TextButton({ health.exportCategory(kind.permission) }, Modifier.inLine(), enabled = !status.running) { Text(stringResource(R.string.hcx_send_again)) }
+                        // The route goes with its workout. One history goes at a time.
+                        trailing = if (going != null) ({
+                            TextButton(health::stopHistory, Modifier.inLine()) { Text(stringResource(R.string.hcx_kind_stop)) }
+                        }) else if (on && allowed && kind.key != "route") ({
+                            TextButton({ health.sendHistory(kind.key) }, Modifier.inLine(), enabled = !status.running && history == null) { Text(stringResource(R.string.hcx_send_again)) }
                         }) else null,
+                        problem = going?.failed == true,
                     )
                 }
             }
@@ -328,31 +343,30 @@ private fun WrittenKinds(health: HealthViewModel, status: HealthConnectExport.St
     }
 }
 
-@Composable
-private fun healthMetricLabel(key: String): String = stringResource(
-    when (key) {
-        "steps" -> R.string.traxk_hc_type_steps
-        "distance" -> R.string.traxk_hc_type_distance
-        "active kcal" -> R.string.traxk_hc_type_active_kcal
-        "heart rate" -> R.string.traxk_hc_type_hr
-        "resting HR" -> R.string.traxk_hc_type_rhr
-        "SpO2" -> R.string.traxk_hc_type_spo2
-        "sleep" -> R.string.traxk_hc_type_sleep
-        "workout" -> R.string.traxk_hc_type_workout
-        "route" -> R.string.traxk_hc_type_route
-        "VO₂ max" -> R.string.traxk_hc_type_vo2
-        "HRV" -> R.string.traxk_hc_type_hrv
-        "speed" -> R.string.traxk_hc_type_speed
-        "cadence" -> R.string.traxk_hc_type_cadence
-        "climb" -> R.string.traxk_hc_type_climb
-        "breathing" -> R.string.traxk_hc_type_breathing
-        "intensity" -> R.string.traxk_hc_type_intensity
-        "planned" -> R.string.traxk_hc_type_planned
-        "mindfulness" -> R.string.traxk_hc_type_mindfulness
-        "weight" -> R.string.hcx_k_weight
-        "body_fat" -> R.string.hcx_k_body_fat
-        "bmr" -> R.string.hcx_k_bmr
-        "pressure" -> R.string.hcx_k_pressure
-        else -> error(key)
-    },
-)
+/** The name of what goes out, by its key in [HealthConnectExport.typeStatuses]. */
+@StringRes
+internal fun healthMetricLabel(key: String): Int = when (key) {
+    "steps" -> R.string.traxk_hc_type_steps
+    "distance" -> R.string.traxk_hc_type_distance
+    "active kcal" -> R.string.traxk_hc_type_active_kcal
+    "heart rate" -> R.string.traxk_hc_type_hr
+    "resting HR" -> R.string.traxk_hc_type_rhr
+    "SpO2" -> R.string.traxk_hc_type_spo2
+    "sleep" -> R.string.traxk_hc_type_sleep
+    "workout" -> R.string.traxk_hc_type_workout
+    "route" -> R.string.traxk_hc_type_route
+    "VO₂ max" -> R.string.traxk_hc_type_vo2
+    "HRV" -> R.string.traxk_hc_type_hrv
+    "speed" -> R.string.traxk_hc_type_speed
+    "cadence" -> R.string.traxk_hc_type_cadence
+    "climb" -> R.string.traxk_hc_type_climb
+    "breathing" -> R.string.traxk_hc_type_breathing
+    "intensity" -> R.string.traxk_hc_type_intensity
+    "planned" -> R.string.traxk_hc_type_planned
+    "mindfulness" -> R.string.traxk_hc_type_mindfulness
+    "weight" -> R.string.hcx_k_weight
+    "body_fat" -> R.string.hcx_k_body_fat
+    "bmr" -> R.string.hcx_k_bmr
+    "pressure" -> R.string.hcx_k_pressure
+    else -> error(key)
+}

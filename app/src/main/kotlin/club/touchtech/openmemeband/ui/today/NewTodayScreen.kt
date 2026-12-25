@@ -164,13 +164,14 @@ internal fun NewTodayTab(
         )
     }
 
+    val modes = modesToday()
     TabScreen {
         item(key = "date") {
             DateRow(day, today, battery, connected, onDay = health::showDay, onPick = { picking = true }) { navigator.select(Tab.BAND) }
         }
         // Without the band the first thing to know is that what follows may be old.
         if (!connected) item(key = "sync") { syncCard() }
-        if (isToday) item(key = "mode") { LifeModeRow { navigator.push(Route.LifeModes) } }
+        if (isToday && modes != null) item(key = "mode") { LifeModeRow(modes) { navigator.push(Route.LifeModes) } }
         val p = page
         if (p == null) {
             item(key = "loading") { Text(stringResource(R.string.day_loading), Modifier.padding(16.dp), style = Omb.text.body, color = Omb.colors.textSecondary) }

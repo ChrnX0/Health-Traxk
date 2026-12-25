@@ -7,7 +7,6 @@
     <string name="disc_footnote" formatted="false">Everything is worked out on this phone, from the last year of nights, and nothing is sent or written to the band. Margins hold about 95% of the time. This is not a diagnosis.</string>
     <string name="disc_dont_know">I don\'t know yet</string>
     <string name="disc_dated">%1$s: %2$s</string>
-    <string name="disc_span">%1$s to %2$s</string>
     <string name="disc_amount_span">%1$s\u00A0to\u00A0%2$s</string>
     <string name="disc_metric_resting">Resting heart rate</string>
     <string name="disc_metric_hrv">HRV</string>
@@ -56,7 +55,7 @@
     <string name="disc_usual_hours_behind">Behind the line is your usual at each hour. About nine in ten points of the line on other days fall there.</string>
     <!-- On the page of the pulse: "Average without walking · 71 bpm" -->
     <string name="pulse_still">Average without walking</string>
-    <string name="pulse_still_what">This is the average of when you were awake and had not walked for %1$s or more. Walking speeds up the heart, so the average of a whole day changes with how much you walked, and this one does not.</string>
+    <string name="pulse_still_what">This is the average of when you were awake and had not walked for %1$s or more. Walking speeds up the heart, so the average of a whole day changes with how much you walked, and this one changes much less.</string>
     <string name="pulse_still_out">Left out are the workouts, the hour after each one and, when the night was not recorded, everything until noon. The band only notices steps: cycling or lifting weights without a recorded workout counts as still.</string>
     <string name="pulse_usual_behind">The grey band is your usual at each hour, without the workouts. About nine in ten points of the line on other days fall in it.</string>
     <string name="disc_sentinel_title">Nights your body was under strain</string>
@@ -92,7 +91,7 @@
     <string name="disc_constancy_up">Steadier than in the 30\u00A0days before (%1$d%%).</string>
     <string name="disc_constancy_down">Less steady than in the 30\u00A0days before (%1$d%%).</string>
     <string name="disc_alike_title">Nights like the last one</string>
-    <string name="disc_alike_intro">Night of %1$s. The most alike among %2$d\u00A0nights:</string>
+    <string name="disc_alike_intro">%1$s: the most alike among %2$d\u00A0nights</string>
     <string name="disc_alike_missing">It takes %1$d signals on the last night and %2$d\u00A0nights to compare. Now: %3$s and %4$s.</string>
     <string name="disc_alike_no_tags">No diary tag has %1$d\u00A0nights yet. Fill in the sleep diary to find out what they share.</string>
     <string name="disc_alike_nothing">No diary tag shows up more in these nights than it usually does.</string>

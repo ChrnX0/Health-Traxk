@@ -242,9 +242,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         true
     }
 
-    /** Everything goes to Health Connect, from the first day there is. It takes minutes, and goes on with the app closed. */
-    fun askForHistory(): Job = scope.launch(Dispatchers.IO) {
-        healthConnect.askForHistory()
+    /** Everything, or [only] one kind, goes to Health Connect from the first day there is. It takes minutes, and goes on with the app closed. */
+    fun askForHistory(only: String? = null): Job = scope.launch(Dispatchers.IO) {
+        healthConnect.askForHistory(only)
         goOnWithHistory()
     }
 
@@ -258,7 +258,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         HealthConnectWorker.cancelHistory(context)
     }
 
-    /** The whole history, piece by piece. False when the rest is to be tried again later. */
+    /** The history that was asked for, piece by piece. False when the rest is to be tried again later. */
     internal suspend fun sendHistory(): Boolean {
         while (healthConnect.enabled) {
             val history = healthConnect.history.value ?: break
@@ -420,7 +420,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     fun report(): List<String> = syncer.report() + recordings.report() + cpap.report() + omron.values.flatMap { it.report() } + gps.report() + phone.report() + after.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}") +
-        listOfNotNull(healthConnect.history.value?.let { "Health Connect, whole history: ${(it.done * 100).toInt()}% sent${if (it.failed) ", the last try failed" else ""}" }) +
+        listOfNotNull(healthConnect.history.value?.let { "Health Connect, ${it.only ?: "whole"} history: ${(it.done * 100).toInt()}% sent${if (it.failed) ", the last try failed" else ""}" }) +
         others.state.value.let { listOf("Health Connect, other apps: ${if (it.lastReadMillis == null) "never read" else "read"}, failed: ${it.failed.ifEmpty { "none" }}") }
 
     fun log(line: String) = LogBook.i(line)

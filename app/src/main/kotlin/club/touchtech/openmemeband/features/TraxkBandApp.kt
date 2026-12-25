@@ -5,6 +5,7 @@ import android.text.format.DateFormat
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.ReadinessCalc
+import club.touchtech.openmemeband.health.RestTimesStore
 import club.touchtech.openmemeband.health.SleepReferences
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.TraxkNotes
@@ -13,6 +14,7 @@ import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.protocol.activity.NightStrip
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.StrengthPlan
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.rules.Elapsed
 import java.time.Instant
@@ -32,9 +34,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The phone side of the Traxk band app (bandapp/traxk): last night for the band to keep, and the moods
- * and sets noted there. The band app only hears us while it's open, so everything goes out when it says
- * hello, and the night again when a sync brings new data while it's probably still open.
+ * The phone side of the Traxk band app (bandapp/traxk): last night and the next strength sessions for the
+ * band to keep, and the moods and sets noted there. The band app only hears us while it's open, so
+ * everything goes out when it says hello, and the night again when a sync brings new data while it's
+ * probably still open. Of the plan of the sessions it is told only the version, and asks for the pieces
+ * when it hasn't that one.
  *
  * Health values, moods and exercise names are never logged: logs say how many.
  */
@@ -49,14 +53,21 @@ class TraxkBandApp(
     /** Asks the band for new files; it decides by itself when it's too soon. */
     private val sync: () -> Unit,
 ) : BandAppLink.Handler {
-    /** One message at a time, so notes are filed in the order they were made. */
+    /** One message at a time, so notes are filed in the order they were made and a plan has them all. */
     private val lock = Mutex()
+
+    /** What the band app said it understands: from [PLANS] on it keeps a plan. */
+    @Volatile private var speaks = 1
+
+    /** The plan that the band was told of last. */
+    @Volatile private var plan: TraxkPlan? = null
 
     @Volatile private var lastHello = 0L
 
     @Volatile private var lastSent = 0L
     private var nights = 0
     private var notes = 0
+    private var pieces = 0
 
     init {
         link.register(APP, this)
@@ -75,11 +86,12 @@ class TraxkBandApp(
         when (msg.optString("t")) {
             "hello" -> {
                 lastHello = clock()
+                speaks = msg.optInt("v", 1)
                 // The app repeats hello until it's welcomed; one answer is enough.
                 if (Elapsed.within(lastHello, lastSent, HELLO_DEBOUNCE_MS)) return
                 lastSent = lastHello
                 scope.launch(io) {
-                    link.send(APP, config().toString())
+                    lock.withLock { sendConfig() }
                     sendNight()
                     // Also with a night of today: it may have been read while it was still being slept.
                     sync()
@@ -93,25 +105,51 @@ class TraxkBandApp(
                         notes += done.size
                         LogBook.i("Traxk: ${done.size} notes from the band")
                         link.send(APP, JSONObject().put("t", "ok").put("i", JSONArray(done)).toString())
+                        if (speaks >= PLANS && plan().version != plan?.version) sendConfig()
                     }
                 }
             }
+            "iron" -> scope.launch(io) { lock.withLock { sendPiece(msg.optString("v"), msg.optInt("k")) } }
         }
     }
 
-    /** Language, clock and the exercises done last. */
-    internal fun config(): JSONObject {
-        // The name is what a set comes back with, so it goes whole; the band cuts it only on screen.
-        val done = StrengthLog.recent(StrengthLogStore.sessions(context), Int.MAX_VALUE).filter { it.name.length <= TraxkNotes.MAX_NAME }
-        val exercises = done.take(MAX_EXERCISES).map { e ->
-            val last = e.sets.single()
-            JSONObject().put("n", e.name).put("r", last.reps).putOpt("w", last.kg)
-        }
-        return JSONObject().put("t", "cfg")
+    private fun sendConfig() {
+        plan = if (speaks >= PLANS) plan() else null
+        link.send(APP, config(plan).toString())
+    }
+
+    /** Answers with the [piece] of the plan that the band asked for, or says which plan there is now when that one isn't it any more. */
+    private fun sendPiece(version: String, piece: Int) {
+        speaks = maxOf(speaks, PLANS)
+        val asked = plan?.takeIf { it.version == version } ?: plan().takeIf { it.version == version } ?: return sendConfig()
+        plan = asked
+        val message = asked.message(piece) ?: return
+        if (link.send(APP, message.toString())) pieces++
+    }
+
+    /** Without the names that wouldn't come back whole: a set comes back with the name of its exercise. */
+    private fun plan(): TraxkPlan {
+        val sessions = StrengthLogStore.sessions(context)
+            .map { s -> s.copy(exercises = s.exercises.filter { it.name.length <= TraxkNotes.MAX_NAME }) }.filter { it.exercises.isNotEmpty() }
+        return TraxkPlan.of(StrengthPlan.of(sessions, RestTimesStore.choices(context), clock() / 1000))
+    }
+
+    /** Language, clock and which [plan] there is. A band app that can't keep one gets the exercises done last instead. */
+    internal fun config(plan: TraxkPlan? = null): JSONObject {
+        val message = JSONObject().put("t", "cfg")
             .put("l", bandAppLanguage(context))
             .put("o", TimeZone.getDefault().getOffset(clock()) / 60_000)
             .put("h24", DateFormat.is24HourFormat(context))
-            .put("x", JSONArray(exercises))
+        return if (plan != null) message.put("iv", plan.version).put("in", plan.size) else message.put("x", JSONArray(lastDone()))
+    }
+
+    private fun lastDone(): List<JSONObject> {
+        // The name is what a set comes back with, so it goes whole; the band cuts it only on screen.
+        val done = StrengthLog.recent(StrengthLogStore.sessions(context), Int.MAX_VALUE).filter { it.name.length <= TraxkNotes.MAX_NAME }
+        return done.take(MAX_EXERCISES).map { e ->
+            val last = e.sets.single()
+            JSONObject().put("n", e.name).put("r", last.reps).putOpt("w", last.kg)
+        }
     }
 
     /** Sends the latest night, or that there's none. */
@@ -140,12 +178,13 @@ class TraxkBandApp(
     }
 
     fun report(): List<String> = listOf(
-        "Traxk band app ${if (installed() != null) "installed" else "not installed"}; $nights nights sent, $notes notes received",
+        "Traxk band app ${if (installed() != null) "installed" else "not installed"}; $nights nights and $pieces pieces of the strength plan sent, $notes notes received",
     )
 
     companion object {
         const val APP = "${BandAppLink.OUR_PREFIX}.traxk"
         private const val MAX_EXERCISES = 12
+        private const val PLANS = 2
         private const val HELLO_DEBOUNCE_MS = 1_500L
         private const val LIVE_MS = 10 * 60_000L
     }

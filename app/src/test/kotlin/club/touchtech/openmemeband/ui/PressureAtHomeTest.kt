@@ -4,8 +4,8 @@ import android.provider.Settings
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.ui.nav.Route
-import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.dateRange
+import club.touchtech.openmemeband.ui.today.dayName
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -26,7 +26,7 @@ class PressureAtHomeTest : RealPressure() {
     private fun records() = between("Registros", "Como medir em casa").drop(1)
 
     private fun span(from: Long, to: Long) = LocalDate.now().let { plain(app.resources.dateRange(it.minusDays(from), it.minusDays(to), it, portuguese)) }
-    private fun day(back: Long) = plain(LocalDate.now().minusDays(back).format(ShortDate.DAY.format(portuguese)))
+    private fun day(back: Long) = LocalDate.now().let { plain(activity.resources.dayName(it.minusDays(back), inside = false, it, portuguese)) }
 
     // --- the average ---
 
@@ -268,17 +268,16 @@ class PressureAtHomeTest : RealPressure() {
         kept(listOf(taken(1, "22:00", 121, 78), taken(1, "22:02", 125, 80)), there)
         val weighed = moment(1, "22:05").toEpochSecond(there)
         store.putExternal(listOf(ExternalRow("w", "weight", weighed, weighed, there.totalSeconds, 80.4, app = clinic)), 1)
-        val yesterday = date(1)
         open(height = 9_000)
-        assertSees("Medidor de pressão Omron · $yesterday")
+        assertSees("Medidor de pressão Omron · ontem")
         tap("Pressão arterial")
-        assertEquals(listOf("$yesterday, 22:02", "$yesterday, 22:00"), records().filter { ":" in it })
-        assertSees("Medidor de pressão Omron · $yesterday, 22:02 · pulso 62")
+        assertEquals(listOf("Ontem, 22:02", "Ontem, 22:00"), records().filter { ":" in it })
+        assertSees("Medidor de pressão Omron · ontem, 22:02 · pulso 62")
         assertEquals(listOf("Noite", "123/79 mmHg", "2 medidas"), average().dropWhile { it != "Noite" }.take(3))
         assertEquals(listOf("${day(1)} · 123/79 mmHg"), tips("Pressão arterial"))
         go(Route.OtherAppMetric("weight"))
-        assertSees("$clinic · $yesterday, 22:05")
-        assertEquals("the hour is in its row too", 2, written().count { "$yesterday, 22:05" in it })
+        assertSees("$clinic · ontem, 22:05")
+        assertEquals("the hour is in its row too", 2, written().count { "ontem, 22:05" in it.lowercase() })
     }
 
     // --- the words ---

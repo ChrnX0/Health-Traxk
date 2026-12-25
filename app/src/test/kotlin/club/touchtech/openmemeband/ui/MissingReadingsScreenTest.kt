@@ -253,7 +253,7 @@ class MissingReadingsScreenTest : RealUse() {
             takenOff(on(11, 22)), charged(on(11, 22, 5), on(12, 5), 20, 100), putOn(on(12, 7, 30)),
         )
         showMonth()
-        assertSees("Fora do pulso ${said(5)} a ${said(7)}")
+        assertSees("Fora do pulso 5 – ${said(7)}")
         assertSees("No carregador ${said(12)}")
         assertSees("Sem motivo anotado ${said(20)} · ${said(25)}")
         assertSees("A pulseira pode não ter sido usada")
@@ -264,7 +264,7 @@ class MissingReadingsScreenTest : RealUse() {
         atHour(14)
         noted(putOn(at(8, date = month.minusDays(9))), takenOff(at(8, date = month.minusDays(3))), putOn(at(8, date = month.plusMonths(1))))
         showMonth()
-        assertSees("Fora do pulso ${said(1)} a ${said(month.lengthOfMonth())}")
+        assertSees("Fora do pulso 1 – ${said(month.lengthOfMonth())}")
         assertGone("Sem motivo anotado")
         assertGone("A pulseira pode não ter sido usada")
         assertGone(waiting)

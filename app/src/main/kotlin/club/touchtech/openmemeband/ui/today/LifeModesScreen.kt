@@ -61,7 +61,6 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.LocalDate
 
 /**
@@ -312,11 +311,7 @@ private fun daysText(p: LifeModes.Period): String = daysText(LocalDate.ofEpochDa
 
 /** "21 Dec" or "8 – 21 Dec", with the year where it isn't this one. */
 @Composable
-private fun daysText(first: LocalDate, last: LocalDate): String = when {
-    first != last -> dateRange(first, last)
-    first.year == currentDate().year -> ShortDate.DAY.format(uiLocale()).format(first)
-    else -> ShortDate.YEAR.format(uiLocale()).format(first)
-}
+private fun daysText(first: LocalDate, last: LocalDate): String = if (first == last) shortDate(first) else dateRange(first, last)
 
 /** Something every mode does, so it has a tick and no switch. */
 @Composable
@@ -346,16 +341,22 @@ private fun measureText(mode: LifeMode): Int = when (mode) {
     LifeMode.SHIFT -> R.string.mode_measure_shift
 }
 
-/** On Today: the mode going on, or what it left changed on the band. Nothing on ordinary days. */
+/** The mode going on today, and one that is over with something on the band still as it left it. */
+internal data class ModesToday(val active: LifeModes.Period?, val owed: LifeModes.Period?)
+
+/** Null on ordinary days, when Today leaves no room for them. */
 @Composable
-internal fun LifeModeRow(onOpen: () -> Unit) {
+internal fun modesToday(): ModesToday? {
     val context = LocalContext.current
     val changed by LifeModeStore.changes.collectAsStateWithLifecycle()
     val periods = remember(changed) { LifeModeStore.periods(context) }
     val day = currentDate().toEpochDay()
-    val active = LifeModes.active(periods, day)
-    val owed = LifeModes.toPutBack(periods, day)
-    if (active == null && owed == null) return
+    return ModesToday(LifeModes.active(periods, day), LifeModes.toPutBack(periods, day)).takeIf { it.active != null || it.owed != null }
+}
+
+@Composable
+internal fun LifeModeRow(modes: ModesToday, onOpen: () -> Unit) {
+    val (active, owed) = modes
     RowGroup {
         owed?.let { row { NavRow(stringResource(R.string.mode_owed_title, stringResource(LifeModeSwitch.name(it.mode))), changedOnBand(it), R.drawable.ic_error, onClick = onOpen) } }
         active?.let { row { NavRow(stringResource(LifeModeSwitch.name(it.mode)), stringResource(R.string.mode_until, dayName(LocalDate.ofEpochDay(it.to), inside = true)), R.drawable.ic_event_note, onClick = onOpen) } }

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -109,6 +110,7 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
                     style = Omb.text.rowTitle,
                     color = Omb.colors.text,
                     modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
                 )
                 RowIconButton(R.drawable.ic_chevron_right, stringResource(R.string.traxk_plan_next)) { weekStart += 7 }
             }

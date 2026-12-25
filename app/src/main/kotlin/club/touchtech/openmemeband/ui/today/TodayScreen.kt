@@ -47,7 +47,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -110,6 +109,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -143,15 +143,13 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
     val today by health.today.collectAsStateWithLifecycle()
     LiveWatch(health, connected && day == today)
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
-    val locale = LocalConfiguration.current.locales[0]
-    val dateLabel = remember(day, locale) { day.format(fullDate(locale)) }
 
     TabScreen {
         item(key = "header") {
             Column {
                 TabHeader(
-                    title = dayTitle(day),
-                    subtitle = dateLabel,
+                    title = day.dayOfWeek.getDisplayName(TextStyle.FULL, uiLocale()).firstInText(),
+                    subtitle = shortDate(day),
                     subtitleIcon = null,
                     trailing = { BandButton(battery, connected) { navigator.select(Tab.BAND) } },
                 )

@@ -21,6 +21,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.trends.stretches
 import club.touchtech.openmemeband.ui.workouts.ribbonLength
 import org.junit.Assert.assertEquals
@@ -32,7 +33,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
@@ -162,9 +162,10 @@ class PhoneFindingsTest : RealApp() {
         open()
         go(Route.Discoveries)
         // Two weeks at least, however short the history.
-        val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag("pt-BR"))
-        assertSees(today.minusDays(13).format(format))
-        assertSees(today.format(format))
+        val first = today.minusDays(13)
+        val format = (if (first.year == today.year) ShortDate.DAY else ShortDate.YEAR).format(Locale.forLanguageTag("pt-BR"))
+        assertExactly(first.format(format).replace('\u00A0', ' '))
+        assertExactly(today.format(ShortDate.DAY.format(Locale.forLanguageTag("pt-BR"))).replace('\u00A0', ' '))
     }
 
     @Test
@@ -217,7 +218,7 @@ class PhoneFindingsTest : RealApp() {
         tap("Mês")
         tap("Mês anterior")
         assertSees("Dias sem registro de sono")
-        assertTrue("${texts()}", texts().any { Regex("^1 \\S+ a 14 \\S+ · 16 \\S+ a \\d+ \\S+$").matches(it) })
+        assertTrue("${texts()}", texts().any { Regex("^1 – 14 \\S+( \\d+)? · 16 – \\d+ \\S+( \\d+)?$").matches(it) })
     }
 
     @Test

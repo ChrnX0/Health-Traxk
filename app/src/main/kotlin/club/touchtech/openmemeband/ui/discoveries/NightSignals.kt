@@ -36,8 +36,10 @@ import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
+import club.touchtech.openmemeband.ui.today.shortDate
 import club.touchtech.openmemeband.ui.today.startOfRange
 import club.touchtech.openmemeband.ui.today.tint
+import java.time.LocalDate
 
 /** Nights drawn for each signal: the ones its usual range is made of. */
 private const val NIGHTS_DRAWN = PersonalRange.WINDOW_DAYS
@@ -166,7 +168,7 @@ private fun NightDots(metric: NightMetric, byDay: Map<Long, Double>, apart: Set<
             }
         }
     }
-    LabelsAlong(listOf(first, newest.day).map { dayText(it) }, Omb.text.meta, c.textSecondary)
+    LabelsAlong(listOf(first, newest.day).map { shortDate(LocalDate.ofEpochDay(it)) }, Omb.text.meta, c.textSecondary)
 }
 
 /** What the screen rests on. Last, because it only matters to whoever doubts a result above. */

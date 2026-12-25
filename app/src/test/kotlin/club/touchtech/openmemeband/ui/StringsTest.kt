@@ -328,6 +328,14 @@ class StringsTest {
         assertEquals("shortRange() or a text joins the two ends in", "", (code + texts).joinToString("\n"))
     }
 
+    /** The same day was "21 de dez. de 2026" in Descobertas and "Seg. 21 dez." on the other pages. */
+    @Test
+    fun `a day has its long form only where it stands for itself`() {
+        // The calendar, a birthday, and what is printed.
+        val alone = setOf("Format.kt", "ListsUi.kt", "ProfilePage.kt", "HealthReportSheet.kt", "PressureReport.kt", "SleepPdfReport.kt")
+        assertEquals("dayName() or dateRange() writes it in", "", code("").filter { (file, line) -> "fullDate(" in line && file !in alone }.joinToString("\n") { (file, line) -> "$file: $line" })
+    }
+
     /** "Apagar esta regra?" over a button that says "Excluir": whoever reads only the button has to know what was asked. */
     @Test
     fun `the button of a question says what was asked`() {

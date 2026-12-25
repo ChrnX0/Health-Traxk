@@ -7,7 +7,6 @@
     <string name="disc_footnote" formatted="false">Tudo é calculado neste celular, com as noites do último ano; nada é enviado nem gravado na pulseira. As margens valem em cerca de 95% das vezes. Isto não é um diagnóstico.</string>
     <string name="disc_dont_know">Ainda não sei</string>
     <string name="disc_dated">%1$s: %2$s</string>
-    <string name="disc_span">%1$s a %2$s</string>
     <string name="disc_amount_span">%1$s\u00A0a\u00A0%2$s</string>
     <string name="disc_metric_resting">Repouso</string>
     <string name="disc_metric_hrv">VFC</string>
@@ -57,7 +56,7 @@
     <string name="disc_usual_hours_behind">Atrás da linha está o seu normal em cada hora. Cerca de nove em cada dez pontos da linha dos outros dias caem ali.</string>
     <!-- Na página do pulso: "Média sem andar · 71 bpm" -->
     <string name="pulse_still">Média sem andar</string>
-    <string name="pulse_still_what">É a média de quando você estava acordado e sem andar havia %1$s ou mais. Andar acelera o coração, então a média do dia inteiro muda com o quanto você andou, e esta não.</string>
+    <string name="pulse_still_what">É a média de quando você estava acordado e sem andar havia %1$s ou mais. Andar acelera o coração, então a média do dia inteiro muda com o quanto você andou, e esta muda bem menos.</string>
     <string name="pulse_still_out">Ficam de fora os treinos, a hora seguinte a cada um e, sem o registro da noite, tudo até o meio-dia. A pulseira só percebe passos: pedalar ou levantar peso sem um treino registrado conta como parado.</string>
     <string name="pulse_usual_behind">A faixa cinza é o seu normal em cada hora, sem os treinos. Cerca de nove em cada dez pontos da linha dos outros dias caem nela.</string>
     <string name="disc_sentinel_title">Noites em que o corpo estava sob esforço</string>
@@ -93,7 +92,7 @@
     <string name="disc_constancy_up">Mais constante que nos 30\u00A0dias anteriores (%1$d%%).</string>
     <string name="disc_constancy_down">Menos constante que nos 30\u00A0dias anteriores (%1$d%%).</string>
     <string name="disc_alike_title">Noites parecidas com a última</string>
-    <string name="disc_alike_intro">Noite de %1$s. As mais parecidas entre %2$d\u00A0noites:</string>
+    <string name="disc_alike_intro">%1$s: as mais parecidas entre %2$d\u00A0noites</string>
     <string name="disc_alike_missing">São precisos %1$d sinais na última noite e %2$d\u00A0noites para comparar. Agora: %3$s e %4$s.</string>
     <string name="disc_alike_no_tags">Nenhuma etiqueta do diário tem %1$d\u00A0noites ainda. Preencha o diário do sono para saber o que elas têm em comum.</string>
     <string name="disc_alike_nothing">Nenhuma etiqueta do diário aparece mais nessas noites do que o normal.</string>

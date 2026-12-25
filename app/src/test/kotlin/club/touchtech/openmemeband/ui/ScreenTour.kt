@@ -39,6 +39,8 @@ import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.MyAirClient
 import club.touchtech.openmemeband.health.PretendMyAir
 import club.touchtech.openmemeband.health.RecordingStore
+import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.fillBreathing
 import club.touchtech.openmemeband.health.fillMotion
@@ -85,6 +87,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowSystemClock
 import java.io.File
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -197,6 +200,7 @@ class ScreenTour {
                 step == "nights" -> nights(app)
                 step == "lifts" -> lifts(app)
                 step == "routine" -> routine(app)
+                step == "diary" -> diary(app)
                 step == "felt" -> felt(app)
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
@@ -308,6 +312,33 @@ class ScreenTour {
         }
     }
 
+    /**
+     * The morning diary of every night of the database. After a drink, mostly before a day off, the heart rests 5 bpm higher, its variability is a quarter
+     * lower and the night gets a point less. A late coffee, a screen and a nap change nothing. Once a tour.
+     */
+    private fun diary(app: OpenMemeBandApp) {
+        if (SleepDiaryStore.all(app).isNotEmpty()) return
+        val store = app.features.health.store
+        val here = ZoneId.systemDefault()
+        val luck = Random(3)
+        fun one(factor: Factor, percent: Int) = factor.takeIf { luck.nextInt(100) < percent }
+        store.sleeps(0, System.currentTimeMillis() / 1000).filter { !it.nap }.forEach { night ->
+            val day = Instant.ofEpochSecond(night.end).atZone(here).toLocalDate()
+            val drink = one(Factor.ALCOHOL, if (day.dayOfWeek >= DayOfWeek.SATURDAY) 60 else 8)
+            val less = if (drink == null) 0 else 1
+            val entry = SleepDiaryStore.Entry(
+                quality = 3 + luck.nextInt(3) - less, energy = 3 + luck.nextInt(3) - less,
+                factors = listOfNotNull(drink, one(Factor.CAFFEINE, 30), one(Factor.SCREEN, 45), one(Factor.NAP, 15)).map { it.key }.toSet(),
+            )
+            SleepDiaryStore.save(app, day.toEpochDay(), entry)
+            if (drink != null) {
+                store.writableDatabase.execSQL("UPDATE summaries SET resting_hr = resting_hr + 5 WHERE ts = ?", arrayOf(day.atStartOfDay(here).toEpochSecond()))
+                store.writableDatabase.execSQL("UPDATE hrv SET rmssd = rmssd * 0.75 WHERE start < ? AND end_ts > ?", arrayOf(night.end, night.start))
+            }
+        }
+        store.notifyChanged()
+    }
+
     private fun felt(app: OpenMemeBandApp) = app.features.health.store.workouts().sortedBy { it.start }.forEachIndexed { i, w ->
         FeltEffortStore.rate(app, Span(w.start, w.end), listOf(5, 7, 4, 6, 8, 5, 3, 7, 6)[i % 9])
     }
@@ -359,10 +390,14 @@ class ScreenTour {
         }
     }
 
-    /** The whole history is on its way to Health Connect: with "5" five pieces of it went, with "5!" the one after them was refused. For this picture only. */
-    private fun history(app: OpenMemeBandApp, pieces: String) = runBlocking {
+    /**
+     * The whole history is on its way to Health Connect: with "5" five pieces of it went, with "5!" the one after them was refused. With "steps=5" it is
+     * that of the steps alone. For this picture only.
+     */
+    private fun history(app: OpenMemeBandApp, what: String) = runBlocking {
         val export = app.features.health.healthConnect
-        export.askForHistory()
+        val pieces = what.substringAfter('=')
+        export.askForHistory(only = what.substringBefore('=', "").ifEmpty { null })
         repeat(pieces.trimEnd('!').toInt()) { export.sendHistory() }
         if (pieces.endsWith('!')) {
             TourHealthConnect.refuses = true

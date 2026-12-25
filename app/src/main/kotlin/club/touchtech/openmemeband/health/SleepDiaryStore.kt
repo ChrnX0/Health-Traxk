@@ -24,7 +24,8 @@ internal object SleepDiaryStore {
         NAP("nap"),
     }
 
-    private val ATYPICAL_KEYS = setOf(
+    /** What makes a day no usual one. */
+    internal val ATYPICAL_KEYS = setOf(
         Factor.TRAVEL.key,
         Factor.ILLNESS.key,
         Factor.SHIFT_WORK.key,

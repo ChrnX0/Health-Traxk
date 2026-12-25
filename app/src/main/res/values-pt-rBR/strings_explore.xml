@@ -6,7 +6,6 @@
     <string name="field_week">7\u00A0dias</string>
     <string name="field_month">30\u00A0dias</string>
     <string name="field_year">1\u00A0ano</string>
-    <string name="field_from_to">%1$s a %2$s</string>
     <string name="field_empty">Nada foi lido neste período.</string>
     <string name="field_hint">Cada coluna é um dia, da meia-noite no alto à meia-noite embaixo. Toque em uma para ler e toque de novo para abrir o dia.</string>
     <string name="field_about">Uma fita por dia, lado a lado</string>

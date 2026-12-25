@@ -41,12 +41,14 @@ import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.recordings.nightName
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.today.Track
+import club.touchtech.openmemeband.ui.today.dateRange
+import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.word
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
 import club.touchtech.openmemeband.ui.trends.hm
@@ -125,9 +127,13 @@ internal fun amount(metric: NightMetric, value: Double, fine: Boolean = false): 
 @Composable
 internal fun difference(metric: NightMetric, value: Double): String = (if (value < 0) "−" else "+") + amount(metric, abs(value), fine = true)
 
+/** A night, by the day it ended on. */
 @Composable
-internal fun dayText(day: Long): String =
-    fullDate(uiLocale()).format(LocalDate.ofEpochDay(day))
+internal fun dayText(day: Long, inside: Boolean = false): String = dayName(LocalDate.ofEpochDay(day), inside)
+
+/** A night by its own name, where "today" would be read as the coming one. */
+@Composable
+internal fun nightText(day: Long): String = nightName(LocalDate.ofEpochDay(day - 1))
 
 /** A diary tag's name, or the user's own words, which stay as they were written [inside] a text too. */
 @Composable
@@ -161,7 +167,7 @@ private fun SentinelCard(
         }
         val newestFirst = result.alerts.asReversed()
         newestFirst.take(if (all) newestFirst.size else ALERTS_SHOWN).forEach { alert ->
-            val days = if (alert.from == alert.to) dayText(alert.from) else stringResource(R.string.disc_span, dayText(alert.from), dayText(alert.to))
+            val days = if (alert.from == alert.to) dayText(alert.from) else dateRange(LocalDate.ofEpochDay(alert.from), LocalDate.ofEpochDay(alert.to))
             val signals = alert.signals.map {
                 stringResource(R.string.disc_sentinel_signal, metricName(it.metric), amount(it.metric, it.value), amount(it.metric, it.usual.value))
             }
@@ -221,7 +227,7 @@ private fun ChangesCard(result: ChangeDay.Result?) = SettingsCard(stringResource
                 val window = if (change.earliest == change.latest) {
                     dayText(change.day)
                 } else {
-                    stringResource(R.string.disc_change_window, dayText(change.day), dayText(change.earliest), dayText(change.latest))
+                    stringResource(R.string.disc_change_window, dayText(change.day, inside = true), dayText(change.earliest, inside = true), dayText(change.latest, inside = true))
                 }
                 val suspects = if (causes.isEmpty()) {
                     listOf(stringResource(R.string.disc_change_no_suspect))
@@ -284,7 +290,7 @@ private fun AlikeCard(report: DiscoveryReport, onNight: (Long) -> Unit) = Settin
         )
         return@SettingsCard
     }
-    BodyNote(stringResource(R.string.disc_alike_intro, dayText(report.lastNight ?: return@SettingsCard), result.nights))
+    BodyNote(stringResource(R.string.disc_alike_intro, nightText(report.lastNight ?: return@SettingsCard), result.nights))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         result.similar.take(ALIKE_SHOWN).forEach { night -> PillButton(dayText(night.day), { onNight(night.day) }, Modifier, style = PillStyle.TONAL) }
     }

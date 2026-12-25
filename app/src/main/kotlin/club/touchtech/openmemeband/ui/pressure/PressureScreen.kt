@@ -141,7 +141,7 @@ private fun LastCard(mine: PressureReadings, zone: ZoneId) = SettingsCard(null) 
     val last = mine.rows.first()
     Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(externalText(PRESSURE, last.value, last.value2), style = Omb.text.figureM, color = Omb.colors.text)
-        val about = listOfNotNull(otherAppName(last.app), dateText(last, zone), notes(last, mine.leftOut.first(), named = false))
+        val about = listOfNotNull(otherAppName(last.app), dateText(last, zone, inside = true), notes(last, mine.leftOut.first(), named = false))
         Text(about.joinToString(DOT), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
     }
 }

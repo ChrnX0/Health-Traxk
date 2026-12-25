@@ -295,16 +295,12 @@ private fun rememberMusclesTaken(name: String): MusclesTaken? {
 @Composable
 internal fun ExerciseMusclesRow(name: String, onOpen: () -> Unit) {
     val taken = rememberMusclesTaken(name)
-    RowGroup {
-        row {
-            NavRow(
-                stringResource(R.string.muscle_row),
-                // The line keeps its place until it is known.
-                taken?.let { t -> t.trained?.let { told(it).replaceFirstChar(Char::uppercase) } ?: stringResource(R.string.muscle_trained_unknown) } ?: " ",
-                R.drawable.ic_accessibility, onClick = onOpen,
-            )
-        }
-    }
+    NavRow(
+        stringResource(R.string.muscle_row),
+        // The line keeps its place until it is known.
+        taken?.let { t -> t.trained?.let { told(it).replaceFirstChar(Char::uppercase) } ?: stringResource(R.string.muscle_trained_unknown) } ?: " ",
+        R.drawable.ic_accessibility, onClick = onOpen,
+    )
 }
 
 /** Says which muscles the exercise called [name] trains. What is tapped holds from then on, in every week. */

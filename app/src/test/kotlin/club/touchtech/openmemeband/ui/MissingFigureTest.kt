@@ -71,4 +71,13 @@ class MissingFigureTest : InTheMorning() {
         assertTrue("${heard()}", await { heard().any { it.startsWith("Coração, ") } })
         assertEquals("Coração, Sem leituras", heard().single { it.startsWith("Coração, ") })
     }
+
+    /** A white bar as large as a temperature stood in it, between "Não definido" and the words that say why. */
+    @Test
+    fun `without a forecast the big card of the weather says why, and nothing else`() {
+        open()
+        go(Route.WeatherMusic)
+        assertSees("Clima desativado")
+        assertEquals(listOf("Clima", "Clima desativado"), written().takeWhile { it != "Clima na pulseira" })
+    }
 }

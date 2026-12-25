@@ -39,7 +39,7 @@ private const val DEFAULT_BLOCKS = 8
 private const val DEFAULT_RUN = 2
 
 /** Diary tags someone can choose to do or not on a given night. Alcohol and illness are left out on purpose. */
-private val CHOOSABLE = listOf(
+internal val CHOOSABLE = listOf(
     SleepDiaryStore.Factor.CAFFEINE,
     SleepDiaryStore.Factor.SCREEN,
     SleepDiaryStore.Factor.LATE_WORKOUT,
@@ -105,7 +105,7 @@ private fun RunningTrial(trial: DiscoveryStore.Trial, tonight: Long, model: Disc
     nights.filter { it.day < tonight }.takeLast(NIGHTS_TO_MARK).asReversed().forEach { night ->
         SwitchListRow(
             stringResource(R.string.disc_trial_followed),
-            stringResource(R.string.disc_dated, dayText(night.day), side(trial.factor, night.withFactor)),
+            stringResource(R.string.disc_dated, nightText(night.day), side(trial.factor, night.withFactor)),
             checked = night.day !in trial.notFollowed,
             margin = 0.dp,
         ) { model.setFollowed(trial, night.day, it) }

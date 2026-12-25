@@ -281,14 +281,13 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
                     val first = today.minusDays(days - 1L)
                     val dates = nights.orEmpty().map { it.session }.byDay(currentZone()).filter { !it.main.nap }.map { it.date }
                         .filter { it in first..today }.sortedDescending()
-                    val format = fullDate(locale)
                     if (dates.isEmpty()) {
                         Text(stringResource(R.string.phase9_report_no_nights), style = Omb.text.body, color = Omb.colors.textSecondary)
                     } else {
                         RowGroup {
                             dates.forEach { date ->
                                 row {
-                                    SwitchListRow(format.format(date), checked = date !in excludedNights) { checked ->
+                                    SwitchListRow(dayName(date), checked = date !in excludedNights) { checked ->
                                         excludedNights = if (checked) excludedNights - date else excludedNights + date
                                     }
                                 }

@@ -60,12 +60,24 @@ test('volume counts only the sets with a load', () => {
   assert.deepEqual(L.totals({ sets: [{ r: 8, w: null }] }), { sets: 1, kg: null })
 })
 
+test('a warm-up is in no total', () => {
+  assert.deepEqual(L.totals({ sets: [{ r: 10, w: 20, u: 1 }, { r: 8, w: 60 }] }), { sets: 1, kg: 480 })
+  assert.deepEqual(L.totals({ sets: [{ r: 10, w: 20, u: 1 }] }), { sets: 0, kg: null })
+})
+
 test('a workout is picked up again only while it is recent', () => {
   const s = { st: 1000, sets: [{ x: 'a', r: 1, w: null, at: 1000 }] }
   assert.equal(L.resumable(s, 1000_000 + 3600_000), s)
   assert.equal(L.resumable(s, 1000_000 + 3 * 3600_000), null)
   assert.equal(L.resumable({ st: 1, sets: [] }, 1000), null)
   assert.equal(L.resumable(null, 1000), null)
+})
+
+test('a workout is over two hours after its last set, when there was one', () => {
+  const s = { st: 100, sets: [{ x: 'a', r: 1, w: null, at: 100 }, { x: 'a', r: 1, w: null, at: 1000 }] }
+  assert.deepEqual([7199_999, 7200_000].map((later) => L.isOver(s, 1000_000 + later)), [false, true])
+  assert.equal(L.isOver(s, 0), false, 'a clock that was put back')
+  for (const none of [null, {}, { st: 1, sets: [] }, { sets: s.sets }]) assert.equal(L.isOver(none, 1e12), false)
 })
 
 test('ids do not repeat within the same millisecond', () => {

@@ -58,6 +58,7 @@ import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.data.ExternalDays
 import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.ui.settings.healthMetricLabel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -214,8 +215,16 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         viewModelScope.launch {
-            hub.healthConnect.historySent.collect { some ->
-                tell(getApplication<Application>().getString(if (some) R.string.hcx_history_sent else R.string.traxk_hc_no_records))
+            val app = getApplication<Application>()
+            hub.healthConnect.historySent.collect { history ->
+                val kind = history.only
+                tell(
+                    when {
+                        history.sent.isEmpty() -> app.getString(R.string.traxk_hc_no_records)
+                        kind == null -> app.getString(R.string.hcx_history_sent)
+                        else -> app.getString(R.string.hcx_kind_sent, app.getString(healthMetricLabel(kind)))
+                    },
+                )
             }
         }
     }
@@ -331,20 +340,14 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     /** The last of them, however long ago. */
     internal suspend fun lastMeasured(kind: String): ExternalRow? = withContext(Dispatchers.IO) { hub.store.measured(kind, 0, measuredUntil(), limit = 1).firstOrNull() }
 
-    fun sendAllHistory() {
-        hub.askForHistory()
+    /** All of it, or [only] one kind. */
+    fun sendHistory(only: String? = null) {
+        hub.askForHistory(only)
     }
 
     fun stopHistory() {
         hub.dropHistory()
         tell(getApplication<Application>().getString(R.string.hcx_history_stopped))
-    }
-
-    internal fun exportCategory(permission: String) {
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { hub.healthConnect.exportCategory(permission) }
-            tell(localizedHealthExport(getApplication(), result))
-        }
     }
 
     /** Sends and reads, in that order. */
@@ -404,10 +407,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         hub.importer.confirmImport(::exportImported)
     }
 
-    /** An import brings days from before the last export, which a usual one no longer goes back to. A whole history on its way may be past them. */
+    /** An import brings days from before the last export, which a usual one no longer goes back to. A history on its way may be past them. */
     private suspend fun exportImported() {
         if (hub.healthConnect.enabled) hub.healthConnect.export(full = true)
-        if (history.value != null) hub.askForHistory()
+        history.value?.let { hub.askForHistory(it.only) }
     }
 
     /** Cancels a pending Mi Fitness audit preview and wipes its transient password from memory. */

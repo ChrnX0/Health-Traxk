@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,6 +68,7 @@ import club.touchtech.openmemeband.protocol.activity.TrainingWeeks
 import club.touchtech.openmemeband.protocol.activity.WorkoutComparison
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
+import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.FitText
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -88,6 +87,7 @@ import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -318,16 +318,13 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
             if (largeText || !fitSideBySide(cells.map { it.second }, heroStatFigure, maxWidth, gap = 8.dp, inset = 24.dp, labels = cells.map { it.first })) {
                 HeroStats(fg, *cells.toTypedArray())
             } else {
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EvenColumns(maxOf(cells.size, 2), gap = 8.dp) {
                     cells.forEach { (label, value) ->
-                        Column(
-                            Modifier.weight(1f).fillMaxHeight().clip(OmbShapes.inner).background(wash).saidAsOne().padding(horizontal = 12.dp, vertical = 10.dp),
-                        ) {
-                            Text(label, style = Omb.text.meta, color = fg)
+                        Column(Modifier.clip(OmbShapes.inner).background(wash).saidAsOne().padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            Text(label, Modifier.nameOfCell(), style = Omb.text.meta, color = fg)
                             Text(value, style = heroStatFigure, color = fg, maxLines = 1)
                         }
                     }
-                    if (cells.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
