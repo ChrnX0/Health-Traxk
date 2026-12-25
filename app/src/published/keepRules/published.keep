@@ -1,0 +1,6 @@
+# The names stay as they are written: what the app notes in its log, and what Android says when it closes, can be read as it comes.
+-dontobfuscate
+
+# WorkManager keeps its jobs in a Room database, which Room makes by its name. Room 2.6.1 asks for the class alone, and since AGP 9 that doesn't
+# keep its constructor: without this no work ever runs, and the app closes as it opens. Goes away with a Room that asks for the constructor too.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }

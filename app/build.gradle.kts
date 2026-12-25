@@ -66,6 +66,10 @@ android {
             isDebuggable = false
             // Lets a computer on the cable measure where the time goes (simpleperf, perfetto), without opening the app's files.
             isProfileable = true
+            // Leaves out the code and the pictures of the libraries that the app never uses, which are three quarters of what it carries.
+            // The tests run on the whole app: something that is only called by its name, and that src/published/keepRules doesn't keep,
+            // is missing in this one alone. tools/phone opens every page of it on a real Android.
+            optimization { enable = true }
         }
         release {
             isMinifyEnabled = false
