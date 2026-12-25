@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.features.SensorProfileSwitch
 import club.touchtech.openmemeband.protocol.features.SensorProfile
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.protocol.features.StressSettings
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import kotlinx.coroutines.runBlocking
@@ -157,6 +158,41 @@ class SensorProfilesTest : RealApp() {
         assertEquals(1, stress())
     }
 
+    /** With "Autonomia" the band stopped measuring the stress, and "Sono" says nothing of it: it would stay off without a word. */
+    @Test
+    fun `a profile after another one leaves nothing of the first on the band`() {
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        use(ENDURANCE)
+        val first = await { minutes() == 30 && stress() == 0 }
+        assertTrue("${minutes()} ${stress()}", first)
+        assertSees("antes do perfil “Autonomia”")
+        look(SLEEP)
+        assertUnder("Estresse", "Desativado → Ativado")
+        tap("Enviar à pulseira")
+        assertSees("antes do perfil “Sono”")
+        val second = await { minutes() == 10 && stress() == 1 }
+        assertTrue("${minutes()} ${stress()}", second)
+        assertTrue("${canUse()}", await { canUse() == listOf(false, true, true) })
+    }
+
+    /** "Sono" says nothing of the stress, so that isn't its to put back. */
+    @Test
+    fun `what a profile never changed stays as the person has left it since`() {
+        band.heartRate.value = Fields().bool(1, false).int(2, 30).bool(3, false).int(4, 120).encode()
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        use(SLEEP)
+        assertSees("antes do perfil “Sono”")
+        assertTrue("${minutes()}", await { minutes() == 10 })
+        assertTrue(app.features.bandSettings.change(SettingKind.STRESS) { StressSettings.read(it).copy(allDay = false).applyTo(it) })
+        assertTrue("${stress()}", await { stress() == 0 })
+        goBackToMine()
+        assertGone("Seus ajustes")
+        assertEquals(30, minutes())
+        assertEquals("the person had switched it off", 0, stress())
+    }
+
     @Test
     fun `a profile that the band refuses is told also after the page was left`() {
         connect()
@@ -280,6 +316,7 @@ class SensorProfilesTest : RealApp() {
 
     private companion object {
         /** Their places on the page. */
+        const val SLEEP = 0
         const val TRAINING = 1
         const val ENDURANCE = 2
     }

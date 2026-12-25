@@ -21,7 +21,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * Puts a [SensorProfile] on the band and takes it off again (idea 092). The values it replaces are
  * saved before the first write, so an interrupted change can still be undone. Changing from one profile to
- * another keeps the values from before the first one. How it ended is what the band has after it, never what went out.
+ * another keeps the values from before the first one, and puts back those that only the first one had replaced.
+ * How it ended is what the band has after it, never what went out.
  */
 class SensorProfileSwitch(
     private val context: Context,
@@ -50,13 +51,19 @@ class SensorProfileSwitch(
         if (SensorProfiles.kinds.any { it in settings.unknown.value }) return@run End.NOTHING
         val saved = SensorProfileStore.read(context, key)
         val start = SensorProfiles.snapshot(settings.values.value)
-        // A field the band only reported later is added to what was saved, never replaced.
-        val before = start + saved?.before.orEmpty()
+        // Only what a profile changes is its to put back: the rest can be changed by hand meanwhile. What was saved is never replaced.
+        val before = start.filterKeys { it in profile.targets } + saved?.before.orEmpty()
         if (before.isEmpty()) return@run End.NOTHING
-        SensorProfileStore.save(context, key, SensorProfileStore.Applied(profile, before, System.currentTimeMillis()))
-        val answered = write(profile.targets)
+        val applied = SensorProfileStore.Applied(profile, before, System.currentTimeMillis())
+        SensorProfileStore.save(context, key, applied)
+        val wanted = SensorProfiles.wanted(profile, before)
+        val answered = write(wanted)
         when {
-            answered && has(profile.targets, start) -> End.DONE
+            answered && has(wanted, start) -> {
+                // What only an earlier profile had changed is back, unless the band doesn't tell it now.
+                SensorProfileStore.save(context, key, applied.copy(before = before.filterKeys { it in profile.targets || it !in start }))
+                End.DONE
+            }
             answered && has(start, start) -> {
                 // Nothing to go back from, so what is saved is what was there before this.
                 SensorProfileStore.save(context, key, saved)
