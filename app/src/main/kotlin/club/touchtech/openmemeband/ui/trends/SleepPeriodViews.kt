@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +74,7 @@ import club.touchtech.openmemeband.ui.today.ShareBar
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.StatCard
 import club.touchtech.openmemeband.ui.today.Swatch
+import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.shortDay
 import club.touchtech.openmemeband.ui.today.timeFormat
@@ -281,7 +282,7 @@ private fun LazyListScope.missingNights(data: SleepPeriodData, today: LocalDate)
             WholeText(stringResource(R.string.traxk_sleep_missing_dates), style = Omb.text.cardTitle, color = c.text)
             Why.entries.forEach { why -> byCause[why]?.let { MissingDates(stringResource(why.title), it) } }
             byCause[null]?.let { dates ->
-                if (byCause.size > 1) MissingDates(stringResource(R.string.missing_unknown), dates) else Text(datesText(dates), style = Omb.text.rowSub, color = c.text)
+                if (byCause.size > 1) MissingDates(stringResource(R.string.missing_unknown), dates) else WholeText(datesText(dates), style = Omb.text.rowSub, color = c.text)
                 Text(stringResource(R.string.traxk_sleep_missing_dates_note), style = Omb.text.rowSub, color = c.textSecondary)
             }
         }
@@ -291,18 +292,16 @@ private fun LazyListScope.missingNights(data: SleepPeriodData, today: LocalDate)
 @Composable
 private fun MissingDates(cause: String, dates: List<LocalDate>) = Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
     WholeText(cause, style = Omb.text.rowTitle, color = Omb.colors.text)
-    Text(datesText(dates), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+    WholeText(datesText(dates), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
 }
 
-/** "3 dez. a 5 dez. · 9 dez." */
+/** "3 – 5 dez. · 9 dez.", of a page that says its year. */
 @Composable
 private fun datesText(dates: List<LocalDate>): String {
-    val locale = uiLocale()
-    val formatter = remember(locale) { ShortDate.DAY.format(locale) }
-    return dates.stretches().map { run ->
-        val from = formatter.format(run.start)
-        if (run.start == run.endInclusive) from else stringResource(R.string.disc_span, from, formatter.format(run.endInclusive))
-    }.joinToString("\u00A0· ")
+    val (resources, locale) = LocalResources.current to uiLocale()
+    return dates.stretches().joinToString("\u00A0· ") { run ->
+        if (run.start == run.endInclusive) ShortDate.DAY.format(locale).format(run.start) else resources.dateRange(run.start, run.endInclusive, run.endInclusive, locale)
+    }
 }
 
 /** Days in a row as one stretch: a month without the band is one line, not thirty dates. */

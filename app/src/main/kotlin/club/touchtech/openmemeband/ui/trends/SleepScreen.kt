@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.trends
 
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.semantics
 import club.touchtech.openmemeband.health.inBedMinutes
@@ -144,8 +146,10 @@ import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.startOfRange
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.health.recordedSleepMinutes
@@ -645,19 +649,16 @@ private fun HiddenButton(count: Int, onClick: () -> Unit) {
     TextButton(onClick = onClick, Modifier.onPage().inLine()) { Text(stringResource(R.string.traxk_mark_hidden_action, count)) }
 }
 
-/**
- * "21 Dec 2026 · 13:10 → 13:40", or "21 Dec 2026, 23:10 → 22 Dec 2026, 06:40" past midnight, in the time zone the
- * session was recorded in.
- */
-internal fun sessionText(s: HealthStore.Sleep, clock: DateTimeFormatter): String {
+/** "Seg. 21 dez. · 13:10 → 13:40", or "Ontem, 23:10 → hoje, 06:40" past midnight, in the time zone the session was recorded in. */
+@Composable
+private fun sessionText(s: HealthStore.Sleep, clock: DateTimeFormatter): String = LocalResources.current.sessionText(s, clock, currentDate(), uiLocale())
+
+internal fun Resources.sessionText(s: HealthStore.Sleep, clock: DateTimeFormatter, today: LocalDate, locale: Locale): String {
     val zone = ZoneOffset.ofTotalSeconds(s.timelineZoneContext().effectiveOffsetSeconds(TimelineZone.Mode.ORIGIN))
-    val locale = java.util.Locale.getDefault()
-    val dates = fullDate(locale)
-    val from = dates.format(zoned(s.start, zone))
-    val to = dates.format(zoned(s.end, zone))
-    val start = clock.format(zoned(s.start, zone))
-    val end = clock.format(zoned(s.end, zone))
-    return if (from == to) "$from\u00A0· $start\u00A0→ $end" else "$from, $start\u00A0→ $to, $end"
+    val (from, to) = zoned(s.start, zone) to zoned(s.end, zone)
+    val day = dayName(from.toLocalDate(), inside = false, today, locale)
+    if (from.toLocalDate() == to.toLocalDate()) return "$day\u00A0· ${clock.format(from)}\u00A0→ ${clock.format(to)}"
+    return "$day, ${clock.format(from)}\u00A0→ ${dayName(to.toLocalDate(), inside = true, today, locale)}, ${clock.format(to)}"
 }
 
 @Composable

@@ -158,31 +158,30 @@ fun axisHours(): List<String> {
     return listOf(midnight, "6", half.format(LocalTime.NOON), "6", midnight)
 }
 
-/** "Thursday" for a day this week, otherwise a short date. */
-@Composable
-fun dayTitle(day: LocalDate): String {
-    val locale = LocalConfiguration.current.locales[0]
-    return if (!day.isBefore(currentDate().minusDays(6))) {
-        day.dayOfWeek.getDisplayName(TextStyle.FULL, locale).firstInText()
-    } else {
-        fullDate(locale).format(day)
-    }
-}
-
 /**
  * How every page calls a day: "Today", "Yesterday", "Tomorrow" or "Mon 24 Nov", with the year where it isn't this one, and "yesterday" when it
  * stands [inside] a sentence. In another time zone [today] can be another day than here.
  */
 @Composable
-fun dayName(day: LocalDate, inside: Boolean = false, today: LocalDate = currentDate()): String = when (day) {
-    today -> word(R.string.h_today, inside)
-    today.minusDays(1) -> word(R.string.h_yesterday, inside)
-    today.plusDays(1) -> word(R.string.h_tomorrow, inside)
-    else -> {
-        val date = if (day.year == today.year) ShortDate.WEEKDAY else ShortDate.WEEKDAY_YEAR
-        date.format(LocalConfiguration.current.locales[0]).format(day).let { if (inside) it else it.firstInText() }
+fun dayName(day: LocalDate, inside: Boolean = false, today: LocalDate = currentDate()): String =
+    LocalResources.current.dayName(day, inside, today, LocalConfiguration.current.locales[0])
+
+internal fun Resources.dayName(day: LocalDate, inside: Boolean, today: LocalDate, locale: Locale): String {
+    val near = when (day) {
+        today -> R.string.h_today
+        today.minusDays(1) -> R.string.h_yesterday
+        today.plusDays(1) -> R.string.h_tomorrow
+        else -> null
     }
+    if (near != null) return getString(near).let { if (inside) it.insideText() else it }
+    val date = if (day.year == today.year) ShortDate.WEEKDAY else ShortDate.WEEKDAY_YEAR
+    return date.format(locale).format(day).let { if (inside) it else it.firstInText() }
 }
+
+/** "21 dez.", with the year where it isn't this one: a day whose weekday says nothing, such as that of a record, or that has it over it. */
+@Composable
+fun shortDate(day: LocalDate): String =
+    (if (day.year == currentDate().year) ShortDate.DAY else ShortDate.YEAR).format(LocalConfiguration.current.locales[0]).format(day)
 
 /** A word that has a capital where it begins a text, and none [inside] one. */
 @Composable
