@@ -32,7 +32,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +67,8 @@ import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -238,8 +239,11 @@ private fun WeekPage(
         item(key = "total") {
             DetailCard {
                 val of = sport?.let { workouts.firstOrNull() }?.let(Sports::of)
-                TileTitle(of?.let { sportIcon(it) } ?: R.drawable.ic_nav_workouts, stringResource(of?.nameRes ?: R.string.weeks_all), Omb.colors.move, Omb.colors.text)
-                if (reading) Text(counted(R.plurals.weeks_unread, p.unread), style = Omb.text.body, color = Omb.colors.textSecondary) else Total(p, running, measure, onWeek)
+                Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    TileTitle(of?.let { sportIcon(it) } ?: R.drawable.ic_nav_workouts, stringResource(of?.nameRes ?: R.string.weeks_all), Omb.colors.move, Omb.colors.text)
+                    if (reading) Text(counted(R.plurals.weeks_unread, p.unread), style = Omb.text.body, color = Omb.colors.textSecondary) else Total(p.week, running, measure)
+                }
+                if (!reading) AgainstOthers(p, running, measure, onWeek)
             }
         }
         if (p.timeOnly) item(key = "only-time") { OnlyTime(p.zonesKnown) { n.push(Route.SettingsSub(SettingsPage.PROFILE)) } }
@@ -254,17 +258,20 @@ private fun WeekPage(
     }
 }
 
-/** What the last of the weeks came to by this [measure], whether that is usual, and the weeks before it. */
+/** What the [week] came to by this [measure]. */
 @Composable
-private fun Total(page: TrainingPage, running: Boolean, measure: TrainingWeeks.Measure, onWeek: (LocalDate) -> Unit) {
+private fun Total(week: TrainingWeeks.Week, running: Boolean, measure: TrainingWeeks.Measure) = Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val none = if (running) R.string.ux_workouts_week_none else R.string.weeks_none
+    Text(if (week.workouts.isEmpty()) stringResource(none) else worth(week, measure), style = Omb.text.figureL, color = Omb.colors.text)
+    if (week.workouts.isNotEmpty()) Text(totalsLine(week.totals, withTime = measure != MINUTES), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+}
+
+/** Whether what the last of the weeks came to is usual, and the weeks before it. */
+@Composable
+private fun AgainstOthers(page: TrainingPage, running: Boolean, measure: TrainingWeeks.Measure, onWeek: (LocalDate) -> Unit) {
     val c = Omb.colors
     val week = page.week
     val usual = remember(page, measure) { page.usual(measure) }
-    val none = if (running) R.string.ux_workouts_week_none else R.string.weeks_none
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(if (week.workouts.isEmpty()) stringResource(none) else worth(week, measure), style = Omb.text.figureL, color = c.text)
-        if (week.workouts.isNotEmpty()) Text(totalsLine(week.totals, withTime = measure != MINUTES), style = Omb.text.rowSub, color = c.textSecondary)
-    }
     Text(verdict(week, running, measure, usual), style = Omb.text.body, color = c.text)
     if (measure != MINUTES && week.effort != null && !week.whole) {
         Text(stringResource(R.string.weeks_partial, week.readPercent), style = Omb.text.rowSub, color = c.textSecondary)
@@ -341,18 +348,19 @@ private fun ZonesCard(weeks: List<TrainingWeeks.Week>, running: Boolean) {
     val colors = listOf(c.move.copy(alpha = 0.12f)) + ZONE_NAMES.indices.map { shade(it) } + c.textSecondary.copy(alpha = 0.35f)
     val week = parts(weeks.takeLast(1))
     val all = parts(weeks)
+    // A week without training has nothing to say of its own.
+    val both = week.sum() > 0
     val ofWeek = Shares.percents(week)
     val ofAll = Shares.percents(all)
     DetailCard {
         CardHeader(stringResource(R.string.weeks_zones))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (week.sum() > 0) ZoneBar(if (running) stringResource(R.string.today_this_week) else dates(weeks.last()), week, ofWeek, colors)
-            ZoneBar(stringResource(R.string.weeks_zones_all, weeks.size), all, ofAll, colors)
+            if (both) ZoneBar(if (running) stringResource(R.string.today_this_week) else dates(weeks.last()), said = false, week, ofWeek, colors)
+            ZoneBar(stringResource(R.string.weeks_zones_all, weeks.size), said = !both, all, ofAll, colors)
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             names.indices.filter { ofWeek[it] > 0 || ofAll[it] > 0 }.forEach { i ->
-                // A week without training has nothing to say of its own.
-                if (week.sum() > 0) {
+                if (both) {
                     ZoneLine(colors[i], stringResource(names[i]), stringResource(R.string.weeks_zones_row, time(week[i]), ofAll[i], weeks.size), ofWeek[i])
                 } else {
                     ZoneLine(colors[i], stringResource(names[i]), time(all[i]), ofAll[i])
@@ -373,17 +381,17 @@ private fun parts(weeks: List<TrainingWeeks.Week>): List<Int> =
 @Composable
 private fun time(seconds: Int): String = if (seconds in 1 until 60) stringResource(R.string.bed_under_a_minute) else hm(seconds / 60)
 
-/** The parts that come to at least one in a hundred, side by side. */
+/** The parts that come to at least one in a hundred, side by side. The [name] is [said] too where the lines under the bar don't say what they are of. */
 @Composable
-private fun ZoneBar(name: String, seconds: List<Int>, percents: List<Int>, colors: List<Color>) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    Text(name, style = Omb.text.meta, color = Omb.colors.textSecondary)
+private fun ZoneBar(name: String, said: Boolean, seconds: List<Int>, percents: List<Int>, colors: List<Color>) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Text(name, if (said) Modifier else Modifier.forTheEye(), style = Omb.text.meta, color = Omb.colors.textSecondary)
     ShareBar(seconds.mapIndexed { i, s -> (if (percents[i] > 0) s.toFloat() else 0f) to colors[i] }, height = 14.dp, gap = 2.dp, roundEach = false)
 }
 
-/** "Zone 1", "10 min · 2% over the 12 weeks" and, at the end, "25%": one stop for a screen reader. */
+/** "Zone 1", "10 min · 2% over the 12 weeks" and, at the end, "25%". */
 @Composable
 private fun ZoneLine(color: Color, name: String, about: String, percent: Int) =
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().saidAsOne(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Swatch(color)
         TextWithSide(
             Modifier.weight(1f), below = 0.dp,
