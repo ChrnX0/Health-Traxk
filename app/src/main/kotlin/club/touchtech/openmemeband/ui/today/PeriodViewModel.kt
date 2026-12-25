@@ -4,7 +4,10 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.Counted
+import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.StandingCalc
+import club.touchtech.openmemeband.health.StressLevels
+import club.touchtech.openmemeband.health.UsualChanges
 import club.touchtech.openmemeband.health.aggregates
 import club.touchtech.openmemeband.health.alerts
 import club.touchtech.openmemeband.health.summariesByDay
@@ -12,6 +15,8 @@ import club.touchtech.openmemeband.protocol.activity.AlertEpisode
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.StandingDay
+import club.touchtech.openmemeband.protocol.discovery.DayLevel
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -22,6 +27,7 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
@@ -159,6 +165,20 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
                 ?: load(period, start).also { synchronized(cache) { cache[key] = version to it } }
         }.flowOn(Dispatchers.IO)
     }
+
+    /** What each night of the period gave of [metric], with what was usual on that morning; again when a night, a marked day or a day off changes. */
+    internal fun vitals(metric: NightMetric, period: Period, start: LocalDate): Flow<Map<LocalDate, Vital>> = combine(store.changes, UsualChanges.flow) { _, _ ->
+        val last = minOf(period.endOf(start), LocalDate.now())
+        val nights = DiscoveryHistory.upTo(getApplication(), store, last, zone, first = start)
+        generateSequence(start) { it.plusDays(1) }.takeWhile { it <= last }.mapNotNull { date ->
+            nights.reading(metric, date.toEpochDay())?.let { date to Vital(metric, it.value, nights.usual(metric, it.day)) }
+        }.toMap()
+    }.flowOn(Dispatchers.IO)
+
+    /** The stress of each day of the period against what is usual in the hours it was read in; again when a reading, a marked day or a day off changes. */
+    internal fun stress(period: Period, start: LocalDate): Flow<Map<LocalDate, DayLevel>> = combine(store.changes, UsualChanges.flow) { _, _ ->
+        StressLevels.of(getApplication(), store, start, minOf(period.endOf(start), LocalDate.now()), zone)
+    }.flowOn(Dispatchers.IO)
 
     private fun start(d: LocalDate) = d.atStartOfDay(zone).toEpochSecond()
 
