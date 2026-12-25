@@ -43,6 +43,6 @@
     <string name="times_how_stretch">Each time is that of the fastest stretch of that length, wherever in the workout it was. So the best 1\u00A0km may be faster than every split.</string>
     <string name="times_how_stops">Stops within the stretch count, as they do in a race.</string>
     <string name="times_how_whole">Only a distance gone in full has a time: 4.96\u00A0km reads 5.0\u00A0km on the page, and has no time over 5\u00A0km.</string>
-    <string name="times_how_wrong" formatted="false">The times come from the GPS route, fitted to the workout\'s distance. There are none if the route is over 11% longer than that, or if any stretch is too fast to be true. GPS has errors too: in a test of 8 sports watches, the distance was off by 3% to 6% on average, so a few seconds more or less may be nothing more than that.</string>
+    <string name="times_how_wrong" formatted="false">The times come from the GPS route, fitted to the workout\'s distance. There are none when the two don\'t agree, or when any stretch is too fast to be true. If GPS missed the fastest part, its time is missing. GPS has errors too: in a test of 8 sports watches, the distance was off by 3% to 6% on average, so a few seconds more or less may be nothing more than that.</string>
     <string name="times_how_down" formatted="false">Going down makes a time better than it would be on the level. A stretch says so when it ended at least 20\u00A0m lower and dropped 1% or more.</string>
 </resources>
