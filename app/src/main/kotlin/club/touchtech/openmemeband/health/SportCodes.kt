@@ -35,12 +35,13 @@ internal object SportCodes {
             distance: Boolean = category == Category.OUTDOOR_DISTANCE,
             pace: Boolean = false,
             bike: Boolean = false,
+            level: Boolean = false,
         ) {
-            map[code] = Sports.Sport(name, hc, gpx, tcx, outdoor, code, category, distance, pace, nameRes, bike)
+            map[code] = Sports.Sport(name, hc, gpx, tcx, outdoor, code, category, distance, pace, nameRes, bike, level)
         }
 
-        fun run(code: Int, name: String, @StringRes nameRes: Int, hc: Int = E.EXERCISE_TYPE_RUNNING, category: Category = OUTDOOR) =
-            s(code, name, nameRes, category, hc, "running", "Running", distance = true, pace = true)
+        fun run(code: Int, name: String, @StringRes nameRes: Int, hc: Int = E.EXERCISE_TYPE_RUNNING, category: Category = OUTDOOR, level: Boolean = true) =
+            s(code, name, nameRes, category, hc, "running", "Running", distance = true, pace = true, level = level)
 
         fun walk(code: Int, name: String, @StringRes nameRes: Int, hc: Int = E.EXERCISE_TYPE_WALKING, gpx: String = "walking", category: Category = OUTDOOR) =
             s(code, name, nameRes, category, hc, gpx, "Other", distance = true, pace = true)
@@ -55,7 +56,7 @@ internal object SportCodes {
         walk(2, "Outdoor walk", R.string.sport_2)
         run(3, "Treadmill", R.string.sport_3, E.EXERCISE_TYPE_RUNNING_TREADMILL, CARDIO)
         walk(4, "Trekking", R.string.sport_4, E.EXERCISE_TYPE_HIKING, "hiking")
-        run(5, "Trail run", R.string.sport_5)
+        run(5, "Trail run", R.string.sport_5, level = false)
         bike(6, "Outdoor cycling", R.string.sport_6)
         bike(7, "Indoor cycling", R.string.sport_7, E.EXERCISE_TYPE_BIKING_STATIONARY, CARDIO)
         s(8, "Freestyle", R.string.sport_8, OTHER)

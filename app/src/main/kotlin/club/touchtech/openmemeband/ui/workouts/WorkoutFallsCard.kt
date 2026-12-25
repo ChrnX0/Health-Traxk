@@ -30,7 +30,7 @@ import club.touchtech.openmemeband.ui.trends.SealedTitle
 import java.time.ZoneId
 
 /** How far the heart rate fell in the workouts like one and in that one, the last of [each] (when it began, bpm), against the [usual] of the others. */
-internal class DropsAlike private constructor(val usual: UsualDrop, val each: List<Pair<Long, Int>>) {
+internal data class DropsAlike(val usual: UsualDrop, val each: List<Pair<Long, Int>>) {
     companion object {
         /** Null when nothing in [mine] can be compared, or when too few of the [others] can be to call anything usual. */
         fun of(mine: WorkoutStory.Effort, others: List<WorkoutStory.Effort>): DropsAlike? {
@@ -116,7 +116,7 @@ private fun Figure(drop: String, time: String) =
     Text(stringResource(R.string.wfall_down, drop, time).replaceFirstChar(Char::uppercase), style = Omb.text.figureS, color = Omb.colors.text)
 
 @Composable
-private fun Note(text: String) = Text(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+internal fun Note(text: String) = Text(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
 
 /** One bar for each of [drops], as shares of [top]. The [strong] one stands out. */
 @Composable
