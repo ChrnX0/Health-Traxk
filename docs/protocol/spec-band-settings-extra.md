@@ -12,6 +12,7 @@ OpenMemeBand's code: `protocol/.../features/DeviceSettings.kt` (`SettingKind.NIG
 | Restart | No command known | — |
 | Factory reset = unpair | 2/0, System.1 = 1 ("erase all") | Not yet confirmed on hardware |
 | Heart-rate broadcast | No command known; a switch on the band | — |
+| Sleep diary question | 8/63 read, 8/69 write, Health.59 `{1 on, 2 repeated {1 hour, 2 minute}}` | Read in its program (§12). Not yet confirmed on hardware |
 
 None of these features has a known bit in the login capability word. Read the setting, and hide it when the band refuses the read or stays silent.
 
@@ -196,3 +197,38 @@ Types 1 (login) and 22 (uploads) go to other services and aren't in the list. Th
 Of what this app can send, a Band 10 drops 2/7, 2/8, 2/24, 2/25, 2/40, 2/78, 17/8, 17/9, 21/0, 21/1 and 21/7, and refuses 2/10, 2/11, 2/65, 2/66, 2/108 and 2/113. The app keeps back what only another model has (`BandSupport.NEVER`). At each connection it still asks once for the night mode (2/10) and three times for the state (2/78).
 
 `BandCommands` in the tests is this table, and the simulated Band 10 goes by it. A test of the app fails when the app sends that band anything else that it has nothing for (`SimulatedBand.ASKED_ANYWAY`).
+
+## 12. The sleep diary question (Health.59, 8/63 and 8/69)
+
+From the same static read. **Not yet confirmed on hardware.**
+
+The band can ask by itself, every day, whether its wearer wants to fill in the sleep diary. It needs no phone for that. 8/63 reads the setting and 8/69 writes it, both with Health.59:
+
+| Field | Type | Meaning |
+|---|---|---|
+| 1 | bool, required | Whether it asks |
+| 2 | repeated `{1 hour, 2 minute}`, both required | When, by the band's clock |
+
+The answer to 8/63 has both fields, and tells the hours also while the question is off.
+
+**Writing.**
+
+- The answer to 8/69 is a status: 0, or 3 when the band couldn't store it.
+- The hours are taken only together with "on". Sent with "off" they are ignored, and the band keeps the ones it had.
+- It has room for 12. It notes how many came before it looks at that number, so with more than 12 it would go on to tell hours that it never got. **Never send more.**
+- "On" without an hour is no use either: the part that rings can't take a count of 0, and goes on with the hours from before. **Never send it.**
+
+`SleepDiaryReminder.applyTo` keeps to these.
+
+**What it does with them.**
+
+- Every minute it compares the time with the hours, on every day of the week.
+- The question has three buttons. Record only opens a page that says to fill it in on the phone. Later asks once more in ten minutes, and an hour that falls in these ten minutes is skipped. Dismiss closes it.
+- While the wearer sleeps, it shows without vibrating.
+- The phone is told neither that it asked nor what was tapped.
+
+Which hours the official app proposes isn't known, nor what a band has before anyone sets it.
+
+**In the app:** `DiaryReminderPage`, and `FeaturesViewModel.askForDiary` for the switch. Turned on for the first time, on a band with no hour, it asks half an hour after the user mostly gets up, by the nights of the last two weeks (`HealthStore.usualWakingUp`), or at 08:00 with fewer than three of them. The last hour can't be taken away there, for the switch is what stops the question.
+
+`BandSleepQuestion` in the tests is a band with these rules.

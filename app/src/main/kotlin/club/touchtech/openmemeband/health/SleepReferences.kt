@@ -126,6 +126,16 @@ internal fun HealthStore.inTheMiddleOfTheNight(context: Context, now: ZonedDateT
     return MiddleOfTheNight.contains(minute, bedtime.typicalMinute, wake.typicalMinute)
 }
 
+/**
+ * When the user mostly gets up, in minutes of the day, by the nights of the last two weeks with the last one among them. Null while they are too
+ * few to tell. Workdays and days off together, for what happens at the same hour on both.
+ */
+internal fun HealthStore.usualWakingUp(context: Context, now: ZonedDateTime = ZonedDateTime.now()): Int? {
+    val until = now.toEpochSecond()
+    val nights = sleeps(until - (SleepReferences.DAYS + 2) * 86_400L, until).byDay(now.zone).usualBefore(now.toLocalDate().plusDays(1), unusualDays(context))
+    return SleepTiming.from(nights.map { SleepTiming.localMinute(it.last.end, it.last.tz) })?.typicalMinute
+}
+
 /** The day on which the night around [now] ends: from noon on that is tomorrow. */
 internal fun morningAfter(now: ZonedDateTime): LocalDate = now.plusHours(12).toLocalDate()
 

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The band's own question whether to fill in the sleep diary. What stands between “ ” is what the band says, in its own words. -->
+    <string name="diary_ask_title">Lembrete do diário de sono</string>
+    <string name="diary_ask_on">Perguntar no pulso</string>
+    <string name="diary_ask_on_sub">Todo dia, nos horários que você escolher</string>
+    <string name="diary_ask_add">Adicionar horário</string>
+    <string name="diary_ask_remove">Remover %1$s</string>
+    <string name="diary_ask_full">A pulseira guarda até %1$s.</string>
+    <plurals name="diary_ask_times">
+        <item quantity="one">%1$d\u00A0horário</item>
+        <item quantity="other">%1$d\u00A0horários</item>
+    </plurals>
+    <string name="diary_ask_intro">A pulseira pergunta sozinha “Registrar no diário de sono?”, mesmo longe do celular. A resposta você dá aqui no app, no Diário matinal.</string>
+    <string name="diary_ask_open">Preencher o diário</string>
+    <string name="diary_ask_open_sub">Na página da sua última noite</string>
+    <string name="diary_ask_how_buttons">Na pulseira, “Registrar” só lembra você de abrir o app, “Depois” pergunta de novo em 10\u00A0minutos e “Dispensar” fecha a pergunta. A pulseira não conta ao celular em qual você tocou.</string>
+    <string name="diary_ask_how_later">Se você tocar em “Depois”, um horário seu que caia nesses 10\u00A0minutos é pulado.</string>
+    <string name="diary_ask_how_asleep">Enquanto a pulseira acha que você está dormindo, a pergunta aparece sem vibrar.</string>
+    <string name="diary_ask_how_off">Com a pergunta desligada, a pulseira guarda os horários e volta a usar os mesmos quando você liga de novo.</string>
+    <string name="diary_ask_how_known">O app aprendeu esta opção lendo o programa 3.2.7 da Band 10. Ele confere na pulseira os horários guardados, mas não tem como saber se a pergunta apareceu.</string>
+    <string name="diary_ask_row_sub">A pulseira pergunta se você quer registrar como foi a noite</string>
+    <string name="diary_ask_link">Lembrar no pulso</string>
+</resources>

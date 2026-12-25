@@ -29,6 +29,18 @@ class SettingValuesTest {
     }
 
     @Test
+    fun `the hours of the sleep diary's question count only while it is on, in any order`() {
+        fun raw(on: Boolean, vararg hours: Int) = ProtoWriter().bool(1, on).apply { hours.forEach { message(2, ProtoWriter().uint(1, it).uint(2, 0)) } }.toByteArray()
+        val kind = SettingKind.SLEEP_DIARY_REMINDER
+        assertTrue(SettingValues.same(kind, raw(false, 7), raw(false, 9)), "off, the band takes no hours and tells the ones it had")
+        assertTrue(SettingValues.same(kind, raw(false), raw(false, 9)))
+        assertTrue(SettingValues.same(kind, raw(true, 7, 22), raw(true, 22, 7)))
+        assertFalse(SettingValues.same(kind, raw(true, 7), raw(true, 9)))
+        assertFalse(SettingValues.same(kind, raw(true, 7), raw(true, 7, 22)))
+        assertFalse(SettingValues.same(kind, raw(true, 7), raw(false, 7)))
+    }
+
+    @Test
     fun `field order and unknown fields don't matter`() {
         val a = ProtoWriter().bool(1, true).bool(2, false).toByteArray()
         val b = ProtoWriter().uint(9, 7).bool(2, false).bool(1, true).toByteArray()
