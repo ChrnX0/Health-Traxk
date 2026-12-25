@@ -89,13 +89,14 @@ class RibbonSourceTest {
             val (from, to) = LocalDayWindow.bounds(anchor.minusDays(42), zone).first to LocalDayWindow.bounds(anchor, zone).first
             val whole = RibbonSource.readings(store, from, to)
             val days = (1..42L).map(anchor::minusDays)
-            val normal = DayRibbon.normal(whole, RibbonSource.nights(store, from, to), RibbonSource.workouts(store, from, to), zone)
-            val pace = DayPace.of(whole, zone, days.zip(store.dailySteps(days, zone)).mapNotNull { (day, steps) -> steps?.let { day to it } }.toMap())
-            val found = RibbonSource.history(store, anchor, zone)
+            val unusual = days.map { it.toEpochDay() }.filter { Random(seed + it).nextInt(4) < seed % 2 }.toSet()
+            val normal = DayRibbon.normal(whole, RibbonSource.nights(store, from, to), RibbonSource.workouts(store, from, to), zone, unusual)
+            val pace = DayPace.of(whole, zone, days.zip(store.dailySteps(days, zone)).mapNotNull { (day, steps) -> steps?.let { day to it } }.toMap(), unusual)
+            val found = RibbonSource.history(store, anchor, zone, unusual)
             assertEquals((0..1_440).map(pace::usual), (0..1_440).map(found.pace::usual))
             fun DayRibbon.Normal.table() = listOf(false, true).flatMap { asleep -> (0..23).flatMap { hour -> (40..160).map { compare(it + 0.5, hour, asleep) } } }
             assertEquals("draw $seed", normal.table(), found.normal.table())
-            assertEquals("draw $seed", normal.table(), RibbonSource.normal(store, anchor, zone).table())
+            assertEquals("draw $seed", normal.table(), RibbonSource.normal(store, anchor, zone, unusual).table())
             assertTrue("the draw says nothing", normal.compare(80.0, 12, false) != null && normal.compare(55.0, 3, true) != null && pace.usual(1_440) != null)
             close()
             open()
@@ -106,7 +107,7 @@ class RibbonSourceTest {
     fun `six weeks of a reading a minute take a few questions`() {
         live(Random(1), every = 1)
         val before = store.operations()
-        RibbonSource.history(store, anchor, zone)
+        RibbonSource.history(store, anchor, zone, emptySet())
         val took = store.operations() - before
         assertTrue("it took $took operations", took <= 16)
     }
@@ -119,14 +120,15 @@ class RibbonSourceTest {
             work()
             return store.operations() - before
         }
-        val once = took { RibbonSource.normal(store, anchor, zone) }
-        assertEquals(0, took { RibbonSource.normal(store, anchor, zone) })
-        assertTrue("another week is not this one", took { RibbonSource.normal(store, anchor.minusDays(7), zone) } > 0)
+        val once = took { RibbonSource.normal(store, anchor, zone, emptySet()) }
+        assertEquals(0, took { RibbonSource.normal(store, anchor, zone, emptySet()) })
+        assertTrue("another week is not this one", took { RibbonSource.normal(store, anchor.minusDays(7), zone, emptySet()) } > 0)
+        assertTrue("a day that was marked is still in it", took { RibbonSource.normal(store, anchor, zone, setOf(anchor.minusDays(3).toEpochDay())) } > 0)
 
         store.notifyChanged()
         // As Today and the story of a night do when they open together.
         val found = Collections.synchronizedList(ArrayList<DayRibbon.Normal>())
-        assertEquals("each read them for itself", once, took { List(4) { thread { found += RibbonSource.normal(store, anchor, zone) } }.forEach(Thread::join) })
+        assertEquals("each read them for itself", once, took { List(4) { thread { found += RibbonSource.normal(store, anchor, zone, emptySet()) } }.forEach(Thread::join) })
         assertEquals(4, found.size)
         found.forEach { assertSame(found.first(), it) }
     }
