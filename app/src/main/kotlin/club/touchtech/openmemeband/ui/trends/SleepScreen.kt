@@ -175,6 +175,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.PeriodArrows
 import club.touchtech.openmemeband.ui.today.dateRange
+import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.today.monthName
 import java.time.Instant
 import java.time.LocalDate
@@ -183,7 +184,6 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -668,7 +668,7 @@ private fun HiddenButton(count: Int, onClick: () -> Unit) {
 internal fun sessionText(s: HealthStore.Sleep, clock: DateTimeFormatter): String {
     val zone = ZoneOffset.ofTotalSeconds(s.timelineZoneContext().effectiveOffsetSeconds(TimelineZone.Mode.ORIGIN))
     val locale = java.util.Locale.getDefault()
-    val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+    val dates = fullDate(locale)
     val from = dates.format(zoned(s.start, zone))
     val to = dates.format(zoned(s.end, zone))
     val start = clock.format(zoned(s.start, zone))
@@ -690,7 +690,7 @@ private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, ma
             vm.comparison(current.past) to vm.comparison(window.past.take(current.past.size))
         }
     }
-    val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(uiLocale())
+    val dates = fullDate(uiLocale())
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

@@ -73,8 +73,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -117,7 +115,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
         val span = days
         val readings = if (withReadings) withContext(Dispatchers.IO) { reportDays(health.store, span, today, health.counted.value) } else null
         val first = today.minusDays(span - 1L)
-        val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        val dateFormat = fullDate(locale)
         val number = NumberFormat.getIntegerInstance(locale)
         val parts = mutableListOf<Report.Part>()
         if (includeSleep) {
@@ -268,7 +266,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     val first = today.minusDays(days - 1L)
                     val dates = nights.orEmpty().map { it.session }.byDay(currentZone()).filter { !it.main.nap }.map { it.date }
                         .filter { it in first..today }.sortedDescending()
-                    val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+                    val format = fullDate(locale)
                     if (dates.isEmpty()) {
                         Text(stringResource(R.string.phase9_report_no_nights), style = Omb.text.body, color = Omb.colors.textSecondary)
                     } else {

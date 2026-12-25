@@ -200,8 +200,8 @@ internal fun shortDate(date: LocalDate): String {
         today -> stringResource(R.string.band_today)
         today.plusDays(1) -> stringResource(R.string.band_tomorrow)
         else -> {
-            val pattern = if (date.year == today.year) "EEE d MMM" else "EEE d MMM yyyy"
-            date.format(DateTimeFormatter.ofPattern(datePattern(locale(), pattern), locale()))
+            val fields = if (date.year == today.year) "EEEdMMM" else "EEEdMMMyyyy"
+            date.format(DateTimeFormatter.ofPattern(datePattern(locale(), fields), locale()))
         }
     }
 }
@@ -234,7 +234,7 @@ internal fun reminderWhen(r: BandTask, longRepeat: Boolean = false): String? {
             }
         }
         TaskRepeat.YEARLY -> stringResource(R.string.band_yearly) + "\u00A0· " +
-            local.toLocalDate().format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(loc, "d MMM"), loc)) + "\u00A0· " + clock
+            local.toLocalDate().format(DateTimeFormatter.ofPattern(datePattern(loc, "dMMM"), loc)) + "\u00A0· " + clock
         TaskRepeat.OTHER -> shortDate(local.toLocalDate()) + "\u00A0· " + clock
     }
 }

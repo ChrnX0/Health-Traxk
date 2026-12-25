@@ -232,7 +232,7 @@ class ExportsTest : InTheMorning() {
         val line = nodes().firstOrNull { words(it) == "${day(6)}: Ritmo irregular · 05:30 – 05:45" }
         assertTrue("${texts()}", line != null)
         val said = line!!.config[SemanticsProperties.Text].single()
-        assertEquals("the day leads its line", listOf(day(6) to FontWeight.Bold), said.spanStyles.map { said.text.substring(it.start, it.end) to it.item.fontWeight })
+        assertEquals("the day leads its line", listOf(day(6) to FontWeight.Bold), said.spanStyles.map { said.text.substring(it.start, it.end).replace('\u00a0', ' ') to it.item.fontWeight })
     }
 
     @Test

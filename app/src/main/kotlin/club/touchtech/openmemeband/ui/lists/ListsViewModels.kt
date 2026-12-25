@@ -19,9 +19,9 @@ import club.touchtech.openmemeband.protocol.features.BandContact
 import club.touchtech.openmemeband.protocol.features.EmergencySos
 import club.touchtech.openmemeband.ui.band.BandMessage
 import club.touchtech.openmemeband.ui.band.BandScreenViewModel
+import club.touchtech.openmemeband.ui.today.fullDate
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -120,7 +120,7 @@ class CycleViewModel(application: Application) : BandScreenViewModel(application
         // One from before the newest is over already, so it comes with an end.
         val past = CycleImport.forgotten(data.value.periods, date, data.value.settings.periodDays) ?: return say(R.string.cycle_overlaps)
         hub.cycle.importPeriods(listOf(past))
-        say(BandMessage(R.string.cycle_past_added, listOf(past.end!!.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))))
+        say(BandMessage(R.string.cycle_past_added, listOf(past.end!!.format(fullDate(Locale.getDefault())))))
     }
 
     fun ended(date: LocalDate) = hub.cycle.periodEnded(date)

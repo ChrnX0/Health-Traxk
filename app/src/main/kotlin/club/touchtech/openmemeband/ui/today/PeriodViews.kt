@@ -51,7 +51,6 @@ import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import kotlin.math.min
 
 private const val DASH = "—"
@@ -427,7 +426,7 @@ private fun LazyListScope.dayList(x: PeriodContext, line: @Composable (PeriodDay
 
 /** "Thu 20" for compact labels. */
 @Composable
-internal fun shortDay(date: LocalDate): String = DateTimeFormatter.ofPattern("EEE d", LocalConfiguration.current.locales[0]).format(date)
+internal fun shortDay(date: LocalDate): String = ShortDate.IN_PERIOD.format(LocalConfiguration.current.locales[0]).format(date)
 
 /**
  * One day of a period chart: a bar from [from] (or the chart's floor) up to [to], or a flat stub

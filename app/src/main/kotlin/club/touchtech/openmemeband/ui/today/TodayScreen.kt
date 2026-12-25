@@ -98,8 +98,6 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -134,7 +132,7 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
     LiveWatch(health, connected && day == today)
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
     val locale = LocalConfiguration.current.locales[0]
-    val dateLabel = remember(day, locale) { day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)) }
+    val dateLabel = remember(day, locale) { day.format(fullDate(locale)) }
 
     TabScreen {
         item(key = "header") {

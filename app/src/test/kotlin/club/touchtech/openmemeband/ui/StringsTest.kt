@@ -99,7 +99,7 @@ class StringsTest {
     private val written = Regex("\"(?:[^\"\\\\]|\\\\.)*\"")
 
     /** The lines of code of the screens, each with the name of its file. */
-    private fun code(): List<Pair<String, String>> = File(res.parentFile, "kotlin/club/touchtech/openmemeband/ui").walk().filter { it.extension == "kt" }
+    private fun code(folder: String = "ui"): List<Pair<String, String>> = File(res.parentFile, "kotlin/club/touchtech/openmemeband/$folder").walk().filter { it.extension == "kt" }
         .flatMap { file -> file.readLines().map { file.name to it.trim() } }.filterNot { (_, line) -> line.startsWith("/*") || line.startsWith("*") || line.startsWith("//") }.toList()
 
     /** The same for what the screens put together themselves: "$metres m", or the pattern "h:mm a". */
@@ -182,5 +182,13 @@ class StringsTest {
         val android = Regex("DateUtils\\.formatDateTime\\(|getTimeFormat\\(|getDateTimeInstance\\(|ofLocalizedDateTime\\(|\"hm\"")
         val files = code().groupBy({ it.first }, { it.second }).filterValues { lines -> lines.any(android::containsMatchIn) && lines.none { "wholeHours()" in it } }.keys
         assertEquals("write it with dateTimeText or timeFormat, or end it with wholeHours() in", emptySet<String>(), files)
+    }
+
+    /** Every date goes through Format.kt, which keeps the day and the month on one line, and puts the month first where the language does. */
+    @Test
+    fun `a date is written in one place`() {
+        val byHand = Regex("ofLocalizedDate\\(|ofLocalizedDateTime\\(|getDate(?:Time)?Instance\\((?:\\w+\\.)*(?:MEDIUM|LONG|FULL)|getBestDateTimePattern\\(|formatDateRange\\(|formatDateTime\\(|\"[^\"]*(?:d[^\"A-Za-z]+MMM|MMM[^\"A-Za-z]+d)[^\"]*\"")
+        val found = code("").filter { (file, line) -> file != "Format.kt" && byHand.containsMatchIn(line) }.map { (file, line) -> "$file: $line" }
+        assertEquals("write it with fullDate, ShortDate, datePattern or dateTimeText", "", found.joinToString("\n"))
     }
 }

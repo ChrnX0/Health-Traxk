@@ -39,6 +39,9 @@ class SleepPdfReportTest {
     private fun report(vararg nights: Pair<LocalDate, HealthStore.Sleep?>) =
         SleepPdfReport.report(context, store, nights.map { (date, night) -> date to night?.let { listOf(it).byDay(ZoneOffset.UTC).single() } })
 
+    /** With common spaces, to compare. */
+    private fun plain(text: String) = text.replace('\u00a0', ' ')
+
     private val monday = LocalDate.of(2026, 12, 21)
     private val tuesday = monday.plusDays(1)
 
@@ -46,15 +49,15 @@ class SleepPdfReportTest {
     fun `each night asked for has a part of its own, the first one first`() {
         val report = report(tuesday to night(tuesday), monday to null)
         assertEquals("Health-Traxk | Relatório de sono", report.title)
-        assertEquals("21 de dez. de 2026 a 22 de dez. de 2026", report.period)
-        assertEquals("Sessões principais registradas em 1 de 2 dias", report.about.first().replace('\u00a0', ' '))
-        assertEquals(listOf("21 de dez. de 2026", "22 de dez. de 2026"), report.parts.map { it.title })
+        assertEquals("21 de dez. de 2026 a 22 de dez. de 2026", plain(report.period))
+        assertEquals("Sessões principais registradas em 1 de 2 dias", plain(report.about.first()))
+        assertEquals(listOf("21 de dez. de 2026", "22 de dez. de 2026"), report.parts.map { plain(it.title) })
         assertEquals("a night with no record says so", listOf("Sem registro de sessão principal."), report.parts.first().lines.map { it.text })
     }
 
     @Test
     fun `each thing said of a night is a line of its own`() {
-        val said = report(monday to night(monday)).parts.single().lines.map { it.text.replace('\u00a0', ' ') }
+        val said = report(monday to night(monday)).parts.single().lines.map { plain(it.text) }
         assertFalse("$said", said.any { '\n' in it })
         assertTrue("$said", said.containsAll(listOf("Intervalo no fuso registrado: 23:00 a 07:00", "Frequência cardíaca média registrada: 57 bpm", "SpO₂ média registrada: 96%")))
         assertTrue("$said", said.any { "7h" in it })
@@ -69,6 +72,6 @@ class SleepPdfReportTest {
 
     @Test
     fun `a report of one night has its date alone`() {
-        assertEquals("21 de dez. de 2026", report(monday to night(monday)).period)
+        assertEquals("21 de dez. de 2026", plain(report(monday to night(monday)).period))
     }
 }

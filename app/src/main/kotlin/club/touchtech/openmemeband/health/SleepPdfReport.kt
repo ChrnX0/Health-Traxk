@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.protocol.activity.SourcedSleepReadings
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.today.formatMinutes
+import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.io.File
 import java.time.Instant
@@ -16,7 +17,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -31,7 +31,7 @@ internal object SleepPdfReport {
     fun report(context: Context, store: HealthStore, nights: List<Pair<LocalDate, SleepDays.Day<HealthStore.Sleep>?>>): Report {
         require(nights.isNotEmpty())
         val locale = context.resources.configuration.locales[0]
-        val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        val dates = fullDate(locale)
         val clocks = timeFormat(context, locale)
         val rows = nights.sortedBy { it.first }.map { (date, night) -> date to night?.whole { store.stages(it) } }
         val sleeps = rows.mapNotNull { it.second?.session }

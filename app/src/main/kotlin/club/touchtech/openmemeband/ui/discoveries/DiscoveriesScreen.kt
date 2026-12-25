@@ -45,14 +45,13 @@ import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.today.Track
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.text.NumberFormat
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -123,7 +122,7 @@ internal fun difference(metric: NightMetric, value: Double): String = (if (value
 
 @Composable
 internal fun dayText(day: Long): String =
-    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(uiLocale()).format(LocalDate.ofEpochDay(day))
+    fullDate(uiLocale()).format(LocalDate.ofEpochDay(day))
 
 /** A diary tag's name, or the user's own words. */
 @Composable
