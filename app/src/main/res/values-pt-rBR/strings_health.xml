@@ -276,7 +276,7 @@
     <string name="trends_all_on_track">Metas em dia</string>
     <string name="trends_no_goal_data">Acompanhe as metas após a sincronização.</string>
     <string name="trends_sleep_avg">Sono\u00A0· média por noite</string>
-    <string name="trends_deep_chip">Profundo %1$s</string>
+    <string name="trends_deep_chip">Profundo\u00A0%1$s</string>
     <string name="trends_score_chip">Pontuação média %1$d</string>
     <string name="trends_goal_met_days">Meta atingida em %1$d de %2$s</string>
     <string name="trends_resting_hr">Frequência em repouso</string>
@@ -362,5 +362,5 @@
     <string name="workouts_split_pace_minutes">%1$d\u00A0min por km</string>
     <string name="workouts_split_cadence">%1$d\u00A0passos por minuto</string>
     <string name="workouts_split_climb">subida de %1$d\u00A0m</string>
-    <string name="today_avg_full_days">Média, dias completos</string>
+    <string name="today_avg_full_days">Média sem hoje</string>
 </resources>

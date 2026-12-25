@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -101,14 +102,15 @@ fun OmbDialog(
 }
 
 /**
- * A small 32 dp round info button for card headers. Opens an explanation dialog without crowding
- * the card.
+ * The "?" of a card, which opens an explanation. It takes the room of its 18 dp sign alone, for that to stand in line with the texts and at the
+ * edge of what is under it; the round button of 32 dp lies over what is around.
  */
 @Composable
 fun InfoButton(description: String, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
-            .size(32.dp)
+            .size(18.dp)
+            .requiredSize(32.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },

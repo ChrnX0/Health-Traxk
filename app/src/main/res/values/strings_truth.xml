@@ -46,5 +46,5 @@
     <string name="truth_breathing_how_seal">The mark tells how much of your sleep those stretches cover.</string>
     <string name="truth_breathing_how_usual">Your usual is where about nine in ten of your nights of the last 6\u00A0weeks fall, without the ones you marked as unusual.</string>
     <string name="truth_breathing_how_limits">This number hasn’t been checked against another device. Compare it with your other nights; it can’t diagnose anything.</string>
-    <string name="truth_daily_average_full">average of full days</string>
+    <string name="truth_daily_average_full">average without today</string>
 </resources>

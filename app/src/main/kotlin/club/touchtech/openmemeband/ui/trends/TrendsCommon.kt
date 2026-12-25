@@ -13,9 +13,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -28,12 +27,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -45,14 +50,19 @@ import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.InfoButton
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.lineHeight
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.timeFormat
+import club.touchtech.openmemeband.ui.today.weekdayLetter
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -91,14 +101,29 @@ internal fun syncText(status: ActivitySyncer.Status, lower: Boolean): String {
     }
 }
 
-/** A tile's title: 18 dp icon and a 15/800 label. */
+/**
+ * A tile's title: 18 dp icon and a 15/800 label, the icon on the label's first line. In one of two tiles side by side it is as tall as the title
+ * [beside] it, which may have one line more: the figures under the two are at one height.
+ */
 @Composable
-internal fun TileTitle(@DrawableRes icon: Int, label: String, iconTint: Color, labelColor: Color = iconTint) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(painterResource(icon), null, Modifier.size(18.dp), tint = iconTint)
-        Text(label, style = Omb.text.tileLabel, color = labelColor)
+internal fun TileTitle(@DrawableRes icon: Int, label: String, iconTint: Color, labelColor: Color = iconTint, beside: String? = null) {
+    val style = Omb.text.tileLabel
+    val measurer = rememberTextMeasurer()
+    // With large text the two are one under the other.
+    val other = beside.takeUnless { largeText }
+    val asTall = Modifier.layout { title, constraints ->
+        val own = title.measure(constraints)
+        val room = Constraints(maxWidth = if (constraints.hasBoundedWidth) (constraints.maxWidth - (TITLE_ICON + TITLE_GAP).roundToPx()).coerceAtLeast(0) else Constraints.Infinity)
+        layout(own.width, maxOf(own.height, other?.let { measurer.measure(it, style, constraints = room).size.height } ?: 0)) { own.placeRelative(0, 0) }
+    }
+    Row(asTall, horizontalArrangement = Arrangement.spacedBy(TITLE_GAP)) {
+        Box(Modifier.height(lineHeight(style)), contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(TITLE_ICON), tint = iconTint) }
+        Text(label, style = style, color = labelColor)
     }
 }
+
+private val TITLE_ICON = 18.dp
+private val TITLE_GAP = 6.dp
 
 /** A card's [TileTitle] with its [quality]. */
 @Composable
@@ -111,26 +136,88 @@ internal fun SealedTitle(quality: MetricQuality?, title: @Composable () -> Unit)
 
 /**
  * The top of a card: [texts], which are its title and its figure, the [level] that says the figure in a word, and the button that explains
- * what [about] is. Where the title's line has no room for the level, it goes under them.
+ * what [about] is, all three on the title's line. Where that has no room for the level, it goes under the texts.
  */
 @Composable
-internal fun TopWithLevel(about: String, level: @Composable () -> Unit, onInfo: () -> Unit, texts: @Composable ColumnScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        // As tall as the button, for the word to stay level with it.
-        val side: @Composable () -> Unit = { Box(Modifier.heightIn(min = 32.dp), contentAlignment = Alignment.Center) { level() } }
-        TextWithSide(Modifier.weight(1f), gap = 6.dp, oneLine = true, beside = Alignment.Top, under = Alignment.Start, side = side) {
-            Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp), content = texts)
+internal fun TopWithLevel(about: String, onInfo: () -> Unit, level: @Composable () -> Unit = {}, texts: @Composable ColumnScope.() -> Unit) {
+    val line = lineHeight(Omb.text.tileLabel)
+    // The level is taller than the title. It rises over it, into the card's margin, and the title stands where those of the other cards do.
+    val over = ((LEVEL_HEIGHT - line) / 2).coerceAtLeast(0.dp)
+    val raised = Modifier.layout { top, constraints ->
+        val all = top.measure(constraints)
+        layout(all.width, all.height - over.roundToPx()) { all.placeRelative(0, -over.roundToPx()) }
+    }
+    Row(raised.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextWithSide(Modifier.weight(1f), gap = 6.dp, oneLine = true, beside = Alignment.Top, under = Alignment.Start, side = level) {
+            Column(Modifier.saidAsOne().padding(top = over), verticalArrangement = Arrangement.spacedBy(8.dp), content = texts)
         }
-        InfoButton(stringResource(R.string.info_about, about), Omb.colors.textSecondary, onInfo)
+        Box(Modifier.padding(top = over).height(line), contentAlignment = Alignment.Center) {
+            InfoButton(stringResource(R.string.info_about, about), Omb.colors.textSecondary, onInfo)
+        }
     }
 }
+
+/** How tall the word is that says a figure, at the usual text size. */
+internal val LEVEL_HEIGHT = 28.dp
 
 /** The tiles' figure: Bricolage 28. */
 internal val tileFigure get() = Omb.text.figureL.copy(fontSize = 28.sp, letterSpacing = (-0.025).em)
 
+/** What a card's figure is counted in, written small beside it. */
+@Composable
+internal fun FigureUnit(unit: String, modifier: Modifier) = Text(unit, modifier, style = Omb.text.meta.copy(fontWeight = FontWeight.Bold), color = Omb.colors.textSecondary)
+
 /**
- * A row of bottom-aligned bars, one per day. A day without data gets a faint stub. When [barWidth]
- * is set the bars have that width (SpO₂ dots), otherwise they share the row.
+ * The bars of a card of Histórico with its days under them, alike on all cards. They are of [hue], or each of its own [color]. On a [tile], which is
+ * half as wide, they stand closer, and a tap opens its page: there a day is touched with a hold and a slide. [said] is a value as it is told then.
+ */
+@Composable
+internal fun TrendBars(
+    t: Trends,
+    values: List<Int?>,
+    name: String,
+    hue: Color,
+    scale: (Int) -> Float,
+    height: Dp = 48.dp,
+    tile: Boolean = false,
+    color: (Int) -> Color = { hue },
+    said: @Composable (Int) -> String = { it.toString() },
+) {
+    val gap = if (tile) { if (t.roomy) 4.dp else 1.5.dp } else if (t.roomy) 6.dp else 2.dp
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        DayBars(
+            values, name, height, gap, corner = if (t.roomy) 6.dp else 2.dp, scale = scale, color = color, stub = hue.copy(alpha = 0.15f), tapToPick = !tile,
+        ) { i -> barTip(t, i, values.getOrNull(i)?.let { said(it) }) }
+        AxisLabels(t, gap)
+    }
+}
+
+/** How tall a line of an axis is, in times its letters. */
+internal const val AXIS_LINE = 4 / 3f
+
+/** What the days under a chart are written in. */
+internal val axisStyle get() = Omb.text.meta.copy(lineHeight = AXIS_LINE.em)
+
+/**
+ * The days under a chart: for a week a letter for each, for a longer period its first, middle and last date. The bars of a week share the width with
+ * [gap] between them; without one it is a line, which goes from one edge to the other.
+ */
+@Composable
+internal fun AxisLabels(t: Trends, gap: Dp? = null) {
+    val c = Omb.colors.textSecondary
+    val week = t.range == TrendRange.WEEK
+    val days = if (week) t.days.map { weekdayLetter(it.date) } else ShortDate.DAY.format(uiLocale()).let { f -> listOf(t.days.first(), t.days[t.days.size / 2], t.days.last()).map { f.format(it.date) } }
+    if (week && gap != null) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            days.forEach { Text(it, Modifier.weight(1f).forTheEye(), style = axisStyle, color = c, textAlign = TextAlign.Center) }
+        }
+    } else {
+        LabelsAlong(days, axisStyle, c)
+    }
+}
+
+/**
+ * A row of bottom-aligned bars, one per day, which share the width. A day without data gets a faint stub.
  *
  * With [tip] the bars can be touched: a tap, or a hold and slide, picks a day and shows what [tip]
  * says about it. [tapToPick] false keeps plain taps for the tile the chart sits on.
@@ -146,21 +233,18 @@ internal fun DayBars(
     color: (Int) -> Color,
     stub: Color,
     modifier: Modifier = Modifier,
-    barWidth: Dp? = null,
     tapToPick: Boolean = true,
     /** The place of the one bar to tell from the others, drawn in [strong]. */
     chosen: Int? = null,
     strong: Color = Color.Unspecified,
     tip: (@Composable (Int) -> String?)? = null,
 ) {
-    val width = if (barWidth == null) Modifier.fillMaxWidth() else Modifier
     val bars: @Composable (Modifier, Int?) -> Unit = { rowModifier, picked ->
-        Row(rowModifier.height(height).then(width), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.Bottom) {
+        Row(rowModifier.height(height).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.Bottom) {
             values.forEachIndexed { i, v ->
                 val h = if (v == null) 4.dp else (height * scale(v).coerceIn(0.08f, 1f))
                 val shape = RoundedCornerShape(corner)
-                val w = if (barWidth != null) Modifier.width(barWidth) else Modifier.weight(1f)
-                Box(w.height(h).clip(shape).background(if (v == null) stub else (if (i == chosen) strong else color(v)).dimmedUnless(i == picked, picked != null)))
+                Box(Modifier.weight(1f).height(h).clip(shape).background(if (v == null) stub else (if (i == chosen) strong else color(v)).dimmedUnless(i == picked, picked != null)))
             }
         }
     }
@@ -168,7 +252,7 @@ internal fun DayBars(
         bars(modifier, null)
     } else {
         // Nothing to read on any day: no hold either (it would dim the app over an empty chart).
-        ChartScrub(slots = if (values.all { it == null }) 0 else values.size, name = name, tip = tip, modifier = modifier.then(width), tapToPick = tapToPick, mirrorInRtl = true) { picked ->
+        ChartScrub(slots = if (values.all { it == null }) 0 else values.size, name = name, tip = tip, modifier = modifier.fillMaxWidth(), tapToPick = tapToPick, mirrorInRtl = true) { picked ->
             bars(Modifier, picked)
         }
     }

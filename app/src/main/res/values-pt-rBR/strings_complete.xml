@@ -937,7 +937,7 @@
     <string name="trends_period_sub">%1$s\u00A0· %2$s</string>
     <string name="trends_readiness_note">VFC e frequência em repouso comparadas com o que é normal para você, mais o sono e a carga recente.</string>
     <string name="trends_readiness_week">Média de 7\u00A0dias: %1$d</string>
-    <string name="trends_rem_chip">REM %1$s</string>
+    <string name="trends_rem_chip">REM\u00A0%1$s</string>
     <string name="trends_short_days">%1$s abaixo da meta na maioria dos dias.</string>
     <string name="trends_short_nights">%1$s abaixo da meta na maioria das noites.</string>
     <string name="trends_spo2_range">Entre %1$d%% e %2$d%%</string>

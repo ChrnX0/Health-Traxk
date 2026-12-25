@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
@@ -132,6 +133,22 @@ class RoomForWordsTest : RealApp() {
         }
         // All, then one in two, and then the ends.
         assertEquals(listOf(5, 3, 2), shown.distinct())
+    }
+
+    /** A card beside another is as tall as its words ask for: labels that asked for two lines and took one left the other empty at its end. */
+    @Test
+    fun `labels under a chart ask a card for the lines that they take`() {
+        show {
+            Column(Modifier.height(IntrinsicSize.Min)) {
+                LabelsAlong(listOf("00:00", "24:00"), Omb.text.meta, Omb.colors.text)
+                Spacer(Modifier.weight(1f))
+                Text("depois")
+            }
+        }
+        for (room in listOf(200.dp, 50.dp)) {
+            within(room)
+            assertEquals("in $room", at("24:00")!!.bottom, at("depois")!!.top, 1f)
+        }
     }
 
     @Test

@@ -124,6 +124,18 @@ class UnfinishedDayTest : InTheMorning() {
         assertSees("Barras: o total de 7 dias em cada dia")
     }
 
+    /** "Average of full days" left it to the reader which days those were. */
+    @Test
+    fun `an average without today says so`() {
+        for (back in 0L..20) day(back, steps = 8_000)
+        look()
+        go(Tab.TRENDS)
+        tap("Trimestre")
+        assertExactly("média sem hoje")
+        go(Route.MetricDetail(Metric.STEPS, today, Period.MONTH))
+        assertExactly(if (today.dayOfMonth == 1) "Média por dia" else "Média sem hoje")
+    }
+
     @Test
     fun `today without a reading yet is not a day without data`() {
         val over = today.dayOfMonth - 1

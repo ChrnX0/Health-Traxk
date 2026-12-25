@@ -245,5 +245,5 @@
         <item quantity="other">Readiness starts after %2$d\u00A0nights of HRV (%1$d so far)</item>
     </plurals>
     <string name="readiness_no_hrv">No overnight HRV for this morning, so no score.</string>
-    <string name="today_avg_full_days">Average, full days</string>
+    <string name="today_avg_full_days">Average without today</string>
 </resources>

@@ -1,0 +1,182 @@
+package club.touchtech.openmemeband.ui
+
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.today.Period.Companion.firstDayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.abs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** The cards of Histórico are read one after the other, two of them side by side: what they have in common looks the same in all. */
+class HistoryCardsTest : WholeTexts() {
+    private val tiles = listOf("Passos", "Frequência em repouso", "Estresse", "SpO₂")
+    private val cards = listOf("Carga de treino · 7 dias", "Forma física", "Vitalidade · 7 dias", "VFC noturna", "Recuperação")
+    private val pairs = listOf("Passos" to "Frequência em repouso", "Estresse" to "SpO₂", "Tempo de recuperação" to "VO₂ máximo")
+
+    /** Three weeks of days and nights with something to show on every card. */
+    @Before
+    fun threeWeeks() {
+        atHour(22, 20)
+        for (back in 0L..20L) {
+            val day = today.minusDays(back)
+            val start = at(23, 28, day.minusDays(1))
+            put("sleep", "start" to start, "end_ts" to at(6, 16, day), "deep_min" to 80, "light_min" to 232, "rem_min" to 90, "awake_min" to 6, "is_nap" to 0)
+            app.features.health.store.writableDatabase.execSQL(
+                "INSERT INTO hrv (start, end_ts, tz, rmssd, windows, used) VALUES (?, ?, ?, ?, ?, ?)", arrayOf<Any>(start, at(6, 16, day), -10_800, 41.0 + back % 3, 80, 72),
+            )
+            put(
+                "summaries", "ts" to at(0, day = day), "steps" to 6_300, "resting_hr" to 55 + back % 3, "avg_stress" to 31, "avg_spo2" to 96, "load_day" to 40 + back,
+                "load_week" to 283, "load_level" to 2, "vitality_total" to 87, "recovery_hours" to 18, "updated_at" to at(22, day = day),
+            )
+        }
+        app.features.health.store.writableDatabase.execSQL("INSERT INTO vo2max (ts, value, level) VALUES (?, ?, ?)", arrayOf<Any>(at(18, 50), 46, 4))
+    }
+
+    private fun history(size: Size = Size(1f)) {
+        show(fontScale = size.fontScale, width = size.width)
+        go(Tab.TRENDS)
+        for (name in tiles + cards) assertExactly(name)
+    }
+
+    private val SemanticsNode.dp get() = boundsInRoot.let { r -> layoutInfo.density.density.let { Rect(r.left / it, r.top / it, r.right / it, r.bottom / it) } }
+
+    /** The texts of the page in front with their places, in dp. */
+    private fun drawn(): List<Pair<String, Rect>> = parts().filter { SemanticsActions.GetTextLayoutResult in it.config && inWindow(it) }.map { words(it) to it.dp }
+
+    /** The title of a card is written before the name of its chart is. */
+    private fun title(name: String): Rect = drawn().first { it.first == name }.second
+
+    /** The figure is the first thing under its title. */
+    private fun figure(name: String): Pair<String, Rect> = title(name).let { t ->
+        drawn().filter { (_, r) -> r.top >= t.bottom - 1 && r.left < t.right && r.right > t.left - 30 }.minBy { it.second.top }
+    }
+
+    private fun chartOf(name: String): Rect = nodes().first { n ->
+        SemanticsActions.CustomActions in n.config && inWindow(n) && n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.replace('\u00a0', ' ') == name }
+    }.dp
+
+    @Test
+    fun `the charts of two cards side by side are as wide as their cards`() {
+        history()
+        assertEquals(tiles.map { it to 0 }, tiles.map { it to (chartOf(it).width - chartOf("Estresse").width).toInt() })
+    }
+
+    /** What is drawn in [place], from its first to its last pixel that hasn't the colour of the card there. */
+    private fun ink(place: Rect): Rect {
+        val page = screen()
+        val px = nodes().first().layoutInfo.density.density
+        val ground = page.getPixel((place.left * px).toInt(), (place.top * px).toInt())
+        val drawn = buildList {
+            for (x in (place.left * px).toInt() until (place.right * px).toInt()) for (y in (place.top * px).toInt() until (place.bottom * px).toInt()) if (page.getPixel(x, y) != ground) add(x to y)
+        }
+        assertTrue("nothing is drawn in $place", drawn.isNotEmpty())
+        return Rect(drawn.minOf { it.first } / px, drawn.minOf { it.second } / px, (drawn.maxOf { it.first } + 1) / px, (drawn.maxOf { it.second } + 1) / px)
+    }
+
+    /** Of two cards side by side the taller title counts for both: the next test. */
+    @Test
+    fun `a figure stands as far from its title on every card`() {
+        history()
+        val far = (cards.map { it to it } + pairs).associateWith { (one, other) -> figure(one).second.top - maxOf(title(one).bottom, title(other).bottom) }
+        assertTrue("$far", far.values.max() - far.values.min() < 1)
+    }
+
+    /** One of them often has a title of two lines. */
+    @Test
+    fun `two cards side by side have their titles and their figures at one height`() {
+        for (size in listOf(Size(1f), Size(1.15f))) {
+            history(size)
+            for ((one, other) in pairs) {
+                val figures = figure(one).second.bottom - figure(other).second.bottom
+                assertTrue("$size: the figures of '$one' and '$other' stand $figures dp apart", abs(figures) < 1)
+                val (first, second) = listOf(one, other).map { name -> title(name).let { ink(Rect(it.left - 25, it.top - 2, it.left - 5, it.bottom + 2)).center.y } }
+                assertTrue("$size: the icons of '$one' and '$other' stand ${first - second} dp apart", abs(first - second) < 2)
+            }
+            another()
+        }
+    }
+
+    /** The word that says a figure was lower than the title beside it, and the "?" lower too and short of the edge where the chart ends. */
+    @Test
+    fun `the top of a card is one line, as wide as its chart`() {
+        history()
+        for (name in cards) {
+            val title = title(name)
+            val chart = chartOf(name)
+            val about = ink(Rect(chart.right - 25, title.center.y - 13, chart.right + 14, title.center.y + 13))
+            assertTrue("$name: the '?' ends ${chart.right - about.right} dp before the chart", abs(chart.right - about.right) < 2)
+            assertTrue("$name: the '?' stands ${about.center.y - title.center.y} dp lower than the title", abs(about.center.y - title.center.y) < 1)
+            for ((level, at) in drawn().filter { (_, r) -> r.left > title.right && r.top < title.bottom && r.bottom > title.top }) {
+                assertTrue("$name: '$level' stands ${at.center.y - title.center.y} dp lower than the title", abs(at.center.y - title.center.y) < 1)
+            }
+        }
+    }
+
+    /** The card of [name], from edge to edge: the smallest part around its title that is a stop of its own. */
+    private fun card(name: String): Rect = title(name).center.let { at ->
+        nodes().filter { inWindow(it) && words(it) != name }.map { it.dp }.filter { at in it }.minBy { it.height }
+    }
+
+    /** One of two cards began its last text at the bottom, beside the middle of the other's, and two lines over one chart pushed it below the other. */
+    @Test
+    fun `two cards side by side have their charts and what follows at one height`() {
+        for (size in listOf(Size(1f), Size(1.15f))) {
+            history(size)
+            for (period in listOf("Semana", "Mês")) {
+                tap(period)
+                settle(1500)
+                for ((one, other) in pairs) {
+                    if (one in tiles) assertEquals("$size, $period: the charts of '$one' and '$other'", chartOf(one).top, chartOf(other).top, 1f)
+                    fun next(name: String): Rect {
+                        val before = tiles.find { it == name }?.let { chartOf(it).bottom + 20 } ?: (figure(name).second.bottom - 1)
+                        return drawn().map { it.second }.filter { it.top >= before && it.center in card(name) }.minBy { it.top }
+                    }
+                    assertEquals("$size, $period: what follows in '$one' and '$other'", next(one).top, next(other).top, 1f)
+                }
+            }
+            another()
+        }
+    }
+
+    /** The taller of two cards says how tall both are. */
+    @Test
+    fun `a card ends with its last text`() {
+        for (size in listOf(Size(1f), Size(2f))) {
+            history(size)
+            val left = pairs.flatMap { it.toList() }.associateWith { name -> card(name).let { card -> card.bottom - drawn().map { it.second }.filter { it.center in card }.maxOf { it.bottom } } }
+            val empty = if (size.fontScale == 1f) pairs.associateWith { (one, other) -> minOf(left.getValue(one), left.getValue(other)) } else left
+            assertEquals("$size: $left", emptyMap<Any, Float>(), empty.filterValues { abs(it - 16) > 1 })
+            another()
+        }
+    }
+
+    @Test
+    fun `the unit beside a figure is of one size`() {
+        history()
+        val sizes = listOf("bpm", "ms", "ml/kg/min").associateWith { laid(it).layoutInput.style.fontSize }
+        assertEquals("$sizes", 1, sizes.values.distinct().size)
+    }
+
+    /** The bars of a night have them; without them the others say which day it is only when they are touched. */
+    @Test
+    fun `under every chart are its days`() {
+        history()
+        fun under(name: String): List<String> = chartOf(name).let { chart ->
+            drawn().filter { (_, r) -> r.top >= chart.bottom - 1 && r.top < chart.bottom + 8 && r.left >= chart.left - 1 && r.right <= chart.right + 1 }
+                .sortedBy { it.second.left }.map { it.first }
+        }
+        val week = (0L..6L).map { firstDayOfWeek().plus(it).getDisplayName(TextStyle.NARROW, Locale.forLanguageTag("pt-BR")) }
+        for (name in tiles + cards) assertEquals(name, week, under(name))
+        tap("Mês")
+        settle(1500)
+        for (name in tiles + cards) assertTrue("$name: ${under(name)}", under(name).size in 2..3 && under(name).all { it.first().isDigit() })
+    }
+}
