@@ -16,8 +16,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
@@ -89,7 +87,6 @@ private fun StretchPlot(night: HealthStore.Breathing, stretches: List<BreathingS
     // Half a line of text, so that each number stands beside the height it names.
     val rim = with(LocalDensity.current) { Omb.text.meta.fontSize.toDp() } * 0.7f
     val average = c.textSecondary.copy(alpha = 0.7f)
-    val description = stringResource(R.string.truth_breathing_chart)
     Text(stringResource(R.string.truth_breathing_series), style = Omb.text.tileLabel, color = c.text)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.height(PLOT_HEIGHT), verticalArrangement = if (low < high) Arrangement.SpaceBetween else Arrangement.Center, horizontalAlignment = Alignment.End) {
@@ -98,6 +95,7 @@ private fun StretchPlot(night: HealthStore.Breathing, stretches: List<BreathingS
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ChartScrub(
                 slots = stretches.size,
+                name = stringResource(R.string.truth_breathing_chart),
                 tip = { i ->
                     stretches.getOrNull(i)?.let {
                         stringResource(
@@ -110,7 +108,7 @@ private fun StretchPlot(night: HealthStore.Breathing, stretches: List<BreathingS
                 center = { i -> stretches[i].let { (x(it.start) + x(it.end)) / 2 } },
                 slotAt = { f -> stretches.indices.minBy { i -> stretches[i].let { maxOf(x(it.start) - f, f - x(it.end), 0f) } } },
             ) { picked ->
-                Canvas(Modifier.fillMaxWidth().height(PLOT_HEIGHT).semantics { contentDescription = description }) {
+                Canvas(Modifier.fillMaxWidth().height(PLOT_HEIGHT)) {
                     fun y(rate: Double) = if (low == high) size.height / 2 else rim.toPx() + ((high - rate) / (high - low)).toFloat() * (size.height - 2 * rim.toPx())
                     drawLine(average, Offset(0f, y(night.average)), Offset(size.width, y(night.average)), 1.5.dp.toPx())
                     val thick = 5.dp.toPx()

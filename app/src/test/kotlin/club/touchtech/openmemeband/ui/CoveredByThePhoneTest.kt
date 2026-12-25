@@ -48,11 +48,14 @@ class CoveredByThePhoneTest : RealApp() {
     private val standing = Insets.of(0, 36, 0, 24)
     private val dp get() = activity.resources.displayMetrics.density.toInt()
 
+    private var high = LONG
+
     /** With the band near, for the replies it keeps, and two questions already asked every day. */
-    private fun stand(fontScale: Float = 1f) {
+    private fun stand(fontScale: Float = 1f, width: Int = SHORT, height: Int = LONG) {
+        high = height
         WristQuestionStore.save(app, WristQuestions.Question("coffee", "Tomou café depois das 14:00?", 21 * 60))
         WristQuestionStore.save(app, WristQuestions.Question("walk", "Caminhou hoje?", 22 * 60))
-        open(width = SHORT, height = LONG, fontScale = fontScale)
+        open(width = width, height = height, fontScale = fontScale)
         band.connect()
         settle(1500)
         cover(standing)
@@ -88,11 +91,11 @@ class CoveredByThePhoneTest : RealApp() {
         val covered = mutableListOf<String>()
         while (true) {
             for (field in fields()) {
-                if (!whole(field) || bottom(field) > LONG - standing.bottom || !written.add("${field.id} ${words(field)}")) continue
+                if (!whole(field) || bottom(field) > high - standing.bottom || !written.add("${field.id} ${words(field)}")) continue
                 field.config[SemanticsActions.RequestFocus].action?.invoke()
                 write(true)
                 val ends = bottom(fields().first { it.id == field.id })
-                if (ends > LONG - KEYBOARD) covered += "$route: '${words(field)}' ends at $ends"
+                if (ends > high - KEYBOARD) covered += "$route: '${words(field)}' ends at $ends"
                 write(false)
             }
             val at = page().config[SemanticsProperties.VerticalScrollAxisRange]
@@ -110,14 +113,22 @@ class CoveredByThePhoneTest : RealApp() {
         assertEquals("", coveredFields(Route.WristQuestions).joinToString("\n"))
     }
 
+    private val withFields = listOf(
+        Route.WristQuestions, Route.QuickReplies, Route.AppRules("com.example.chat"), Route.SettingsSub(SettingsPage.MOVE_PHONE),
+        Route.VibrationEditor(), Route.Setup, Route.AppPicker,
+    )
+
     @Test
     fun `what is being written is seen above the keyboard with the largest text`() {
         stand(fontScale = 2f)
-        val pages = listOf(
-            Route.WristQuestions, Route.QuickReplies, Route.AppRules("com.example.chat"), Route.SettingsSub(SettingsPage.MOVE_PHONE),
-            Route.VibrationEditor(), Route.Setup, Route.AppPicker,
-        )
-        assertEquals("", pages.flatMap(::coveredFields).joinToString("\n"))
+        assertEquals("", withFields.flatMap(::coveredFields).joinToString("\n"))
+    }
+
+    /** The keyboard leaves less than half of such a screen, so a tall title goes up with its page from then on. */
+    @Test
+    fun `what is being written is seen above the keyboard with the screen zoom and the text at their largest`() {
+        stand(fontScale = 2f, width = 320, height = 693)
+        assertEquals("", withFields.flatMap(::coveredFields).joinToString("\n"))
     }
 
     /** Such a window rises with the keyboard, and only then moves what is in it. With Android's animations off, as here, it does so just once. */

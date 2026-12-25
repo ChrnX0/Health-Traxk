@@ -516,7 +516,7 @@
     <string name="traxk_plan_add">Planejar treino</string>
     <string name="traxk_plan_edit">Treino planejado</string>
     <string name="traxk_plan_unplanned">fora do plano</string>
-    <string name="traxk_plan_note">Um treino planejado é marcado sozinho quando um treino do mesmo esporte é registrado no dia. O plano fica neste celular e nos seus backups; nada é enviado à pulseira.</string>
+    <string name="traxk_plan_note">Um treino planejado é marcado sozinho quando um treino do mesmo esporte é registrado no dia. O plano fica neste celular e nos seus backups, e vai para a Conexão Saúde se você permitir. Nada é enviado à pulseira.</string>
     <string name="traxk_plan_skipped">Pulado</string>
     <string name="traxk_plan_recorded">Registrado: %1$s</string>
     <string name="traxk_plan_done_marked">Marcado como feito, sem registro</string>

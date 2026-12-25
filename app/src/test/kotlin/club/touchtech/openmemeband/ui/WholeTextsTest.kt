@@ -72,7 +72,7 @@ import java.time.LocalDate
 
 /** What the app itself says in its longest words: goals, levels, figures, windows, messages and states of the band. */
 class WholeTextsTest : WholeTexts() {
-    /** Sheets open over the page: the editors of the profile and of an alarm, and the one that asks for several permissions. */
+    /** Sheets open over the page: the editors of the profile and of an alarm, the one that asks for several permissions, and the chooser of cards. */
     private fun sheets(fontScale: Float, width: Int = 384) {
         show(fontScale = fontScale, width = width)
         go(Route.SettingsSub(SettingsPage.PROFILE))
@@ -92,6 +92,14 @@ class WholeTextsTest : WholeTexts() {
         assertWhole("the alarm's editor at $fontScale")
         fun middle(button: String) = nodes().first { words(it) == button }.boundsInRoot.center.x
         assertTrue("Excluir is not on the other side of Salvar at $fontScale", middle("Excluir") < middle("Salvar na pulseira"))
+        go(Tab.TODAY)
+        // The first one is that of the goals.
+        nodes().last { words(it) == "Editar" }.config[SemanticsActions.OnClick].action?.invoke()
+        assertSees("Mover Minutos ativos para cima")
+        assertWhole("the chooser of cards at $fontScale")
+        // Beside the arrows it had a line for each of its words.
+        val note = lines("Só aparece quando a pulseira envia")
+        assertTrue("the note of a card at $fontScale: $note", note.size <= 3)
     }
 
     @Test

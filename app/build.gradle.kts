@@ -105,6 +105,9 @@ android {
             it.exclude("**/Shadow*.class")
             // The machines that run this are in UTC, where a wrong time zone gives the right hour.
             it.systemProperty("user.timezone", "America/Sao_Paulo")
+            // A window gets the size that it asks for. By itself Robolectric gives each the whole screen, and there is room on it for
+            // what a question can't hold on a phone, where Android gives it 320 dp (config_prefDialogWidth).
+            it.systemProperty("robolectric.windowManager.useRequestedSize", "true")
             // Each process takes some of the classes. With all of them in one, the 512 MB that Gradle gives it by default
             // ran out near the 950th test. One processor is left for the rest of the build.
             it.maxHeapSize = "1536m"

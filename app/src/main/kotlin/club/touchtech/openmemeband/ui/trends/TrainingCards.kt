@@ -174,6 +174,7 @@ private fun ReadinessTrendCard(t: Trends, r: ReadinessSnapshot, onInfo: () -> Un
         if (r.days.count { it != null } > 1) {
             DayBars(
                 values = t.bars(r.days),
+                name = title,
                 height = 48.dp,
                 gap = if (week) 6.dp else 2.dp,
                 corner = if (week) 6.dp else 2.dp,
@@ -206,6 +207,7 @@ private fun LoadCard(t: Trends, days: List<Int?>, load: LoadSnapshot, onInfo: ()
         if (days.any { it != null }) {
             DayBars(
                 values = bars,
+                name = stringResource(R.string.trends_load_title),
                 height = 48.dp,
                 gap = if (week) 6.dp else 2.dp,
                 corner = if (week) 6.dp else 2.dp,
@@ -246,6 +248,7 @@ private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
             val n = f.fitnessDays.size
             ChartScrub(
                 slots = n,
+                name = title,
                 tip = { i ->
                     val parts = listOfNotNull(
                         f.fitnessDays.getOrNull(i)?.let { stringResource(R.string.trends_form_fitness, it.roundToInt()) },
@@ -341,6 +344,7 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
         if (days.any { it != null }) {
             DayBars(
                 values = t.bars(days),
+                name = stringResource(R.string.trends_vitality_title),
                 height = 48.dp,
                 gap = if (week) 6.dp else 2.dp,
                 corner = if (week) 6.dp else 2.dp,
@@ -388,6 +392,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
         if (h.days.count { it != null } > 1) {
             DayBars(
                 values = t.bars(h.days),
+                name = title,
                 height = 48.dp,
                 gap = if (week) 6.dp else 2.dp,
                 corner = if (week) 6.dp else 2.dp,

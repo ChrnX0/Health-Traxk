@@ -138,24 +138,25 @@ object AppBackup {
         try {
             // A consistent copy of the database (and its write-ahead log) while nothing writes to it.
             HealthStore.get(context).snapshotTo(File(tmp, "databases"))
-            val files = PATHS.filterNot { it.startsWith("databases/") }.flatMap { expand(base, it) } +
-                listOf("databases/health.db", "databases/health.db-wal").filter { File(tmp, it).isFile }
+            val checksums = JSONObject()
             ZipOutputStream(openOutput().buffered()).use { zip ->
-                val checksums = JSONObject()
-                for (path in files) {
-                    val source = if (path.startsWith("databases/")) File(tmp, path) else File(base, path)
+                fun put(path: String, content: InputStream) {
                     val digest = MessageDigest.getInstance("SHA-256")
                     zip.putNextEntry(ZipEntry(path))
-                    DigestInputStream(source.inputStream(), digest).use { it.copyTo(zip) }
+                    DigestInputStream(content, digest).use { it.copyTo(zip) }
                     zip.closeEntry()
                     checksums.put(path, digest.hex())
                 }
+                PATHS.filterNot { it.startsWith("databases/") }.flatMap { expand(base, it) }.forEach { path ->
+                    readWhole(File(base, path))?.let { put(path, it.inputStream()) }
+                }
+                for (path in listOf("databases/health.db", "databases/health.db-wal")) File(tmp, path).takeIf { it.isFile }?.let { put(path, it.inputStream()) }
                 zip.putNextEntry(ZipEntry(MANIFEST))
-                zip.write(manifest(files.size, checksums).toString(2).toByteArray())
+                zip.write(manifest(checksums).toString(2).toByteArray())
                 zip.closeEntry()
             }
-            LogBook.i("Backup written: ${files.size} files")
-            return files.size
+            LogBook.i("Backup written: ${checksums.length()} files")
+            return checksums.length()
         } finally {
             tmp.deleteRecursively()
         }
@@ -336,25 +337,20 @@ object AppBackup {
         return PATHS.any { if (it.endsWith("/")) path.startsWith(it) && path.length > it.length else path == it }
     }
 
-    /** The files a covered path stands for: itself if it exists, or a folder's files. */
-    private fun expand(base: File, path: String): List<String> {
-        val file = File(base, path.trimEnd('/'))
-        return when {
-            path.endsWith("/") -> file.walkTopDown().filter { it.isFile }.map { it.relativeTo(base).invariantSeparatorsPath }.toList()
-            file.isFile -> listOf(path)
-            else -> emptyList()
-        }
-    }
+    /** The files a covered path stands for: itself, whether it exists or not, or the files there are in a folder. */
+    private fun expand(base: File, path: String): List<String> =
+        if (!path.endsWith("/")) listOf(path)
+        else File(base, path).walkTopDown().filter { it.isFile }.map { it.relativeTo(base).invariantSeparatorsPath }.toList()
 
     private fun MessageDigest.hex(): String = digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
-    private fun manifest(files: Int, checksums: JSONObject) = JSONObject()
+    private fun manifest(checksums: JSONObject) = JSONObject()
         .put("app", "OpenMemeBand")
         .put("format", BackupFormat.CURRENT)
         .put("versionName", BuildConfig.VERSION_NAME)
         .put("versionCode", BuildConfig.VERSION_CODE)
         .put("databaseVersion", HealthStore.SCHEMA_VERSION)
         .put("createdAt", System.currentTimeMillis())
-        .put("files", files)
+        .put("files", checksums.length())
         .put("sha256", checksums)
 }

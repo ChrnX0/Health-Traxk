@@ -515,7 +515,7 @@
     <string name="traxk_plan_add">Plan a workout</string>
     <string name="traxk_plan_edit">Planned workout</string>
     <string name="traxk_plan_unplanned">not planned</string>
-    <string name="traxk_plan_note">A planned workout is ticked off by itself when a workout of the same sport is recorded that day. The plan stays on this phone and in your backups; nothing is sent to the band.</string>
+    <string name="traxk_plan_note">A planned workout is ticked off by itself when a workout of the same sport is recorded that day. The plan stays on this phone and in your backups, and goes to Health Connect if you allow it. Nothing is sent to the band.</string>
     <string name="traxk_plan_skipped">Skipped</string>
     <string name="traxk_plan_recorded">Recorded: %1$s</string>
     <string name="traxk_plan_done_marked">Marked as done, no recording</string>

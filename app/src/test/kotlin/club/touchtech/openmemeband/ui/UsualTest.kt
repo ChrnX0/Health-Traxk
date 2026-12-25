@@ -526,7 +526,7 @@ class UsualTest : InTheMorning() {
         open()
         go(Route.Discoveries)
         /** What the chart of the time asleep says of the night [back], without its date. */
-        fun night(back: Long) = touched(said("Sono: ", "seu normal"), (41.5f - back) / 42)?.substringAfter(" · ")
+        fun night(back: Long) = touched(chartNamed("Sono: ", "seu normal"), (41.5f - back) / 42)?.substringAfter(" · ")
         assertEquals(listOf("9h 00m", "9h 00m", "7h 00m · não conta", "9h 00m · não conta", "9h 00m"), listOf(0L, 1L, 2L, 7L, 8L).map(::night))
         explain("Sua última noite foi normal para você")
         assertSees("O tempo de sono é comparado só com o das noites antes do mesmo tipo de dia, de trabalho ou de folga.")

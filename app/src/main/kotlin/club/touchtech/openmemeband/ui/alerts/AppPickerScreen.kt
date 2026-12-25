@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -54,6 +53,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbTopBar
+import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.corners
@@ -80,7 +80,7 @@ fun AppPickerScreen() {
     val recentTitle = stringResource(R.string.alerts_picker_recent)
     val allTitle = stringResource(R.string.alerts_picker_all)
 
-    Column(Modifier.screenSurface(c.surface)) {
+    PageColumn(Modifier.screenSurface(c.surface)) {
         OmbTopBar(
             stringResource(R.string.alerts_picker_title),
             onBack = { navigator.back() },
@@ -90,7 +90,7 @@ fun AppPickerScreen() {
             PillButton(stringResource(R.string.alerts_picker_done), { navigator.back() }, Modifier.heightIn(min = 40.dp))
         }
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.page(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
         ) {
             item { SearchField(filter, { filter = it }) }
