@@ -330,6 +330,20 @@ class HealthConnectHistoryTest {
         assertEquals(List(3) { 28 }, listOf("sleep", "breathing", "resting HR").map(::counted))
     }
 
+    /** Each piece is two weeks from the hour of the first run on. */
+    @Test
+    fun `what begins just as a piece does, and what runs over from the one before, goes once`() = runBlocking {
+        val runs = listOf(ago(60), ago(46), ago(32) - 900).onEach(::ran)
+        val nights = listOf(ago(46) - 3_600, ago(32)).onEach(::slept)
+        val sent = ArrayList<String>()
+        connect.onCall = { sent += it.sends }
+        export.askForHistory()
+        goOn()
+        assertEquals(workouts(runs) to nights(nights), workoutsThere() to nightsThere())
+        assertEquals(nights.toSet(), breathingThere().keys)
+        assertEquals("sent twice", emptyList<String>(), sent.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.toList())
+    }
+
     /** The steps and how fast they came share a permission, and the turns of the pedals go by that of the workouts. */
     @Test
     fun `steps, cadence and workouts go each on its own, and take back nothing of one another`() = runBlocking {
