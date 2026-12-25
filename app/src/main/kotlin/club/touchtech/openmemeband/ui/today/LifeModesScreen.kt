@@ -60,7 +60,6 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.trends.periodLabel
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.LocalDate
 
@@ -321,7 +320,7 @@ private fun daysText(p: LifeModes.Period): String = daysText(LocalDate.ofEpochDa
 /** "21 Dec" or "8 – 21 Dec", with the year where it isn't this one. */
 @Composable
 private fun daysText(first: LocalDate, last: LocalDate): String = when {
-    first != last -> periodLabel(first, last, currentDate(), uiLocale())
+    first != last -> dateRange(first, last)
     first.year == currentDate().year -> ShortDate.DAY.format(uiLocale()).format(first)
     else -> ShortDate.YEAR.format(uiLocale()).format(first)
 }

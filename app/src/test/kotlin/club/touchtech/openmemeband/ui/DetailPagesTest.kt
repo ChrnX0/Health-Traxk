@@ -172,6 +172,14 @@ class DetailPagesTest : RealApp() {
     }
 
     @Test
+    fun `the week of another year says which year`() {
+        open()
+        go(Route.MetricDetail(Metric.STEPS, LocalDate.of(today.year - 1, 6, 15), Period.WEEK))
+        val year = await { texts().any(Regex("\\d{1,2} – \\d{1,2} jun\\. ${today.year - 1}")::matches) }
+        assertTrue("${texts()}", year)
+    }
+
+    @Test
     fun `leaving an old week opens a day of it`() {
         for (i in 0L..20L) minute(midnight(today.minusDays(i)) + 60, "steps" to 1000 + i)
         open()

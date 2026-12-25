@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
 import android.content.Context
+import android.content.res.Resources
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
@@ -9,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
@@ -205,16 +207,21 @@ fun readingTime(epochSeconds: Long, clock: Clock): String {
 @Composable
 fun weekdayLetter(day: LocalDate): String = day.dayOfWeek.getDisplayName(TextStyle.NARROW, LocalConfiguration.current.locales[0])
 
-/** "24–30 Nov", or "29 Sep – 5 Oct" across months, in the phone's language. */
+/** "24 – 30 nov.", or "29 set. – 5 out." across months, in the phone's language. The year is told where it isn't this one: "14 – 20 dez. 2025". */
 @Composable
-fun dateRange(first: LocalDate, last: LocalDate): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val dayMonth = ShortDate.DAY.format(locale)
-    return if (first.month == last.month) {
-        if (ShortDate.monthFirst(locale)) stringResource(R.string.today_day_range, dayMonth.format(first), last.dayOfMonth.toString())
-        else stringResource(R.string.today_day_range, first.dayOfMonth.toString(), dayMonth.format(last))
-    } else {
-        stringResource(R.string.today_date_range, dayMonth.format(first), dayMonth.format(last))
+fun dateRange(first: LocalDate, last: LocalDate): String =
+    LocalResources.current.dateRange(first, last, currentDate(), LocalConfiguration.current.locales[0])
+
+internal fun Resources.dateRange(first: LocalDate, last: LocalDate, today: LocalDate, locale: Locale): String {
+    val withYear = first.year != last.year || last.year != today.year
+    val day = ShortDate.DAY.format(locale)
+    val end = if (withYear) ShortDate.YEAR.format(locale) else day
+    return when {
+        first.year != last.year -> getString(R.string.today_date_range, end.format(first), end.format(last))
+        first.month != last.month -> getString(R.string.today_date_range, day.format(first), end.format(last))
+        // Where the month comes first it is said once, at the start: "Dec 14–20, 2025".
+        ShortDate.monthFirst(locale) -> getString(R.string.today_day_range, day.format(first), if (withYear) "${last.dayOfMonth}, ${last.year}" else "${last.dayOfMonth}")
+        else -> getString(R.string.today_day_range, "${first.dayOfMonth}", end.format(last))
     }
 }
 
