@@ -2,11 +2,9 @@ package club.touchtech.openmemeband.ui.settings
 
 import androidx.compose.foundation.layout.heightIn
 import android.Manifest
-import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,7 +38,6 @@ import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.health.HealthConnectExport
-import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.alerts.Chevron
 import club.touchtech.openmemeband.ui.band.errorNote
 import club.touchtech.openmemeband.ui.band.errorTitle
@@ -81,8 +77,6 @@ internal fun SetupStepThree(
 ) {
     val c = Omb.colors
     val context = LocalContext.current
-    val resources = LocalResources.current
-    val messages: AppMessages = viewModel()
     val scope = rememberCoroutineScope()
     val tick = rememberSettingsResumeTick()
     val featuresSettings by features.settings.collectAsStateWithLifecycle()
@@ -104,13 +98,6 @@ internal fun SetupStepThree(
     }
     val bandAddress = state.band?.address
     val permItems = firstRunPermissionItems()
-    val companionDialog = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK && bandAddress != null) {
-            // Android 10–12 report the new association only through this result.
-            CompanionLink.observe(context, bandAddress)
-        }
-        companionRefresh++
-    }
 
     SetupIntro(
         stringResource(R.string.settings_setup_step, 3, 3),
@@ -177,7 +164,7 @@ internal fun SetupStepThree(
                 row {
                     ListRow(
                         title = stringResource(R.string.companion_title),
-                        subtitle = stringResource(if (associated) R.string.settings_setup_companion_done else R.string.settings_companion_sub),
+                        subtitle = if (associated) stringResource(R.string.settings_setup_companion_done) else companionSubtitle(),
                         onClick = { if (!associated) askCompanion = true },
                         leading = { IconTile(R.drawable.ic_watch, c.mintContainer, c.onMintContainer) },
                         trailing = { if (associated) AllowedChip() else Chevron() },
@@ -235,22 +222,7 @@ internal fun SetupStepThree(
             onDismiss = { askHc = false },
         )
     }
-    if (askCompanion && bandAddress != null) {
-        PermissionSheet(
-            spec = companionPermissionSpec(),
-            onAllow = {
-                askCompanion = false
-                CompanionLink.associate(
-                    activityContext = context,
-                    address = bandAddress,
-                    launch = { companionDialog.launch(IntentSenderRequest.Builder(it).build()) },
-                    onDone = { companionRefresh++ },
-                    onFailed = { error -> messages.show(resources.getString(R.string.companion_failed, error?.toString() ?: "?")) },
-                )
-            },
-            onDismiss = { askCompanion = false },
-        )
-    }
+    RegisterBand(bandAddress, askCompanion, companionPermissionSpec(), onClose = { askCompanion = false }, onChange = { companionRefresh++ })
     if (editingProfile) {
         ProfileEditorSheet(
             featuresSettings.profile,

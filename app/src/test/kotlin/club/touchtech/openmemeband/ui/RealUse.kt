@@ -33,6 +33,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneOffset
+import java.util.SimpleTimeZone
 import java.util.TimeZone
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,17 +73,20 @@ abstract class RealUse : RealApp() {
 
     /** The clock on the wall goes on by [minutes], and with it the date. Nobody tells the app, as at any midnight. */
     protected fun later(minutes: Int) {
-        val ahead = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000
-        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(ahead + minutes * 60)))
+        TimeZone.setDefault(ahead(minutes * 60))
     }
 
     /** Midnight comes in a moment, in the middle of what the test does next. Nobody tells the app, as at any midnight. */
     protected fun almostMidnight() {
         // A place is whole seconds away: the rest is waited for.
         Thread.sleep(Math.floorMod(900 - System.currentTimeMillis(), 1_000L))
-        val left = Duration.between(LocalTime.now(), LocalTime.MAX).seconds
-        val ahead = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000
-        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(ahead + left.toInt())))
+        TimeZone.setDefault(ahead(Duration.between(LocalTime.now(), LocalTime.MAX).seconds.toInt()))
+    }
+
+    /** A place where it is [seconds] later than here. Asked for one with seconds in its name, the TimeZone of Java 17 gives Greenwich. */
+    private fun ahead(seconds: Int): TimeZone {
+        val offset = ZoneOffset.ofTotalSeconds(TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000 + seconds)
+        return SimpleTimeZone(offset.totalSeconds * 1000, "GMT" + offset.id.removePrefix("Z"))
     }
 
     /**

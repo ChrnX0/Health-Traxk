@@ -31,6 +31,15 @@
     <string name="alerts_emoji_names">Emojis by name</string>
     <string name="alerts_emoji_names_sub">The band has a drawing for only 100 emojis. The others go as [cake]</string>
     <string name="alerts_emoji_names_off_sub">The band has a drawing for only 100 emojis. The others are left out</string>
+    <!-- Shown on the wrist in the place of the message; %1$s is the name of this page -->
+    <string name="alerts_codes_on_band">Android hid this text. To see codes here, open %1$s in the app.</string>
+    <string name="alerts_codes_hidden">Messages with a verification code come without their text until you register the band with Android.</string>
+    <string name="alerts_codes_eyebrow">For codes on your wrist</string>
+    <string name="alerts_codes_title">Register the band with Android</string>
+    <string name="alerts_codes_body">Since Android 15, the phone hides from apps the text of messages with a verification code. Once the band is registered with Android, the app gets the whole text again.</string>
+    <string name="alerts_codes_why1">The code shows whole on your wrist</string>
+    <string name="alerts_codes_why2">The app reconnects by itself when the band is close</string>
+    <string name="alerts_codes_privacy">Whoever looks at the band sees the code too</string>
     <string name="alerts_calls">Calls</string>
     <string name="alerts_calls_on">Show incoming calls</string>
     <string name="alerts_calls_on_sub">Caller on the band, with reject and mute</string>

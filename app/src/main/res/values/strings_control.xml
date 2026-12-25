@@ -112,7 +112,7 @@
     <string name="control_words_night">night dark brightness</string>
     <string name="control_words_automations">when automatic automation silence sleep asleep meeting workout routine if then</string>
     <string name="control_words_off_wrist_rule">take off band wrist automatic silence hold notifications</string>
-    <string name="control_words_alerts">notifications messages WhatsApp apps calls</string>
+    <string name="control_words_alerts">notifications messages WhatsApp apps calls verification codes</string>
     <string name="control_words_alarms">alarm clock wake up</string>
     <string name="control_words_days_off">holiday vacation leave day off carnival christmas work shift weekday alarm</string>
     <string name="control_words_screen_on">light up screen notification wake</string>

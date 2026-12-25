@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.features
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.Person
 import android.content.Context
 import android.os.Process
 import android.service.notification.StatusBarNotification
@@ -96,6 +97,43 @@ class NotificationForwarderTest {
         assertEquals("replaces it on the band", idOf(link.sent[0]), idOf(link.sent[1]))
         forwarder.onPosted(posted("one", id = 2))
         assertNotEquals(idOf(link.sent[0]), idOf(link.sent[2]))
+    }
+
+    /** A chat with these messages, from Ana: what each says and when she wrote it. */
+    private fun chat(vararg messages: Pair<String, Long>): StatusBarNotification {
+        val style = Notification.MessagingStyle(Person.Builder().setName("Eu").build())
+        messages.forEach { (text, at) -> style.addMessage(text, at, Person.Builder().setName("Ana").build()) }
+        @Suppress("DEPRECATION") // the only public constructor
+        return StatusBarNotification(CHAT, CHAT, 1, null, 1000, 0, 0, Notification.Builder(context, "c").setStyle(style).build(), Process.myUserHandle(), messages.last().second)
+    }
+
+    /** The phone buzzes for both. */
+    @Test
+    fun `the same words written again in a chat are news, and the chat posted again isn't`() = runTest {
+        val forwarder = forwarder()
+        val first = chat("Hi" to 1_000)
+        val second = chat("Hi" to 1_000, "Hi" to 61_000)
+        listOf(first, first, second, second).forEach(forwarder::onPosted)
+        assertEquals(listOf("Hi", "Hi"), link.sent.map(::textOf))
+        assertEquals("replaces it on the band", idOf(link.sent[0]), idOf(link.sent[1]))
+    }
+
+    @Test
+    fun `an app that gives its messages a new time whenever it posts them buzzes once`() = runTest {
+        val forwarder = forwarder()
+        forwarder.onPosted(chat("Hi" to 1_000, "Are you there?" to 1_001))
+        forwarder.onPosted(chat("Hi" to 61_000, "Are you there?" to 61_001))
+        assertEquals(listOf("Are you there?"), link.sent.map(::textOf))
+    }
+
+    /** That is how Android 15 hides the text of a message, but this one is older and hides none. */
+    @Test
+    fun `what the user wrote stays on the phone also in an app that knows no name for them`() = runTest {
+        val nobody = Person.Builder().setName("").build()
+        val n = Notification.Builder(context, "c").setStyle(Notification.MessagingStyle(nobody).addMessage("On my way", 1_000, nobody)).build()
+        @Suppress("DEPRECATION") // the only public constructor
+        forwarder().onPosted(StatusBarNotification(CHAT, CHAT, 1, null, 1000, 0, 0, n, Process.myUserHandle(), 1_000))
+        assertEquals(emptyList<String>(), link.commands)
     }
 
     @Test

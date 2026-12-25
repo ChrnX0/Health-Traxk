@@ -89,6 +89,7 @@
     <string name="settings_band_no_key">%1$s\u00A0· no key yet</string>
     <string name="settings_band_none">No band set up yet</string>
     <string name="settings_companion_sub">Reconnects when the band is close</string>
+    <string name="settings_companion_codes_sub">Reconnects when the band is close, and brings verification codes to your wrist</string>
     <string name="settings_hide_notification">Hide connection notification</string>
     <string name="settings_hide_notification_sub">The app stays connected</string>
     <string name="settings_share_logs_sub">No messages, names or health values</string>

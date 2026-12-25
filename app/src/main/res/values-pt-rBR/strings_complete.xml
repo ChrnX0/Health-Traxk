@@ -34,6 +34,14 @@
     <string name="alerts_calls_on_sub">Veja quem está ligando, silencie ou recuse a chamada.</string>
     <string name="alerts_clear_phone">Dispensar também no celular</string>
     <string name="alerts_clear_phone_sub">Ao dispensar uma notificação na pulseira, remova-a também do celular.</string>
+    <string name="alerts_codes_body">Desde o Android 15, o celular esconde dos apps o texto das mensagens com código de verificação. Com a pulseira registrada no Android, o app volta a receber o texto inteiro.</string>
+    <string name="alerts_codes_eyebrow">Para ver códigos no pulso</string>
+    <string name="alerts_codes_hidden">Mensagens com código de verificação chegam sem o texto até você registrar a pulseira no Android.</string>
+    <string name="alerts_codes_on_band">O Android escondeu este texto. Para ver códigos aqui, abra %1$s no app.</string>
+    <string name="alerts_codes_privacy">Quem olhar a pulseira também vê o código</string>
+    <string name="alerts_codes_title">Registrar a pulseira no Android</string>
+    <string name="alerts_codes_why1">O código aparece inteiro no pulso</string>
+    <string name="alerts_codes_why2">O app reconecta sozinho quando a pulseira está por perto</string>
     <string name="alerts_emoji_names">Emojis pelo nome</string>
     <string name="alerts_emoji_names_off_sub">A pulseira só tem o desenho de 100 emojis. Os outros ficam de fora</string>
     <string name="alerts_emoji_names_sub">A pulseira só tem o desenho de 100 emojis. Os outros vão como [bolo]</string>
@@ -710,6 +718,7 @@
     <string name="settings_band_no_key">%1$s\u00A0· sem chave</string>
     <string name="settings_band_none">Nenhuma pulseira configurada</string>
     <string name="settings_cm">%1$d\u00A0cm</string>
+    <string name="settings_companion_codes_sub">Reconecta quando a pulseira está por perto e leva os códigos de verificação para o pulso</string>
     <string name="settings_companion_sub">Reconecta quando a pulseira está por perto</string>
     <string name="settings_conn_footnote">O Health-Traxk mantém a conexão em segundo plano para receber alertas, atualizar o clima e sincronizar dados.</string>
     <string name="settings_csv_sub">Totais diários, minutos, sono e percursos</string>

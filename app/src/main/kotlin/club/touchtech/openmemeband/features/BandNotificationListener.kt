@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.features
 
+import android.content.ComponentName
+import android.content.Context
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import club.touchtech.openmemeband.diagnostics.LogBook
@@ -41,5 +44,18 @@ class BandNotificationListener : NotificationListenerService() {
         @Volatile
         var active: BandNotificationListener? = null
             private set
+
+        /**
+         * Has Android begin anew to give the app the notifications. Only then does it look at whether the app has a band registered,
+         * without which it hides, since Android 15, the texts with verification codes.
+         */
+        fun bindAgain(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+            val listener = active ?: return // Android binds it by itself, and looks then
+            LogBook.i("Asking for the notification access to begin anew")
+            // One alone isn't enough: Android binds again only what was let go.
+            runCatching { listener.requestUnbind() }.onFailure { LogBook.w("Couldn't let go of the notifications", it) }
+            runCatching { requestRebind(ComponentName(context, BandNotificationListener::class.java)) }.onFailure { LogBook.w("Couldn't ask for the notifications again", it) }
+        }
     }
 }

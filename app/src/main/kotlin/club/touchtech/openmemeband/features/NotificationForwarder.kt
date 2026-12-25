@@ -11,7 +11,9 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandLink
+import club.touchtech.openmemeband.data.CompanionLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.features.Alerts
@@ -47,6 +49,10 @@ class NotificationForwarder(
     private val wakeAt: (Long?) -> Unit = { RepeatAlarm.set(context, it) },
     /** The app's own question with this id, about this day, got a yes on the wrist: "Open on phone" there. */
     private val yes: (String, Long) -> Unit = { _, _ -> },
+    /** Whether a band is registered with Android, which then gives the app the texts with verification codes. */
+    private val registered: () -> Boolean = { CompanionLink.any(context) },
+    /** Has Android look again at whether one is. */
+    private val bindAgain: () -> Unit = { BandNotificationListener.bindAgain(context) },
     /** In milliseconds, and going on while the phone sleeps. */
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
@@ -64,6 +70,8 @@ class NotificationForwarder(
         val said: Content? = null,
         /** For one of the app's own questions: the day it is about. */
         val day: Long? = null,
+        /** When the message it shows was written, in a chat. Null after a restart. */
+        val written: Long? = null,
     )
 
     private val byKey = LinkedHashMap<String, Sent>()
@@ -86,6 +94,14 @@ class NotificationForwarder(
 
     /** Keys of the ones that were waiting for the band when the app was closed, until [catchUp] finds them again. */
     private var waiting = emptySet<String>()
+
+    private val hiddenTexts = HiddenTexts(context)
+
+    /** The ones on the phone whose text Android keeps from the app: when each came, by its key. */
+    private val hidden = HashMap<String, Long>()
+
+    /** Once is enough: if Android still hides the codes after that, there is nothing more to do. */
+    private var boundAgain = false
 
     /** When the newest one that went through the user's rules came, on the phone's clock. What came later was never seen. */
     private var judged: Long? = null
@@ -119,6 +135,9 @@ class NotificationForwarder(
     private var ownSkipped = 0
     private var repeated = 0
     private var lastForwardAt: Instant? = null
+
+    /** How many came without their text, for the log report. */
+    private val withoutText = java.util.EnumMap<Hidden, Int>(Hidden::class.java)
 
     /** Why notifications were held back, for the log report. */
     private val held = java.util.EnumMap<Verdict, Int>(Verdict::class.java)
@@ -167,6 +186,9 @@ class NotificationForwarder(
 
     private val StatusBarNotification.isOwn get() = packageName == context.packageName
 
+    /** When what it tells happened, as the app that posted it says. */
+    private val StatusBarNotification.cameAt get() = notification.`when`.takeIf { it > 0 } ?: postTime
+
     /** Whether it is a message of an app the user picked. The rules come after, in [forward]. */
     private fun isWanted(sbn: StatusBarNotification): Boolean {
         val s = settings()
@@ -179,14 +201,17 @@ class NotificationForwarder(
         val pkg = sbn.packageName
         val n = sbn.notification
         val s = settings()
-        val content = extract(n) ?: return
+        val content = extract(sbn) ?: return
         if (content.fromMe) {
             ownSkipped++ // your own reply added to the chat: nothing to tell you
             return
         }
-        val hash = content.hashCode()
+        // The text of one that came without it takes its place: it isn't one more to space out.
+        if (content.hidden == null && hidden.remove(sbn.key) == sbn.cameAt) lastSentByApp -= pkg
+        val hash = content.mark
         val previous = byKey[sbn.key]
-        if (previous != null && previous.hash == hash) return // same content re-posted (progress, "updating"…)
+        if (previous != null && previous.hash == hash && !content.isAfter(previous.written)) return // same content re-posted (progress, "updating"…)
+        content.hidden?.let { cameWithoutText(sbn, it) }
 
         val rule = s.ruleFor(pkg)
         val verdict = NotificationRules.decide(rule, s.globalRules, content.title, content.body, moment(pkg))
@@ -199,17 +224,19 @@ class NotificationForwarder(
         // Reuse the id for an updated notification so the band replaces it rather than stacking.
         val id = previous?.id ?: nextId.getAndIncrement()
         val wrist = context.wristText
+        // Why there is no code, and where to have the next ones: "sensitive content hidden" would help nobody.
+        val body = if (content.hidden == Hidden.CODE && !registered()) context.getString(R.string.alerts_codes_on_band, context.getString(R.string.alerts_title)) else content.body
         val note = BandNotification(
             id = id,
             packageName = pkg,
             appName = wrist.name(appLabel(pkg)),
             title = if (n.category in NAMED_BY_EMOJIS) wrist.message(content.title, names = s.emojiNames) else wrist.title(content.title),
-            body = if (rule.titleOnly) "" else wrist.message(content.body, content.from, s.emojiNames),
+            body = if (rule.titleOnly) "" else wrist.message(body, content.from, s.emojiNames),
             postedAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(sbn.postTime), ZoneId.systemDefault()),
             key = sbn.key,
             openOnPhone = n.contentIntent != null,
         )
-        val sent = Sent(id, sbn.key, pkg, hash, n.contentIntent, note, content)
+        val sent = Sent(id, sbn.key, pkg, hash, n.contentIntent, note, content, written = content.times.lastOrNull())
         val label = "notification $id from $pkg (${note.body.length} chars)"
         if (!connection.send(Alerts.notify(note), label, onLost = { neverArrived(sent, Missed(sbn, came)) })) return miss(Missed(sbn, came))
         missed.remove(sbn.key)
@@ -218,6 +245,17 @@ class NotificationForwarder(
         lastForwardAt = Instant.now()
         lastSentByApp[pkg] = System.currentTimeMillis()
         scheduleRepeats(sbn.key, rule)
+    }
+
+    /** Android kept from the app what this one says. */
+    private fun cameWithoutText(sbn: StatusBarNotification, why: Hidden) {
+        if (hidden.put(sbn.key, sbn.cameAt) == sbn.cameAt) return // it was waiting for the band
+        withoutText.merge(why, 1, Int::plus)
+        // Android looks at whether a band is registered only when it begins to give the app the notifications.
+        if (why != Hidden.LOCKED && !boundAgain && registered()) {
+            boundAgain = true
+            bindAgain()
+        }
     }
 
     /** Keeps the newest ones for when the band is back. */
@@ -351,6 +389,7 @@ class NotificationForwarder(
     @Synchronized
     fun onRemoved(sbn: StatusBarNotification) {
         stopRepeats(sbn.key)
+        hidden -= sbn.key
         val waited = missed.remove(sbn.key) != null
         val sent = byKey.remove(sbn.key)
         if (sent != null) {
@@ -366,7 +405,8 @@ class NotificationForwarder(
 
     /**
      * The app sees the phone's notifications again, after Android closed it or only stopped telling it. [shade] says which ones
-     * are there now: what was read meanwhile leaves the band, and what came after [since] goes to it as [onReady] does it.
+     * are there now: what was read meanwhile leaves the band, and what came after [since] goes to it as [onReady] does it. So
+     * does what came before without its text, if Android gives it now.
      */
     @Synchronized
     fun catchUp(since: Long, shade: () -> List<StatusBarNotification>?) {
@@ -381,8 +421,9 @@ class NotificationForwarder(
         read.map { it.ref }.chunked(REFS_AT_ONCE).forEach { clearOnBand(it, "dismiss ${it.size} cleared unseen") }
         byKey.values.toList().forEach { sent -> there[sent.sbnKey]?.let { remember(sent.copy(open = it.notification.contentIntent)) } }
         missed.keys.retainAll(there.keys)
+        hidden.keys.retainAll(there.keys)
         val now = System.currentTimeMillis()
-        val late = there.values.filter { if (it.isOwn) it.key in waiting else (it.key in waiting || it.postTime > since) && isWanted(it) }
+        val late = there.values.filter { if (it.isOwn) it.key in waiting else (it.key in waiting || it.key in hidden || it.postTime > since) && isWanted(it) }
             .sortedBy { it.postTime }
         late.forEach { miss(Missed(it, clock() - (now - it.postTime))) }
         waiting = emptySet()
@@ -472,6 +513,8 @@ class NotificationForwarder(
         "Held back: ${if (held.isEmpty()) "none" else held.entries.joinToString { "${it.key.name.lowercase()} ${it.value}" }}; " +
             "quiet hours: ${settings().quietHours.enabled}, follow DND: ${settings().followPhoneDnd}, apps with rules: ${settings().appRules.size}; " +
             "own replies not forwarded: $ownSkipped",
+        "Texts kept back by Android: ${if (withoutText.isEmpty()) "none" else withoutText.entries.joinToString { "${it.key.name.lowercase()} ${it.value}" }}; " +
+            "band registered with Android: ${registered()}, notification access begun anew: $boundAgain",
     )
 
     private fun remember(sent: Sent) {
@@ -487,35 +530,62 @@ class NotificationForwarder(
 
     /** [fromMe]: the newest message in the chat is the user's own (a reply), not news. */
     private data class Content(val title: String, val body: String, val fromMe: Boolean = false) {
-        /** Who wrote it in a group, with whom [body] begins. Left out of [hashCode], which is written down. */
+        /** Who wrote it in a group, with whom [body] begins. */
         var from: String? = null
+
+        /** When each message of the chat was written, the newest one last. */
+        var times: List<Long> = emptyList()
+
+        /** Why Android keeps from the app what it says, and when it came: apart from that, all of them are equal. */
+        var hidden: Hidden? = null
+        var cameAt: Long = 0
+
+        /** Tells a repost from news. It is written down: of the ones that say something it must stay what it was in older versions. */
+        val mark: Int get() = if (hidden == null) hashCode() else 31 * hashCode() + cameAt.hashCode()
+
+        /**
+         * Whether its message is a new one although it may say the same as the one written at [time], which has to be still in the chat:
+         * some apps give all of them another time whenever they post the chat again.
+         */
+        fun isAfter(time: Long?): Boolean = time != null && times.isNotEmpty() && times.last() > time && time in times.dropLast(1)
     }
 
-    private fun extract(n: Notification): Content? {
-        val extras = n.extras
-        val messaging = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+    private fun extract(sbn: StatusBarNotification): Content? {
+        val extras = sbn.notification.extras
+        fun says(name: String) = extras.getCharSequence(name)?.toString()
+        // Android writes over the text of a locked app but leaves behind what it said at length, without the style that would show it.
+        val long = says(Notification.EXTRA_BIG_TEXT)?.takeIf { extras.containsKey(Notification.EXTRA_TEMPLATE) }
+        val short = says(Notification.EXTRA_TEXT)
+        fun without(text: String, why: Hidden) = Content(says(Notification.EXTRA_TITLE)?.ifBlank { null } ?: appLabel(sbn.packageName), text).apply {
+            hidden = why
+            cameAt = sbn.cameAt
+        }
+        // Android 15 began by hiding only the short text.
+        if (short != null && (long == null || long == short)) hiddenTexts.why(short)?.let { return without(short, it) }
+
+        val messaging = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(sbn.notification)
         val last = messaging?.messages?.lastOrNull()
         if (messaging != null && last != null) {
             // A message with no sender, or sent as the user, is the user's own.
             val me = messaging.user.name?.toString()
-            val fromMe = last.person == null || (me != null && last.person?.name?.toString() == me && last.person?.key == messaging.user.key)
             val sender = last.person?.name?.toString()
-            val conversation = messaging.conversationTitle?.toString()
             val text = last.text?.toString().orEmpty()
+            // One alone, from nobody to nobody: that is how Android hides a message.
+            if (hiddenTexts.any && me == "" && sender == "" && messaging.messages.size == 1) return without(text, Hidden.UNTOLD)
+            val fromMe = last.person == null || (me != null && sender == me && last.person?.key == messaging.user.key)
+            val conversation = messaging.conversationTitle?.toString()
             // A group: the chat's name as the title and who wrote in front of the text. Some apps
             // name the chat without flagging it as a group, so a name that isn't the sender counts too.
             val group = conversation != null && sender != null && (messaging.isGroupConversation || conversation != sender)
-            return if (group) {
-                Content(conversation!!, "$sender: $text", fromMe).apply { from = sender }
+            val content = if (group) {
+                Content(conversation, "$sender: $text", fromMe).apply { from = sender }
             } else {
-                Content(sender ?: conversation ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(), text, fromMe)
+                Content(sender ?: conversation ?: says(Notification.EXTRA_TITLE).orEmpty(), text, fromMe)
             }
+            return content.apply { times = messaging.messages.map { it.timestamp } }
         }
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val body = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-            ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-            ?: extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.lastOrNull()?.toString()
-            ?: ""
+        val title = says(Notification.EXTRA_TITLE).orEmpty()
+        val body = long ?: short ?: extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.lastOrNull()?.toString().orEmpty()
         if (title.isBlank() && body.isBlank()) return null
         return Content(title, body)
     }

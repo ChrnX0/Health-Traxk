@@ -38,8 +38,25 @@ internal fun companionPermissionSpec() = PermissionSpec(
     eyebrow = stringResource(R.string.settings_perm_companion_eyebrow),
     title = stringResource(R.string.settings_perm_companion_title),
     body = stringResource(R.string.settings_perm_companion_body),
-    reasons = listOf(stringResource(R.string.settings_perm_companion_why1), stringResource(R.string.settings_perm_companion_why2)),
+    reasons = listOfNotNull(
+        stringResource(R.string.settings_perm_companion_why1),
+        stringResource(R.string.settings_perm_companion_why2),
+        if (codesNeedTheBand) stringResource(R.string.alerts_codes_why1) else null,
+    ),
     privacy = stringResource(R.string.settings_perm_companion_privacy),
+    allowLabel = stringResource(R.string.band_grant_permission),
+    laterLabel = stringResource(R.string.perm_not_now),
+)
+
+/** The same dialog, asked for the codes: see [codesNeedTheBand]. */
+@Composable
+internal fun codesPermissionSpec() = PermissionSpec(
+    icon = R.drawable.ic_shield_check,
+    eyebrow = stringResource(R.string.alerts_codes_eyebrow),
+    title = stringResource(R.string.alerts_codes_title),
+    body = stringResource(R.string.alerts_codes_body),
+    reasons = listOf(stringResource(R.string.alerts_codes_why1), stringResource(R.string.alerts_codes_why2)),
+    privacy = stringResource(R.string.alerts_codes_privacy),
     allowLabel = stringResource(R.string.band_grant_permission),
     laterLabel = stringResource(R.string.perm_not_now),
 )

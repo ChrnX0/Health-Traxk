@@ -114,6 +114,7 @@ fun AlertsScreen() {
     val entries: ListsEntryViewModel = viewModel()
     val sosShown by entries.sosVisible.collectAsStateWithLifecycle()
     val favouritesShown = support[BandSupport.FAVOURITES] != false
+    val codes = rememberCodesHint(resume)
 
     PermissionSheets(perms) { perm, ok ->
         permTick++
@@ -140,6 +141,7 @@ fun AlertsScreen() {
                 onChoose = { navigator.push(Route.AppPicker) },
             )
         }
+        if (codes.shown && hasAccess && s.notificationsOn && s.allowedApps.isNotEmpty()) item { CodesHintRow(codes) }
 
         section(R.string.alerts_when_to_buzz) {
             if (!s.notificationsOn || !hasAccess) row { ListRow(stringResource(R.string.alerts_when_off), stringResource(R.string.alerts_when_off_sub), leading = { IconTile(R.drawable.ic_notifications) }) }
