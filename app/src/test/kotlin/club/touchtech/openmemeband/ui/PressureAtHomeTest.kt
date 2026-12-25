@@ -2,61 +2,20 @@ package club.touchtech.openmemeband.ui
 
 import android.provider.Settings
 import club.touchtech.openmemeband.health.ExternalRow
-import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.putExternal
-import club.touchtech.openmemeband.health.putOmron
-import club.touchtech.openmemeband.protocol.omron.OmronRecord
-import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.dateRange
-import club.touchtech.openmemeband.ui.today.fullDate
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** The page of the blood pressure: the last reading, the average of its week held against the limit of the guidelines, a chart and the readings themselves. */
-class PressureAtHomeTest : RealOmron() {
-    private val portuguese = Locale.forLanguageTag("pt-BR")
-    private val clinic = "com.clinic"
-
-    private fun moment(back: Long, time: String): LocalDateTime = today(time).minusDays(back)
-
-    private fun taken(back: Long, time: String, systolic: Int, diastolic: Int, pulse: Int = 62, moved: Boolean = false, irregular: Boolean = false) =
-        PressureReading(moment(back, time), systolic, diastolic, pulse, moved, irregular, cuffWell = true, wristWell = true)
-
-    /** Two readings in the morning and two in the evening of each of these days, counted back from today. */
-    private fun days(back: LongRange, morning: Pair<Int, Int>, evening: Pair<Int, Int>) = back.flatMap { day ->
-        listOf("07:10", "07:12").map { taken(day, it, morning.first, morning.second, pulse = 60) } +
-            listOf("19:10", "19:12").map { taken(day, it, evening.first, evening.second, pulse = 64) }
-    }
-
-    /** On this phone, as if they had been read from the monitor before, [where] the phone was then. */
-    private fun kept(readings: List<PressureReading>, where: ZoneId = ZoneId.systemDefault()) =
-        store.putOmron(readings.mapIndexed { i, it -> OmronRecord(i, byteArrayOf(i.toByte()), it) }, OmronOwner("5f1c09aa", 0), where)
-
-    private fun kept(vararg readings: PressureReading) = kept(readings.toList())
-
-    /** As another app wrote them. */
-    private fun theirs(vararg readings: Triple<LocalDateTime, Int, Int>) = store.putExternal(
-        readings.map { (at, systolic, diastolic) ->
-            val second = at.atZone(ZoneId.systemDefault()).toEpochSecond()
-            ExternalRow("c$second", "pressure", second, second, null, systolic.toDouble(), diastolic.toDouble(), app = clinic)
-        },
-        1,
-    )
-
-    private fun page(language: String = "pt-rBR") {
-        open(language, height = 9_000)
-        go(Route.OtherAppMetric("pressure"))
-    }
-
+class PressureAtHomeTest : RealPressure() {
     /** From one text of the page to another, without the last. */
     private fun between(first: String, last: String): List<String> {
         assertSees(first)
@@ -66,7 +25,6 @@ class PressureAtHomeTest : RealOmron() {
     private fun average() = between("Média em casa", "30 dias")
     private fun records() = between("Registros", "Como medir em casa").drop(1)
 
-    private fun plain(text: String) = text.replace('\u00a0', ' ')
     private fun span(from: Long, to: Long) = LocalDate.now().let { plain(app.resources.dateRange(it.minusDays(from), it.minusDays(to), it, portuguese)) }
     private fun day(back: Long) = plain(LocalDate.now().minusDays(back).format(ShortDate.DAY.format(portuguese)))
 
@@ -123,6 +81,17 @@ class PressureAtHomeTest : RealOmron() {
         assertGone("Dias com manhã e noite")
     }
 
+    /** The guideline has one number for each of its plans: 14 readings are enough for four days, and not for five. */
+    @Test
+    fun `each day more with a morning and an evening asks for more readings`() {
+        kept((1L..5L).flatMap { listOf(taken(it, "07:10", 126, 78), taken(it, "19:10", 122, 76)) } + listOf("07:12", "07:14", "07:16", "07:18").map { taken(1, it, 126, 78) })
+        page()
+        assertEquals(listOf("Medidas", "14 de 15", "Manhã"), average().dropWhile { it != "Medidas" }.take(3))
+        kept(taken(1, "07:20", 126, 78))
+        assertSees("Normal")
+        assertGone("Medidas")
+    }
+
     @Test
     fun `a single reading makes no average, in the week or over the month`() {
         kept(taken(1, "07:10", 121, 78))
@@ -150,7 +119,7 @@ class PressureAtHomeTest : RealOmron() {
             listOf(
                 "125/82 mmHg", "pulso 62",
                 "140/131 mmHg", "pulso 62 · números improváveis · fora da média",
-                "123/80 mmHg", "pulso 62 · com aviso do medidor",
+                "123/80 mmHg", "pulso 62 · batimentos irregulares",
                 "178/104 mmHg", "pulso 62 · com aviso do medidor · fora da média",
                 "121/78 mmHg", "pulso 62",
             ),
@@ -299,7 +268,7 @@ class PressureAtHomeTest : RealOmron() {
         kept(listOf(taken(1, "22:00", 121, 78), taken(1, "22:02", 125, 80)), there)
         val weighed = moment(1, "22:05").toEpochSecond(there)
         store.putExternal(listOf(ExternalRow("w", "weight", weighed, weighed, there.totalSeconds, 80.4, app = clinic)), 1)
-        val yesterday = plain(LocalDate.now().minusDays(1).format(fullDate(portuguese)))
+        val yesterday = date(1)
         open(height = 9_000)
         assertSees("Medidor de pressão Omron · $yesterday")
         tap("Pressão arterial")
@@ -331,7 +300,8 @@ class PressureAtHomeTest : RealOmron() {
         assertSees("Costas apoiadas na cadeira")
         tap("Como é calculado")
         assertSees("A manhã vai das 04:00 às 12:00, e a noite começa às 17:00.")
-        assertSees("O limite é o das diretrizes brasileiras de 2023 e 2025")
+        assertSees("O limite é o das diretrizes brasileiras de 2023 e 2025.")
+        assertSees("pelo menos 14 medidas em 4 dias com manhã e noite, 15 em 5 dias ou 18 em 6 dias")
         assertSees("Isto não é um diagnóstico.")
         dropScreen()
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "12")

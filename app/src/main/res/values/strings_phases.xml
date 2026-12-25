@@ -285,7 +285,8 @@
     <string name="phase9_report_privacy">The PDF is made on this phone, and you choose who to send it to. Whoever gets it may keep a copy.</string>
     <string name="phase9_report_review">Review report</string>
     <string name="phase9_report_range">Period: %1$s to %2$s</string>
-    <string name="phase9_report_limits">Some records may be missing. Each day shows the longest sleep that ended on it, without the naps. A day without a record doesn’t tell why. This isn’t a diagnosis.</string>
+    <string name="phase9_report_limits">Some records may be missing, and a day without a record doesn’t tell why. This isn’t a diagnosis.</string>
+    <string name="phase9_report_sleep_limit">Each day shows the longest sleep that ended on it, without the naps.</string>
     <string name="phase9_report_with_source">%1$s\u00A0· source: %2$s</string>
     <string name="phase9_report_source_import">Mi Fitness import</string>
     <string name="phase9_report_source_band">band sync</string>

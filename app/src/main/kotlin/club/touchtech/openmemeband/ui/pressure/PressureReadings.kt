@@ -27,6 +27,18 @@ internal suspend fun HealthViewModel.pressures(today: LocalDate, phone: ZoneId):
     Pressures(recorded(PRESSURE, since.minusDays(HomePressure.WEEK.toLong()).atStartOfDay(phone).toEpochSecond(), measuredUntil()), since, phone)
 }
 
+/**
+ * What [source] measured in the [days] days up to [until], newest first, for a report. Without a source it is of whoever the page would open on if there were no other
+ * days: what was measured in them is there, whoever measured more before.
+ */
+internal suspend fun HealthViewModel.pressures(source: String?, until: LocalDate, days: Int, phone: ZoneId): List<ExternalRow> = withContext(Dispatchers.Default) {
+    val first = until.minusDays(days - 1L)
+    // More at each end: a day lasts until four in the morning, and the clock of the place may have been a day away from this phone's.
+    val around = recorded(PRESSURE, first.minusDays(1).atStartOfDay(phone).toEpochSecond(), until.plusDays(3).atStartOfDay(phone).toEpochSecond())
+    val inside = around.filter { HomePressure.day(it.pressure(phone).at) in first..until }
+    inside.of(source ?: choices(inside.map { it.reading(PRESSURE, phone) }).firstOrNull(), PRESSURE)
+}
+
 /** What everybody measured, newest first: [all] from [since] on and, before it, a week for the average of whoever measured last at its start. */
 internal class Pressures(private val all: List<ExternalRow>, since: LocalDate, private val phone: ZoneId) {
     /** Who can be chosen. */

@@ -129,8 +129,7 @@ class HealthStoreOmronTest {
         assertEquals(listOf(66.0, 65.0, 64.0, 63.0, 62.0, 61.0), told.map { it.value3 })
         assertEquals(listOf(true, true, true, false, true, false), told.map { it.badlyTaken })
         assertEquals(listOf(true, false, false, true, false, false), told.map { it.irregular })
-        assertEquals(listOf(true, true, true, true, true, false), told.map { it.warned })
-        assertEquals(listOf(null, false), store.ownRows("weight", 0, Long.MAX_VALUE).single().let { listOf(it.value3, it.warned) })
+        assertEquals(listOf(null, false, false), store.ownRows("weight", 0, Long.MAX_VALUE).single().let { listOf(it.value3, it.badlyTaken, it.irregular) })
         assertEquals("beside those of other apps too", listOf(true), store.measured("pressure", 0, Long.MAX_VALUE, limit = 1).map { it.badlyTaken })
     }
 

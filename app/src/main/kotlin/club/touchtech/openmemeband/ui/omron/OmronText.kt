@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.OwnReading
 import club.touchtech.openmemeband.omron.OmronStep
 import club.touchtech.openmemeband.omron.OmronTrouble
@@ -57,8 +58,14 @@ internal fun OmronReading.figures(): List<Pair<String, String>> = when (this) {
 @Composable
 internal fun OmronReading.beside(): String? = when (this) {
     is BodyReading -> fat?.let { stringResource(R.string.control_value, stringResource(R.string.hcx_k_body_fat), externalText("body_fat", it, null)) }
-    is PressureReading -> stringResource(R.string.today_bpm_value, pulse).let { if (warnings.isEmpty()) it else stringResource(R.string.today_sub, it, stringResource(R.string.omron_flagged)) }
+    is PressureReading -> (listOf(stringResource(R.string.today_bpm_value, pulse)) + inShort(irregular, badlyTaken).map { stringResource(it) }).joinToString("\u00A0· ")
 }
+
+/** What the monitor said of a blood pressure, in the few words that go with the number wherever it is shown. The page of the device has the whole of it, in [warnings]. */
+@get:StringRes
+internal val ExternalRow.inShort: List<Int> get() = inShort(irregular, badlyTaken)
+
+private fun inShort(irregular: Boolean, badlyTaken: Boolean): List<Int> = listOfNotNull(R.string.bp_irregular.takeIf { irregular }, R.string.omron_flagged.takeIf { badlyTaken })
 
 /** What the monitor noticed that makes a measurement doubtful, or worth telling a doctor. */
 @get:StringRes

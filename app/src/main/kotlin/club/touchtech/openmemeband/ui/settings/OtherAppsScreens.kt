@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
+import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -299,7 +300,7 @@ private fun HistoryCard(
                 Text(if (value != null) externalText(kind.key, value.value, value.second) else externalText(kind.key, newest.value, newest.value2), style = Omb.text.figureM, color = c.text)
                 val at = if (value != null) dayText(value.to) else dateText(newest, zone)
                 val source = stringResource(R.string.today_sub, otherAppName(newest.app), at)
-                Text(if (value == null) newest.warnedAfter(source) else source, style = Omb.text.rowSub, color = c.textSecondary)
+                Text(source, style = Omb.text.rowSub, color = c.textSecondary)
             } else {
                 Text(otherAppName(newest.app), style = Omb.text.cardTitle, color = c.text)
             }
@@ -442,10 +443,12 @@ internal fun otherAppName(source: String): String {
     val context = LocalContext.current
     omronSource(source)?.let { return stringResource(it.title) }
     if (isPhoneItself(source)) return stringResource(R.string.hcx_this_phone)
-    return remember(source) {
-        runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrNull() ?: KNOWN_APPS[source] ?: source
-    }
+    return remember(source) { appName(context, source) }
 }
+
+/** The name of another app: the one that Android shows for it or, where it isn't on this phone, the one that this app knows. */
+internal fun appName(context: Context, source: String): String =
+    runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrNull() ?: KNOWN_APPS[source] ?: source
 
 /** Who measured something and on which day, by the clock of [zone], kept in one piece when the line breaks: "Omron Connect · Dec 24, 2026". */
 @Composable
@@ -453,10 +456,6 @@ internal fun sourceText(app: String, at: Long, zone: ZoneId = ZoneId.systemDefau
     val day = Instant.ofEpochSecond(at).atZone(zone).format(fullDate(uiLocale()))
     return stringResource(R.string.today_sub, otherAppName(app), day.replace(' ', '\u00A0'))
 }
-
-/** [source] and, when the device itself warned about the number, that it did: "Omron blood pressure monitor · Dec 24, 2026 · with a warning from the monitor". */
-@Composable
-internal fun ExternalRow.warnedAfter(source: String): String = if (warned) stringResource(R.string.today_sub, source, stringResource(R.string.omron_flagged)) else source
 
 /** A weight as every page writes it, without its unit: always with its tenth, and half of one goes up, as in the field where it is typed. */
 @Composable
@@ -494,7 +493,6 @@ private fun sportName(key: String, row: ExternalRow): String? {
 /** What else a record says: the range of a series, the deep and REM sleep, what the food had. */
 @Composable
 private fun rowNote(key: String, row: ExternalRow): String? {
-    if (row.warned) return stringResource(R.string.omron_flagged)
     val low = row.value2 ?: return null
     val high = row.value3
     return when (key) {

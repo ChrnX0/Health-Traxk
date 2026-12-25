@@ -108,17 +108,28 @@ class HomePressureTest {
     private fun days(days: IntRange) = days.flatMap { day -> listOf(7, 21).flatMap { hour -> List(3) { reading(day, hour, 124, 76, it * 2) } } }
 
     @Test
-    fun `fourteen readings on four days, mornings and evenings, are enough`() {
+    fun `fourteen readings on four days are enough, fifteen on five and eighteen on six or more`() {
+        /** One in the morning and one in the evening of each of these days, and all the others on the first. */
+        fun of(readings: Int, days: Int): HomePressure.Period {
+            val each = (0 until days).flatMap { listOf(reading(it, 7, 124, 76), reading(it, 21, 124, 76)) }
+            return HomePressure.period(each + List(readings - each.size) { reading(0, 8, 124, 76, it) }, monday.plusDays(6)).also { assertEquals(readings, it.all?.readings) }
+        }
+        for ((days, needed) in listOf(4 to 14, 5 to 15, 6 to 18, 7 to 18)) {
+            assertTrue(of(needed, days).enough, "$needed on $days days")
+            assertFalse(of(needed - 1, days).enough, "${needed - 1} on $days days")
+            assertEquals(needed, of(needed - 1, days).needed, "on $days days")
+        }
+        assertFalse(of(18, 3).enough, "18 on three days")
+        assertEquals(14, of(6, 3).needed)
+    }
+
+    @Test
+    fun `only a day with a morning and an evening makes an average more sure`() {
         fun enough(readings: List<Reading>) = HomePressure.period(readings, monday.plusDays(6)).enough
         assertTrue(enough(days(0..3)))
-        val fewest = (0..3).flatMap { listOf(reading(it, 7, 124, 76), reading(it, 21, 124, 76)) }
-        assertEquals(8, fewest.size)
-        assertFalse(enough(fewest), "too few")
-        assertFalse(enough(fewest + List(5) { reading(0, 8, 124, 76, it) }), "13 of them")
-        assertTrue(enough(fewest + List(6) { reading(0, 8, 124, 76, it) }), "14 of them")
-        assertFalse(enough(days(0..2)), "18 on three days")
-        assertFalse(enough((0..6).flatMap { listOf(reading(it, 7, 124, 76), reading(it, 8, 124, 76)) }), "only mornings")
+        assertFalse(enough((0..6).flatMap { day -> List(3) { reading(day, 7, 124, 76, it) } }), "only mornings")
         assertFalse(enough(days(0..2) + reading(3, 7, 124, 76)), "the fourth day has no evening")
+        assertTrue(enough(days(0..3) + reading(4, 7, 124, 76)), "a morning more takes nothing away")
     }
 
     @Test

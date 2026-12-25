@@ -65,8 +65,6 @@ internal data class ExternalRow(
     /** It noticed beats out of rhythm, which says nothing against the number. */
     val irregular: Boolean = false,
 ) {
-    val warned: Boolean get() = badlyTaken || irregular
-
     /** The clock of the place where it was recorded, or that of the [phone] where its app didn't say. */
     fun clock(phone: ZoneId): ZoneId = tz?.let { ZoneOffset.ofTotalSeconds(it) } ?: phone
 }

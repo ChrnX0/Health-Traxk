@@ -71,6 +71,22 @@ class WholePressureTest : WholeTexts() {
         }
     }
 
+    /** With all that a line can say of a reading, for as many days as fit in it. */
+    @Test
+    fun `its report is whole, while it is asked for and as it is read`() {
+        val good = (1L..5L).flatMap { day -> listOf(7, 19).map { taken(moment(day, it, 10), 159, 104) } }
+        own(*good.toTypedArray(), taken(moment(2, 7, 14), 178, 109, badly = true), taken(moment(3, 7, 14), 140, 131), taken(moment(0, 2, 14), 183, 112))
+        theirs(clinic, moment(4, 13, 25))
+        everywhere {
+            tap(told(R.string.bp_report))
+            tap(activity.getString(R.string.phase9_report_days, 90).replace('\u00a0', ' '))
+            val asked = with("asked for", R.string.bp_report_title, R.string.bp_report_intro, R.string.bp_report_medicine)
+            tap(told(R.string.phase9_report_review))
+            assertSees(clinic)
+            asked + with("read", R.string.bp_whole_days, R.string.bp_unlikely, R.string.bp_irregular, R.string.omron_flagged, R.string.bp_report_limit)
+        }
+    }
+
     @Test
     fun `it is whole where nothing counts, and before the first reading`() {
         everywhere {

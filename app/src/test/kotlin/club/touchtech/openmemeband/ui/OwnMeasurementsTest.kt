@@ -69,23 +69,29 @@ class OwnMeasurementsTest : RealOmron() {
         assertSees("121/78 mmHg")
     }
 
+    /** In the same words everywhere: beats out of rhythm say nothing against the number, and a reading that wasn't well taken does. */
     @Test
     fun `a pressure that the monitor warned about says so wherever it is shown`() {
+        fun told(what: String) = written().count { what in it }
         monitor.press(0, today("00:01"), 141, 90, 71, irregular = true)
         paired(monitor)
         open(height = 6_000)
         assertSees("141/90 mmHg")
-        assertSees("com aviso do medidor")
+        assertEquals(listOf(1, 0), listOf(told("batimentos irregulares"), told("com aviso do medidor")))
         tap("Pressão arterial")
-        assertEquals("beside the number at the top, and in its row", 2, written().count { "com aviso do medidor" in it })
+        assertEquals("beside the number at the top, and in its row", listOf(2, 0), listOf(told("batimentos irregulares"), told("com aviso do medidor")))
         back()
-        monitor.press(0, today("00:02"), 118, 76, 64)
+        monitor.press(0, today("00:02"), 152, 95, 70, moved = true)
+        reads(monitor)
+        assertSees("152/95 mmHg")
+        assertEquals(listOf(0, 1), listOf(told("batimentos irregulares"), told("com aviso do medidor")))
+        monitor.press(0, today("00:03"), 118, 76, 64)
         reads(monitor)
         assertSees("118/76 mmHg")
-        assertGone("com aviso do medidor")
+        assertEquals(listOf(0, 0), listOf(told("batimentos irregulares"), told("com aviso do medidor")))
         tap("Pressão arterial")
         assertSees("118/76 mmHg")
-        assertEquals("only in the row of the first", 1, written().count { "com aviso do medidor" in it })
+        assertEquals("only in the rows of the first two", listOf(1, 1), listOf(told("batimentos irregulares"), told("com aviso do medidor")))
     }
 
     @Test
@@ -138,7 +144,7 @@ class OwnMeasurementsTest : RealOmron() {
         assertTrue("nothing of other apps was read", await { app.features.health.others.state.value.version > 0 })
         assertSees("141/90 mmHg")
         assertSees("Medidor de pressão Omron")
-        assertSees("com aviso do medidor")
+        assertSees("batimentos irregulares")
         assertSees("80,5 kg")
         assertSees("Balança Omron")
         assertGone(OFFICIAL_NAME)

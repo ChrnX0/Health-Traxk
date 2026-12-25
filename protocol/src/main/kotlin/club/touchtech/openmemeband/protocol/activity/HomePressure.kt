@@ -16,8 +16,7 @@ public object HomePressure {
     public const val SYSTOLIC_LIMIT: Int = 130
     public const val DIASTOLIC_LIMIT: Int = 80
 
-    /** The fewest readings that an average needs to be held against the limit, and the fewest days with one in the morning and one in the evening. */
-    public const val READINGS: Int = 14
+    /** The fewest whole days, those with a reading in the morning and one in the evening, that an average needs to be held against the limit. */
     public const val DAYS: Int = 4
 
     /** The guideline asks for four to six days within a week. */
@@ -67,8 +66,18 @@ public object HomePressure {
         val wholeDays: Int,
         val leftOut: Map<LeftOut, Int>,
     ) {
+        /** How many readings it takes to hold the average against the limit, with as many whole days as there are. */
+        val needed: Int get() = needed(wholeDays)
+
         /** Enough to hold the average against the limit. */
-        val enough: Boolean get() = (all?.readings ?: 0) >= READINGS && wholeDays >= DAYS
+        val enough: Boolean get() = (all?.readings ?: 0) >= needed && wholeDays >= DAYS
+    }
+
+    /** The fewest readings for that, with this many whole days: the guideline has one number for each of its plans, of four, five and six days. */
+    public fun needed(wholeDays: Int): Int = when {
+        wholeDays <= DAYS -> 14
+        wholeDays == 5 -> 15
+        else -> 18
     }
 
     /** The day that a reading counts for. */

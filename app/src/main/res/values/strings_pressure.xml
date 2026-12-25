@@ -42,6 +42,7 @@
     <string name="bp_first">Upper number</string>
     <string name="bp_second">Lower number</string>
     <string name="bp_pulse">pulse\u00A0%1$d</string>
+    <string name="bp_irregular">irregular heartbeats</string>
     <string name="bp_unlikely">unlikely numbers</string>
     <string name="bp_out">not in the average</string>
     <string name="bp_report">PDF report</string>
@@ -57,7 +58,22 @@
     <!-- How the average is worked out -->
     <string name="bp_calc_week">The average takes the measurements of the 7\u00A0days that end with the last one, and each weighs the same. The morning goes from %1$s to %2$s, and the evening begins at %3$s. What was measured between them is only in the average of all, and what was measured before %1$s counts for the day before.</string>
     <string name="bp_calc_out">Left out are the measurements in which the monitor warned about movement, the cuff or the position of the wrist, and those with unlikely numbers, as the guidelines ask. One with irregular heartbeats is in the average.</string>
-    <string name="bp_calc_limit">The limit is that of the Brazilian guidelines of 2023 and 2025, which ask for at least 14\u00A0measurements in 4\u00A0days with morning and evening. In pregnancy the limit is 135/85. Some monitors still use 135/85 for everyone.</string>
+    <string name="bp_calc_limit">The limit is that of the Brazilian guidelines of 2023 and 2025. The one of 2023 asks for at least 14\u00A0measurements in 4\u00A0days with morning and evening, 15 in 5\u00A0days or 18 in 6\u00A0days. In pregnancy the limit is 135/85. Some monitors still use 135/85 for everyone.</string>
     <string name="bp_calc_wrist">The guidelines prefer monitors for the arm: those for the wrist are wrong more often, above all when they aren’t level with the heart.</string>
     <string name="bp_calc_doctor">This isn’t a diagnosis. Whether it is hypertension, and any change of medicine, is for a doctor to say.</string>
+
+    <!-- The report for the doctor -->
+    <string name="bp_report_title">Blood pressure report PDF</string>
+    <string name="bp_report_intro">Choose a period, then review the exact text before sharing.</string>
+    <string name="bp_report_medicine">If you take medicine for blood pressure, write which and at what time. The doctor needs to know.</string>
+    <string name="bp_report_none">No blood pressure measured in this period.</string>
+    <string name="bp_report_mean">%1$s, from %2$s</string>
+    <string name="bp_report_morning">%1$s, from %2$s, %3$s to %4$s</string>
+    <string name="bp_report_evening">%1$s, from %2$s, %3$s onward</string>
+    <string name="bp_report_with">Measured with</string>
+    <string name="bp_report_own">Omron %1$s, a wrist monitor</string>
+    <string name="bp_report_day">Average %1$s, from %2$s: %3$s</string>
+    <string name="bp_report_reading">%1$s\u00A0%2$s/%3$s</string>
+    <string name="bp_report_before">What was measured before %1$s counts for the day before.</string>
+    <string name="bp_report_limit">By the Brazilian guidelines of 2023 and 2025, the average at home is high from 130/80 on. The one of 2023 asks for at least 14\u00A0measurements in 4\u00A0days with morning and evening, 15 in 5\u00A0days or 18 in 6\u00A0days. What it means is for the doctor to say.</string>
 </resources>

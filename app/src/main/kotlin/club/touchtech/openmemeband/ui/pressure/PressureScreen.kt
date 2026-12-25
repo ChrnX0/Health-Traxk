@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.omron.inShort
 import club.touchtech.openmemeband.ui.settings.AppChoice
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.Figures
@@ -84,7 +85,7 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
     var reach by rememberSaveable { mutableStateOf(Reach.MONTH) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var shown by rememberSaveable { mutableIntStateOf(PAGE) }
-    var reporting by rememberSaveable { mutableStateOf(false) }
+    var reporting by rememberSaveable { mutableStateOf<PressureAsked?>(null) }
     val pressures by produceState<Pressures?>(null, others.version, stored, today, zone) { value = health.pressures(today, zone) }
     LaunchedEffect(Unit) { health.readOthers() }
     val apps = pressures?.sources.orEmpty()
@@ -105,7 +106,7 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
                 StatusBanner(Tone.ERROR, Indicator.DOT, stringResource(R.string.bp_alarm), stringResource(R.string.bp_alarm_sub), null, {}, Modifier.saidAsOne())
             }
         }
-        item(key = "average") { AverageCard(mine.week) { reporting = true } }
+        item(key = "average") { AverageCard(mine.week) { reporting = PressureAsked(app, mine.week.to) } }
         item(key = "reach") { Segmented(Reach.entries.map { it to stringResource(it.label) }, reach, { reach = it }) }
         item(key = "chart") { ChartCard(seen, reach) }
         if (seen.places.isNotEmpty()) {
@@ -131,7 +132,7 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
             Explain(*how.toTypedArray(), modifier = Modifier.onPage())
         }
     }
-    if (reporting) HealthReportSheet(health) { reporting = false }
+    reporting?.let { HealthReportSheet(health, it) { reporting = null } }
 }
 
 /** The last number of all, whoever measured it. */
@@ -147,13 +148,13 @@ private fun LastCard(mine: PressureReadings, zone: ZoneId) = SettingsCard(null) 
 
 /** What else there is to say of a reading, and why the average goes without it, if it does. */
 @Composable
-private fun notes(row: ExternalRow, out: LeftOut?, named: Boolean): String? = listOfNotNull(
-    if (named) otherAppName(row.app) else null,
-    row.value3?.let { stringResource(R.string.bp_pulse, it.roundToInt()) },
-    if (row.warned) stringResource(R.string.omron_flagged) else null,
-    if (out == LeftOut.UNLIKELY) stringResource(R.string.bp_unlikely) else null,
-    if (out != null) stringResource(R.string.bp_out) else null,
-).joinToString(DOT).ifEmpty { null }
+private fun notes(row: ExternalRow, out: LeftOut?, named: Boolean): String? = buildList {
+    if (named) add(otherAppName(row.app))
+    row.value3?.let { add(stringResource(R.string.bp_pulse, it.roundToInt())) }
+    row.inShort.forEach { add(stringResource(it)) }
+    if (out == LeftOut.UNLIKELY) add(stringResource(R.string.bp_unlikely))
+    if (out != null) add(stringResource(R.string.bp_out))
+}.joinToString(DOT).ifEmpty { null }
 
 /** Between two things said of the same, the first held to the dot when the line breaks. */
 internal const val DOT = "\u00A0· "
@@ -194,7 +195,7 @@ private fun AverageCard(week: HomePressure.Period, onReport: () -> Unit) = Setti
                 BodyNote(stringResource(says))
             }
             if (!week.enough) {
-                if (all.readings < HomePressure.READINGS) SoFar(R.string.bp_measured, all.readings, HomePressure.READINGS)
+                if (all.readings < week.needed) SoFar(R.string.bp_measured, all.readings, week.needed)
                 if (week.wholeDays < HomePressure.DAYS) SoFar(R.string.bp_whole_days, week.wholeDays, HomePressure.DAYS)
             }
             val parts = listOf(R.string.bp_morning to week.morning, R.string.bp_evening to week.evening).mapNotNull { (name, of) ->

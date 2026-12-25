@@ -286,7 +286,8 @@
     <string name="phase9_report_privacy">O PDF é feito neste celular, e você escolhe para quem enviar. Quem recebe pode guardar uma cópia.</string>
     <string name="phase9_report_review">Revisar relatório</string>
     <string name="phase9_report_range">Período: %1$s a %2$s</string>
-    <string name="phase9_report_limits">Pode faltar algum registro. Cada dia mostra o sono mais longo que terminou nele, sem os cochilos. Um dia sem registro não diz por quê. Isto não é um diagnóstico.</string>
+    <string name="phase9_report_limits">Pode faltar algum registro, e um dia sem registro não diz por quê. Isto não é um diagnóstico.</string>
+    <string name="phase9_report_sleep_limit">Cada dia mostra o sono mais longo que terminou nele, sem os cochilos.</string>
     <string name="phase9_report_with_source">%1$s\u00A0· origem: %2$s</string>
     <string name="phase9_report_source_import">importação Mi Fitness</string>
     <string name="phase9_report_source_band">sincronização da pulseira</string>

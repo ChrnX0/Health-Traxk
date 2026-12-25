@@ -45,6 +45,7 @@
     <string name="bp_first">Primeiro número</string>
     <string name="bp_second">Segundo número</string>
     <string name="bp_pulse">pulso\u00A0%1$d</string>
+    <string name="bp_irregular">batimentos irregulares</string>
     <string name="bp_unlikely">números improváveis</string>
     <string name="bp_out">fora da média</string>
     <string name="bp_report">Relatório em PDF</string>
@@ -60,7 +61,22 @@
     <!-- Como a média é calculada -->
     <string name="bp_calc_week">A média junta as medidas dos 7\u00A0dias que terminam na última, e todas pesam o mesmo. A manhã vai das %1$s às %2$s, e a noite começa às %3$s. O que foi medido entre as duas entra só na média de todas, e o que foi medido antes das %1$s conta no dia anterior.</string>
     <string name="bp_calc_out">Ficam de fora as medidas em que o medidor avisou de movimento, da braçadeira ou da posição do punho, e as de números improváveis, como as diretrizes pedem. A que teve batimentos irregulares entra na média.</string>
-    <string name="bp_calc_limit">O limite é o das diretrizes brasileiras de 2023 e 2025, que pedem pelo menos 14\u00A0medidas em 4\u00A0dias com manhã e noite. Na gravidez, o limite é 135/85. Alguns medidores ainda usam 135/85 para todos.</string>
+    <string name="bp_calc_limit">O limite é o das diretrizes brasileiras de 2023 e 2025. A de 2023 pede pelo menos 14\u00A0medidas em 4\u00A0dias com manhã e noite, 15 em 5\u00A0dias ou 18 em 6\u00A0dias. Na gravidez, o limite é 135/85. Alguns medidores ainda usam 135/85 para todos.</string>
     <string name="bp_calc_wrist">As diretrizes preferem medidores de braço: os de punho erram mais, principalmente fora da altura do coração.</string>
     <string name="bp_calc_doctor">Isto não é um diagnóstico. Se há hipertensão, e se algum remédio muda, quem diz é o médico.</string>
+
+    <!-- O relatório para o médico -->
+    <string name="bp_report_title">Relatório da pressão em PDF</string>
+    <string name="bp_report_intro">Escolha o período e revise o texto antes de compartilhar.</string>
+    <string name="bp_report_medicine">Se você toma remédio para a pressão, escreva qual e a que horas. O médico precisa saber.</string>
+    <string name="bp_report_none">Nenhuma medida da pressão neste período.</string>
+    <string name="bp_report_mean">%1$s, de %2$s</string>
+    <string name="bp_report_morning">%1$s, de %2$s, das %3$s às %4$s</string>
+    <string name="bp_report_evening">%1$s, de %2$s, a partir das %3$s</string>
+    <string name="bp_report_with">Medido com</string>
+    <string name="bp_report_own">Omron %1$s, de punho</string>
+    <string name="bp_report_day">Média %1$s, de %2$s: %3$s</string>
+    <string name="bp_report_reading">%1$s\u00A0%2$s/%3$s</string>
+    <string name="bp_report_before">O que foi medido antes das %1$s conta no dia anterior.</string>
+    <string name="bp_report_limit">Pelas diretrizes brasileiras de 2023 e 2025, a média em casa é alta a partir de 130/80. A de 2023 pede pelo menos 14\u00A0medidas em 4\u00A0dias com manhã e noite, 15 em 5\u00A0dias ou 18 em 6\u00A0dias. Quem avalia é o médico.</string>
 </resources>
