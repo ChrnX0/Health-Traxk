@@ -104,3 +104,7 @@ musculo-escuro|tall night|routine>route:MuscleSets>Semana anterior>Semana anteri
 exercicio-musculos|tall|routine>route:StrengthExercise:Supino reto>shot:pagina>Músculos
 exercicio-musculos-escuro|tall night|routine>route:StrengthExercise:Circuito do professor>shot:pagina>Músculos
 exercicio-musculos-grande|tall big|routine>route:StrengthExercise:Supino reto>shot:pagina>Músculos
+botao-camera|tall band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona
+botao-camera-escuro|tall night band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona
+botao-camera-grande|tall big band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona
+botao-camera-a-mao|tall band|camera>route:Settings:CAMERA_BUTTON>wait:6000

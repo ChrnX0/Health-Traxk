@@ -39,5 +39,6 @@ fun SettingsSubScreen(page: SettingsPage) {
         SettingsPage.LIGHT_MOVEMENT -> LightMovementPage()
         SettingsPage.DIARY_REMINDER -> DiaryReminderPage()
         SettingsPage.WRIST_RECORDS -> WristRecordsPage()
+        SettingsPage.CAMERA_BUTTON -> CameraButtonPage()
     }
 }

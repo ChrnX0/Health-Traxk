@@ -37,7 +37,8 @@ sealed interface CameraRemoteStatus {
  * flips it. The switch shows only for a band that has answered the read, now or in an earlier
  * session ([BandSupport]).
  * With it on, the band acts as a Bluetooth (HID) shutter button for whatever camera app is open
- * on the phone; no photo data or shutter event passes through this app.
+ * on the phone; no photo data or shutter event passes through this app. A Band 10 has no such setting: its button is always
+ * there, and what it needs is Android's leave ([club.touchtech.openmemeband.data.CameraButton]).
  * See docs/protocol/spec-camera-remote.md.
  */
 class CameraRemoteSwitch(private val connection: BandLink, private val scope: CoroutineScope, private val support: BandSupport) {

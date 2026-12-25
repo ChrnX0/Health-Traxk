@@ -484,12 +484,6 @@
     <string name="bandsettings_weather_temp">%1$d°</string>
     <string name="bandsettings_weather_waiting">Buscando o clima…</string>
     <string name="bandsettings_worn_as">Modo de uso</string>
-    <string name="camera_remote">Controle da câmera</string>
-    <string name="camera_remote_open">Abrir a câmera do celular</string>
-    <string name="camera_remote_open_sub">Depois, toque no disparador na pulseira</string>
-    <string name="camera_remote_reading">Consultando a pulseira…</string>
-    <string name="camera_remote_saving">Salvando na pulseira…</string>
-    <string name="camera_remote_sub">O app Câmera da pulseira tira a foto no app de câmera do celular</string>
     <string name="chart_open_value">Abrir</string>
     <string name="conn_battery_value">%1$d%%</string>
     <string name="cycle_band_later">Será enviado à pulseira quando ela se conectar.</string>

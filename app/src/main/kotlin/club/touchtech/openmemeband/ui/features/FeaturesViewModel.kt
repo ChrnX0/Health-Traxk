@@ -66,6 +66,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     val automations = hub.automations
     val profileOnItsWay = hub.sensorProfiles.writing
     val widgets = hub.widgets
+    val cameraRemote = hub.camera
     val screenshots = hub.screenshots.status
     val capabilities = connection.capabilities
     val weather = hub.weather.snapshots
@@ -83,6 +84,9 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     /** The last values read, how each change ended, and the changes themselves. */
     val settingRecords = hub.settingMemory.records
+
+    /** The user has just seen what [key] stands for work: it is no longer "in testing". */
+    fun proved(key: String) = hub.settingMemory.proved(key)
 
     /** What the saved band offers (true) and refuses (false), by feature. */
     val bandSupport = hub.support.known

@@ -878,7 +878,7 @@
     <string name="traxk_fwmap_measured">Último registro de cada medida</string>
     <string name="traxk_fwmap_not_measured">Sem registro</string>
     <string name="traxk_fwmap_sos">SOS de emergência</string>
-    <string name="traxk_fwmap_camera">Controle da câmera</string>
+    <string name="traxk_fwmap_camera">Ajuste do botão da câmera</string>
     <string name="traxk_fwmap_night">Modo noturno (tela escura)</string>
     <string name="traxk_fwmap_screen_on">Tela acende com notificações</string>
     <string name="traxk_fwmap_steps">Passos</string>

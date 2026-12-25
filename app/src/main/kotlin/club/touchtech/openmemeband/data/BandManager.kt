@@ -92,7 +92,7 @@ class BandManager(private val context: Context) {
     suspend fun featureReport(): List<String> {
         val s = runCatching { settings.settings.first() }.getOrNull()
         val power = context.getSystemService(android.os.PowerManager::class.java)
-        val base = listOf(
+        val base = listOfNotNull(
             "Band chosen: ${s?.band != null} (${s?.band?.name ?: "-"})",
             "Key saved: ${s?.authKey != null}",
             "Keep connected: ${s?.keepConnected}",
@@ -100,6 +100,7 @@ class BandManager(private val context: Context) {
             "Bluetooth on: ${runCatching { PairedDevices.isBluetoothOn(context) }.getOrDefault(false)}",
             "Companion association: ${runCatching { s?.band?.address?.let { CompanionLink.isAssociated(context, it) } ?: false }.getOrDefault(false)}",
             "Battery optimisation ignored: ${power?.isIgnoringBatteryOptimizations(context.packageName)}",
+            s?.band?.let { CameraButton.report(context, it) },
         )
         return base + reporters.flatMap { runCatching { it() }.getOrElse { e -> listOf("report failed: $e") } }
     }
