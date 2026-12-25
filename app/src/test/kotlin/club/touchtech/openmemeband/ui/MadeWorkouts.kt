@@ -15,8 +15,8 @@ internal fun HealthStore.putStrength(at: Long, seconds: Int) = putWorkout(
 
 /**
  * Sets that take the heart rate up to 150 and rests of a minute and a half, in the first minute of which it falls each of [drops], the first
- * beat a second or two in. It is read every second, up to [on] seconds after the end, in which it falls a beat every three seconds, 25 at
- * most, or up to [unread] seconds before it. Returns when the workout ends.
+ * beat a second or two in. It is read every second, up to [unread] seconds before the end. The phone goes on hearing the band for [on] seconds
+ * after it, in which the heart rate falls a beat every three seconds, and every five once a minute is over. Returns when the workout ends.
  */
 internal fun HealthStore.putSets(at: Long, vararg drops: Int, on: Int = 0, unread: Int = 0): Long {
     val bpm = mutableListOf(110)
@@ -28,6 +28,8 @@ internal fun HealthStore.putSets(at: Long, vararg drops: Int, on: Int = 0, unrea
         repeat(30) { bpm += 150 - drop }
     }
     putStrength(at, bpm.lastIndex + unread)
-    putSamples(at, (bpm + List(on) { bpm.last() - minOf((it + 1) / 3, 25) }).mapIndexed { i, value -> HealthStore.Sample(at + i, value, null, null) })
-    return at + bpm.lastIndex + unread
+    putSamples(at, bpm.mapIndexed { i, value -> HealthStore.Sample(at + i, value, null, null) })
+    val end = at + bpm.lastIndex + unread
+    putSamples(0, List(on) { i -> (i + 1).let { s -> HealthStore.Sample(end + s, bpm.last() - minOf(s, 60) / 3 - maxOf(s - 60, 0) / 5, null, null) } })
+    return end
 }

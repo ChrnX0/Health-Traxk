@@ -93,7 +93,7 @@ class WorkoutNotificationTest {
     }
 
     @Test
-    fun `with no screen open the workout asks for the pulse itself, and lets go at the end`() = runTest {
+    fun `with no screen open the workout asks for the pulse itself, and lets go once the heart had time to settle`() = runTest {
         val hub = hub()
         hub.strength()
         hub.strength(status = 0)
@@ -106,7 +106,10 @@ class WorkoutNotificationTest {
         hub.strength(status = 3)
         pass(5)
         assertNull(shown())
+        assertEquals("how it settles is still to be heard", 0, link.count("8/46"))
+        pass(145)
         assertEquals(1, link.count("8/46"))
+        assertNull("nor does that bring the workout back", shown())
     }
 
     @Test

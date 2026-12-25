@@ -42,6 +42,8 @@ class PhoneGps(
     private val zones: (sport: Int) -> List<Int>? = { null },
     /** See [WorkoutPulse]. */
     onNeedsPulse: (Boolean) -> Unit = {},
+    /** The band says that the workout ended this moment, see [AfterWorkout]. Not told of an end that comes out later. */
+    private val onOver: () -> Unit = {},
     private val onFinished: () -> Unit,
 ) {
     data class State(
@@ -545,6 +547,8 @@ class PhoneGps(
                 _state.update { it.copy(note = "Running", startedAt = it.startedAt?.plus(now - (it.pausedAt ?: now)), pausedAt = null) }
             }
             3 -> {
+                // Still in the queue when the link dropped: that was not now. Told before the pulse is let go of, so that it goes on without a break.
+                if (connection.isReady) onOver()
                 finished()
                 LogBook.i(liveFields())
             }
