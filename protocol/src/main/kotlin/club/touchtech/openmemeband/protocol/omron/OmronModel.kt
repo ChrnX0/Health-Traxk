@@ -19,7 +19,8 @@ public enum class OmronModel(
     public val people: Int,
     /** How many measurements it keeps for each of them. */
     public val kept: Int,
-    internal val recordSize: Int,
+    /** How many bytes each of them takes. */
+    public val recordSize: Int,
     /** How many of them fit in one message. */
     private val atOnce: Int,
     private val starts: List<Int>,
@@ -35,9 +36,9 @@ public enum class OmronModel(
     PRESSURE(2, 100, 14, 3, listOf(0x02E8, 0x0860), OmronBlock(0x0260, 16), OmronBlock(0x028C, 16)),
     ;
 
-    /** All that it keeps for a [person], counted from zero, in the order of its places. */
-    public fun blocks(person: Int): List<OmronBlock> =
-        (0 until kept).chunked(atOnce).map { OmronBlock(starts[person] + it.first() * recordSize, it.size * recordSize) }
+    /** The first [places] of a [person], both counted from zero. A measurement is never parted between two of these. */
+    public fun blocks(person: Int, places: Int = kept): List<OmronBlock> =
+        (0 until places).chunked(atOnce).map { OmronBlock(starts[person] + it.first() * recordSize, it.size * recordSize) }
 
     /** Null for a record that isn't one, because it was cut or spoiled. */
     public fun reading(record: ByteArray): OmronReading? = when (this) {

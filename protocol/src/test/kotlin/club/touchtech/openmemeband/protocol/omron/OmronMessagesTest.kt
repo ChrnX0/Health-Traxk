@@ -84,10 +84,8 @@ class OmronMessagesTest {
         val (first, second, third) = pieces(whole)
         val pieces = OmronPieces()
         assertNull(pieces.add(0, first))
-        assertEquals(listOf(1, 2), pieces.missing)
         assertNull(pieces.add(1, second))
         assertContentEquals(whole, pieces.add(2, third))
-        assertEquals(emptyList(), pieces.missing)
     }
 
     @Test
@@ -133,7 +131,6 @@ class OmronMessagesTest {
         assertNull(pieces.add(0, hex("00810002c0200000")))
         assertNull(pieces.add(0, ByteArray(16) { 65 }))
         assertNull(pieces.add(7, ByteArray(16)))
-        assertEquals(emptyList(), pieces.missing)
         assertContentEquals(OmronAsk.end(), pieces.add(0, OmronAsk.end()))
     }
 

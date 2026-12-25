@@ -93,7 +93,7 @@ public class OmronPieces {
         if (channel != 0 && pieces[0] == null) return null
         if (channel == 0 && (piece.isEmpty() || piece.at(0) !in 1..CHANNELS * PIECE)) return null
         pieces[channel] = piece
-        if (missing.isNotEmpty()) return null
+        if ((0 until needed).any { pieces[it] == null }) return null
         val size = size
         val whole = (0 until needed).fold(ByteArray(0)) { all, i -> all + pieces[i]!! }
         clear()
@@ -101,10 +101,7 @@ public class OmronPieces {
         return if (whole.size < size) null else whole.copyOf(size)
     }
 
-    /** The channels that a begun answer still waits for. */
-    public val missing: List<Int> get() = (0 until needed).filter { pieces[it] == null }
-
-    public fun clear(): Unit = pieces.fill(null)
+    private fun clear() = pieces.fill(null)
 
     private val size get() = pieces[0]?.at(0) ?: 0
 
@@ -144,6 +141,9 @@ public object OmronLock {
         /** The device has another key by now, or none. */
         public val unknownKey: Boolean get() = about == About.OPEN && code == UNKNOWN_KEY
 
+        /** The link isn't encrypted yet, which it is once Android has paired with the device. */
+        public val notPaired: Boolean get() = about != About.READY_FOR_A_KEY && code == NOT_PAIRED
+
         public val readyForAKey: Boolean get() = about == About.READY_FOR_A_KEY && code != NOT_WAITING
     }
 
@@ -153,6 +153,7 @@ public object OmronLock {
     }
 
     private const val UNKNOWN_KEY = 1
+    private const val NOT_PAIRED = 4
     private const val NOT_WAITING = 15
 }
 
