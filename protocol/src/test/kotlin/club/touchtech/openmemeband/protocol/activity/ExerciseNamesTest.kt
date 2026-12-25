@@ -209,4 +209,36 @@ class ExerciseNamesTest {
         val log = listOf(on(1, push), on(3, pull), on(5, push), on(8, "Desenvolvimento", "Leg press"))
         assertEquals(listOf("Desenvolvimento", "Tríceps", "Supino", "Leg press") + pull, ExerciseNames.own(log, on(5, "Supino")))
     }
+
+    @Test
+    fun `the routines come in their turn, from the one of the session to come`() {
+        val log = listOf(on(1, push), on(3, pull), on(5, legs), on(8, push), on(10, pull))
+        assertEquals(listOf(legs, push, pull), ExerciseNames.turns(log))
+        assertEquals(listOf(push, pull, legs), ExerciseNames.turns((log + on(12, legs)).shuffled()))
+        assertEquals(listOf(push, pull), ExerciseNames.turns(log.take(2)), "the first round")
+        assertEquals(listOf(push), ExerciseNames.turns(listOf(on(1, push), on(3, push))), "always the same one")
+        assertEquals(emptyList(), ExerciseNames.turns(emptyList()))
+        assertEquals(emptyList(), ExerciseNames.turns(listOf(on(1, "Supino*"))), "a warm-up alone is no routine")
+    }
+
+    @Test
+    fun `a routine that was passed over is still one of them`() {
+        val log = listOf(on(1, push), on(3, pull), on(5, legs), on(8, push), on(10, pull), on(12, push))
+        assertEquals(listOf(pull, push, legs), ExerciseNames.turns(log))
+    }
+
+    @Test
+    fun `a routine is what was done the last time, set by set, with the names as they were last written`() {
+        val log = listOf(on(1, "supino", "Remada", "Rosca"), on(3, "SUPINO*", "SUPINO", "Remada ", "SUPINO", "Remada"))
+        assertEquals(listOf(listOf("SUPINO", "Remada", "SUPINO", "Remada")), ExerciseNames.turns(log))
+    }
+
+    @Test
+    fun `an older plan stops being a routine once two rounds have gone by without it, and there are seven at most`() {
+        val old = listOf("Terra", "Mergulho")
+        val log = listOf(on(1, old)) + (2..15).map { on(it, if (it % 2 == 0) push else pull) }
+        assertEquals(listOf(pull, push, old), ExerciseNames.turns(log.dropLast(1)))
+        assertEquals(listOf(push, pull), ExerciseNames.turns(log))
+        assertEquals((3..9).map { listOf("Rosca $it") }, ExerciseNames.turns((1..9).map { on(it, "Rosca $it") }))
+    }
 }

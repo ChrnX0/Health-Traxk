@@ -137,7 +137,7 @@ export function runApp(file, band) {
     link: () => conn,
     /** The band had the app asleep for [ms]: time passes and no timer runs. */
     asleep: (ms) => { band.now += ms },
-    text: () => tree().map(said).join(' '),
+    text: () => tree().map(said).join(' ').replace(/\u00a0/g, ' '),
     /** Taps the smallest thing that says [label] and answers to a tap; [nth] when several do. */
     tap: (label, nth = 0) => {
       const hits = flat(tree()).filter((n) => n.click && said(n) === label)
