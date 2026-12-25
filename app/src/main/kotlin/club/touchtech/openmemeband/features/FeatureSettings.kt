@@ -82,6 +82,8 @@ data class FeatureState(
     val sendGoalsToBand: Boolean = true,
     /** Last night's sleep, as the app worked it out, goes to the band after a sync. */
     val sendSleepToBand: Boolean = false,
+    /** The records of the workouts in the app go to the band, which announces a new one in the middle of a workout. */
+    val sendRecordsToBand: Boolean = false,
     /** While its wearer may be falling asleep, the band is told whether the phone is in use. */
     val phoneUseAtBedtime: Boolean = true,
     /** Screenshots taken on the band are fetched and saved in the gallery. */
@@ -100,7 +102,7 @@ data class FeatureState(
     val globalRules: GlobalRules get() = GlobalRules(quietHours, followPhoneDnd, skipWhenScreenOn)
 }
 
-private val Context.featureStore: DataStore<Preferences> by preferencesDataStore(name = "features")
+internal val Context.featureStore: DataStore<Preferences> by preferencesDataStore(name = "features")
 
 class FeatureSettings(private val context: Context) {
 
@@ -150,6 +152,7 @@ class FeatureSettings(private val context: Context) {
             p[DAILY_GOALS] = DailyGoal.encode(new.dailyGoals)
             p[SEND_GOALS] = new.sendGoalsToBand
             p[SEND_SLEEP] = new.sendSleepToBand
+            p[SEND_RECORDS] = new.sendRecordsToBand
             p[PHONE_USE] = new.phoneUseAtBedtime
             p[BAND_SCREENSHOTS] = new.bandScreenshots
             p[HIDDEN_TODAY_CARDS] = new.hiddenTodayCards
@@ -194,6 +197,7 @@ class FeatureSettings(private val context: Context) {
         dailyGoals = p[DAILY_GOALS]?.let(DailyGoal::decode) ?: DailyGoal.DEFAULTS,
         sendGoalsToBand = p[SEND_GOALS] != false,
         sendSleepToBand = p[SEND_SLEEP] == true,
+        sendRecordsToBand = p[SEND_RECORDS] == true,
         phoneUseAtBedtime = p[PHONE_USE] != false,
         bandScreenshots = p[BAND_SCREENSHOTS] == true,
         hiddenTodayCards = p[HIDDEN_TODAY_CARDS].orEmpty(),
@@ -278,6 +282,7 @@ class FeatureSettings(private val context: Context) {
         val DAILY_GOALS = stringPreferencesKey("daily_goals")
         val SEND_GOALS = booleanPreferencesKey("send_goals_to_band")
         val SEND_SLEEP = booleanPreferencesKey("send_sleep_to_band")
+        val SEND_RECORDS = booleanPreferencesKey("send_records_to_band")
         val PHONE_USE = booleanPreferencesKey("phone_use_at_bedtime")
         val BAND_SCREENSHOTS = booleanPreferencesKey("band_screenshots")
         val HIDDEN_TODAY_CARDS = stringSetPreferencesKey("hidden_today_cards")

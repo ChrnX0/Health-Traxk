@@ -57,6 +57,7 @@ enum class SettingsPage {
     SHARED_ACCESS,
     LIGHT_MOVEMENT,
     DIARY_REMINDER,
+    WRIST_RECORDS,
 }
 
 /** Screens pushed over the tabs (no bottom bar). */

@@ -453,6 +453,11 @@ internal object ControlCatalog {
             key = PhoneSettings.FAVOURITES, blocked = without(Access.CONTACTS) { it.favouritesOn },
             visible = unlessMissing(BandSupport.FAVOURITES), missing = R.string.control_no_favourites, value = { onOff(it.s.favouritesOn) },
         ),
+        // No switch in the row: what goes can't be taken back, and the page says so and what it is.
+        ControlItem(
+            "wrist_records", R.string.wrist_records_title, ControlGroup.CARRIES, R.drawable.ic_trophy, R.string.control_words_wrist_records, page(SettingsPage.WRIST_RECORDS),
+            key = PhoneSettings.SEND_RECORDS, proof = "send_records", value = { onOff(it.s.sendRecordsToBand) },
+        ),
         ControlItem(
             "cycle", R.string.cycle_title, ControlGroup.CARRIES, R.drawable.ic_water_drop, R.string.control_words_cycle, Opens.Screen(Route.Cycle),
             visible = { FeatureHub.cycleAllowed(it.s) }, missing = R.string.control_no_cycle,

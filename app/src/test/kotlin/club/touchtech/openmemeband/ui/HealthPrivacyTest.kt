@@ -85,6 +85,13 @@ class HealthPrivacyTest : WholeTexts() {
         assertSees("luz recebida")
     }
 
+    /** Neither can be taken back from the band, and neither goes by itself. */
+    @Test
+    fun `it tells that the cycle and the records of the workouts go to the band only once they are turned on`() {
+        ask()
+        assertSees("O ciclo e os recordes dos treinos só vão se você ligar")
+    }
+
     /** The password of another company's account is kept here, and it is deleted on another page than the rest. */
     @Test
     fun `it tells of the myAir account, and where that and the nights of the CPAP are deleted`() {

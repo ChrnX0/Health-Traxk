@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The records of the workouts, told to the band (8/52). What stands between “ ” is what the band shows, in its own words. -->
+    <string name="wrist_records_title">Records on the wrist</string>
+    <string name="wrist_records_sub">The band tells you mid-workout when you beat one of them</string>
+    <string name="wrist_records_on">Tell the band my records</string>
+    <string name="wrist_records_warning">The band only takes a record larger than the one it has: the app can\'t erase or lower a wrong one. Before you turn this on, check below what goes to it.</string>
+    <string name="wrist_records_waits">waits until %1$s</string>
+    <string name="wrist_records_empty_title">No record to send yet</string>
+    <string name="wrist_records_empty">What goes to the band is the longest distance and the longest duration of outdoor runs, walks and rides, and of treadmill runs.</string>
+    <string name="wrist_records_all_sub">Every sport, and the workouts that don\'t count</string>
+    <string name="wrist_records_how_knows">The band already tells you when you beat your record for distance or time, but it only knows the workouts it recorded itself. With this on, it knows the others too.</string>
+    <string name="wrist_records_how_when">It says “New record!” once you are 100\u00A0m or 2\u00A0min past the record, once per workout for distance and once for time. It does so only in outdoor runs, walks and rides, and in treadmill runs.</string>
+    <string name="wrist_records_how_day">A new record waits a day before it goes. If the workout was measured wrong, open it in that time and tap “%1$s”. An old workout, brought from another app, doesn\'t wait.</string>
+    <string name="wrist_records_how_silent">A Band\u00A010 doesn\'t answer when it gets the records: the app only knows that it sent them.</string>
+    <string name="wrist_records_how_off">Turning this off only stops the next ones: what the band already got stays on it.</string>
+</resources>
