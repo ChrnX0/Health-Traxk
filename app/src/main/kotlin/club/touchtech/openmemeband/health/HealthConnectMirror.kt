@@ -84,6 +84,11 @@ class HealthConnectMirror internal constructor(
         }
     }
 
+    /** Erases the copies, and returns how many records they were. The next read, if there is one, starts over. */
+    suspend fun forget(): Int = lock.withLock {
+        store.forgetExternals().also { _state.value = State(version = _state.value.version + 1) }
+    }
+
     /** Whether anything stored changed. */
     private suspend fun read(kind: ExternalKind, install: String, history: Boolean): Boolean {
         val before = store.externalRead(kind.key)

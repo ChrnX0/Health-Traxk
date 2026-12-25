@@ -83,8 +83,8 @@ internal fun WorkoutFallsCard(falls: WorkoutFalls, begin: Long, alike: DropsAlik
             ended.getOrNull(1)?.let { (drop, time) -> Note(stringResource(R.string.wfall_after_in, time, drop)) }
         }
         if (usual != null && biggest != null) {
-            ChartScrub(slots = rests.size, tip = { i -> rests.getOrNull(i)?.let { told(it) } }, modifier = Modifier.fillMaxWidth(), mirrorInRtl = true) { picked ->
-                Bars(title, rests.map { it.drop }, biggest.drop, rests.indexOf(biggest), picked)
+            ChartScrub(slots = rests.size, name = title, tip = { i -> rests.getOrNull(i)?.let { told(it) } }, modifier = Modifier.fillMaxWidth(), mirrorInRtl = true) { picked ->
+                Bars(rests.map { it.drop }, biggest.drop, rests.indexOf(biggest), picked)
             }
             LabelsAlong(listOf(at(rests.first()), at(rests.last())), Omb.text.meta, c.textSecondary)
             Note(stringResource(R.string.wfall_biggest, biggest.drop, at(biggest)))
@@ -120,9 +120,9 @@ private fun Note(text: String) = Text(text, style = Omb.text.rowSub, color = Omb
 
 /** One bar for each of [drops], as shares of [top]. The [strong] one stands out. */
 @Composable
-private fun Bars(name: String, drops: List<Int>, top: Int, strong: Int, picked: Int?, line: Int? = null) {
+private fun Bars(drops: List<Int>, top: Int, strong: Int, picked: Int?, line: Int? = null) {
     val heart = Omb.colors.heart
-    Columns(drops.size, 72.dp, 2.dp, name, line = line?.let { it / top.toFloat() }) { i ->
+    Columns(drops.size, 72.dp, 2.dp, line = line?.let { it / top.toFloat() }) { i ->
         listOf(drops[i] / top.toFloat() to heart.standingOut(i == strong, i == picked, picked != null))
     }
 }
@@ -136,11 +136,12 @@ private fun Alike(alike: DropsAlike, zone: ZoneId) {
     Text(title, style = Omb.text.chip, color = c.text)
     ChartScrub(
         slots = each.size,
+        name = title,
         tip = { i -> each.getOrNull(i)?.let { (at, bpm) -> stringResource(R.string.workouts_value_level, dayName(at, zone), stringResource(R.string.workouts_value_bpm, bpm)) } },
         modifier = Modifier.fillMaxWidth(),
         mirrorInRtl = true,
     ) { picked ->
-        Bars(title, each.map { it.second }, maxOf(each.maxOf { it.second }, alike.usual.bpm), each.lastIndex, picked, line = alike.usual.bpm)
+        Bars(each.map { it.second }, maxOf(each.maxOf { it.second }, alike.usual.bpm), each.lastIndex, picked, line = alike.usual.bpm)
     }
     LabelsAlong(listOf(dayName(each.first().first, zone), stringResource(R.string.wfall_this)), Omb.text.meta, c.textSecondary)
     Note(stringResource(R.string.wcal_usual, stringResource(R.string.workouts_value_bpm, alike.usual.bpm), alike.usual.workouts))

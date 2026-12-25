@@ -66,6 +66,17 @@ internal fun HealthStore.forgetExternal(kind: String) = tx { db ->
     db.delete("external_reads", "kind = ?", arrayOf(kind))
 }
 
+/** Drops the copy of everything other apps recorded, with how far it was read, and returns how many records it had. */
+internal fun HealthStore.forgetExternals(): Int {
+    var records = 0
+    tx { db ->
+        // With no condition at all, Android doesn't count them.
+        records = db.delete("external_records", "1", null)
+        db.delete("external_reads", null, null)
+    }
+    return records
+}
+
 internal fun HealthStore.trimExternal(kind: String, before: Long): Int =
     writableDatabase.delete("external_records", "kind = ? AND end_ts < ?", arrayOf(kind, before.toString()))
 

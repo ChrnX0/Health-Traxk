@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -53,6 +52,7 @@ import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageCards
+import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TextWithSide
@@ -88,7 +88,7 @@ internal fun ActiveScreen(day: LocalDate?, vm: ActiveViewModel = viewModel()) {
     val today = currentDate()
     val firstDay = remember { Period.firstDayOfWeek() }
     val still = LocalReduceMotion.current
-    Column(Modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+    PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         // A fresh pager, should the screen stay open past midnight.
         key(today) {
             val pager = rememberPagerState(initialPage = Period.WEEK.pageOf(day ?: today, today, firstDay)) { Period.WEEK.pages }
@@ -97,6 +97,7 @@ internal fun ActiveScreen(day: LocalDate?, vm: ActiveViewModel = viewModel()) {
             val dates = dateRange(shown, Period.WEEK.endOf(shown))
             val newest = pager.currentPage == Period.WEEK.last
             val show: (LocalDate) -> Unit = { first -> scope.launch { pager.goTo(Period.WEEK.pageOf(first, today, firstDay), still) } }
+            Shows(shown)
             OmbTopBar(
                 title = stringResource(R.string.active_title),
                 onBack = { navigator.back() },
@@ -105,7 +106,7 @@ internal fun ActiveScreen(day: LocalDate?, vm: ActiveViewModel = viewModel()) {
                     PeriodArrows(Period.WEEK, canPrevious = pager.currentPage > 0, canNext = !newest) { step -> show(shown.plusWeeks(step.toLong())) }
                 },
             )
-            HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), key = { it }, verticalAlignment = Alignment.Top) { page ->
+            HorizontalPager(pager, Modifier.page(), key = { it }, verticalAlignment = Alignment.Top) { page ->
                 WeekPage(vm, Period.WEEK.startAt(page, today, firstDay), show)
             }
         }
@@ -237,16 +238,16 @@ private fun DayColumns(week: ActiveWeek) {
     val c = Omb.colors
     val days = week.days
     val top = maxOf(days.maxOf { it.minutes?.points ?: 0 }, DAY_SCALE).toFloat()
-    val spoken = stringResource(R.string.active_per_day)
     val strength = stringResource(R.string.active_strength)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ChartScrub(
             slots = days.size,
+            name = stringResource(R.string.active_per_day),
             tip = { i -> days.getOrNull(i)?.takeIf { !it.date.isAfter(week.today) }?.let { stringResource(R.string.today_sub, shortDay(it.date), split(it.minutes)) } },
             modifier = Modifier.fillMaxWidth(),
             mirrorInRtl = true,
         ) { picked ->
-            Columns(days.size, 140.dp, DAY_GAP, spoken) { i ->
+            Columns(days.size, 140.dp, DAY_GAP) { i ->
                 val minutes = days[i].minutes
                 fun Color.lit() = dimmedUnless(i == picked, picked != null)
                 when {
@@ -332,6 +333,7 @@ private fun WeeksCard(weeks: List<ActiveWeek>, onWeek: (LocalDate) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ChartScrub(
                 slots = weeks.size,
+                name = stringResource(R.string.active_by_week_spoken, weeks.size),
                 tip = { i ->
                     weeks.getOrNull(i)?.let { week ->
                         val says = stringResource(R.string.today_sub, dateRange(week.days.first().date, week.days.last().date), weekText(week))
@@ -343,7 +345,7 @@ private fun WeeksCard(weeks: List<ActiveWeek>, onWeek: (LocalDate) -> Unit) {
                 mirrorInRtl = true,
                 onOpen = { i -> if (i in 0 until weeks.lastIndex) onWeek(weeks[i].days.first().date) },
             ) { picked ->
-                Columns(weeks.size, 110.dp, 5.dp, stringResource(R.string.active_by_week_spoken, weeks.size), line = ActiveWeek.MINIMUM / top) { i ->
+                Columns(weeks.size, 110.dp, 5.dp, line = ActiveWeek.MINIMUM / top) { i ->
                     val color = when {
                         !weeks[i].quality.usable -> c.textSecondary.copy(alpha = 0.3f)
                         i == weeks.lastIndex -> c.move

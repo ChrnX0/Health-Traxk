@@ -37,8 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -303,6 +301,7 @@ internal fun NightBars(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChartScrub(
             slots = days.size,
+            name = description,
             // Touch a night for its value; the arrow says a second tap opens it.
             tip = { i ->
                 days.getOrNull(i)?.let { d ->
@@ -312,7 +311,7 @@ internal fun NightBars(
             modifier = Modifier.fillMaxWidth(),
             onOpen = { i -> days.getOrNull(i)?.takeIf(::opens)?.let { onOpenDay(it.date) } },
         ) { picked ->
-            Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
+            Canvas(Modifier.fillMaxWidth().height(height)) {
                 val gap = gapDp.toPx()
                 val w = (size.width - gap * (days.size - 1)) / days.size
                 val radius = min(w / 2, (if (month) 4.dp else 10.dp).toPx())

@@ -13,8 +13,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -27,10 +25,10 @@ import kotlin.math.min
  * the height. The first column is on the right in a right-to-left layout: a [ChartScrub] around it takes mirrorInRtl.
  */
 @Composable
-internal fun Columns(count: Int, height: Dp, gap: Dp, description: String, line: Float? = null, pile: (Int) -> List<Pair<Float, Color>>) {
+internal fun Columns(count: Int, height: Dp, gap: Dp, line: Float? = null, pile: (Int) -> List<Pair<Float, Color>>) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val dashes = Omb.colors.textSecondary.copy(alpha = 0.7f)
-    Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
+    Canvas(Modifier.fillMaxWidth().height(height)) {
         val wide = (size.width - gap.toPx() * (count - 1)) / count
         repeat(count) { i -> column((if (rtl) count - 1 - i else i) * (wide + gap.toPx()), wide, pile(i)) }
         if (line != null) {

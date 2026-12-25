@@ -126,7 +126,6 @@
     <string name="feat_wearing_necklace">Necklace</string>
     <string name="feat_wearing_other">Other</string>
     <string name="feat_choose_apps">Choose apps</string>
-    <string name="feat_done">Done</string>
     <string name="feat_weather_no_place">Not set</string>
     <string name="feat_weather_search_button">Search</string>
     <string name="feat_weather_search_failed">Couldn’t search. Check the internet and try again.</string>
@@ -228,6 +227,8 @@
     <string name="set_raise_scheduled">Scheduled</string>
     <string name="set_raise_off">Off</string>
     <string name="set_language">Band language</string>
+    <string name="set_pick_hours">Hours</string>
+    <string name="set_pick_minutes">Minutes</string>
     <string name="set_pick_time">Pick a time</string>
     <string name="ok">OK</string>
 
@@ -235,9 +236,6 @@
     <string name="qr_title">Quick SMS replies</string>
     <string name="qr_limit">The band holds up to %1$d. Keep them short; long ones are cut.</string>
 
-    <!-- Health Connect privacy page -->
-    <string name="hc_privacy_title">How Health-Traxk uses health data</string>
-    <string name="hc_privacy_body">Health-Traxk saves steps, distance, calories, heart rate, blood oxygen, sleep, workouts and routes from your Xiaomi Smart Band on this phone. It can also calculate overnight heart rate variability. With your permission and Health Connect enabled, the app shares allowed records with Health Connect.\n\nWith separate permissions, the app can read recent weight and blood pressure from Health Connect and display their sources without sending those measurements back. If you ask for it, the app also reads steps, heart rate, sleep and workouts written by other apps, to compare sources and avoid repeated workouts, and periods, to import them. Those readings are shown or matched on this phone; only the periods you import are kept. Drive backup and AI queries are optional and send data only when you configure or request them. Data also leaves this app when you move it to another phone, or when you give an app on this phone a key; keys expire and every read is listed. You can revoke access in Health Connect and clear local app data in Android settings. Backups and data already shared must be managed separately.</string>
     <!-- Health tab: synced data -->
     <string name="h_today">Today</string>
     <string name="h_yesterday">Yesterday</string>
