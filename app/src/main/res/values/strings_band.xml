@@ -96,7 +96,7 @@
 
     <!-- Shared list pieces -->
     <string name="band_capacity">%1$d of %2$d on band</string>
-    <string name="band_full">The band is full (limit: %1$d).</string>
+    <string name="band_full">The band is full: it holds up to %1$d.</string>
     <string name="band_retry">Retry</string>
     <string name="band_save_to_band">Save to band</string>
     <string name="band_save_no_answer">Couldn’t save. The band didn’t answer.</string>

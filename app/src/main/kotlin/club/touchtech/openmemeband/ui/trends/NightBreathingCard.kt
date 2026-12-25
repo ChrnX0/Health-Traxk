@@ -16,6 +16,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
@@ -26,6 +28,8 @@ import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.LegendItem
@@ -42,9 +46,11 @@ internal fun NightBreathingCard(night: HealthStore.Breathing, stretches: List<Br
     val quality = breathingQuality(night)
     val range = usual?.range
     DetailCard {
-        SealedTitle(R.drawable.ic_waves, stringResource(R.string.truth_breathing), c.sleep, quality)
-        Column {
-            Text(stringResource(R.string.truth_breathing_value, night.average), style = Omb.text.figureL, color = c.text)
+        val title = stringResource(R.string.truth_breathing)
+        val rate = stringResource(R.string.truth_breathing_value, night.average)
+        SealedTitle(R.drawable.ic_waves, title, c.sleep, quality)
+        Column(Modifier.saidAsOne()) {
+            Text(rate, Modifier.semantics { contentDescription = "$title, $rate" }, style = Omb.text.figureL, color = c.text)
             val beside = when {
                 range != null -> stringResource(
                     when (range.position(night.average)) {
@@ -90,7 +96,7 @@ private fun StretchPlot(night: HealthStore.Breathing, stretches: List<BreathingS
     Text(stringResource(R.string.truth_breathing_series), style = Omb.text.tileLabel, color = c.text)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.height(PLOT_HEIGHT), verticalArrangement = if (low < high) Arrangement.SpaceBetween else Arrangement.Center, horizontalAlignment = Alignment.End) {
-            listOf(high, low).distinct().forEach { Text("$it", style = Omb.text.meta, color = c.textSecondary) }
+            listOf(high, low).distinct().forEach { Text("$it", Modifier.forTheEye(), style = Omb.text.meta, color = c.textSecondary) }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ChartScrub(

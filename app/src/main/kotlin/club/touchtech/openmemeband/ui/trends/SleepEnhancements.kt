@@ -94,11 +94,17 @@ internal fun MorningSummaryCard(observations: List<MorningSummary.Observation>) 
 @Composable
 private fun morningEvidenceText(obs: MorningSummary.Observation): String? = when (obs.kind) {
     MorningSummary.Kind.SLEEP_SHORT, MorningSummary.Kind.SLEEP_LONG, MorningSummary.Kind.SLEEP_ON_TARGET ->
-        stringResource(R.string.traxk_morning_evidence_sleep, hm(obs.measuredMinutes), onDays(hm(obs.referenceMinutes), obs.usualOf), obs.sampleCount)
+        stringResource(
+            R.string.traxk_morning_evidence_sleep,
+            hm(obs.measuredMinutes), onDays(hm(obs.referenceMinutes), obs.usualOf), counted(R.plurals.count_nights, obs.sampleCount),
+        )
     MorningSummary.Kind.BEDTIME_LATE, MorningSummary.Kind.BEDTIME_EARLY, MorningSummary.Kind.BEDTIME_CLOSE -> {
         val clock = timeFormat()
         fun time(minute: Int) = clock.format(LocalTime.ofSecondOfDay(minute * 60L))
-        stringResource(R.string.traxk_morning_evidence_bedtime, time(obs.measuredMinutes), beforeDays(time(obs.referenceMinutes), obs.usualOf), obs.sampleCount)
+        stringResource(
+            R.string.traxk_morning_evidence_bedtime,
+            time(obs.measuredMinutes), beforeDays(time(obs.referenceMinutes), obs.usualOf), counted(R.plurals.count_nights, obs.sampleCount),
+        )
     }
     MorningSummary.Kind.COVERAGE_LOW, MorningSummary.Kind.COVERAGE_GOOD ->
         stringResource(R.string.traxk_morning_evidence_coverage, obs.coveragePercent, obs.missingMinutes)
@@ -501,7 +507,9 @@ internal fun FactorComparisonCard(nights: List<RoutineExperiment.NightRow>) {
             }
         }
         Text(
-            stringResource(R.string.traxk_exp_counts, experiment.withCount, experiment.withoutCount, strengthLabel),
+            stringResource(
+                R.string.traxk_exp_counts, counted(R.plurals.count_nights, experiment.withCount), counted(R.plurals.count_nights, experiment.withoutCount), strengthLabel,
+            ),
             style = Omb.text.rowSub,
             color = c.textSecondary,
         )

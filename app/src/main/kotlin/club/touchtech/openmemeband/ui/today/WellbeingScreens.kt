@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
@@ -186,7 +187,10 @@ private fun CompareRow(label: String, c: Wellbeing.Comparison?, format: @Composa
         subtitle = if (c == null) {
             stringResource(R.string.traxk_symptom_few, Wellbeing.MIN_WITH, Wellbeing.MIN_WITHOUT)
         } else {
-            stringResource(R.string.traxk_symptom_medians, format(c.withMedian), c.withDays, format(c.withoutMedian), c.withoutDays)
+            stringResource(
+                R.string.traxk_symptom_medians,
+                format(c.withMedian), counted(R.plurals.count_days, c.withDays), format(c.withoutMedian), counted(R.plurals.count_days, c.withoutDays),
+            )
         },
     )
 }
@@ -381,7 +385,7 @@ internal fun GoalPausesScreen() {
                     pauses.forEach { p ->
                         row {
                             ListRow(
-                                title = if (p.from == p.to) dayName(noonOf(p.from)) else stringResource(R.string.traxk_plan_week, dayName(noonOf(p.from)), dayName(noonOf(p.to))),
+                                title = if (p.from == p.to) dayName(noonOf(p.from)) else stringResource(R.string.traxk_plan_week, dayName(noonOf(p.from)), dayName(noonOf(p.to), inside = true)),
                                 subtitle = p.reason.ifBlank { null },
                                 trailing = {
                                     RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.traxk_pause_delete)) { deleting = p.id }

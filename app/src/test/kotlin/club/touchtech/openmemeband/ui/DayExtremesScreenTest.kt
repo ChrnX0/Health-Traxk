@@ -49,7 +49,7 @@ class DayExtremesScreenTest : RealApp() {
         go(Route.MetricDetail(metric, day, period))
     }
 
-    private fun says(text: String) = assertTrue("no text is '$text': ${texts().distinct().take(80)}", await { texts().any { it == text } })
+    private fun says(text: String) = assertExactly(text)
 
     /** The hour of the workout never came, and the band still knows how high the heart went in it. */
     private fun aDay() {
@@ -66,7 +66,7 @@ class DayExtremesScreenTest : RealApp() {
         says("Mais alto 152 bpm 18:31 · Treino de força")
         says("Mais baixo 47 bpm 04:10 · dormindo")
         assertSees("47–152")
-        assertFalse("said once, below the chart", sees("Máxima de"))
+        assertFalse("said once, below the chart", sees("Máximo de"))
         tap("Como é calculado")
         assertSees("resumo do dia que a pulseira envia")
     }
@@ -135,8 +135,8 @@ class DayExtremesScreenTest : RealApp() {
         (0..23).forEach { minute(at(it, 30), "stress" to 20 + it) }
         summary("avg_stress" to 31, "max_stress" to 88, "min_stress" to 5)
         show(Metric.STRESS)
-        says("Máxima de 88")
-        assertSees("Mínima")
+        says("Máximo de 88")
+        assertSees("Mínimo")
         says("5")
         says("88")
     }
@@ -157,7 +157,7 @@ class DayExtremesScreenTest : RealApp() {
         (0..23).forEach { minute(at(it, 30), "stress" to 20 + it) }
         summary("avg_stress" to 31, "max_stress" to 43, "min_stress" to 20)
         show(Metric.STRESS)
-        says("Máxima de 43 às 23:30")
+        says("Máximo de 43 às 23:30")
     }
 
     @Test

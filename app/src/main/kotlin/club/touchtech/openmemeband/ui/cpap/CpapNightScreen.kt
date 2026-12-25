@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.rowItems
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -126,7 +127,7 @@ private fun Hero(both: CpapWithSleep, zone: ZoneId) {
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(Omb.colors.sleepContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (lead != null) {
+        if (lead != null) Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(lead.first, style = Omb.text.chip, color = on)
             // As close together as the figures of a time are, a comma would lie under both its neighbours.
             Text(lead.second, style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = if (index == null) (-0.05).em else 0.em), color = on)
@@ -143,7 +144,7 @@ private fun Kinds(events: List<BreathingEvent>) = DetailCard {
     Heading(stringResource(R.string.cpap_kinds))
     events.groupBy { it.name }.values.sortedBy { it.first().kind }.forEach { same ->
         TextWithSide(
-            Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+            Modifier.fillMaxWidth().saidAsOne(),
             side = { Text(counted(R.plurals.alerts_rules_times, same.size), style = Omb.text.figureS, color = Omb.colors.text) },
         ) {
             Column {
@@ -177,7 +178,7 @@ private fun LazyListScope.numbers(both: CpapWithSleep, zone: ZoneId) {
 
 @Composable
 private fun Figure(name: String, value: String) = BothEnds(
-    Modifier.semantics(mergeDescendants = true) {},
+    Modifier.saidAsOne(),
     start = { Text(name, style = Omb.text.rowTitle, color = Omb.colors.text) },
     end = { Text(value, style = Omb.text.figureS, color = Omb.colors.text) },
 )
@@ -191,7 +192,7 @@ private fun Score(night: CpapNight, score: Int) = DetailCard {
         Triple(R.string.cpap_use, night.usageScore, 70), Triple(R.string.cpap_score_leak, night.leakScore, 20),
         Triple(R.string.cpap_events_hour, night.ahiScore, 5), Triple(R.string.cpap_score_mask, night.maskScore, 5),
     ).forEach { (name, points, most) ->
-        if (points != null) Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (points != null) Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             BothEnds(
                 start = { Text(stringResource(name), style = Omb.text.rowTitle, color = Omb.colors.text) },
                 end = { Text(stringResource(R.string.cpap_points, points, most), style = noteStyle(), color = Omb.colors.textSecondary) },
@@ -209,6 +210,6 @@ private fun LazyListScope.each(both: CpapWithSleep, zone: ZoneId, open: Boolean,
         FoldGroup(stringResource(R.string.cpap_each), counted(R.plurals.cpap_events, events.size), R.drawable.ic_schedule, open, onToggle) {}
     }
     if (open) rowItems(events.withIndex().toList(), key = { "event-${it.index}" }, gap = CARD_GAP) { (_, event) ->
-        ListRow(event.title(), event.facts(both.stages, zone), Modifier.semantics(mergeDescendants = true) {})
+        ListRow(event.title(), event.facts(both.stages, zone))
     }
 }

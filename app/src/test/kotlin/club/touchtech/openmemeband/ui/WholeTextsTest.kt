@@ -266,8 +266,8 @@ class WholeTextsTest : WholeTexts() {
         app.features.update { it.copy(todayClassic = true, dailyGoals = goals) }
         wholeAtEverySize(Tab.TODAY, "28.640") {
             tap("Editar metas")
-            assertSees("50.000")
-            assertTrue("${texts()}", "5.000" in texts())
+            assertSees("Passos, 50.000")
+            assertSees("Calorias, 5.000")
             for (goal in listOf("Distância", "Sono", "Em pé")) {
                 assertWhole("the window of the goals")
                 tap(goal)
@@ -285,7 +285,7 @@ class WholeTextsTest : WholeTexts() {
         go(Route.SettingsSub(SettingsPage.PROFILE))
         assertSees("50.000 passos · 5.000 kcal")
         assertSees("12.000 passos · 1.200 kcal")
-        assertTrue("${texts()}", texts().containsAll(listOf("12.000", "1.200")))
+        assertTrue("${texts()}", written().containsAll(listOf("12.000", "1.200")))
     }
 
     /** Three are followed at a time, of the six there are. */
@@ -506,7 +506,7 @@ class WholeTextsTest : WholeTexts() {
             go(Route.Sleep(today.minusDays(1)))
             explain(activity.getString(R.string.stage_usual), activity.getString(R.string.ux_explain))
             await { texts().any { "6 semanas anteriores" in it || "6 weeks before" in it } }
-            assertEquals(activity.getString(R.string.stage_usual), 4, texts().filter { it.startsWith("Abaixo do seu") || it.startsWith("Acima do seu") || it.startsWith("Below your") || it.startsWith("Above your") }.distinct().size)
+            assertEquals(activity.getString(R.string.stage_usual), 4, written().filter { it.startsWith("Abaixo do seu") || it.startsWith("Acima do seu") || it.startsWith("Below your") || it.startsWith("Above your") }.distinct().size)
             val page = still().map { "the night: $it" }
             back()
             tap(activity.getString(R.string.day_previous))

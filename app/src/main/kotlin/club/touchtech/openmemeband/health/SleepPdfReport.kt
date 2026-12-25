@@ -67,7 +67,8 @@ internal object SleepPdfReport {
             if (asleep == null) add(context.getString(R.string.traxk_sleep_pdf_missing_duration))
             else add(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(asleep)))
             add(context.getString(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent))
-            add(context.getString(R.string.traxk_sleep_evidence_interruptions, evidence.awakenings, evidence.outOfBed))
+            fun times(n: Int) = context.counted(R.plurals.alerts_rules_times, n)
+            add(context.getString(R.string.traxk_sleep_evidence_interruptions, times(evidence.awakenings), times(evidence.outOfBed)))
             listOf(Triple(R.string.traxk_sleep_hr_series, evidence.heartRate, sources?.heartRate),
                 Triple(R.string.traxk_sleep_oxygen_series, evidence.oxygen, sources?.oxygen))
                 .forEach { (label, samples, source) ->

@@ -40,7 +40,7 @@ class CpapNightScreenTest : RealCpap() {
         sleptInStages(ago = 1)
         signedIn()
         page()
-        assertEquals(listOf("0,5", "Tempo de uso", "7h 20m", "Máscara", "23:50 – 07:20"), under("Eventos por hora", 5))
+        assertEquals(listOf("Eventos por hora 0,5", "Tempo de uso 7h 20m", "Máscara 23:50 – 07:20"), from("Eventos por hora", 3))
         assertEquals(
             listOf(
                 "Hipopneia · 00:35 · 14 s · Leve", "Apneia obstrutiva · 02:10 · 18 s · Profundo", "Apneia central · 04:05 · 11 s · Leve",
@@ -163,7 +163,7 @@ class CpapNightScreenTest : RealCpap() {
         signedIn()
         page()
         assertSees("O myAir não deu a hora dos eventos desta noite, só o resumo.")
-        assertEquals(listOf("0,5", "Tempo de uso", "7h 20m"), under("Eventos por hora", 3))
+        assertEquals(listOf("Eventos por hora 0,5", "Tempo de uso 7h 20m"), from("Eventos por hora", 2))
         assertFalse(sees(chart) || sees(kinds) || sees("Cada evento") || sees("nenhum evento") || sees("Tempo em apneia"))
         assertSees("Máscara colocada 2 vezes")
     }
@@ -180,7 +180,7 @@ class CpapNightScreenTest : RealCpap() {
     fun `without the events an hour the time of use leads, and it is said`() {
         kept(CpapNight(evening(1), usageMinutes = 412))
         page()
-        assertEquals(listOf("6h 52m", "O myAir não deu os eventos por hora desta noite."), under("Tempo de uso", 2))
+        assertEquals(listOf("Tempo de uso 6h 52m", "O myAir não deu os eventos por hora desta noite."), from("Tempo de uso", 2))
         assertFalse("a number that nobody gave", sees("Eventos por hora") || sees(numbers) || sees(score) || sees("—"))
     }
 
@@ -208,7 +208,7 @@ class CpapNightScreenTest : RealCpap() {
         assertEquals(listOf("Profundo nenhum", "Leve 1 evento", "REM nenhum", "Sem hora 1 evento"), under(byStage, 4))
         assertEquals(listOf("Hipopneia · 00:35 · 14 s · Leve", "RERA · 02:00 · Profundo"), tips(chart))
         assertEquals(listOf("Máscara colocada 1 vez", "A partir das 23:50"), under(numbers, 2))
-        assertEquals("the hours of the mask beside the use", listOf("0,4", "Tempo de uso", "5h 00m", "Hora a hora"), under("Eventos por hora", 4))
+        assertEquals("the hours of the mask beside the use", listOf("Eventos por hora 0,4", "Tempo de uso 5h 00m", "Hora a hora"), from("Eventos por hora", 3))
     }
 
     /** The band says that the person slept through, the CPAP that the mask was on for the first half alone. */

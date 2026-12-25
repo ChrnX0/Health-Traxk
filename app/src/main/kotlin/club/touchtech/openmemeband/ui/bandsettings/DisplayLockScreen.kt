@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,6 +53,7 @@ import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.WideSegmented
+import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.control.AnswerText
 import club.touchtech.openmemeband.ui.control.StatusText
 import club.touchtech.openmemeband.ui.control.bandStatus
@@ -166,9 +166,10 @@ fun DisplayLockScreen() {
                 ListRow(
                     title = stringResource(R.string.band_shots_title),
                     subtitle = stringResource(R.string.band_shots_sub),
+                    modifier = Modifier.switched(on),
                     onClick = { viewModel.update { it.copy(bandScreenshots = !on) } },
                     leading = { RowIcon(R.drawable.ic_image) },
-                    trailing = { OmbSwitch(stringResource(R.string.band_shots_title), on, { next -> viewModel.update { it.copy(bandScreenshots = next) } }) },
+                    trailing = { OmbSwitch(null, on, { next -> viewModel.update { it.copy(bandScreenshots = next) } }) },
                 )
             }
             if (features.bandScreenshots) row {
@@ -242,7 +243,7 @@ private fun LockCard(lock: OffWristLock, onChange: (Boolean) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Switch) { onChange(!lock.enabled) },
+            Modifier.fillMaxWidth().switched(lock.enabled).clickable { onChange(!lock.enabled) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -251,7 +252,7 @@ private fun LockCard(lock: OffWristLock, onChange: (Boolean) -> Unit) {
                 Text(stringResource(R.string.set_lock), style = Omb.text.rowTitle, color = c.text)
                 Text(stringResource(R.string.bandsettings_lock_sub), style = Omb.text.rowSub, color = c.textSecondary)
             }
-            OmbSwitch(stringResource(R.string.set_lock), lock.enabled, onChange)
+            OmbSwitch(null, lock.enabled, onChange)
         }
         if (lock.required) {
             Row(

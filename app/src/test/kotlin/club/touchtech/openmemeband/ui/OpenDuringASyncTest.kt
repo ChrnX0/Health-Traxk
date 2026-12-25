@@ -57,15 +57,6 @@ class OpenDuringASyncTest : InTheMorning() {
         go(route)
     }
 
-    /** What is written under [title]. */
-    private fun under(title: String): String = texts().let { it.getOrNull(it.indexOf(title) + 1) }.orEmpty()
-
-    /** Waits until what is under [title] has [text] in it. */
-    private fun assertUnder(title: String, text: String) {
-        val there = await { title in texts() && text in under(title) }
-        assertTrue("under '$title' there is '${under(title)}' and not '$text': ${texts().distinct().take(80)}", there)
-    }
-
     @Test
     fun `a workout's seconds and its route come to its page`() {
         val run = at("18:00", 1)
@@ -147,9 +138,9 @@ class OpenDuringASyncTest : InTheMorning() {
         see(Route.Sleep())
         tap("Comparar com outras noites")
         tap("Treinou no dia")
-        assertSees("Noites com: 1 · sem: 6")
+        assertSees("1 noite com · 6 noites sem")
         sync { strength(at("18:00", 1)) }
-        assertSees("Noites com: 2 · sem: 5")
+        assertSees("2 noites com · 5 noites sem")
     }
 
     @Test
@@ -158,9 +149,9 @@ class OpenDuringASyncTest : InTheMorning() {
         open(height = 6000, width = 384)
         go(Tab.BAND)
         tap("Conexão e dados")
-        assertSees("Arquivos: 0 · sono: 1 · treinos: 0")
+        assertSees("0 arquivos · 1 período de sono · 0 treinos")
         sync { night(0, "23:00" to "06:00") }
-        assertSees("Arquivos: 0 · sono: 2 · treinos: 0")
+        assertSees("0 arquivos · 2 períodos de sono · 0 treinos")
     }
 
     @Test
@@ -175,9 +166,9 @@ class OpenDuringASyncTest : InTheMorning() {
     fun `what the app learned takes in the night that comes`() {
         for (back in 1L..8) night(back, "23:00" to "06:00")
         see(Route.SettingsSub(SettingsPage.GUIDANCE))
-        assertUnder("Tempo de sono usual", "a partir de 7 dias")
+        assertUnder("Tempo de sono normal", "a partir de 7 dias")
         sync { night(0, "23:00" to "06:00") }
-        assertUnder("Tempo de sono usual", "a partir de 8 dias")
+        assertUnder("Tempo de sono normal", "a partir de 8 dias")
     }
 
     @Test

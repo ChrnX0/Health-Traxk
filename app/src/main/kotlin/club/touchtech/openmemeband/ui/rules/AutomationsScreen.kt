@@ -187,7 +187,8 @@ private fun RuleCard(
     val c = Omb.colors
     val navigator = nav
     val pieces = rulePieces(rule)
-    val sentence = pieces.joinToString("") { it.text }
+    // The sentence is said where its words are tapped. Its switch and its bin are told from those of the other rules by when it acts.
+    val name = pieces.takeWhile { it.slot != Slot.ACTION }.joinToString("") { it.text }.trimEnd(' ', ',').ifEmpty { pieces.joinToString("") { it.text } }
     val linked = buildAnnotatedString {
         pieces.forEach { piece ->
             if (piece.slot == null) {
@@ -203,12 +204,12 @@ private fun RuleCard(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Each word is tapped on its own, so the lines keep apart.
                 Text(linked, Modifier.weight(1f), style = Omb.text.body.copy(lineHeight = 30.sp), color = if (rule.enabled) c.text else c.textSecondary)
-                OmbSwitch(sentence, rule.enabled, onEnabled)
+                OmbSwitch(name, rule.enabled, onEnabled)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(proofText(proof), Modifier.weight(1f), style = Omb.text.rowSub, color = if (proof is AutomationProof.Now) c.primary else c.textSecondary)
                 IconButton(onDelete) {
-                    Icon(painterResource(R.drawable.ic_delete_outline), stringResource(R.string.rules_delete, sentence), Modifier.size(20.dp), tint = c.textSecondary)
+                    Icon(painterResource(R.drawable.ic_delete_outline), stringResource(R.string.rules_delete, name), Modifier.size(20.dp), tint = c.textSecondary)
                 }
             }
         }

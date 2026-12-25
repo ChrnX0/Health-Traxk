@@ -111,13 +111,14 @@ fun HourAxis(color: Color, modifier: Modifier = Modifier) = LabelsAlong(axisHour
 /**
  * A small line of a day's readings, averaged into half-hour buckets and stretched over the time
  * the readings cover (the tiles' sparklines). Its bottom is the lowest of them, unless [from] says where it is.
+ * It says nothing to a screen reader: the tile has said its name and value.
  */
 @Composable
-fun Sparkline(points: List<Pair<Int, Int>>, color: Color, description: String, modifier: Modifier = Modifier, height: Dp = 34.dp, minRange: Int = 10, from: Int? = null) {
+fun Sparkline(points: List<Pair<Int, Int>>, color: Color, modifier: Modifier = Modifier, height: Dp = 34.dp, minRange: Int = 10, from: Int? = null) {
     val buckets = remember(points) {
         points.groupBy { it.first / 1800 }.toSortedMap().map { (k, v) -> k to v.map { it.second }.average().toFloat() }
     }
-    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
+    Canvas(modifier.fillMaxWidth().height(height)) {
         if (buckets.isEmpty()) return@Canvas
         val x0 = buckets.first().first
         val x1 = buckets.last().first.coerceAtLeast(x0 + 1)
@@ -163,15 +164,15 @@ fun stageColor(stage: SleepStage): Color = when (stage) {
     SleepStage.DEEP -> Omb.colors.sleep
 }
 
-/** The sleep tile's hypnogram, leaving unrecorded intervals blank. */
+/** The sleep tile's hypnogram, leaving unrecorded intervals blank. How long each stage was is for the sleep page to tell. */
 @Composable
-fun MiniHypnogram(stages: List<HealthStore.Stage>, start: Long, end: Long, description: String, slices: Int = 20) {
+fun MiniHypnogram(stages: List<HealthStore.Stage>, start: Long, end: Long, slices: Int = 20) {
     if (stages.isEmpty() || end <= start) return
     val picked = remember(stages, start, end, slices) {
         sleepTimeline(stages.map { SleepSegment(it.start, it.end, it.stage) }, start, end, slices)
     }
     Row(
-        Modifier.fillMaxWidth().height(34.dp).semantics { contentDescription = description },
+        Modifier.fillMaxWidth().height(34.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
