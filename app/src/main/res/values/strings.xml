@@ -65,8 +65,6 @@
     <string name="key_error_length">Should be 32 characters, this one has %1$d</string>
     <string name="key_paste">Paste</string>
     <string name="key_paste_empty">There is no text to paste. Copy the key first.</string>
-    <string name="key_show">Show key</string>
-    <string name="key_hide">Hide key</string>
 
     <!-- Help card -->
 

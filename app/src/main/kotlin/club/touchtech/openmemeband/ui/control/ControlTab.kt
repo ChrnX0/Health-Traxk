@@ -46,7 +46,6 @@ import club.touchtech.openmemeband.features.DaysOffFeed
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.weatherNow
 import club.touchtech.openmemeband.ui.alerts.Access
-import club.touchtech.openmemeband.ui.alerts.SearchField
 import club.touchtech.openmemeband.ui.alerts.onThisPhone
 import club.touchtech.openmemeband.ui.alerts.rememberDenied
 import club.touchtech.openmemeband.ui.band.AlarmsTile
@@ -74,6 +73,7 @@ import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SearchField
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
@@ -156,7 +156,10 @@ fun ControlTab(
     var query by rememberSaveable { mutableStateOf("") }
     var open by rememberSaveable { mutableStateOf(listOf(ControlGroup.ALERTS.name)) }
     var showErrors by rememberSaveable { mutableStateOf(false) }
-    var sheet by retain { mutableStateOf<Opens?>(null) }
+    var goals by rememberSaveable { mutableStateOf(false) }
+    var times by rememberSaveable { mutableStateOf<ScheduleSheet?>(null) }
+    // Not asked again by an app that Android ended meanwhile: it would come up by itself, once the band is there.
+    var erasing by retain { mutableStateOf(false) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val searching = query.isNotBlank()
@@ -169,7 +172,10 @@ fun ControlTab(
         when (opens) {
             is Opens.Screen -> navigator.push(opens.route)
             Opens.SendLanguage -> features.matchPhoneLanguage()
-            Opens.Goals, Opens.Standing, Opens.SleepMode, Opens.EraseBand -> sheet = opens
+            Opens.Goals -> goals = true
+            Opens.Standing -> times = ScheduleSheet.STANDING
+            Opens.SleepMode -> times = ScheduleSheet.SLEEP_MODE
+            Opens.EraseBand -> erasing = true
             Opens.Nothing -> Unit
         }
     }
@@ -280,20 +286,16 @@ fun ControlTab(
         val attempts by vm.attempts.collectAsStateWithLifecycle()
         ConnectionErrorsSheet(link = state.link, attempts = attempts, onFix = fix, onDismiss = { showErrors = false })
     }
-    when (sheet) {
-        Opens.Goals -> DailyGoalsSheet(viewModel<TodayViewModel>()) { sheet = null }
-        Opens.Standing -> ScheduleTimesSheet(ScheduleSheet.STANDING, features) { sheet = null }
-        Opens.SleepMode -> ScheduleTimesSheet(ScheduleSheet.SLEEP_MODE, features) { sheet = null }
-        Opens.EraseBand -> if (connected) {
-            EraseBandSheet(
-                onErase = {
-                    sheet = null
-                    vm.eraseAndUnpair()
-                },
-                onDismiss = { sheet = null },
-            )
-        }
-        else -> Unit
+    if (goals) DailyGoalsSheet(viewModel<TodayViewModel>()) { goals = false }
+    times?.let { ScheduleTimesSheet(it, features) { times = null } }
+    if (erasing && connected) {
+        EraseBandSheet(
+            onErase = {
+                erasing = false
+                vm.eraseAndUnpair()
+            },
+            onDismiss = { erasing = false },
+        )
     }
 }
 

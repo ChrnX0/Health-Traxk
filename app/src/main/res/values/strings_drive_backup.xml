@@ -33,6 +33,7 @@
     <string name="traxk_drive_password_help">Use a unique passphrase with at least %1$d characters. Keep it for restoring a copy on another device.</string>
     <string name="traxk_drive_password">Backup passphrase</string>
     <string name="traxk_drive_password_repeat">Repeat passphrase</string>
+    <string name="drive_passwords_differ">The two passphrases are different.</string>
     <string name="traxk_drive_check_copy">Check backup</string>
     <string name="traxk_drive_issue_full">Google Drive is full. Free some space for the next backup.</string>
     <string name="traxk_drive_stopped">Backup stopped</string>

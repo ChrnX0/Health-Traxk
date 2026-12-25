@@ -1,37 +1,21 @@
 package club.touchtech.openmemeband.ui.cpap
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.RetainObserver
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -44,13 +28,13 @@ import club.touchtech.openmemeband.health.MyAirEntry
 import club.touchtech.openmemeband.health.MyAirTrouble
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.NoSpaces
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.SecretField
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
-import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -184,28 +168,15 @@ private fun AccountStep(signIn: MyAirSignIn) {
     val busy = signIn.asking != null
     val ready = !busy && signIn.email.text.isNotBlank() && signIn.password.text.isNotEmpty()
     Head(stringResource(R.string.cpap_enter), stringResource(R.string.cpap_enter_sub))
-    OutlinedTextField(
-        state = signIn.email,
-        enabled = !busy,
-        label = { Text(stringResource(R.string.qrc_type_email)) },
-        textStyle = LocalTextStyle.current.typed(),
-        inputTransformation = NoSpaces,
-        keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-        shape = OmbShapes.small,
-        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username + ContentType.EmailAddress },
+    OmbField(
+        stringResource(R.string.qrc_type_email), signIn.email, enabled = !busy, change = NoSpaces,
+        keyboard = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+        filled = ContentType.Username + ContentType.EmailAddress,
     )
-    // Hidden again once the phone turns.
-    var shown by remember { mutableStateOf(false) }
-    OutlinedSecureTextField(
-        state = signIn.password,
-        enabled = !busy,
-        label = { Text(stringResource(R.string.h_import_password)) },
-        trailingIcon = { Eye(shown) { shown = !shown } },
-        textObfuscationMode = if (shown) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
-        onKeyboardAction = { if (ready) signIn.enter() },
-        shape = OmbShapes.small,
-        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
+    SecretField(
+        stringResource(R.string.h_import_password), signIn.password, enabled = !busy,
+        keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+        onKeyboardAction = { if (ready) signIn.enter() }, filled = ContentType.Password,
     )
     Outcome(signIn.no) {
         PillButton(stringResource(if (busy) R.string.cpap_entering else R.string.cpap_enter_do), { signIn.enter() }, Modifier.fillMaxWidth(), large = true, enabled = ready)
@@ -225,16 +196,9 @@ private fun CodeStep(signIn: MyAirSignIn) {
     }
     val ready = !busy && signIn.code.text.isNotBlank()
     Head(stringResource(R.string.cpap_code), stringResource(R.string.cpap_code_sub))
-    OutlinedTextField(
-        state = signIn.code,
-        enabled = !busy,
-        label = { Text(stringResource(R.string.traxk_move_code)) },
-        textStyle = LocalTextStyle.current.typed(),
-        inputTransformation = NoSpaces,
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
-        onKeyboardAction = { if (ready) signIn.confirm() },
-        shape = OmbShapes.small,
-        modifier = Modifier.fillMaxWidth(),
+    OmbField(
+        stringResource(R.string.traxk_move_code), signIn.code, enabled = !busy, change = NoSpaces,
+        keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number, imeAction = ImeAction.Go), onKeyboardAction = { if (ready) signIn.confirm() },
     )
     Outcome(signIn.no) {
         val confirming = signIn.asking == MyAirSignIn.Asking.CONFIRMATION
@@ -258,13 +222,4 @@ private fun Outcome(no: MyAirEntry.No?, buttons: @Composable () -> Unit) =
     Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (no != null) StatusBanner(Tone.WARN, Indicator.DOT, stringResource(no.trouble.title), no.trouble.why(no.until), null, {})
         buttons()
-    }
-
-@Composable
-private fun Eye(open: Boolean, onClick: () -> Unit) =
-    Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(
-            painterResource(if (open) R.drawable.ic_visibility else R.drawable.ic_visibility_off),
-            stringResource(if (open) R.string.cpap_hide_password else R.string.cpap_show_password), Modifier.size(20.dp), tint = Omb.colors.textSecondary,
-        )
     }
