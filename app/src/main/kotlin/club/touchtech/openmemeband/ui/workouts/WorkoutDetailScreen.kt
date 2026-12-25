@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.activity.RacePrediction
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
@@ -122,6 +123,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     val sameRoute by produceState(emptyList<HealthStore.Workout>(), changes, w, extras?.route) {
         value = extras?.route?.let { vm.sameRoute(w, it) }.orEmpty()
     }
+    val records = vm.rememberRecords(workouts)
     var comparing by rememberSaveable(w.start) { mutableStateOf(false) }
     var exporting by rememberSaveable(w.start) { mutableStateOf(false) }
     var zoneMode by rememberSaveable(w.start) { mutableStateOf(TimelineZone.Mode.ORIGIN) }
@@ -152,6 +154,11 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     ) {
         item(key = "hero") { Hero(w, sport) }
         story?.let { found -> item(key = "story") { WorkoutConclusion(found, displayZone) } }
+        val counts = records != null && w.start !in records.leftOut
+        val taken = records?.takenBy(w.start).orEmpty()
+        if (records != null && (taken.isNotEmpty() || !counts)) {
+            item(key = "records") { WorkoutRecordsCard(taken, counts, displayZone) { vm.setCounted(w.start, it) } }
+        }
         if (w.confirmed) {
             item(key = "confirmed") {
                 Card {

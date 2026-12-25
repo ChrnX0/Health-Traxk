@@ -1,17 +1,21 @@
 package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.putSamples
 import club.touchtech.openmemeband.health.putWorkout
 
-/** A strength workout of [seconds] begun at [at], without its readings. */
-internal fun HealthStore.putStrength(at: Long, seconds: Int) = putWorkout(
+/** A workout of [seconds] begun at [at], without its readings. */
+internal fun HealthStore.putDone(at: Long, sport: Int, seconds: Int, metres: Int? = null, climbed: Int? = null) = putWorkout(
     HealthStore.Workout(
-        start = at, end = at + seconds, tz = -10_800, sport = 308, fileSubtype = 8, durationS = seconds, distanceM = null, kcal = 300, avgHr = 130, maxHr = 155,
-        minHr = 90, steps = null, avgPaceS = null, avgCadence = null, ascentM = null, descentM = null, load = null, effect = null,
+        start = at, end = at + seconds, tz = -10_800, sport = sport, fileSubtype = Sports.subtype(sport, route = false), durationS = seconds,
+        distanceM = metres, kcal = 300, avgHr = 130, maxHr = 155, minHr = 90, steps = null, avgPaceS = metres?.let { seconds * 1000 / it }, avgCadence = null,
+        ascentM = climbed, descentM = null, load = null, effect = null,
     ),
     null,
 )
+
+internal fun HealthStore.putStrength(at: Long, seconds: Int) = putDone(at, sport = 308, seconds)
 
 /**
  * Sets that take the heart rate up to 150 and rests of a minute and a half, in the first minute of which it falls each of [drops], the first
