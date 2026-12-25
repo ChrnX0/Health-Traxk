@@ -21,9 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,7 +41,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -73,6 +70,7 @@ import club.touchtech.openmemeband.ui.components.FitText
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -93,6 +91,7 @@ import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.HeroStats
@@ -581,11 +580,7 @@ private fun SameRouteCard(w: HealthStore.Workout, others: List<HealthStore.Worko
     Card {
         CardHead(stringResource(R.string.traxk_same_route_title), null)
         Text(stringResource(R.string.traxk_same_route_pick), style = Omb.text.rowSub, color = c.textSecondary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            others.take(6).forEach { other ->
-                FilterChip(selected = other.start == picked.start, onClick = { pickedStart = other.start }, label = { Text(dayName(other.start)) })
-            }
-        }
+        ChoicePills(others.take(6).map { it.start to dayName(it.start) }, picked.start) { pickedStart = it }
 
         @Composable
         fun distance(x: HealthStore.Workout) = x.shownDistance()?.let { "${km(it, 2)}\u00A0${stringResource(R.string.workouts_unit_km)}" }
@@ -722,17 +717,9 @@ private fun ExportCard(
         if (hasRoute) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.traxk_route_privacy_title), style = Omb.text.rowSub, color = c.text)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    radiusOptions.forEach { (meters, label) ->
-                        FilterChip(
-                            selected = trimMeters == meters,
-                            onClick = {
-                                trimMeters = meters
-                                RoutePrivacyStore.setDefaultTrimMeters(context, meters)
-                            },
-                            label = { Text(label) },
-                        )
-                    }
+                ChoicePills(radiusOptions, trimMeters) { meters ->
+                    trimMeters = meters
+                    RoutePrivacyStore.setDefaultTrimMeters(context, meters)
                 }
                 if (config.zones.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -743,7 +730,7 @@ private fun ExportCard(
                             style = Omb.text.rowSub,
                             color = c.text,
                         )
-                        Switch(checked = applyZones, onCheckedChange = { applyZones = it }, modifier = Modifier.semantics { contentDescription = name })
+                        OmbSwitch(name, applyZones, { applyZones = it })
                     }
                     config.zones.forEach { zone ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

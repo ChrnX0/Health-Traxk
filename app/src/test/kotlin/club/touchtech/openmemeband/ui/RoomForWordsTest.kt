@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -31,6 +33,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Button
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FigureWithNotes
 import club.touchtech.openmemeband.ui.components.LabelsAlong
@@ -43,6 +46,7 @@ import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.WholeText
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Nunito
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -496,5 +500,37 @@ class RoomForWordsTest : RealApp() {
         }
         // On one line, on two beside the figure, and on two over it.
         assertEquals(listOf(1 to false, 2 to false, 2 to true), lines)
+    }
+
+    /** Each took 48 dp of its card for one line of text: a hole over and under it. Android lets a finger reach that far around what is smaller. */
+    @Test
+    fun `a text button takes the room of its words, and a finger that lands a little over or under them presses it`() {
+        val pressed = mutableListOf<String>()
+        val buttons = listOf("Editar as metas", "Ver mais", "Como é calculado")
+        for (fontScale in listOf(1f, 2f)) {
+            if (fontScale > 1f) dropScreen()
+            show(fontScale) {
+                Column(Modifier.padding(40.dp)) {
+                    Text("Primeiro texto")
+                    TextButton({ pressed += buttons[0] }, Modifier.inLine()) { Text(buttons[0]) }
+                    Text("Segundo texto")
+                    PillButton(buttons[1], { pressed += buttons[1] }, Modifier.inLine(), style = PillStyle.TEXT)
+                    Text("Terceiro texto")
+                    Explain("De onde vem.")
+                    Text("Quarto texto")
+                }
+            }
+            val lines = listOf("Primeiro texto", buttons[0], "Segundo texto", buttons[1], "Terceiro texto", buttons[2], "Quarto texto").map { it to at(it)!! }
+            lines.zipWithNext { (over, first), (under, second) ->
+                assertEquals("at $fontScale, '$over' and '$under' begin on one line", first.left, second.left, 0.5f)
+                assertTrue("at $fontScale, ${second.top - first.bottom} dp between '$over' and '$under'", second.top - first.bottom in 0f..5f)
+            }
+            for (name in buttons) for (away in listOf(-20f, 20f)) {
+                val button = generateSequence(parts().single { words(it) == name }) { it.parent }.first { SemanticsActions.OnClick in it.config }
+                pressed.clear()
+                finger(button, 0f, button.boundsInRoot.center + Offset(0f, away * 2))
+                if (name == buttons[2]) assertEquals("at $fontScale, $away dp from the words", away < 0, sees("De onde vem.")) else assertEquals("at $fontScale, $away dp from the words", listOf(name), pressed)
+            }
+        }
     }
 }

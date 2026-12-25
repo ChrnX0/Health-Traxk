@@ -28,8 +28,8 @@ class HabitsTest {
         day, off(day), others + listOfNotNull(with?.let { coffee to it }), values.associate { (measure, value) -> measure to value.toDouble() }, values.associate { it.first to source },
     )
 
-    private fun found(nights: List<Habits.Night>, habit: String = coffee, unusual: Set<Long> = emptySet(), marks: Set<String> = emptySet()) =
-        Habits.of(nights, unusual, marks).getValue(habit)
+    private fun found(nights: List<Habits.Night>, habit: String = coffee, unusual: Set<Long> = emptySet(), kinds: Map<String, Habits.Kind> = emptyMap()) =
+        Habits.of(nights, unusual, kinds).getValue(habit)
 
     private operator fun Habits.Found.get(measure: Measure) = differences.singleOrNull { it.measure == measure }
 
@@ -119,7 +119,7 @@ class HabitsTest {
             val sick = first + i in ill
             night(first + i, Measure.RESTING_HR to 58 + wobble(i, 2) + if (sick) 12 else 0, with = third(i) || sick, others = mapOf("ill" to sick, "trip" to (first + i in away)))
         }
-        val told = Habits.of(nights, unusual = ill + away, marks = setOf("ill", "trip"))
+        val told = Habits.of(nights, unusual = ill + away, kinds = listOf("ill", "trip").associateWith { Habits.Kind(marks = true) })
         val coffee = told.getValue(coffee)
         assertTrue((coffee.with + coffee.without).none { it in ill || it in away })
         assertEquals(58.0, assertNotNull(coffee[Measure.RESTING_HR]).with, 1.0)
@@ -315,6 +315,99 @@ class HabitsTest {
         assertEquals(Answer.UNKNOWN, among.answer)
     }
 
+    /** First each habit as a whole, and then the numbers of those that stand out. */
+    @Test
+    fun `how sure a number has to be, worked out by hand`() {
+        fun limits(vararg byLuck: List<Double>) = Habits.limits(byLuck.toList())
+        val none = 0.0
+        // Of four numbers the surest needs 0.0125, two of them 0.025, and so on.
+        assertEquals(listOf(0.024), limits(listOf(0.9, 0.024, 0.012, 0.4)))
+        assertEquals(listOf(none), limits(listOf(0.9, 0.04, 0.013, 0.4)))
+        // The second habit is 0.06 as a whole, too much. Alone of two, the first one's numbers go by 0.025 and not by 0.05.
+        assertEquals(listOf(0.0001, none), limits(listOf(0.0001, 0.04), listOf(0.03, 0.5)))
+        assertEquals(listOf(0.02, none), limits(listOf(0.0001, 0.02), listOf(0.03, 0.5)))
+        // And here it is 0.04, as sure as two of two have to be.
+        assertEquals(listOf(0.04, 0.02), limits(listOf(0.0001, 0.04), listOf(0.02, 0.5)))
+        // One with nothing to compare isn't looked at.
+        assertEquals(listOf(0.04, none), limits(listOf(0.0001, 0.04), emptyList()))
+        assertEquals(listOf(none), limits(emptyList()))
+        assertEquals(emptyList(), limits())
+    }
+
+    /** What the app sees by itself is there for everybody, day after day. It must not make what one takes the trouble to write down harder to tell. */
+    @Test
+    fun `what the app knows by itself is judged apart from what is written down`() {
+        val chance = Random(4)
+        val noise = Noise.series(Random(912), 120)
+        val nights = List(120) { i -> night(first + i, Measure.SLEEP_MINUTES to 430 + 40 * noise[i] - if (third(i)) 20 else 0, with = third(i), others = (1..30).associate { "other $it" to (chance.nextInt(3) == 0) }) }
+        fun told(kinds: Map<String, Habits.Kind>) = Habits.of(nights, kinds = kinds).filterValues { it.told.isNotEmpty() }.keys
+        val automatic = Habits.Kind(automatic = true)
+        assertEquals(emptySet(), told(emptyMap()), "one of thirty-one")
+        assertEquals(setOf(coffee), told((1..30).associate { "other $it" to automatic }), "written down on its own")
+        assertEquals(setOf(coffee), told(mapOf(coffee to automatic)), "seen on its own")
+        assertEquals(emptySet(), told((1..30).associate { "other $it" to automatic } + (coffee to automatic)), "one of thirty-one that nobody wrote down")
+        val inOrder = Habits.of(nights, kinds = (1..30 step 2).associate { "other $it" to automatic }).keys.toList()
+        assertEquals(inOrder.sorted(), inOrder)
+    }
+
+    /** Going to bed late changes nearly every number of a night. That says nothing of the coffee. */
+    @Test
+    fun `a sure habit beside it doesn't make a doubtful one sure`() {
+        fun told(less: Int, beside: Boolean): Pair<Answer, Set<Answer>> {
+            val nights = List(60) { i ->
+                val late = i % 4 == 1
+                fun more(by: Int) = if (late) by else 0
+                night(
+                    first + i, Measure.SLEEP_MINUTES to 430 + wobble(i, 45) - if (third(i)) less else 0, Measure.AWAKE to 40 + wobble(i, 8) + more(60),
+                    Measure.BEDTIME to 1380 + wobble(i, 17) + more(120), Measure.RESTING_HR to 58 + wobble(i, 3) + more(12), with = third(i), others = if (beside) mapOf("late" to late) else emptyMap(),
+                )
+            }
+            val found = Habits.of(nights)
+            return found.getValue(coffee)[Measure.SLEEP_MINUTES]!!.answer to found["late"]?.differences.orEmpty().filter { it.measure != Measure.SLEEP_MINUTES }.map { it.answer }.toSet()
+        }
+        val alone = (0..60).map { told(it, beside = false).first }
+        assertEquals(setOf(Answer.LOWER, Answer.UNKNOWN), alone.toSet())
+        assertEquals(alone, (0..60).map { told(it, beside = true).first })
+        assertEquals(setOf(Answer.HIGHER), told(0, beside = true).second)
+    }
+
+    /** One in twenty of what is told may be luck, of each habit. Where most of the habits say nothing, those that do have to be surer of each number. */
+    @Test
+    fun `the fewer habits stand out, the surer each number of them has to be`() {
+        val chance = Random(4)
+        val noise = Noise.series(Random(912), 120)
+        // Half an hour more awake in no doubt, and a little less sleep in some.
+        val nights = List(120) { i -> night(first + i, Measure.SLEEP_MINUTES to 430 + 40 * noise[i] - if (third(i)) 20 else 0, Measure.AWAKE to 30 + wobble(i, 5) + if (third(i)) 30 else 0, with = third(i)) }
+        assertEquals(setOf(Measure.SLEEP_MINUTES, Measure.AWAKE), found(nights).told.map { it.measure }.toSet())
+        val many = nights.map { n -> n.copy(habits = n.habits + (1..30).associate { "other $it" to (chance.nextInt(3) == 0) }) }
+        assertEquals(setOf(Measure.AWAKE), found(many).told.map { it.measure }.toSet())
+    }
+
+    /** A late night began late: that is no news. How it was slept is. */
+    @Test
+    fun `what is part of a habit is never compared for it, and is for the others`() {
+        val nights = List(60) { i ->
+            night(first + i, Measure.BEDTIME to 1380 + wobble(i, 17) + if (third(i)) 90 else 0, Measure.SLEEP_MINUTES to 430 + wobble(i, 20) - if (third(i)) 60 else 0, with = third(i), others = mapOf("late" to third(i)))
+        }
+        val told = Habits.of(nights, kinds = mapOf("late" to Habits.Kind(automatic = true, same = setOf(Measure.BEDTIME)), coffee to Habits.Kind(automatic = true)))
+        assertEquals(setOf(Measure.SLEEP_MINUTES), told.getValue("late").differences.map { it.measure }.toSet())
+        assertEquals(setOf(Measure.SLEEP_MINUTES, Measure.BEDTIME), told.getValue(coffee).told.map { it.measure }.toSet())
+    }
+
+    /** Nor does it count among all that was looked at, which would make the rest harder to tell. */
+    @Test
+    fun `what is part of a habit doesn't count as one more look`() {
+        fun answers(same: Set<Measure>, bed: Boolean) = (0..60).map { less ->
+            val nights = List(60) { i ->
+                night(first + i, *listOfNotNull(Measure.SLEEP_MINUTES to 430 + wobble(i, 45) - if (third(i)) less else 0, if (bed) Measure.BEDTIME to 1380 + wobble(i, 17) else null).toTypedArray(), with = third(i))
+            }
+            found(nights, kinds = mapOf(coffee to Habits.Kind(same = same)))[Measure.SLEEP_MINUTES]!!.answer
+        }
+        val alone = answers(emptySet(), bed = false)
+        assertEquals(alone, answers(setOf(Measure.BEDTIME), bed = true))
+        assertTrue(alone != answers(emptySet(), bed = true), "$alone")
+    }
+
     /** Luck brings each of these about once in forty times. One such among four is no wonder, and four are. */
     @Test
     fun `a difference is told sooner when others are there too`() {
@@ -344,6 +437,25 @@ class HabitsTest {
         assertEquals(listOf(Habits.Other("late", 1.0, 0.0)), found(nights).others)
     }
 
+    /** A day of so many steps as most have isn't one of many. */
+    @Test
+    fun `what a night had neither much nor little of counts as not much among what else goes with it`() {
+        val nights = List(60) { i ->
+            // Much on three of four nights with it. Of the others one in four has much, one little, and two neither.
+            val much = if (third(i)) i % 4 != 0 else i % 4 == 0
+            val little = if (third(i)) false else i % 4 == 1
+            val plain = night(first + i, Measure.SLEEP_MINUTES to 430 + wobble(i, 20), with = third(i))
+            if (much || little) plain.copy(habits = plain.habits + ("steps" to much)) else plain.copy(between = setOf("steps"))
+        }
+        val steps = found(nights).others.single()
+        assertEquals("steps", steps.habit)
+        assertEquals(0.75, steps.with, 0.001)
+        assertEquals(0.25, steps.without, 0.03)
+        // Neither on any night with it, and much on half of the others.
+        val never = List(60) { i -> night(first + i, Measure.SLEEP_MINUTES to 430 + wobble(i, 20), with = third(i)).let { if (!third(i) && i % 2 == 0) it.copy(habits = it.habits + ("steps" to true)) else it.copy(between = setOf("steps")) } }
+        assertEquals(0.0 to 0.5, found(never).others.single().let { it.with to (it.without * 10).roundToInt() / 10.0 })
+    }
+
     @Test
     fun `what sets the two sides apart the most is ahead, and a quarter more of the nights isn't worth a word`() {
         val nights = List(120) { i -> night(first + i, Measure.SLEEP_MINUTES to 430 + wobble(i, 20), with = third(i), others = mapOf("half" to (i % 6 == 0), "quarter" to (i % 12 == 0), "whole" to third(i))) }
@@ -362,11 +474,100 @@ class HabitsTest {
         assertEquals(emptyList(), others(5, 2))
     }
 
+    // ------------------------------------------------ What there is always some of: much, little or neither
+
+    private fun amounts(days: Int, value: (Int) -> Number) = List(days) { i -> Habits.Amount(first + i, off(first + i), value(i).toDouble()) }
+
+    @Test
+    fun `a third of the days had much of it, a third little, and the others neither`() {
+        val days = amounts(90) { i -> 8000 + 100 * wobble(i, 40) }
+        val told = Habits.thirds(days)
+        assertEquals(days.map { it.day }.toSet(), told.keys)
+        for (answer in listOf(true, false, null)) assertEquals(30.0, told.values.count { it == answer }.toDouble(), 5.0, "$answer")
+        val value = days.associate { it.day to it.value }
+        assertTrue(told.filterValues { it == true }.keys.minOf(value::getValue) > told.filterValues { it == false }.keys.maxOf(value::getValue))
+    }
+
+    /** Who walks more in spring than in winter walks much on some days of both. */
+    @Test
+    fun `much is what is much among the days around it, before and after`() {
+        val days = amounts(180) { i -> (if (i < 90) 4000 else 12_000) + 100 * wobble(i, 20) }
+        val told = Habits.thirds(days)
+        fun share(within: IntRange, answer: Boolean?) = within.count { told.getValue(first + it) == answer } / within.count().toDouble()
+        for (season in listOf(0..45, 135..179)) for (answer in listOf(true, false)) assertEquals(1 / 3.0, share(season, answer), 0.1, "$season $answer")
+        // The last days before the change know what comes after it, and the first ones after it what came before.
+        assertEquals(0.0, share(75..89, true))
+        assertEquals(0.0, share(90..104, false))
+    }
+
+    @Test
+    fun `a day off is held only against days off`() {
+        val days = amounts(90) { i -> (if (off(first + i)) 3000 else 9000) + 100 * wobble(i, 15) }
+        val told = Habits.thirds(days)
+        for (kind in listOf(true, false)) {
+            val of = days.filter { it.off == kind }.map { told.getValue(it.day) }
+            for (answer in listOf(true, false)) assertEquals(1 / 3.0, of.count { it == answer } / of.size.toDouble(), 0.1, "off $kind, $answer")
+        }
+    }
+
+    @Test
+    fun `nine days around it are needed to tell, itself among them`() {
+        fun told(days: Int) = Habits.thirds(List(days) { i -> Habits.Amount(first + i, false, 1000.0 * i) })
+        assertEquals(emptyMap(), told(8))
+        assertEquals(mapOf(0L to false, 1L to false, 2L to false, 3L to null, 4L to null, 5L to null, 6L to true, 7L to true, 8L to true), told(9).mapKeys { it.key - first })
+        assertEquals(listOf(false, false, false, false, null, null, true, true, true, true), told(10).values.toList(), "one just at the edge has much, or little")
+        val apart = List(8) { i -> Habits.Amount(first + i, false, 1000.0 * i) }
+        assertEquals(9, Habits.thirds(apart + Habits.Amount(first + Habits.REACH_DAYS, false, 9000.0)).size)
+        assertEquals(emptyMap(), Habits.thirds(apart + Habits.Amount(first + 7 + Habits.REACH_DAYS + 1, false, 9000.0)))
+    }
+
+    /** A week in bed would make every other day one of many steps. */
+    @Test
+    fun `an unusual day doesn't say what is much, but is told whether it had much`() {
+        val ill = (30 until 40).mapTo(HashSet()) { first + it }
+        fun day(i: Int) = 8000 + 100 * wobble(i, 40)
+        val told = Habits.thirds(amounts(90) { i -> if (first + i in ill) 200 else day(i) }, ill)
+        assertEquals(Habits.thirds(amounts(90, ::day).filter { it.day !in ill }), told - ill)
+        assertEquals(setOf<Boolean?>(false), ill.map { told[it] }.toSet())
+    }
+
+    @Test
+    fun `days that all have as much of it have neither much nor little`() {
+        val told = Habits.thirds(amounts(60) { 1380 })
+        assertEquals(60, told.size)
+        assertEquals(setOf<Boolean?>(null), told.values.toSet())
+        assertEquals(emptyMap(), Habits.thirds(emptyList()))
+    }
+
+    /** Every day has 30 in the morning and 60 later on. */
+    @Test
+    fun `a day read only in the evening is held against the evenings of the others`() {
+        fun day(hours: IntRange, more: Int = 0) = hours.map { it to (if (it < 14) 30.0 else 60.0) + more }
+        val days = List(9) { day(8..21) } + listOf(day(16..21), day(8..13, more = 10), day(17..21, more = 40), emptyList())
+        val told = Habits.besideTheHour(days.withIndex().associate { (i, hours) -> first + i to hours })
+        assertEquals((first..first + 10).toSet(), told.keys, "five hours say nothing of a day")
+        assertEquals(0.0, told.getValue(first + 9), 1e-9)
+        assertEquals(9.0, told.getValue(first + 10), 1e-9)
+        assertEquals(-6.0 / 14, told.getValue(first), 1e-9)
+        assertEquals(emptyMap(), Habits.besideTheHour(emptyMap()))
+    }
+
     // ------------------------------------------------ The last four weeks against the four before them
 
     private val last = first + 2 * Habits.PERIOD_DAYS - 1
 
     /** Eight weeks of nights, each told whether it is one of the last four. */
+    /** That a day had more steps than most doesn't say how many those are. */
+    @Test
+    fun `how much there was of it is told of the nights that are held against each other`() {
+        val nights = List(60) { i -> night(first + i, with = third(i), others = mapOf("nap" to third(i))).copy(amounts = mapOf(coffee to if (third(i)) 3.0 + i % 2 else 1.0)) }
+        val far = night(first + 200).copy(amounts = mapOf(coffee to 50.0))
+        assertEquals(3.5 to 1.0, found(nights + far).amounts)
+        assertEquals(null, found(nights + far, "nap").amounts, "of a nap there isn't always some")
+        assertEquals(1.0, found(nights.map { if (it.day % 2 == 0L) it else it.copy(amounts = emptyMap()) }).amounts?.second, "some that nobody measured")
+        assertEquals(null, found(nights.map { if (third((it.day - first).toInt())) it else it.copy(amounts = emptyMap()) }).amounts, "one side that nobody measured")
+    }
+
     private fun weeks(night: (i: Int, lately: Boolean) -> Habits.Night) = List(2 * Habits.PERIOD_DAYS) { i -> night(i, i >= Habits.PERIOD_DAYS) }
 
     @Test

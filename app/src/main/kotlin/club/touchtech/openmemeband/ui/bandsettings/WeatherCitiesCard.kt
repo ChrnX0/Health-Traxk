@@ -42,7 +42,6 @@ import club.touchtech.openmemeband.features.hasCity
 import club.touchtech.openmemeband.features.weatherFailed
 import club.touchtech.openmemeband.features.weatherNow
 import club.touchtech.openmemeband.protocol.features.WeatherLocation
-import club.touchtech.openmemeband.ui.alerts.SearchField
 import club.touchtech.openmemeband.ui.band.rememberNow
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -51,6 +50,7 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SearchField
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.control.TestingSeal
@@ -199,7 +199,7 @@ internal fun CitySearch(viewModel: FeaturesViewModel, listed: (WeatherPlace) -> 
         PillButton(stringResource(R.string.feat_weather_search_button), onClick = find, m, large = true, enabled = query.isNotBlank())
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.weight(1f)) { SearchField(query, { query = it }, placeholder = stringResource(R.string.bandsettings_place_search), onSearch = find) }
+        Box(Modifier.weight(1f)) { SearchField(query, { query = it }, stringResource(R.string.bandsettings_place_search), onSearch = find) }
         if (!largeText) button(Modifier)
     }
     if (largeText) button(Modifier.fillMaxWidth())

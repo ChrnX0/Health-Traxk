@@ -14,8 +14,6 @@
     <!-- Signing in -->
     <string name="cpap_enter">Sign in to myAir</string>
     <string name="cpap_enter_sub">Use the email and password of the myAir app. They stay on this phone only, sealed, and go only to ResMed.</string>
-    <string name="cpap_show_password">Show password</string>
-    <string name="cpap_hide_password">Hide password</string>
     <string name="cpap_enter_do">Sign in</string>
     <string name="cpap_entering">Signing in…</string>
     <string name="cpap_code_coming">Asking myAir for the code…</string>

@@ -37,4 +37,6 @@
     <string name="lift_how_volume">Volume é a soma de repetições\u00A0× carga. As séries de aquecimento ficam fora dele e dos recordes.</string>
     <string name="lift_how_body">Séries só com o peso do corpo contam em repetições, porque a carga delas não foi anotada.</string>
     <string name="lift_how_names">Cada nome é um exercício, com maiúsculas ou sem: “Supino” e “supino reto” são dois.</string>
+    <string name="lift_load_empty">Vazio: o peso do corpo</string>
+    <string name="lift_load_bad">Escreva uma carga de até 1.000\u00A0kg.</string>
 </resources>

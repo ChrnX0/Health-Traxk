@@ -1,0 +1,70 @@
+package club.touchtech.openmemeband.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.theme.Omb
+
+/** What a tap on an option does to it, and to those beside it. */
+enum class Pick {
+    /** One of them is always on: a tap on that one does nothing. */
+    ONE,
+
+    /** One of them or none: a tap on the one that is on takes it back. */
+    ONE_OR_NONE,
+
+    /** Each by itself. It says so with a check, or with a plus while it is off: of the same size, so that no option moves when another one is tapped. */
+    ANY,
+}
+
+/** Round ends for an option of one line. Those of a circle would cut the letters of a second one. */
+private val OptionShape = RoundedCornerShape(18.dp)
+
+/** Options side by side, on as many lines as they need. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Options(content: @Composable () -> Unit) =
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+
+/** One option, in the look that all of them have: filled when it is on, with an outline when it isn't. */
+@Composable
+fun OptionPill(label: String, on: Boolean, pick: Pick = Pick.ONE, enabled: Boolean = true, onPick: () -> Unit) {
+    val c = Omb.colors
+    val ink = (if (on) c.onPrimary else c.text).let { if (enabled) it else it.copy(alpha = 0.5f) }
+    Row(
+        Modifier
+            .heightIn(min = 36.dp)
+            .clip(OptionShape)
+            // On the page itself the ground of one that is off can't be seen.
+            .then(if (on) Modifier.background(c.primary) else Modifier.background(c.surface).border(1.dp, c.textSecondary.copy(alpha = 0.4f), OptionShape))
+            .then(
+                if (pick == Pick.ONE) Modifier.selectable(on, enabled, Role.RadioButton) { if (!on) onPick() }
+                else Modifier.toggleable(on, enabled, Role.Checkbox) { onPick() },
+            )
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+        if (pick == Pick.ANY) Icon(painterResource(if (on) R.drawable.ic_check else R.drawable.ic_add), null, Modifier.size(16.dp), tint = ink)
+        Text(label, style = Omb.text.chip, color = ink)
+    }
+}

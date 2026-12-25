@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.SparseArray
 import android.view.Choreographer
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -640,10 +641,11 @@ abstract class RealApp {
         } else {
             within
         }
-        val told = own ?: words(n)
-        if (!hidden && told.isNotBlank()) {
+        // What is wrong with a field is said after what is in it.
+        val told = listOfNotNull(own ?: words(n), c.getOrNull(SemanticsProperties.Error)).filter { it.isNotBlank() }
+        if (!hidden && told.isNotEmpty()) {
             if (stop.says.isEmpty()) all += stop
-            stop.says += told.trim()
+            stop.says += told.map { it.trim() }
         }
         if (!c.isClearingSemantics) n.children.forEach { stops(it, all, stop.takeIf { within != null || gathers }) }
     }
@@ -875,9 +877,14 @@ abstract class RealApp {
     protected fun finger(node: SemanticsNode, dy: Float, on: Offset = node.boundsInRoot.center, held: () -> Unit = {}) {
         val view = node.root as View
         val down = SystemClock.uptimeMillis()
-        fun send(action: Int, y: Float) = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, on.x, y, 0).let {
-            view.dispatchTouchEvent(it)
-            it.recycle()
+        // Only what says that it is a finger is given the room around a small button that Android gives one.
+        val touch = arrayOf(MotionEvent.PointerProperties().apply { toolType = MotionEvent.TOOL_TYPE_FINGER })
+        fun send(action: Int, y: Float) {
+            val at = MotionEvent.PointerCoords().also { it.x = on.x; it.y = y; it.pressure = 1f; it.size = 1f }
+            MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, touch, arrayOf(at), 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0).let {
+                view.dispatchTouchEvent(it)
+                it.recycle()
+            }
         }
         val step = dy * activity.resources.displayMetrics.density / 8
         ShadowChoreographer.setPaused(true)
@@ -955,7 +962,7 @@ abstract class RealApp {
         while (true) {
             chart().config[SemanticsActions.CustomActions].first().action()
             settle(240)
-            val now = chart().config.getOrNull(SemanticsProperties.StateDescription)?.replace('\u00a0', ' ')
+            val now = chart().config.getOrNull(SemanticsProperties.StateDescription)?.replace('\u00a0', ' ')?.replace("\uFEFF", "")
             if (now == null || now == said.lastOrNull()) return said
             said += now
         }

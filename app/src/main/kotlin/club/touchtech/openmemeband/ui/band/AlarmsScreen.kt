@@ -48,6 +48,8 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
+import club.touchtech.openmemeband.ui.components.OptionPill
+import club.touchtech.openmemeband.ui.components.Options
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -145,7 +147,7 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
 
     editing?.let { alarm ->
         // Keyed by the alarm, so the sheet always starts from the alarm that was tapped.
-        key(alarm) {
+        key(alarm.id, alarm.hour, alarm.minute) {
             AlarmEditorSheet(
                 alarm = alarm,
                 byDaysOff = current?.calendar == true,
@@ -333,15 +335,15 @@ private fun AlarmEditorSheet(
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle(stringResource(R.string.band_repeat), Modifier.padding(top = 0.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceChip(stringResource(R.string.alarms_once), repeat == AlarmRepeat.ONCE) { pick(AlarmRepeat.ONCE) }
-                ChoiceChip(stringResource(R.string.band_every_day), repeat == AlarmRepeat.DAILY) { pick(AlarmRepeat.DAILY) }
-                ChoiceChip(stringResource(R.string.band_mon_fri), repeat == AlarmRepeat.MON_TO_FRI) { pick(AlarmRepeat.MON_TO_FRI) }
+            Options {
+                OptionPill(stringResource(R.string.alarms_once), repeat == AlarmRepeat.ONCE) { pick(AlarmRepeat.ONCE) }
+                OptionPill(stringResource(R.string.band_every_day), repeat == AlarmRepeat.DAILY) { pick(AlarmRepeat.DAILY) }
+                OptionPill(stringResource(R.string.band_mon_fri), repeat == AlarmRepeat.MON_TO_FRI) { pick(AlarmRepeat.MON_TO_FRI) }
                 if (byDaysOff) {
-                    ChoiceChip(stringResource(R.string.alarms_working_days), repeat == AlarmRepeat.WORKDAYS) { pick(AlarmRepeat.WORKDAYS) }
-                    ChoiceChip(stringResource(R.string.alarms_days_off), repeat == AlarmRepeat.DAYS_OFF) { pick(AlarmRepeat.DAYS_OFF) }
+                    OptionPill(stringResource(R.string.alarms_working_days), repeat == AlarmRepeat.WORKDAYS) { pick(AlarmRepeat.WORKDAYS) }
+                    OptionPill(stringResource(R.string.alarms_days_off), repeat == AlarmRepeat.DAYS_OFF) { pick(AlarmRepeat.DAYS_OFF) }
                 }
-                ChoiceChip(stringResource(R.string.band_custom), repeat == AlarmRepeat.CUSTOM) { pick(AlarmRepeat.CUSTOM) }
+                OptionPill(stringResource(R.string.band_custom), repeat == AlarmRepeat.CUSTOM) { pick(AlarmRepeat.CUSTOM) }
             }
             DayCircles(days, loc) { toggle(it) }
             if (repeat == AlarmRepeat.OTHER) Footnote(stringResource(R.string.band_alarm_other_note))

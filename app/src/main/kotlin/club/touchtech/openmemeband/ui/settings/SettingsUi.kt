@@ -10,22 +10,17 @@ import androidx.activity.ComponentActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,7 +38,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -63,6 +57,8 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
+import club.touchtech.openmemeband.ui.components.OptionPill
+import club.touchtech.openmemeband.ui.components.Options
 import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -244,33 +240,10 @@ internal fun ChoiceLabel(text: String) {
     Text(text, style = Omb.text.chip, color = Omb.colors.text)
 }
 
-/** Round ends for a choice of one line. Those of a circle would cut the letters of a second one. */
-private val ChoiceShape = RoundedCornerShape(18.dp)
-
-/** A wrapping row of pill choices: the selected one filled in primary. */
-@OptIn(ExperimentalLayoutApi::class)
+/** One of a few [options]. */
 @Composable
-internal fun <T> ChoicePills(options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, onSelect: (T) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { (value, label) ->
-            val on = value == selected
-            Box(
-                Modifier
-                    .heightIn(min = 36.dp)
-                    .clip(ChoiceShape)
-                    .background(if (on) Omb.colors.primary else Omb.colors.surface)
-                    // On the page itself the surface colour can't be seen.
-                    .then(if (on) Modifier else Modifier.border(1.dp, Omb.colors.textSecondary.copy(alpha = 0.4f), ChoiceShape))
-                    .selectable(selected = on, enabled = enabled, role = Role.RadioButton) { if (!on) onSelect(value) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                val fg = if (on) Omb.colors.onPrimary else Omb.colors.text
-                Text(label, style = Omb.text.chip, color = if (enabled) fg else fg.copy(alpha = 0.5f))
-            }
-        }
-    }
-}
+internal fun <T> ChoicePills(options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, onSelect: (T) -> Unit) =
+    Options { options.forEach { (value, label) -> OptionPill(label, value == selected, enabled = enabled) { onSelect(value) } } }
 
 /** A "From 09:00" row that opens the time picker. */
 @Composable

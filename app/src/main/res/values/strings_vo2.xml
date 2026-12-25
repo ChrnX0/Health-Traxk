@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The page of the VO₂ max: the latest value and those before it, where it stands for the person's age and sex, and the estimate at rest. -->
+<resources>
+    <string name="vo2_latest">The latest</string>
+    <string name="vo2_none">No number yet</string>
+    <string name="vo2_none_body">The band may give this number after a run, a walk, a hike, a ride or a treadmill workout. None of your workouts has brought one yet.</string>
+
+    <!-- What stands where nothing was measured, and folded beside what was. -->
+    <string name="vo2_rest">Estimate at rest</string>
+    <!-- Its ratings, from the lowest to the highest: "From low to good for your age". -->
+    <string name="vo2_rating_span">From %1$s to %2$s for your age</string>
+    <string name="vo2_rest_share">In about 2\u00A0of every 3\u00A0people, the value measured at full effort falls within this range.</string>
+    <!-- %1$s: one of the sentences that follow, about why there is none. -->
+    <string name="vo2_rest_too">The app also estimates it at rest. %1$s</string>
+    <string name="vo2_lacks_profile">It needs your profile: age, sex, height and weight.</string>
+    <string name="vo2_lacks_age">The equation only holds from %1$d\u00A0to\u00A0%2$d\u00A0years of age.</string>
+    <string name="vo2_lacks_exercise">It needs to know how much exercise you do in a usual week.</string>
+    <string name="vo2_lacks_resting">It needs your resting heart rate, which comes from a night with the band.</string>
+    <string name="vo2_lacks_numbers">The equation doesn\'t hold for the height and weight of your profile.</string>
+    <string name="vo2_answer">Answer</string>
+
+    <!-- The table of ratings. %1$s: "40\u00A0to\u00A049". -->
+    <string name="vo2_men">Men aged %1$s</string>
+    <string name="vo2_women">Women aged %1$s</string>
+    <string name="vo2_or_more">%1$d\u00A0or\u00A0more</string>
+    <string name="vo2_up_to">Up\u00A0to\u00A0%1$d</string>
+    <string name="vo2_here">You are here</string>
+    <string name="vo2_within">Within your estimate</string>
+    <string name="vo2_table_ages">The table goes from 20\u00A0to\u00A079\u00A0years of age, and this is the group nearest to yours.</string>
+    <string name="vo2_table_profile">With your profile, the app tells where this number stands among people of your age and sex.</string>
+
+    <!-- Every value there is. -->
+    <string name="vo2_year">In the last 12\u00A0months</string>
+    <string name="vo2_by_month">VO₂ max by month</string>
+    <string name="vo2_each">Each value</string>
+    <!-- What a month of the chart says when touched. %2$s: "45 mL/kg/min". -->
+    <plurals name="vo2_tip_mean">
+        <item quantity="one">average of %2$s in %1$d\u00A0value</item>
+        <item quantity="other">average of %2$s in %1$d\u00A0values</item>
+    </plurals>
+    <string name="vo2_tip_none">no value</string>
+    <string name="vo2_all">All values</string>
+
+    <!-- What the estimate is made of. %2$d: centimetres, %3$s: kilos with their tenth. -->
+    <string name="vo2_parts">What the estimate is made of</string>
+    <string name="vo2_man">%1$d\u00A0years old\u00A0· male\u00A0· %2$d\u00A0cm\u00A0· %3$s\u00A0kg</string>
+    <string name="vo2_woman">%1$d\u00A0years old\u00A0· female\u00A0· %2$d\u00A0cm\u00A0· %3$s\u00A0kg</string>
+    <string name="vo2_from_night">It comes from a night with the band</string>
+    <string name="vo2_exercise">Exercise in a usual week</string>
+    <!-- %1$s: one of the answers. %2$s: "yesterday" or a date. -->
+    <string name="vo2_answered">%1$s\u00A0· answered %2$s</string>
+    <string name="vo2_tap_to_answer">Tap to answer</string>
+
+    <!-- The answers of the study, from the least to the most. -->
+    <string name="vo2_ask">How much exercise do you do in a usual week?</string>
+    <string name="vo2_little">Little or no exercise</string>
+    <string name="vo2_little_sub">Only the movement that the day\'s tasks take</string>
+    <string name="vo2_light">Something light almost every day</string>
+    <string name="vo2_light_sub">5\u00A0days a week or more, for 10\u00A0minutes or longer each time</string>
+    <string name="vo2_hour">20\u00A0to\u00A060\u00A0minutes a week</string>
+    <string name="vo2_hour_sub">Of exercise that makes you breathe harder, such as fast walking, running, cycling or swimming</string>
+    <string name="vo2_hours">1\u00A0to\u00A03\u00A0hours a week</string>
+    <string name="vo2_more">More than 3\u00A0hours a week</string>
+    <string name="vo2_same_sub">Of that same kind of exercise</string>
+
+    <string name="vo2_others">From other apps</string>
+    <string name="vo2_others_sub">What they wrote in Health Connect</string>
+    <!-- Under the name of the page on the Workouts tab, while there is no value. -->
+    <string name="vo2_door">Range for your age and estimate at rest</string>
+
+    <string name="vo2_how_what">VO₂ max is how much oxygen your body can use at its hardest effort, for each kilo of weight and each minute. The higher it is, the more breath you have for running, cycling and going uphill.</string>
+    <string name="vo2_how_band">The band\'s number is already an estimate, made during the workout. It never comes from strength training. We found no study that says how far off it is.</string>
+    <string name="vo2_how_classes" formatted="false">The table is from the Cooper Institute. Among people of the same sex and age, Fair begins above 40% of them, Good above 60%, Excellent above 80% and Superior above 95%.</string>
+    <string name="vo2_how_vary" formatted="false">Not even in a laboratory does the value repeat itself: in 5\u00A0trained people, each tested 8\u00A0to\u00A020\u00A0times within a few weeks, it varied by about 5.6% (Katch and others, 1982), which is about 2.5 for someone at 45. Compare months, not two workouts.</string>
+    <string name="vo2_how_rest">The estimate at rest uses your age, sex, height, weight, resting heart rate and the exercise of your week. The equation is by Jurca and others (2005), made from 1,863\u00A0people aged 20\u00A0to\u00A070 whom NASA measured. Of 27\u00A0equations of this kind, tried on 987\u00A0adults, it was the one that agreed most with the measured value (Peterman and others, 2020).</string>
+    <string name="vo2_how_change">These equations don\'t show progress: they told whether the value had gone up, gone down or stayed in only about half of the people. That is why the estimate at rest has no chart.</string>
+    <string name="vo2_how_night">The resting heart rate here is the night\'s, which is usually lower than that of someone awake and still: every 10\u00A0bpm less adds about 1 to the number. Medicine that lowers the heart rate also raises the estimate, with no change in your breath.</string>
+    <string name="vo2_how_limits">It isn\'t a diagnosis, nor does it take the place of the test with a mask, which measures the oxygen itself.</string>
+</resources>

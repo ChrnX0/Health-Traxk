@@ -11,6 +11,7 @@ Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é
 | Noites parecidas e as etiquetas que elas têm | `NightSignature.of` | 20 noites com 3 sinais; 5 noites na etiqueta |
 | Teste em mim: plano sorteado e resultado | `SelfTrial.plan` e `evaluate` | 6 blocos |
 | O que vem junto com um hábito: as noites com ele contra as noites sem | `Habits.of` | 5 noites com e 4 sem, do mesmo tipo de dia e a no máximo 42 dias umas das outras |
+| O que é muito e o que é pouco de algo que sempre existe, como os passos | `Habits.thirds` | 9 dias do mesmo tipo, a no máximo 42 dias |
 | O que mudou nas últimas 4 semanas, contra as 4 anteriores | `Habits.lately` | 10 noites em cada período |
 
 ## Como alimentar
@@ -85,11 +86,12 @@ A escolha saiu de anos inventados, em que o normal verdadeiro é conhecido: esta
 
 ## Noites com e sem, e as últimas 4 semanas
 
-**Sono > Comparar com outras noites** tem dois cartões que põem um grupo de noites contra outro: **Comparar noites com e sem** (café, álcool, treino e o resto do diário) e **Comparação de 4 semanas**. Os dois subtraíam a duração do meio de cada grupo e mostravam o resultado. Duas médias nunca são iguais, então quase sempre havia o que mostrar. Agora os dois usam `Habits`, e o app monta as noites em `NightHabits`.
+**Sono > Comparar com outras noites** tem dois cartões que põem um grupo de noites contra outro: **Comparar noites com e sem** (o que [o app sabe do dia](#o-que-o-app-sabe-do-dia-sem-o-diário), mais café, álcool e o resto do diário) e **Comparação de 4 semanas**. Os dois subtraíam a duração do meio de cada grupo e mostravam o resultado. Duas médias nunca são iguais, então quase sempre havia o que mostrar. Agora os dois usam `Habits`, e o app monta as noites em `NightHabits`.
 
 - **Cada noite com o hábito é comparada só com noites sem ele do mesmo tipo de dia, a até 42 dias dela (`Habits.REACH_DAYS`).** Quem bebe mais antes das folgas dorme mais nessas noites por causa da folga. E o que mudou em meses não pode ir para a conta de um hábito novo.
 - **São dez medidas:** tempo de sono, profundo, REM, tempo acordado, hora de dormir, repouso, VFC, oxigênio, a nota da noite e a energia da manhã. O profundo e o REM são comparados com o que é comum numa noite daquele tamanho. As 4 semanas têm mais uma: a quantos minutos da hora habitual cada noite começou.
 - **Uma diferença só é dita quando dá para notar (15 minutos de sono, 2 bpm, 4 ms: `Measure.noticeable`) e quando o acaso raramente a traria.** Um cartão com quatro hábitos faz 40 comparações, e o acaso sozinho aprovaria duas. Por isso elas são julgadas juntas, para que no máximo cerca de uma em cada vinte das que aparecem seja acaso (Benjamini e Hochberg, 1995, J R Stat Soc B 57:289). O resto vai para uma de duas frases: **Sem diferença que dê para notar**, quando a margem inteira é pequena, ou **Ainda não dá para saber**.
+- **Um hábito que muda a noite inteira não afrouxa a conta dos outros (`Habits.limits`).** Com todos os números num monte só, cada diferença certa facilitava a próxima: ao lado de um hábito que mudava quatro medidas, 6,5% dos cartões apontavam algo falso em outro. Agora cada hábito é julgado primeiro inteiro (Simes, 1986, Biometrika 73:751) e só depois nos seus números, com tanto mais rigor quanto menos hábitos se destacam ([Benjamini e Bogomolov, 2014](https://doi.org/10.1111/rssb.12028)): são 4,3%. O hábito certo continua sendo dito em 67,9% dos cartões.
 - **Cada lado tem a sua própria variação (`Welch`).** As noites com o hábito podem variar mais que as outras. Com uma variação só para os dois lados, a margem deixava o zero de fora em 13% a 15% das vezes em que nada havia, em vez de 5%.
 - **Uma noite puxa a seguinte, e a conta sabe quanto (`Measure.carry`).** Noites seguidas que se parecem dizem menos que noites soltas. Medido em 3.081 noites de 46 pessoas do [LifeSnaps](https://doi.org/10.5281/zenodo.6832242) (CC BY 4.0, Fitbit Sense): a noite seguinte fica com 0,48 do que afastou o repouso do normal, 0,42 da VFC, 0,32 da hora de dormir, 0,30 do oxigênio, 0,23 do tempo acordado, 0,11 do tempo de sono e nada do profundo e do REM. A conta usa valores perto desses, ou o da própria pessoa quando ele é maior. Ninguém mediu isso na nota e na energia: elas ficam com 0,3.
 
@@ -102,8 +104,8 @@ Medido com o código do app em 1.000 pessoas inventadas por caso, em que hábito
 | 120 noites | 5,6% | 4,9% |
 | Todos os casos medidos, de 28 a 365 noites, também com um hábito que vem mais antes das folgas | 0,0% a 66,7% | 1,0% a 4,9% |
 
-- **O preço:** com poucas noites ele quase sempre diz que ainda não dá para saber. Uma diferença de 45 minutos de sono ou de 2,5 bpm no repouso é dita em 9,8% e 7,8% das vezes com 28 noites, uma em cada quatro com o hábito; em 50,8% e 44,1% com 60 noites, 35% delas com o hábito; em 94,4% e 80,8% com 120; e em 57,8% e 46,9% com um ano, uma noite em cada vinte com ele. O cartão antigo achava mais com poucas noites, e também errava mais: 30 minutos a menos, com 28 noites, eram ditos como **mais** em 10,7% das vezes.
-- **Em noites reais, com hábitos sorteados, ele aponta algo falso em 3,8% a 5,3% dos cartões.** São as mesmas 3.081 noites. Os quatro hábitos foram sorteados em 15% ou 35% delas, então nada do que ele aponta existe. São 1.840 cartões por caso, com sete das dez medidas: esses dados não têm nota nem energia, e a hora de dormir ficou de fora.
+- **O preço:** com poucas noites ele quase sempre diz que ainda não dá para saber. Uma diferença de 45 minutos de sono ou de 2,5 bpm no repouso é dita em 9,8% e 7,8% das vezes com 28 noites, uma em cada quatro com o hábito; em 51,3% e 44,3% com 60 noites, 35% delas com o hábito; em 94,5% e 80,8% com 120; e em 57,8% e 46,7% com um ano, uma noite em cada vinte com ele. O cartão antigo achava mais com poucas noites, e também errava mais: 30 minutos a menos, com 28 noites, eram ditos como **mais** em 10,7% das vezes.
+- **Em noites reais, com hábitos sorteados, ele aponta algo falso em 3,9% a 5,4% dos cartões.** São as mesmas 3.081 noites. Os quatro hábitos foram sorteados em 15% ou 35% delas, então nada do que ele aponta existe. São 1.840 cartões por caso, com sete das dez medidas: esses dados não têm nota nem energia, e a hora de dormir ficou de fora.
 - **Num hábito de dia sim, dia não, a conta não fica mais certa do que com noites soltas.** Cada noite com ele fica entre duas sem, e noites vizinhas se parecem, o que tornaria a diferença mais certa. Mas o quanto elas se parecem foi medido em outras pessoas. Contando com isso, o cartão apontava algo falso em 7,7% das vezes, nas mesmas noites reais; agora, em 2,2%. O preço, em quem faz algo quase sempre dia sim, dia não: 2,5 bpm a mais são ditos em 37,3% das vezes, e eram em 55,8%; 5 bpm, em 92,1%, e eram em 95,9%.
 
 | Comparação de 4 semanas | Antes | Agora |
@@ -114,7 +116,38 @@ Medido com o código do app em 1.000 pessoas inventadas por caso, em que hábito
 
 - **O preço:** 45 minutos a menos por noite são ditos em 53,9% das vezes, e 30 em 18,1%; 3 bpm a mais, em 27,3%; a VFC um quinto menor, em 31,3%; meio ponto a mais na nota da noite, em 5,4%. Nas outras vezes o cartão diz que **as noites variam demais para saber**. Em quem tem noites que se puxam mais que as reais (0,6 em tudo), ele aponta algo falso em 11,5% das vezes.
 - **Nenhum dos dois diz a causa.** Quem bebe também dorme mais tarde. O que anda junto com o hábito aparece embaixo (`Found.others`), e para o que dá para sortear o cartão leva ao **Teste em mim**.
-- **O que os outros dizem que fazem,** em páginas lidas em 25/12/2026: a [WHOOP](https://www.whoop.com/us/en/thelocker/a-guide-to-self-experimentation-optimizing-your-habits-for-performance/) mostra o efeito de um hábito depois de 5 respostas "sim" e 5 "não" em 90 dias. A [Garmin](https://support.garmin.com/en-US/?faq=QKPwHY88Ug0tadEACs9Ul9) pede 5 registros e olha três números: estresse e VFC da noite e nota do sono. A [Oura](https://support.ouraring.com/hc/en-us/articles/360038676993-Using-Tags) põe as etiquetas embaixo do gráfico, para a pessoa comparar. Nenhuma das três páginas diz como separa uma diferença do acaso.
+- **O que os outros dizem que fazem,** em páginas lidas em 25/12/2026: a [WHOOP](https://www.whoop.com/us/en/thelocker/a-guide-to-self-experimentation-optimizing-your-habits-for-performance/) mostra o efeito de um hábito depois de 5 respostas "sim" e 5 "não" em 90 dias. A [Garmin](https://support.garmin.com/en-US/?faq=QKPwHY88Ug0tadEACs9Ul9) pede 5 registros e olha três números: estresse e VFC da noite e nota do sono. A [Oura](https://support.ouraring.com/hc/en-us/articles/360038676993-Using-Tags) põe as etiquetas embaixo do gráfico, para a pessoa comparar. Nenhuma das três páginas diz como separa uma diferença do acaso. A WHOOP compara também o que vê sozinha, como as horas de dormir e de acordar e os treinos, segundo o [Gadgets & Wearables](https://gadgetsandwearables.com/2023/09/12/whoop-automated-impacts/), que também não diz como.
+
+## O que o app sabe do dia sem o diário
+
+**Comparar noites com e sem** funciona sem ninguém preencher nada. `DaysBefore` monta o dia que terminou em cada noite, desde que a pessoa foi dormir na noite anterior (ou desde a meia-noite, quando essa noite não é conhecida), e diz o que ele teve. O que ninguém sabe não vira "sem": a noite fica de fora daquele hábito.
+
+| Hábito | Com | Sem | Fica de fora |
+| --- | --- | --- | --- |
+| Treinou no dia | um treino registrado, também caminhada | nenhum | nada |
+| Registrou caminhada no dia | uma caminhada registrada | nenhuma | nada |
+| Treino tarde | um treino, sem ser caminhada, que acabou menos de 4 horas antes da hora em que a pessoa costuma dormir, ou o que está no diário | nenhum treino assim | o dia de treino com menos de 5 noites próximas e do mesmo tipo, que são as que dizem essa hora |
+| Cochilo | o que a pulseira viu ou o que está no diário | nenhum, com 10 horas ou mais de pulseira fora do sono, ou com o diário preenchido | os outros dias |
+| Dia com mais passos | o terço com mais passos | o terço com menos | o terço do meio e os dias com menos de 10 horas de pulseira fora do sono |
+| Dia com mais estresse medido | o terço com mais, contra o comum das mesmas horas | o terço com menos | o terço do meio e os dias com menos de 6 horas medidas |
+| Foi dormir mais tarde | o terço que começou mais tarde | o terço que começou mais cedo | o terço do meio |
+| CPAP por 4 horas ou mais | 4 horas ou mais de uso | menos de 4 horas; sem uso nenhum, só entre duas noites com uso e depois de lido o myAir inteiro | as noites antes da primeira com uso, as depois da última e as que a pessoa excluiu |
+
+- **Passos, estresse e hora de dormir sempre existem, e por isso os dias são divididos em três (`Habits.thirds`).** São os dias do mesmo tipo, a até 42 dias, e pelo menos 9 deles. O terço de cima é comparado com o de baixo. O do meio se parece demais com os outros dois, e deixá-lo de fora diz mais do que cortar os dias ao meio ([Gelman, 2015](https://statmodeling.stat.columbia.edu/2015/11/24/beyond-the-median-split-splitting-a-predictor-into-3-parts/)).
+- **Por que 4 horas depois do treino.** Em 4.084.354 noites de 14.689 pessoas, treinos que acabaram 4 horas ou mais antes do sono não vieram com mudança nenhuma nele ([Leota e outros, 2025](https://doi.org/10.1038/s41467-025-58271-x), pelo PubMed). A conta vai até a hora em que a pessoa costuma dormir, e não até a hora em que dormiu naquele dia: um treino que atrasa a noite não pode deixar de ser tarde por causa disso.
+- **Por que 4 horas de CPAP.** É como os estudos costumam dizer quem usa o aparelho ([Weaver e Grunstein, 2008](https://doi.org/10.1513/pats.200708-119MG), pelo PubMed). Não é o quanto basta: em [outro](https://doi.org/10.1093/sleep/30.6.711), a melhora só deixou de crescer a partir de 4, 6 ou 7,5 horas, conforme o que era medido.
+- **O que o app sabe sozinho é julgado à parte do diário (`Habits.Kind.automatic`).** São muitos hábitos, e num monte só eles dificultariam dizer o que alguém se deu ao trabalho de marcar. Nas noites reais, um hábito do diário em 35% delas, com 3 bpm a mais, é dito em 38,8% das vezes, e num monte só seria em 30,0%. O preço é que cada grupo pode errar por si: sem nada de verdade em nenhum dos dois, o cartão aponta algo em 6,9% das vezes.
+
+Medido nas mesmas 3.081 noites reais, com os treinos, os cochilos, os passos e as horas de dormir daqueles relógios:
+
+| Os hábitos que o app sabe sozinho | Aponta algo |
+| --- | --- |
+| Os dias da própria pessoa | em 63,0% das 46 pessoas, e em 23,9% sem contar a hora de dormir |
+| Os dias de outra pessoa, em que nada pode ser verdade | em 3,3% de 2.052 cartões |
+| Os dias de outra pessoa, ao lado da hora de dormir da própria | algo falso em 4,4% de 2.042 |
+
+- **O que apareceu nos dias da própria pessoa.** Quem foi dormir mais tarde dormiu menos (25 das 46 pessoas), ficou menos tempo acordado durante a noite (11) e teve a VFC menor (4). Depois de um dia com mais passos, apareceu repouso mais alto em 3 pessoas, VFC menor em 2, sono profundo maior em 2 e hora de dormir mais tarde em 2. Do treino tarde não apareceu nada: só 11 pessoas tinham noites para comparar.
+- **O que não foi medido.** O estresse e o CPAP não existem naqueles dados do jeito que a Band 10 e o myAir os dão. A luz ficou de fora do cartão: a pulseira só a mede com **Luz e movimento** ligado em **Controle > O que ela mede**, e até dezembro de 2026 nenhum valor dela tinha chegado.
 
 ## O que foi medido em simulação
 
@@ -137,5 +170,5 @@ O silêncio tem preço, e a tela deve dizer isso:
 
 ## Ainda não verificado
 
-- Nenhuma dessas contas foi conferida em noites reais da Band 10. As dos hábitos, das 4 semanas e do pulso de um dia rodaram em noites e dias reais de pessoas com outro aparelho (LifeSnaps); as outras, só em pessoas inventadas. Quantas noites têm VFC e respiração aparece em `NightSentinel.Result.coverage`.
+- Nenhuma dessas contas foi conferida em noites reais da Band 10. As dos hábitos, das 4 semanas e do pulso de um dia rodaram em noites e dias reais de pessoas com outro aparelho (LifeSnaps), menos o estresse e o CPAP do cartão dos hábitos; as outras, só em pessoas inventadas. Quantas noites têm VFC e respiração aparece em `NightSentinel.Result.coverage`.
 - A respiração vem dos batimentos (pacotes de sono `0x01`, os mesmos da VFC; tabela `breathing`), também nas noites antigas cujo arquivo ainda está guardado. Eles vieram nas duas noites conferidas. Falta ver em quantas o número aparece.

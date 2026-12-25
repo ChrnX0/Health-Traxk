@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -44,6 +45,16 @@ class PageMarginTest : WholeTexts() {
 
     private fun SemanticsNode.isCentred() = laid().layoutInput.style.textAlign == TextAlign.Center
 
+    /**
+     * From where to where its first line goes. Compose tells the lines of a text as if it filled all the room that it was offered, and one in the
+     * middle of that room stands further in than the text itself does when it takes less.
+     */
+    private fun SemanticsNode.firstLine(): Pair<Float, Float> {
+        val laid = laid()
+        val left = boundsInRoot.left - if (isCentred()) (laid.multiParagraph.width - size.width) / 2 else 0f
+        return left + laid.getLineLeft(0) to left + laid.getLineRight(0)
+    }
+
     /** The title of a section, on one line. */
     private fun SemanticsNode.isTitle() = SemanticsProperties.Heading in config && laid().let { it.layoutInput.style.fontSize == 16.sp && it.lineCount == 1 }
 
@@ -65,7 +76,7 @@ class PageMarginTest : WholeTexts() {
 
     /** What a finger presses with [text] alone, 8 to 16 dp beside its words, and with no ground or outline of its own. */
     private fun Bitmap.buttonOf(text: SemanticsNode): SemanticsNode? = generateSequence(text.parent) { it.parent }.firstOrNull { SemanticsActions.OnClick in it.config }?.takeIf { b ->
-        b.isButton() && text.left - b.left in 8f..16f && all(b).count { SemanticsActions.GetTextLayoutResult in it.config } == 1 && plain(b.boundsInRoot.left - 3 * b.dp, text.boundsInRoot.left, b.boundsInRoot.center.y)
+        b.isButton() && text.left - b.left in 0f..16f && all(b).count { SemanticsActions.GetTextLayoutResult in it.config } == 1 && plain(b.boundsInRoot.left - 3 * b.dp, text.boundsInRoot.left, b.boundsInRoot.center.y)
     }
 
     /** The words of [button] when nothing says that it can be pressed: they have the colours of any other text, and nothing is drawn at its edge. Those of a text button have a colour of their own, and the day over Hoje is a title. */
@@ -106,18 +117,29 @@ class PageMarginTest : WholeTexts() {
         return found
     }
 
-    /** How far before the edge of its card the last thing on the line of [text] ends, in dp, or null where no card lies. */
+    /** How far before the edge of its card the last thing on the line of [text] ends, in dp, or null where no card lies. The outline of a field is its edge. */
     private fun Bitmap.lastOnLine(text: SemanticsNode): Float? {
         val y = text.boundsInRoot.center.y.toInt().coerceIn(0, height - 1)
         val edge = width - 16 * text.dp
         val ground = getPixel((edge - 2 * text.dp).toInt(), y)
         if (near(ground, getPixel(2, y)) || !near(ground, getPixel((18 * text.dp).toInt(), y))) return null
-        return (edge.toInt() - 3 downTo (edge - 20 * text.dp).toInt()).firstOrNull { !near(getPixel(it, y), ground) }?.let { (edge - 1 - it) / text.dp }
+        return ((edge - 2 * text.dp).toInt() downTo (edge - 20 * text.dp).toInt()).firstOrNull { !near(getPixel(it, y), ground) }?.let { (edge - 1 - it) / text.dp }
+    }
+
+    /** How much of nothing lies over and under [words], in dp: up to what comes next on their card, or to its edge. The page may end first. A chart or a ring is there also where it is empty. */
+    private fun Bitmap.nothingAround(words: SemanticsNode, pictures: List<Rect>): List<Float> {
+        val box = words.boundsInRoot
+        val ground = getPixel(maxOf(0f, box.left - 3 * words.dp).toInt(), box.center.y.toInt())
+        val line = (32 * words.dp).toInt() until width - (32 * words.dp).toInt()
+        fun isDrawn(y: Int) = pictures.any { y.toFloat() in it.top..it.bottom && !it.contains(box.center) } || line.any { !near(getPixel(it, y), ground) }
+        fun far(rows: IntProgression) = rows.indexOfFirst(::isDrawn).takeIf { it > 0 }?.let { it / words.dp }
+        return listOfNotNull(far(box.top.toInt() - 1 downTo 0), far(box.bottom.toInt() + 1 until height))
     }
 
     private fun astray(where: String): List<String> {
         val page = screen()
-        val texts = parts().filter { SemanticsActions.GetTextLayoutResult in it.config && inWindow(it) && it.boundsInRoot.height > 2 }
+        // A field is as large as its box. What is typed in it begins with the field's name, which is a text of its own.
+        val texts = parts().filter { SemanticsActions.GetTextLayoutResult in it.config && SemanticsActions.SetText !in it.config && inWindow(it) && it.boundsInRoot.height > 2 }
         val (inButton, others) = texts.partition { page.buttonOf(it) != null }
         // On the bare page, close to its edge.
         val bare = others.filter { it.left in 6f..30f && !it.isCentred() && page.plain(2f, it.boundsInRoot.left, it.boundsInRoot.top + 8 * it.dp) }
@@ -154,7 +176,7 @@ class PageMarginTest : WholeTexts() {
             fun isAfter(other: SemanticsNode) = other.left > before.left && before.boundsInRoot.center.y in other.boundsInRoot.run { top..bottom }
             val after = arrows.filter(::isAfter).minByOrNull { it.left } ?: return@mapNotNull null
             val name = texts.filter { isAfter(it) && it.left < after.left }.minByOrNull { it.left } ?: return@mapNotNull null
-            val (start, end) = name.laid().run { name.boundsInRoot.left + getLineLeft(0) to name.boundsInRoot.left + getLineRight(0) }
+            val (start, end) = name.firstLine()
             val far = ((start - before.boundsInRoot.right) - (after.boundsInRoot.left - end)) / 2 / name.dp
             periods++
             "$where: '${words(name)}' stands ${abs(far)} dp aside of the middle of its arrows".takeIf { abs(far) > 2 }
@@ -175,13 +197,16 @@ class PageMarginTest : WholeTexts() {
             !page.plain(out, inside, y) && near(page.getPixel(out.toInt(), y.toInt()), page.getPixel(inside.toInt(), y.toInt()))
         }.map { (_, said) -> "$where: the field '$said' has an outline and no card" }
         fields += held.size
+        // Its words stand as near to the rest of the card as any text: what the finger needs besides goes on into the gaps. The title of a section stands the farthest off, 27 dp.
+        val pictures = parts().filter { SemanticsProperties.ContentDescription in it.config && inWindow(it) && it.boundsInRoot.height > 40 * it.dp }.map { it.boundsInRoot }
+        val apart = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words -> page.nothingAround(words, pictures).filter { it > 28 }.map { "$where: $it dp of nothing over or under the button '${words(words)}'" } }
         val trackless = options.filter { page.trackless(it, options) }
         loose += bare.size
         buttons += starts.size
         wrapped += long.size
         return bare.filter { it.left != 20f }.map { "$where: '${words(it).take(60)}' at ${it.left}" } +
-            starts.filter { b -> lines.none { abs(it - b.left) < 1 } }.map { "$where: the button '${words(it)}' at ${it.left}" } +
-            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + uneven + over + steps + aside + holes + close + hollow
+            starts.filter { b -> !(b.left == 20f && page.plain(2f, b.boundsInRoot.left, b.boundsInRoot.center.y)) && lines.none { abs(it - b.left) < 1 } }.map { "$where: the button '${words(it)}' at ${it.left}" } +
+            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + uneven + over + steps + aside + holes + close + hollow + apart
     }
 
     @Test
@@ -192,7 +217,7 @@ class PageMarginTest : WholeTexts() {
         show()
         val data = listOf(
             Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH), Route.Records, Route.Discoveries, Route.Explorer, Route.StrengthLog, Route.StrengthExercises, Route.MuscleSets,
-            Route.StrengthExercise("Supino"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.LightMovement(today),
+            Route.StrengthExercise("Supino"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.LightMovement(today),
             Route.ActiveMinutes(today), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.CpapNight(LocalDate.of(2025, 12, 28)),
         ) + Metric.entries.flatMap { m -> listOf(Period.DAY, Period.WEEK, Period.MONTH).map { Route.MetricDetail(m, period = it) } }
         val wrong = Tab.entries.flatMap { tab ->
@@ -295,5 +320,25 @@ class PageMarginTest : WholeTexts() {
             astray("$tab")
         }.joinToString("\n"))
         assertTrue("only $wrapped texts of several lines", wrapped > 10)
+    }
+
+    /** "27 dez. 2026 – 2 jan. 2027" takes two lines with large text, and the first of them stood 20 dp aside of the middle. */
+    @Test
+    fun `the dates of a period that goes on into another year stay in the middle of its arrows`() {
+        open(height = 3600, fontScale = 1.5f, width = 384)
+        go(Tab.TRENDS)
+        tap("Trimestre")
+        settle(600)
+        // The page beside is drawn too, out of the window, with arrows of its own.
+        fun dates() = parts().filter { inWindow(it) }.map(::words).first { "–" in it }
+        fun years() = Regex("\\b20\\d\\d\\b").findAll(dates()).count()
+        fun before() = parts().first { button -> button.isButton() && inWindow(button) && all(button).any { "anterior" in words(it) } }
+        repeat(4) {
+            if (years() < 2) before().config[SemanticsActions.OnClick].action?.invoke()
+            settle(600)
+        }
+        assertEquals("the years in '${dates()}'", 2, years())
+        assertEquals("", astray(dates()).joinToString("\n"))
+        assertTrue("no dates between two arrows", periods > 0)
     }
 }

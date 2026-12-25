@@ -158,7 +158,7 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
                         stringResource(R.string.traxk_sensor_restore),
                         { pending = Pending(null, SensorProfiles.changes(current.before, values)) },
                         Modifier.fillMaxWidth(),
-                        style = PillStyle.OUTLINED,
+                        style = PillStyle.TONAL,
                         enabled = readable && !writing,
                     )
                 }

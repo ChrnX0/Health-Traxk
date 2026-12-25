@@ -199,7 +199,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                         last = yesterday
                         marking = true
                     },
-                    Modifier.fillMaxWidth(), style = PillStyle.OUTLINED, large = true,
+                    Modifier.fillMaxWidth(), style = PillStyle.TONAL, large = true,
                 )
             }
         }
@@ -261,7 +261,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                             }
                         }
                     }
-                    if (!all && over.size > SHOWN) PillButton(stringResource(R.string.mode_marked_all, over.size), { all = true }, style = PillStyle.OUTLINED)
+                    if (!all && over.size > SHOWN) PillButton(stringResource(R.string.mode_marked_all, over.size), { all = true }, style = PillStyle.TONAL)
                 }
             }
         }

@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.VibrationPreset
 import club.touchtech.openmemeband.features.VibrationStatus
 import club.touchtech.openmemeband.protocol.features.StoredVibration
@@ -47,6 +48,7 @@ import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbDialog
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -54,7 +56,9 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.largeText
-import club.touchtech.openmemeband.ui.lists.FilledField
+import club.touchtech.openmemeband.ui.control.OnlyOnBand
+import club.touchtech.openmemeband.ui.control.OnlyOnBandRow
+import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -83,6 +87,7 @@ fun VibrationScreen() {
     val status by vm.status.collectAsStateWithLifecycle()
     val rhythms by vm.rhythms.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
+    val support by viewModel<FeaturesViewModel>().bandSupport.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
     val navigator = nav
     var choosing by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -113,6 +118,9 @@ fun VibrationScreen() {
                         }
                     }
                 }
+            }
+            if (support[BandSupport.OWN_MENU] == true) item(key = "strength") { RowGroup { row { OnlyOnBandRow(OnlyOnBand.STRENGTH) } } }
+            if (s != null) {
                 item(key = "yours") {
                     SectionTitle(stringResource(R.string.vib_yours)) {
                         s.maxPatterns?.let { CapacityChip(stringResource(R.string.band_capacity, s.customIds.size, it)) }
@@ -344,8 +352,7 @@ private fun RenameDialog(old: String, vm: VibrationsViewModel, onDismiss: () -> 
         confirmButton = { PillButton(stringResource(R.string.band_save_to_band), { onRename(wanted) }, enabled = wanted.isNotEmpty() && wanted != old && !taken) },
         dismissButton = { PillButton(stringResource(R.string.cancel), onDismiss, style = PillStyle.TEXT) },
     ) {
-        FilledField(stringResource(R.string.sos_name), name, { name = it }, max = VIBRATION_NAME_MAX)
-        if (taken) Text(stringResource(R.string.vib_name_taken), style = Omb.text.rowSub, color = Omb.colors.error)
+        OmbField(stringResource(R.string.sos_name), name, { name = it }, error = if (taken) stringResource(R.string.vib_name_taken) else null, max = VIBRATION_NAME_MAX)
     }
 }
 
