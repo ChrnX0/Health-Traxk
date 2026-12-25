@@ -84,11 +84,19 @@ public class PersonalRange internal constructor(
 
         /** The range [before] tells, for a number that isn't a [NightMetric]. Less than [step] between two days says nothing. */
         public fun rangeBefore(days: List<Reading>, day: Long, unusual: Set<Long>, step: Double): ClosedRange<Double>? =
-            middle(counted(days, day, unusual).map { it.value }, step)?.let { (centre, spread) -> centre - WIDTH * spread..centre + WIDTH * spread }
+            range(counted(days, day, unusual).map { it.value }, step)
 
         /** [rangeBefore] for a number that can be zero but not less, and is shown whole. */
         public fun wholeBefore(nights: List<Reading>, day: Long, unusual: Set<Long> = emptySet()): IntRange? =
-            rangeBefore(nights, day, unusual, step = 1.0)?.let { it.start.roundToInt().coerceAtLeast(0)..it.endInclusive.roundToInt() }
+            rangeBefore(nights, day, unusual, step = 1.0)?.whole()
+
+        /** [wholeBefore] over [values] that aren't of days, such as weeks. Whoever asks picks which of them count, by the same rules. */
+        public fun wholeOf(values: List<Int>): IntRange? = range(values.map { it.toDouble() }, step = 1.0)?.whole()
+
+        private fun range(values: List<Double>, step: Double): ClosedRange<Double>? =
+            middle(values, step)?.let { (centre, spread) -> centre - WIDTH * spread..centre + WIDTH * spread }
+
+        private fun ClosedRange<Double>.whole(): IntRange = start.roundToInt().coerceAtLeast(0)..endInclusive.roundToInt()
 
         /** The middle of [values] and how far from it a night usually is, [step] at least. */
         private fun middle(values: List<Double>, step: Double): Pair<Double, Double>? {
