@@ -23,7 +23,6 @@ class WholeRecordsTest : WholeTexts() {
         store.putDone(noon(8), CORE, seconds = 3_000)
         store.putDone(noon(7), ICE_SKATING, seconds = 80_000)
         RecordsStore.setCounted(app, noon(7), counted = false)
-        fun told(id: Int) = app.createConfigurationContext(activity.resources.configuration).getString(id)
         atEverySize {
             go(Tab.WORKOUTS)
             assertSees(told(R.string.records_mark))
@@ -42,6 +41,26 @@ class WholeRecordsTest : WholeTexts() {
             list + page + workout + still().map { "left out: $it" }
         }
     }
+
+    @Test
+    fun `the best times over each distance`() {
+        // Three marathons a long way down, each one faster than the one before.
+        for ((daysAgo, speed) in listOf(400L to 2.4, 20L to 2.9, 3L to 3.1)) app.features.health.store.putRoute(noon(daysAgo), (8_700 / speed).toInt() * 5 to speed, down = 0.025)
+        atEverySize {
+            go(Route.Records)
+            assertSees(told(R.string.records_fastest_marathon))
+            tap(told(R.string.ux_explain))
+            assertSees(told(R.string.records_how_down))
+            val page = still().map { "records: $it" }
+            go(Route.Workout(noon(20)))
+            assertSees(told(R.string.wrace_half))
+            explain(told(R.string.times_title), told(R.string.ux_explain))
+            assertSees(told(R.string.times_how_down))
+            page + still().map { "workout: $it" }
+        }
+    }
+
+    private fun told(id: Int) = app.createConfigurationContext(activity.resources.configuration).getString(id).replace('\u00a0', ' ')
 
     private companion object {
         /** "Fortalecimento do tronco" has the longest word of all sports, and "Patinação no gelo em pista coberta" is the longest name. */

@@ -4,9 +4,12 @@ import android.content.Context
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.putRoute
 import club.touchtech.openmemeband.health.putSamples
 import club.touchtech.openmemeband.health.putWorkout
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import kotlin.math.PI
+import kotlin.math.roundToInt
 
 /** A workout of [seconds] begun at [at], without its readings. */
 internal fun HealthStore.putDone(at: Long, sport: Int, seconds: Int, metres: Int? = null, climbed: Int? = null) = putWorkout(
@@ -19,6 +22,24 @@ internal fun HealthStore.putDone(at: Long, sport: Int, seconds: Int, metres: Int
 )
 
 internal fun HealthStore.putStrength(at: Long, seconds: Int) = putDone(at, sport = 308, seconds)
+
+/**
+ * A run begun at [at], or another [sport], with its route, which goes straight to the north: [legs] of so many seconds at so many metres a second,
+ * with a place every five seconds, going down [down] metres for each one gone.
+ */
+internal fun HealthStore.putRoute(at: Long, vararg legs: Pair<Int, Double>, sport: Int = 1, down: Double = 0.0) {
+    var metres = 0.0
+    fun place(time: Long) = HealthStore.Point(time, metres / METRES_A_DEGREE, 0.0, 900 - metres * down, 5.0)
+    val places = mutableListOf(place(at))
+    for ((seconds, speed) in legs) repeat(seconds / 5) {
+        metres += 5 * speed
+        places += place(places.last().time + 5)
+    }
+    putDone(at, sport, seconds = (places.last().time - at).toInt(), metres = metres.roundToInt())
+    putRoute(at, places, source = 1)
+}
+
+private const val METRES_A_DEGREE = 6_371_000 * PI / 180
 
 /**
  * Sets that take the heart rate up to 150 and rests of a minute and a half, in the first minute of which it falls each of [drops], the first

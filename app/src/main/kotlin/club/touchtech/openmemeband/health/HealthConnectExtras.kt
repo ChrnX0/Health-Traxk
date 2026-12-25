@@ -127,10 +127,10 @@ internal object HealthConnectExtras {
         }
     }
 
-    /** The kilometres of [route] as laps within the workout. */
-    fun laps(start: Long, end: Long, route: List<HealthStore.Point>): List<ExerciseLap> {
-        fun at(seconds: Double) = Instant.ofEpochMilli((seconds.coerceIn(start.toDouble(), end.toDouble()) * 1000).toLong())
-        return RouteMarks.kilometres(route).mapNotNull { m ->
+    /** The kilometres of the [route] of [w] as laps, none of them past its [end]. */
+    fun laps(w: HealthStore.Workout, end: Long, route: List<HealthStore.Point>): List<ExerciseLap> {
+        fun at(seconds: Double) = Instant.ofEpochMilli((seconds.coerceIn(w.start.toDouble(), end.toDouble()) * 1000).toLong())
+        return w.way(route)?.kilometres().orEmpty().mapNotNull { m ->
             if (at(m.from) >= at(m.to)) null else ExerciseLap(at(m.from), at(m.to), Length.meters(m.metres))
         }
     }
