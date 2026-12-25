@@ -301,13 +301,13 @@ class HealthConnectMeasuredTest {
 
     @Test
     fun `what another app has stays out when it can't be looked at any more, as with the app closed`() = runBlocking {
-        put(weighing(ago(40), 1), weighing(ago(0, "00:01"), 2))
-        othersHave(theirWeight(ago(40), 80.05), theirWeight(ago(0, "00:01"), 80.05), theirWeight(ago(0, "00:02"), 80.5))
+        put(weighing(ago(40), 1), weighing(ago(0, "00:00"), 2))
+        othersHave(theirWeight(ago(40), 80.05), theirWeight(ago(0, "00:00"), 80.05), theirWeight(ago(0, "00:01"), 80.5))
         assertEquals("Exported 2 body_fat, 2 bmr", export.export())
         connect.closed = true
-        put(weighing(ago(0, "00:02"), 3, 80.5))
+        put(weighing(ago(0, "00:01"), 3, 80.5))
         assertEquals("nobody could say whether another app has the new one", "Exported 1 weight, 1 body_fat, 1 bmr", export.export())
-        assertEquals(listOf(ago(0, "00:02").moment), times<WeightRecord>())
+        assertEquals(listOf(ago(0, "00:01").moment), times<WeightRecord>())
         assertEquals("nor all of it sent again", "Exported 1 weight, 3 body_fat, 3 bmr", export.export(full = true))
         connect.closed = false
         export.export()
