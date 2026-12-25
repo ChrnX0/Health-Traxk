@@ -34,6 +34,7 @@ import club.touchtech.openmemeband.health.hiddenSleeps
 import club.touchtech.openmemeband.health.hrv
 import club.touchtech.openmemeband.health.hrvFor
 import club.touchtech.openmemeband.health.hrvRawFile
+import club.touchtech.openmemeband.health.queueDayExport
 import club.touchtech.openmemeband.health.sleepRawFile
 import club.touchtech.openmemeband.health.sleepReadingSources
 import club.touchtech.openmemeband.health.NightScore
@@ -217,7 +218,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     fun mark(session: HealthStore.Sleep, kind: SleepMarks.Kind?) {
         viewModelScope.launch(Dispatchers.IO) {
             SleepMarksStore.set(store.context, session.recordedStart, session.recordedEnd, kind)
-            corrected(session, session.start, session.end)
+            corrected(session)
         }
     }
 
@@ -225,15 +226,14 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     fun setTimes(session: HealthStore.Sleep, start: Long, end: Long) {
         viewModelScope.launch(Dispatchers.IO) {
             SleepAdjustmentsStore.save(store.context, session.recordedStart, session.recordedEnd, start, end)
-            corrected(session, start, end)
+            corrected(session)
         }
     }
 
-    /** Every screen reads the night again, and what Health Connect holds follows: the hours it had and the ones it has now. */
-    private suspend fun corrected(session: HealthStore.Sleep, start: Long, end: Long) {
+    /** Every screen reads the night again, and it goes to Health Connect again, however long that takes. */
+    private fun corrected(session: HealthStore.Sleep) {
+        store.queueDayExport(session.recordedStart)
         store.notifyChanged()
-        getApplication<Application>().features.health.healthConnect
-            .correctSleep(minOf(start, session.start, session.recordedStart), maxOf(end, session.end, session.recordedEnd))
     }
 
     /** Loaded days by the day as it was grouped, so a day already seen (or read ahead) shows at once. */

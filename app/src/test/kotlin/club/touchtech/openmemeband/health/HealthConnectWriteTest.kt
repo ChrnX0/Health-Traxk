@@ -27,6 +27,7 @@ import androidx.health.connect.client.units.Energy
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
@@ -577,9 +578,10 @@ class HealthConnectWriteTest {
         assertEquals(setOf("breathing-$last"), ids(connect.there<RespiratoryRateRecord>()))
     }
 
+    /** From before what the usual export goes back to, but for the first one. */
     @Test
     fun `a night the user corrects keeps its place there, with the new times and stages`() = runBlocking {
-        val start = hour - 12 * 3600
+        val start = hour - 20 * 86_400
         val end = start + 8 * 3600
         store.putSleep(night(start, end), listOf(HealthStore.Stage(start, end, SleepStage.LIGHT)), "f")
         export.export()
@@ -588,13 +590,33 @@ class HealthConnectWriteTest {
         }
         assertEquals(listOf("health-traxk-sleep-$start", start, end, start, end), there())
         SleepAdjustmentsStore.save(app, start, end, start + 1_800, end + 600)
-        export.correctSleep(start, end + 600)
+        store.queueDayExport(start)
+        export.export()
         assertEquals(listOf("health-traxk-sleep-$start", start + 1_800, end + 600, start + 1_800, end), there())
         export.export()
         assertEquals("the next export keeps it", listOf("health-traxk-sleep-$start", start + 1_800, end + 600, start + 1_800, end), there())
         SleepAdjustmentsStore.save(app, start, end, start, end)
-        export.correctSleep(start, end + 600)
+        store.queueDayExport(start)
+        export.export()
         assertEquals(listOf("health-traxk-sleep-$start", start, end, start, end), there())
+    }
+
+    /** They told Health Connect of a correction at once or never. */
+    @Test
+    fun `a night corrected or hidden before this version is put right there, once`() = runBlocking {
+        val (moved, hidden, left) = listOf(20, 15, 10).map { hour - it * 86_400 }
+        val long = 8 * 3_600L
+        listOf(moved, hidden, left).forEach { store.putSleep(night(it, it + long), emptyList(), "f$it") }
+        export.export()
+        SleepAdjustmentsStore.save(app, moved, moved + long, moved + 1_800, moved + long)
+        SleepMarksStore.set(app, hidden, hidden + long, SleepMarks.Kind.HIDDEN)
+        app.getSharedPreferences("health_connect", Context.MODE_PRIVATE).edit().remove("corrected_nights_queued").commit()
+        val calls = ArrayList<FakeHealthConnect.Call>()
+        connect.onCall = { calls += it }
+        assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = false))
+        assertEquals(mapOf("sleep-$moved" to moved + 1_800, "sleep-$left" to left), connect.there<SleepSessionRecord>().associate { ids(listOf(it)).single() to it.startTime.epochSecond })
+        assertEquals("nobody touched it", emptyList<String>(), calls.flatMap { it.sends + it.takesBack }.filter { it.endsWith("-$left") })
+        assertEquals("once", HealthConnectExport.AutomaticResult.SKIPPED, export.exportAutomatically(hasPending = false))
     }
 
     @Test
@@ -608,6 +630,13 @@ class HealthConnectWriteTest {
         connect.fake.insertRecords(listOf(sent(old, old + 28_800), sent(old + 300, old + 28_800), sent(old - month, old - month + 28_800)))
         store.putSleep(night(old + 300, old + 28_800), emptyList(), "f")
         store.putSleep(night(old - 2 * month, old - 2 * month + 28_800), emptyList(), "f")
+        // It looks at all there is, so what is new doesn't wait for it.
+        listOf(SecurityException("not allowed"), IllegalStateException("busy")).forEach { why ->
+            connect.fake.overrides.readRecords = Stub { if (it!!.timeRangeFilter.startTime!! < Instant.ofEpochSecond(old)) throw why else null }
+            assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = true))
+            connect.fake.overrides.readRecords = null
+            assertEquals("nobody could look for them", 3, connect.there<SleepSessionRecord>().size)
+        }
         export.export()
         assertEquals(setOf("sleep-${old + 300}", "sleep-${old - month}"), ids(connect.there<SleepSessionRecord>()))
     }
@@ -744,6 +773,81 @@ class HealthConnectWriteTest {
         assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = false))
         assertEquals(emptySet<String>(), workoutsThere())
         assertEquals(HealthConnectExport.AutomaticResult.SKIPPED, export.exportAutomatically(hasPending = false))
+    }
+
+    /** What Health Connect has of this app of what is ever taken back by its name. */
+    private suspend fun names() = ids(
+        connect.there<SleepSessionRecord>() + connect.there<HeartRateVariabilityRmssdRecord>() + connect.there<RespiratoryRateRecord>() +
+            connect.there<ExerciseSessionRecord>() + connect.there<ElevationGainedRecord>() + connect.there<ActivityIntensityRecord>(),
+    )
+
+    /** An export Health Connect doesn't let take [name] back, and the ones after it. */
+    private suspend fun goesLater(name: String) {
+        assertTrue("$name isn't there to begin with", name in names())
+        connect.onCall = { check("health-traxk-$name" !in it.takesBack) { "not now" } }
+        assertEquals("$name holds up the rest", HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = true))
+        assertTrue("$name went at once", name in names())
+        connect.onCall = {}
+        assertEquals("$name isn't waited for", HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = false))
+        assertFalse("$name stayed", name in names())
+        assertEquals("$name", HealthConnectExport.AutomaticResult.SKIPPED, export.exportAutomatically(hasPending = false))
+    }
+
+    /** All of it from before what the usual export goes back to. */
+    @Test
+    fun `whatever Health Connect wouldn't let go goes with the next export`() = runBlocking {
+        val long = 8 * 3_600L
+        val nights = List(6) { hour - (28 - it) * 86_400 }
+        val (hidden, again) = nights.chunked(3)
+        val (shared, idle) = listOf(hour - 20 * 86_400, hour - 10 * 86_400)
+        nights.forEach {
+            store.putSleep(night(it, it + long), emptyList(), "f$it")
+            store.putHrv(HealthStore.Hrv(it, it + long, -10_800, 42.0, 90, 80), "f$it")
+            store.putBreaths(it, it + long, -10_800, 14.0, "f$it")
+        }
+        store.putWorkout(workout(shared).copy(ascentM = 40), "band")
+        fun moved(intensity: Int) = store.putMinutes(-10_800, List(10) { MinuteSample(idle + it * 60L, steps = 140, heartRate = 100, intensity = intensity) })
+        moved(3)
+        export.export()
+
+        val kinds = listOf("sleep", "hrv", "breathing")
+        kinds.zip(hidden).forEach { (kind, start) ->
+            SleepMarksStore.set(app, start, start + long, SleepMarks.Kind.HIDDEN)
+            store.queueDayExport(start)
+            goesLater("$kind-$start")
+        }
+        // The band sends the night again, and it began a little later.
+        kinds.zip(again).forEach { (kind, start) ->
+            store.putSleep(night(start + 300, start + long), emptyList(), "f$start")
+            store.putHrv(HealthStore.Hrv(start + 300, start + long, -10_800, 42.0, 90, 80), "f$start")
+            store.putBreaths(start + 300, start + long, -10_800, 14.0, "f$start")
+            store.queueDayExport(start)
+            goesLater("$kind-$start")
+        }
+        ranWithAnotherApp(shared)
+        store.queueDayExport(shared)
+        goesLater("climb-$shared")
+        assertEquals(emptySet<String>(), workoutsThere())
+        // The band's own measure comes late, and found no effort in them.
+        moved(7)
+        store.queueDayExport(idle)
+        goesLater("intensity-$idle")
+        assertEquals(again.flatMap { start -> kinds.map { "$it-${start + 300}" } }.toSet(), names())
+    }
+
+    /** By the copy of a night only what it reads there tells it. */
+    @Test
+    fun `an export that can't look for what was recorded again isn't done`() = runBlocking {
+        val start = hour - 20 * 86_400
+        store.putSleep(night(start, start + 28_800), emptyList(), "f")
+        export.export()
+        store.putSleep(night(start + 300, start + 28_800), emptyList(), "f")
+        store.queueDayExport(start)
+        connect.fake.overrides.readRecords = Stub { if (it?.recordType == SleepSessionRecord::class) throw IllegalStateException("busy") else null }
+        assertEquals(HealthConnectExport.AutomaticResult.RETRY, export.exportAutomatically(hasPending = true))
+        connect.fake.overrides.readRecords = null
+        assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = false))
+        assertEquals(setOf("sleep-${start + 300}"), names())
     }
 
     @Test

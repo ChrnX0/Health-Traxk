@@ -33,12 +33,14 @@ import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -82,6 +84,7 @@ class HealthConnectHistoryTest {
         StrengthLogStore.sessions(app).forEach { StrengthLogStore.delete(app, it.id) }
         TrainingPlanStore.sessions(app).forEach { TrainingPlanStore.delete(app, it.id) }
         WellbeingStore.breathing(app).forEach { WellbeingStore.deleteBreathing(app, it.start) }
+        listOf("sleep_marks.json", "sleep_adjustments.json").forEach { File(app.filesDir, it).delete() }
         store = HealthStore(app)
         connect = FakeHealthConnect()
         export = opened().apply { enabled = true }
@@ -237,7 +240,8 @@ class HealthConnectHistoryTest {
             }
             val empty = FakeHealthConnect(installation = "new").also { othersIn(it) }
             assertTrue(HealthConnectExport(elsewhere, store, empty) { 180 }.exportAll().startsWith("Exported"))
-            return empty.told().also { assertEquals(figures, (it.of("breathing") + it.of("HRV") + it.of("resting HR")).keys) }
+            val hidden = store.hiddenSleeps().flatMap { listOf("breathing-${it.start}", "hrv-${it.start}") }.toSet()
+            return empty.told().also { assertEquals(figures - hidden, (it.of("breathing") + it.of("HRV") + it.of("resting HR")).keys) }
         }
     }
 
@@ -250,28 +254,37 @@ class HealthConnectHistoryTest {
         val takenBack = HashSet<String>()
 
         /** Each time it stops after [most] calls or before. */
-        suspend fun goOn(most: Int) = coroutineScope {
+        suspend fun goOn(most: Int) {
             var stops = 0
             while (export.history.value != null) {
                 assertTrue("$told goes on for ever", stops++ < 500)
-                var left = random.nextInt(1, most)
-                val how = random.nextInt(3)
-                val sending = launch(start = CoroutineStart.LAZY) { while (export.history.value != null && export.sendHistory()) Unit }
-                connect.onCall = { call ->
-                    call.sends.forEach { sent.getOrPut(it.removePrefix("health-traxk-"), ::HashSet) += export.history.value!!.next }
-                    call.takesBack.mapTo(takenBack) { it.removePrefix("health-traxk-") }
-                    if (left-- == 0) when (how) {
-                        0 -> sending.cancel()
-                        1 -> throw IllegalStateException("busy")
-                        else -> connect.closed = true
-                    }
-                }
-                sending.join()
-                connect.onCall = {}
-                connect.closed = false
-                if (left < 0) told.append(listOf(" cut", " refused", " closed")[how])
-                if (random.nextBoolean()) export = opened()
+                once(most) { while (export.history.value != null && export.sendHistory()) Unit }
             }
+        }
+
+        /** Something [sends], and stops after [most] calls or before. What happens [meanwhile] happens at one of them, or once it stopped. */
+        suspend fun once(most: Int, meanwhile: (() -> Unit)? = null, sends: suspend () -> Unit) = coroutineScope {
+            var left = random.nextInt(1, most)
+            val how = random.nextInt(3)
+            var due = meanwhile
+            var until = if (due == null) 0 else random.nextInt(most)
+            val sending = launch(start = CoroutineStart.LAZY) { sends() }
+            connect.onCall = { call ->
+                call.sends.forEach { sent.getOrPut(it.removePrefix("health-traxk-"), ::HashSet) += export.history.value?.next }
+                call.takesBack.mapTo(takenBack) { it.removePrefix("health-traxk-") }
+                if (until-- == 0) due?.invoke().also { due = null }
+                if (left-- == 0) when (how) {
+                    0 -> sending.cancel()
+                    1 -> throw IllegalStateException("busy")
+                    else -> connect.closed = true
+                }
+            }
+            sending.join()
+            connect.onCall = {}
+            connect.closed = false
+            due?.invoke()
+            if (left < 0) told.append(listOf(" cut", " refused", " closed")[how])
+            if (random.nextBoolean()) export = opened()
         }
     }
 
@@ -318,6 +331,39 @@ class HealthConnectHistoryTest {
         assertEquals("${way.told}", mapOf(kind to there.size), export.typeStatuses().filter { it.key != "route" && it.lastCount != null }.associate { it.key to it.lastCount })
         assertEquals("${way.told}: the others are still to go", List(2) { HealthConnectExport.Status() }, listOf(export, opened()).map { it.status.value })
         assertEquals("${way.told}", if (kind == "workout") life.theirRuns.toSet() else emptySet<Long>(), export.leftOut)
+    }
+
+    /** As the page of the night does it. The nights are of any time, most of them from before what the usual export goes back to. */
+    @Test
+    fun `wherever it stops, each night is there in the end as the user left it`() = drawn { seed, random, life ->
+        val way = Stumbling(random, "life $seed:")
+        assertTrue(export.exportAll().startsWith("Exported"))
+        // All of it may be on its way again meanwhile.
+        if (random.nextBoolean()) export.askForHistory()
+        repeat(15) {
+            val start = life.nights.random(random)
+            val end = start + 7 * 3_600
+            val what = random.nextInt(5)
+            val times = if (what > 0) start + 300 * random.nextInt(-30, 30) to end + 300 * random.nextInt(-30, 30) else start to end
+            fun correct() {
+                if (what < 2) {
+                    way.told.append(" [${life.nights.indexOf(start)}: ${(times.first - start) / 60}, ${(times.second - end) / 60}]")
+                    assertTrue(SleepAdjustmentsStore.save(app, start, end, times.first, times.second))
+                } else {
+                    val kind = listOf(null, SleepMarks.Kind.HIDDEN, SleepMarks.Kind.NAP)[what - 2]
+                    way.told.append(" [${life.nights.indexOf(start)}: $kind]")
+                    SleepMarksStore.set(app, start, end, kind)
+                }
+                store.queueDayExport(start)
+            }
+            if (random.nextBoolean()) correct() else way.once(most = 30, meanwhile = ::correct) {
+                if (random.nextBoolean()) export.sendHistory() else export.exportAutomatically(hasPending = false)
+            }
+        }
+        way.goOn(most = 60)
+        var tries = 0
+        while (export.exportAutomatically(hasPending = false) != HealthConnectExport.AutomaticResult.SKIPPED) assertTrue("${way.told} goes on for ever", tries++ < 5)
+        assertSame("${way.told}", life.allAtOnce(), connect.told())
     }
 
     /** The month that the first one sends goes in pieces too, and a night can begin in one and end in the next. */
@@ -445,7 +491,7 @@ class HealthConnectHistoryTest {
         connect.closed = false
         goOn()
         assertEquals(workouts(starts - starts[1]) to nights(nights - nights[1]), workoutsThere() to nightsThere())
-        assertEquals("no later export comes back to that night", emptySet<String>(), prefs.getStringSet("skipped_nights", emptySet()))
+        assertEquals("a later export can come back to that night", setOf("${nights[1]}"), prefs.getStringSet("skipped_nights", emptySet()))
     }
 
     @Test
