@@ -4,6 +4,7 @@ import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.omron.OmronEntry
@@ -14,6 +15,7 @@ import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -103,6 +105,12 @@ abstract class RealOmron : InTheMorning() {
     protected fun assertOnSheet(text: String) {
         val there = await { inFront().any { text in words(it) } }
         assertTrue("'$text' is not on the sheet: ${inFront().map(::words).filter { it.isNotEmpty() }.distinct()}", there)
+    }
+
+    /** The app searches no longer, and long before the minute that a search lasts if nobody ends it. */
+    protected fun assertNoSearch(why: String) {
+        val from = DelayClock.now()
+        assertTrue(why, await { OmronInReach.searches().isEmpty() } && DelayClock.now() - from < Duration.ofSeconds(20).toNanos())
     }
 
     /** No sheet is over the page any more. */

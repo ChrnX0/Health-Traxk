@@ -17,11 +17,14 @@ import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.protocol.omron.OmronCall
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The phone's own Bluetooth. It searches only while a page waits for a device, and with the screen on: Android gives nothing to a search like
@@ -70,8 +73,29 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
         }
     }
 
-    override suspend fun connect(address: String, pairs: Boolean, asking: (Boolean) -> Unit): OmronLink =
-        GattOmronLink.to(heard[address] ?: adapter?.getRemoteDevice(address) ?: throw off(), context, asking)
+    override suspend fun connect(address: String, pairs: Boolean, asking: (Boolean) -> Unit): OmronLink {
+        val device = heard[address] ?: adapter?.getRemoteDevice(address) ?: throw off()
+        // Android asks nothing about a device that it knows, and the device waits for no more than a few seconds.
+        if (pairs || device.bondState != BluetoothDevice.BOND_BONDED) askInFront()
+        return GattOmronLink.to(device, context, asking)
+    }
+
+    /**
+     * Has Android open its question about the pairing in front of the app. It puts it among the notifications, where it ends after half a minute,
+     * unless somebody looked for devices in the last one. So this begins to look for some, and stops: Android's documents want that search over
+     * before anybody connects. Not left in the middle, or it would go on for twelve seconds.
+     */
+    private suspend fun askInFront() = withContext(NonCancellable) {
+        val adapter = adapter ?: return@withContext
+        try {
+            if (!adapter.startDiscovery()) return@withContext
+            withTimeoutOrNull(SOON_MS) { while (!adapter.isDiscovering) delay(TICK_MS) }
+            adapter.cancelDiscovery()
+            withTimeoutOrNull(SOON_MS) { while (adapter.isDiscovering) delay(TICK_MS) }
+        } catch (_: SecurityException) {
+            // The connection tells it, if it needs that too.
+        }
+    }
 
     private fun ready() {
         if (!isAllowed(context)) throw refused()
@@ -110,5 +134,9 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
         private val SETTINGS = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
 
         private const val LOOK_MS = 1_000L
+
+        /** How long Android gets to begin a search, and to end it. */
+        private const val SOON_MS = 1_000L
+        private const val TICK_MS = 50L
     }
 }

@@ -148,6 +148,8 @@ class OmronPairingTest : RealOmron() {
         page(monitor)
         search(monitor)
         assertOnSheet("O Android guarda um pareamento antigo")
+        // Android 17 asks by itself, and then nobody has to look for anything in its settings.
+        assertOnSheet("Pareie de novo aqui e aceite quando o Android perguntar.")
         forgetWhatWasOpened()
         tap("Abrir os ajustes de Bluetooth")
         assertEquals(Settings.ACTION_BLUETOOTH_SETTINGS, shadowOf(activity).nextStartedActivity?.action)
@@ -161,7 +163,7 @@ class OmronPairingTest : RealOmron() {
         assertOnSheet("Procurando a balança")
         tap("Alça do painel")
         assertClosed()
-        assertTrue("the phone still searches", await { OmronInReach.searches().isEmpty() })
+        assertNoSearch("the phone still searches")
         hold(scale)
         settle(2_000)
         assertEquals("the scale was paired with the sheet closed", emptyList<String>(), scale.asked)
@@ -178,7 +180,7 @@ class OmronPairingTest : RealOmron() {
         assertFalse(OmronInReach.searches().isEmpty())
         // As a tap on a notification does it, with the sheet still open.
         ViewModelProvider(activity)[Navigator::class.java].back()
-        assertTrue("the phone searches for a page that is gone", await { OmronInReach.searches().isEmpty() })
+        assertNoSearch("the phone searches for a page that is gone")
     }
 
     /** The question may be only a notification, and it waits half a minute. */
@@ -216,7 +218,7 @@ class OmronPairingTest : RealOmron() {
         assertOnSheet("Procurando a balança")
         tap("Cancelar")
         assertOnSheet("Parear a balança")
-        assertTrue("the phone still searches", await { OmronInReach.searches().isEmpty() })
+        assertNoSearch("the phone still searches")
         val button = await { inFront().any { words(it) == "Procurar" && SemanticsProperties.Disabled !in it.config } }
         assertTrue("it can't be tried again: ${inFront().map(::words)}", button)
     }

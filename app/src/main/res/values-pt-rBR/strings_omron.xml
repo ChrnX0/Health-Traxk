@@ -65,7 +65,7 @@
     <string name="omron_not_paired">O Android não pareou com o aparelho</string>
     <string name="omron_not_paired_sub">Tente de novo e aceite o pareamento quando o Android perguntar. A pergunta pode vir como notificação, e pode vir duas vezes.</string>
     <string name="omron_bond_lost">O Android guarda um pareamento antigo</string>
-    <string name="omron_bond_lost_sub">Esqueça o aparelho nos ajustes de Bluetooth do celular e pareie de novo aqui.</string>
+    <string name="omron_bond_lost_sub">Pareie de novo aqui e aceite quando o Android perguntar. Se ele não perguntar, esqueça antes o aparelho nos ajustes de Bluetooth do celular.</string>
     <string name="omron_bond_open">Abrir os ajustes de Bluetooth</string>
     <string name="omron_another_key">O aparelho está pareado com outro app</string>
     <string name="omron_another_key_sub">Ele só abre para um app por vez. Para ler por aqui, pareie de novo.</string>

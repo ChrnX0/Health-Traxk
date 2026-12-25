@@ -64,7 +64,7 @@
     <string name="omron_not_paired">Android didn’t pair with the device</string>
     <string name="omron_not_paired_sub">Try again and accept the pairing when Android asks. The question may come as a notification, and it may come twice.</string>
     <string name="omron_bond_lost">Android keeps an old pairing</string>
-    <string name="omron_bond_lost_sub">Forget the device in the phone’s Bluetooth settings and pair it again here.</string>
+    <string name="omron_bond_lost_sub">Pair it again here and accept when Android asks. If it doesn’t ask, forget the device in the phone’s Bluetooth settings first.</string>
     <string name="omron_bond_open">Open Bluetooth settings</string>
     <string name="omron_another_key">The device is paired with another app</string>
     <string name="omron_another_key_sub">It opens to one app at a time. To read it here, pair it again.</string>

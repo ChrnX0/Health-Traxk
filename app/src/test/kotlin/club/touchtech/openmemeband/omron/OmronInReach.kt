@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.omron
 
+import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
@@ -15,6 +16,7 @@ import android.bluetooth.le.ScanRecord
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Looper
 import java.util.UUID
@@ -209,17 +211,19 @@ internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope)
 @Implements(BluetoothAdapter::class)
 internal class ShadowPhoneSearch : ShadowBluetoothAdapter() {
     @Volatile private var on = false
+    private var search: Job? = null
     private val reach get() = OmronInReach.near.values.firstOrNull()
 
     @Implementation
     override fun startDiscovery(): Boolean {
         val reach = reach ?: return super.startDiscovery()
+        needsLeave()
         val after = reach.looksAfter ?: return false
-        reach.scope.launch {
+        search = reach.scope.launch {
             delay(after)
             on = true
             delay(12_000)
-            stop()
+            over()
         }
         return true
     }
@@ -227,17 +231,24 @@ internal class ShadowPhoneSearch : ShadowBluetoothAdapter() {
     @Implementation
     override fun cancelDiscovery(): Boolean {
         val reach = reach ?: return super.cancelDiscovery()
-        if (on) reach.scope.launch {
+        needsLeave()
+        if (!on) return true
+        search?.cancel()
+        search = reach.scope.launch {
             delay(120)
-            stop()
+            over()
         }
         return true
     }
 
-    private fun stop() {
-        if (!on) return
+    private fun over() {
         on = false
         OmronInReach.near.values.forEach { it.phoneLooked() }
+    }
+
+    private fun needsLeave() {
+        val allowed = RuntimeEnvironment.getApplication().checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !allowed) throw SecurityException("Need android.permission.BLUETOOTH_SCAN permission")
     }
 
     @Implementation

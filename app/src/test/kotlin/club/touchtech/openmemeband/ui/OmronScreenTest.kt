@@ -15,7 +15,6 @@ import club.touchtech.openmemeband.health.bodyReadings
 import club.touchtech.openmemeband.health.pressureReadings
 import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.omron.Mishap
-import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.OmronStep
 import club.touchtech.openmemeband.omron.OmronTrouble
 import club.touchtech.openmemeband.omron.PretendOmron
@@ -24,6 +23,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.omron.OmronVisit
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -103,7 +103,7 @@ class OmronScreenTest : RealOmron() {
         assertFalse("it can be asked for twice", button("Ler agora"))
         tap("Cancelar")
         assertGone("Procurando o medidor")
-        assertTrue("the phone still searches", await { OmronInReach.searches().isEmpty() })
+        assertNoSearch("the phone still searches")
         assertTrue(button("Ler agora"))
         assertNull(reader(monitor).state.value.trouble)
     }
@@ -129,6 +129,8 @@ class OmronScreenTest : RealOmron() {
         paired(scale)
         page(scale)
         tap("Ler agora")
+        // The whole minute that the person has to press the button.
+        pass(Duration.ofSeconds(62))
         assertSees("O aparelho não respondeu")
         assertSees("aperte o botão de Bluetooth dele uma vez")
         tap("Ler agora")

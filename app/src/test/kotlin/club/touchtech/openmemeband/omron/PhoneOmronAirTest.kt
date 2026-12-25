@@ -199,6 +199,8 @@ class PhoneOmronAirTest {
             assertEquals("$after", BluetoothDevice.BOND_BONDED, near.bond)
             assertEquals("$after", false, near.askedInFront)
         }
+        // The one that began too late ends by itself.
+        delay(20_000)
         shadowOf(application).denyPermissions(Manifest.permission.BLUETOOTH_SCAN)
         val near = OmronInReach(scale, backgroundScope).appear()
         pairing(near)
