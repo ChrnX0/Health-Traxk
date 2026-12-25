@@ -22,14 +22,14 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
+import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.HealthStore
-import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
-import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepScores
+import club.touchtech.openmemeband.health.UsualChanges
 import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.last
 import club.touchtech.openmemeband.health.whole
@@ -261,8 +261,8 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
     fun page(range: TrendRange, back: Int, today: LocalDate): StateFlow<TrendPage?> = synchronized(pages) {
         val key = PageKey(range, back, today, firstDayOfWeek())
         pages.getOrPut(key) {
-            // A night marked as unusual changes what is usual, and the recovery of the days after it.
-            val stored = combine(store.changes, SleepDiaryStore.changes, LifeModeStore.changes) { _, _, _ -> }.map { load(key) }
+            // A day marked as unusual changes what is usual, and the recovery of the days after it; one made a day off, the routine.
+            val stored = combine(store.changes, UsualChanges.flow) { _, _ -> }.map { load(key) }
             combine(stored, hub.health.counters.state) { page, counted -> page.with(counted) }
                 .flowOn(Dispatchers.IO)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -342,10 +342,11 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         before: List<Pair<LocalDate, DayCount>>,
         zone: ZoneId,
     ): MonthlyPatterns.Result {
+        val calendar = DaysOffStore.calendar(getApplication())
         fun day(date: LocalDate, night: SleepDays.Day<HealthStore.Sleep>?, steps: Int?, resting: Int?): MonthlyPatterns.Day {
             val slept = night?.takeIf { !it.main.nap }
             return MonthlyPatterns.Day(
-                weekend = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY,
+                off = !calendar.works(date),
                 steps = steps,
                 sleepMinutes = night?.sleptMinutes,
                 bedtime = slept?.first?.let { SleepTiming.localMinute(it.start, it.tz) },

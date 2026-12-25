@@ -28,7 +28,7 @@ public data class RoutineExperiment(
     public val withDays: List<Long> = emptyList(),
     public val withoutDays: List<Long> = emptyList(),
 ) {
-    /** [key] is a diary factor, or null for weekends. Shares are 0..1 of each group's nights. */
+    /** [key] is a diary factor, or null for the days off. Shares are 0..1 of each group's nights. */
     public data class Confounder(public val key: String?, public val withShare: Double, public val withoutShare: Double)
 
     /** The difference is no larger than what one night varies to the next anyway. */
@@ -47,7 +47,8 @@ public data class RoutineExperiment(
         public val factors: Set<String>,
         /** Days since 1970. */
         public val day: Long? = null,
-        public val weekend: Boolean = false,
+        /** Whether it ended on a day without work or school ([WorkCalendar.works]). */
+        public val off: Boolean = false,
         /** Whether the diary was filled in. Without it, a factor missing from [factors] is unknown, not absent. */
         public val logged: Boolean = true,
     )
@@ -118,8 +119,8 @@ public data class RoutineExperiment(
             fun share(rows: List<NightRow>, test: (NightRow) -> Boolean) = rows.count(test).toDouble() / rows.size
             val others = (with + without).flatMapTo(sortedSetOf()) { it.factors } - factorKey
             val factors = others.map { key -> Confounder(key, share(with) { key in it.factors }, share(without) { key in it.factors }) }
-            val weekend = Confounder(null, share(with) { it.weekend }, share(without) { it.weekend })
-            return (factors + weekend).filter { abs(it.withShare - it.withoutShare) >= NOTABLE_SHARE }
+            val off = Confounder(null, share(with) { it.off }, share(without) { it.off })
+            return (factors + off).filter { abs(it.withShare - it.withoutShare) >= NOTABLE_SHARE }
                 .sortedByDescending { abs(it.withShare - it.withoutShare) }
         }
 

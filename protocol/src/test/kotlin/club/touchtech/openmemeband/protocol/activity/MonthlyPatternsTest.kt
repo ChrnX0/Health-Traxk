@@ -30,9 +30,9 @@ class MonthlyPatternsTest {
     }
 
     @Test
-    fun `weekends are set against weekdays`() {
-        val r = MonthlyPatterns.of(days(28) { Day(weekend = it % 7 >= 5, sleepMinutes = if (it % 7 >= 5) 480 else 400) }, emptyList())
-        assertEquals(listOf(MonthlyPatterns.Change(Kind.SLEEP, 400, 480, 80)), r.weekend)
+    fun `the days off are set against the others`() {
+        val r = MonthlyPatterns.of(days(28) { Day(off = it % 7 >= 5, sleepMinutes = if (it % 7 >= 5) 480 else 400) }, emptyList())
+        assertEquals(listOf(MonthlyPatterns.Change(Kind.SLEEP, 400, 480, 80)), r.off)
         assertTrue(r.compared.isEmpty())
     }
 
@@ -53,8 +53,8 @@ class MonthlyPatternsTest {
 
     @Test
     fun `a change names the days behind it`() {
-        val before = (0L until 6L).map { MonthlyPatterns.Day(weekend = false, steps = 5_000, date = it) }
-        val now = (6L until 12L).map { MonthlyPatterns.Day(weekend = false, steps = if (it == 7L) null else 9_000, date = it) }
+        val before = (0L until 6L).map { MonthlyPatterns.Day(off = false, steps = 5_000, date = it) }
+        val now = (6L until 12L).map { MonthlyPatterns.Day(off = false, steps = if (it == 7L) null else 9_000, date = it) }
         val change = MonthlyPatterns.of(now, before).changes.single()
         assertEquals((0L until 6L).toList(), change.beforeDays.map { it.date })
         assertEquals(listOf(6L, 8L, 9L, 10L, 11L), change.nowDays.map { it.date })

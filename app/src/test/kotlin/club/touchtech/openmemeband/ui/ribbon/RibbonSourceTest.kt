@@ -7,12 +7,16 @@ import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.health.putWorkout
+import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.DayPace
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.WorkCalendar
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Collections
@@ -36,6 +40,7 @@ class RibbonSourceTest {
     private lateinit var store: HealthStore
     private val zone = ZoneId.of("America/Sao_Paulo")
     private val anchor = LocalDate.of(2026, 12, 10)
+    private val calendar = WorkCalendar(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), BrazilHoliday.entries.filter { it.national }.toSet())
 
     @Before
     fun open() {
@@ -91,13 +96,16 @@ class RibbonSourceTest {
             val days = (1..42L).map(anchor::minusDays)
             val unusual = days.map { it.toEpochDay() }.filter { Random(seed + it).nextInt(4) < seed % 2 }.toSet()
             val normal = DayRibbon.normal(whole, RibbonSource.nights(store, from, to), RibbonSource.workouts(store, from, to), zone, unusual)
-            val pace = DayPace.of(whole, zone, days.zip(store.dailySteps(days, zone)).mapNotNull { (day, steps) -> steps?.let { day to it } }.toMap(), unusual)
-            val found = RibbonSource.history(store, anchor, zone, unusual)
-            assertEquals((0..1_440).map(pace::usual), (0..1_440).map(found.pace::usual))
+            val pace = DayPace.of(whole, zone, days.zip(store.dailySteps(days, zone)).mapNotNull { (day, steps) -> steps?.let { day to it } }.toMap(), unusual, calendar)
+            val found = RibbonSource.history(store, anchor, zone, unusual, calendar)
+            // A Thursday, and the Saturday after it.
+            fun DayPace.told() = listOf(anchor, anchor.plusDays(2)).map { day -> (0..1_440).map { usual(it, day) } }
+            assertEquals(pace.told(), found.pace.told())
+            assertEquals(listOf(DayKind.WORK, DayKind.OFF), pace.told().map { it.last()?.of })
             fun DayRibbon.Normal.table() = listOf(false, true).flatMap { asleep -> (0..23).flatMap { hour -> (40..160).map { compare(it + 0.5, hour, asleep) } } }
             assertEquals("draw $seed", normal.table(), found.normal.table())
             assertEquals("draw $seed", normal.table(), RibbonSource.normal(store, anchor, zone, unusual).table())
-            assertTrue("the draw says nothing", normal.compare(80.0, 12, false) != null && normal.compare(55.0, 3, true) != null && pace.usual(1_440) != null)
+            assertTrue("the draw says nothing", normal.compare(80.0, 12, false) != null && normal.compare(55.0, 3, true) != null)
             close()
             open()
         }
@@ -107,7 +115,7 @@ class RibbonSourceTest {
     fun `six weeks of a reading a minute take a few questions`() {
         live(Random(1), every = 1)
         val before = store.operations()
-        RibbonSource.history(store, anchor, zone, emptySet())
+        RibbonSource.history(store, anchor, zone, emptySet(), calendar)
         val took = store.operations() - before
         assertTrue("it took $took operations", took <= 16)
     }

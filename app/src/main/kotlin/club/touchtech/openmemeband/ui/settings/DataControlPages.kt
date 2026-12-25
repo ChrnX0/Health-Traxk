@@ -44,16 +44,15 @@ import club.touchtech.openmemeband.health.AssistantVault
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.HealthStore
-import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.PersonalAlertNotifier
 import club.touchtech.openmemeband.health.ReadinessFeedbackStore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepAssistantProvider
-import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepReferences
 import club.touchtech.openmemeband.health.SportZonesStore
+import club.touchtech.openmemeband.health.UsualChanges
 import club.touchtech.openmemeband.health.countSpentRawFiles
 import club.touchtech.openmemeband.protocol.activity.Guidance
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
@@ -71,7 +70,9 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -336,11 +337,17 @@ private data class Learned(val sleep: SleepReferences?, val day: ReadinessDay?, 
 
 /** What was learned to be usual: the range most nights fall in and how many of them tell it, or that there are too few. */
 @Composable
-private fun LearnedRange(title: String, usual: PersonalRange?, value: @Composable (Int) -> String) = ListRow(
+private fun LearnedRange(title: String, usual: PersonalRange?, value: @Composable (Int) -> String) = LearnedRanges(title, listOfNotNull(usual), value)
+
+/** One line for each of the [usual] ranges, such as the ones before a day of work and before a day off. */
+@Composable
+private fun LearnedRanges(title: String, usual: List<PersonalRange>, value: @Composable (Int) -> String) = ListRow(
     title = title,
-    subtitle = usual?.let {
-        stringResource(R.string.traxk_learned_range, value(it.low.roundToInt()), value(it.high.roundToInt()), counted(R.plurals.count_days, it.typical.nights))
-    } ?: stringResource(R.string.traxk_learned_none),
+    subtitle = usual.map {
+        stringResource(
+            R.string.traxk_learned_range, value(it.low.roundToInt()), onDays(value(it.high.roundToInt()), it.of), counted(R.plurals.count_days, it.typical.nights),
+        )
+    }.joinToString("\n").ifEmpty { stringResource(R.string.traxk_learned_none) },
 )
 
 @Composable
@@ -352,10 +359,9 @@ internal fun GuidancePage() {
     val tone = remember(changes) { GuidancePrefs.tone(context) }
     val choices = remember(changes) { GuidancePrefs.Task.entries.mapNotNull { t -> GuidancePrefs.choice(context, t)?.let { t to it } } }
     val stored by HealthStore.get(context).changes.collectAsStateWithLifecycle()
-    // A night marked as unusual teaches nothing of what is usual.
-    val diary by SleepDiaryStore.changes.collectAsStateWithLifecycle()
-    val modes by LifeModeStore.changes.collectAsStateWithLifecycle()
-    val learned by produceState<Learned?>(null, stored, diary, modes) {
+    // A night marked as unusual teaches nothing of what is usual, and one before a day off only what is usual before those.
+    val said by UsualChanges.flow.collectAsStateWithLifecycle(UsualChanges.now)
+    val learned by produceState<Learned?>(null, stored, said) {
         value = withContext(Dispatchers.IO) {
             val store = HealthStore.get(context)
             val zone = ZoneId.systemDefault()
@@ -440,15 +446,15 @@ internal fun GuidancePage() {
         item { PersonalAlertsCard() }
         settingsSection(R.string.traxk_learned_title) {
             row {
-                LearnedRange(stringResource(R.string.traxk_learned_sleep), learned?.sleep?.usual) { formatMinutes(it) }
+                LearnedRanges(stringResource(R.string.traxk_learned_sleep), learned?.sleep?.learned.orEmpty()) { formatMinutes(it) }
             }
             row {
-                val timing = learned?.sleep?.timing
                 ListRow(
                     title = stringResource(R.string.traxk_learned_bedtime),
-                    subtitle = timing?.let {
-                        stringResource(R.string.traxk_learned_value, formatDayTime(DayTime(it.typicalMinute / 60, it.typicalMinute % 60)), counted(R.plurals.count_days, it.nights))
-                    } ?: stringResource(R.string.traxk_learned_none),
+                    subtitle = learned?.sleep?.learnedBedtimes.orEmpty().map {
+                        val time = formatDayTime(DayTime(it.typicalMinute / 60, it.typicalMinute % 60))
+                        stringResource(R.string.traxk_learned_value, beforeDays(time, it.of), counted(R.plurals.count_days, it.nights))
+                    }.joinToString("\n").ifEmpty { stringResource(R.string.traxk_learned_none) },
                 )
             }
             row {

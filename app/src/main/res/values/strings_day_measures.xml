@@ -11,6 +11,8 @@
     <string name="dayx_summary_body">The numbers on this page come from it. Without the readings through the day there is no chart.</string>
 
     <string name="stand_usual">Your usual over the last 6\u00A0weeks: %1$d\u00A0h a day</string>
+    <string name="stand_usual_work">Your usual over the last 6\u00A0weeks: %1$d\u00A0h on working days</string>
+    <string name="stand_usual_off">Your usual over the last 6\u00A0weeks: %1$d\u00A0h on days off</string>
     <string name="stand_chart">Standing hours through the day</string>
     <string name="stand_standing">standing</string>
     <string name="stand_still">still hour</string>
@@ -29,6 +31,7 @@
     <string name="stand_how_mark">The band marks an hour when it notices steps together with arm movement. Standing without walking doesn\'t count.</string>
     <string name="stand_how_hours">The hours asleep come from the recorded sleep. An hour without readings is left blank.</string>
     <string name="stand_how_usual">Your usual is the middle value of the days with the band on for at least 10\u00A0hours, over the 6\u00A0weeks before, without the ones you marked as unusual.</string>
+    <string name="stand_how_kinds">A day off is compared only with the other days off, and a working day with the others.</string>
 
     <string name="stand_a_day">h a day</string>
     <string name="stand_by_hour">Standing hours, hour by hour</string>

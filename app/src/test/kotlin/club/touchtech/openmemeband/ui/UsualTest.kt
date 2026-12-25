@@ -1,9 +1,11 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.LifeModeStore
@@ -18,6 +20,7 @@ import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
@@ -25,6 +28,7 @@ import club.touchtech.openmemeband.protocol.activity.MarkedDays
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
 import club.touchtech.openmemeband.protocol.activity.Readiness
+import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
@@ -50,8 +54,9 @@ class UsualTest : InTheMorning() {
         SleepDiaryStore.save(it, today.toEpochDay() - back, SleepDiaryStore.Entry(factors = setOf(factor.key)))
     }
 
-    /** A week of four hours a night away from home, and [home] of the user's own nights since: 23:00 to 06:00. */
+    /** A week of four hours a night away from home, and [home] of the user's own nights since: 23:00 to 06:00. No day is off, on whatever date this runs. */
     private fun backFromATrip(home: Long) {
+        daysOff()
         for (back in 0L until home) night(back, "23:00" to "06:00")
         for (back in home until home + 7) night(back, "02:00" to "06:00")
     }
@@ -84,7 +89,7 @@ class UsualTest : InTheMorning() {
         val away = listOf(told(41081).substringBefore(" The night"), told(17).lines().last(), "${onTheBand()} minutes on the band")
         open()
         tap("Ver medições e referências")
-        val hoje = listOf(said("Seu normal", " – "), said("nas 6 semanas anteriores"), "from ${page.cached(today)?.facts?.bedtimeMinute} on the ribbon")
+        val hoje = listOf(said("Seu normal", " – "), said("nas 6 semanas anteriores"), said("Hora de dormir "))
         tap("Alça do painel")
         go(Route.Discoveries)
         val discoveries = said("Sono: ", "No seu normal")
@@ -101,7 +106,7 @@ class UsualTest : InTheMorning() {
         420 minutes on the band
         Seu normal: 6h 40m – 7h 20m
         Seu normal: 6h 40m a 7h 20m · 8 noites nas 6 semanas anteriores
-        from 1380 on the ribbon
+        Hora de dormir 23:00
         Sono: 7h 00m. No seu normal: 6h 40m a 7h 20m
         Seu normal: 6h 40m a 7h 20m · 8 noites nas 6 semanas anteriores
         Início habitual do sono às 23:00 · 8 noites
@@ -127,9 +132,9 @@ class UsualTest : InTheMorning() {
     fun `marking the nights of a trip moves the usual bedtime on the open page`() {
         backFromATrip(home = 6)
         open()
-        assertTrue(await { page.cached(today)?.facts?.bedtimeMinute == 2 * 60 })
+        assertTrue(await { page.cached(today) != null })
+        assertGone("Hora de dormir")
         for (back in 6L..12) mark(back)
-        assertTrue("${page.cached(today)?.facts}", await { page.cached(today)?.facts?.bedtimeMinute == 23 * 60 })
         assertSees("Hora de dormir 23:00")
     }
 
@@ -149,6 +154,7 @@ class UsualTest : InTheMorning() {
 
     @Test
     fun `days without the band don't change what was usual before the last night`() {
+        daysOff()
         for (back in 5L..11) night(back, "23:00" to "06:00")
         for (back in 12L..18) night(back, "01:00" to "06:00")
         assertEquals("on the band", 5 * 60 + 53, onTheBand())
@@ -165,6 +171,7 @@ class UsualTest : InTheMorning() {
     @Test
     fun `in the evening Hoje tells the usual sleep that the other pages have`() {
         clockReads(22)
+        daysOff()
         // For two weeks now two hours shorter than before.
         for (back in 0L..14) night(back, "23:00" to "05:00")
         for (back in 15L..44) night(back, "23:00" to "07:00")
@@ -177,6 +184,7 @@ class UsualTest : InTheMorning() {
 
     @Test
     fun `short nights are told though the ones of an illness were shorter still`() {
+        daysOff()
         for (back in 0L..2) night(back, "00:30" to "06:00")
         for (back in 3L..10) night(back, "23:00" to "06:00")
         for (back in 11L..19) {
@@ -277,6 +285,7 @@ class UsualTest : InTheMorning() {
 
     /** Four weeks, 23:00 to 06:30 before a work day and 00:30 to 09:00 before a free one, but for the nights [away]: those are all [hours]. */
     private fun fourWeeks(away: LongRange, hours: Pair<String, String>) {
+        noHolidays()
         for (back in 0L..27) {
             val free = today.minusDays(back).dayOfWeek in WorkWeekStore.WEEKEND
             night(back, if (back in away) hours else if (free) "00:30" to "09:00" else "23:00" to "06:30")
@@ -397,11 +406,292 @@ class UsualTest : InTheMorning() {
         val offset = zone.rules.getOffset(Instant.now()).totalSeconds
         val from = day.atTime(17, 0).atZone(zone).toEpochSecond()
         store.putMinutes(offset, List(stored / 100) { MinuteSample(from + it * 60L, steps = 100) })
-        store.putSummary(DailySummary(day.atTime(23, 59).atZone(zone).toEpochSecond(), offset, steps = steps.toLong()), System.currentTimeMillis())
+        store.putSummary(DailySummary(day.atStartOfDay(zone).toEpochSecond(), offset, steps = steps.toLong()), System.currentTimeMillis())
+    }
+
+    /** A day with the band on from eight to eight, standing by its own marks in the first [hours] of them. */
+    private fun stood(back: Long, hours: Int) {
+        val midnight = today.minusDays(back).atStartOfDay(ZoneId.systemDefault())
+        val at = midnight.toEpochSecond()
+        store.putMinutes(midnight.offset.totalSeconds, List(24) { MinuteSample(at + (16 + it) * 1800L, heartRate = 70, steps = 0) })
+        store.putSummary(DailySummary(at, midnight.offset.totalSeconds, standingMask = ((1 shl hours) - 1) shl 8), System.currentTimeMillis())
+    }
+
+    /** The days off are those on the weekday of the ones [back], and no holiday: the same on whatever date this runs. */
+    private fun daysOff(vararg back: Long) {
+        WorkWeekStore.change(app) { back.map { today.minusDays(it).dayOfWeek }.toSet() }
+        noHolidays()
+    }
+
+    private var holidays = true
+
+    /** Any of the days told can be one. Once in each test, so that choosing the days off again changes nothing but the week. */
+    private fun noHolidays() {
+        if (holidays) BrazilHoliday.entries.forEach { DaysOffStore.setHoliday(app, it, false) }
+        holidays = false
+    }
+
+    /** The only days unlike the others of their weekday. */
+    private fun only(days: ClosedRange<LocalDate>, works: Boolean) =
+        DaysOffStore.save(app, DaysOffStore.Own("only", "", MarkedDays(days.start, days.endInclusive, works, everyYear = false)))
+
+    private fun only(day: LocalDate, works: Boolean) = only(day..day, works)
+
+    /** Six weeks and a day, but for the last [but] nights: in bed from 23:00 to 08:00 before a day off, and from 22:00 to 05:00 before one of work. */
+    private fun sixWeeks(but: Long = 0) {
+        val calendar = DaysOffStore.calendar(app)
+        for (back in but..42) night(back, if (calendar.works(today.minusDays(back))) "22:00" to "05:00" else "23:00" to "08:00")
+    }
+
+    @Test
+    fun `the sleep before a day off is held against that before the others, wherever it is said`() {
+        daysOff(0, 1)
+        sixWeeks()
+        val told = """
+            Sleep duration was within your usual (8h 41m to 9h 19m on days off). Sleep started near your usual bedtime.
+            Your usual: 8h 41m to 9h 19m on days off (12 nights).
+            540 minutes on the band
+            Seu normal: 8h 41m – 9h 19m nas folgas
+            Seu normal: 8h 41m a 9h 19m nas folgas · 12 noites nas 6 semanas anteriores
+            Hora de dormir 22:00
+            Sono: 9h 00m. No seu normal: 8h 41m a 9h 19m nas folgas
+            Seu normal: 8h 41m a 9h 19m nas folgas · 12 noites nas 6 semanas anteriores
+            Início habitual do sono às 23:00 antes de folgas · 4 noites
+            6h 43m a 7h 17m em dias de trabalho, a partir de 30 dias
+            8h 41m a 9h 19m nas folgas, a partir de 12 dias
+            22:00 antes de dias de trabalho, a partir de 10 dias
+            23:00 antes de folgas, a partir de 4 dias
+        """.trimIndent()
+        assertEquals(told, everywhere())
+    }
+
+    @Test
+    fun `choosing the days off moves the usual sleep and bedtime on the open pages`() {
+        daysOff(0, 1)
+        sixWeeks()
+        open()
+        /** On the page that [show] opens, [before] with two days off a week and [after] with none. */
+        fun moves(before: String, after: String, show: () -> Unit) {
+            daysOff(0, 1)
+            show()
+            assertSees(before)
+            daysOff()
+            assertSees(after)
+        }
+        moves("Seu normal: 8h 41m – 9h 19m nas folgas", "Seu normal: 5h 25m – 9h 12m") { go(Tab.TODAY) }
+        moves("O tempo de sono é comparado só com o das noites antes do mesmo tipo de dia", "Seu normal: 5h 25m a 9h 12m · 42 noites") {
+            go(Tab.TODAY)
+            tap("Ver medições e referências")
+        }
+        assertGone("O tempo de sono é comparado só com")
+        tap("Alça do painel")
+        moves("Seu normal: 8h 41m – 9h 19m nas folgas", "Seu normal: 5h 25m – 9h 12m") { go(Route.Sleep()) }
+        moves("No seu normal: 8h 41m a 9h 19m nas folgas", "No seu normal: 5h 25m a 9h 12m") { go(Route.Discoveries) }
+        moves("8h 41m a 9h 19m nas folgas · 12 noites", "5h 25m a 9h 12m · 42 noites") {
+            go(Route.Sleep())
+            tap("Comparar com outras noites")
+        }
+        moves("Início habitual do sono às 23:00 antes de folgas · 4 noites", "Início habitual do sono às 22:00 · 14 noites") {}
+        val learned = { go(Route.SettingsSub(SettingsPage.GUIDANCE)) }
+        moves("8h 41m a 9h 19m nas folgas, a partir de 12 dias", "5h 25m a 9h 12m, a partir de 42 dias", learned)
+        moves("23:00 antes de folgas, a partir de 4 dias", "22:00, a partir de 14 dias", learned)
+    }
+
+    @Test
+    fun `the Sleep page tells the hours of the nights before work and before the days off`() {
+        daysOff(0, 1)
+        sixWeeks()
+        open()
+        go(Route.Sleep())
+        tap("Comparar com outras noites")
+        assertSees("Dias de trabalho (10 noites): dormir 22:00 · ponto médio 01:30 · acordar 05:00")
+        assertSees("Dias livres (4 noites): dormir 23:00 · ponto médio 03:30 · acordar 08:00")
+        tap("Ver evidências")
+        assertSees("Dormiu às 23:00 · horário habitual 23:00 antes de folgas · noites comparadas: 4")
+        // A day of work among them says as much as another of its kind.
+        only(today.minusDays(7), works = true)
+        assertSees("Dias de trabalho (11 noites)")
+        assertSees("horário habitual 23:00 antes de folgas · noites comparadas: 3")
+        // With two left there are too few of them to tell their hours apart.
+        only(today.minusDays(8)..today.minusDays(7), works = true)
+        assertSees("horário habitual 22:00 · noites comparadas: 14")
+        assertGone("Dias livres (")
+    }
+
+    @Test
+    fun `touched, a night the usual range is not made of says so`() {
+        daysOff(0, 1)
+        sixWeeks()
+        mark(7)
+        open()
+        go(Route.Discoveries)
+        /** What the chart of the time asleep says of the night [back], without its date. */
+        fun night(back: Long) = touched(said("Sono: ", "seu normal"), (41.5f - back) / 42)?.substringAfter(" · ")
+        assertEquals(listOf("9h 00m", "9h 00m", "7h 00m · não conta", "9h 00m · não conta", "9h 00m"), listOf(0L, 1L, 2L, 7L, 8L).map(::night))
+        explain("Sua última noite foi normal para você")
+        assertSees("O tempo de sono é comparado só com o das noites antes do mesmo tipo de dia, de trabalho ou de folga.")
+        assertSees("Os pontos vazados são noites que não contam para a faixa.")
+        daysOff()
+        assertGone("O tempo de sono é comparado só com")
+        assertEquals(listOf("7h 00m", "9h 00m · não conta"), listOf(2L, 7L).map(::night))
+    }
+
+    @Test
+    fun `in the evening Hoje tells how long the sleep before the coming day usually is`() {
+        clockReads(22)
+        // Tomorrow and the day after it.
+        daysOff(6, 5)
+        sixWeeks()
+        open()
+        assertEquals("Você costuma dormir 9h 00m nas folgas", said("Você costuma dormir", "h "))
+        assertEquals("23:00", under("Antes de uma folga você costuma dormir perto das"))
+        assertSees("Hora de dormir 23:00")
+        only(today.plusDays(1), works = true)
+        assertSees("Você costuma dormir 7h 00m em dias de trabalho")
+        assertEquals("22:00", under("Antes de um dia de trabalho você costuma dormir perto das"))
+        assertGone("Hora de dormir")
+        go(Route.Sleep())
+        tap("Comparar com outras noites")
+        assertEquals("Seu normal: 6h 43m a 7h 17m em dias de trabalho · 30 noites nas 6 semanas anteriores", said("nas 6 semanas anteriores"))
+    }
+
+    @Test
+    fun `in the morning of a day of work the bedtime on the ribbon is the one before the day off that comes`() {
+        // Tomorrow and the day after it.
+        daysOff(6, 5)
+        sixWeeks()
+        open()
+        assertSees("Hora de dormir 23:00")
+    }
+
+    @Test
+    fun `past midnight the usual bedtime is still the one before today`() {
+        clockReads(1)
+        daysOff(0, 1)
+        sixWeeks(but = 1)
+        open()
+        assertEquals("23:00", under("Antes de uma folga você costuma dormir perto das"))
+    }
+
+    @Test
+    fun `moving the alarm tells the sleep until it, in bed as before other days like the one it rings on`() {
+        clockReads(20)
+        // Tomorrow and the day after it.
+        daysOff(6, 5)
+        sixWeeks()
+        val band = SimulatedBand(app)
+        open()
+        band.connect()
+        fun earlier() = nodes().firstNotNullOfOrNull { n -> n.config.getOrNull(SemanticsActions.CustomActions)?.firstOrNull { it.label.replace('\u00a0', ' ') == "15 minutos mais cedo" } }
+        assertTrue("no alarm to move: ${texts()}", await { earlier() != null })
+        earlier()!!.action()
+        assertSees("de 06:30 para 06:15? 7h 15m de cama, 1h 45m a menos do que costuma dormir nas folgas.")
+        only(today.plusDays(1), works = true)
+        assertSees("de 06:30 para 06:15? 8h 15m de cama, 1h 15m a mais do que costuma dormir em dias de trabalho.")
+    }
+
+    @Test
+    fun `nights as long as those before work are told as short on days off`() {
+        daysOff(0, 1, 2)
+        sixWeeks(but = 3)
+        for (back in 0L..2) night(back, "23:00" to "06:00")
+        // The band has gone on counting since: the night is over.
+        store.putMinutes(0, List(60) { MinuteSample(at("07:30") + it * 60L, heartRate = 60) })
+        PersonalAlertNotifier.change(app) { PersonalAlertNotifier.Choices(setOf(PersonalAlerts.Kind.SHORT_SLEEP), days = 3) }
+        PersonalAlertNotifier.check(app, store)
+        assertTrue("told: ${told(41340)}", "for 3 nights" in told(41340))
+    }
+
+    @Test
+    fun `a day off in the middle of the week is a free one for the social jet lag too`() {
+        daysOff(1)
+        for (back in 0L..13) night(back, "23:00" to "06:00")
+        open()
+        go(Route.Sleep())
+        val told = "Precisa de 5 noites de trabalho e 4 de dias livres em quatro semanas, sem as que você marcou como atípicas. Você tem"
+        assertEquals("$told 12 e 2.", said("em quatro semanas"))
+        only(today.minusDays(3), works = false)
+        assertSees("$told 11 e 3.")
+    }
+
+    @Test
+    fun `a day off in the middle of the week is one of those with longer sleep, for the sleep need too`() {
+        daysOff(1)
+        for (back in 0L..34) night(back, "23:00" to if (back % 7 == 1L || back == 3L) "08:00" else "06:00")
+        open()
+        go(Route.Sleep())
+        assertSees("Sua necessidade: cerca de 7h 00m por dia")
+        assertGone("Nos dias livres você dorme")
+        only(today.minusDays(3), works = false)
+        assertSees("Nos dias livres você dorme 2h 00m a mais")
+    }
+
+    @Test
+    fun `a day off is held against the other days off, on the open page too`() {
+        daysOff(1, 2)
+        for (back in 1L..41) (if (back % 7 in 1..2) 5_000 else 9_000).let { walked(back, it, it) }
+        open()
+        tap("Dia anterior")
+        assertEquals("Em metade dos seus dias de folga você dá de 5.000 a 5.000 passos", said("metade dos seus dias"))
+        assertEquals("Você andou como de costume", said("Você andou"))
+        only(today.minusDays(1), works = true)
+        assertSees("Em metade dos seus dias de trabalho você dá de 9.000 a 9.000 passos")
+        assertEquals("Você andou menos que de costume", said("Você andou"))
+        daysOff()
+        assertSees("Em metade dos seus dias você dá de")
+    }
+
+    @Test
+    fun `the hours standing on a day off are held against those of the others, on the open page too`() {
+        daysOff(1, 2)
+        for (back in 1L..42) stood(back, if (back % 7 in 1..2) 8 else 12)
+        open()
+        go(Route.MetricDetail(Metric.STEPS, today.minusDays(1)))
+        assertSees("Seu normal das últimas 6 semanas: 8 h nas folgas")
+        explain("Horas em pé")
+        assertSees("Uma folga é comparada só com as outras folgas")
+        only(today.minusDays(1), works = true)
+        assertSees("Seu normal das últimas 6 semanas: 12 h em dias de trabalho")
+        daysOff()
+        assertGone("em dias de trabalho")
+        assertSees("Seu normal das últimas 6 semanas: 12 h por dia")
+        assertGone("Uma folga é comparada")
+    }
+
+    @Test
+    fun `the routine sets the days off against the others, whatever weekday they fall on, on the open page too`() {
+        daysOff(1, 2)
+        for (back in 1L..91) (if (back % 7 in 1..2) 5_000 else 9_000).let { walked(back, it, it) }
+        open()
+        go(Tab.TRENDS)
+        tap("Trimestre")
+        assertSees("Folgas em relação aos dias de trabalho")
+        tap("Passos: 4.000 a menos")
+        fun steps(title: String) = under(said("$title (")).lines().map { it.substringAfter(": ") }.toSet()
+        assertEquals(listOf(setOf("9.000"), setOf("5.000")), listOf(steps("Dias de trabalho"), steps("Folgas")))
+        daysOff()
+        assertGone("Folgas em relação aos dias de trabalho")
+    }
+
+    @Test
+    fun `what else may explain a factor is the day off, whatever weekday it falls on, on the open page too`() {
+        daysOff(1, 2)
+        for (back in 0L..27) {
+            night(back, "23:00" to "07:00")
+            val coffee = if (back % 7 in 1..2) setOf(SleepDiaryStore.Factor.CAFFEINE.key) else emptySet()
+            SleepDiaryStore.save(app, today.toEpochDay() - back, SleepDiaryStore.Entry(quality = 3, factors = coffee))
+        }
+        open()
+        go(Route.Sleep())
+        tap("Comparar com outras noites")
+        assertSees("Folga: 100% das noites com, 0% das noites sem")
+        daysOff()
+        assertGone("Folga: 100% das noites com")
     }
 
     @Test
     fun `days the phone has only part of don't make an ordinary day look like a long one`() {
+        daysOff()
         walked(1)
         for (back in 8L..18) walked(back)
         // The band keeps a few days of minutes, but its count of the whole day comes all the same.
@@ -415,6 +705,7 @@ class UsualTest : InTheMorning() {
 
     @Test
     fun `marking the days of an illness brings the usual steps back, on the open page`() {
+        daysOff()
         for (back in listOf(1L) + (19L..30)) walked(back)
         for (back in 8L..18) walked(back, stored = 1_000, steps = 1_000)
         open()
@@ -449,6 +740,7 @@ class UsualTest : InTheMorning() {
 
     @Test
     fun `nor today look like one before it is over`() {
+        daysOff()
         clockReads(20)
         walked(0)
         for (back in 8L..18) walked(back)

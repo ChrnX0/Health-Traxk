@@ -4,6 +4,8 @@ import android.content.Context
 import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.TimeInBed
+import club.touchtech.openmemeband.protocol.activity.DayKind
+import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.ui.trends.averageSleepClock
 import club.touchtech.openmemeband.ui.trends.nightDate
@@ -111,7 +113,7 @@ class NightsTest {
         ).byDay(utc)
         val before = nights.usualBefore(day, unusual = setOf(day.minusDays(6).toEpochDay()))
         assertEquals(setOf(1L, 2L, 3L, 5L, 14L), before.map { day.toEpochDay() - it.date.toEpochDay() }.toSet())
-        assertEquals("a night nobody knows the length of has a start all the same", 5, before.timing()?.nights)
+        assertEquals("a night nobody knows the length of has a start all the same", 5, before.bedtime(DayKind.WORK, WorkCalendar(emptySet()))?.nights)
     }
 
     @Test
@@ -120,10 +122,11 @@ class NightsTest {
         val counted = listOf(1L to 420, 2L to 440, 9L to 460, 16L to 480, 23L to 500, 30L to 520, 42L to 540).map { (back, asleep) -> night(day, back, asleep) }
         val others = listOf(night(day, 0, 100), night(day, 4, 60, nap = true), night(day, 5, null), night(day, 6, 100), night(day, 43, 100))
         val unusual = setOf(day.minusDays(6).toEpochDay())
-        val usual = (counted + others).byDay(utc).usualSleep(day, unusual)!!
+        val noDaysOff = WorkCalendar(emptySet())
+        val usual = (counted + others).byDay(utc).usualSleep(day, unusual, noDaysOff)!!
         assertEquals(7, usual.typical.nights)
         assertEquals(480.0, usual.typical.value, 0.01)
-        assertNull("one night less is too few", (counted.drop(1) + others).byDay(utc).usualSleep(day, unusual))
+        assertNull("one night less is too few", (counted.drop(1) + others).byDay(utc).usualSleep(day, unusual, noDaysOff))
     }
 
     @Test

@@ -75,7 +75,7 @@ internal fun DiscoveriesScreen(model: DiscoveriesViewModel = viewModel()) {
             item(key = "coverage") { CoverageNote(report) }
             return@PushedScreen
         }
-        item(key = "usual") { UsualCard(report, s.findings.history.readings) }
+        item(key = "usual") { UsualCard(report, s.findings.history) }
         item(key = "sentinel") {
             SentinelCard(report.sentinel, s.saved.reasons, s.findings.history.unusual, model::answer) {
                 navigator.push(Route.MarkDays(LocalDate.ofEpochDay(it.from), LocalDate.ofEpochDay(it.to)))

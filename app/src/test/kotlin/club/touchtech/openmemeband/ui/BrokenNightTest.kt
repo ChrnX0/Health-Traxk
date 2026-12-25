@@ -1,16 +1,13 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.Context
-import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.health.MorningNotification
 import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.ui.nav.Route
-import club.touchtech.openmemeband.ui.today.NewTodayViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
-import java.time.LocalDate
 
 /** A night slept in two stretches begins with the first and ends with the last, on every screen and outside the app. */
 class BrokenNightTest : InTheMorning() {
@@ -73,9 +70,7 @@ class BrokenNightTest : InTheMorning() {
     fun `the day and the week agree on the bedtime`() {
         for (back in 0L..6) night(back, "21:30" to "23:00", "23:45" to "06:15")
         open()
-        val page = ViewModelProvider(activity)[NewTodayViewModel::class.java]
-        assertTrue(await { page.cached(LocalDate.now()) != null })
-        assertEquals("Hoje", 21 * 60 + 30, page.cached(LocalDate.now())?.facts?.bedtimeMinute)
+        assertSees("Hora de dormir 21:30")
         go(Route.Sleep())
         tap("Comparar")
         assertSees("Início habitual do sono às 21:30")

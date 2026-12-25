@@ -22,6 +22,9 @@
     <string name="disc_coverage_part">%1$s: %2$d</string>
     <string name="disc_usual_title">Seu normal</string>
     <string name="disc_usual_intro">A última noite contra as suas %1$d\u00A0semanas anteriores, sem as noites que você marcou como atípicas. Cerca de nove em cada dez noites caem na faixa, então uma em dez fora dela é comum.</string>
+    <string name="disc_usual_apart">Os pontos vazados são noites que não contam para a faixa.</string>
+    <!-- Uma noite dessas, tocada no gráfico: "12 de dez. · 7h 02m · não conta" -->
+    <string name="disc_usual_not_counted">%1$s\u00A0· não conta</string>
     <string name="disc_usual_missing">Noites que faltam para saber seu normal: %1$d</string>
     <string name="disc_sentinel_title">Noites em que o corpo estava sob esforço</string>
     <string name="disc_sentinel_intro">São as manhãs em que o app teria avisado, usando só as noites anteriores a cada uma. Você teve um motivo, como doença, álcool, calor ou treino pesado?</string>
