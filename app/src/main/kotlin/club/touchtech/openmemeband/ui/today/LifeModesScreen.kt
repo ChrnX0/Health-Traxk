@@ -290,8 +290,8 @@ private const val SHOWN = 5
 /** The first and the last of some days, each with its calendar: the first up to [firstUntil], the last from [lastFrom] to [lastUntil]. */
 @Composable
 private fun DayFields(from: LocalDate, to: LocalDate, firstUntil: LocalDate, lastFrom: LocalDate?, lastUntil: LocalDate, onChange: (LocalDate, LocalDate) -> Unit) {
-    var pickingFirst by remember { mutableStateOf(false) }
-    var pickingLast by remember { mutableStateOf(false) }
+    var pickingFirst by rememberSaveable { mutableStateOf(false) }
+    var pickingLast by rememberSaveable { mutableStateOf(false) }
     val days = listOf(dayWithYear(from), dayWithYear(to))
     // The icon, the space beside it and the sides of a field.
     AdaptiveFields(

@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -72,6 +73,7 @@ import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
+import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -83,6 +85,7 @@ import club.touchtech.openmemeband.ui.today.dateTimeText
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -105,7 +108,7 @@ internal fun PermissionHistoryPage() {
     val log by produceState<List<PermissionLog.Entry>>(emptyList(), changes) {
         value = withContext(Dispatchers.IO) { PermissionHistory.list(context) }
     }
-    var removingKeys by remember { mutableStateOf(false) }
+    var removingKeys by rememberSaveable { mutableStateOf(false) }
 
     PushedScreen(stringResource(R.string.traxk_perm_title), onBack = { navigator.back() }) {
         settingsSection(R.string.traxk_perm_now) {
@@ -209,7 +212,7 @@ internal fun RetentionPage() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var days by remember { mutableStateOf(Retention.Kind.entries.associateWith { RetentionPrefs.days(context, it) }) }
-    var asking by remember { mutableStateOf<Pair<Retention.Kind, Int>?>(null) }
+    var asking by rememberSaveable { mutableStateOf<Pair<Retention.Kind, Int>?>(null) }
     fun set(kind: Retention.Kind, value: Int) {
         RetentionPrefs.setDays(context, kind, value)
         days = days + (kind to value)
@@ -260,15 +263,36 @@ internal fun RetentionPage() {
 
 // ------------------------------------------------------------------ Diagnostic report (087)
 
+/** Hands the app's own report to another app: the given parts of it, or without them the usual ones. Says so when it couldn't be written. */
+@Composable
+internal fun rememberLogSharing(): (parts: List<String>?) -> Unit {
+    val app = LocalContext.current.applicationContext
+    val messages: AppMessages = viewModel()
+    val failed = stringResource(R.string.traxk_export_failed)
+    val scope = retainScope()
+    return { parts ->
+        scope.launch {
+            try {
+                if (parts == null) LogExport.share(app) else LogExport.share(app, parts)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                LogBook.w("Log export failed", error)
+                messages.show(failed)
+            }
+        }
+    }
+}
+
 /** Every part of the report as it will be shared, each with its own switch. */
 @Composable
 internal fun DiagnosticsPage() {
     val navigator = nav
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val share = rememberLogSharing()
     val guard = rememberSensitiveExport()
     val parts by produceState<Map<LogExport.Part, String>?>(null) { value = LogExport.collect(context) }
-    var chosen by remember { mutableStateOf(LogExport.DEFAULT) }
+    var chosen by rememberSaveable { mutableStateOf(LogExport.DEFAULT) }
     var open by rememberSaveable { mutableStateOf<LogExport.Part?>(null) }
     val mono = Omb.text.meta.code()
 
@@ -302,9 +326,7 @@ internal fun DiagnosticsPage() {
                 stringResource(R.string.share_logs),
                 {
                     val picked = parts?.let { all -> LogExport.Part.entries.filter { it in chosen }.mapNotNull(all::get) }.orEmpty()
-                    guard {
-                        scope.launch { runCatching { LogExport.share(context, picked) }.onFailure { LogBook.w("Log export failed", it) } }
-                    }
+                    guard { share(picked) }
                 },
                 Modifier.fillMaxWidth(),
                 enabled = parts != null && chosen.isNotEmpty(),
@@ -373,7 +395,7 @@ internal fun GuidancePage() {
         }
     }
 
-    var resetting by remember { mutableStateOf(false) }
+    var resetting by rememberSaveable { mutableStateOf(false) }
     val messages: AppMessages = viewModel()
     val resetDone = stringResource(R.string.traxk_guide_reset_done)
 
@@ -595,11 +617,11 @@ internal fun PreferencesExportRow(health: HealthViewModel = viewModel()) {
 
 @Composable
 internal fun PreferencesImportRow() {
-    val context = LocalContext.current
+    val context = LocalContext.current.applicationContext
     val resources = LocalResources.current
     val messages: AppMessages = viewModel()
-    val scope = rememberCoroutineScope()
-    var staged by remember { mutableStateOf<PreferencesTransfer.Summary?>(null) }
+    val scope = retainScope()
+    var staged by retain { mutableStateOf<PreferencesTransfer.Summary?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {

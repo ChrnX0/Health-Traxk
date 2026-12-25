@@ -78,7 +78,7 @@ public class PhoneRecord(
         private set
 
     private val live = LiveSession(limits, from.session)
-    private val meter = RouteMeter(if (measures.onFoot) FASTEST_ON_FOOT else FASTEST, from.metres ?: 0.0, from.place)
+    private val meter = RouteMeter(if (measures.onFoot) RouteMeter.FASTEST_ON_FOOT else RouteMeter.FASTEST, from.metres ?: 0.0, from.place)
 
     private var calories = from.calories
     private var steps = from.steps
@@ -277,10 +277,6 @@ public class PhoneRecord(
     }
 
     private companion object {
-        /** Metres a second. Sprinters reach 12; downhill on a bike or on skis it is more. */
-        const val FASTEST_ON_FOOT = 12.0
-        const val FASTEST = 35.0
-
         /** The band speaks and the phone looks for its place once a second. */
         const val SILENT_MS = 5_000L
         const val LOST_MS = 5_000L

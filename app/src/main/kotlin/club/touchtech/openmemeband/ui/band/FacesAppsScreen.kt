@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -126,9 +127,9 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
     val proven by vm.proven.collectAsStateWithLifecycle()
     // The face, and the style it had before the first change made on this page.
     var styleBefore by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
-    var confirmFace by remember { mutableStateOf<WatchFace?>(null) }
-    var askedBack by remember { mutableStateOf<WatchFace?>(null) }
-    var confirmApp by remember { mutableStateOf<BandApp?>(null) }
+    var confirmFace by retain { mutableStateOf<WatchFace?>(null) }
+    var askedBack by retain { mutableStateOf<WatchFace?>(null) }
+    var confirmApp by retain { mutableStateOf<BandApp?>(null) }
     val working = job is FileJob.Working
     val changing = (job as? FileJob.Working)?.style
     val list = rememberLazyListState()

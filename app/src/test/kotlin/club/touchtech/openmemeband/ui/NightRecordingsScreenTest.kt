@@ -74,7 +74,7 @@ class NightRecordingsScreenTest : RealRecordings() {
 
     @Test
     fun `a month has its name on the page once there is another one`() {
-        fun month(ago: Long) = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag("pt-BR")).format(LocalDate.now().minusDays(ago)).replaceFirstChar(Char::titlecase)
+        fun month(ago: Long) = DateTimeFormatter.ofPattern("LLLL 'de' yyyy", Locale.forLanguageTag("pt-BR")).format(LocalDate.now().minusDays(ago)).replaceFirstChar(Char::titlecase)
         kept(ago = 1)
         open()
         go(Route.NightRecordings)
@@ -263,12 +263,12 @@ class NightRecordingsScreenTest : RealRecordings() {
         open()
         go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
         tap("Apagar dados selecionados")
-        tap("Apagar localmente")
-        assertSees("Registros locais removidos: 1.")
+        tap("Apagar deste celular")
+        assertSees("Registros apagados: 1.")
         assertEquals("only the nights of the last 30 days", listOf(old.key), nights())
         tap("Tudo")
         tap("Apagar dados selecionados")
-        tap("Apagar localmente")
+        tap("Apagar deste celular")
         assertTrue(await { nights().isEmpty() })
     }
 }

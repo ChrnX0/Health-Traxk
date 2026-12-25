@@ -1,9 +1,14 @@
 package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.workouts.WorkoutsViewModel
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.flow.transformWhile
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -31,7 +36,7 @@ class RecordsScreenTest : RealApp() {
     /** "21 dez.", with the year in the first days of another one. */
     private fun day(at: Long): String {
         val date = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).toLocalDate()
-        return (if (date.year == LocalDate.now().year) ShortDate.DAY else ShortDate.YEAR).format(Locale.forLanguageTag("pt-BR")).format(date)
+        return (if (date.year == LocalDate.now().year) ShortDate.DAY else ShortDate.YEAR).format(Locale.forLanguageTag("pt-BR")).format(date).replace('\u00a0', ' ')
     }
 
     /** What is told of each record, without the day it was set on: "Maior distância … antes 8,2 km 10,1 km". */
@@ -121,6 +126,82 @@ class RecordsScreenTest : RealApp() {
         assertEquals(listOf(true, false, true, true, false), holders())
     }
 
+    /** A run of 5 km at an even pace, and a slower one of 3.2 km with a fast kilometre in it. */
+    private fun runs() {
+        store.putRoute(noon(20), 1_670 to 3.0)
+        store.putRoute(noon(3), 400 to 2.5, 250 to 4.0, 480 to 2.5)
+    }
+
+    @Test
+    fun `the fastest over each distance is a record, wherever in a workout it was`() {
+        runs()
+        open(height = 6000)
+        go(Route.Records)
+        awaitTold(
+            "1 km mais rápido 4:10 antes 5:33",
+            "Maior distância … melhor de 2 treinos 5,0 km",
+            "Maior duração … melhor de 2 treinos 27 min",
+            "1 km mais rápido … antes 5:33 4:10",
+            "3 km mais rápidos … melhor de 2 treinos 16:40",
+            "5 km mais rápidos … a marca a bater 27:47",
+        )
+        tap("Como")
+        assertSees("O melhor tempo de uma distância é o do trecho mais rápido")
+        tap("1 km mais rápido")
+        assertSees("Melhores tempos")
+        awaitTold("1 km mais rápido 4:10 antes 5:33")
+        // The page of the workout has all of its times, records or not, and where each began.
+        assertSees("1 km 4:10 a partir do km 1,0")
+        assertSees("3 km 17:30 desde o começo")
+        assertSees("Parciais")
+    }
+
+    @Test
+    fun `a workout that is left out takes its times with it`() {
+        runs()
+        open(height = 6000)
+        go(Route.Workout(noon(20)))
+        awaitTold(
+            "Maior distância 5,0 km melhor de 2 treinos", "Maior duração 27 min melhor de 2 treinos", "3 km mais rápidos 16:40 melhor de 2 treinos",
+            "5 km mais rápidos 27:47 a marca a bater",
+        )
+        tap("Não contar nos recordes")
+        assertSees("Este treino não conta nos recordes")
+        assertSees("1 km 5:33 desde o começo")
+        go(Route.Records)
+        awaitTold(
+            "Maior distância … a marca a bater 3,2 km", "Maior duração … a marca a bater 18 min", "1 km mais rápido … a marca a bater 4:10",
+            "3 km mais rápidos … a marca a bater 17:30",
+        )
+    }
+
+    @Test
+    fun `a time that a way down helped says so`() {
+        store.putRoute(noon(20), 700 to 3.0)
+        store.putRoute(noon(3), 400 to 4.0, down = 0.04)
+        open(height = 6000)
+        go(Route.Records)
+        awaitTold(
+            "1 km mais rápido 4:10 antes 5:33 · desceu 39 m",
+            "Maior distância … melhor de 2 treinos 2,1 km",
+            "Maior duração … melhor de 2 treinos 11 min",
+            "1 km mais rápido … antes 5:33 · desceu 39 m 4:10",
+        )
+        tap("1 km mais rápido")
+        assertSees("1 km 4:10 desde o começo · desceu 39 m")
+    }
+
+    @Test
+    fun `no best time is told before all the routes are read`() {
+        repeat(12) { store.putRoute(noon(30L - it), 300 to 3.0 + it / 10.0, 100 to 2.0) }
+        val said = runBlocking { WorkoutsViewModel(app).records(store.workouts()).transformWhile { emit(it); it.unread > 0 }.toList() }
+        assertEquals(12, said.first().unread)
+        assertTrue(said.dropLast(1).all { r -> r.sports.single().times.isEmpty() && r.sports.single().of.records.isNotEmpty() })
+        // A kilometre at 4.1 m/s.
+        assertEquals(244, said.last().sports.single().times.single().standing.value)
+        assertEquals(noon(19), said.last().sports.single().times.single().standing.start)
+    }
+
     @Test
     fun `with no workout yet the page says what it is for`() {
         open()
@@ -131,7 +212,7 @@ class RecordsScreenTest : RealApp() {
 
     private companion object {
         const val RUN = 1
-        val KINDS = listOf("Maior distância", "Maior duração", "Maior subida")
+        val KINDS = listOf("Maior distância", "Maior duração", "Maior subida", "1 km mais rápido", "3 km mais rápidos", "5 km mais rápidos")
 
         /** " ter., 21 de dez. · " */
         val DAY = Regex(" (Hoje|Ontem|\\p{L}{3}\\., \\d+ de \\p{L}{3,4}\\.( de \\d{4})?) · ")

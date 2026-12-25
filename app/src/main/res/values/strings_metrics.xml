@@ -34,9 +34,9 @@
     <string name="need_debt_sentence">missed over %1$d\u00A0days, about %2$s a day</string>
     <string name="need_debt_none_sentence">The last %1$d\u00A0days add up to what you need.</string>
     <string name="need_sentence">Your need: about %1$s a day</string>
-    <string name="need_basis_habit">An estimate from the median of your last 90\u00A0days, naps included.</string>
-    <string name="need_basis_raised">The median of your last 90\u00A0days is %1$s, naps included. The estimate goes up to the 7\u00A0hours advised for adults.</string>
-    <string name="need_basis_lowered">The median of your last 90\u00A0days is %1$s, naps included. The estimate stops at 9h 30m, because more than that can be recovery and not need.</string>
+    <string name="need_basis_habit">An estimate from what you usually sleep: the middle value of your last 90\u00A0days, naps included.</string>
+    <string name="need_basis_raised">You usually sleep %1$s a day: the middle value of your last 90\u00A0days, naps included. The estimate goes up to the 7\u00A0hours advised for adults.</string>
+    <string name="need_basis_lowered">You usually sleep %1$s a day: the middle value of your last 90\u00A0days, naps included. The estimate stops at 9h 30m, because more than that can be recovery and not need.</string>
     <string name="need_rebound">On free days you sleep %1$s longer, a hint that the other nights fall short.</string>
     <string name="need_bars_spoken">%1$s short, %2$s with enough, %3$d without a record</string>
     <string name="need_legend_over">Slept more</string>

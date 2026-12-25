@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,12 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,15 +41,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.health.HealthConnectExport
-import club.touchtech.openmemeband.health.DiscoveryStore
-import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.RecordCount
+import club.touchtech.openmemeband.health.RecordKind
+import club.touchtech.openmemeband.health.RecordTime
 import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.today.ago
-import java.time.LocalDate
-import java.time.ZoneId
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -59,11 +58,13 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import kotlinx.coroutines.launch
 
 /** A card on the container colour with a title, as the sub-pages use. */
 @Composable
@@ -264,123 +265,78 @@ internal fun SyncedDataPage(health: HealthViewModel = viewModel()) {
                 }
             }
         }
-        item { GranularDeleteCard(health, cpap = (counts?.get("cpap_nights") ?: 0) > 0) }
+        item { GranularDeleteCard(health) }
     }
 }
 
-private enum class DeleteCategory { SLEEP, WORKOUTS, DIARY, CONNECTION_LOG }
-private enum class DeleteRange { LAST_7D, LAST_30D, OLDER_90D, ALL }
+@get:StringRes
+private val RecordKind.label: Int
+    get() = when (this) {
+        RecordKind.SLEEP -> R.string.traxk_delete_cat_sleep
+        RecordKind.WORKOUTS -> R.string.traxk_delete_cat_workouts
+        RecordKind.DIARY -> R.string.traxk_delete_cat_diary
+        RecordKind.CONNECTIONS -> R.string.traxk_delete_cat_conn
+    }
 
-/** With nights of the CPAP here, [cpap], whoever deletes their sleep is told that those go with it. */
-@OptIn(ExperimentalLayoutApi::class)
+@get:StringRes
+private val RecordTime.label: Int
+    get() = when (this) {
+        RecordTime.LAST_7D -> R.string.traxk_delete_range_7d
+        RecordTime.LAST_30D -> R.string.traxk_delete_range_30d
+        RecordTime.OLDER_90D -> R.string.traxk_delete_range_older90
+        RecordTime.ALL -> R.string.traxk_delete_range_all
+    }
+
+/** What is asked to be deleted, counted at that moment: the question and the deletion are about this, whatever is picked meanwhile. */
+private class Deletion(val kind: RecordKind, val time: RecordTime, val count: RecordCount)
+
 @Composable
-private fun GranularDeleteCard(health: HealthViewModel, cpap: Boolean) {
-    val context = LocalContext.current
-    val resources = LocalResources.current
-    var category by remember { mutableStateOf(DeleteCategory.SLEEP) }
-    var range by remember { mutableStateOf(DeleteRange.LAST_30D) }
-    var confirming by remember { mutableStateOf(false) }
-    var feedback by remember { mutableStateOf<String?>(null) }
+private fun GranularDeleteCard(health: HealthViewModel) {
+    val scope = retainScope()
+    // Kept when the phone turns: back at the first choice, the button would delete other records than those picked.
+    var kind by rememberSaveable { mutableStateOf(RecordKind.SLEEP) }
+    var time by rememberSaveable { mutableStateOf(RecordTime.LAST_30D) }
+    var asked by retain { mutableStateOf<Deletion?>(null) }
 
     SettingsCard(stringResource(R.string.traxk_delete_title)) {
         BodyNote(stringResource(R.string.traxk_delete_body))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            DeleteCategory.entries.forEach { cat ->
-                FilterChip(
-                    selected = category == cat,
-                    onClick = { category = cat; feedback = null },
-                    label = {
-                        Text(
-                            stringResource(
-                                when (cat) {
-                                    DeleteCategory.SLEEP -> R.string.traxk_delete_cat_sleep
-                                    DeleteCategory.WORKOUTS -> R.string.traxk_delete_cat_workouts
-                                    DeleteCategory.DIARY -> R.string.traxk_delete_cat_diary
-                                    DeleteCategory.CONNECTION_LOG -> R.string.traxk_delete_cat_conn
-                                },
-                            ),
-                        )
-                    },
-                )
-            }
-        }
-        if (category != DeleteCategory.CONNECTION_LOG) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                DeleteRange.entries.forEach { r ->
-                    FilterChip(
-                        selected = range == r,
-                        onClick = { range = r; feedback = null },
-                        label = {
-                            Text(
-                                stringResource(
-                                    when (r) {
-                                        DeleteRange.LAST_7D -> R.string.traxk_delete_range_7d
-                                        DeleteRange.LAST_30D -> R.string.traxk_delete_range_30d
-                                        DeleteRange.OLDER_90D -> R.string.traxk_delete_range_older90
-                                        DeleteRange.ALL -> R.string.traxk_delete_range_all
-                                    },
-                                ),
-                            )
-                        },
-                    )
-                }
-            }
-        }
-        PillButton(stringResource(R.string.traxk_delete_action), { confirming = true }, style = PillStyle.TONAL)
-        feedback?.let { BodyNote(it) }
+        DeleteChoice(RecordKind.entries, kind, { it.label }) { kind = it; asked = null }
+        if (kind != RecordKind.CONNECTIONS) DeleteChoice(RecordTime.entries, time, { it.label }) { time = it; asked = null }
+        PillButton(stringResource(R.string.traxk_delete_action), { scope.launch { asked = Deletion(kind, time, health.countRecords(kind, time)) } }, style = PillStyle.TONAL)
+        if (asked?.count?.all == 0) BodyNote(stringResource(R.string.traxk_delete_none))
     }
 
-    if (confirming) {
-        OmbSheet(onDismiss = { confirming = false }) {
+    asked?.takeIf { it.count.all > 0 }?.let { picked ->
+        OmbSheet(onDismiss = { asked = null }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.traxk_delete_confirm_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+                Text(counted(R.plurals.traxk_delete_question, picked.count.all), style = Omb.text.sheetTitle, color = Omb.colors.text)
+                val chosen = listOfNotNull(picked.kind.label, picked.time.label.takeIf { picked.kind != RecordKind.CONNECTIONS }).map { stringResource(it) }
+                Text(chosen.joinToString("\u00A0· "), style = Omb.text.cardTitle, color = Omb.colors.text)
                 BodyNote(stringResource(R.string.traxk_delete_confirm_warning))
-                if (cpap && category == DeleteCategory.SLEEP) BodyNote(stringResource(R.string.cpap_with_sleep_deleted))
+                if (picked.count.cpap > 0) BodyNote(stringResource(R.string.cpap_with_sleep_deleted))
                 PillButton(
                     stringResource(R.string.traxk_delete_confirm_button),
                     {
-                        confirming = false
-                        val now = System.currentTimeMillis() / 1000L
-                        val zone = ZoneId.systemDefault()
-                        val todayDay = LocalDate.now(zone).toEpochDay()
-                        val (fromSec, toSec) = when (range) {
-                            DeleteRange.LAST_7D -> (now - 7 * 86_400L) to (now + 86_400L)
-                            DeleteRange.LAST_30D -> (now - 30 * 86_400L) to (now + 86_400L)
-                            DeleteRange.OLDER_90D -> 0L to (now - 90 * 86_400L)
-                            DeleteRange.ALL -> 0L to (now + 86_400L)
-                        }
-                        val (fromDay, toDay) = when (range) {
-                            DeleteRange.LAST_7D -> (todayDay - 7L) to (todayDay + 1L)
-                            DeleteRange.LAST_30D -> (todayDay - 30L) to (todayDay + 1L)
-                            DeleteRange.OLDER_90D -> Long.MIN_VALUE to (todayDay - 90L)
-                            DeleteRange.ALL -> Long.MIN_VALUE to Long.MAX_VALUE
-                        }
-                        when (category) {
-                            DeleteCategory.SLEEP -> {
-                                health.deleteSleepData(fromSec, toSec)
-                                feedback = resources.getString(R.string.traxk_delete_requested)
-                            }
-                            DeleteCategory.WORKOUTS -> {
-                                health.deleteWorkoutData(fromSec, toSec)
-                                feedback = resources.getString(R.string.traxk_delete_requested)
-                            }
-                            DeleteCategory.DIARY -> {
-                                val count = SleepDiaryStore.deleteRange(context, fromDay, toDay) + DiscoveryStore.deleteReasons(context, fromDay, toDay)
-                                feedback = resources.getString(R.string.traxk_delete_done_count, count)
-                            }
-                            DeleteCategory.CONNECTION_LOG -> {
-                                ConnectionHistoryStore.clear(context)
-                                feedback = resources.getString(R.string.traxk_delete_conn_cleared)
-                            }
-                        }
+                        asked = null
+                        health.deleteRecords(picked.kind, picked.time)
                     },
                     Modifier.fillMaxWidth(),
                     large = true,
                     container = Omb.colors.onRoseContainer,
                     content = Omb.colors.roseContainer,
                 )
-                PillButton(stringResource(R.string.cancel), { confirming = false }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+                PillButton(stringResource(R.string.cancel), { asked = null }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> DeleteChoice(options: List<T>, selected: T, label: (T) -> Int, onSelect: (T) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        options.forEach { option ->
+            FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(stringResource(label(option))) })
         }
     }
 }
@@ -399,7 +355,7 @@ private fun CountTile(value: Int?, label: String) {
 internal fun ImportMiFitnessPage(health: HealthViewModel = viewModel()) {
     val navigator = nav
     val state by health.importState.collectAsStateWithLifecycle()
-    var picked by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var picked by retain { mutableStateOf<List<Uri>>(emptyList()) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             health.cancelMiFitnessAudit()
@@ -552,8 +508,8 @@ private fun importCategoryLabel(category: club.touchtech.openmemeband.protocol.m
 /** The export's password: used for this one import, never stored or logged. */
 @Composable
 private fun ImportPasswordSheet(onStart: (CharArray) -> Unit, onDismiss: () -> Unit) {
-    // Plain remember, not rememberSaveable: the password must not end up in saved state.
-    val password = remember { TextFieldState() }
+    // Turning the phone keeps it, and it never goes to the saved state on disk.
+    val password = retain { TextFieldState() }
     OmbSheet(onDismiss = { password.clearText(); onDismiss() }) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.h_import_password_title), style = Omb.text.sheetTitle, color = Omb.colors.text)

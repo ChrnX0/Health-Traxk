@@ -35,9 +35,6 @@ public object WorkoutRecords {
         public fun takenBy(start: Long): List<RecordTaken<Kind>> = records.mapNotNull { it.takenBy(start) }
     }
 
-    /** When the last workout to beat a record began. */
-    public fun latest(sports: List<Sport>): Long? = sports.flatMap { it.records }.latest()
-
     /** The records of each sport. The one done most comes first, and of two done as often the one done last. */
     public fun of(entries: List<Entry>): List<Sport> = entries.groupBy { it.sport }.toList()
         .sortedWith(compareByDescending<Pair<Int, List<Entry>>> { (_, of) -> of.size }.thenByDescending { (_, of) -> of.maxOf { it.start } })
@@ -49,12 +46,12 @@ public object WorkoutRecords {
     private fun measure(kind: Kind, e: Entry): Int? = when (kind) {
         Kind.DURATION -> e.seconds
         // The seconds are whole ones, so the last of them may not be over.
-        Kind.DISTANCE -> e.metres?.takeIf { it > 0 && e.seconds + 1 > quickest(it, e.onFoot) }
+        Kind.DISTANCE -> e.metres?.takeIf { it > 0 && e.seconds + 1 > quickest(it.toDouble(), e.onFoot) }
         Kind.CLIMB -> e.climbed?.takeIf { it <= e.seconds * STEEPEST }
     }?.takeIf { kind.told(it) > 0 }
 
     /** The least seconds that anyone has needed for [metres]: with less, the distance was measured wrong. */
-    private fun quickest(metres: Int, onFoot: Boolean): Double {
+    internal fun quickest(metres: Double, onFoot: Boolean): Double {
         if (!onFoot) return metres / FASTEST
         val next = RUN.indexOfFirst { it.first >= metres }.let { if (it < 0) RUN.lastIndex else maxOf(it, 1) }
         val (shorter, itsTime) = RUN[next - 1]

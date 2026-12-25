@@ -188,7 +188,7 @@ class SentToHealthConnectTest : RealApp() {
         val file = zip("hlth_center_sport_record", "Uid,Sid,Key,Time,Category,Value,UpdateTime\n$runs")
         tap("Selecionar os arquivos")
         shadowOf(activity).receiveResult(shadowOf(activity).nextStartedActivityForResult.intent, Activity.RESULT_OK, Intent().setData(file))
-        tap("Prévia da importação")
+        tap("Ver o que será importado")
         tap("Confirmar importação")
     }
 
@@ -266,7 +266,8 @@ class SentToHealthConnectTest : RealApp() {
         open()
         tap("Pulseira conectada")
         assertSees("Fila de sincronização")
-        assertSees("Lotes pendentes p/ Conexão Saúde: 1")
+        assertSees("Nada chegando da pulseira · arquivos por ler: 0")
+        assertSees("Arquivos à espera de ir para a Conexão Saúde: 1")
         tap("Alça do painel")
         hub.setAutomaticHealthConnect(false)
         dropScreen()
@@ -274,7 +275,7 @@ class SentToHealthConnectTest : RealApp() {
         tap("Pulseira conectada")
         assertSees("Fila de sincronização")
         assertSees("Sincronização desativada")
-        assertGone("Lotes pendentes p/ Conexão Saúde")
+        assertGone("Arquivos à espera de ir para a Conexão Saúde")
         band.disconnect()
     }
 

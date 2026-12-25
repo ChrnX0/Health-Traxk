@@ -93,7 +93,7 @@ fun TasksScreen(vm: TasksViewModel = viewModel(), setup: SetupViewModel = viewMo
     val (phase, retry) = rememberListPhase(link, setupState.isReady, book != null, refused)
     val connect = rememberConnectAction(setup)
     var editing by rememberSaveable { mutableStateOf<Editing?>(null) }
-    var confirmDupes by remember { mutableStateOf(false) }
+    var confirmDupes by rememberSaveable { mutableStateOf(false) }
     val cleaning by vm.cleaning.collectAsStateWithLifecycle()
     val now = rememberNow(60_000L)
     CollectBandMessages(vm.messages)
@@ -382,9 +382,9 @@ private fun TaskEditorSheet(
     }
     // One already on the band without a title may stay so.
     val nameless = title.isBlank() && task?.title?.isBlank() != true
-    var pickingDate by remember { mutableStateOf(false) }
-    var pickingTime by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
+    var pickingTime by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     OmbSheet(onDismiss) {
         Text(stringResource(if (task == null) R.string.band_task_new else R.string.band_task_edit), style = BandType.sheetTitle, color = c.text)

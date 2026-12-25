@@ -55,8 +55,7 @@ class UnfinishedDayTest : InTheMorning() {
         tap("Relatório de saúde em PDF")
         tap("Leituras diárias")
         tap("Revisar relatório")
-        assertSees("Revise antes de compartilhar")
-        return texts().single { it.startsWith("Relatório de saúde em PDF\n") }
+        return reviewedReport()
     }
 
     @Test
@@ -65,16 +64,16 @@ class UnfinishedDayTest : InTheMorning() {
         day(1, steps = 10_000, resting = 60)
         day(2, steps = 8_000, resting = 58)
         val report = report()
-        assertTrue(report, "Passos: média 9000, de 8000 a 10000, em 2 de 7 dias.\nA conta dos passos não inclui hoje, que ainda não acabou." in report)
-        assertTrue("today has its line all the same: $report", "Passos 1000" in report)
-        assertTrue("last night's resting pulse is whole already: $report", "FC em repouso: média 56, de 50 a 60, em 3 de 7 dias.\n" in report)
+        assertTrue(report, "Passos: média 9.000, de 8.000 a 10.000, em 2 de 7 dias.\nA conta dos passos não inclui hoje, que ainda não acabou." in report)
+        assertTrue("today has its line all the same: $report", "Passos 1.000" in report)
+        assertTrue("last night's resting pulse is whole already: $report", "Frequência em repouso: média 56, de 50 a 60, em 3 de 7 dias.\n" in report)
     }
 
     @Test
     fun `a report with nothing but today has its steps`() {
         day(0, steps = 1_000)
         val report = report()
-        assertTrue(report, "Passos: média 1000, de 1000 a 1000, em 1 de 7 dias." in report)
+        assertTrue(report, "Passos: média 1.000, de 1.000 a 1.000, em 1 de 7 dias." in report)
         assertFalse(report, "não inclui hoje" in report)
         // Going back to the choices, it can be asked for again.
         tap("Editar")
@@ -278,7 +277,7 @@ class UnfinishedDayTest : InTheMorning() {
         look()
         go(Route.MetricDetail(Metric.HEART_RATE))
         tap("Sobre estas leituras")
-        assertSees("Qualidade das amostras: boa continuidade")
+        assertSees("Leituras bem distribuídas pelo dia")
     }
 
     @Test
@@ -288,7 +287,7 @@ class UnfinishedDayTest : InTheMorning() {
         go(Route.MetricDetail(Metric.SPO2))
         assertSees("Bem medido:")
         tap("Sobre estas leituras")
-        assertSees("Qualidade das amostras: boa continuidade")
+        assertSees("Leituras bem distribuídas pelo dia")
         assertFalse(texts().any { "Horas com poucas leituras" in it })
     }
 }

@@ -26,10 +26,10 @@ import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.SleepDays
+import club.touchtech.openmemeband.ui.today.dateTimeText
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.util.Formatter
 import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -116,6 +116,8 @@ internal object HomeWidgets {
         scope.launch { draw(app, kind, null) }
     }
 
+    /** One at a time: what was being drawn as the user hid the values would still put them there, over the widget that hides them. */
+    @Synchronized
     fun draw(context: Context, kind: Class<out HomeWidget>, only: IntArray?) {
         // Null on phones without home-screen widgets.
         val manager = AppWidgetManager.getInstance(context) ?: return
@@ -183,7 +185,7 @@ internal object HomeWidgets {
     private fun whenText(context: Context, millis: Long, offsetSeconds: Int? = null): String {
         val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL or DateUtils.FORMAT_NO_YEAR
         val zone = offsetSeconds?.takeIf { it in -64_800..64_800 }?.let { TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(it)).id } ?: ZoneId.systemDefault().id
-        return DateUtils.formatDateRange(context, Formatter(StringBuilder(), context.resources.configuration.locales[0]), millis, millis, flags, zone).toString()
+        return dateTimeText(context, millis, flags, zone)
     }
 
     /** A layout for a shape of room, and the height in dp of each of its lines at the usual text size, as the file has them in sp. */
