@@ -852,7 +852,7 @@
     <string name="traxk_band_state_left">Time left at this pace</string>
     <string name="traxk_band_state_left_sub">About %1$s\u00A0days</string>
     <string name="traxk_band_state_charged">Last charge seen</string>
-    <string name="traxk_band_state_note">The app counts from the battery levels the band reports. A charge made away from the phone can make the use look lower. The band doesn’t report battery wear.</string>
+    <string name="traxk_band_state_note">The app counts from the battery levels the band reports. A charge made away from the phone can make the use look lower until the band hands over its notes. The band doesn’t report battery wear.</string>
     <string name="traxk_fwmap_title">What the band answers</string>
     <string name="traxk_fwmap_row_sub">Features and measurements, by firmware</string>
     <string name="traxk_fwmap_intro">Recorded from real answers, for each model and firmware version this app has connected to.</string>
@@ -997,6 +997,7 @@
     <string name="traxk_evidence_work">Working days</string>
     <string name="traxk_evidence_off">Days off</string>
     <string name="traxk_interruptions_worn">The band reported being off the wrist: %1$s. Only known while it was connected to the phone.</string>
+    <string name="traxk_interruptions_noted">The band noted that it was off the wrist: %1$s.</string>
     <string name="traxk_exp_spread">Half of the nights fall within a range of %1$s (with) and %2$s (without).</string>
     <string name="traxk_exp_within">The difference is within what your nights already vary by themselves.</string>
     <string name="traxk_exp_confounders">These also differ between the two groups and could explain the result:</string>

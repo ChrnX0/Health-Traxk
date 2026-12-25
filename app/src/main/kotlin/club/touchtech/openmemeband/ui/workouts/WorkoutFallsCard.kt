@@ -102,6 +102,7 @@ internal fun WorkoutFallsCard(falls: WorkoutFalls, begin: Long, alike: DropsAlik
                 if (rests.isEmpty()) null else stringResource(R.string.wfall_how_rests),
                 if (usual == null) null else stringResource(R.string.wfall_how_usual, rests.size),
                 falls.rests?.quality?.takeIf { rests.isNotEmpty() && it.grade != MetricQuality.Grade.GOOD }?.let { stringResource(R.string.wfall_how_part, it.coveragePercent) },
+                if (after.none { (_, drop) -> drop.exact }) null else stringResource(R.string.wfall_how_heard),
                 if (after.all { (_, drop) -> drop.exact }) null else stringResource(R.string.wfall_how_after),
                 if (alike == null) null else stringResource(R.string.wfall_how_alike),
                 stringResource(R.string.wfall_how_limits),

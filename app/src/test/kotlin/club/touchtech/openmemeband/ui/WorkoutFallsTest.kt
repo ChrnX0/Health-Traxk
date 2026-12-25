@@ -86,21 +86,23 @@ class WorkoutFallsTest : RealApp() {
         assertSees("Em 2 min: cerca de 40 bpm")
         assertFalse("nothing was measured in the rests", sees("Bem medido"))
         explain("Queda do batimento")
-        assertSees("Depois do fim a pulseira só guardou uma leitura por minuto")
+        assertSees("“Cerca de” quer dizer que não houve leitura bem naquele momento")
+        assertFalse(sees("continuou ouvindo a pulseira"))
         assertFalse(sees("Um descanso é"))
     }
 
     @Test
     fun `read to the second, the fall after the end speaks when there were too few rests`() {
-        store.putSets(noon(1), 20, 33, on = 130)
+        store.putSets(noon(1), 20, 33, on = 150)
         show(noon(1))
         assertSees("20 bpm a menos em 1 min")
         assertSees("Depois do fim do treino")
-        assertSees("Em 2 min: 25 bpm")
+        assertSees("Em 2 min: 32 bpm")
         assertSees("Descansos durante o treino")
         assertSees("4:11 · 33 bpm, de 150 para 117")
         explain("Queda do batimento")
-        assertFalse(sees("uma leitura por minuto"))
+        assertSees("Depois do fim o app continuou ouvindo a pulseira por 2 minutos e meio")
+        assertFalse(sees("“Cerca de” quer dizer"))
     }
 
     @Test

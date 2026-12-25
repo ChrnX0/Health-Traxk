@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,13 +31,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.WearLogStore
 import club.touchtech.openmemeband.health.nearest
+import club.touchtech.openmemeband.health.offWrist
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.RoutineExperiment
 import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
+import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.components.KeepFirst
@@ -50,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
+import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
@@ -425,9 +430,20 @@ internal fun SleepPeriodComparisonCard(
     }
 }
 
+/** The [times] off the wrist in a night: the ones that the band [noted] by itself, or those that it told while the phone was near. */
+internal class OffWrist(val times: List<WearLog.Span> = emptyList(), val noted: Boolean = false)
+
+/** For [night], whose longest stretch is kept under [sleep]. */
+internal fun timesOffWrist(context: Context, store: HealthStore, sleep: Long, night: SleepNight): OffWrist {
+    val (from, to) = night.session.start to night.session.end
+    val asleep = night.stages.filter { it.stage != SleepStage.AWAKE && it.stage != SleepStage.OUT_OF_BED }.map { WearLog.Span(it.start, it.end) }
+    val noted = store.offWrist(sleep, from, to, asleep)
+    return if (noted.isNotEmpty()) OffWrist(noted, noted = true) else OffWrist(WearLogStore.offWrist(context, from, to))
+}
+
 /** Idea 026: Separates awakenings, off-wrist segments, and missing-sample gaps. */
 @Composable
-internal fun SleepInterruptionsCard(interruptions: SleepInterruptions, offWrist: List<WearLog.Span>, zone: ZoneId) {
+internal fun SleepInterruptionsCard(interruptions: SleepInterruptions, offWrist: OffWrist, zone: ZoneId) {
     val c = Omb.colors
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
@@ -448,9 +464,9 @@ internal fun SleepInterruptionsCard(interruptions: SleepInterruptions, offWrist:
                 color = c.text,
             )
         }
-        if (offWrist.isNotEmpty()) {
-            val times = offWrist.map { "${clock(it.start, zone)}–${clock(it.end, zone)}" }.joinToString(", ")
-            Text(stringResource(R.string.traxk_interruptions_worn, times), style = Omb.text.body, color = c.text)
+        if (offWrist.times.isNotEmpty()) {
+            val times = offWrist.times.map { "${clock(it.start, zone)}–${clock(it.end, zone)}" }.joinToString(", ")
+            Text(stringResource(if (offWrist.noted) R.string.traxk_interruptions_noted else R.string.traxk_interruptions_worn, times), style = Omb.text.body, color = c.text)
         }
         if (interruptions.gapCount > 0) {
             Text(

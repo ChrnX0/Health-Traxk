@@ -20,8 +20,9 @@ object BandListKeys {
     const val DAYS_OFF = "list_days_off"
     const val CITIES = "list_cities"
 
-    /** Only whether it works is kept of this one. */
+    /** Only whether they work is kept of these. */
     const val FACE_STYLE = "face_style"
+    const val USAGE = "usage_record"
 }
 
 /** What was done to an entry of a list, and what to say when the band doesn't answer. */

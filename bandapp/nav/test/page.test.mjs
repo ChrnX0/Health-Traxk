@@ -43,6 +43,15 @@ test('directions that ended while the link was down go away when it is back', ()
   assert.equal(band.keepOn, false)
 })
 
+test('the plate lights up close to the turn, not a thousand feet away', () => {
+  const lit = ['50 m', '51 m', '1.000 m', '1,2 km', '150 ft', '1,000 ft', '0.5 mi'].filter((d) => {
+    const a = start(newBand())
+    a.receive(step(d, 'Vire à esquerda', 'aa', 'f'.repeat(256)))
+    return a.app.close
+  })
+  assert.deepEqual(lit, ['50 m', '150 ft'])
+})
+
 test('an end with the link up still ends', () => {
   const band = newBand()
   const a = start(band)

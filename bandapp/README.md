@@ -16,7 +16,13 @@ CI builds the band apps before the APK and copies their `.rpk` into the APK's as
 
 To check a change compiles: `npm ci --ignore-scripts && npx aiot build` inside the app's folder.
 
-An app with a `test/` folder is tested by `tools/build-band-apps.sh` right after its build, so a failing test stops CI. Traxk's tests run the compiled page in Node with a fake band and a clock they control (`shared/testing/run-app.mjs`): build first, then `node --test test/*.test.mjs` in `bandapp/traxk`. They prove the logic and the messages, not how the band draws or buzzes.
+An app with a `test/` folder is tested by `tools/build-band-apps.sh` right after its build, so a failing test stops CI. Traxk's tests run the compiled page in Node with a fake band and a clock they control (`shared/testing/run-app.mjs`): build first, then `node --test test/*.test.mjs` in `bandapp/traxk`. They prove the logic and the messages, not how the band draws or buzzes. What the apps share has its own tests (`shared/test/`), which run first.
+
+### Texts that show whole
+
+A page can't ask the band how wide a text is, and a text longer than its place ends in "…" or runs under something else. `shared/letters.js` has the widths of the band's own letters (MiSans, from firmware 3.2.7), and `firstFit` picks the first of a page's sizes in which a name or an instruction shows whole. Sizes are classes: the band was never seen taking a font size from a `style`.
+
+Each app's `test/whole-texts.test.mjs` opens every page with the longest texts it can get and asks `shared/testing/screen.mjs` which of them would be cut, covered or out of the round ends of the screen. Add new pages and texts there. The boxes in it follow Xiaomi's documentation: where the band really breaks a line still needs a look on the wrist.
 
 ### Pinned tool dependencies
 
@@ -64,7 +70,7 @@ The phone opens Navigate once per trip, at the first moment the band is in conta
 
 Navigate 0.1.0 also took a PNG and showed it as a `data:` URI image, which froze the Band 10. Don't load images sent from the phone that way.
 
-Navigate 0.3.0 uses the Halo design: the arrow on a 180 px round plate that turns green within 50 m (150 ft) of the turn, the distance split into a big number and its unit, a 15-dot progress arc in the bottom of the pill, and screens for waiting, idle, arrived and phone disconnected. Its status icons are PNGs bundled in the rpk (`src/common/status/`), the first bundled images we ship.
+Navigate 0.3.0 uses the Halo design: the arrow on a 180 px round plate that turns green within 50 m (150 ft) of the turn, the distance split into a big number and its unit, a 15-dot progress arc in the bottom of the pill (the arrival goes on in a second line where the dots leave no room for the first), and screens for waiting, idle, arrived and phone disconnected. Its status icons are PNGs bundled in the rpk (`src/common/status/`), the first bundled images we ship.
 
 The turn is always Maps' own arrow. Navigate 0.4.0–0.4.2 tried our own bundled turn icons chosen from the instruction text; they were removed in 0.5.0 because reading the text can pick the wrong turn, while Maps' picture can't.
 
@@ -82,7 +88,7 @@ Bundled PNGs must be truecolour with an alpha channel (RGBA). The band draws a p
 
 The band saves the index as `idx`, each code as `c.<id>` (the `code` message's fields as JSON) and `have`, `{id: revision}` of the codes it has saved, in `@system.storage`. Without storage it works from what the phone sends while it's open. Names and contents are only shown, never sent back.
 
-Codes are drawn like Navigate's arrow: black blocks on a white panel, one per run of dark modules, a run identical to the one in the row above merged into it. 2D codes get floor(200 / `w`) px modules; barcodes 180 px bars, floor(308 / `h`) px each. A random-looking QR needs about 100 blocks at version 3 (29 modules with the quiet zone) and about 770 at version 10 (65), so the phone keeps codes small: it refuses a 2D code whose modules would be under 4 px (anything bigger than a version 7 QR code, 45 modules) and a barcode whose bars would be under 2 px (more than 154 modules). It encodes QR codes at the lowest error correction, which gives the biggest modules.
+Codes are drawn like Navigate's arrow: black blocks on a white panel, one per run of dark modules, a run identical to the one in the row above merged into it. 2D codes get floor(200 / `w`) px modules; barcodes 180 px bars, floor(308 / `h`) px each, which is what the phone counts on (`BandCodes.BARS_SPACE_PX`): until 0.3.0 the panel had room for only 288, so a barcode of 145 to 154 modules came out with 1 px bars. A random-looking QR needs about 100 blocks at version 3 (29 modules with the quiet zone) and about 770 at version 10 (65), so the phone keeps codes small: it refuses a 2D code whose modules would be under 4 px (anything bigger than a version 7 QR code, 45 modules) and a barcode whose bars would be under 2 px (more than 154 modules). It encodes QR codes at the lowest error correction, which gives the biggest modules.
 
 ### Traxk's messages
 

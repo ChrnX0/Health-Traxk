@@ -366,7 +366,7 @@ class HealthStoreTest {
 
     private val derived = listOf(
         "minutes", "summaries", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-        "sleep_motion", "band_summaries", "band_alerts",
+        "sleep_motion", "band_summaries", "band_alerts", "band_usage",
     )
 
     private fun day(values: Int) = List<Int?>(13) { values + it }
@@ -659,6 +659,21 @@ class HealthStoreTest {
         assertTrue(store.route(workoutStart).isEmpty())
         assertTrue(rows("workout_fields").isEmpty())
         assertEquals("points still waiting for a workout stay", 1, store.route(0).size)
+    }
+
+    @Test
+    fun `what was heard after a workout has no file of its own, outlives a rebuild and goes with the workout`() {
+        val other = importedWorkout(workoutStart - 86_400)
+        store.importBatch { it.workout(other) }
+        sync(workoutSummary)
+        fun heard(end: Long) = List(150) { HealthStore.Sample(end + 1 + it, 140 - it / 5, null, null) }
+        val end = store.workout(workoutStart)!!.end
+        store.putSamples(0, heard(other.end) + heard(end))
+        reread()
+        assertEquals(heard(other.end) + heard(end), store.samples(0))
+
+        store.deleteWorkoutsRange(workoutStart, workoutStart)
+        assertEquals("the other one keeps its own", heard(other.end), store.samples(0))
     }
 
     @Test

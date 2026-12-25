@@ -854,7 +854,7 @@
     <string name="traxk_band_state_left">Tempo restante nesse ritmo</string>
     <string name="traxk_band_state_left_sub">Cerca de %1$s\u00A0dias</string>
     <string name="traxk_band_state_charged">Última recarga vista</string>
-    <string name="traxk_band_state_note">O app calcula pelos níveis de bateria que a pulseira informa. Uma recarga feita longe do celular pode fazer o consumo parecer menor. A pulseira não informa o desgaste da bateria.</string>
+    <string name="traxk_band_state_note">O app calcula pelos níveis de bateria que a pulseira informa. Uma recarga feita longe do celular pode fazer o consumo parecer menor até a pulseira entregar as anotações dela. A pulseira não informa o desgaste da bateria.</string>
     <string name="traxk_fwmap_title">O que a pulseira responde</string>
     <string name="traxk_fwmap_row_sub">Recursos e medições, por firmware</string>
     <string name="traxk_fwmap_intro">Registrado a partir de respostas reais, para cada modelo e versão de firmware que este app já conectou.</string>
@@ -1002,6 +1002,7 @@
     <string name="traxk_evidence_work">Dias de trabalho</string>
     <string name="traxk_evidence_off">Folgas</string>
     <string name="traxk_interruptions_worn">A pulseira informou que estava fora do pulso: %1$s. Isso só é conhecido enquanto ela estava conectada ao celular.</string>
+    <string name="traxk_interruptions_noted">A pulseira anotou que estava fora do pulso: %1$s.</string>
     <string name="traxk_exp_spread">Metade das noites fica em uma faixa de %1$s (com) e %2$s (sem).</string>
     <string name="traxk_exp_within">A diferença está dentro do que suas noites já variam sozinhas.</string>
     <string name="traxk_exp_confounders">Estes pontos também mudam entre os dois grupos e podem explicar o resultado:</string>
