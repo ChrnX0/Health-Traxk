@@ -29,16 +29,27 @@ class PageMarginTest : WholeTexts() {
     private var loose = 0
     private var buttons = 0
     private var wrapped = 0
+    private var figures = 0
+    private var periods = 0
+    private var fields = 0
 
     private val SemanticsNode.dp get() = layoutInfo.density.density
     private val SemanticsNode.left get() = boundsInRoot.left / dp
 
     private fun SemanticsNode.laid() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first()
 
+    /** How large its letters are. */
+    private val SemanticsNode.letters get() = laid().layoutInput.style.fontSize.value
+
     private fun SemanticsNode.isCentred() = laid().layoutInput.style.textAlign == TextAlign.Center
 
     /** The title of a section, on one line. */
     private fun SemanticsNode.isTitle() = SemanticsProperties.Heading in config && laid().let { it.layoutInput.style.fontSize == 16.sp && it.lineCount == 1 }
+
+    /** The figure of a cell that has its name over it. */
+    private fun SemanticsNode.figure(): SemanticsNode? = all(this).filter { SemanticsActions.GetTextLayoutResult in it.config }.takeIf { it.size > 1 }?.let { (name, figure) ->
+        figure.takeIf { it.letters > name.letters && it.boundsInRoot.top >= name.boundsInRoot.bottom - 1 }
+    }
 
     /** The edge of a shape in the colour of its ground is a shade off, which no eye sees. */
     private fun near(one: Int, other: Int) = listOf(16, 8, 0).all { abs((one shr it and 0xFF) - (other shr it and 0xFF)) < 2 }
@@ -76,6 +87,33 @@ class PageMarginTest : WholeTexts() {
         return (over.toInt() until (box.top + 2 * option.dp).toInt()).all { y -> near(getPixel(x, y), ground) }
     }
 
+    /** The places with nothing between two cards of the page, by where they begin and how high they are, in pixels. */
+    private fun Bitmap.betweenCards(dp: Float): List<Pair<Int, Int>> {
+        val sides = listOf(32 * dp, width / 2f, width - 32 * dp).map(Float::toInt)
+        val bare = (0 until height).map { y -> (0 until width step 4).all { near(getPixel(it, y), getPixel(2, 2)) } }
+        // A card has its colour on both sides and in the middle, right after its corners.
+        fun isCard(y: Int) = y in 0 until height && sides.all { !near(getPixel(it, y), getPixel(2, 2)) }
+        val found = mutableListOf<Pair<Int, Int>>()
+        var from = -1
+        bare.forEachIndexed { y, empty ->
+            if (empty && from < 0) from = y
+            if (!empty && from >= 0) {
+                if (isCard(from - (2 * dp).toInt()) && isCard(y + (2 * dp).toInt())) found += from to y - from
+                from = -1
+            }
+        }
+        return found
+    }
+
+    /** How far before the edge of its card the last thing on the line of [text] ends, in dp, or null where no card lies. */
+    private fun Bitmap.lastOnLine(text: SemanticsNode): Float? {
+        val y = text.boundsInRoot.center.y.toInt().coerceIn(0, height - 1)
+        val edge = width - 16 * text.dp
+        val ground = getPixel((edge - 2 * text.dp).toInt(), y)
+        if (near(ground, getPixel(2, y)) || !near(ground, getPixel((18 * text.dp).toInt(), y))) return null
+        return (edge.toInt() - 3 downTo (edge - 20 * text.dp).toInt()).firstOrNull { !near(getPixel(it, y), ground) }?.let { (edge - 1 - it) / text.dp }
+    }
+
     private fun astray(where: String): List<String> {
         val page = screen()
         val texts = parts().filter { SemanticsActions.GetTextLayoutResult in it.config && inWindow(it) && it.boundsInRoot.height > 2 }
@@ -100,16 +138,49 @@ class PageMarginTest : WholeTexts() {
             val least = if (page.plain(right, page.width - 2f, text.boundsInRoot.top + 8 * text.dp)) 20 else 32
             "$where: '${words(text).take(60)}' ends $end dp before the edge, and not $least".takeIf { end < least - 0.5f }
         }
+        // A name over its figure, beside another: the names may take one line and two, and the figures still stand on one.
+        val cells = parts().filter { it.config.isMergingSemanticsOfDescendants && inWindow(it) }.mapNotNull { cell -> cell.figure()?.let { cell.boundsInRoot to it } }
+        val steps = cells.flatMap { (box, figure) ->
+            cells.filter { (other, _) -> abs(other.top - box.top) < 1 && other.left - box.right in 0f..24 * figure.dp }
+                .map { (_, next) -> next to (next.boundsInRoot.top - figure.boundsInRoot.top) / figure.dp }.filter { (_, far) -> abs(far) > 1 }
+                .map { (next, far) -> "$where: '${words(next)}' stands $far dp lower than '${words(figure)}' beside it" }
+        }
+        figures += cells.size
         val hidden = parts().filter { it.isButton() && inWindow(it) }.mapNotNull { page.lost(it) }
-        // Those of the bar at the bottom have no track.
-        val options = parts().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab && inWindow(it) && it.boundsInRoot.bottom < page.height - 100 * it.dp }
+        // A week or a month between the arrows to the one before and the one after.
+        val arrows = parts().filter { it.isButton() && inWindow(it) && it.boundsInRoot.width < 60 * it.dp }.partition { "anterior" in words(it) }
+        val aside = arrows.first.mapNotNull { before ->
+            fun onLine(other: SemanticsNode) = other.boundsInRoot.left > before.boundsInRoot.left && abs(other.boundsInRoot.center.y - before.boundsInRoot.center.y) < 8 * other.dp
+            val after = arrows.second.filter(::onLine).maxByOrNull { it.left } ?: return@mapNotNull null
+            val name = texts.filter { onLine(it) && it.left < after.left }.minByOrNull { it.left } ?: return@mapNotNull null
+            val (start, end) = name.laid().run { name.boundsInRoot.left + getLineLeft(0) to name.boundsInRoot.left + getLineRight(0) }
+            val far = ((start - before.boundsInRoot.right) - (after.boundsInRoot.left - end)) / 2 / name.dp
+            periods++
+            "$where: '${words(name)}' stands ${abs(far)} dp aside of the middle of its arrows".takeIf { abs(far) > 2 }
+        }
+        val (onBar, options) = parts().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab && inWindow(it) }.partition { it.boundsInRoot.bottom > page.height - 100 * it.dp }
+        // Under the last card of a tab comes the bar at the bottom.
+        val end = (onBar.minOfOrNull { it.boundsInRoot.top - 40 * it.dp } ?: page.height.toFloat()) / texts.first().dp
+        val holes = page.betweenCards(texts.first().dp).map { (y, high) -> y / texts.first().dp to high / texts.first().dp }.filter { (y, high) -> high > 18 && y + high < end }
+            .map { (y, high) -> "$where: $high dp of nothing between two cards, at $y dp" }
+        val close = others.mapNotNull { text -> page.lastOnLine(text)?.takeIf { it < 15.5f }?.let { "$where: what ends the line of '${words(text).take(40)}' stands $it dp before the edge of its card" } }
+        // A field that opens a calendar or a list, its name over what it holds, lies on a card as the rest of a page does.
+        val held = parts().filter { it.isButton() && inWindow(it) && it.boundsInRoot.width > page.width / 2 }.mapNotNull { field ->
+            all(field).filter { SemanticsActions.GetTextLayoutResult in it.config }.takeIf { it.size == 2 && it[0].letters < it[1].letters }?.let { field to it.joinToString(": ", transform = ::words) }
+        }
+        val hollow = held.filter { (field, _) ->
+            val y = field.boundsInRoot.center.y
+            val (out, inside) = listOf(-3, 5).map { maxOf(0f, field.boundsInRoot.left + it * field.dp) }
+            !page.plain(out, inside, y) && near(page.getPixel(out.toInt(), y.toInt()), page.getPixel(inside.toInt(), y.toInt()))
+        }.map { (_, said) -> "$where: the field '$said' has an outline and no card" }
+        fields += held.size
         val trackless = options.filter { page.trackless(it, options) }
         loose += bare.size
         buttons += starts.size
         wrapped += long.size
         return bare.filter { it.left != 20f }.map { "$where: '${words(it).take(60)}' at ${it.left}" } +
             starts.filter { b -> lines.none { abs(it - b.left) < 1 } }.map { "$where: the button '${words(it)}' at ${it.left}" } +
-            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + uneven + over
+            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + uneven + over + steps + aside + holes + close + hollow
     }
 
     @Test
@@ -120,7 +191,7 @@ class PageMarginTest : WholeTexts() {
         show()
         val data = listOf(
             Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH), Route.Records, Route.Discoveries, Route.Explorer, Route.StrengthLog, Route.StrengthExercises, Route.MuscleSets,
-            Route.StrengthExercise("Supino"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.LightMovement(today),
+            Route.StrengthExercise("Supino"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.LightMovement(today),
             Route.ActiveMinutes(today), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.CpapNight(LocalDate.of(2025, 12, 28)),
         ) + Metric.entries.flatMap { m -> listOf(Period.DAY, Period.WEEK, Period.MONTH).map { Route.MetricDetail(m, period = it) } }
         val wrong = Tab.entries.flatMap { tab ->
@@ -133,7 +204,10 @@ class PageMarginTest : WholeTexts() {
             astray("$route").also { back() }
         }
         assertEquals("", wrong.joinToString("\n"))
-        assertTrue("only $loose texts on a page, $buttons text buttons and $wrapped texts of several lines", loose > 100 && buttons > 5 && wrapped > 100)
+        assertTrue(
+            "only $loose texts on a page, $buttons text buttons, $wrapped texts of several lines, $figures figures with a name over them, $periods names between two arrows and $fields fields",
+            loose > 100 && buttons > 5 && wrapped > 100 && figures > 50 && periods > 10 && fields > 3,
+        )
     }
 
     /** The rows of "Todas" lay on no card, and the hour of the reminder and what a wrong record can be were just words. */
