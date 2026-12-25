@@ -13,6 +13,8 @@ on:
         default: false
       round:
         type: string
+      from:
+        type: string
   schedule:
     - cron: '43 4 * * *'
   workflow_dispatch:
@@ -78,6 +80,15 @@ jobs:
           done
           echo "::error::There is nothing to open: the job \"apk\" gave no APK (${ended:-not yet ended})."
           exit 1
+      - name: Take the APK of another check
+        if: inputs.from
+        run: |
+          for _ in $(seq 100); do
+            ready="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ inputs.from }}/artifacts?name=health-traxk-debug" --jq .total_count)" || ready=0
+            [ "$ready" = 0 ] || break
+            sleep 15
+          done
+          gh run download ${{ inputs.from }} -n health-traxk-debug -D check
       - uses: actions/download-artifact@v4
         if: inputs.check
         with:
@@ -86,7 +97,7 @@ jobs:
       - name: Walk through the app
         run: |
           [ ! -d check ] || mv check/published/app-published.apk newer.apk
-          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --out walk ${{ inputs.check && '--seconds 150' || '--seconds 150' }}
+          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --out walk ${{ inputs.from && '--seconds 1500 --kills' || '--seconds 150' }}
       - if: always()
         run: tail -20 emulator.log
       # What it saw: a picture and the texts of each page, what it pressed, and the log of Android.

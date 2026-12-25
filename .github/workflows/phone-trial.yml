@@ -1,4 +1,4 @@
-# Only on this branch: the short walk of a check, six times over, to see that it never fails by itself.
+# Only on this branch: the short walk of a check, six times over, to see that it never fails by itself, and the long one with the APK of a pull request.
 name: Phone trial
 
 on:
@@ -14,6 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  long:
+    uses: ./.github/workflows/phone.yml
+    with:
+      round: long
+      from: '51818991281'
   short:
     strategy:
       fail-fast: false
