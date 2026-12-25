@@ -17,8 +17,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
@@ -98,11 +96,12 @@ private fun AtThisPace(heart: HeartAtPace, zone: ZoneId) {
     Text(title, style = Omb.text.chip, color = c.text)
     ChartScrub(
         slots = each.size,
+        name = title,
         tip = { i -> each.getOrNull(i)?.let { stringResource(R.string.workouts_value_level, dayName(it.start, zone), stringResource(R.string.workouts_value_bpm, it.bpm)) } },
         modifier = Modifier.fillMaxWidth(),
         mirrorInRtl = true,
     ) { picked ->
-        Canvas(Modifier.fillMaxWidth().height(80.dp).semantics { contentDescription = title }) {
+        Canvas(Modifier.fillMaxWidth().height(80.dp)) {
             val big = 6.dp.toPx()
             fun y(beats: Int) = size.height / 2 - (size.height / 2 - big) * beats / reach
             val band = y(1 - HeartAtPace.DIFFERS) - y(HeartAtPace.DIFFERS - 1)
