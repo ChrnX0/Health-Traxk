@@ -296,7 +296,8 @@
     <string name="phase9_report_privacy">The PDF is made on this phone, and you choose who to send it to. Whoever gets it may keep a copy.</string>
     <string name="phase9_report_review">Review report</string>
     <string name="phase9_report_range">Period: %1$s to %2$s</string>
-    <string name="phase9_report_limits">Some records may be missing. Each day shows the longest sleep that ended on it, without the naps. A day without a record doesn’t tell why. This isn’t a diagnosis.</string>
+    <string name="phase9_report_limits">Some records may be missing, and a day without a record doesn’t tell why. This isn’t a diagnosis.</string>
+    <string name="phase9_report_sleep_limit">Each day shows the longest sleep that ended on it, without the naps.</string>
     <string name="phase9_report_with_source">%1$s\u00A0· source: %2$s</string>
     <string name="phase9_report_source_import">Mi Fitness import</string>
     <string name="phase9_report_source_band">band sync</string>
@@ -1127,7 +1128,7 @@
     <string name="traxk_file_app_refused">The band said no (code %1$d). It may be busy or out of space.</string>
     <string name="traxk_file_upload_refused">The band refused the upload (error %1$d)</string>
     <string name="traxk_file_face_failed">The band couldn\'t install the face (code %1$d)</string>
-    <string name="traxk_file_failed">Failed (%1$s)</string>
+    <string name="traxk_file_failed">Something went wrong. Try again.</string>
     <string name="traxk_file_stopped">Sending stopped before the end. Try again.</string>
     <plurals name="traxk_plan_done_of">
         <item quantity="one">Plan: %1$d of %2$d session done\u00A0· %3$s planned</item>

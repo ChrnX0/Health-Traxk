@@ -103,6 +103,12 @@ public object SensorProfiles {
     public fun snapshot(current: Map<SettingKind, ByteArray>): Map<SensorField, Int> =
         SensorField.entries.mapNotNull { f -> current[f.kind]?.let(f::read)?.let { f to it } }.toMap()
 
+    /**
+     * What the band is to have with [profile] on. [before] is what it had before the profiles that changed it: what an earlier one
+     * changed, and this one has no value for, goes back.
+     */
+    public fun wanted(profile: SensorProfile, before: Map<SensorField, Int>): Map<SensorField, Int> = before + profile.targets
+
     /** What setting [targets] would change. Fields the band doesn't report are left out. */
     public fun changes(targets: Map<SensorField, Int>, current: Map<SettingKind, ByteArray>): List<Change> {
         val now = snapshot(current)

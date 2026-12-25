@@ -41,6 +41,7 @@ import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.WheelchairPushesRecord
 import club.touchtech.openmemeband.protocol.data.ExternalDays
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.reflect.KClass
 
@@ -59,9 +60,14 @@ internal data class ExternalRow(
     val detail: String? = null,
     /** Package of the app that wrote it. */
     val app: String,
-    /** The device that measured it warned that the number may be off. Only the own ones tell. */
-    val warned: Boolean = false,
-)
+    /** The device noticed that the body moved, or that its cuff or the wrist wasn't as it has to be: the number may be off. Only the own ones tell. */
+    val badlyTaken: Boolean = false,
+    /** It noticed beats out of rhythm, which says nothing against the number. */
+    val irregular: Boolean = false,
+) {
+    /** The clock of the place where it was recorded, or that of the [phone] where its app didn't say. */
+    fun clock(phone: ZoneId): ZoneId = tz?.let { ZoneOffset.ofTotalSeconds(it) } ?: phone
+}
 
 /**
  * A type of record read from other apps. [value] units: kg, %, cm, kcal, mmHg, mg/dL, °C, bpm, ms, breaths/min,

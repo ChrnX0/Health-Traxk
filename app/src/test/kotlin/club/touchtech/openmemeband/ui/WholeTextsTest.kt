@@ -716,8 +716,9 @@ class WholeTextsTest : WholeTexts() {
         wholeAtEverySize(Tab.TODAY, "Todas") {
             tap("Todas")
             tap("Relatório de saúde em PDF")
-            listOf("Leituras diárias", "Ocorrências notadas pela pulseira", "Diário: como foi a noite e os fatores").forEach(::tap)
+            listOf("Pressão arterial", "Leituras diárias", "Ocorrências notadas pela pulseira", "Diário: como foi a noite e os fatores").forEach(::tap)
             assertSees("Saturação baixa")
+            assertSees("Se você toma remédio para a pressão, escreva qual e a que horas. O médico precisa saber.")
             assertWhole("the choices of the report")
             tap("Revisar relatório")
             assertSees("Frequência alta · 10:10 – 12:50 · limite de 100 bpm · até 128 bpm")

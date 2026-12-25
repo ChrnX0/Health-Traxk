@@ -111,9 +111,10 @@ internal fun dayName(epoch: Long, zone: ZoneId = currentZone(), inside: Boolean 
 @Composable
 internal fun timeOfDay(epoch: Long, zone: ZoneId = currentZone()): String = timeFormat().format(at(epoch, zone))
 
-/** "Today, 13:10", and "today, 13:10" when it stands [inside] a sentence. */
+/** "Today, 13:10", by the clock of [zone], and "today, 13:10" when it stands [inside] a sentence. */
 @Composable
-internal fun whenText(epoch: Long, inside: Boolean = false): String = stringResource(R.string.workouts_day_at, dayName(epoch, inside = inside), timeOfDay(epoch))
+internal fun whenText(epoch: Long, zone: ZoneId = currentZone(), inside: Boolean = false): String =
+    stringResource(R.string.workouts_day_at, dayName(epoch, zone, inside), timeOfDay(epoch, zone))
 
 // ---------------------------------------------------------------- Layout
 

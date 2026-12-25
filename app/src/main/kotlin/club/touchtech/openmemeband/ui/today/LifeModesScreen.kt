@@ -331,7 +331,7 @@ private fun LifeMode.about(): Int = when (this) {
 
 @Composable
 private fun changedOnBand(p: LifeModes.Period): String = listOfNotNull(
-    p.alarms.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.mode_alarms_off, it, it) },
+    p.alarms.count { !it.settled }.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.mode_alarms_off, it, it) },
     stringResource(R.string.mode_sensors_changed).takeIf { p.sensors },
 ).joinToString(" ")
 

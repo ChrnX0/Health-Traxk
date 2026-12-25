@@ -1,0 +1,40 @@
+# Abrir o app num Android de verdade
+
+Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui é o APK que todos instalam, num emulador do Android 17: ele entra por cima da versão anterior, com dias inventados, e tudo o que se pode apertar em cada página é apertado uma vez. No fim o relógio anda 26 horas, e o app faz o que tinha deixado para o dia seguinte. Se ele fecha sozinho, para de responder, não abre, perde noites ou tem um trabalho em segundo plano que quebra, a conferência falha.
+
+O GitHub faz isso em dois momentos (`.github/workflows/phone.yml`):
+
+- **Em cada pull request**, por 150 segundos, com o APK daquela conferência por cima da versão publicada. O tempo é dividido entre as quatro abas. O emulador é preparado enquanto o APK é compilado, para a conferência não ficar mais longa.
+- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela com o que estava aberto e escrito. Cada dia o celular está de um jeito (`LOOKS` no `walk.py`): como vem; com a letra e o tamanho da tela no máximo e em negrito; deitado e escuro; ou um tablet. `workflow_dispatch` escolhe um deles.
+
+O que ele viu fica 14 dias no artefato `phone`: `001.webp` em diante são as fotos das páginas, `trees.txt` os textos e botões de cada uma, `pressed.txt` tudo o que foi apertado, `works.txt` como terminou cada trabalho em segundo plano e `log.txt` o registro do Android.
+
+## No seu emulador
+
+A imagem precisa permitir `adb root` (sem Google Play), e o programa só aceita um emulador, porque apaga os dados do app. Precisa de `ANDROID_HOME`; se o `adb` não estiver no caminho, diga onde ele está em `ADB`.
+
+```bash
+python3 tools/phone/walk.py emulator-5554 days antes.apk --days 120                       # instala a versão de antes e inventa os dias
+python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills --look largest --out /tmp/passeio
+```
+
+`git rev-list --first-parent -n 50 origin/main | tools/phone/published.sh antes.apk` baixa a versão publicada mais nova. No artefato `health-traxk-debug` de qualquer conferência, o APK certo é `published/app-published.apk`: o de `debug` não é o que as pessoas instalam.
+
+## Como ler o que ele diz
+
+- `PAGE 12 Saúde <- Hoje > Saúde`: a página 12, e o caminho até ela.
+- `CLOSED …`: o app fechou depois do último toque do caminho. O motivo vem no fim, depois de `THE APP CLOSED`.
+- `KEPT … | 24 of 26 texts | not: …`: o Android fechou o app naquela página e ele voltou nela, com 24 dos 26 textos que estavam à vista. `CHANGED` diz que voltou com menos da metade: em outro dia, em outro lugar da página ou sem o que estava aberto. O que veio no lugar está depois de `but:`. Não faz falhar, porque uma lista pode ter andado.
+- `NOT KEPT … | is …`: o app voltou em outra página, ou sem o que foi escrito num campo. Faz a passagem diária falhar, menos no que é de propósito, que está em `FORGETS` no `walk.py`. Com um menu aberto o Android não fecha o app: o menu some sempre, e só a página de baixo volta.
+- `OUTSIDE …`: o toque abriu outro app. Ele volta sozinho.
+- `NOT found again`: o botão que levava a uma página mudou de nome ou sumiu depois de outros toques.
+- `the next day, …: 3 works asked for, 2 begun`: já no dia seguinte, quantos trabalhos o app tinha deixado para depois e quantos rodaram. As linhas de baixo dizem como cada um terminou.
+
+O número de uma página, uma data ou um valor não a tornam outra: `kind()` em `Walk.java` tira isso do nome.
+
+## O que ele não vê
+
+- Nada do que precisa da pulseira, da balança ou do medidor de pressão: não há Bluetooth ali. Quase todos os ajustes da aba Controle ficam desligados.
+- Botões que apagam, esquecem, restauram ou desemparelham são pulados, porque deixariam as páginas seguintes sem o que mostrar. Os campos de texto ficam vazios, menos o primeiro de cada página antes de o Android fechar o app.
+- Se o que aparece está certo ou bonito: para isso existem os testes e `tools/tour`.
+- Um celular da Samsung.

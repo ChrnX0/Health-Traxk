@@ -42,6 +42,8 @@ python3 tools/speed/emulator.py emulator-5554 /tmp/anos/health.db antes.apk depo
 
 Ele apaga os dados do app a cada volta, e por isso só aceita um emulador. A imagem precisa permitir `adb root` (sem Google Play). Se o `adb` não estiver no caminho, diga onde ele está em `ADB`. Meio segundo num quadro ao trocar de aba é da placa de vídeo do emulador, não do app, e a tela dele tem 60 Hz.
 
+`memory.py`, com os mesmos argumentos, diz para onde vai a memória de cada versão: a conta do próprio Android (código, objetos, memória nativa, tela) e de qual classe são os objetos que a última tem a mais que a primeira. Leva uns 15 minutos com dois APKs.
+
 ## O que já foi medido e ficou como está (25/12/2026)
 
 Com 1, 3 e 5 anos de dados. Só vale a pena voltar a isto se mudar o que está escrito aqui:

@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.CompanionLink
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.PermissionSpec
 
@@ -102,7 +103,11 @@ internal fun rememberCompanionRequest(address: String?, onAnswer: () -> Unit): (
                 address = address,
                 launch = { dialog.launch(IntentSenderRequest.Builder(it).build()) },
                 onDone = { answered() },
-                onFailed = { error -> messages.show(resources.getString(R.string.companion_failed, error?.toString() ?: "?")) },
+                // Android says why in a code of its own.
+                onFailed = { why ->
+                    LogBook.w("Android didn't register the band (${why ?: "it has no way to"})")
+                    messages.show(resources.getString(if (why?.toString() == "discovery_timeout") R.string.companion_not_found else R.string.companion_failed))
+                },
             )
         }
     }

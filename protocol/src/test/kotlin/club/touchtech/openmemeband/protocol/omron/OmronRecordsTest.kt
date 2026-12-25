@@ -102,6 +102,12 @@ class OmronRecordsTest {
     }
 
     @Test
+    fun `how it was taken makes the numbers doubtful, and beats out of rhythm don't`() {
+        val badly = listOf(pressure.withBits(32, 1, 1), pressure.withBits(51, 1, 0), pressure.withBits(48, 2, 1), pressure.withBits(33, 1, 1), pressure).map { arm(it)!!.badlyTaken }
+        assertEquals(listOf(true, true, true, false, false), badly)
+    }
+
+    @Test
     fun `a very high pressure is told too`() {
         // The monitor goes up to 260 over 215.
         val high = arm(pressure.withBits(8, 8, 260 - 25).withBits(0, 8, 215))!!

@@ -68,7 +68,7 @@ class WholeNamesTest : WholeTexts() {
             assertSees("121/78 mmHg")
             assertWhole("the list of other apps' measures at $size")
             go(Route.OtherAppMetric("pressure"))
-            assertSees("Maior")
+            assertSees("Segundo número")
             assertWhole("the pressure at $size")
         }
     }

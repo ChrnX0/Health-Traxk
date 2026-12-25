@@ -58,6 +58,20 @@ class SensorProfilesTest {
         }
     }
 
+    /** "Autonomia" switches the stress off, and "Sono" has no value for it. */
+    @Test
+    fun `the next profile puts back what only the one before it changed`() {
+        val mine = band + (SettingKind.STRESS to ProtoWriter().bool(1, true).toByteArray())
+        val before = SensorProfiles.snapshot(mine)
+        val saving = mine + SensorProfiles.writes(SensorProfiles.changes(SensorProfile.ENDURANCE.targets, mine), mine)
+        assertEquals(0, SensorField.STRESS.read(saving.getValue(SettingKind.STRESS)))
+        val next = SensorProfiles.changes(SensorProfiles.wanted(SensorProfile.SLEEP, before), saving)
+        assertTrue(SensorProfiles.Change(SensorField.STRESS, from = 0, to = 1) in next, "$next")
+        assertTrue(SensorProfiles.Change(SensorField.HEART_RATE_INTERVAL, from = 30, to = 10) in next, "$next")
+        assertEquals(1, SensorProfiles.wanted(SensorProfile.TRAINING, before)[SensorField.HEART_RATE_INTERVAL], "its own value wins")
+        assertEquals(SensorProfile.SLEEP.targets, SensorProfiles.wanted(SensorProfile.SLEEP, emptyMap()))
+    }
+
     @Test
     fun `heart rate switched off is turned on and back off`() {
         val off = mapOf(SettingKind.HEART_RATE to ProtoWriter().bool(1, true).uint(2, 0).toByteArray())

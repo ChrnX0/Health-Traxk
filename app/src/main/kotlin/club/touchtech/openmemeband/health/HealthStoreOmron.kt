@@ -121,18 +121,23 @@ internal val OmronModel.source: String get() = if (this == OmronModel.SCALE) "om
 internal fun omronSource(source: String?): OmronModel? = OmronModel.entries.firstOrNull { it.source == source }
 
 /**
- * Where a measure that other apps tell too is kept: its column, of a pair that of the second number, and when the device warned about it. Two numbers of the
- * same moment are one when less than [near] apart: half of the smallest difference that the device tells, but for the weight, which it keeps in twentieths of
- * a kilo and shows in tenths.
+ * Where a measure that other apps tell too is kept: its column, of a pair that of the second number, the pulse that goes with it, and what the device warned
+ * about, as [ExternalRow] tells them. Two numbers of the same moment are one when less than [near] apart: half of the smallest difference that the device
+ * tells, but for the weight, which it keeps in twentieths of a kilo and shows in tenths.
  */
-private class OwnKind(val model: OmronModel, val near: Double, val value: String, val second: String = "NULL", val warned: String = "0")
+private class OwnKind(
+    val model: OmronModel, val near: Double, value: String, second: String = "NULL", pulse: String = "NULL", badlyTaken: String = "0", irregular: String = "0",
+) {
+    val columns = "$value, $second, $pulse, $badlyTaken, $irregular"
+    val there = "AND $value IS NOT NULL"
+}
 
 /** By the keys of [ExternalKinds]. */
 private val OWN_KINDS = mapOf(
     "weight" to OwnKind(OmronModel.SCALE, 0.075, "kg"),
     "body_fat" to OwnKind(OmronModel.SCALE, 0.05, "fat"),
     "bmr" to OwnKind(OmronModel.SCALE, 0.5, "bmr"),
-    "pressure" to OwnKind(OmronModel.PRESSURE, 0.5, "systolic", "diastolic", "moved OR irregular OR NOT cuff_well OR NOT wrist_well"),
+    "pressure" to OwnKind(OmronModel.PRESSURE, 0.5, "systolic", "diastolic", "pulse", "moved OR NOT cuff_well OR NOT wrist_well", "irregular"),
 )
 
 /** What it measures that other apps tell too, by the keys of [ExternalKinds]. The first is what it is bought for. */
@@ -141,28 +146,37 @@ internal val OmronModel.kinds: List<String> get() = OWN_KINDS.filterValues { it.
 /** What the own devices measured of [kind] from [from] until [to], newest first, in the form of other apps' records and without what they couldn't tell. */
 internal fun HealthStore.ownRows(kind: String, from: Long, to: Long, limit: Int = Int.MAX_VALUE): List<ExternalRow> {
     val own = OWN_KINDS[kind] ?: return emptyList()
-    return readings(own.model, "${own.value}, ${own.second}, ${own.warned}", from, to, limit, and = "AND ${own.value} IS NOT NULL").use { c ->
-        c.map { ExternalRow(it.getString(0), kind, it.getLong(1), it.getLong(1), it.getInt(2), it.getDouble(3), it.dbl(4), null, null, own.model.source, it.getInt(5) == 1) }
+    return readings(own.model, own.columns, from, to, limit, own.there).use { c ->
+        c.map {
+            fun yes(column: Int) = it.getInt(column) == 1
+            ExternalRow(it.getString(0), kind, it.getLong(1), it.getLong(1), it.getInt(2), it.getDouble(3), it.dbl(4), it.dbl(5), null, own.model.source, yes(6), yes(7))
+        }
     }
 }
 
-/** What was measured of one [kind], to know one of them again when somebody else tells it: another app may round the number and leave out the seconds. */
-internal class Measurements(kind: String, rows: List<ExternalRow>) {
+/**
+ * What was measured of one [kind], to know one of them again when somebody else tells it: another app may round the number and leave out the seconds. What the
+ * same one tells twice was measured twice.
+ */
+internal class Measurements(kind: String, rows: List<ExternalRow> = emptyList()) {
     private val near = OWN_KINDS[kind]?.near ?: 0.0
-    private val minutes = rows.groupBy { it.start / 60 }
+    private val minutes = rows.groupByTo(HashMap()) { it.start / 60 }
+
+    fun add(row: ExternalRow) {
+        minutes.getOrPut(row.start / 60) { mutableListOf() } += row
+    }
 
     operator fun contains(row: ExternalRow): Boolean = (row.start / 60).let { it - 1..it + 1 }.any { minute -> minutes[minute].orEmpty().any { same(it, row) } }
 
     private fun same(one: ExternalRow, other: ExternalRow) =
-        abs(one.start - other.start) < 60 && abs(one.value - other.value) < near && abs((one.value2 ?: 0.0) - (other.value2 ?: 0.0)) < near
+        one.app != other.app && abs(one.start - other.start) < 60 && abs(one.value - other.value) < near && abs((one.value2 ?: 0.0) - (other.value2 ?: 0.0)) < near
 }
 
-/** Each measurement once: what an own device told this phone itself is left out of what other apps have. */
+/** Each measurement once: what an own device told this phone itself, before what other apps have, and of two of those the one that comes first here. */
 internal fun List<ExternalRow>.once(kind: String): List<ExternalRow> {
-    val own = filter { omronSource(it.app) != null }
-    if (own.isEmpty()) return this
-    val told = Measurements(kind, own)
-    return filter { omronSource(it.app) != null || it !in told }
+    val told = Measurements(kind)
+    val again = sortedBy { omronSource(it.app) == null }.filterTo(HashSet()) { row -> (row in told).also { if (!it) told.add(row) } }
+    return if (again.isEmpty()) this else filter { it !in again }
 }
 
 /** Deletes those that [where] finds and remembers them, so that the next reading of the device doesn't bring them back. */

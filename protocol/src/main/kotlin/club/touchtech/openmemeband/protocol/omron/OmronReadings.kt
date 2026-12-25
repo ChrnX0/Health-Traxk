@@ -45,7 +45,10 @@ public data class PressureReading(
     val cuffWell: Boolean,
     /** The wrist was at the height that the monitor asks for. */
     val wristWell: Boolean,
-) : OmronReading
+) : OmronReading {
+    /** The numbers may be off for how it was taken. Beats out of rhythm say nothing against them. */
+    public val badlyTaken: Boolean get() = moved || !cuffWell || !wristWell
+}
 
 /** What is inside a record, by the place of its first bit. The very first bit of all is the highest one of the first byte. */
 private class Bits(private val record: ByteArray) {

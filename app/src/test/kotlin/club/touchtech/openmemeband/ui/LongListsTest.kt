@@ -168,6 +168,20 @@ class LongListsTest : RealApp() {
         assertMadeAFewAtATime((100 until 100 + pressures).map { "$it/80 mmHg" }) { texts().mapNotNull { Regex("\\d+/80 mmHg$").find(it)?.value } }
     }
 
+    @Test
+    fun `a month of measurements beside their average`() {
+        val pressures = aMonthOfPressures()
+        go(Route.OtherAppMetric("pressure"))
+        tap("90 dias")
+        repeat((pressures - 1) / 30) {
+            down {}
+            tap("Mostrar mais")
+        }
+        scroll(-100_000)
+        // A row has its hour before the figure that it ends in. The cards over the rows have figures too.
+        assertMadeAFewAtATime((100 until 100 + pressures).map { "$it/80 mmHg" }) { texts().mapNotNull { Regex("\\d\\d:00 .*?(\\d+/80 mmHg)$").find(it)?.groupValues?.get(1) } }
+    }
+
     private fun sessionOf(place: Int) = LocalDate.now().minusDays(place + 1L).atTime(18, 0).atZone(zone).toEpochSecond()
 
     /** Each with a kilogram more than the one after it, which tells them apart. */

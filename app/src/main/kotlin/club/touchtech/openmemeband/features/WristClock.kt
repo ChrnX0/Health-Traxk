@@ -59,12 +59,17 @@ internal object WristClock {
             WristQuestionStore.setAsked(context, ask.question.id, ask.day)
             askNow(context, ask)
         }
-        LifeModeStore.periods(context).filter { p -> LifeModes.remindAt(p, now.zone)?.let { it <= now.toEpochSecond() } == true }.forEach { p ->
+        modesDue(context, now).forEach { p ->
             LifeModeStore.update(context, p.id) { it.copy(reminded = true) }
-            remindMode(context, p)
+            // Put back by hand, there is nothing to say.
+            if (p.owed) remindMode(context, p)
         }
         schedule(context)
     }
+
+    /** The modes whose last evening has come. */
+    private fun modesDue(context: Context, now: ZonedDateTime = ZonedDateTime.now()) =
+        LifeModeStore.periods(context).filter { p -> LifeModes.remindAt(p, now.zone)?.let { it <= now.toEpochSecond() } == true }
 
     fun allowed(context: Context): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled() &&
         (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
@@ -116,7 +121,7 @@ internal object WristClock {
             context, p.id, ID_MODE,
             NotificationCompat.Builder(context, CHANNEL_MODES)
                 .setContentTitle(context.getString(R.string.mode_ends_title, context.getString(LifeModeSwitch.name(p.mode))))
-                .says(context.getString(if (p.alarms.isNotEmpty()) R.string.mode_ends_alarms else R.string.mode_ends_sensors))
+                .says(context.getString(if (p.alarms.any { !it.settled }) R.string.mode_ends_alarms else R.string.mode_ends_sensors))
                 .setContentIntent(RouteRequest.onTap(context, ID_MODE, RouteRequest.LIFE_MODE)),
         )
     }
@@ -140,7 +145,10 @@ internal object WristClock {
             val app = context.applicationContext
             stayAwakeFor(app) {
                 when (intent.action) {
-                    TICK -> check(app)
+                    TICK -> {
+                        if (modesDue(app).any { it.owed }) app.features.lifeModes.look()
+                        check(app)
+                    }
                     ANSWER -> intent.getStringExtra("id")?.let { record(app, it, intent.getLongExtra("day", 0), intent.getBooleanExtra("yes", false)) }
                 }
             }

@@ -102,7 +102,8 @@ class Emulator:
         )
         frame, begun = re.search(r"TotalTime: (\d+)", said), float(re.search(r"from (\S+)", said)[1])
         if not frame:
-            raise SystemExit(f"the app did not open: {said[-400:]}")
+            told = "\n".join(line for line in said.splitlines() if not line.startswith("at "))
+            raise SystemExit(f"the app did not open: {told[-400:]}\n{self.adb('logcat', '-b', 'crash', '-d')[-3000:]}")
         looks = [((float(at) - begun) * 1000, (int(own) + int(system)) * 10) for at, own, system in re.findall(r"at (\S+) (\d+) (\d+)", said)]
         # Android counts the processor in steps of 10 ms, and two looks are 0.2 s apart: only a whole second says whether it is calm.
         calm = 0
