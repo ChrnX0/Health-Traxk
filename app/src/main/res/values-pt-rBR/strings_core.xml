@@ -59,7 +59,8 @@
     <string name="key_paste">Colar</string>
     <string name="key_paste_empty">Não há texto para colar. Copie a chave primeiro.</string>
     <string name="companion_title">Reconectar automaticamente</string>
-    <string name="companion_failed">O Android não registrou a pulseira (%1$s).</string>
+    <string name="companion_failed">O Android não registrou a pulseira.</string>
+    <string name="companion_not_found">O Android não encontrou a pulseira. Deixe-a perto do celular e tente de novo.</string>
     <string name="notif_channel_connection">Conexão com a pulseira</string>
     <string name="notif_channel_connection_desc">Exibida enquanto o Health-Traxk mantém a conexão.</string>
     <string name="notif_connected">Pulseira conectada</string>
@@ -83,7 +84,7 @@
     <string name="import_nothing">Chave não encontrada. Selecione o ZIP gerado pela opção de compartilhar registros no Mi Fitness.</string>
     <string name="import_choose_title">Vários dispositivos encontrados</string>
     <string name="import_choose_text">Selecione o dispositivo que você quer usar.</string>
-    <string name="import_error">Não foi possível ler o arquivo (%1$s).</string>
+    <string name="import_error">Não foi possível ler o arquivo. Escolha-o de novo ou gere outro no Mi Fitness.</string>
     <string name="import_unknown_device">Dispositivo desconhecido</string>
     <string name="settings_theme">Aparência</string>
     <string name="settings_theme_light">Claro</string>
