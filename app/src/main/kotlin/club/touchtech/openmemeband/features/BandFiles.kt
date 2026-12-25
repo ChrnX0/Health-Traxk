@@ -13,8 +13,10 @@ import club.touchtech.openmemeband.protocol.features.BandList
 import club.touchtech.openmemeband.protocol.features.DataUpload
 import club.touchtech.openmemeband.protocol.features.FaceFile
 import club.touchtech.openmemeband.protocol.features.FaceStyle
+import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.QuickApps
+import club.touchtech.openmemeband.protocol.features.UploadAck
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.features.Watchfaces
 import kotlinx.coroutines.CompletableDeferred
@@ -236,13 +238,49 @@ class BandFiles(
         done
     }
 
-    /** Sends the face in [data] and puts it on, or does what [already] says when the band has this version or a newer one. Gives what to tell the person. */
+    /**
+     * Has the band show [face] again, one that came with it and that it hides, called [name] here. [make] gives another face with the same id and version, after
+     * whatever has to come first, and says what it is doing: of a file like that the band only looks at whose it is, and then puts its own back on the wrist
+     * (docs/protocol/spec-watchfaces-apps.md §1.4). A band that has its own in some other version keeps the file instead, and so the list is read again.
+     */
+    internal fun bringBack(face: WatchFace, name: String, proved: () -> Unit, make: suspend (step: (Int) -> Unit) -> ByteArray) = job(text(R.string.photo_face_making)) {
+        val data = make { step -> _job.value = FileJob.Working(text(step)) }
+        _job.value = FileJob.Working(text(R.string.traxk_file_asking))
+        val before = refreshFaces() ?: throw Stop(text(R.string.traxk_file_no_answer))
+        if (before.none { it.id == face.id }) {
+            put(face.id, BandFilesFormat.face(data)!!, data)
+            val now = refreshFaces() ?: throw Stop(text(R.string.traxk_file_no_answer))
+            val back = now.firstOrNull { it.id == face.id } ?: throw Stop(text(R.string.traxk_file_face_not_kept))
+            LogBook.i("A face of the band's own was asked back: ${if (FaceStyles.isOriginal(back)) "it is there" else "the band kept the file instead"}")
+            if (!FaceStyles.isOriginal(back)) throw Stop(text(if (takeOut(back, before.firstOrNull { it.current })) R.string.own_face_other else R.string.own_face_plain_stays))
+            proved()
+        }
+        text(R.string.own_face_back, name)
+    }
+
+    /** Deletes [face], which is on the wrist, and puts [other] on. Whether it is gone. */
+    private suspend fun takeOut(face: WatchFace, other: WatchFace?): Boolean {
+        if (other != null) request(Watchfaces.setCurrent(other.id), "set watch face", SHORT_MS) { (it as? Incoming.FaceAnswer)?.takeIf { a -> a.subtype == Watchfaces.SUB_SET } }
+        request(Watchfaces.delete(face.id), "delete watch face", SHORT_MS) { (it as? Incoming.FaceAnswer)?.takeIf { a -> a.subtype == Watchfaces.SUB_DELETE } }
+        return refreshFaces()?.none { it.id == face.id } == true
+    }
+
+    /** Installs the face in [data], or does what [already] says when the band has this version or a newer one. Gives what to tell the person. */
     private suspend fun install(id: String, file: FaceFile, data: ByteArray, already: suspend () -> String): String {
+        if (!put(id, file, data)) return already()
+        val faces = refreshFaces()
+        if (faces != null && faces.none { it.id == id }) throw Stop(text(R.string.traxk_file_face_not_kept))
+        withContext(Dispatchers.IO) { previews.saveFace(id, data) }
+        return text(R.string.traxk_file_face_installed, file.name ?: id)
+    }
+
+    /** Sends the face in [data], which the band then puts on the wrist. False, with nothing sent, when it has this version or a newer one. */
+    private suspend fun put(id: String, file: FaceFile, data: ByteArray): Boolean {
         _job.value = FileJob.Working(text(R.string.traxk_file_asking))
         val prep = request(Watchfaces.prepare(id, data.size, file.version), "watch face install request", SHORT_MS) { it as? Incoming.FacePrepared }
             ?: throw Stop(text(R.string.traxk_file_no_answer))
         LogBook.i("Band answered the face install request: status ${prep.status}, can replace ${prep.canReplace}")
-        if (Watchfaces.alreadyThere(prep.status)) return already()
+        if (Watchfaces.alreadyThere(prep.status)) return false
         if (prep.status != Watchfaces.OK) throw Stop(faceStatusText(prep.status, prep.canReplace))
 
         val result = replies.firstDuring(RESULT_MS, { it as? Incoming.FaceInstalled }) {
@@ -252,10 +290,7 @@ class BandFiles(
         LogBook.i("Face install result: ${result?.let { "code ${it.code}, same id ${it.id == id}" } ?: "none within ${RESULT_MS / 1000} s"}")
         if (result != null && result.code !in 2..3) throw Stop(faceStatusText(result.code, false))
         if (result?.code != 3) request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { it as? Incoming.FaceAnswer }
-        val faces = refreshFaces()
-        if (faces != null && faces.none { it.id == id }) throw Stop(text(R.string.traxk_file_face_not_kept))
-        withContext(Dispatchers.IO) { previews.saveFace(id, data) }
-        return text(R.string.traxk_file_face_installed, file.name ?: id)
+        return true
     }
 
     fun installApp(uri: Uri) = job(text(R.string.traxk_file_reading)) {
@@ -356,7 +391,7 @@ class BandFiles(
         val ack = request(DataUpload.request(type, data), "$what upload request (${data.size} bytes)", SHORT_MS) { (it as? Incoming.UploadAnswer)?.ack }
             ?: throw Stop(text(R.string.traxk_file_upload_no_answer))
         LogBook.i("Band answered the $what upload: errno ${ack.errno}, resume ${ack.resumePosition}, chunk ${ack.chunkSize}")
-        if (ack.errno != 0) throw Stop(text(R.string.traxk_file_upload_refused, ack.errno))
+        if (ack.errno != 0) throw Stop(uploadRefusedText(ack.errno))
         if (ack.md5 != null && !ack.md5.contentEquals(md5)) throw Stop(text(R.string.traxk_file_upload_other))
 
         // It goes on by itself from what it has of this very file, when an earlier upload was cut.
@@ -377,6 +412,13 @@ class BandFiles(
             LogBook.w("Sending the $what stopped: $it")
             throw Stop(text(R.string.traxk_file_stopped))
         }
+    }
+
+    private fun uploadRefusedText(errno: Int): String = when (errno) {
+        UploadAck.BUSY, UploadAck.BUSY_WITH_IT -> text(R.string.traxk_file_busy)
+        UploadAck.NO_SPACE -> text(R.string.traxk_file_no_room)
+        UploadAck.LOW_BATTERY -> text(R.string.traxk_file_low_battery)
+        else -> text(R.string.traxk_file_upload_refused, errno)
     }
 
     private fun faceStatusText(code: Int, canReplace: Boolean): String = when (code) {

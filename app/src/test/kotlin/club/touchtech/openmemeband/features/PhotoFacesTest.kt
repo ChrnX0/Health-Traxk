@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.protocol.features.FacePreview
 import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.PhotoCrop
 import club.touchtech.openmemeband.protocol.features.PhotoTurns
+import club.touchtech.openmemeband.protocol.features.WatchFace
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
@@ -26,6 +27,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -262,6 +264,22 @@ class PhotoFacesTest {
         faces.rest()
         runCurrent()
         assertColour(Color.BLUE, faces.cut(photo.copy(crop = PhotoCrop(0.9, 0.5, 1.0)))!!.at(0.5, 0.5))
+    }
+
+    /** The band looks only at whose it is, but it reads all of the file before that, and leaves it lying about afterwards. */
+    @Test
+    fun `what brings a face of the band back is a whole face, a small file and always the same`() = runTest {
+        val faces = faces()
+        val leather = WatchFace("120917355829", "", current = false, canRemove = true, version = 0x10000)
+        val file = faces.standIn(leather)
+        val read = BandFilesFormat.face(file)!!
+        assertEquals(leather.id to leather.version, read.id to read.version)
+        assertEquals("Relógio simples", read.name)
+        assertEquals(1, FaceStyles.read(file).size)
+        val seen = FacePreview.decode(file)!!
+        assertEquals(setOf(Color.BLACK, Color.WHITE), seen.argb.toSet() intersect setOf(Color.BLACK, Color.WHITE))
+        assertTrue("${file.size} bytes", file.size < 20_000)
+        assertArrayEquals(file, faces.standIn(leather))
     }
 
     @Test

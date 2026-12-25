@@ -79,6 +79,16 @@ public data class UploadAck(val md5: ByteArray?, val errno: Int, val resumePosit
             resumePosition == other.resumePosition && chunkSize == other.chunkSize
 
     override fun hashCode(): Int = (md5?.contentHashCode() ?: 0) * 31 + errno * 7 + resumePosition * 3 + chunkSize
+
+    /** What [errno] says when it isn't 0, which is a yes. Read in the program of firmware 3.2.7; any other is a failure without a name. */
+    public companion object {
+        public const val BUSY: Int = 1
+
+        /** It is still taking this very file. */
+        public const val BUSY_WITH_IT: Int = 2
+        public const val NO_SPACE: Int = 3
+        public const val LOW_BATTERY: Int = 4
+    }
 }
 
 /** Generic file upload (type 22, Command field 24). Icons use upload type 50. */

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Os mostradores que vêm com a pulseira (ui/band/FaceNames.kt). Os arquivos deles só têm um nome em chinês, traduzido aqui. -->
+    <string name="own_face_mirrored_data">Dados espelhados</string>
+    <string name="own_face_porcelain">Porcelana</string>
+    <string name="own_face_multifunction">Multifuncional</string>
+    <string name="own_face_dream_park">Parque dos sonhos</string>
+    <string name="own_face_engraved">Entalhe</string>
+    <string name="own_face_birch">Bétula</string>
+    <string name="own_face_knit">Tricô</string>
+    <string name="own_face_leather">Couro</string>
+    <string name="own_face_sparkle">Brilho</string>
+
+    <!-- A volta de um que a pulseira esconde -->
+    <string name="own_faces_hidden">Mostradores escondidos</string>
+    <string name="own_faces_how">A pulseira guarda os mostradores de fábrica mesmo depois de excluídos. Para um deles voltar, o app envia um relógio simples com a mesma identificação, e a pulseira põe de volta o dela.</string>
+    <string name="own_face_bring_back">Trazer de volta</string>
+    <string name="own_face_edition">De uma edição especial da pulseira. Nas outras, ele se esconde de novo quando ela reinicia.</string>
+    <string name="own_face_back">Mostrador de volta: %1$s</string>
+    <string name="own_face_other">A pulseira tem outra versão deste mostrador, e não deu para trazê-lo de volta. A lista ficou como estava.</string>
+    <string name="own_face_plain_stays">A pulseira tem outra versão deste mostrador e guardou no lugar dele o relógio simples do app. Exclua esse relógio na lista.</string>
+    <!-- O nome do mostrador que o app envia para isso -->
+    <string name="own_face_plain">Relógio simples</string>
+
+    <!-- Antes de excluir um deles -->
+    <string name="own_face_delete_unproven">Excluir o mostrador “%1$s” da pulseira? Ele veio de fábrica. Dá para trazê-lo de volta nesta tela, mas nenhuma pulseira de verdade fez isso ainda.</string>
+    <string name="own_face_delete_proven">Excluir o mostrador “%1$s” da pulseira? Ele veio de fábrica, e dá para trazê-lo de volta nesta tela.</string>
+</resources>

@@ -236,6 +236,22 @@ class FaceStylesScreenTest : RealApp() {
         assertTrue("the bar went back", seen.zipWithNext().all { (before, now) -> (now as FileJob.Working).progress!! >= (before as FileJob.Working).progress!! })
     }
 
+    /** The face itself was welcome: this is what the band says when it hears of the file. */
+    @Test
+    fun `why the band doesn't take a file is told in words`() {
+        show(classic)
+        val said = listOf(1, 2, 3, 4, 5).associateWith { code ->
+            band.looks.against = code
+            choose(handsFile)
+            (job() as FileJob.Failed).message
+        }
+        val busy = "A pulseira está ocupada. Tente de novo daqui a pouco"
+        assertEquals(
+            mapOf(1 to busy, 2 to busy, 3 to "Não há espaço na pulseira. Apague alguns mostradores e tente de novo.", 4 to "A bateria da pulseira está fraca demais", 5 to "A pulseira recusou o envio (erro 5)"),
+            said,
+        )
+    }
+
     @Test
     fun `the file of a face that is there already teaches the app its styles`() {
         show(hands, classic.also { it.current = false })

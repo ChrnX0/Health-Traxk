@@ -165,9 +165,9 @@ private fun IsItRight(wrong: String, onRight: () -> Unit, onWrong: () -> Unit) {
     }
 }
 
-/** What can go wrong with the first one, and what to do then. */
+/** What can go wrong with the first face made here that a band takes, and what to do then. */
 @Composable
-private fun FirstOne(onInstall: () -> Unit, onDismiss: () -> Unit) = OmbDialog(
+internal fun FirstOne(onInstall: () -> Unit, onDismiss: () -> Unit) = OmbDialog(
     onDismiss = onDismiss,
     title = { Text(stringResource(R.string.photo_face_first), style = Omb.text.cardTitle, color = Omb.colors.text) },
     confirmButton = { PillButton(stringResource(R.string.band_install), onInstall, style = PillStyle.TEXT) },

@@ -17,10 +17,12 @@ import club.touchtech.openmemeband.protocol.features.FaceExtra
 import club.touchtech.openmemeband.protocol.features.FaceImage
 import club.touchtech.openmemeband.protocol.features.FacePlace
 import club.touchtech.openmemeband.protocol.features.FaceSource
+import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.FaceWords
 import club.touchtech.openmemeband.protocol.features.PhotoCrop
 import club.touchtech.openmemeband.protocol.features.PhotoFace
 import club.touchtech.openmemeband.protocol.features.PhotoTurns
+import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.ui.today.ShortDate
 import java.io.File
 import java.time.DayOfWeek
@@ -194,6 +196,16 @@ class PhotoFaces(
         FaceDesign(ID, context.getString(R.string.photo_face_name), version(), styles).file(::sample)
     }
 
+    /**
+     * A plain clock under the id and the version of [face]. It is a whole face, because the band reads all of a file before it looks at whose it is, and always
+     * the same one, because it leaves the file where it came in: another each time would take more and more of its room.
+     */
+    suspend fun standIn(face: WatchFace): ByteArray = withContext(Dispatchers.Default) {
+        val black = FaceImage(FaceDesign.WIDTH, FaceDesign.HEIGHT, IntArray(FaceDesign.WIDTH * FaceDesign.HEIGHT) { Color.BLACK })
+        val clock = PhotoFace(FaceClock.SMALL, FacePlace.MIDDLE, Color.WHITE, extras = emptySet(), PhotoTurns.BY_HAND, asleep = false)
+        FaceDesign(face.id, context.getString(R.string.own_face_plain), face.version, clock.styles(listOf(black), letters, words()) { STAND_IN_STYLE }).file(::sample)
+    }
+
     /** Later ones are higher, so the band takes a new face in the place of the one before. */
     private fun version(): Int = ((clock() - FIRST_VERSION_MS) / 1000).toInt()
 
@@ -258,6 +270,12 @@ class PhotoFaces(
     companion object {
         /** What the band knows the face by. It is always the same, so a new one goes in the place of the one before. */
         const val ID = "710026122401"
+
+        /** What the only style of [standIn] is called. Those of the band's own faces have Chinese names. */
+        private const val STAND_IN_STYLE = "1"
+
+        /** Whether the band kept [standIn] instead of showing the face of its own that has this id. */
+        fun isStandIn(face: WatchFace): Boolean = FaceStyles.isBuiltIn(face.id) && face.look.style == STAND_IN_STYLE
 
         /** 2026-01-01, in UTC. */
         private const val FIRST_VERSION_MS = 1_767_225_600_000L

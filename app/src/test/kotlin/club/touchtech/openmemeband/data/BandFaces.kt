@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.data
 
 import club.touchtech.openmemeband.protocol.features.BandFilesFormat
 import club.touchtech.openmemeband.protocol.features.DataUpload
+import club.touchtech.openmemeband.protocol.features.FaceFile
 import club.touchtech.openmemeband.protocol.features.FaceStyles
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -18,7 +19,7 @@ class BandFaces(private val band: SimulatedBand) {
     fun list() = Fields().message(1, Fields().apply { faces.filter { !it.hidden }.forEach { message(1, told(it)) } })
 
     private fun told(face: SimulatedBand.Face) = Fields().text(1, face.id).text(2, face.name).bool(3, face.current).bool(4, face.removable).int(5, if (band.tellsVersions) face.version else 0)
-        .bool(6, face.styles.isNotEmpty()).apply {
+        .bool(6, face.editable).apply {
             if (face.styles.isNotEmpty()) text(9, face.styles[face.style])
             face.slots.forEach { (id, widget) -> message(13, Fields().text(1, id).text(2, widget).apply { if (face.positions > 1) int(3, face.position) }) }
             int(15, face.colour)
@@ -26,9 +27,18 @@ class BandFaces(private val band: SimulatedBand) {
 
     fun wear(id: String?) = faces.forEach { it.current = it.id == id }
 
-    /** One that came with it is only hidden. */
+    /** Those that came with it and that a file with the same id took the place of. */
+    private val replaced = mutableListOf<SimulatedBand.Face>()
+
+    /** One that came with it is only hidden, also when another was in its place. */
     fun delete(id: String?) {
-        faces.firstOrNull { it.id == id }?.let { if (it.builtIn) it.hidden = true else faces -= it }
+        val face = faces.firstOrNull { it.id == id } ?: return
+        if (!face.builtIn) {
+            faces -= face
+            faces += replaced.filter { it.id == id }
+            replaced.removeAll { it.id == id }
+        }
+        faces.filter { it.id == id }.forEach { it.hidden = true }
     }
 
     /** Takes a 4/11 and gives the code of its answer. */
@@ -37,7 +47,7 @@ class BandFaces(private val band: SimulatedBand) {
         // It goes on the wrist before the rest is looked at, and stays there also when that is turned down.
         if (asked!!.int(2) == 1) wear(face.id)
         val style = asked.text(6)
-        if (style == null || face.styles.isEmpty()) return REFUSED
+        if (style == null || !face.editable) return REFUSED
         val slots = asked.all(12).map(::Message)
         val position = slots.firstNotNullOfOrNull { it.int(3) } ?: 0
         if (position >= face.positions) return REFUSED
@@ -71,12 +81,16 @@ class BandFaces(private val band: SimulatedBand) {
     /** Called with the number of each part that arrives, before it is taken. */
     @Volatile var atPart: (Int) -> Unit = {}
 
+    /** What it has against any file, as it says in 22/0: 1 is busy, 2 busy with this very one, 3 without room, 4 low on battery, 5 the rest. */
+    @Volatile var against = 0
+
     /**
      * The answer to 22/0. A file that was cut goes on from what is there of it, and can't be had to begin again. Any other file makes
      * it forget that one, and begins with its first byte.
      */
     fun announced(file: Message?): Fields {
         val name = file?.bytes(2) ?: ByteArray(0)
+        if (against != 0) return Fields().message(2, Fields().bytes(1, name).int(2, against))
         kept = if (name.contentEquals(named)) kept + parts.joined().drop(HEAD) else ByteArray(0)
         named = name
         parts = emptyList()
@@ -107,19 +121,30 @@ class BandFaces(private val band: SimulatedBand) {
 
     private fun List<ByteArray>.joined() = fold(ByteArray(0)) { all, part -> all + part }
 
+    /** Whether it keeps a face that arrived whole. It says so in any case. */
+    @Volatile var keeps = true
+
     private fun install(data: ByteArray) {
         val file = checkNotNull(BandFilesFormat.face(data))
         val id = file.id!!
+        if (keeps) put(id, file, data)
+        band.send(4, 5) { it.message(6, Fields().message(7, Fields().text(1, id).int(2, PUT_ON))) }
+    }
+
+    private fun put(id: String, file: FaceFile, data: ByteArray) {
         val old = faces.firstOrNull { it.id == id }
         // One of its own that it had only hidden comes back as it was: of the file it looks at no more than who it is.
         if (old?.builtIn == true && old.version == file.version) {
             old.hidden = false
         } else {
             if (old != null) faces -= old
-            faces += SimulatedBand.Face(id, file.name.orEmpty(), current = false, removable = true, styles = FaceStyles.read(data).map { it.name }, version = file.version)
+            if (old?.builtIn == true) replaced += old
+            faces += SimulatedBand.Face(
+                id, file.name.orEmpty(), current = false, removable = true, styles = FaceStyles.read(data).map { it.name }, version = file.version,
+                editable = data[FLAGS].toInt() and EDITABLE != 0,
+            )
         }
         wear(id)
-        band.send(4, 5) { it.message(6, Fields().message(7, Fields().text(1, id).int(2, PUT_ON))) }
     }
 
     companion object {
@@ -138,8 +163,32 @@ class BandFaces(private val band: SimulatedBand) {
         /** How much of a file it takes at a time, with the numbers of the part. */
         private const val PART = 4_096
 
+        /** Where a face file says whether its look can be chosen, and which bit does. */
+        private const val FLAGS = 0x1E
+        private const val EDITABLE = 2
+
         /** What comes before the file in its first part, and after it in its last. */
         private const val HEAD = 22
         private const val SUM = 4
+
+        /**
+         * A face that the band comes with. Its name is Chinese, and [name] is left out for one that has a table of names by language: only the
+         * Chinese one is filled in there, and what a band in another language tells of it was not read.
+         */
+        fun own(id: String, name: String, styles: Int, version: Int = 0x10000, editable: Boolean = true) =
+            SimulatedBand.Face(id, name, current = false, removable = true, styles = List(styles) { "样式${it + 1}" }, version = version, builtIn = true, editable = editable)
+
+        /** All that firmware 3.2.7 has. The last is hidden by the band itself, unless it is of the edition that comes with it. */
+        fun ofFirmware327() = listOf(
+            own("120917353507", "瓷影", 5),
+            own("120917353403", "", 3),
+            own("120917353510", "", 6),
+            own("120917355454", "", 1),
+            own("120917355543", "铭刻", 8),
+            own("120917355544", "白桦", 2),
+            own("120917355545", "编绒", 4),
+            own("120917355829", "皮革", 2),
+            own("120917367690", "璀璨", 1, version = 0x10001, editable = false).also { it.hidden = true },
+        )
     }
 }

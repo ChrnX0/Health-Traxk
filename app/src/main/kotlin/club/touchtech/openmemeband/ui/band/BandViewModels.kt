@@ -39,6 +39,7 @@ import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.BandTask
 import club.touchtech.openmemeband.protocol.features.FaceStyle
+import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.TaskDraft
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.features.WorldClocks
@@ -529,9 +530,17 @@ class FacesAppsViewModel(application: Application) : BandScreenViewModel(applica
     /** Face ID → the styles in its file. */
     val faceStyles: StateFlow<Map<String, List<StyleChoice>>> = hub.files.previews.styles
 
-    /** Whether this band has ever shown a style that it was asked for from here. */
-    val styleProven: StateFlow<Boolean> = hub.settingMemory.records.map { BandListKeys.FACE_STYLE in it.proven }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BandListKeys.FACE_STYLE in hub.settingMemory.records.value.proven)
+    /** The faces that came with the band and that it doesn't show, which it can be asked to show again. */
+    val hiddenFaces: StateFlow<List<WatchFace>> = combine(faces, application.lastSeen.value) { shown, band -> FaceStyles.missing(shown.orEmpty(), band.firmware) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** What has been seen done on this band, as [BandListKeys]. */
+    val proven: StateFlow<Set<String>> = hub.settingMemory.records.map { it.proven }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), hub.settingMemory.records.value.proven)
+
+    /** Whether [face] could be asked back after it is deleted. */
+    fun canComeBack(face: WatchFace): Boolean =
+        FaceStyles.missing(faces.value.orEmpty() - face, getApplication<Application>().lastSeen.value.value.firmware).any { it.id == face.id }
 
     /** The name of the file being installed, for the progress card; kept only in memory. */
     private val _fileName = MutableStateFlow<String?>(null)
@@ -626,6 +635,12 @@ class FacesAppsViewModel(application: Application) : BandScreenViewModel(applica
     /** The face made of the person's photos. */
     fun installPhotoFace(from: Route) {
         if (start(from, getApplication<Application>().getString(R.string.photo_face_name))) hub.installPhotoFace()
+    }
+
+    /** One of [hiddenFaces]. */
+    fun bringBack(face: WatchFace, from: Route) {
+        val name = getApplication<Application>().resources.faceName(face)
+        if (start(from, name)) hub.bringFaceBack(face, name)
     }
 
     fun setFace(face: WatchFace, from: Route) {

@@ -76,7 +76,7 @@ No subtype 3 is known.
 | # | Name | Type | Notes |
 |---|---|---|---|
 | 1 | id | str **req** | Decimal digits as text, often 9 digits |
-| 2 | name | str **req** | Already localised by the band |
+| 2 | name | str **req** | The one in the face file. When the file has a table of them (§1.7), the one for the band's language |
 | 3 | isCurrent | bool **req** | The active face |
 | 4 | canRemove | bool | False only for the face the band comes with set. The other built-in faces say true as well, so this field doesn't tell a built-in face from an installed one |
 | 5 | versionCode | u64 | The version in the face file (offset 0x04). Often 0. The band compares it with the one in 4/4 (§1.6) |
@@ -105,8 +105,12 @@ A client needs only fields 1–4 to list, switch and delete faces. To change a s
   - What the band does, read in the program of firmware 3.2.7: it never deletes the last face in the list, and when the current one goes it picks another by itself.
 - **Deleting a built-in face only hides it.** The file stays on the band, and the face leaves the list. Read in the program of firmware 3.2.7:
   - 4/1 with its ID still puts it on the wrist, but it stays out of the list;
-  - it comes back to the list when a face file with **the same ID and the same version** is installed (§1.5). The band answers the 4/4 with 0, takes the upload, drops the file and shows its own copy again. With the same ID and another version it installs the file instead;
-  - nobody has made such a file yet, and OpenMemeBand can't bring the face back. It says so before deleting one.
+  - it comes back to the list when a face file with **the same ID and the same version** is installed (§1.5). The band answers the 4/4 with 0, whatever the room and the number of faces, takes the upload, puts its own copy on the wrist and answers 4/5 with code 3. Of the file it uses no more than the ID and the version;
+  - **that file must be a whole face, never just a header.** The band reads all its records before it looks at whose it is, and doesn't check that each one could be read. Afterwards it leaves the file where the upload put it. Whether something clears it later wasn't read, so always send the same one;
+  - with the same ID and **another version** it installs the file in the place of its own, and the 4/5 says 3 as well. Deleting that one takes it out and loads the built-in face again, hidden;
+  - a built-in face can also be deleted on the wrist, so the phone isn't always the one that did it.
+- **How OpenMemeBand gets one back.** It sends a plain clock of its own under the ID and the version of the face, reads the list again, and takes the clock out again when the band kept that. It offers this only for firmware 3.2.7, whose nine faces are in `FaceStyles`, and only while the list has at least one of them as it came. No real band has done it yet.
+- **One hides by itself.** At each start the band hides `120917367690`, unless its product code has `65499/` or `63283/` in it: that face comes on an edition of the band. Which edition wasn't verified. Brought back on any other band, it hides again at the next start.
 - **Delete many (4/6).** Sends a list of IDs. Not yet confirmed on hardware, and not needed.
 
 ### 1.5 Install flow
@@ -190,7 +194,7 @@ All integers are little-endian.
 | 0x74 | u32 | Localised-name table offset |
 | 0x78 | u32 | Localised-name table size (only used if size > 8) |
 
-- **Localised-name table.** Three of the faces built into firmware 3.2.7 use it. No face made for installing seen so far does. The layout:
+- **Localised-name table.** Three of the faces built into firmware 3.2.7 use it, with room for all 31 languages and only the zh_CN name filled in. No face made for installing seen so far uses it. The layout:
   - a u64 locale bitmap;
   - then one u32 length for each set bit, lowest bit first;
   - then the UTF-8 strings back to back, in the same order.
@@ -198,6 +202,20 @@ All integers are little-endian.
   - bits 0–9: en_US, zh_CN, zh_TW, ja_JP, es_ES, fr_FR, de_DE, ru_RU, pt_BR, pt_PT;
   - bits 10–19: it_IT, ko_KR, tr_TR, nl_NL, th_TH, sv_SE, da_DK, vi_VN, nb_NO, pl_PL;
   - bits 20–30: fi_FI, in_ID, el_GR, ro_RO, cs_CZ, uk_UA, hu_HU, sk_SK, ar_EG, iw_IL, zh_HK.
+- **Names of the built-in faces.** Those of firmware 3.2.7 only have a Chinese name in their files. OpenMemeBand shows one of its own, a translation, in place of what the band says:
+
+  | ID | In the file | English | Portuguese |
+  |---|---|---|---|
+  | 120917353403 | 镜像数据 (table) | Mirrored data | Dados espelhados |
+  | 120917353507 | 瓷影 | Porcelain | Porcelana |
+  | 120917353510 | 秩序多功能 (table) | Multifunction | Multifuncional |
+  | 120917355454 | 梦幻乐园 (table) | Dream park | Parque dos sonhos |
+  | 120917355543 | 铭刻 | Engraved | Entalhe |
+  | 120917355544 | 白桦 | Birch | Bétula |
+  | 120917355545 | 编绒 | Knit | Tricô |
+  | 120917355829 | 皮革 | Leather | Couro |
+  | 120917367690 | 璀璨 | Sparkle | Brilho |
+
 - **Preview block** (at the offset from 0x20): u8 pixel format, u8 flags, 2 bytes, u16 width, u16 height, u32 data size, then the data. See [face-previews.md](face-previews.md) §1.
 
 **Another format, "v3"** (magic `00 00 06 07 00 02 00 01`, at least 100 bytes), exists for other devices. It has a u8 name length at offset 20, the UTF-8 name at 21, and a u32 LE preview offset at 89. It has no face ID at a known offset, so OpenMemeBand doesn't install it. No Band 10 face uses it.
@@ -515,4 +533,4 @@ General rules:
 5. What exactly is the RPK fingerprint (a digest of the signing certificate)?
 6. What do 22/1 control 3, 20/10 and the unknown fields (ack field 3, `FacePrepareReply.3`, `Rpk.3.2`) mean?
 7. Does the wrist follow an edit (4/11) as §1.8 says? Does a file with the ID and the version of a deleted built-in face bring it back (§1.4)?
-8. Which names does the band give its built-in faces in Portuguese? Three of them have an empty name for it.
+8. What does the band say in 4/0 as the name of the three built-in faces that only have a Chinese one in their table (§1.7)?
