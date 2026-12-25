@@ -102,6 +102,8 @@ def closings(phone, out):
 
 def readable(crash, mapping):
     """With the files and lines of the code. Those in the published APK are of what R8 made of it."""
+    if not mapping or not mapping.exists():
+        return crash
     retrace = shutil.which("retrace") or Path(os.environ["ANDROID_HOME"]) / "cmdline-tools/latest/bin/retrace"
     done = subprocess.run([retrace, mapping], input=crash, capture_output=True, text=True)
     return done.stdout if done.returncode == 0 else f"{crash}\n(its lines are R8's: {done.stderr[-400:]})"
@@ -161,7 +163,7 @@ def walked(phone, given):
     for line in forgot:
         print("\nTHE APP FORGOT, once Android had closed it:", line.removeprefix("NOT KEPT "), flush=True)
     for one in broke:
-        print("\nA WORK IN THE BACKGROUND BROKE:\n" + one, flush=True)
+        print("\nA WORK IN THE BACKGROUND BROKE:\n" + readable(one, given.mapping), flush=True)
     return after >= before and not forgot and not broke and any(line.startswith("END") for line in said)
 
 
@@ -193,7 +195,7 @@ def main():
         # Also when it did not get that far: an app that closes as it opens says so only here.
         closed = closings(phone, given.out)
         for one in closed:
-            print("\nTHE APP CLOSED:\n" + (readable(one, given.mapping) if given.mapping and given.mapping.exists() else one), flush=True)
+            print("\nTHE APP CLOSED:\n" + readable(one, given.mapping), flush=True)
     if closed or not done:
         raise SystemExit(1)
 
