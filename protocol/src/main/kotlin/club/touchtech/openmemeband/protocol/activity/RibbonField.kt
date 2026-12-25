@@ -68,10 +68,18 @@ public object RibbonField {
 
     /**
      * The average colour of [cells] in the hours that [like] was read too, because a day still going has only its first ones. Null when
-     * those are too few to hold one day against another.
+     * those are too few to hold one day against another. It makes no lists, because a year on the screen asks this some 15,000 times.
      */
-    private fun colour(cells: Array<Cell?>, like: Array<Cell?>): Double? =
-        cells.indices.filter { like[it]?.pulse != null }.mapNotNull { cells[it]?.pulse }.takeIf { it.size >= 2 * ActiveDay.WHOLE_DAY_HOURS }?.average()
+    private fun colour(cells: Array<Cell?>, like: Array<Cell?>): Double? {
+        var sum = 0.0
+        var count = 0
+        for (i in cells.indices) {
+            if (like[i]?.pulse == null) continue
+            sum += cells[i]?.pulse ?: continue
+            count++
+        }
+        return if (count >= 2 * ActiveDay.WHOLE_DAY_HOURS) sum / count else null
+    }
 
     /**
      * On any ordinary day a sixth of the hours is [CLEAR] of the normal on each side, so to count those says nothing. They are told
