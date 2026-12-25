@@ -86,6 +86,14 @@ class TurnedWindowsTest : WholeTexts() {
         Window(Route.Setup, "Conectar", says = "Permitir dispositivos próximos"),
     )
 
+    @Test
+    fun `the hour at which the band is to ask about the night`() {
+        band.sleepQuestion.on = true
+        band.sleepQuestion.times = listOf(7 to 30)
+        val page = Route.SettingsSub(SettingsPage.DIARY_REMINDER)
+        assertStay(Window(page, "Adicionar horário", says = "Escolha um horário"), Window(page, "07:30", says = "Escolha um horário"))
+    }
+
     /** Asked about the hour it has already, a yes would move nothing. */
     @Test
     fun `the hour that an alarm is moved to`() {

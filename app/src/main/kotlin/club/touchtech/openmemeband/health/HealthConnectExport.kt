@@ -148,9 +148,9 @@ class HealthConnectExport internal constructor(
     private suspend fun othersWorkouts(from: Long, to: Long): List<Span>? {
         if (!skipShared || HealthPermission.getReadPermission(ExerciseSessionRecord::class) !in granted()) return null
         return try {
-            HealthConnectSources.readAll(client(), ExerciseSessionRecord::class, from - 86_400, to + 86_400)
-                .filter { it.metadata.dataOrigin.packageName != context.packageName }
-                .map { Span(it.startTime.epochSecond, it.endTime.epochSecond) }
+            HealthConnectSources.readAll(client(), ExerciseSessionRecord::class, from - 86_400, to + 86_400) { r ->
+                Span(r.startTime.epochSecond, r.endTime.epochSecond).takeIf { r.metadata.dataOrigin.packageName != context.packageName }
+            }
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
@@ -166,7 +166,7 @@ class HealthConnectExport internal constructor(
     private suspend fun othersNights(nights: List<HealthStore.Sleep>): Set<Long> {
         if (nights.isEmpty() || !skipShared || HealthPermission.getReadPermission(SleepSessionRecord::class) !in granted()) return emptySet()
         return try {
-            val there = HealthConnectSources.readAll(client(), SleepSessionRecord::class, nights.minOf { it.recordedStart } - 86_400, nights.maxOf { it.recordedEnd } + 86_400)
+            val there = HealthConnectSources.readAll(client(), SleepSessionRecord::class, nights.minOf { it.recordedStart } - 86_400, nights.maxOf { it.recordedEnd } + 86_400) { it }
             val (ours, others) = there.partition { it.metadata.dataOrigin.packageName == context.packageName }
             // The band can send a night again with another start: it is still the night this app sent first.
             val sent = ours.mapNotNull { r -> HealthConnectReplaced.start(r, "sleep")?.let { Span(it, r.endTime.epochSecond) } }
@@ -184,8 +184,7 @@ class HealthConnectExport internal constructor(
 
     /** The starts of this app's workouts that Health Connect has from [from] to [to]. For one of them ask a day to each side: it may leave out what ends later. */
     private suspend fun workoutsThere(from: Long, to: Long): Set<Long> =
-        HealthConnectSources.readAll(client(), ExerciseSessionRecord::class, from, to, context.packageName)
-            .mapNotNullTo(HashSet()) { HealthConnectReplaced.start(it, "workout") }
+        HealthConnectSources.readAll(client(), ExerciseSessionRecord::class, from, to, context.packageName) { HealthConnectReplaced.start(it, "workout") }.toHashSet()
 
     /** Whether Health Connect has [w]: it is asked, because one can be left out, refused or deleted there. What it doesn't answer isn't said to be there. */
     suspend fun holds(w: HealthStore.Workout): Boolean {
@@ -280,7 +279,7 @@ class HealthConnectExport internal constructor(
         // What was held back goes too, however long ago it was, once others having it is no reason.
         val released = if (!skipping && can(writes, ExerciseSessionRecord::class)) leftOut else emptySet()
         val ranges = HealthExportWindow.ranges(from, now, pending.fileTimes + released)
-        return finishExport(now * 1000, writes, skipping) { writeRanges(writes, ranges, pending.sequence, force = full) }
+        return finishExport(now * 1000, writes, skipping) { writeRanges(writes, ranges, pending.sequence, force = full, since = if (full) 0L else from) }
     }
 
     /**
@@ -326,11 +325,11 @@ class HealthConnectExport internal constructor(
         }
     }
 
-    private suspend fun writeRanges(writes: Set<String>, ranges: List<LongRange>, sequence: Long, force: Boolean): Pair<String, Map<String, Int>> {
+    private suspend fun writeRanges(writes: Set<String>, ranges: List<LongRange>, sequence: Long, force: Boolean, since: Long = 0L): Pair<String, Map<String, Int>> {
         val total = linkedMapOf<String, Int>()
         fun count(more: Map<String, Int>) = more.forEach { (kind, count) -> total[kind] = (total[kind] ?: 0) + count }
         // Plans first: a workout can only point at one that is there.
-        count(writeUserNotes(writes, force))
+        count(writeUserNotes(writes, force, since))
         val notes = if (can(writes, ExerciseSessionRecord::class)) workoutNotes() else WorkoutNotes()
         for (range in ranges) count(write(writes, range.first, range.last + 1, notes, force))
         withdrawReplacedOnce(writes)
@@ -420,7 +419,7 @@ class HealthConnectExport internal constructor(
     }
 
     /** Guided breathing, planned workouts and strength sessions the band didn't record: small lists, always looked at whole. */
-    private suspend fun writeUserNotes(writes: Set<String>, force: Boolean): Map<String, Int> {
+    private suspend fun writeUserNotes(writes: Set<String>, force: Boolean, since: Long): Map<String, Int> {
         val version = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
         fun live(id: String) = Metadata.activelyRecorded(PHONE, "health-traxk-$id", version)
@@ -437,12 +436,30 @@ class HealthConnectExport internal constructor(
         if (can(writes, ExerciseSessionRecord::class)) {
             val workouts = store.workouts().filter { !it.fromFile }
             val alone = StrengthLogStore.sessions(context).filter { s -> workouts.none { it.start <= s.end && it.end >= s.start } }
-                .mapNotNull { s -> HealthConnectExtras.strength(s, zone, ::live)?.let { s to it } }
-            val others = if (alone.isEmpty()) emptyList() else othersWorkouts(alone.minOf { it.first.start }, alone.maxOf { it.first.end }).orEmpty()
-            val made = alone.filter { (s, _) -> others.none { SessionOverlap.same(Span(s.start, s.end), it) } }.map { it.second }
-            counts["workout"] = reconcile(STRENGTH, ExerciseSessionRecord::class, 0, made, force)
+                .mapNotNull { s -> HealthConnectExtras.strength(s, zone, ::live)?.let { Span(s.start, s.end) to it } }
+            val held = heldStrength(alone, since)
+            counts["workout"] = reconcile(STRENGTH, ExerciseSessionRecord::class, 0, alone.map { it.second }.filter { it.id !in held }, force)
         }
         return counts.filterValues { it > 0 }
+    }
+
+    /**
+     * Which of the strength sessions [alone] another app has. The question brings back every workout from the first to the last of them, this app's own
+     * too. So it is asked of what is new, corrected or as recent as the export goes back, [since]; for the others, as for the band's workouts, the last
+     * answer stands until everything is sent again.
+     */
+    private suspend fun heldStrength(alone: List<Pair<Span, HealthConnectExtras.Made>>, since: Long): Set<String> {
+        if (!skipShared) return emptySet()
+        val answers = store.sent(STRENGTH_ASKED, 0, Long.MAX_VALUE).filter { it.install == access.installation }.associateBy { it.id }
+        val (known, open) = alone.partition { (span, made) -> span.end < since - 86_400 && answers[made.id]?.hash == made.hash }
+        val held = known.map { it.second.id }.filterTo(HashSet()) { answers[it]?.uid == THEIRS }
+        if (open.isEmpty()) return held
+        val others = othersWorkouts(open.minOf { it.first.start }, open.maxOf { it.first.end }) ?: return held
+        val now = open.map { (span, made) ->
+            SentRecord(made.id, made.start, made.hash, THEIRS.takeIf { others.any { SessionOverlap.same(span, it) } }, access.installation)
+        }
+        store.putSent(STRENGTH_ASKED, now, emptyList())
+        return now.filter { it.uid == THEIRS }.mapTo(held) { it.id }
     }
 
     /**
@@ -593,7 +610,7 @@ class HealthConnectExport internal constructor(
                 val points = if (Sports.hasRoute(w)) store.route(w.start).filter { it.time >= w.start && it.time < end } else emptyList()
                 val route = points.takeIf { routeOk }?.takeIf { it.size >= 2 }?.let { pts ->
                     ExerciseRoute(
-                        pts.map {
+                        HealthConnectSize.places(pts).map {
                             ExerciseRoute.Location(
                                 Instant.ofEpochSecond(it.time), it.lat, it.lon,
                                 it.accuracy?.let(Length::meters), null, it.alt?.let(Length::meters),
@@ -660,7 +677,7 @@ class HealthConnectExport internal constructor(
             }
         }
         val client = client()
-        records.chunked(CHUNK).forEach { insert(client, it) }
+        HealthConnectSize.calls(records).forEach { insert(client, it) }
         planned.forEach { (linked, plain) ->
             try {
                 client.insertRecords(listOf(linked))
@@ -730,7 +747,7 @@ class HealthConnectExport internal constructor(
     /** What Health Connect has from [from] to [to] of this app's own amounts and pulse, of the types in [writes]. Null when it won't let it read them. */
     private suspend fun amountsThere(writes: Set<String>, from: Long, to: Long): List<HealthConnectHours.Amount>? = try {
         HealthConnectHours.Amount.NAMES.keys.filter { can(writes, it) }.flatMap { type ->
-            HealthConnectSources.readAll(client(), type, from, to, context.packageName).mapNotNull { HealthConnectHours.Amount.of(it) }
+            HealthConnectSources.readAll(client(), type, from, to, context.packageName) { HealthConnectHours.Amount.of(it) }
         }
     } catch (failure: SecurityException) {
         LogBook.w("Health Connect: this app's own records can't be read, so its workouts aren't told apart from the rest of the day")
@@ -909,6 +926,10 @@ class HealthConnectExport internal constructor(
         private const val MINDFULNESS = "mindfulness"
         private const val PLANNED = "planned"
         private const val STRENGTH = "strength"
+
+        /** What Health Connect said of each strength session: another app has it ([THEIRS]), or none does. */
+        private const val STRENGTH_ASKED = "strength_asked"
+        private const val THEIRS = "theirs"
         private const val WORKOUT_NOTES = "workout_notes"
 
         /** What the last export left in the settings, true only of the Health Connect it was sent to. */

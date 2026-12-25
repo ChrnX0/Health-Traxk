@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.data.inGallery
+import android.Manifest
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -170,14 +171,19 @@ class ScreenTour {
                 step.startsWith("route:") -> navigator().push(route(step.drop(6)))
                 step.startsWith("scroll:") -> scroll(step.drop(7).toFloat())
                 step.startsWith("shot:") -> shot("$name-${step.drop(5)}")
-                step == "live" -> run(app)
+                step == "live" -> run(app, band!!)
                 step == "lost" -> app.features.health.gps.onDisconnected()
                 step == "nights" -> nights(app)
                 step == "lifts" -> lifts(app)
                 step == "routine" -> routine(app)
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
-                step.startsWith("wrist:") -> band!!.startWorkout(step.drop(6).toInt(), SimulatedBand.Telling.NUMBERS)
+                step.startsWith("page:") -> {
+                    shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+                    band!!.openWorkoutPage(step.drop(5).toInt())
+                }
+                step == "found" -> app.found()
+                step.startsWith("wrist:") -> begun(band!!, step.drop(6).toInt())
                 step == "away" -> band!!.disconnect()
                 step.startsWith("cities:") -> cities(app, step.drop(7))
                 step.startsWith("room:") -> band!!.weather.room = step.drop(5).toInt()
@@ -221,15 +227,21 @@ class ScreenTour {
     }
 
     /** Plays 26 minutes of an outdoor run as the band would send it, so the live card has something to show. */
-    private fun run(app: OpenMemeBandApp) {
+    private fun run(app: OpenMemeBandApp, band: SimulatedBand) {
         val gps = app.features.health.gps
-        gps.onBand(Incoming.Workout(WorkoutMessage.Open(1, listOf(1, 2), null)))
-        gps.onBand(Incoming.Workout(WorkoutMessage.Status(null, 1, 0, emptyList())))
+        begun(band, 1, SimulatedBand.Telling.NOTHING)
         for (second in 1..1560) {
             ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
             val bpm = (118 + second / 40 + 6 * kotlin.math.sin(second / 90.0)).toInt()
             gps.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = bpm, calories = second / 6, steps = second * 27 / 10, distanceM = second * 28 / 10)))
         }
+    }
+
+    /** The wrist counts 3, 2, 1 before it begins. */
+    private fun begun(band: SimulatedBand, sport: Int, telling: SimulatedBand.Telling = SimulatedBand.Telling.NUMBERS) {
+        band.startWorkout(sport, telling)
+        repeat(60) { if (band.exercise?.counts != true) settle(300) }
+        settle(600)
     }
 
     /** "São Paulo, Brasil=28;Lisboa, Portugal=17": the weather is on, the first is the main city, and each has those degrees. */

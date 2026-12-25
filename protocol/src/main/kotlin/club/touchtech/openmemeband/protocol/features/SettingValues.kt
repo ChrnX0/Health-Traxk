@@ -38,6 +38,7 @@ public object SettingValues {
         SettingKind.SCREEN_ON_NOTIFICATIONS -> listOf(ScreenOnSettings.read(raw))
         SettingKind.NIGHT_RECORDING -> listOf(NightRecordingSettings.read(raw))
         SettingKind.LIGHT_AND_MOVEMENT -> listOf(LightMovementSettings.read(raw))
+        SettingKind.SLEEP_DIARY_REMINDER -> listOf(SleepDiaryReminder.read(raw).let { if (it.enabled) it else it.copy(times = emptyList()) })
     }
 
     /**

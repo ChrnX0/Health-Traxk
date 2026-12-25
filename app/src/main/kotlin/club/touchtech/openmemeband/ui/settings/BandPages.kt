@@ -317,6 +317,7 @@ private fun answerName(key: String): Int? = when (key) {
         SettingKind.SCREEN_ON_NOTIFICATIONS -> R.string.traxk_fwmap_screen_on
         SettingKind.NIGHT_RECORDING -> R.string.rec_title
         SettingKind.LIGHT_AND_MOVEMENT -> R.string.light_title
+        SettingKind.SLEEP_DIARY_REMINDER -> R.string.diary_ask_title
         null -> null
     }
 }
