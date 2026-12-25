@@ -182,8 +182,11 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.PeriodArrows
 import club.touchtech.openmemeband.ui.today.dateRange
+import club.touchtech.openmemeband.ui.today.NightLightCard
 import club.touchtech.openmemeband.ui.today.fullDate
+import club.touchtech.openmemeband.ui.today.lightDayOf
 import club.touchtech.openmemeband.ui.today.monthName
+import club.touchtech.openmemeband.ui.today.rememberClock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -319,6 +322,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val story by produceState<NightStory?>(null, day, version, saidVersion) {
                     value = if (day.main.nap) null else stories.load(day, version * 31 + saidVersion)
                 }
+                val lightDay = lightDayOf(day.date)
                 val mainNight = remember(loaded, day) { loaded?.main ?: SleepNight(day.main, emptyList(), null) }
                 val extras = loaded?.extras ?: day.extras.map { SleepNight(it, emptyList(), null) }
                 // The longest stretch keeps its marks, averages and HRV; the hours and the stages are the whole night's.
@@ -501,6 +505,9 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     }
                     story?.inBed?.let { inBed -> item(key = "inBed") { NightInBedCard(inBed, night, displayZone) } }
                     story?.moves?.let { moves -> item(key = "motion") { NightMotionCard(moves, loaded?.motion.orEmpty().isNotEmpty(), displayZone) } }
+                    lightDay?.night?.let { light ->
+                        item(key = "light") { NightLightCard(lightDay, light, rememberClock(displayZone)) { navigator.push(Route.LightMovement(day.date)) } }
+                    }
                     loaded?.cpap?.let { both ->
                         item(key = "cpap") {
                             val proven by sleepVm.cpapProven.collectAsStateWithLifecycle()
@@ -625,9 +632,10 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     val flow = remember(period, start) { sleepVm.period(period, start) }
                     val initial = remember(period, start) { sleepVm.cachedPeriod(period, start) }
                     val pd by flow.collectAsStateWithLifecycle(initial)
+                    val usual by remember(period, start) { sleepVm.usualAverages(period, start) }.collectAsStateWithLifecycle(emptyMap())
                     PageCards {
                         val p = pd ?: return@PageCards
-                        sleepPeriod(p, goalHours, today, selectedDate) { picked ->
+                        sleepPeriod(p, usual, goalHours, today, selectedDate) { picked ->
                             shownDay = picked.toEpochDay()
                             period = Period.DAY
                         }

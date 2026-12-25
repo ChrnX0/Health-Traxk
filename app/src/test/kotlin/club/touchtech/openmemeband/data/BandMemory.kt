@@ -16,6 +16,10 @@ class BandMemory {
     val minutes = TreeMap<Long, BandMinute>()
     var restingHr = 0
 
+    /** Whether it was told to measure light and movement (docs/protocol/spec-light-movement.md). The minutes it adds meanwhile have both. */
+    @Volatile
+    var lightAndMovement = false
+
     /** Bit i: stood in hour i of today. */
     var standing = 0
 
@@ -38,13 +42,18 @@ class BandMemory {
 
     fun on(day: LocalDate): Map<Long, BandMinute> = minutes.filterKeys { day(it) == day }
 
-    /** Adds to the minute of [time] (seconds). Heart rate, oxygen, stress and energy take the newest value. */
-    fun add(time: Long, more: BandMinute) {
+    /**
+     * Adds to the minute of [time] (seconds). What isn't counted, such as the heart rate, takes the newest value. The band sees the light
+     * and the movement of [seen] only while it has to measure them.
+     */
+    fun add(time: Long, seen: BandMinute) {
+        val more = if (lightAndMovement) seen else seen.copy(light = 0, movement = 0)
         val at = time / 60 * 60
         val old = minutes[at] ?: BandMinute()
         minutes[at] = BandMinute(
             old.steps + more.steps, old.kcal + more.kcal, old.meters + more.meters, more.heartRate.takeIf { it > 0 } ?: old.heartRate,
             more.spo2.takeIf { it > 0 } ?: old.spo2, more.stress.takeIf { it > 0 } ?: old.stress, more.energy.takeIf { it > 0 } ?: old.energy,
+            more.light.takeIf { it > 0 } ?: old.light, more.movement.takeIf { it > 0 } ?: old.movement,
         )
     }
 

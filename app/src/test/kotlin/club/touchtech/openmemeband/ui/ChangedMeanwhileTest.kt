@@ -80,6 +80,57 @@ class ChangedMeanwhileTest : RealApp() {
         assertEquals(listOf("Supino 8", "Supino 7", "Supino 6"), sets())
     }
 
+    /** The note as it is after a letter, or some of them, in much less time than its typing takes to rest. */
+    private fun write(note: String) {
+        drawn("Anotação").config[SemanticsActions.SetText].action!!(AnnotatedString(note))
+        settle(120)
+    }
+
+    private fun note() = StrengthLogStore.sessions(app).single().note
+
+    @Test
+    fun `a note goes to the file once, and not at each letter`() {
+        opened()
+        val before = StrengthLogStore.changes.value
+        "ombro bem".let { note -> note.indices.forEach { write(note.take(it + 1)) } }
+        assertEquals("while it is being written", before, StrengthLogStore.changes.value)
+        assertTrue(note(), await { note() == "ombro bem" })
+        settle(2_000)
+        assertEquals(before + 1, StrengthLogStore.changes.value)
+    }
+
+    @Test
+    fun `a note being written stays when the phone is turned, and when its page is left`() {
+        opened()
+        write("ombro")
+        rotate()
+        assertEquals("ombro", typed("Anotação"))
+        write("ombro bem")
+        back()
+        assertTrue(note(), await { note() == "ombro bem" })
+    }
+
+    @Test
+    fun `a note changed while another page was over it is the one shown on coming back`() {
+        opened()
+        write("ombro")
+        assertTrue(note(), await { note() == "ombro" })
+        go(Route.StrengthExercises)
+        StrengthLogStore.note(app, start.toString(), "joelho")
+        back()
+        assertEquals("joelho", typed("Anotação"))
+    }
+
+    @Test
+    fun `a session deleted while its note is being written doesn't come back for it`() {
+        opened()
+        write("ombro bem")
+        StrengthLogStore.delete(app, start.toString())
+        assertGone("Anotação")
+        settle(2_000)
+        assertEquals(emptyList<StrengthLog.Session>(), StrengthLogStore.sessions(app))
+    }
+
     @Test
     fun `two free days chosen at the same moment are both kept`() {
         open()

@@ -15,5 +15,8 @@
     <string name="ribbon_line_walk">Caminhada, %1$s passos em %2$s</string>
     <string name="ribbon_line_pulse">Coração acima do seu normal, %1$s</string>
     <string name="ribbon_line_gap">Sem leitura, %1$s</string>
+    <!-- "No carregador, 55 min": por que nada foi lido. -->
+    <string name="ribbon_line_missing">%1$s, %2$s</string>
+    <string name="ribbon_line_missing_charge">%1$s, %2$s, %3$s</string>
     <string name="ribbon_list_empty">Nada se destacou neste dia.</string>
 </resources>

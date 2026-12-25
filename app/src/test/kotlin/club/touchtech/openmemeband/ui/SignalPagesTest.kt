@@ -4,9 +4,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
+import club.touchtech.openmemeband.protocol.activity.AlertReading
+import club.touchtech.openmemeband.protocol.activity.BandAlert
+import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -87,6 +91,7 @@ class SignalPagesTest : InTheMorning() {
         tap("Semana")
         assertSees("Por dia")
         assertGone("seu normal")
+        assertGone("Coração em repouso, dia a dia")
     }
 
     @Test
@@ -183,6 +188,78 @@ class SignalPagesTest : InTheMorning() {
         assertGone("—")
         tap("Semana")
         assertSees("média de bpm em repouso")
+    }
+
+    /** The sleep that ended on [date], of which only its [oxygen] is known. */
+    private fun oxygenOnly(date: LocalDate, oxygen: Int, nap: Boolean = false) {
+        val back = ChronoUnit.DAYS.between(date, today)
+        val (start, end) = if (nap) at("08:00", back) to at("08:30", back) else at("23:00", back) to at("06:00", back)
+        val offset = ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds
+        store.putSleep(HealthStore.Sleep(start, end, offset, 0, ((end - start) / 60).toInt(), 0, 0, null, null, oxygen, nap), listOf(HealthStore.Stage(start, end, SleepStage.LIGHT)), "sleep$start")
+    }
+
+    /** Hoje and Sono told the oxygen of such a night, and the page of the oxygen said that there was no record. */
+    @Test
+    fun `a night whose oxygen is all there is of it tells it, on its day and in its week`() {
+        for (back in 0L..20) oxygenOnly(today.minusDays(back), 95 + (back % 3).toInt())
+        open()
+        go(Route.MetricDetail(Metric.SPO2))
+        said("Durante o sono: 95%", "No seu normal: ")
+        assertGone("Sem registros neste dia")
+        store.putAlerts(listOf(BandAlert(BandAlertKind.LOW_SPO2, at("02:00"), at("02:10"), 90, listOf(AlertReading(at("02:00"), 85)))), ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds, band = 1)
+        store.notifyChanged()
+        assertSees("Fora do limite")
+        tap("Semana")
+        assertSees("Fora do limite")
+        assertSees("Média das noites: ")
+        assertSees("No seu normal em ")
+        assertGone("Sem registros nesta semana")
+    }
+
+    @Test
+    fun `and so does a nap`() {
+        oxygenOnly(today, 93, nap = true)
+        open()
+        go(Route.MetricDetail(Metric.SPO2))
+        assertSees("Média registrada: 93%")
+        assertGone("Sem registros neste dia")
+        tap("Dia anterior")
+        assertSees("Sem registros neste dia")
+    }
+
+    @Test
+    fun `the oxygen asleep of a week has its average before anything is known of what is usual`() {
+        for ((i, oxygen) in listOf(94, 96, 98).withIndex()) oxygenOnly(week.plusDays(i.toLong()), oxygen)
+        open()
+        go(Route.MetricDetail(Metric.SPO2, week, Period.WEEK))
+        assertWritten("Média das noites: 96%")
+        assertEquals(listOf("94%", "96%", "98%") + List(4) { "Sem registro" }, days("Durante o sono, dia a dia"))
+        assertGone("eu normal")
+        explain("Durante o sono")
+        assertSees("O número é a média registrada para a noite inteira.")
+        assertGone("A faixa de cada dia")
+        assertGone("O normal de uma média")
+        tap("Semana anterior")
+        assertSees("Sem registros nesta semana")
+    }
+
+    /** A page reads its days before their nights. */
+    @Test
+    fun `while the nights are being read, nobody says that there is no oxygen`() {
+        for (back in 0L..20) oxygenOnly(today.minusDays(back), 95 + (back % 3).toInt())
+        open()
+        // Hoje has already read what was usual this morning, and nobody that of the day before.
+        for ((period, nothing) in listOf(Period.DAY to "Sem registros neste dia", Period.WEEK to "Sem registros nesta semana")) {
+            // The reader of the nights asks the diary which ones are marked, and waits as long as an answer is being changed.
+            SleepDiaryStore.update(app, 0) { answer ->
+                go(Route.MetricDetail(Metric.SPO2, if (period == Period.DAY) today.minusDays(1) else week, period))
+                assertSees("Oxigênio no sangue")
+                assertTrue("$period: ${texts()}", texts().none { nothing in it || "eu normal" in it })
+                answer
+            }
+            assertSees("No seu normal")
+            back()
+        }
     }
 
     @Test

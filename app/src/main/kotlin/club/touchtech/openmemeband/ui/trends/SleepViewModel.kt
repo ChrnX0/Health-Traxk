@@ -27,6 +27,7 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.DaysOffStore
+import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.allDaySleepRawFiles
 import club.touchtech.openmemeband.health.hiddenSleeps
@@ -40,6 +41,7 @@ import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.SleepScores
+import club.touchtech.openmemeband.health.UsualChanges
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.recordedSleepMinutes
@@ -47,8 +49,11 @@ import club.touchtech.openmemeband.health.recordingsOf
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.unusualDays
+import club.touchtech.openmemeband.health.usualAverages
 import club.touchtech.openmemeband.health.whole
+import club.touchtech.openmemeband.health.whyNoNight
 import club.touchtech.openmemeband.protocol.activity.KeptRecording
+import club.touchtech.openmemeband.protocol.activity.MissingReadings
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
@@ -63,6 +68,8 @@ import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.today.Period
 import java.time.LocalDate
@@ -145,7 +152,7 @@ data class SleepPeriodDay(
     val score: NightScore?,
     val avgHr: Int?,
     val avgSpo2: Int?,
-    val hrv: Int?,
+    val hrv: Double?,
     val breathing: Double?,
     /** Movements an hour. */
     val moves: Int? = null,
@@ -159,6 +166,8 @@ data class SleepPeriodData(
     val period: Period,
     val start: LocalDate,
     val days: List<SleepPeriodDay>,
+    /** Of the days without sleep, those for which the band says why. */
+    val noNight: Map<LocalDate, MissingReadings.Stretch> = emptyMap(),
 ) {
     val end: LocalDate get() = period.endOf(start)
     val past: List<SleepPeriodDay> get() = days.filter { !it.future }
@@ -166,8 +175,12 @@ data class SleepPeriodData(
     /** How many nights there can be so far. Last night's, on [today], isn't missing before it comes. */
     fun nightsDue(today: LocalDate): Int = past.count { it.date != today || it.night != null }
 
-    fun average(pick: (SleepPeriodDay) -> Int?): Int? =
-        past.mapNotNull(pick).takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
+    /** The days that are over and have no sleep at all. */
+    fun nightsMissing(today: LocalDate): List<LocalDate> = past.filter { it.date.isBefore(today) && it.main == null }.map { it.date }
+
+    fun average(pick: (SleepPeriodDay) -> Int?): Int? = mean { pick(it)?.toDouble() }?.let { Math.round(it).toInt() }
+
+    fun mean(pick: (SleepPeriodDay) -> Double?): Double? = past.mapNotNull(pick).takeIf { it.isNotEmpty() }?.average()
 }
 
 /**
@@ -424,6 +437,12 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         }.flowOn(Dispatchers.IO)
     }
 
+    /** What was usual for the average of each number of the nights of the period; again when a night, a marked day or a day off changes. */
+    internal fun usualAverages(period: Period, start: LocalDate): Flow<Map<NightMetric, PersonalRange>> = combine(store.changes, UsualChanges.flow) { _, _ ->
+        val last = minOf(period.endOf(start), LocalDate.now())
+        DiscoveryHistory.upTo(getApplication(), store, last, zone, first = start).usualAverages(start, last)
+    }.flowOn(Dispatchers.IO)
+
     private fun loadPeriod(period: Period, first: LocalDate): SleepPeriodData {
         val last = period.endOf(first)
         val today = LocalDate.now()
@@ -433,7 +452,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val rawSleeps = store.sleeps(fromSec, toSec)
         val byDay = rawSleeps.byDay(zone)
         val grouped = byDay.associateBy { it.date }
-        val hrvByDay = store.hrv(fromSec, toSec).byMorning(byDay).mapValues { Math.round(it.value).toInt() }
+        val hrvByDay = store.hrv(fromSec, toSec).byMorning(byDay)
         val nights = store.whole(byDay)
         val breathing = store.breathing(fromSec, toSec)
         val motions = store.nightMotions(byDay)
@@ -446,6 +465,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             val day = grouped[date]
             val main = day?.main
             val night = nights[date]
+            val slept = main?.takeUnless { it.nap }
             // The stages of the whole night, so they add up to its length. A second stretch without any adds none.
             fun minutes(stage: SleepStage): Int? = night?.takeIf { !it.session.nap }?.let { stageMin(it.session, it.stages, stage) }
             SleepPeriodDay(
@@ -459,14 +479,15 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
                 remMin = minutes(SleepStage.REM),
                 awakeMin = minutes(SleepStage.AWAKE),
                 score = night?.let { SleepScores.of(it.session, it.stages, rawSleeps) },
-                avgHr = main?.avgHr,
-                avgSpo2 = main?.avgSpo2,
+                avgHr = slept?.avgHr,
+                avgSpo2 = slept?.avgSpo2,
                 hrv = hrvByDay[date],
-                breathing = main?.takeUnless { it.nap || it.imported }?.let { breathing.over(it.start, it.end) }?.average,
+                breathing = slept?.takeUnless { it.imported }?.let { breathing.over(it.start, it.end) }?.average,
                 moves = motions[date]?.first?.anHour,
             )
         }
-        return SleepPeriodData(period, first, days)
+        val data = SleepPeriodData(period, first, days)
+        return data.copy(noNight = store.whyNoNight(data.nightsMissing(today), zone))
     }
 
     private fun stageMin(s: HealthStore.Sleep, stages: List<HealthStore.Stage>, stage: SleepStage): Int? {

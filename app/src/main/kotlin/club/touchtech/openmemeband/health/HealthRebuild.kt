@@ -61,12 +61,13 @@ internal object HealthRebuild {
         fun fills(reading: String) = "n.$reading IS NULL AND o.$reading IS NOT NULL AND o.${reading}_origin != ${HealthStore.ORIGIN_BAND}"
         fun value(reading: String) = "CASE WHEN ${fills(reading)} THEN o.$reading ELSE n.$reading END"
         fun origin(reading: String) = "CASE WHEN ${fills(reading)} THEN o.${reading}_origin ELSE n.${reading}_origin END"
+        val together = lightAndMovement(new = { "n.$it" }, old = { "o.$it" })
         db.execSQL(
             "INSERT OR REPLACE INTO minutes (ts, tz, steps, distance, active_kcal, total_kcal, hr, spo2, stress, energy, intensity, " +
                 "abnormal, hr_origin, spo2_origin, stress_origin, ${EXTRA_COLUMNS.joinToString()}) " +
                 "SELECT n.ts, n.tz, ${larger("steps")}, ${larger("distance")}, ${larger("active_kcal")}, n.total_kcal, " +
                 "${value("hr")}, ${value("spo2")}, ${value("stress")}, n.energy, n.intensity, n.abnormal, " +
-                "${origin("hr")}, ${origin("spo2")}, ${origin("stress")}, ${EXTRA_COLUMNS.joinToString { "n.$it" }} " +
+                "${origin("hr")}, ${origin("spo2")}, ${origin("stress")}, ${EXTRA_COLUMNS.joinToString { together[it] ?: "n.$it" }} " +
                 "FROM temp.old_minutes o JOIN minutes n ON n.ts = o.ts",
         )
         db.execSQL("INSERT OR IGNORE INTO minutes SELECT * FROM temp.old_minutes")

@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,7 +36,9 @@ import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords.Kind
+import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -44,6 +48,8 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.card
+import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.RowIconButton
@@ -67,44 +73,38 @@ private fun setText(e: StrengthLog.Entry): String {
     return if (kg == null) stringResource(R.string.traxk_strength_set_body, e.reps) else stringResource(R.string.traxk_strength_set, e.reps, number(kg))
 }
 
-/** Idea 063: the strength sessions written down so far. */
+/** Idea 063: the strength sessions written down so far, from the last to the first. */
 @Composable
 internal fun StrengthLogScreen() {
     val n = nav
-    val context = LocalContext.current
-    val changed by StrengthLogStore.changes.collectAsStateWithLifecycle()
-    val sessions = remember(changed) { StrengthLogStore.sessions(context).sortedByDescending { it.start } }
-    val exercises = rememberExercises()
-    PushedScreen(stringResource(R.string.traxk_strength_title), onBack = { n.back() }) {
-        item { PillButton(stringResource(R.string.traxk_strength_start), { n.push(Route.StrengthSession(System.currentTimeMillis() / 1000)) }, icon = R.drawable.ic_add) }
-        if (!exercises.isNullOrEmpty()) {
-            item(key = "exercises") {
+    val log = rememberStrengthLog { all -> all.sortedByDescending { it.start } to StrengthRecords.of(all).isNotEmpty() }
+    PushedScreen(stringResource(R.string.traxk_strength_title), onBack = { n.back() }, gap = 0.dp) {
+        card("start") { PillButton(stringResource(R.string.traxk_strength_start), { n.push(Route.StrengthSession(System.currentTimeMillis() / 1000)) }, icon = R.drawable.ic_add) }
+        val (sessions, measured) = log ?: return@PushedScreen
+        if (measured) {
+            card("exercises") {
                 RowGroup { row { NavRow(stringResource(R.string.lift_exercises), stringResource(R.string.lift_page), R.drawable.ic_nav_trends) { n.push(Route.StrengthExercises) } } }
             }
         }
-        if (sessions.isNotEmpty()) {
-            item {
-                RowGroup {
-                    sessions.forEach { s ->
-                        row {
-                            val volume = StrengthLog.volumeKg(s.exercises.flatMap { it.sets })
-                            NavRow(
-                                title = whenText(s.start),
-                                subtitle = listOfNotNull(
-                                    s.exercises.joinToString(", ") { it.name }.ifEmpty { null },
-                                    stringResource(R.string.traxk_strength_sets, s.setCount),
-                                    volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) },
-                                    if (s.estimated) stringResource(R.string.traxk_strength_estimated) else null,
-                                ).joinToString("\u00A0· "),
-                                icon = R.drawable.ic_fitness_center,
-                            ) { n.push(Route.StrengthSession(s.start)) }
-                        }
-                    }
-                }
-            }
-        }
-        item { Footnote(stringResource(R.string.traxk_strength_note)) }
+        rowItems(sessions, key = { it.id }, gap = CARD_GAP) { s -> SessionRow(s) { n.push(Route.StrengthSession(s.start)) } }
+        card("note") { Footnote(stringResource(R.string.traxk_strength_note)) }
     }
+}
+
+@Composable
+private fun SessionRow(s: StrengthLog.Session, onClick: () -> Unit) {
+    val volume = StrengthLog.volumeKg(s.exercises.flatMap { it.sets })
+    NavRow(
+        title = whenText(s.start),
+        subtitle = listOfNotNull(
+            s.exercises.joinToString(", ") { it.name }.ifEmpty { null },
+            stringResource(R.string.traxk_strength_sets, s.setCount),
+            volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) },
+            if (s.estimated) stringResource(R.string.traxk_strength_estimated) else null,
+        ).joinToString("\u00A0· "),
+        icon = R.drawable.ic_fitness_center,
+        onClick = onClick,
+    )
 }
 
 /** One session. Nothing is stored until its first set; every set is stored at once. */
@@ -114,8 +114,9 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     val n = nav
     val context = LocalContext.current
     val focus = LocalFocusManager.current
-    val changed by StrengthLogStore.changes.collectAsStateWithLifecycle()
-    val all = remember(changed) { StrengthLogStore.sessions(context) }
+    val log = rememberStrengthLog { it to StrengthRecords.of(it) }
+    val all = log?.first.orEmpty()
+    val exercises = log?.second.orEmpty()
     val id = start.toString()
     val session = all.firstOrNull { it.id == id } ?: StrengthLog.Session(id, start, emptyList())
     val workouts by health.workouts.collectAsStateWithLifecycle()
@@ -128,13 +129,13 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     val hearts by produceState<Map<Long, Int>>(emptyMap(), session, changes) { value = heartAt(context, session) }
     val names = remember(all) { all.sortedByDescending { it.start }.flatMap { s -> s.exercises.map { it.name } }.distinctBy { it.lowercase() } }
     val previous = remember(all, exercise) { StrengthLog.previous(all, exercise, start) }
-    val exercises = rememberExercises()
-    val toBeat = remember(exercises, exercise) { exercises?.firstOrNull { it.isCalled(exercise) }?.let { it.holder(Kind.LOAD) ?: it.holder(Kind.SET_REPS) } }
+    val toBeat = remember(exercises, exercise) { exercises.firstOrNull { it.isCalled(exercise) }?.let { it.holder(Kind.LOAD) ?: it.holder(Kind.SET_REPS) } }
     val loadOk = load.isBlank() || StrengthLog.parseKg(load) != null
     // A set noted on the wrist may have come since this was drawn. With no sets left it stays until it is deleted below.
     fun change(change: (StrengthLog.Session) -> StrengthLog.Session) = StrengthLogStore.change(context, start, kept = true, change)
 
     PushedScreen(stringResource(R.string.traxk_strength_session), onBack = { n.back() }, subtitle = whenText(start)) {
+        if (log == null) return@PushedScreen
         if (session.setCount > 0) item(key = "rest") { RestTimer(session.end) }
         item(key = "entry") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -174,7 +175,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
             }
         }
         session.exercises.forEachIndexed { i, e ->
-            val lift = exercises?.firstOrNull { it.isCalled(e.name) }
+            val lift = exercises.firstOrNull { it.isCalled(e.name) }
             val took = lift?.takenBySets(start).orEmpty()
             item(key = "ex-$i") {
                 val volume = StrengthLog.volumeKg(e.sets)
@@ -230,9 +231,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
             }
         }
         if (all.any { it.id == id }) {
-            item(key = "note") {
-                FilledField(stringResource(R.string.traxk_plan_field_note), session.note, { note -> change { it.copy(note = note) } })
-            }
+            item(key = "note") { NoteField(session.note) { StrengthLogStore.note(context, id, it) } }
             item(key = "delete") { PillButton(stringResource(R.string.traxk_strength_delete), { deleting = true }, Modifier.fillMaxWidth(), style = PillStyle.TEXT) }
         }
         item(key = "about") { Footnote(stringResource(R.string.traxk_strength_heart_note)) }
@@ -250,6 +249,32 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
             dismissButton = { PillButton(stringResource(R.string.cancel), { deleting = false }, style = PillStyle.TEXT) },
         ) { BodyNote(stringResource(R.string.traxk_strength_delete_body)) }
     }
+}
+
+/** How long the typing of a note has to rest before it is written down. */
+private const val NOTE_REST_MS = 500L
+
+/**
+ * The note of a session. It is written down once its typing rests, or when the field goes, and not at each letter: every time, the whole log goes to
+ * the file again. What was typed isn't kept beyond that: whoever comes back to the page sees what is stored by then.
+ */
+@Composable
+private fun NoteField(stored: String, onWrite: (String) -> Unit) {
+    var typed by remember { mutableStateOf<String?>(null) }
+    var waits by remember { mutableStateOf(false) }
+    val write by rememberUpdatedState {
+        if (waits) onWrite(typed.orEmpty())
+        waits = false
+    }
+    LaunchedEffect(typed) {
+        delay(NOTE_REST_MS)
+        write()
+    }
+    DisposableEffect(Unit) { onDispose { write() } }
+    FilledField(stringResource(R.string.traxk_plan_field_note), typed ?: stored, {
+        typed = it
+        waits = true
+    })
 }
 
 /** Time since the last set, counted from the set itself, so leaving the screen doesn't stop it. */

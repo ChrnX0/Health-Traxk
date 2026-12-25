@@ -140,8 +140,11 @@ internal fun NewTodayTab(
     // The cards of the detail wait for the story. Theirs also changes with each count of the band.
     val data = if (page == null) null else dayDataState(health, day)
     val empty by remember(data, extras, isToday) { derivedStateOf { data?.value?.hasData == false && extras?.night == null && dayLive() == null } }
-    val tiles by remember(data, settings) {
-        derivedStateOf { data?.value?.let { tileRows(settings.todayCardOrder, settings.hiddenTodayCards, BodyEnergy.of(it.energy) != null) }.orEmpty() }
+    val light = if (page == null) null else lightDayOf(day)?.takeIf { it.light != null }
+    val tiles by remember(data, settings, light != null) {
+        derivedStateOf {
+            data?.value?.let { tileRows(settings.todayCardOrder, settings.hiddenTodayCards, BodyEnergy.of(it.energy) != null, light != null) }.orEmpty()
+        }
     }
 
     val ring = page?.takeIf { it.bandAlarm != null }?.ahead?.firstOrNull { it.kind == DayAhead.Kind.ALARM }?.start
@@ -271,9 +274,9 @@ internal fun NewTodayTab(
             }
         }
         // Each row by itself, made as it comes into sight: all of them at once held the list up while it scrolled.
-        if (empty) item(key = "empty") { EmptyDay() } else tiles.forEach { row ->
+        if (empty) item(key = "empty") { data?.value?.let { EmptyDay(it) } } else tiles.forEach { row ->
             item(key = "cards ${row.first()}") {
-                data?.value?.let { TileRow(row, TileData(it, extras, dayLive(), counted.value, isToday, vm.target(GoalKind.STANDING))) }
+                data?.value?.let { TileRow(row, TileData(it, extras, dayLive(), counted.value, isToday, vm.target(GoalKind.STANDING), light)) }
             }
         }
         if (isToday) item(key = "notes") {
@@ -362,7 +365,8 @@ private fun openItem(item: DayItem, day: LocalDate, navigator: Navigator, start:
             MomentKind.WORKOUT -> navigator.push(Route.Workout(item.moment.start))
             MomentKind.WALK -> navigator.push(Route.MetricDetail(Metric.STEPS, day))
             MomentKind.PULSE_HIGH -> navigator.push(Route.MetricDetail(Metric.HEART_RATE, day))
-            MomentKind.NO_READING -> Unit
+            // The page that has every such time of the day, and why.
+            MomentKind.NO_READING -> if (item.moment.missing != null) navigator.push(Route.MetricDetail(Metric.HEART_RATE, day))
         }
         is DayItem.Next -> when (item.item.kind) {
             DayAhead.Kind.ALARM ->
@@ -530,8 +534,9 @@ private fun whyText(h: TodayStory.Headline, page: TodayPage, extras: DayExtras?,
     val night = h.kind in listOf(TodayStory.Kind.SLEPT_LESS, TodayStory.Kind.SLEPT_USUAL, TodayStory.Kind.SLEPT_MORE, TodayStory.Kind.SLEPT)
     return when {
         h.kind == TodayStory.Kind.WORKOUT_NEXT -> extras?.readiness?.score?.let { stringResource(R.string.day_why_readiness, it.value) + " " + readinessReason(it.reason) }
-        h.kind == TodayStory.Kind.NO_NIGHT -> stringResource(R.string.day_no_night_why)
+        h.kind == TodayStory.Kind.NO_NIGHT -> page.noNight?.nightText() ?: stringResource(R.string.day_no_night_why)
         h.kind == TodayStory.Kind.IN_BED -> stringResource(R.string.day_in_bed_why)
+        h.kind == TodayStory.Kind.NOTHING -> page.ribbon.awayText()
         !night -> null
         else -> stoodOut(page.vitals, page.stages)?.first() ?: steps?.let { stringResource(R.string.day_steps, formatInt(it)) }
     }
@@ -553,6 +558,14 @@ internal fun NightMetric.text(value: Double): String = when (this) {
     NightMetric.SPO2 -> stringResource(R.string.day_unit_percent, value.roundToInt())
     NightMetric.BREATHING -> stringResource(R.string.day_unit_breaths, "%.1f".format(locale(), value))
     NightMetric.SLEEP_MINUTES -> formatMinutes(value.roundToInt())
+}
+
+/** [text] without its unit. */
+@Composable
+internal fun NightMetric.number(value: Double): String = when (this) {
+    NightMetric.BREATHING -> "%.1f".format(locale(), value)
+    NightMetric.SLEEP_MINUTES -> formatMinutes(value.roundToInt())
+    else -> value.roundToInt().toString()
 }
 
 internal val NIGHT_ORDER = listOf(NightMetric.SLEEP_MINUTES, NightMetric.RESTING_HR, NightMetric.HRV, NightMetric.BREATHING, NightMetric.SPO2)

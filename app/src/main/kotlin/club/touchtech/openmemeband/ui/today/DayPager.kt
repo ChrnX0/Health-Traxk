@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.health.LightDay
 import club.touchtech.openmemeband.ui.health.DayData
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import java.time.LocalDate
@@ -67,6 +69,14 @@ fun dayExtrasOf(vm: TodayViewModel, date: LocalDate): DayExtras? {
     val initial = remember(vm, date) { vm.cachedExtras(date) }
     val extras by flow.collectAsStateWithLifecycle(initial)
     return extras
+}
+
+/** The light of [date] and of the night that ended on it, read apart from the rest of the day. Null until then. */
+@Composable
+internal fun lightDayOf(date: LocalDate, vm: LightViewModel = viewModel()): LightDay? {
+    val flow = remember(vm, date) { vm.day(date) }
+    val day by flow.collectAsStateWithLifecycle(remember(vm, date) { vm.cachedDay(date) })
+    return day
 }
 
 /** Reads the days either side of [day] ahead, so a swipe or an arrow lands on a page that is already filled in. */

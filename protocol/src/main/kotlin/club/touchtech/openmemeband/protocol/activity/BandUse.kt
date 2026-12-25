@@ -210,6 +210,13 @@ public object BandUse {
         }
     }
 
+    /** Whether [line] says when the band was put on or taken off, charged or turned off. Few do: most tell of the screen. */
+    public fun isChange(line: Line): Boolean = when (line.type) {
+        SCREEN -> line.code == PUT_ON || line.code == TAKEN_OFF
+        EVENT -> line.code == CHARGE || line.code == POWER
+        else -> false
+    }
+
     private fun powerOf(line: Line): Power? {
         if (line.type != EVENT || line.code != POWER) return null
         val said = numbers(line)

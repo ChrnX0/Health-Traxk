@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.SettingRecords
+import club.touchtech.openmemeband.health.LightCalc
 import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.protocol.features.BandMenu
@@ -374,6 +375,11 @@ internal object ControlCatalog {
         ControlItem(
             "stress", R.string.set_stress_title, ControlGroup.MEASURES, R.drawable.ic_self_improvement, R.string.control_words_stress, page(SettingsPage.STRESS),
             kind = SettingKind.STRESS, value = bandValue(SettingKind.STRESS) { stressSummary(it) },
+        ),
+        // Without a switch: its page says what it costs.
+        ControlItem(
+            "light", R.string.light_title, ControlGroup.MEASURES, R.drawable.ic_light_mode, R.string.control_words_light, page(SettingsPage.LIGHT_MOVEMENT),
+            kind = SettingKind.LIGHT_AND_MOVEMENT, proof = LightCalc.PROOF, visible = offers(SettingKind.LIGHT_AND_MOVEMENT), value = oneValue(SettingKind.LIGHT_AND_MOVEMENT),
         ),
         ControlItem(
             "standing", R.string.set_stand_title, ControlGroup.MEASURES, R.drawable.ic_directions_walk, R.string.control_words_standing, Opens.Standing,

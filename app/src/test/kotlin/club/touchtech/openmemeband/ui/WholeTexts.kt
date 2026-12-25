@@ -4,9 +4,11 @@ import android.content.ContentValues
 import android.provider.Settings
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.putAlerts
+import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.protocol.activity.AlertReading
 import club.touchtech.openmemeband.protocol.activity.BandAlert
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import org.junit.After
@@ -60,6 +62,30 @@ abstract class WholeTexts : RealUse() {
         put("summaries", "ts" to at(0), "steps" to 6_300, "active_kcal" to 252, "resting_hr" to 55, "recovery_hours" to 18, "updated_at" to at(22))
     }
 
+    /**
+     * The light and the movement of each minute of the last so many [days], as of a band that is never taken off: asleep as in [aDay], with a
+     * lamp on for a while, longer on some nights; an hour or more in the sun, a run, an evening at home. These minutes say nothing else, so the
+     * other numbers stay as they are.
+     */
+    protected fun lit(days: Long = 14) {
+        val from = at(0, day = today.minusDays(days - 1))
+        val minutes = (from until at(22, 20) step 60).mapIndexed { i, t ->
+            val minute = i % 1_440
+            val longer = i / 1_440 % 7 * 5
+            val asleep = minute < 6 * 60 + 16 || minute >= 23 * 60 + 28
+            val light = when {
+                minute in 3 * 60 until 3 * 60 + 20 + longer -> 120
+                asleep -> 0
+                minute in 12 * 60 + 34 until 13 * 60 + 40 + longer -> 22_000
+                minute >= 20 * 60 -> 40
+                else -> 300
+            }
+            val movement = if (asleep) (if (minute % 30 == 0) 400 else 0) else if (minute / 60 == 18) 12_480 else 2_000
+            MinuteSample(t, light = light, bodyMomentum = movement)
+        }
+        app.features.health.store.putMinutes(zone.rules.getOffset(Instant.ofEpochSecond(from)).totalSeconds, minutes)
+    }
+
     /** One of each kind the band notices by itself on [day], at the hours that take the most room, and [more] of the first. */
     protected fun noticed(day: LocalDate = today, more: Int = 0) {
         fun kept(kind: BandAlertKind, from: Long, to: Long, limit: Int?, value: Int) = app.features.health.store.putAlerts(
@@ -111,6 +137,9 @@ abstract class WholeTexts : RealUse() {
 
     /** The lines of [text] end where its words do, with no hyphen. */
     protected fun assertWords(text: String) = assertEquals(text, lines(text).joinToString(" "))
+
+    /** The text [id] in the language of the page, as [assertSees] reads it. */
+    protected fun told(id: Int): String = app.createConfigurationContext(activity.resources.configuration).getString(id).replace('\u00a0', ' ')
 
     /** What is wrong with the texts of this page while no finger is on it. */
     protected fun still(): List<String> = badTexts() + unreadTexts()

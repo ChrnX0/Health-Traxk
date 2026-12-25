@@ -80,6 +80,7 @@ import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.rememberMillis
+import club.touchtech.openmemeband.ui.health.DayData
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.nav.Tab
@@ -196,10 +197,13 @@ private fun DayCards(health: HealthViewModel, vm: TodayViewModel, date: LocalDat
         }
         when {
             d == null -> Unit
-            !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay()
+            !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay(d)
             else -> {
-                val rows = remember(d, settings) { tileRows(settings.todayCardOrder, settings.hiddenTodayCards, BodyEnergy.of(d.energy) != null) }
-                HealthTiles(rows, TileData(d, dayExtras, dayLive, counted, isToday, vm.target(GoalKind.STANDING)))
+                val light = lightDayOf(date)?.takeIf { it.light != null }
+                val rows = remember(d, settings, light != null) {
+                    tileRows(settings.todayCardOrder, settings.hiddenTodayCards, BodyEnergy.of(d.energy) != null, light != null)
+                }
+                HealthTiles(rows, TileData(d, dayExtras, dayLive, counted, isToday, vm.target(GoalKind.STANDING), light))
             }
         }
         if (isToday && dayExtras != null) PersonalPatternsCard(dayExtras)
@@ -449,7 +453,10 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
         "stress" to R.string.h_stress,
         "activity" to R.string.traxk_activity_overview,
         "active" to R.string.active_title,
+        "light" to R.string.light_got,
     )
+    // These two aren't there every day.
+    val notes = mapOf("energy" to R.string.today_card_energy_note, "light" to R.string.light_card_note)
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.traxk_today_customize), style = Omb.text.sheetTitle, color = Omb.colors.text)
         Text(stringResource(R.string.traxk_today_customize_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
@@ -471,7 +478,7 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
             }) {
                 Column {
                     Text(labelText, style = Omb.text.body, color = Omb.colors.text)
-                    if (id == "energy") Text(stringResource(R.string.today_card_energy_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                    notes[id]?.let { Text(stringResource(it), style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
                 }
             }
         }
@@ -800,14 +807,19 @@ private fun GoalRingTile(p: GoalProgress, modifier: Modifier, wide: Boolean = fa
     }
 }
 
+/** A day without readings, and where the band was, when it says so. */
 @Composable
-internal fun EmptyDay() {
+internal fun EmptyDay(d: DayData) {
     val c = Omb.colors
     Column(
         Modifier.fillMaxWidth().padding(top = 0.dp).clip(OmbShapes.group).background(c.surfaceContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.h_no_data_title), style = Omb.text.cardTitle, color = c.text)
-        Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = c.textSecondary)
+        if (d.explained) {
+            d.missing.forEach { Text(it.lineText(d.daySeconds), style = Omb.text.body, color = c.textSecondary) }
+        } else {
+            Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = c.textSecondary)
+        }
     }
 }

@@ -33,9 +33,11 @@ import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.SettingRecords
 import club.touchtech.openmemeband.health.IrregularRhythmNotice
+import club.touchtech.openmemeband.health.LightCalc
 import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
+import club.touchtech.openmemeband.protocol.features.LightMovementSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SleepModeSettings
 import club.touchtech.openmemeband.protocol.features.SleepTrackingSettings
@@ -51,10 +53,13 @@ import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Indicator
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.control.AnswerText
@@ -65,6 +70,7 @@ import club.touchtech.openmemeband.ui.control.deliveryLine
 import club.touchtech.openmemeband.ui.control.heartDetails
 import club.touchtech.openmemeband.ui.control.lastRead
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 
@@ -405,6 +411,41 @@ internal fun StressPage(features: FeaturesViewModel = viewModel()) {
                     ) { on -> save { it.copy(relaxReminder = on) } }
                 }
             }
+        }
+    }
+}
+
+/** The switch that has the band measure the light and the movement of each minute. What it measured has a page of its own. */
+@Composable
+internal fun LightMovementPage(features: FeaturesViewModel = viewModel()) {
+    val navigator = nav
+    val records by features.settingRecords.collectAsStateWithLifecycle()
+    val proven = LightCalc.PROOF in records.proven
+    PushedScreen(stringResource(R.string.light_title), onBack = { navigator.back() }, actions = { if (!proven) TestingSeal() }) {
+        item(key = "switch") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BandSettingCard(stringResource(R.string.light_title), SettingKind.LIGHT_AND_MOVEMENT, features) { raw ->
+                    InnerGroup {
+                        InnerSwitch(stringResource(R.string.light_on), stringResource(R.string.light_on_sub), LightMovementSettings.read(raw).enabled) { on ->
+                            features.changeSetting(SettingKind.LIGHT_AND_MOVEMENT) { LightMovementSettings(on).applyTo(it) }
+                        }
+                    }
+                }
+                Footnote(stringResource(R.string.light_intro))
+            }
+        }
+        item(key = "measured") {
+            RowGroup {
+                row {
+                    NavRow(stringResource(R.string.light_measured), stringResource(R.string.light_measured_sub), R.drawable.ic_light_mode) {
+                        navigator.turnTo(Route.LightMovement()) { it is Route.LightMovement }
+                    }
+                }
+            }
+        }
+        item(key = "notes") {
+            val notes = listOfNotNull(R.string.light_note_when, R.string.light_note_sleeve, R.string.light_note_program, R.string.light_note_unseen.takeIf { !proven })
+            Explain(*notes.map { stringResource(it) }.toTypedArray(), label = stringResource(R.string.ux_how_it_works))
         }
     }
 }

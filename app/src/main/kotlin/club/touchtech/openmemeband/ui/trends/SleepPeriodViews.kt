@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -44,20 +45,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.MissingReadings.Why
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.SleepStageAverages
 import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
+import club.touchtech.openmemeband.ui.today.AveragePlace
 import club.touchtech.openmemeband.ui.today.CardHeader
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.NoDataCard
@@ -68,6 +75,7 @@ import club.touchtech.openmemeband.ui.today.StatCard
 import club.touchtech.openmemeband.ui.today.Swatch
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.timeFormat
+import club.touchtech.openmemeband.ui.today.title
 import club.touchtech.openmemeband.ui.today.weekdayLetter
 import java.time.Instant
 import java.time.LocalDate
@@ -76,12 +84,14 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 private const val DASH = "—"
 
-/** Week and Month sections for [SleepScreen], matching the metric detail screens' period views. */
+/** Week and Month sections for [SleepScreen], matching the metric detail screens' period views. Its averages are held against what was [usual] for them. */
 internal fun LazyListScope.sleepPeriod(
     data: SleepPeriodData,
+    usual: Map<NightMetric, PersonalRange>,
     goalHours: Int,
     today: LocalDate,
     selected: LocalDate?,
@@ -95,9 +105,13 @@ internal fun LazyListScope.sleepPeriod(
         item(key = "empty") {
             NoDataCard(
                 stringResource(if (nights.isNotEmpty()) R.string.sleep_no_stages_period else if (month) R.string.sleep_no_data_month else R.string.sleep_no_data_week),
+                explained = data.noNight.size * 2 >= data.past.size,
             )
         }
-        if (data.past.all { it.main == null }) return
+        if (data.past.all { it.main == null }) {
+            if (data.noNight.isNotEmpty()) missingNights(data, today)
+            return
+        }
     }
     val goalMin = goalHours * 60
     if (counted.isNotEmpty()) item(key = "hero") {
@@ -117,6 +131,7 @@ internal fun LazyListScope.sleepPeriod(
                     style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em),
                     color = on,
                 )
+                AveragePlace(usual[NightMetric.SLEEP_MINUTES], avgMin?.toDouble(), style = Omb.text.rowSub, ink = on)
             }
             HeroStats(
                 on,
@@ -135,6 +150,7 @@ internal fun LazyListScope.sleepPeriod(
                 data, { d -> d.asleepMin?.takeIf { it > 0 } }, { if (it >= goalMin) c.sleep else short }, line = goalMin, height = if (month) 120.dp else 140.dp,
                 today = today, selected = selected, description = stringResource(R.string.sleep_per_night), onOpenDay = onOpenDay,
             )
+            if (NightMetric.SLEEP_MINUTES in usual) Explain(stringResource(R.string.usual_average_how), stringResource(R.string.usual_average_sleep))
         }
     }
 
@@ -152,8 +168,8 @@ internal fun LazyListScope.sleepPeriod(
     val totalNapMin = data.past.sumOf { it.night?.napMinutes ?: 0 }
     val avgHr = data.average { it.avgHr }
     val avgSpo2 = data.average { it.avgSpo2 }
-    val avgHrv = data.average { it.hrv }
-    val avgBreathing = data.past.mapNotNull { it.breathing }.takeIf { it.isNotEmpty() }?.average()
+    val avgHrv = data.mean { it.hrv }
+    val avgBreathing = data.mean { it.breathing }
 
     if (avgBed != null && avgWake != null) {
         item(key = "schedule") {
@@ -172,7 +188,9 @@ internal fun LazyListScope.sleepPeriod(
         item(key = "vitals") {
             val side = !largeText
             val hrv: @Composable (Modifier) -> Unit = { m ->
-                StatCard(R.drawable.ic_monitor_heart, stringResource(R.string.sleep_hrv), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it) } ?: DASH, m)
+                StatCard(R.drawable.ic_monitor_heart, stringResource(R.string.sleep_hrv), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) } ?: DASH, m) {
+                    AveragePlace(usual[NightMetric.HRV], avgHrv)
+                }
             }
             val naps: @Composable (Modifier) -> Unit = { m ->
                 StatCard(
@@ -186,7 +204,11 @@ internal fun LazyListScope.sleepPeriod(
                 if (avgHr != null || avgSpo2 != null) {
                     AdaptiveCards(
                         { m -> StatCard(R.drawable.ic_favorite, stringResource(R.string.sleep_avg_hr), avgHr?.let { stringResource(R.string.sleep_bpm, it) } ?: DASH, m.fillMaxHeight()) },
-                        { m -> StatCard(R.drawable.ic_water_drop, stringResource(R.string.sleep_avg_spo2), avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: DASH, m.fillMaxHeight()) },
+                        { m ->
+                            StatCard(R.drawable.ic_water_drop, stringResource(R.string.sleep_avg_spo2), avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: DASH, m.fillMaxHeight()) {
+                                AveragePlace(usual[NightMetric.SPO2], avgSpo2?.toDouble())
+                            }
+                        },
                     )
                 }
                 if (avgBreathing != null) {
@@ -195,7 +217,7 @@ internal fun LazyListScope.sleepPeriod(
                         stringResource(R.string.truth_breathing),
                         stringResource(R.string.truth_breathing_value, avgBreathing),
                         Modifier.fillMaxWidth(),
-                    )
+                    ) { AveragePlace(usual[NightMetric.BREATHING], avgBreathing) }
                 }
                 when {
                     avgHrv != null && totalNaps > 0 -> AdaptiveCards({ m -> hrv(m.fillMaxHeight()) }, { m -> naps(m.fillMaxHeight()) })
@@ -248,23 +270,42 @@ internal fun LazyListScope.sleepPeriod(
         }
     }
 
-    val missing = data.past.filter { it.date.isBefore(today) && it.main == null }.map { it.date }
-    if (missing.isNotEmpty()) {
-        item(key = "missing-nights") {
-            val locale = uiLocale()
-            val formatter = remember(locale) { ShortDate.DAY.format(locale) }
-            DetailCard {
-                Text(stringResource(R.string.traxk_sleep_missing_dates), style = Omb.text.cardTitle, color = Omb.colors.text)
-                Text(
-                    missing.stretches().map { run ->
-                        val from = formatter.format(run.start)
-                        if (run.start == run.endInclusive) from else stringResource(R.string.disc_span, from, formatter.format(run.endInclusive))
-                    }.joinToString("\u00A0· "),
-                    style = Omb.text.rowSub, color = Omb.colors.text)
-                Text(stringResource(R.string.traxk_sleep_missing_dates_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+    missingNights(data, today)
+}
+
+/** The days without sleep, by what the band was doing, and then those that nothing explains. */
+private fun LazyListScope.missingNights(data: SleepPeriodData, today: LocalDate) {
+    val missing = data.nightsMissing(today)
+    if (missing.isEmpty()) return
+    item(key = "missing-nights") {
+        val c = Omb.colors
+        val byCause = missing.groupBy { data.noNight[it]?.why }
+        DetailCard {
+            WholeText(stringResource(R.string.traxk_sleep_missing_dates), style = Omb.text.cardTitle, color = c.text)
+            Why.entries.forEach { why -> byCause[why]?.let { MissingDates(stringResource(why.title), it) } }
+            byCause[null]?.let { dates ->
+                if (byCause.size > 1) MissingDates(stringResource(R.string.missing_unknown), dates) else Text(datesText(dates), style = Omb.text.rowSub, color = c.text)
+                Text(stringResource(R.string.traxk_sleep_missing_dates_note), style = Omb.text.rowSub, color = c.textSecondary)
             }
         }
     }
+}
+
+@Composable
+private fun MissingDates(cause: String, dates: List<LocalDate>) = Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    WholeText(cause, style = Omb.text.rowTitle, color = Omb.colors.text)
+    Text(datesText(dates), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+}
+
+/** "3 dez. a 5 dez. · 9 dez." */
+@Composable
+private fun datesText(dates: List<LocalDate>): String {
+    val locale = uiLocale()
+    val formatter = remember(locale) { ShortDate.DAY.format(locale) }
+    return dates.stretches().map { run ->
+        val from = formatter.format(run.start)
+        if (run.start == run.endInclusive) from else stringResource(R.string.disc_span, from, formatter.format(run.endInclusive))
+    }.joinToString("\u00A0· ")
 }
 
 /** Days in a row as one stretch: a month without the band is one line, not thirty dates. */

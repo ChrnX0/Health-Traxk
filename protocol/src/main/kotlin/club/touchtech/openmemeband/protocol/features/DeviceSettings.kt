@@ -45,6 +45,9 @@ public enum class SettingKind(
 
     // One of the band's studies, told and written in messages that don't match: docs/protocol/spec-night-recording.md §3.
     NIGHT_RECORDING(8, 78, 76, 10, 62),
+
+    // The light and the movement of each minute, which the band leaves out of its minute files: docs/protocol/spec-light-movement.md.
+    LIGHT_AND_MOVEMENT(8, 61, 62, 10, 58),
     ;
 
     public companion object {
@@ -186,6 +189,20 @@ public data class NightRecordingSettings(val enabled: Boolean) {
         /** What 8/78 says of the band's studies: `{1: type, 2: on}` each. */
         internal fun fromBand(studies: ProtoMessage) =
             NightRecordingSettings(studies.messages(1).any { it.int(1) == TYPE_APNEA && it.bool(2) == true })
+    }
+}
+
+/**
+ * Health.58: whether the band writes the light and the movement of each minute in its minute files. Off, it writes 0 for both.
+ * See docs/protocol/spec-light-movement.md.
+ */
+public data class LightMovementSettings(val enabled: Boolean) {
+    /** The band takes the message only with both fields. What the number in the second is for isn't known: it goes back as it came. */
+    public fun applyTo(raw: ByteArray): ByteArray =
+        ProtoPatch(raw).bool(1, enabled).uint(2, ProtoMessage.parse(raw).int(2) ?: 0).toByteArray()
+
+    public companion object {
+        public fun read(raw: ByteArray): LightMovementSettings = LightMovementSettings(ProtoMessage.parse(raw).bool(1) ?: false)
     }
 }
 

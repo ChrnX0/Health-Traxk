@@ -347,6 +347,8 @@ class ScreenTour {
             "StrengthSession" -> Route.StrengthSession(arg.toLong())
             "StrengthExercise" -> Route.StrengthExercise(arg)
             "ActiveMinutes" -> Route.ActiveMinutes()
+            "LightMovement" -> Route.LightMovement()
+            "TrainingWeeks" -> Route.TrainingWeeks(arg.ifEmpty { null })
             "OtherApp" -> Route.OtherAppMetric(arg)
             "AppRules" -> Route.AppRules(arg)
             // By how many days ago it ended.

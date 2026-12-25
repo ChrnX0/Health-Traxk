@@ -24,6 +24,25 @@ public class RouteWay private constructor(
 
     public val metres: Double get() = marks.last().metres
 
+    /** The moments, in Unix seconds, at which it begins and ends. */
+    public val from: Double get() = marks.first().time
+    public val to: Double get() = marks.last().time
+
+    /** The metres gone by [time]. */
+    public fun gone(time: Double): Double {
+        val i = marks.binarySearch { if (it.time <= time) -1 else 1 }.inv()
+        if (i == 0) return 0.0
+        if (i > marks.lastIndex) return metres
+        val (a, b) = marks[i - 1] to marks[i]
+        return a.metres + (time - a.time) / (b.time - a.time) * (b.metres - a.metres)
+    }
+
+    /** Whether the place was known all along between two moments, with no more than [HOLE_S] seconds from one step to the next. */
+    public fun seen(from: Double, to: Double): Boolean =
+        from >= this.from && to <= this.to && (1..marks.lastIndex).none { i ->
+            marks[i].time > from && marks[i - 1].time < to && marks[i].time - marks[i - 1].time > HOLE_S
+        }
+
     /** Each whole kilometre, and what was left after the last one when it is worth telling. Empty under one kilometre. */
     public fun kilometres(): List<Stretch> {
         val whole = ((metres + NEAR) / KM).toInt()

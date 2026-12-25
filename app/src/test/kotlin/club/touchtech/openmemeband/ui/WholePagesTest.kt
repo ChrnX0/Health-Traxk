@@ -13,8 +13,10 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.PhotoFaces
 import club.touchtech.openmemeband.health.bandNumber
+import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putNight
 import club.touchtech.openmemeband.health.putUsage
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.ui.nav.Metric
@@ -23,6 +25,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.Period
 import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -115,6 +118,7 @@ class WholePagesTest : WholeTexts() {
     /** Every tab and every page with numbers of the band's: nothing cut, torn, or left without its unit. */
     private fun everyNumber(language: String, fontScale: Float, twelve: Boolean = false, bold: Boolean = false, width: Int = 384) {
         aDay()
+        lit()
         noticed()
         show(language, fontScale, twelve, bold, width)
         val found = mutableListOf<String>()
@@ -130,7 +134,8 @@ class WholePagesTest : WholeTexts() {
             note(range)
         }
         val details = Metric.entries.flatMap { listOf(Route.MetricDetail(it), Route.MetricDetail(it, period = Period.WEEK)) }
-        for (route in listOf(Route.Sleep(), Route.Sleep(period = Period.MONTH), Route.Workout(at(18, 10)), Route.ActiveMinutes(), Route.Tasks, Route.RibbonField) + details) {
+        val others = listOf(Route.ActiveMinutes(), Route.LightMovement(), Route.Tasks, Route.RibbonField)
+        for (route in listOf(Route.Sleep(), Route.Sleep(period = Period.MONTH), Route.Workout(at(18, 10))) + others + details) {
             go(route)
             note(route)
             back()
@@ -236,6 +241,56 @@ class WholePagesTest : WholeTexts() {
         }
     }
 
+    /** Of a day and of its two weeks, and of the night on its own page, with each chart held and the account of each number open. */
+    @Test
+    fun `the light and the movement are whole with all they have to say`() {
+        aDay()
+        lit()
+        atEverySize {
+            go(Route.LightMovement())
+            for (title in listOf(
+                R.string.light_got, R.string.today_through_day, R.string.light_levels, R.string.light_night, R.string.light_movement, R.string.light_each_day, R.string.light_rhythm,
+            )) explain(app.getString(title), app.getString(R.string.ux_explain))
+            assertSees(app.getString(R.string.light_how_routine))
+            tap(app.getString(R.string.traxk_table_open))
+            assertSees(app.getString(R.string.today_by_hour))
+            val table = still().map { "in words $it" }
+            tap(app.getString(R.string.sheet_handle))
+            table + wrong() + run {
+                go(Route.Sleep())
+                explain(app.getString(R.string.light_night), app.getString(R.string.ux_explain))
+                wrong().map { "the night $it" }
+            }
+        }
+    }
+
+    /** What there is to choose from, then the four of them two by two, with the account of each pair. */
+    @Test
+    fun `the light and the movement are whole in the Explorer`() {
+        aDay()
+        lit(days = 40)
+        fun name(id: Int) = app.getString(id)
+        fun field(label: Int, now: Int) = "${name(label)} ${name(now)}"
+        atEverySize {
+            go(Route.Explorer)
+            tap(field(R.string.ux_explore_first, R.string.h_steps))
+            assertSees(name(R.string.light_before_sleep))
+            val found = still().map { "to choose from: $it" }.toMutableList()
+            tap(name(R.string.light_level_bright))
+            tap(field(R.string.ux_explore_second, R.string.disc_metric_sleep))
+            tap(name(R.string.light_while_asleep))
+            assertSees(app.getString(R.string.ux_explore_high, name(R.string.light_level_bright)))
+            tap(name(R.string.ux_explain))
+            found += wrong()
+            tap(field(R.string.ux_explore_first, R.string.light_level_bright))
+            tap(name(R.string.light_movement))
+            tap(field(R.string.ux_explore_second, R.string.light_while_asleep))
+            tap(name(R.string.light_before_sleep))
+            assertSees(app.getString(R.string.ux_explore_high, name(R.string.light_movement)))
+            found + wrong()
+        }
+    }
+
     /** Six on one day, folded and opened, then the month they are in. */
     @Test
     fun `what the band noticed by itself is whole, with how it was reached`() {
@@ -278,6 +333,65 @@ class WholePagesTest : WholeTexts() {
             assertEquals("still folded", null, next())
             tap(app.resources.getString(R.string.ux_explain))
             still()
+        }
+    }
+
+    /**
+     * Off the wrist for each reason there is, the hours of the longest names and with a charge: many times in one day, a whole day, last
+     * night, and nights here and there of the month before.
+     */
+    @Test
+    fun `why readings are missing is whole on each page that says it`() {
+        atHour(22, 20)
+        fun ago(days: Long, hour: Int, minute: Int = 0) = at(hour, minute, today.minusDays(days))
+        fun off(from: Long, to: Long, charge: LongRange? = null) = listOfNotNull(
+            Line(1, "$TAKEN_OFF", from, 0, ""), charge?.let { Line(3, "3", it.first, it.last - it.first, "12,2,100,4,0,0") }, Line(1, "$PUT_ON", to, 0, ""),
+        )
+        fun dark(from: Long, to: Long, empty: Boolean) = listOf(Line(3, "15", from, 0, "1,${if (empty) 2 else 1},0,0,0,0"), Line(3, "15", to, 0, "2,0,0,0,0,0"))
+        val month = today.minusMonths(1).withDayOfMonth(1)
+        fun night(day: Int, wake: Int = day, away: (Long, Long) -> List<Line>) = away(at(22, 48, month.withDayOfMonth(day).minusDays(1)), at(10, 40, month.withDayOfMonth(wake)))
+        val nights = listOf(2 to 5, 8 to 8, 10 to 12, 16 to 16, 18 to 18, 22 to 27).flatMap { (from, to) -> night(from, to) { a, b -> off(a, b) } } +
+            night(6) { a, b -> off(a, b, a + 60..b - 60) } + night(14) { a, b -> dark(a, b, empty = true) } + night(20) { a, b -> dark(a, b, empty = false) }
+        val pieces = dark(ago(2, 22, 48), ago(1, 10, 10), empty = false) + off(ago(1, 10, 40), ago(1, 12, 50), ago(1, 11, 50)..ago(1, 12, 48)) +
+            off(ago(1, 13, 10), ago(1, 14, 40), ago(1, 13, 11)..ago(1, 14, 39)) + dark(ago(1, 15, 10), ago(1, 16, 50), empty = true) +
+            listOf(17, 18, 19).flatMap { off(ago(1, it, 10), ago(1, it, 25)) }
+        val rest = off(ago(5, 22, 48), ago(3, 10, 40)) + pieces + off(ago(1, 22, 48), ago(0, 10, 40), ago(1, 22, 50)..ago(0, 9))
+        app.features.health.store.let { store ->
+            store.putUsage(listOf(Line(1, "$PUT_ON", at(8, 0, month.minusDays(9)), 0, "")) + nights + rest, store.bandNumber(SimulatedBand.ADDRESS))
+            val worn = listOf(ago(1, 10, 10) to ago(1, 10, 40), ago(1, 12, 50) to ago(1, 13, 10), ago(1, 14, 40) to ago(1, 15, 10), ago(1, 16, 50) to ago(1, 22, 48), ago(0, 10, 40) to ago(0, 22, 20))
+            store.putMinutes(zone.rules.getOffset(Instant.now()).totalSeconds, worn.flatMap { (from, to) -> (from until to step 600).map { MinuteSample(it, heartRate = 64, steps = 9) } })
+        }
+        for (day in listOf(1, 7, 9, 13, 15)) put("sleep", "start" to at(1, 0, month.withDayOfMonth(day)), "end_ts" to at(6, 16, month.withDayOfMonth(day)), "light_min" to 316, "is_nap" to 0)
+        atEverySize {
+            fun word(id: Int, vararg with: Any) = app.resources.getString(id, *with)
+            val found = mutableListOf<String>()
+            fun look(where: String) = still().forEach { found += "$where $it" }
+            assertSees(word(R.string.missing_night_charging, "22:48", "10:40"))
+            look("last night in Hoje")
+            app.features.update { it.copy(todayList = true) }
+            assertSees(word(R.string.missing_charging) + ",")
+            look("today as a list")
+            tap(word(R.string.day_previous))
+            assertSees(word(R.string.missing_empty) + ",")
+            look("yesterday as a list")
+            app.features.update { it.copy(todayList = false) }
+            assertSees(word(R.string.missing_empty))
+            look("yesterday as a ribbon")
+            repeat(3) { tap(word(R.string.day_previous)) }
+            assertSees(word(R.string.missing_all_day))
+            look("a day without readings in Hoje")
+            go(Route.MetricDetail(Metric.HEART_RATE, today.minusDays(4)))
+            assertSees(word(R.string.missing_title))
+            look("a day without readings")
+            go(Route.MetricDetail(Metric.HEART_RATE, today.minusDays(1)))
+            tap(word(R.string.band_use_more, 3))
+            explain(word(R.string.missing_title), word(R.string.ux_explain))
+            look("a day in pieces")
+            go(Route.Sleep(month.withDayOfMonth(15)))
+            tap(word(R.string.today_period_month))
+            assertSees(word(R.string.missing_unknown))
+            look("the nights of a month")
+            found
         }
     }
 

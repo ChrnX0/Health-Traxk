@@ -456,6 +456,9 @@ abstract class RealApp {
     /** As [nodes], with each text on its own, also those that a button or a chart is read out together with. */
     protected fun parts(): List<SemanticsNode> = windows().reversed().flatMap(::found).flatMap { apart(it.semanticsOwner.unmergedRootSemanticsNode) }
 
+    /** Whether [n] is on the page in front. Those beside it may be ready too, outside the window and with buttons of their own. */
+    protected fun inWindow(n: SemanticsNode): Boolean = n.positionInRoot.x in 0f..<(n.root as View).width.toFloat()
+
     /** What a finger reaches: an open sheet, question or menu takes every tap, and nothing behind it gets one. */
     protected fun inFront(): List<SemanticsNode> = windows().lastOrNull()?.let(::within).orEmpty()
 
@@ -727,7 +730,7 @@ abstract class RealApp {
         return nodes().last { SemanticsActions.CustomActions in it.config && called(it, name) }
     }
 
-    /** What the chart called [name] says when it is touched [part] of the way across. */
+    /** What the chart called [name] says when it is touched [part] of the way across; null also when the touch led to where there is no such chart. */
     protected fun touched(name: String, part: Float): String? {
         val at = chart(name).boundsInRoot
         val view = chart(name).root as View
@@ -739,6 +742,7 @@ abstract class RealApp {
             }
         }
         settle(240)
+        if (!sees(name)) return null
         return chart(name).config.getOrNull(SemanticsProperties.StateDescription)?.replace('\u00a0', ' ')
     }
 
@@ -785,7 +789,7 @@ abstract class RealApp {
         private const val DATABASE_QUEUE = "android.database.sqlite.SQLiteConnectionPool"
 
         /** What the app writes after a number, or after an hour, and that never goes to the next line without it. */
-        const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|spm|ppm|km/h|W|ml|m[lL]/kg/min|mg/dL|mmHg|MB|AM|PM|/km"
+        const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|spm|ppm|km/h|W|ml|m[lL]/kg/min|mg/dL|mmHg|MB|lux|AM|PM|/km"
 
         /** The words for a stretch of time, which stay with their number too: "19 horas", also where Android writes it. */
         const val TIMES = "segundos?|minutos?|horas?|dias?|noites?|semanas?|mês|meses|anos?|seconds?|minutes?|hours?|days?|nights?|weeks?|months?|years?"

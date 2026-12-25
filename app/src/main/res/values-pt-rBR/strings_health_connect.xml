@@ -137,7 +137,7 @@
     <string name="hc_privacy_title">Como o Health-Traxk usa dados de saúde</string>
     <string name="hc_privacy_sub">O que fica aqui, o que sai e como apagar</string>
     <string name="hc_privacy_here_title">Fica neste celular e na pulseira</string>
-    <string name="hc_privacy_here_band">O que a pulseira mede: passos, distância, calorias, frequência cardíaca, oxigênio no sangue, estresse, sono, treinos e rotas. O resto o app calcula aqui mesmo, como a variabilidade cardíaca da noite.</string>
+    <string name="hc_privacy_here_band">O que a pulseira mede: passos, distância, calorias, frequência cardíaca, oxigênio no sangue, estresse, sono, treinos e rotas e, se você ligar, a luz recebida e o movimento do braço. O resto o app calcula aqui mesmo, como a variabilidade cardíaca da noite.</string>
     <string name="hc_privacy_here_use">O que a pulseira anota de si: quando você a pôs e tirou, as cargas e quando a tela acendeu.</string>
     <string name="hc_privacy_here_written">O que você escreve: peso, diário, sintomas, ciclo, treinos e anotações.</string>
     <string name="hc_privacy_here_sent">A pulseira recebe daqui o seu perfil, as metas e, para o app Traxk dela, a última noite. O ciclo só vai se você ligar o acompanhamento.</string>

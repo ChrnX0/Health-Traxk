@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Por que faltam leituras num pedaço do dia, ou numa noite: o que a pulseira anotou que estava fazendo. -->
+<resources>
+    <string name="missing_title">Por que faltam leituras</string>
+    <string name="missing_charging">No carregador</string>
+    <string name="missing_empty">Sem bateria</string>
+    <string name="missing_charge">carga de %1$d%% a %2$d%%</string>
+    <string name="missing_all_day">o dia todo</string>
+    <string name="missing_how_who">A própria pulseira anota quando é posta, tirada, carregada e desligada. O que durou menos de 10\u00A0minutos fica fora da lista.</string>
+    <string name="missing_how_gap">Quando faltam leituras e nenhum motivo aparece, a pulseira não anotou nenhum, ou as anotações ainda não foram sincronizadas.</string>
+
+    <!-- Uma noite sem sono -->
+    <string name="missing_night_off">A pulseira ficou fora do pulso das %1$s às %2$s.</string>
+    <string name="missing_night_charging">A pulseira ficou no carregador das %1$s às %2$s.</string>
+    <string name="missing_night_turned_off">A pulseira ficou desligada das %1$s às %2$s.</string>
+    <string name="missing_night_empty">A pulseira ficou sem bateria das %1$s às %2$s.</string>
+    <string name="missing_unknown">Sem motivo anotado</string>
+    <string name="missing_whole_night_off">A pulseira passou a noite fora do pulso.</string>
+    <string name="missing_whole_night_charging">A pulseira passou a noite no carregador.</string>
+    <string name="missing_whole_night_turned_off">A pulseira passou a noite desligada.</string>
+    <string name="missing_whole_night_empty">A pulseira passou a noite sem bateria.</string>
+</resources>
