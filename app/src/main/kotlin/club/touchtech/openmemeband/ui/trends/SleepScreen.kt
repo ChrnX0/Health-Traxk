@@ -688,20 +688,22 @@ private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, ma
         ChoicePills((1..maximum).map { it to pluralStringResource(before, it, it) }, offset) { offset = it }
         comparison?.let { (latest, prior) ->
             listOf(current.start to latest, otherStart to prior).forEach { (date, stats) ->
-                Text(stringResource(R.string.traxk_sleep_compare_since, dayName(date, inside = true)), style = Omb.text.rowTitle, color = c.text)
-                val duration = stats.duration
-                Text(
-                    if (duration == null) stringResource(R.string.traxk_sleep_compare_missing)
-                    else stringResource(R.string.traxk_sleep_pattern_history, hm(duration.medianMinutes), counted(R.plurals.count_nights_earlier, duration.nights)),
-                    style = Omb.text.rowSub, color = c.textSecondary,
-                )
-                stats.bedtime?.let { timing ->
-                    Text(stringResource(R.string.traxk_sleep_compare_regularity, timing.usualDeviationMinutes, counted(R.plurals.count_nights, timing.nights)),
-                        style = Omb.text.rowSub, color = c.textSecondary)
-                }
-                if (stats.rated > 0) {
-                    Text(pluralStringResource(R.plurals.traxk_sleep_compare_rested, stats.rated, stats.rested, stats.rated),
-                        style = Omb.text.rowSub, color = c.textSecondary)
+                Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.traxk_sleep_compare_since, dayName(date, inside = true)), style = Omb.text.rowTitle, color = c.text)
+                    val duration = stats.duration
+                    Text(
+                        if (duration == null) stringResource(R.string.traxk_sleep_compare_missing)
+                        else stringResource(R.string.traxk_sleep_pattern_history, hm(duration.medianMinutes), counted(R.plurals.count_nights_earlier, duration.nights)),
+                        style = Omb.text.rowSub, color = c.textSecondary,
+                    )
+                    stats.bedtime?.let { timing ->
+                        Text(stringResource(R.string.traxk_sleep_compare_regularity, timing.usualDeviationMinutes, counted(R.plurals.count_nights, timing.nights)),
+                            style = Omb.text.rowSub, color = c.textSecondary)
+                    }
+                    if (stats.rated > 0) {
+                        Text(pluralStringResource(R.plurals.traxk_sleep_compare_rested, stats.rated, stats.rested, stats.rated),
+                            style = Omb.text.rowSub, color = c.textSecondary)
+                    }
                 }
             }
             Text(stringResource(R.string.traxk_sleep_compare_same_days, counted(R.plurals.count_days, current.past.size)),
