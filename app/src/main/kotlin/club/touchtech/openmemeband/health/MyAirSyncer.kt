@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import androidx.core.content.edit
+import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.CpapMachine
@@ -195,7 +196,7 @@ internal class MyAirSyncer(
     /** Deletes every night of the CPAP that is here, with nobody signed in: they would come back otherwise. */
     suspend fun eraseNights(): Int = withContext(io) {
         prefs.edit { remove(OWNER) }
-        store.forgetCpap()
+        store.forgetCpap().also { DriveBackup.get(context).onErased() }
     }
 
     /** Tells one account from another, without the email itself. */
