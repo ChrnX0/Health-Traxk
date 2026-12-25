@@ -570,7 +570,7 @@
     <string name="traxk_strength_delete_body">The sets you wrote down will be removed from this phone. Workouts recorded by the band stay.</string>
     <string name="traxk_strength_rest">Rest: %1$s</string>
     <string name="traxk_strength_rest_over">Ready: %1$s of rest</string>
-    <string name="traxk_strength_heart_note">Heart rate is the band’s reading around each set, once it has synced. A set without one says so.</string>
+    <string name="traxk_strength_heart_note">Tap a set to correct it. Heart rate is the band’s reading around each one, once it has synced.</string>
     <string name="traxk_widget_battery">Band battery</string>
     <string name="traxk_widget_battery_about">The battery level last read from the band</string>
     <string name="traxk_widget_sleep">Last sleep</string>

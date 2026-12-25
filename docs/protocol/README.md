@@ -37,7 +37,7 @@ How OpenMemeBand talks to the Xiaomi Smart Band 10, and the file formats it read
 - [spec-light-movement.md](spec-light-movement.md): the light and the movement of every minute, which the band measures only while a setting of its own is on (8/61, 8/62). Read in the band's program; on hardware only the zeros of a band that has it off.
 - [sleep-score.md](sleep-score.md): sleep score on the Band 10.
 - [sport-types-and-hr-zones.md](sport-types-and-hr-zones.md): sport codes and names, GPS sports and heart-rate zones.
-- [spec-hrv-vo2-load.md](spec-hrv-vo2-load.md): HRV, VO₂ max, training load, recovery time and related metrics.
+- [spec-hrv-vo2-load.md](spec-hrv-vo2-load.md): HRV, breathing during sleep, VO₂ max, training load, recovery time and related metrics.
 
 ## Faces, apps and display
 

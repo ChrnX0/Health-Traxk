@@ -12,7 +12,9 @@ import java.time.temporal.ChronoUnit
  *
  * A set counts one for the muscles that do the work of the exercise and half for those that help. Of three ways to count the sets that only help (whole,
  * half or not at all), this is the one that best went along with how much a muscle grew and how much stronger it got, in 67 studies with 2,058 people
- * (Pelland et al. 2026, https://doi.org/10.1007/s40279-025-02344-w). The log doesn't say how hard a set was, so all of them count the same.
+ * (Pelland et al. 2026, https://doi.org/10.1007/s40279-025-02344-w). A warm-up counts nothing: a number of sets says how much training there was when they are
+ * taken to failure or near it (Baz-Valle et al. 2021, https://doi.org/10.1519/JSC.0000000000002776). How hard each of the others was isn't written down, so they
+ * all count the same.
  */
 public object MuscleSets {
     /** From this many sets in a week on, muscles grew more in the reviews behind the American College of Sports Medicine's 2026 position stand (https://doi.org/10.1249/MSS.0000000000003897). */
@@ -37,10 +39,10 @@ public object MuscleSets {
 
     /**
      * Each calendar week from the one of the first of [sessions] to the one holding [today], the empty ones too. A session is of the day it began, and one
-     * without sets, kept for its note, is none. [trains] says what an exercise trains by its name, or null when that isn't known.
+     * without sets, kept for its note, or with nothing but warm-ups is none. [trains] says what an exercise trains by its name, or null when that isn't known.
      */
     public fun weeks(sessions: List<StrengthLog.Session>, today: LocalDate, firstDay: DayOfWeek, zone: ZoneId, trains: (String) -> Trained? = ExerciseMuscles::of): List<Week> {
-        val done = sessions.filter { it.setCount > 0 }.sortedBy { it.start }.map { s -> Done(Instant.ofEpochSecond(s.start).atZone(zone).toLocalDate(), s) }
+        val done = sessions.map { it.work() }.filter { it.setCount > 0 }.sortedBy { it.start }.map { s -> Done(Instant.ofEpochSecond(s.start).atZone(zone).toLocalDate(), s) }
         // An exercise has one name, the one it was given last, and is looked up once.
         val names = done.flatMap { d -> d.session.exercises.map { StrengthLog.key(it.name) to it.name.trim() } }.toMap()
         val trained = names.mapValues { (_, name) -> trains(name) }

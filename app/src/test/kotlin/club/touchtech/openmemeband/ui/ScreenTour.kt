@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.health.MyAirClient
 import club.touchtech.openmemeband.health.PretendMyAir
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.bandNumber
+import club.touchtech.openmemeband.health.fillBreathing
 import club.touchtech.openmemeband.health.fillMotion
 import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.health.recording
@@ -123,16 +124,17 @@ class ScreenTour {
         val store = app.features.health.store
         store.writableDatabase.execSQL("ATTACH DATABASE '${seed.absolutePath}' AS seed")
         val tables = store.writableDatabase.rawQuery("SELECT name FROM seed.sqlite_master WHERE type='table'", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
-        // By name: a seed made before a new column is still good.
+        // By name: a seed made before a column came or went is still good.
         tables.filter { !it.startsWith("sqlite") && it != "android_metadata" }.forEach { table ->
-            val columns = store.writableDatabase.rawQuery("SELECT name FROM pragma_table_info('$table', 'seed')", null)
+            val columns = store.writableDatabase.rawQuery("SELECT name FROM pragma_table_info('$table', 'seed') WHERE name IN (SELECT name FROM pragma_table_info('$table', 'main'))", null)
                 .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }.joinToString()
             store.writableDatabase.execSQL("INSERT OR REPLACE INTO main.$table ($columns) SELECT $columns FROM seed.$table")
         }
         store.writableDatabase.execSQL("DETACH DATABASE seed")
-        // The app does this once as it starts, when there was no night yet.
+        // The app does these once as it starts, when there was no night yet.
         store.fillMotion()
-        println("TOUR seeded $dbFile ${tables.size} tables")
+        val breathing = store.fillBreathing()
+        println("TOUR seeded $dbFile ${tables.size} tables, the breathing of $breathing nights")
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
         app.getSharedPreferences("band_card", Context.MODE_PRIVATE).edit().putString("model", "Xiaomi Smart Band 10").commit()
         // The towns are made up, and so is their weather.
@@ -291,14 +293,14 @@ class ScreenTour {
         )
     }
 
-    /** Three sessions in each of the last fourteen weeks, every one for muscles of its own. In the last whole week there is an exercise that the app doesn't know. */
+    /** Three sessions in each of the last fourteen weeks, every one for muscles of its own, two of them with warm-ups. In the last whole week there is an exercise that the app doesn't know. */
     private fun routine(app: OpenMemeBandApp) = (13L downTo 0L).forEach { back ->
         val first = Period.WEEK.startOf(LocalDate.now()).minusWeeks(back)
         val more = listOf(1, 0, 2, 1)[(back % 4).toInt()]
         fun sets(n: Int, each: String) = List(n) { each }.joinToString(" ")
-        val push = listOf("Supino reto" to sets(4 + more, "8x60"), "Desenvolvimento com halteres" to sets(3, "10x16"), "Tríceps na polia" to sets(3, "12x25"))
+        val push = listOf("Supino reto" to "w12x20 w8x40 " + sets(4 + more, "8x60"), "Desenvolvimento com halteres" to sets(3, "10x16"), "Tríceps na polia" to sets(3, "12x25"))
         val pull = listOf("Barra fixa" to sets(3, "8"), "Remada curvada" to sets(3 + more, "10x50"), "Rosca direta" to sets(3, "12x25"))
-        val legs = listOf("Agachamento" to sets(4, "8x80"), "Leg press" to sets(3 + more, "10x160"), "Stiff" to sets(3, "10x60"), "Panturrilha em pé" to sets(3, "15x40"))
+        val legs = listOf("Agachamento" to "w10x40 " + sets(4, "8x80"), "Leg press" to sets(3 + more, "10x160"), "Stiff" to sets(3, "10x60"), "Panturrilha em pé" to sets(3, "15x40"))
         val odd = if (back == 1L) listOf("Circuito do professor" to sets(3, "15")) else emptyList()
         listOf(1L to push, 3L to pull, 5L to legs + odd).forEach { (day, exercises) ->
             val at = first.plusDays(day).atTime(18, 5).atZone(ZoneId.systemDefault()).toEpochSecond()

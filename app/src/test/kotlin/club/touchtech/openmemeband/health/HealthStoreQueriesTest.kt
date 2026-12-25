@@ -246,9 +246,6 @@ class HealthStoreQueriesTest {
         assertNull(store.sleepRawFile(day + 1))
         assertEquals(night.id, store.hrvRawFile(day + 10, day + 100)!!.id)
         assertNull(store.hrvRawFile(day - 90_000, day - 70_000))
-        store.putBreaths(day, day + 20_000, 0, 14.6, night.id.key())
-        assertEquals(night.id, store.breathingRawFile(day + 10, day + 100)!!.id)
-        assertNull(store.breathingRawFile(day - 90_000, day - 70_000))
         assertEquals(run.id, store.workoutSummaryFile(day + 40_000)!!.id)
         assertNull("no file holds an import", store.workoutSummaryFile(day + 80_000))
     }
@@ -725,8 +722,6 @@ class HealthStoreQueriesTest {
         store.putMinutes(0, listOf(MinuteSample(day, light = 321, bodyMomentum = 0, sportType = 7), MinuteSample(day + 60, light = 0, bodyMomentum = 0)))
         store.putSummary(fullDay.copy(maxHrTime = day + 100), day)
         store.putSleep(sleep(day, day + 20_000).copy(inBed = day - 480), emptyList(), "a")
-        store.putBreaths(day, day + 20_000, 0, 14.6, "a")
-        store.putMotion(HealthStore.Motion(day + 90_000, day + 110_000, 0, NightMotion(20_000, 900, 60, 50), null), "b")
         store.putWorkout(workout(day), "band")
         store.putWorkoutFields(day, mapOf(5 to 4_321L, 28 to 9L, 30 to 0L))
         // What an import brought says nothing about the band.
@@ -741,7 +736,6 @@ class HealthStoreQueriesTest {
                 "1 days: max_hr_ts 1, min_hr_ts 0, max_spo2_ts 0, min_spo2_ts 0, recovery_hours 1, fitness_status 1, fitness_level 1, " +
                     "fatigue_level 1, training_stress 1",
                 "1 nights: in_bed 1",
-                "2 nights with movement: breaths 1",
                 "1 workouts: distance_m 1, field 28 1",
             ),
             store.filledIn(),
@@ -987,20 +981,19 @@ class HealthStoreQueriesTest {
     }
 
     @Test
-    fun `every figure of a night's movement and breathing lands in its own column`() {
-        val night = HealthStore.Motion(day, day + 20_000, -10_800, NightMotion(19_800, 310, 41, 2_950), NightBreathing(14.6, 11, 19, 17_300))
-        val restless = HealthStore.Motion(day + 90_000, day + 110_000, -14_400, NightMotion(20_000, 900, 250, 58), null)
+    fun `every figure of a night's movement lands in its own column`() {
+        val night = HealthStore.Motion(day, day + 20_000, -10_800, NightMotion(19_800, 310, 41, 2_950))
+        val restless = HealthStore.Motion(day + 90_000, day + 110_000, -14_400, NightMotion(20_000, 900, 250, 58))
         assertTrue(store.putMotion(restless, "b"))
         assertTrue(store.putMotion(night, "a"))
         assertEquals(listOf(night, restless), store.motion(0, Long.MAX_VALUE))
         assertEquals("one that touches the time asked for", listOf(night), store.motion(day + 19_999, day + 90_000))
-        assertEquals(listOf(HealthStore.Breathing(day, day + 20_000, -10_800, 14.6, 11, 19, 17_300)), store.breathing(0, Long.MAX_VALUE))
     }
 
     @Test
     fun `a night's movement is of the same record as its sleep, the later one unless that is only a piece`() {
         fun stored() = store.motion(0, Long.MAX_VALUE)
-        val whole = HealthStore.Motion(day, day + 20_000, 0, NightMotion(20_000, 300, 40, 3_000), NightBreathing(14.6, 11, 19, 17_000))
+        val whole = HealthStore.Motion(day, day + 20_000, 0, NightMotion(20_000, 300, 40, 3_000))
         assertTrue(store.putMotion(whole, "a"))
         assertFalse("a piece of it", store.putMotion(whole.copy(start = day + 11_000, night = whole.night.copy(seconds = 9_000)), "a"))
         assertEquals(listOf(whole), stored())
@@ -1012,15 +1005,6 @@ class HealthStoreQueriesTest {
         assertEquals(listOf(later), stored())
         assertTrue("an older file with much more of it", store.putMotion(whole.copy(end = day + 40_000), "a", newer = false))
         assertEquals(day + 40_000, stored().single().end)
-    }
-
-    @Test
-    fun `sleeps that share a few minutes keep their own breathing, and the closest one's is found`() {
-        store.putBreaths(day, day + 20_100, 0, 14.9, "a")
-        store.putBreaths(day + 19_800, day + 40_000, 0, 15.2, "b")
-        assertEquals(15.2, store.breathingFor(day + 19_000, day + 25_000)!!.average, 0.0)
-        assertEquals(14.9, store.breathingFor(day + 10_000, day + 20_200)!!.average, 0.0)
-        assertNull(store.breathingFor(day + 40_000, day + 50_000))
     }
 
     // --- workouts ---

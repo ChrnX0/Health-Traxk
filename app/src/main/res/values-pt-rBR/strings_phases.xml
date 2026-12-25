@@ -571,7 +571,7 @@
     <string name="traxk_strength_delete_body">As séries anotadas serão removidas deste celular. Os treinos gravados pela pulseira ficam.</string>
     <string name="traxk_strength_rest">Descanso: %1$s</string>
     <string name="traxk_strength_rest_over">Pronto: %1$s de descanso</string>
-    <string name="traxk_strength_heart_note">Os batimentos são a leitura da pulseira perto de cada série, depois de sincronizar. Série sem leitura aparece assim.</string>
+    <string name="traxk_strength_heart_note">Toque em uma série para corrigir. Os batimentos são a leitura da pulseira perto de cada uma, depois de sincronizar.</string>
     <string name="traxk_widget_battery">Bateria da pulseira</string>
     <string name="traxk_widget_battery_about">O último nível de bateria lido da pulseira</string>
     <string name="traxk_widget_sleep">Último sono</string>

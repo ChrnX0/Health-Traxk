@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nomes oferecidos a quem anota uma série de musculação, do mais comum em diante. O app precisa saber os músculos de cada um (ExerciseMuscles). -->
+    <string-array name="exercise_names">
+        <item>Supino reto</item>
+        <item>Agachamento livre</item>
+        <item>Levantamento terra</item>
+        <item>Puxada frontal</item>
+        <item>Desenvolvimento militar</item>
+        <item>Remada curvada</item>
+        <item>Elevação lateral</item>
+        <item>Cadeira extensora</item>
+        <item>Leg press</item>
+        <item>Rosca direta</item>
+        <item>Tríceps na polia</item>
+        <item>Supino inclinado com halteres</item>
+        <item>Rosca alternada</item>
+        <item>Barra fixa</item>
+        <item>Remada baixa</item>
+        <item>Tríceps corda</item>
+        <item>Mesa flexora</item>
+        <item>Remada unilateral</item>
+        <item>Desenvolvimento com halteres</item>
+        <item>Stiff</item>
+        <item>Cadeira flexora</item>
+        <item>Rosca martelo</item>
+        <item>Crossover</item>
+        <item>Supino reto com halteres</item>
+        <item>Face pull</item>
+        <item>Elevação pélvica</item>
+        <item>Agachamento búlgaro</item>
+        <item>Cadeira abdutora</item>
+        <item>Supino fechado</item>
+        <item>Supino inclinado</item>
+        <item>Supino na máquina</item>
+        <item>Crucifixo</item>
+        <item>Crucifixo inclinado</item>
+        <item>Voador</item>
+        <item>Flexão de braço</item>
+        <item>Paralelas</item>
+        <item>Supino declinado</item>
+        <item>Pullover</item>
+        <item>Barra fixa supinada</item>
+        <item>Puxada com triângulo</item>
+        <item>Puxada supinada</item>
+        <item>Remada cavalinho</item>
+        <item>Remada na máquina</item>
+        <item>Pulldown com braços retos</item>
+        <item>Desenvolvimento na máquina</item>
+        <item>Desenvolvimento Arnold</item>
+        <item>Elevação lateral na polia</item>
+        <item>Elevação frontal</item>
+        <item>Crucifixo inverso</item>
+        <item>Voador inverso</item>
+        <item>Remada alta</item>
+        <item>Encolhimento de ombros</item>
+        <item>Rotação externa de ombro</item>
+        <item>Rosca Scott</item>
+        <item>Rosca inclinada com halteres</item>
+        <item>Rosca concentrada</item>
+        <item>Rosca na polia</item>
+        <item>Rosca inversa</item>
+        <item>Rosca de punho</item>
+        <item>Tríceps testa</item>
+        <item>Tríceps francês</item>
+        <item>Tríceps coice</item>
+        <item>Mergulho no banco</item>
+        <item>Agachamento frontal</item>
+        <item>Agachamento com halter</item>
+        <item>Agachamento no Smith</item>
+        <item>Agachamento hack</item>
+        <item>Agachamento sumô</item>
+        <item>Afundo</item>
+        <item>Avanço</item>
+        <item>Passada</item>
+        <item>Subida no banco</item>
+        <item>Leg press unilateral</item>
+        <item>Cadeira adutora</item>
+        <item>Levantamento terra romeno</item>
+        <item>Levantamento terra sumô</item>
+        <item>Bom dia</item>
+        <item>Flexora em pé</item>
+        <item>Flexão nórdica</item>
+        <item>Ponte de glúteo</item>
+        <item>Coice de glúteo</item>
+        <item>Abdução de quadril</item>
+        <item>Extensão lombar</item>
+        <item>Panturrilha em pé</item>
+        <item>Panturrilha sentado</item>
+        <item>Panturrilha no leg press</item>
+        <item>Abdominal supra</item>
+        <item>Abdominal infra</item>
+        <item>Abdominal na polia</item>
+        <item>Abdominal na máquina</item>
+        <item>Abdominal oblíquo</item>
+        <item>Prancha</item>
+        <item>Prancha lateral</item>
+        <item>Elevação de pernas</item>
+        <item>Elevação de joelhos na barra</item>
+        <item>Roda abdominal</item>
+        <item>Rotação russa</item>
+        <item>Swing com kettlebell</item>
+        <item>Caminhada do fazendeiro</item>
+        <item>Thruster</item>
+    </string-array>
+</resources>

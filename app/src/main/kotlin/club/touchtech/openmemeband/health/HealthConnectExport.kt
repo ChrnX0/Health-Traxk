@@ -388,6 +388,7 @@ class HealthConnectExport internal constructor(
                 moveHistory(before, before.copy(failed = true))
                 return@withLock false
             }
+            correctBreathingOnce(writes)
             if (before.next == null) {
                 // The plans are among them, and a workout can only point at one that is there.
                 moveHistory(before, before.after(before.from, writeUserNotes(writes, force = true, since = 0L, sure = true)))
@@ -446,6 +447,7 @@ class HealthConnectExport internal constructor(
     private suspend fun writeRanges(writes: Set<String>, ranges: List<LongRange>, sequence: Long, force: Boolean, since: Long = 0L): Pair<String, Map<String, Int>> {
         val total = linkedMapOf<String, Int>()
         fun count(more: Map<String, Int>) = more.forEach { (kind, count) -> total[kind] = (total[kind] ?: 0) + count }
+        correctBreathingOnce(writes)
         // Plans first: a workout can only point at one that is there.
         count(writeUserNotes(writes, force, since))
         val notes = if (can(writes, ExerciseSessionRecord::class)) workoutNotes() else WorkoutNotes()
@@ -852,10 +854,7 @@ class HealthConnectExport internal constructor(
             }
         }
         if (can(RespiratoryRateRecord::class)) {
-            // The night's average, timed like its HRV.
-            (store.breathing(from, to) - store.hiddenBreathing(from, to).toSet()).forEach { b ->
-                if (b.average > 0) add("breathing") { RespiratoryRateRecord(Instant.ofEpochSecond(b.end), offset(b.tz), b.average, meta("breathing-${b.start}")) }
-            }
+            shownBreathing(from, to).forEach { add("breathing") { it.record(::meta) } }
         }
         if (can(HeartRateVariabilityRmssdRecord::class)) {
             // One RMSSD per night, timed at the end of the sleep. Health Connect takes 1–200 ms.
@@ -895,7 +894,7 @@ class HealthConnectExport internal constructor(
             withdraw(client, HeartRateVariabilityRmssdRecord::class, store.hiddenHrv(from, to).map { "health-traxk-hrv-${it.start}" })
         }
         if (can(RespiratoryRateRecord::class)) {
-            withdraw(client, RespiratoryRateRecord::class, store.breathingGone(from, to).map { "health-traxk-breathing-$it" })
+            withdraw(client, RespiratoryRateRecord::class, store.hiddenBreathing(from, to).map { "health-traxk-breathing-${it.start}" })
         }
         withdrawReplaced(granted, from, to)
         return counts
@@ -995,6 +994,36 @@ class HealthConnectExport internal constructor(
             throw failure
         } catch (failure: Exception) {
             LogBook.w("Health Connect: the total calories of earlier versions weren't taken back (${failure.javaClass.simpleName})")
+        }
+    }
+
+    /** The breathing of the nights the user hasn't hidden. */
+    private fun shownBreathing(from: Long, to: Long) = store.breathing(from, to) - store.hiddenBreathing(from, to).toSet()
+
+    /** One number a night, timed like its HRV. */
+    private fun HealthStore.Breathing.record(meta: (String) -> Metadata) =
+        RespiratoryRateRecord(Instant.ofEpochSecond(end), offset(tz), rate, meta("breathing-$start"))
+
+    /**
+     * Versions before this one sent another figure of the band's as the breathing of each night, under the same names. So once, all of ours go,
+     * and what this app worked out since takes the place of what was sent, however long ago the night; it never takes another app's.
+     */
+    private suspend fun correctBreathingOnce(writes: Set<String>) {
+        val type = RespiratoryRateRecord::class
+        if (!can(writes, type) || prefs.getString("breathing_corrected", null) == access.installation) return
+        try {
+            val client = client()
+            client.deleteRecords(type, TimeRangeFilter.before(Instant.now()))
+            val version = System.currentTimeMillis()
+            // The nights after these go with what is to be sent.
+            val until = maxOf(prefs.getLong("last", 0L) / 1000, _history.value?.next ?: 0L)
+            val sent = shownBreathing(0, until).map { b -> b.record { Metadata.autoRecorded(DEVICE, "health-traxk-$it", version) } }
+            HealthConnectSize.calls(sent).forEach { insert(client, it) }
+            prefs.edit().putString("breathing_corrected", access.installation).apply()
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            LogBook.w("Health Connect: the breathing sent by earlier versions wasn't put right (${failure.javaClass.simpleName})")
         }
     }
 

@@ -4,9 +4,16 @@ package club.touchtech.openmemeband.protocol.activity
 public object StrengthLog {
     /**
      * One set. [kg] null is body weight only, which is not the same as 0 kg; [at] is when it was logged (Unix s),
-     * or our best guess when [estimated], for a set noted while the band's clock was wrong.
+     * or our best guess when [estimated], for a set noted while the band's clock was wrong. A [warmUp] only gets the body ready for the others,
+     * and is no part of what an exercise came to: see [Session.work].
      */
-    public data class Entry(public val reps: Int, public val kg: Double?, public val at: Long, public val estimated: Boolean = false)
+    public data class Entry(
+        public val reps: Int,
+        public val kg: Double?,
+        public val at: Long,
+        public val estimated: Boolean = false,
+        public val warmUp: Boolean = false,
+    ) : java.io.Serializable // so that the one being put right outlives the phone being turned
 
     public data class Exercise(public val name: String, public val sets: List<Entry>)
 
@@ -21,6 +28,9 @@ public object StrengthLog {
         public val setCount: Int get() = exercises.sumOf { it.sets.size }
         /** Some of its times are guesses, so it can't be matched with what was measured at the time. */
         public val estimated: Boolean get() = exercises.any { e -> e.sets.any { it.estimated } }
+
+        /** This session without its warm-ups: what records, volume and the sets of a muscle are made of. An exercise with nothing else goes too. */
+        public fun work(): Session = copy(exercises = exercises.map { e -> e.copy(sets = e.sets.filter { !it.warmUp }) }.filter { it.sets.isNotEmpty() })
     }
 
     /** Longer than this between two sets isn't rest any more. */
@@ -41,16 +51,33 @@ public object StrengthLog {
         exercises = session.exercises.map { e -> e.copy(sets = e.sets.map { if (all || it.estimated) it.copy(at = it.at + by, estimated = true) else it }) },
     )
 
-    /** Reps times load over the sets that have a load, or null when none has. */
+    /** Reps times load over the sets that have a load and aren't warm-ups, or null when none is. */
     public fun volumeKg(sets: List<Entry>): Double? {
-        val loaded = sets.mapNotNull { s -> s.kg?.let { it * s.reps } }
+        val loaded = sets.filter { !it.warmUp }.mapNotNull { s -> s.kg?.let { it * s.reps } }
         return if (loaded.isEmpty()) null else loaded.sum()
     }
 
-    /** The last time [exercise] was done before [before]. Names are compared without case or outer spaces. */
-    public fun previous(sessions: List<Session>, exercise: String, before: Long): Exercise? = sessions
-        .filter { it.start < before }.sortedByDescending { it.start }
-        .firstNotNullOfOrNull { s -> s.exercises.firstOrNull { it.sets.isNotEmpty() && same(it.name, exercise) } }
+    /** The last time [exercise] was done before [before], and not only warmed up for unless it never was more. Names are compared without case or outer spaces. */
+    public fun previous(sessions: List<Session>, exercise: String, before: Long): Exercise? {
+        val times = sessions.filter { it.start < before }.sortedByDescending { it.start }
+            .mapNotNull { s -> s.exercises.firstOrNull { it.sets.isNotEmpty() && same(it.name, exercise) } }
+        return times.firstOrNull { e -> e.sets.any { !it.warmUp } } ?: times.firstOrNull()
+    }
+
+    /**
+     * What the next set of [exercise] in [session] starts from: the same set of the last time, for as long as the loads have been those of then, or else the
+     * last one done here. Null when there is neither. Warm-ups are gone through apart from the others, so that a change in one kind doesn't touch the other.
+     * It is one for as many as the last time began with, until something else is done; [warmUp] is what the person says instead.
+     */
+    public fun next(sessions: List<Session>, session: Session, exercise: String, warmUp: Boolean? = null): Entry? {
+        val done = session.exercises.firstOrNull { same(it.name, exercise) }?.sets.orEmpty().sortedBy { it.at }
+        val last = previous(sessions, exercise, session.start)?.sets.orEmpty().sortedBy { it.at }
+        val warm = warmUp ?: (done.all { it.warmUp } && done.size < last.takeWhile { it.warmUp }.size)
+        val here = done.filter { it.warmUp == warm }
+        val then = last.filter { it.warmUp == warm }
+        val same = then.getOrNull(here.size)?.takeIf { here.indices.all { here[it].kg == then[it].kg } }
+        return (same ?: here.lastOrNull() ?: done.lastOrNull())?.copy(warmUp = warm)
+    }
 
     /** Adds [set] to [exercise], creating it when the session doesn't have it yet. */
     public fun add(session: Session, exercise: String, set: Entry): Session {
@@ -72,18 +99,28 @@ public object StrengthLog {
         exercises = session.exercises.mapNotNull { e -> if (e.name != exercise) e else e.copy(sets = e.sets - set).takeIf { it.sets.isNotEmpty() } },
     )
 
+    /** Puts [new] in the place of [old], one alone even when two are alike. The same session when [old] isn't there. */
+    public fun replace(session: Session, exercise: String, old: Entry, new: Entry): Session = session.copy(
+        exercises = session.exercises.map { e ->
+            val i = if (e.name == exercise) e.sets.indexOf(old) else -1
+            if (i < 0) e else e.copy(sets = e.sets.mapIndexed { n, set -> if (n == i) new else set })
+        },
+    )
+
     /** Takes out the set logged at [at], wherever it is; the same session when there's none. */
     public fun removeAt(session: Session, at: Long): Session = session.copy(
         exercises = session.exercises.mapNotNull { e -> if (e.sets.none { it.at == at }) e else e.copy(sets = e.sets.filter { it.at != at }).takeIf { it.sets.isNotEmpty() } },
     )
 
-    /** The exercises done last, newest first, each with only its latest set: what to start from next time. */
+    /** The exercises done last, newest first, each with only its latest set: what to start from next time. A warm-up is that only for one that has nothing else. */
     public fun recent(sessions: List<Session>, max: Int): List<Exercise> = sessions.flatMap { it.exercises }
         .filter { it.sets.isNotEmpty() && it.name.isNotBlank() }
-        .map { e -> Exercise(e.name.trim(), listOf(e.sets.maxBy { it.at })) }
-        .sortedByDescending { it.sets.single().at }
-        .distinctBy { key(it.name) }
-        .take(max)
+        .sortedByDescending { e -> e.sets.maxOf { it.at } }
+        .groupBy { key(it.name) }.values.take(max)
+        .map { times ->
+            val sets = times.flatMap { it.sets }
+            Exercise(times.first().name.trim(), listOf(sets.filter { !it.warmUp }.ifEmpty { sets }.maxBy { it.at }))
+        }
 
     /** "12,5" or "12.5" as kilograms; null for an empty or impossible load. */
     public fun parseKg(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 && it <= 1000 }

@@ -59,16 +59,55 @@ class ChangedMeanwhileTest : RealApp() {
         val add = drawn("Adicionar série").config[SemanticsActions.OnClick].action!!
         fromTheWrist(6)
         add()
-        assertEquals(listOf("Supino 8", "Supino 7", "Supino 6", "Supino 10"), sets())
+        assertEquals(listOf("Supino 8", "Supino 7", "Supino 6", "Supino 7"), sets())
     }
 
     @Test
     fun `and when one is taken out`() {
         opened()
+        tap("1. 8 × 40 kg")
         val remove = drawn("Remover série").config[SemanticsActions.OnClick].action!!
         fromTheWrist(6)
         remove()
         assertEquals(listOf("Supino 7", "Supino 6"), sets())
+    }
+
+    @Test
+    fun `and when one is put right`() {
+        opened()
+        tap("1. 8 × 40 kg")
+        tap("Mais, 8")
+        val save = drawn("Salvar").config[SemanticsActions.OnClick].action!!
+        fromTheWrist(6)
+        save()
+        assertEquals(listOf("Supino 9", "Supino 7", "Supino 6"), sets())
+    }
+
+    /** The first set of the session, taken back on the wrist. */
+    private fun takenOutOnTheWrist() {
+        val set = StrengthLogStore.sessions(app).single().exercises.single().sets.first()
+        StrengthLogStore.change(app, start) { StrengthLog.removeAt(it, set.at) }
+    }
+
+    @Test
+    fun `a set taken out on the wrist doesn't come back by its sheet`() {
+        opened()
+        tap("1. 8 × 40 kg")
+        tap("Mais, 8")
+        val save = drawn("Salvar").config[SemanticsActions.OnClick].action!!
+        takenOutOnTheWrist()
+        save()
+        assertEquals(listOf("Supino 7"), sets())
+    }
+
+    @Test
+    fun `nor does its sheet stay open`() {
+        opened()
+        tap("1. 8 × 40 kg")
+        assertSees("Remover série")
+        takenOutOnTheWrist()
+        assertGone("Remover série")
+        assertSees("1. 7 × 40 kg")
     }
 
     @Test

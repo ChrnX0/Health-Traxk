@@ -164,5 +164,8 @@ class HealthStoreCpapTest {
     }
 }
 
-/** Takes away what schema 16 added, as in a database that an earlier version wrote. */
-internal fun SQLiteDatabase.before16() = listOf("cpap_nights", "cpap_events").forEach { execSQL("DROP TABLE $it") }
+/** Takes away what schema 16 and the later ones added, as in a database that an earlier version wrote. */
+internal fun SQLiteDatabase.before16() {
+    before17()
+    listOf("cpap_nights", "cpap_events").forEach { execSQL("DROP TABLE $it") }
+}

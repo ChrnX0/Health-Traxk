@@ -14,7 +14,7 @@ import java.time.temporal.ChronoUnit
 internal object ActiveCalc {
     /**
      * [count] weeks in a row, oldest first, the first one beginning on [first], as known at [now]. [sessions] are the
-     * strength sessions the user wrote down, which count for the days the band recorded none.
+     * strength sessions the user wrote down, which count for the days the band recorded none, unless they were only warmed up for.
      */
     fun weeks(
         store: HealthStore, first: LocalDate, count: Int, zone: ZoneId, maxHeartRate: Int?, sessions: List<StrengthLog.Session>, now: Long,
@@ -30,7 +30,7 @@ internal object ActiveCalc {
         val readings = ActivityIntensity.levels(store.maybeActive(from, to + 60, maxHeartRate).map { it.first }, spans, maxHeartRate)
         val worn = store.wornHalfHours(from, to)
         val strength = workouts.filter { Sports.of(it).category == Sports.Category.STRENGTH }.map { dateOf(it.start) }.toSet() +
-            sessions.filter { it.setCount > 0 }.map { dateOf(it.start) }
+            sessions.filter { it.work().setCount > 0 }.map { dateOf(it.start) }
         val today = dateOf(now)
         return List(count) { week ->
             ActiveWeek(

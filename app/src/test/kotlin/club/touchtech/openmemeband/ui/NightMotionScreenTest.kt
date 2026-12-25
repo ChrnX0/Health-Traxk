@@ -219,7 +219,7 @@ class NightMotionScreenTest : RealApp() {
     @Test
     fun `without the band's file the night keeps its numbers`() {
         sleep()
-        store.putMotion(HealthStore.Motion(asleep, up, offset(asleep), NightMotion(NIGHT, 580, 72, 1_480), null), "gone")
+        store.putMotion(HealthStore.Motion(asleep, up, offset(asleep), NightMotion(NIGHT, 580, 72, 1_480)), "gone")
         show()
         assertSees("9 vezes por hora")
         assertSees("Seu braço se mexeu por 10 min ao todo.")
@@ -237,7 +237,7 @@ class NightMotionScreenTest : RealApp() {
             sleep(date, isNap, file)
             val told = nightFile(bed(date), minutes = 480, moves = quiet)
             store.putRaw(told)
-            store.putMotion(HealthStore.Motion(bed(date), bed(date) + NIGHT, offset(bed(date)), NightMotion(NIGHT, 600, 72, 1_500), null), told.id.key())
+            store.putMotion(HealthStore.Motion(bed(date), bed(date) + NIGHT, offset(bed(date)), NightMotion(NIGHT, 600, 72, 1_500)), told.id.key())
         }
         keep(BandFiles.sleep(listOf(BandSleep(bed(none), listOf(1 to 480)))))
         show()
