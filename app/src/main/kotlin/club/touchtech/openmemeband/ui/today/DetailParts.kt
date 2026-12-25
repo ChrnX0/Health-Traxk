@@ -179,8 +179,8 @@ fun NoDataCard(title: String = stringResource(R.string.h_no_data_title), explain
 /** A legend entry: swatch and label. */
 @Composable
 fun LegendItem(color: Color, label: String, line: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Swatch(color, line = line)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        OnFirstLine(noteStyle()) { Swatch(color, line = line) }
         Text(label, style = noteStyle(), color = Omb.colors.textSecondary)
     }
 }

@@ -149,6 +149,8 @@ import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.ui.today.LegendItem
+import club.touchtech.openmemeband.ui.today.Swatch
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
@@ -970,13 +972,7 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
                         .filter { it.second > 0 }
                     if (parts.isNotEmpty()) {
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            parts.forEach { (stage, min) ->
-                                val look = looks.getValue(stage)
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Box(Modifier.size(8.dp).clip(CircleShape).background(look.color))
-                                    Text("${stringResource(look.label)} ${hm(min)}", style = Omb.text.meta, color = c.textSecondary)
-                                }
-                            }
+                            parts.forEach { (stage, min) -> looks.getValue(stage).let { LegendItem(it.color, "${stringResource(it.label)} ${hm(min)}") } }
                         }
                     }
                 }
@@ -1555,7 +1551,7 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, usua
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.size(12.dp).clip(RoundedCornerShape(2.dp)).background(look.color))
+            Swatch(look.color)
             Text(stringResource(look.label), style = Omb.text.chip, color = on)
         }
         Text(hm(minutes), style = Omb.text.figureL.copy(fontSize = 22.sp, lineHeight = 24.sp, letterSpacing = (-0.025).em), color = on)

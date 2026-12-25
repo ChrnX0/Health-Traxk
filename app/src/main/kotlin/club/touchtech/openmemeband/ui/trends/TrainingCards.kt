@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -51,6 +50,7 @@ import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.AveragePlace
+import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.ReadinessLevelChip
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.currentDate
@@ -245,8 +245,8 @@ private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Legend(c.primary, stringResource(R.string.trends_form_fitness, f.fitness))
-            Legend(fatigueColor, stringResource(R.string.trends_form_fatigue, f.fatigue))
+            LegendItem(c.primary, stringResource(R.string.trends_form_fitness, f.fitness), line = true)
+            LegendItem(fatigueColor, stringResource(R.string.trends_form_fatigue, f.fatigue), line = true)
         }
         val zoneText = when (f.zone) {
             FitnessFatigue.Zone.FRESH_DETRAINING -> R.string.trends_form_very_fresh_about
@@ -265,14 +265,6 @@ private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
             )
         }
         Meta(stringResource(R.string.trends_form_note), c.textSecondary)
-    }
-}
-
-@Composable
-private fun Legend(color: Color, text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-        Text(text, style = Omb.text.meta, color = Omb.colors.text)
     }
 }
 
