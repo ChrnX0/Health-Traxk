@@ -25,10 +25,16 @@ private const val SETTLES_S = 120L
 fun HealthStore.falls(w: Workout, own: HeartRates = ownHeartRates(w.start)): WorkoutFalls = WorkoutFalls(
     rests = PulseFalls.of(own, w.start, w.end),
     after = if (workoutSpans(w.end, w.end + SETTLES_S).isNotEmpty()) null
-    else HeartRateRecovery.of(own, minuteHeartRates(w.end - AROUND_END_S, w.end + AROUND_END_S), w.end),
+    else HeartRateRecovery.of(own + heartRatesAfter(w.end), minuteHeartRates(w.end - AROUND_END_S, w.end + AROUND_END_S), w.end),
 )
 
 private fun HealthStore.ownHeartRates(workout: Long): HeartRates = readableDatabase.rawQuery(
     "SELECT ts, hr FROM workout_samples WHERE workout = ? AND hr > 0 ORDER BY ts",
     arrayOf(workout.toString()),
+).use { it.heartRates() }
+
+/** What the phone went on hearing once a workout ended at [end], see [AfterWorkout]. The workout has no row yet by then, so it is kept under workout 0. */
+private fun HealthStore.heartRatesAfter(end: Long): HeartRates = readableDatabase.rawQuery(
+    "SELECT ts, hr FROM workout_samples WHERE workout = 0 AND ts > ? AND ts <= ? AND hr > 0 ORDER BY ts",
+    arrayOf(end.toString(), (end + AfterWorkout.FOLLOW_S).toString()),
 ).use { it.heartRates() }

@@ -45,6 +45,8 @@ class PhoneWorkout(
     private val zones: (sport: Int) -> List<Int>? = { null },
     /** Whether the person lets a workout use the phone's location. */
     private val gpsEnabled: () -> Boolean = { true },
+    /** One worth keeping ended this moment, see [AfterWorkout]. */
+    private val onOver: () -> Unit = {},
     /** See [WorkoutPulse]. */
     onNeedsPulse: (Boolean) -> Unit = {},
 ) {
@@ -589,10 +591,12 @@ class PhoneWorkout(
         keep(now = true)
         record = null
         overAt = clock()
+        val totals = r.totals(at).takeIf { r.worthKeeping(at) }
+        // Before the pulse is let go of, so that it goes on without a break.
+        if (totals != null && news == News.SAVED) onOver()
         pulses.letGo()
         letLocationGo()
         show()
-        val totals = r.totals(at).takeIf { r.worthKeeping(at) }
         val told = Told(if (totals != null) news else News.TOO_SHORT, r.sport, r.start.takeIf { totals != null })
         LogBook.i("Workout: the phone's own is over (${told.news.name})")
         outcome(told)
