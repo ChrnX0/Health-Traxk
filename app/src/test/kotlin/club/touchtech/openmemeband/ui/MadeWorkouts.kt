@@ -41,6 +41,13 @@ internal fun HealthStore.putRoute(at: Long, vararg legs: Pair<Int, Double>, spor
 
 private const val METRES_A_DEGREE = 6_371_000 * PI / 180
 
+/** A workout begun at [at] whose heart rate is read every ten seconds to the end: [legs] of so many minutes at so many beats a minute. */
+internal fun HealthStore.putBeats(at: Long, vararg legs: Pair<Int, Int>, sport: Int = 1) {
+    val bpm = legs.flatMap { (minutes, bpm) -> List(minutes * 6) { bpm } }
+    putDone(at, sport, seconds = bpm.size * 10, avgHr = bpm.average().roundToInt())
+    putSamples(at, (bpm + bpm.last()).mapIndexed { i, value -> HealthStore.Sample(at + i * 10, value, null, null) })
+}
+
 /**
  * Sets that take the heart rate up to 150 and rests of a minute and a half, in the first minute of which it falls each of [drops], the first
  * beat a second or two in. It is read every second, up to [unread] seconds before the end. The phone goes on hearing the band for [on] seconds

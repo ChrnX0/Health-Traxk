@@ -28,7 +28,6 @@ import club.touchtech.openmemeband.health.way
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
 import club.touchtech.openmemeband.health.workoutFields
-import club.touchtech.openmemeband.health.workoutSummaryFile
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.protocol.activity.BestTimes
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
@@ -42,6 +41,7 @@ import club.touchtech.openmemeband.protocol.activity.SplitReadings
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords
+import club.touchtech.openmemeband.protocol.activity.TrainingWeeks
 import club.touchtech.openmemeband.protocol.activity.UsualCalories
 import club.touchtech.openmemeband.protocol.activity.WorkoutCalories
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
@@ -87,7 +87,7 @@ data class WorkoutExtras(
     /** For how many seconds one reading of the [heartRate] stands, at most. */
     val heartHoldS: Int,
     val route: List<HealthStore.Point>,
-    /** Time in heart-rate zones. Null without zone data or a profile. */
+    /** Time in heart-rate zones; none in any of them when the heart rate stayed below the first. Null without zone data or a profile. */
     val zones: HeartZones?,
     val splits: List<Split>,
     /** In how long the usual distances were gone, wherever in the workout that was. */
@@ -100,6 +100,8 @@ data class WorkoutExtras(
     val calories: WorkoutCalories? = null,
     /** What the band filled in about the workout, by the name of the field. */
     val fields: Map<WorkoutField, Double> = emptyMap(),
+    /** What the heart rate gives its week; null without a heart rate or without zones to go by. */
+    val heart: TrainingWeeks.Heart? = null,
 )
 
 /**
@@ -119,30 +121,23 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         val fromMinutes = readings.byTheMinute
         val holdS = if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S
         val hr = readings.pulse
-        val summary = health.store.workoutSummaryFile(w.start)?.let { runCatching { WorkoutParsers.summary(it)?.value }.getOrNull() }
         val fields = health.store.workoutFields(w.start)
         val sport = Sports.of(w)
         val way = if (sport.distance) w.way(route) else null
+        val zoned = health.store.zoned(w, readings, hub.state.value.profile?.maxHeartRate, SportZones.inForce(SportZonesStore.all(getApplication()), sport.code, w.start))
         val seconds = health.store.workoutDetailsFile(w.start)?.let { runCatching { WorkoutParsers.details(it)?.value }.getOrNull() }
         WorkoutExtras(
             heartRate = hr,
             heartHoldS = holdS,
             route = route,
-            zones = HeartZoneMath.build(
-                bandSeconds = summary?.hrZones,
-                bandLimits = summary?.hrZoneLowerLimits,
-                methodCode = summary?.hrZoneMethod,
-                hr = hr,
-                maxHr = hub.state.value.profile?.maxHeartRate,
-                maxGapS = if (fromMinutes) HeartZoneMath.MINUTE_GAP_S else HeartZoneMath.MAX_GAP_S,
-                own = SportZones.inForce(SportZonesStore.all(getApplication()), sport.code, w.start),
-            ),
+            zones = zoned.zones,
             splits = splits(way, route, hr, readings.samples, holdS),
             times = way?.takeIf { sport.timed }?.let { BestTimes.of(it, sport.pace) }.orEmpty(),
             samples = readings.samples,
             falls = health.store.falls(w, HeartRates.of(if (fromMinutes) emptyList() else hr)),
             calories = seconds?.let { WorkoutCalories.of(it, w.start, fields[WorkoutField.ACTIVE_KCAL]?.roundToInt()) },
             fields = fields,
+            heart = zoned.heart,
         )
     }
 
@@ -200,6 +195,13 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             .map(health.store::told)
             .toList()
     }
+
+    // --- training weeks ---
+
+    private val hearts = WorkoutHearts(application, health.store)
+
+    /** What the heart rate of each of [workouts] gives its week. The page of a workout tells the same. */
+    internal fun hearts(workouts: List<HealthStore.Workout>): Flow<Hearts> = hearts.of(workouts, hub.state.map { it.profile?.maxHeartRate }.distinctUntilChanged())
 
     // --- records ---
 

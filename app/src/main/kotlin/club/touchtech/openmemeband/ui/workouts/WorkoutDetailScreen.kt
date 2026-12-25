@@ -187,7 +187,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         val route = extras?.route.orEmpty()
         if (route.size > 1) item(key = "route") { RouteCard(w, route) }
         val hr = extras?.heartRate.orEmpty()
-        if (hr.size > 1) item(key = "heart") { HeartCard(w, hr, extras?.zones) }
+        if (hr.size > 1) item(key = "heart") { HeartCard(w, hr, extras?.zones?.takeIf { it.totalSeconds > 0 }) }
         story?.takeIf { it.heart != null || it.drift != null }?.let { found ->
             item(key = "pace-heart") { HeartAtPaceCard(found.heart, found.drift, treadmill = !sport.outdoor, displayZone) }
         }
