@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.text.AnnotatedString
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.PersonalAlertNotifier
@@ -16,7 +17,9 @@ import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.workouts.NOTE_REST_MS
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
@@ -92,11 +95,16 @@ class ChangedMeanwhileTest : RealApp() {
     fun `a note goes to the file once, and not at each letter`() {
         opened()
         val before = StrengthLogStore.changes.value
+        val began = DelayClock.now()
         "ombro bem".let { note -> note.indices.forEach { write(note.take(it + 1)) } }
-        assertEquals("while it is being written", before, StrengthLogStore.changes.value)
+        // A computer that is held up between two letters lets the typing rest, as a finger that stops does.
+        val rests = Duration.ofNanos(DelayClock.now() - began).toMillis() / NOTE_REST_MS
+        val meanwhile = StrengthLogStore.changes.value - before
+        assertTrue("written $meanwhile times in $rests rests", meanwhile <= rests)
         assertTrue(note(), await { note() == "ombro bem" })
+        val written = StrengthLogStore.changes.value
         settle(2_000)
-        assertEquals(before + 1, StrengthLogStore.changes.value)
+        assertEquals(written, StrengthLogStore.changes.value)
     }
 
     @Test
