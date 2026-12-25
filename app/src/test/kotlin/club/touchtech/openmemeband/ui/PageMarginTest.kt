@@ -45,6 +45,16 @@ class PageMarginTest : WholeTexts() {
 
     private fun SemanticsNode.isCentred() = laid().layoutInput.style.textAlign == TextAlign.Center
 
+    /**
+     * From where to where its first line goes. Compose tells the lines of a text as if it filled all the room that it was offered, and one in the
+     * middle of that room stands further in than the text itself does when it takes less.
+     */
+    private fun SemanticsNode.firstLine(): Pair<Float, Float> {
+        val laid = laid()
+        val left = boundsInRoot.left - if (isCentred()) (laid.multiParagraph.width - size.width) / 2 else 0f
+        return left + laid.getLineLeft(0) to left + laid.getLineRight(0)
+    }
+
     /** The title of a section, on one line. */
     private fun SemanticsNode.isTitle() = SemanticsProperties.Heading in config && laid().let { it.layoutInput.style.fontSize == 16.sp && it.lineCount == 1 }
 
@@ -166,7 +176,7 @@ class PageMarginTest : WholeTexts() {
             fun isAfter(other: SemanticsNode) = other.left > before.left && before.boundsInRoot.center.y in other.boundsInRoot.run { top..bottom }
             val after = arrows.filter(::isAfter).minByOrNull { it.left } ?: return@mapNotNull null
             val name = texts.filter { isAfter(it) && it.left < after.left }.minByOrNull { it.left } ?: return@mapNotNull null
-            val (start, end) = name.laid().run { name.boundsInRoot.left + getLineLeft(0) to name.boundsInRoot.left + getLineRight(0) }
+            val (start, end) = name.firstLine()
             val far = ((start - before.boundsInRoot.right) - (after.boundsInRoot.left - end)) / 2 / name.dp
             periods++
             "$where: '${words(name)}' stands ${abs(far)} dp aside of the middle of its arrows".takeIf { abs(far) > 2 }
