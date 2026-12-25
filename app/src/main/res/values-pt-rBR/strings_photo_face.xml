@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_face_name">Minhas fotos</string>
+    <string name="photo_face_style">Foto %1$d</string>
+    <string name="photo_face_steps">passos</string>
+    <string name="photo_face_pulse">bpm</string>
+
+    <!-- A caminho da pulseira -->
+    <string name="photo_face_readings">Trazendo antes o que a pulseira guardou</string>
+    <string name="photo_face_making">Montando o mostrador</string>
+    <string name="photo_face_readings_missing">Nem tudo que a pulseira guardou chegou ao celular, e por isso nada foi instalado. Sincronize com as duas baterias carregadas e tente de novo.</string>
+    <string name="photo_face_no_photos">Nenhuma das fotos pôde ser lida. Escolha outras.</string>
+    <string name="photo_face_not_replaced">A pulseira não aceitou a versão nova no lugar da antiga. Apague “%1$s” da pulseira e tente de novo.</string>
+
+    <!-- A página: as fotos -->
+    <string name="photo_face_title">Mostrador com suas fotos</string>
+    <string name="photo_face_row">Criar com minhas fotos</string>
+    <string name="photo_face_row_sub">Até 10\u00A0fotos, com a hora por cima</string>
+    <string name="photo_face_empty">Até 10\u00A0fotos, com a hora por cima.</string>
+    <string name="photo_face_choose">Escolher fotos</string>
+    <string name="photo_face_count">%1$d\u00A0de\u00A0%2$d</string>
+    <string name="photo_face_add">Adicionar fotos</string>
+    <!-- Para leitores de tela -->
+    <string name="photo_face_tile">Foto %1$d de %2$d</string>
+    <string name="photo_face_preview">Prévia da foto %1$d de %2$d</string>
+    <string name="photo_face_preview_empty">Prévia do mostrador, ainda sem foto</string>
+    <string name="photo_face_see_left">Ver mais à esquerda</string>
+    <string name="photo_face_see_right">Ver mais à direita</string>
+    <string name="photo_face_see_top">Ver mais acima</string>
+    <string name="photo_face_see_bottom">Ver mais abaixo</string>
+    <string name="photo_face_closer">Aproximar</string>
+    <string name="photo_face_further">Afastar</string>
+    <string name="photo_face_earlier">Passar para antes</string>
+    <string name="photo_face_later">Passar para depois</string>
+    <!-- Entre dois botões redondos -->
+    <string name="photo_face_zoom">Zoom</string>
+    <string name="photo_face_order">Ordem</string>
+    <string name="photo_face_remove">Tirar esta foto</string>
+    <plurals name="photo_face_left_out">
+        <item quantity="one">%d\u00A0foto ficou de fora: não deu para abrir.</item>
+        <item quantity="other">%d\u00A0fotos ficaram de fora: não deu para abrir.</item>
+    </plurals>
+    <string name="photo_face_full">Cabem 10\u00A0fotos num mostrador. As últimas ficaram de fora.</string>
+
+    <!-- O que vai por cima delas -->
+    <string name="photo_face_tab_clock">Hora</string>
+    <string name="photo_face_tab_data">Dados</string>
+    <string name="photo_face_tab_turns">Troca</string>
+    <string name="photo_face_size">Tamanho</string>
+    <string name="photo_face_size_big">Grande</string>
+    <string name="photo_face_size_line">Média</string>
+    <string name="photo_face_size_small">Pequena</string>
+    <string name="photo_face_place">Lugar</string>
+    <string name="photo_face_place_top">No alto</string>
+    <string name="photo_face_place_middle">No meio</string>
+    <string name="photo_face_place_bottom">Embaixo</string>
+    <string name="photo_face_colour">Cor</string>
+    <string name="photo_face_white">Branco</string>
+    <string name="photo_face_yellow">Amarelo</string>
+    <string name="photo_face_orange">Laranja</string>
+    <string name="photo_face_pink">Rosa</string>
+    <string name="photo_face_blue">Azul</string>
+    <string name="photo_face_green">Verde</string>
+    <string name="photo_face_asleep">Hora na tela sempre ativa</string>
+    <string name="photo_face_asleep_sub">Só o contorno dos números, no preto. Aparece se a tela sempre ativa estiver ligada nas configurações da própria pulseira.</string>
+    <string name="photo_face_date">Data</string>
+    <string name="photo_face_heart">Batimentos</string>
+    <string name="photo_face_data_note">Os números da prévia são exemplos.</string>
+    <string name="photo_face_turns_one">Com duas fotos ou mais, elas podem se revezar no mostrador.</string>
+    <string name="photo_face_turns_minute">A cada minuto</string>
+    <string name="photo_face_turns_minute_sub">Outra foto quase sempre que você olhar.</string>
+    <string name="photo_face_turns_day">Ao longo do dia</string>
+    <string name="photo_face_turns_day_sub">Na ordem das fotos, de manhã até a noite. A última fica de madrugada.</string>
+    <string name="photo_face_turns_daily">Uma por dia</string>
+    <string name="photo_face_turns_daily_sub">Troca de um dia para o outro.</string>
+    <string name="photo_face_turns_hand">Só quando eu trocar</string>
+    <string name="photo_face_turns_hand_sub">Cada foto vira um estilo: troque na pulseira ou em Mostradores e apps.</string>
+
+    <!-- Para a pulseira -->
+    <string name="photo_face_install">Pôr na pulseira</string>
+    <string name="photo_face_connect">O que você montou fica guardado. Conecte a pulseira para instalar.</string>
+    <string name="photo_face_first">Instalar o primeiro?</string>
+    <string name="photo_face_first_none">Nenhuma pulseira de verdade recebeu ainda um mostrador feito por este app.</string>
+    <string name="photo_face_first_risk">Se ela travar com ele, pode abrir uma tela de emergência: escolha reiniciar. No pior caso ela só volta restaurada de fábrica, o que apaga tudo nela e desfaz o pareamento. Por isso o app traz antes o que ela guardou.</string>
+    <string name="photo_face_first_spare">Se você tem uma pulseira reserva, comece por ela.</string>
+    <string name="photo_face_right">O mostrador apareceu certo na pulseira?</string>
+    <string name="photo_face_right_sub">Confira a foto, a hora e os dados no seu pulso.</string>
+    <string name="photo_face_wrong_back">Não, voltar ao anterior</string>
+    <string name="photo_face_wrong_other">Não, escolher outro</string>
+    <string name="photo_face_back">Voltar ao mostrador “%1$s”</string>
+    <string name="photo_face_note_photos">As fotos ficam neste celular e na pulseira, reduzidas e sem o lugar onde foram tiradas. Se você fizer um backup do app, elas entram nele.</string>
+    <string name="photo_face_note_again">Um novo entra no lugar do que você fez antes. Os outros mostradores ficam como estão.</string>
+    <string name="photo_face_note_format">O formato foi lido no programa da versão 3.2.7 da pulseira. Nenhuma pulseira de verdade recebeu um ainda.</string>
+</resources>

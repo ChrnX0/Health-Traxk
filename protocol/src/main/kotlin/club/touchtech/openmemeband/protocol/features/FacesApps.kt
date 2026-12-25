@@ -13,6 +13,8 @@ public data class WatchFace(
     val current: Boolean,
     val canRemove: Boolean,
     val look: FaceLook = FaceLook(),
+    /** [FaceFile.version] of the file it came from. */
+    val version: Int = 0,
 )
 
 /** A quick app on the band (20/0 reply). The fingerprint is needed to uninstall it. */
@@ -86,6 +88,7 @@ public object Watchfaces {
                 current = f.bool(3) ?: false,
                 canRemove = f.bool(4) ?: false,
                 look = FaceLook(editable = f.bool(6) ?: false, style = f.string(9), slots = slots, colour = f.int(15)),
+                version = f.int(5) ?: 0,
             )
         }
 
@@ -212,6 +215,12 @@ public object BandFilesFormat {
         val old = face(data)?.id ?: throw IllegalArgumentException("Not a face with an ID")
         require(newId.length == old.length && newId.all(Char::isDigit)) { "The new ID must be ${old.length} digits" }
         return data.copyOf().also { newId.toByteArray(Charsets.US_ASCII).copyInto(it, ID_AT) }
+    }
+
+    /** A copy of a 5AA5 face with another [version]. The band replaces a face that it has only by one with a higher version. */
+    public fun withVersion(data: ByteArray, version: Int): ByteArray {
+        requireNotNull(face(data)?.id) { "Not a face with an ID" }
+        return data.copyOf().also { copy -> repeat(4) { copy[VERSION_AT + it] = (version ushr (8 * it)).toByte() } }
     }
 
     /** A random [length]-digit ID that doesn't start with 0. */
