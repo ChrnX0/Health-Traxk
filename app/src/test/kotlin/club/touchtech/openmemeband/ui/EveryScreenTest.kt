@@ -17,13 +17,13 @@ internal val CONTROL_PAGES = listOf(
     Route.DisplayLock, Route.BandLayout, Route.BandWidgets, Route.WeatherMusic, Route.Cycle, Route.Alerts, Route.AppPicker, Route.AppRulesList,
     Route.AppRules("com.example.chat"), Route.Automations, Route.QuickReplies, Route.Vibrations, Route.VibrationEditor(), Route.FavouriteContacts, Route.SosContacts,
     Route.GoalPauses, Route.WristQuestions, Route.Setup, Route.ControlHistory, Route.NightRecordings, Route.Cpap,
-    Route.Omron(OmronModel.SCALE), Route.Omron(OmronModel.PRESSURE),
+    Route.Omron(OmronModel.SCALE), Route.Omron(OmronModel.PRESSURE), Route.OnlyOnBand(),
 ) + SettingsPage.entries.map(Route::SettingsSub)
 
 /** Control and settings, screen by screen: nothing is cut, torn or covered, and a screen reader has words for all that can be tapped. */
 class EveryScreenTest : RealApp() {
     /** Of [CONTROL_PAGES], those that have more to show with a band that takes what a Band 10 doesn't. */
-    private val fuller = listOf(Route.DisplayLock, Route.BandLayout, Route.Alerts, Route.FavouriteContacts, Route.SosContacts)
+    private val fuller = listOf(Route.DisplayLock, Route.BandLayout, Route.Alerts, Route.FavouriteContacts, Route.SosContacts, Route.OnlyOnBand())
 
     @After
     fun clockBack() {

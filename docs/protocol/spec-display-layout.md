@@ -32,7 +32,7 @@ System.11:
 - **Capability bit.** Bit `0x10000` of the capability word marks always-on display support. The word comes in the login confirmation: account field 33 holds `1` ok, `2` capability, `3` capability v2 (see [pairing-and-auth.md](pairing-and-auth.md)). When the bit is clear, don't send 2/65.
 - **Writes.** Start from the bytes the band sent, then patch field 1, 2 or 3 only if it changed. Keep fields 3/4 inside the times, and fields 4/5, as they came.
 
-**On the Band 10 (firmware 3.2.7):** the capability word has the AOD bit set, but the band answers 2/65 with status 1 (refused). Its always-on display is set on the band itself. No other command for it is known. OpenMemeBand hides the setting once the band refuses it (remembered per band).
+**On the Band 10 (firmware 3.2.7):** the capability word has the AOD bit set, but the band answers 2/65 with status 1 (refused). Its always-on display is set on the band itself, in Settings → Display ([spec-band-menu.md](spec-band-menu.md)). No other command for it is known. OpenMemeBand hides the setting once the band refuses it (remembered per band).
 
 There are no other always-on display options (style or brightness) in this message. A face's own AOD look is part of the face file ([spec-face-rpk-formats.md](spec-face-rpk-formats.md)).
 
@@ -45,7 +45,7 @@ There are no other always-on display options (style or brightness) in this messa
 | 1 | enum {1, 2, 4} | 1 = List, 2 = Icons (grid), 4 = Icons and text |
 | 2 | uint32 | In the reply: non-zero means "Icons and text" is offered. It may be a bitmask; not yet confirmed |
 
-**On the Band 10 (firmware 3.2.7):** the band acknowledged 2/41, but its app list didn't change. OpenMemeBand removed this setting in 0.0.17. The layout above is kept for reference.
+**On the Band 10 (firmware 3.2.7):** the band acknowledged 2/41, but its app list didn't change. Its program says why: it keeps the choice and draws the list again, and what draws the list never looks at the choice. OpenMemeBand removed this setting in 0.0.17. The layout above is kept for reference.
 
 ## 3. App list order (System.10)
 
@@ -98,8 +98,8 @@ The protocol, for the record:
 - 2/32 sets it: System.12.
 - Type 3 carries a sport code in the subtype.
 
-The shortcut is what a physical Down button does, on watches that have one. The Band 10 has no physical button, so OpenMemeBand doesn't offer it. Whether a Band 10 answers 2/35 at all is not yet confirmed.
+The shortcut is what a physical Down button does, on watches that have one. The Band 10 has no physical button, so OpenMemeBand doesn't offer it. By the program of firmware 3.2.7, it answers none of the three.
 
 ## 5a. Raise to wake (2/24) and sleep mode (17/8) on the Band 10
 
-The Band 10 (firmware 3.2.7) has never answered either read. Both settings are probably absent on this model. OpenMemeBand hides a setting the band has never answered (remembered per band), and reads it once more on each connection so it can come back.
+The Band 10 (firmware 3.2.7) has never answered either read, and by its program it has nothing that takes 2/24, 2/25, 17/8 or 17/9. It has both settings, in its own menu only: Settings → Display → Raise to wake, and Settings → DND settings → Sleep mode ([spec-band-menu.md](spec-band-menu.md)). OpenMemeBand hides a setting the band has never answered (remembered per band), and reads it once more on each connection so it can come back.

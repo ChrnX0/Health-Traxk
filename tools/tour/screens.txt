@@ -110,3 +110,8 @@ botao-camera|tall band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como
 botao-camera-escuro|tall night band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona
 botao-camera-grande|tall big band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona
 botao-camera-a-mao|tall band|camera>route:Settings:CAMERA_BUTTON>wait:6000
+so-na-pulseira|tall band|route:OnlyOnBand
+so-na-pulseira-escuro|tall night band|route:OnlyOnBand
+so-na-pulseira-grande|tall big band|route:OnlyOnBand
+so-na-pulseira-bateria|band|route:OnlyOnBand:BATTERY
+busca-so-na-pulseira|band|tab:BAND>type:Buscar qualquer ajuste=brilho da pulseira

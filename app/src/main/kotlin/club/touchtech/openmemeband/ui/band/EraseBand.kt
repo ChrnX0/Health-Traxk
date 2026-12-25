@@ -52,8 +52,9 @@ internal fun EraseBandGroup(connected: Boolean, onErase: () -> Unit) {
     }
 }
 
+/** Goes on only once the word is typed. */
 @Composable
-private fun EraseBandSheet(onErase: () -> Unit, onDismiss: () -> Unit) {
+internal fun EraseBandSheet(onErase: () -> Unit, onDismiss: () -> Unit) {
     val word = stringResource(R.string.band_erase_word)
     var typed by rememberSaveable { mutableStateOf("") }
     val matches = typed.trim().equals(word, ignoreCase = true)
