@@ -593,7 +593,7 @@ class HealthConnectExport internal constructor(
                 val points = if (Sports.hasRoute(w)) store.route(w.start).filter { it.time >= w.start && it.time < end } else emptyList()
                 val route = points.takeIf { routeOk }?.takeIf { it.size >= 2 }?.let { pts ->
                     ExerciseRoute(
-                        pts.map {
+                        HealthConnectSize.places(pts).map {
                             ExerciseRoute.Location(
                                 Instant.ofEpochSecond(it.time), it.lat, it.lon,
                                 it.accuracy?.let(Length::meters), null, it.alt?.let(Length::meters),
@@ -660,7 +660,7 @@ class HealthConnectExport internal constructor(
             }
         }
         val client = client()
-        records.chunked(CHUNK).forEach { insert(client, it) }
+        HealthConnectSize.calls(records).forEach { insert(client, it) }
         planned.forEach { (linked, plain) ->
             try {
                 client.insertRecords(listOf(linked))
