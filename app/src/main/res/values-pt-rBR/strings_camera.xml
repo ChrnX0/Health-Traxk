@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The band's Camera app: a Bluetooth remote that presses the phone's volume key. What stands between “ ” is what the phone or this app calls it. -->
+    <string name="camera_button_title">Botão da câmera</string>
+    <string name="camera_button_sub">Tira a foto no celular com um toque no pulso</string>
+    <string name="camera_button_needs_band">A pulseira só mostra o botão com o app conectado</string>
+    <string name="camera_button_ready">Pronto para usar</string>
+    <string name="camera_button_ready_sub">O Android aceitou o botão da pulseira</string>
+    <string name="camera_button_off">O botão não está ligado ao celular</string>
+    <string name="camera_button_off_sub">O Android só o aceita depois que o próprio celular se liga a ele</string>
+    <string name="camera_button_link">Ligar o botão</string>
+    <string name="camera_button_asking">Pedindo ao Android…</string>
+    <string name="camera_button_asking_sub">Deixe a pulseira por perto</string>
+    <string name="camera_button_failed">O Android não ligou o botão</string>
+    <string name="camera_button_by_hand_sub">Dá para ligar pelos ajustes de Bluetooth do celular</string>
+    <string name="camera_button_by_hand">Pelos ajustes do celular</string>
+    <!-- “Dispositivo de entrada” is Android's own name for it, bluetooth_profile_hid in its SettingsLib. -->
+    <string name="camera_button_step_gear">Nos ajustes de Bluetooth do celular, toque na engrenagem ao lado da pulseira.</string>
+    <string name="camera_button_step_on">Ligue “Dispositivo de entrada”, que pode ter outro nome no seu celular. Se já estiver ligado, desligue e ligue de novo.</string>
+    <string name="camera_button_step_missing">Se a opção não aparecer, volte aqui com a pulseira por perto e abra os ajustes de novo.</string>
+    <string name="camera_button_keep_paired">Não desfaça o pareamento da pulseira para isso.</string>
+    <string name="camera_button_settings">Abrir os ajustes de Bluetooth</string>
+    <string name="camera_button_test">Testar aqui</string>
+    <string name="camera_button_none">Nenhum toque até agora</string>
+    <plurals name="camera_button_touches">
+        <item quantity="one">%d\u00A0toque recebido</item>
+        <item quantity="many">%d\u00A0toques recebidos</item>
+        <item quantity="other">%d\u00A0toques recebidos</item>
+    </plurals>
+    <string name="camera_button_test_how">Com esta página aberta, abra Câmera na pulseira e toque no botão: o toque aparece aqui, sem foto e sem mexer no volume. Se em vez disso o volume do celular mudar, o botão também funciona.</string>
+    <string name="camera_button_open">Abrir a câmera do celular</string>
+    <string name="camera_button_open_sub">Depois, abra Câmera na pulseira e toque no botão</string>
+    <string name="camera_button_where">Onde fica na pulseira</string>
+    <string name="camera_button_where_main">App %1$s, na lista de apps</string>
+    <string name="camera_button_where_rare">App %1$s, na pasta “%2$s”</string>
+    <string name="camera_button_where_hidden">O app %1$s está oculto. Toque para mostrar</string>
+    <!-- “Métodos de disparo” is Samsung's name for it: https://www.samsung.com/br/support/mobile-devices/how-do-i-take-a-selfie-with-the-front-camera/ -->
+    <string name="camera_button_note_key">O botão da pulseira aperta a tecla de volume do celular, como um controle de selfie. Funciona em qualquer app de câmera que fotografe por essa tecla. Com outro app aberto, ele mexe no volume.</string>
+    <string name="camera_button_note_zoom">Se a câmera der zoom ou mudar o volume em vez de fotografar, mude nela o que a tecla de volume faz. Num Samsung: configurações da câmera, “Métodos de disparo”.</string>
+    <string name="camera_button_note_band">Uma Band 10 mostra o botão e responde ao toque mesmo quando o celular não o aceitou, e então nada acontece no celular. A foto sai na hora, ou depois de 3\u00A0ou 5\u00A0segundos, como você escolher na pulseira.</string>
+    <string name="camera_button_note_private">Nenhuma foto passa por este app, e ele não pede acesso à câmera.</string>
+    <string name="camera_button_note_link">É uma segunda ligação Bluetooth, que volta sozinha quando a pulseira se conecta. Quanto ela gasta de bateria ainda não foi medido. Para ficar sem ela, desligue “Dispositivo de entrada” na página da pulseira, nos ajustes de Bluetooth do celular.</string>
+    <string name="camera_button_note_unseen">Tudo isto foi lido no programa da pulseira e no código do Android: ninguém ainda viu numa Band 10. O primeiro toque recebido aqui tira a marca “%1$s” desta página.</string>
+    <string name="camera_button_perm_eyebrow">Para ligar o botão</string>
+    <string name="camera_button_perm_title">Registrar a pulseira no Android</string>
+    <string name="camera_button_perm_body">O Android só deixa o app pedir essa ligação com um aparelho que você registrou como dele.</string>
+    <string name="camera_button_perm_also">Liga também a opção “%1$s”</string>
+    <string name="camera_button_perm_undo">Para desfazer, desligue essa opção em “%1$s”</string>
+
+    <!-- The setting that another band may have for it. -->
+    <string name="camera_remote">Controle da câmera</string>
+    <string name="camera_remote_sub">O app Câmera da pulseira tira a foto no app de câmera do celular</string>
+    <string name="camera_remote_offline">Conecte a pulseira para alterar</string>
+    <string name="camera_remote_reading">Consultando a pulseira…</string>
+    <string name="camera_remote_saving">Salvando na pulseira…</string>
+</resources>

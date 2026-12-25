@@ -58,6 +58,7 @@ enum class SettingsPage {
     LIGHT_MOVEMENT,
     DIARY_REMINDER,
     WRIST_RECORDS,
+    CAMERA_BUTTON,
 }
 
 /** Screens pushed over the tabs (no bottom bar). */

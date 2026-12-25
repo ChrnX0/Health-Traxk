@@ -2,8 +2,10 @@ package club.touchtech.openmemeband.ui
 
 import org.robolectric.shadows.ShadowChoreographer
 import club.touchtech.openmemeband.data.BandFaces
+import club.touchtech.openmemeband.data.BandPreferences
 import club.touchtech.openmemeband.data.FaceFiles
 import club.touchtech.openmemeband.data.FaceFiles.Look
+import club.touchtech.openmemeband.data.InputDevices
 import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SoftwareKeyStore
@@ -176,6 +178,7 @@ class ScreenTour {
         settle(3000)
         coverAll()
         val band = if ("band" in qualifiers) SimulatedBand(app).also { it.connect() } else null
+        val devices = InputDevices(app)
         if (band != null) settle(2000)
         for (step in steps) {
             when {
@@ -201,6 +204,8 @@ class ScreenTour {
                 step.startsWith("cities:") -> cities(app, step.drop(7))
                 step.startsWith("room:") -> band!!.weather.room = step.drop(5).toInt()
                 step.startsWith("faces:") -> faces(app, band!!, step.drop(6))
+                step == "camera" -> band!!.appMenu.value = BandPreferences.withCamera()
+                step == "button" -> devices.taken("Xiaomi Smart Band 10")
                 step.startsWith("photos:") -> photos(app, step.drop(7))
                 step.startsWith("later:") -> ShadowSystemClock.advanceBy(Duration.ofMinutes(step.drop(6).toLong()))
                 step == "dump" -> roots().forEach { dump(it.semanticsOwner.rootSemanticsNode, 0) }
@@ -216,6 +221,7 @@ class ScreenTour {
         shot(name)
         println("TOUR OK $name")
         band?.disconnect()
+        devices.forget()
         controller.pause().stop().destroy()
     }
 

@@ -111,7 +111,6 @@ fun AlertsScreen() {
     }
     var picking by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var callPerms by rememberSaveable { mutableStateOf(false) }
-    val camera = rememberCameraRemote()
     val entries: ListsEntryViewModel = viewModel()
     val sosShown by entries.sosVisible.collectAsStateWithLifecycle()
     val favouritesShown = support[BandSupport.FAVOURITES] != false
@@ -310,7 +309,6 @@ fun AlertsScreen() {
             if (s.silentSyncOn && !dndAccess) {
                 row { HintRow(stringResource(R.string.alerts_mute_hint), stringResource(R.string.alerts_allow)) { perms.ask(Perm.DND) } }
             }
-            cameraRemoteRows(camera)
         }
 
         section(if (favouritesShown || sosShown) R.string.alerts_calendar_contacts else R.string.alerts_calendar_section) {
