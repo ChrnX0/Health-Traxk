@@ -13,11 +13,14 @@ import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.UsualChanges
+import club.touchtech.openmemeband.health.WeeklyExerciseStore
 import club.touchtech.openmemeband.health.WorkoutFalls
 import club.touchtech.openmemeband.health.WorkoutSuggestionStore
 import club.touchtech.openmemeband.health.WristRecord
 import club.touchtech.openmemeband.health.addConfirmedWorkout
+import club.touchtech.openmemeband.health.external
 import club.touchtech.openmemeband.health.falls
+import club.touchtech.openmemeband.health.latestVo2
 import club.touchtech.openmemeband.health.readings
 import club.touchtech.openmemeband.health.recordedSpans
 import club.touchtech.openmemeband.health.records
@@ -29,6 +32,7 @@ import club.touchtech.openmemeband.health.span
 import club.touchtech.openmemeband.health.suggestionReadings
 import club.touchtech.openmemeband.health.told
 import club.touchtech.openmemeband.health.unusualDays
+import club.touchtech.openmemeband.health.vo2s
 import club.touchtech.openmemeband.health.way
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
@@ -252,6 +256,19 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             .map { resting -> if (resting != null) of(resting)?.let(::HeartMonths) else of(60)?.let { HeartMonths(null) } }
             .flowOn(Dispatchers.IO)
     }
+
+    // --- VO₂ max ---
+
+    /** What the page of the VO₂ max is told by, and again as any of it changes. */
+    internal fun vo2(today: LocalDate, zone: ZoneId): Flow<Vo2Page> =
+        combine(health.store.changes, hub.store.state.map { it.profile }.distinctUntilChanged(), WeeklyExerciseStore.changes, UsualChanges.flow) { _, profile, _, _ ->
+            val others = health.store.external("vo2", 0, Long.MAX_VALUE, limit = 1).isNotEmpty()
+            Vo2Page(health.store.vo2s(), profile, restingOn(today), WeeklyExerciseStore.answer(getApplication()), today, zone, others)
+        }.distinctUntilChanged().flowOn(Dispatchers.IO)
+
+    /** The latest value, alone in the list, or an empty list where there is none; null until it is known. */
+    internal val latestVo2: StateFlow<List<HealthStore.Vo2>?> =
+        health.store.changes.map { listOfNotNull(health.store.latestVo2()) }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // --- records ---
 

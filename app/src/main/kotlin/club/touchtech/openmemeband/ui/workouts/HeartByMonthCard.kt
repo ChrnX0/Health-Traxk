@@ -1,31 +1,19 @@
 package club.touchtech.openmemeband.ui.workouts
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.HeartByMonth
-import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
-import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.counted
-import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
-import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import java.time.YearMonth
@@ -73,7 +61,9 @@ internal fun HeartByMonthCard(hearts: HeartMonths, treadmill: Boolean) = DetailC
         }
         MeasureGrid(cells, maxColumns = 2, labelColor = c.textSecondary, valueColor = c.text, rowGap = 14.dp)
     }
-    Runs(found, stringResource(R.string.mheart_chart, atPace))
+    // Each run by the beats that it comes to.
+    val dots = found.months.map { month -> MonthDots(month.month, month.runs.map { it.bpm }, month.bpm) }
+    DotsByMonth(dots, stringResource(R.string.mheart_chart, atPace), LEAST_REACH, stringResource(R.string.mheart_each)) { says(it) }
     Explain(
         *listOfNotNull(
             R.string.mheart_how_line, R.string.mheart_how_runs, R.string.mheart_how_change, R.string.mheart_how_study,
@@ -86,61 +76,15 @@ internal fun HeartByMonthCard(hearts: HeartMonths, treadmill: Boolean) = DetailC
 @Composable
 private fun inside(month: YearMonth): String = monthName(month.atDay(1), inside = true)
 
-/** Each run is a dot in its month, by the beats that it comes to, and the mean of a month a line across it. */
-@Composable
-private fun Runs(found: HeartByMonth, name: String) {
-    val c = Omb.colors
-    val months = found.months
-    val all = months.flatMap { month -> month.runs.map { it.bpm } }
-    // Runs that hardly differ stay near the middle, and don't fill the chart from the floor to the top.
-    val middle = (all.min() + all.max()) / 2f
-    val reach = maxOf((all.max() - all.min()) / 2f, LEAST_REACH)
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ChartScrub(
-            slots = months.size,
-            name = name,
-            tip = { i -> months.getOrNull(i)?.let { stringResource(R.string.today_sub, shortName(it.month), says(it)) } },
-            modifier = Modifier.fillMaxWidth(),
-            mirrorInRtl = true,
-        ) { picked ->
-            Canvas(Modifier.fillMaxWidth().height(110.dp)) {
-                val dot = 3.dp.toPx()
-                val gap = 5.dp.toPx()
-                val wide = (size.width - gap * (months.size - 1)) / months.size
-                fun y(bpm: Int) = size.height / 2 - (bpm - middle) / reach * (size.height / 2 - dot)
-                months.forEachIndexed { i, month ->
-                    val left = (if (rtl) months.lastIndex - i else i) * (wide + gap)
-                    val run = c.heart.copy(alpha = RUN_ALPHA).dimmedUnless(i == picked, picked != null)
-                    month.runs.forEachIndexed { j, one ->
-                        val across = (j + 0.5f) / month.runs.size
-                        drawCircle(run, dot, Offset(left + wide * (if (rtl) 1 - across else across), y(one.bpm)))
-                    }
-                    month.bpm?.let {
-                        drawLine(c.heart.dimmedUnless(i == picked, picked != null), Offset(left + dot / 2, y(it)), Offset(left + wide - dot / 2, y(it)), dot, StrokeCap.Round)
-                    }
-                }
-            }
-        }
-        LabelsAlong(listOf(months.first(), months.last()).map { shortName(it.month) }, Omb.text.meta, c.textSecondary)
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        LegendItem(c.heart.copy(alpha = RUN_ALPHA), stringResource(R.string.mheart_each))
-        LegendItem(c.heart, stringResource(R.string.mheart_mean), line = true)
-    }
-}
-
-private const val RUN_ALPHA = 0.4f
-
 /** So many beats from the middle of the chart to its edge, at least. */
 private const val LEAST_REACH = 10f
 
 /** What the runs of a [month] come to: their mean, or from the lowest to the highest while they are too few for one. */
 @Composable
-private fun says(month: HeartByMonth.Month): String {
-    val runs = counted(R.plurals.mheart_runs, month.runs.size)
-    val beats = month.runs.map { it.bpm }
-    val mean = month.bpm
+private fun says(month: MonthDots): String {
+    val beats = month.values
+    val runs = counted(R.plurals.mheart_runs, beats.size)
+    val mean = month.mean
     return when {
         mean != null -> stringResource(R.string.mheart_tip_mean, mean, runs)
         beats.isEmpty() -> stringResource(R.string.mheart_tip_none)

@@ -113,7 +113,7 @@ The Mi Fitness export has no HRV key. Imported history cannot fill HRV.
 ### 3.2 VO₂ max level
 
 - When field 109 is set (non-zero), use the band's level.
-- OpenMemeBand also rates a VO₂ max value against standard sex- and age-banded norms: the Cooper Institute's 40th, 60th, 80th and 95th percentiles as reprinted in ACSM's *Guidelines for Exercise Testing and Prescription*. Below the 40th percentile is "poor", then fair, good, excellent and superior. Rows cover ages 20–29 to 70–79; other ages use the nearest row (`Training.vo2Rating`).
+- OpenMemeBand also rates a VO₂ max value against standard sex- and age-banded norms: the Cooper Institute's 40th, 60th, 80th and 95th percentiles as reprinted in ACSM's *Guidelines for Exercise Testing and Prescription*. Below the 40th percentile is "poor", then fair, good, excellent and superior. Rows cover ages 20–29 to 70–79; other ages use the nearest row (`Training.vo2Rating`), and the page says so. A value is rated by the age on its day.
 
 ### 3.3 Export
 
@@ -257,10 +257,16 @@ A breathing slower than about 8 a minute can't be told, nor one faster than half
 - **Form** = fitness − fatigue.
 - **Zone**, from form as a share of fitness (so it does not depend on the scale of the band's load points): above +20 % fresh / detraining, above +5 % fresh, from −10 % neutral, from −30 % building, below that overreaching. No zone while fitness is below 1, or before 42 days of history.
 
+**VO₂ max at rest.** For who has no value from a workout, and beside one, OpenMemeBand estimates it from what is known at rest (`RestingVo2`), with the equation that Jurca et al. (2005) made from 1,863 people measured by NASA:
+
+- METs = 18.07 + 2.77 (men) − 0.10 × age − 0.17 × BMI − 0.03 × resting heart rate + 0, 0.32, 1.06, 1.76 or 3.03 for the exercise of a usual week, which the person answers. One MET is 3.5 mL/kg/min.
+- It is only for ages 20 to 70, as in the study, and is told as a range, one standard error (1.45 METs) to each side: about two people in three have theirs measured inside it.
+- Of 27 equations of this kind tried on 987 adults it agreed most with the measured value. None told the changes from one test to the next: they were right about it having gone up, gone down or stayed (within 5 %) in 39 % to 61 % of the people (Peterman et al. 2020). So it has no history nor chart, and never goes to Health Connect.
+
 **Not computed:**
 
 - **Training effect, recovery time and Vitality.** The band sends them. OpenMemeBand only fills in a missing training-effect level (§6).
-- **VO₂ max.** Only the band's value (or an imported one) is shown.
+- **VO₂ max of a workout.** Only the band's value (or an imported one) is shown as one. Apart from it, and never as one number, the page of the VO₂ max gives an estimate at rest (`RestingVo2`, §8.3).
 - **HR recovery** (detail-3 file). If the band ever sends one, it can be shown. The usual reference is the 1-minute HR drop after exercise (Cole et al. 1999).
 
 ---
@@ -285,5 +291,7 @@ A breathing slower than about 8 a minute can't be told, nor one faster than half
 - Banister E. W., Calvert T. W., Savage M. V., Bach T. (1975). A systems model of training for athletic performance. *Australian Journal of Sports Medicine* 7(3):57–61.
 - Morton R. H., Fitz-Clarke J. R., Banister E. W. (1990). Modeling human performance in running. *Journal of Applied Physiology* 69(3):1171–1177.
 - American College of Sports Medicine. *ACSM's Guidelines for Exercise Testing and Prescription* (cardiorespiratory fitness norms from the Cooper Institute).
+- Jurca R., Jackson A. S., LaMonte M. J., Morrow J. R., Blair S. N., Wareham N. J., Haskell W. L., van Mechelen W., Church T. S., Jakicic J. M., Laukkanen R. (2005). Assessing cardiorespiratory fitness without performing exercise testing. *American Journal of Preventive Medicine* 29(3):185–193. [doi:10.1016/j.amepre.2005.06.004](https://doi.org/10.1016/j.amepre.2005.06.004)
+- Peterman J. E., Harber M. P., Imboden M. T., Whaley M. H., Fleenor B. S., Myers J., Arena R., Finch W. H., Kaminsky L. A. (2020). Accuracy of nonexercise prediction equations for assessing longitudinal changes to cardiorespiratory fitness in apparently healthy adults: BALL ST cohort. *Journal of the American Heart Association* 9(11):e015117. [doi:10.1161/JAHA.119.015117](https://doi.org/10.1161/JAHA.119.015117)
 - Nes B. M., Gutvik C. R., Lavie C. J., Nauman J., Wisløff U. (2017). Personalized Activity Intelligence (PAI) for prevention of cardiovascular disease and promotion of physical activity. *American Journal of Medicine* 130(3):328–336.
 - Cole C. R., Blackstone E. H., Pashkow F. J., Snader C. E., Lauer M. S. (1999). Heart-rate recovery immediately after exercise as a predictor of mortality. *New England Journal of Medicine* 341(18):1351–1357.
