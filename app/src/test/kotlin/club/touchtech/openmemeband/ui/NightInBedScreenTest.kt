@@ -99,7 +99,7 @@ class NightInBedScreenTest : RealApp() {
         assertSees("Seu normal nas últimas 6 semanas: 20 min")
         assertSees("80% do tempo na cama foi sono")
         assertSees("Seu normal nas últimas 6 semanas: 94%")
-        tap("Como é calculado")
+        explain("Tempo para adormecer")
         assertSees("Seu normal é o valor do meio das noites das 6 semanas anteriores, sem as que você marcou como atípicas")
     }
 
