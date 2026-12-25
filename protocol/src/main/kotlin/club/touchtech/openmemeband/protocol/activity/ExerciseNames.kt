@@ -49,6 +49,20 @@ public object ExerciseNames {
         return left.firstOrNull()?.let(written::getValue)
     }
 
+    /**
+     * The sessions that the person goes through, in their turn for the one that comes after all of [sessions]: the exercise of each set of the last time, without
+     * the warm-ups. The one whose turn it is comes first, then the one after it, then the others of the last two rounds, from the one done the longest ago.
+     */
+    public fun turns(sessions: List<StrengthLog.Session>): List<List<String>> {
+        val past = past(sessions)
+        if (past.isEmpty()) return emptyList()
+        val due = routine(past, emptyList())
+        val first = unlike(listOf(due, routine(past + listOf(due), emptyList())))
+        val others = unlike(first + past.takeLast(2 * ROUND).asReversed()).take(ROUND).drop(first.size)
+        val written = written(sessions)
+        return (first + others.asReversed()).map { it.map(written::getValue) }
+    }
+
     /** Every name used, as it was written the last time, from the last one used. */
     private fun written(sessions: List<StrengthLog.Session>): Map<String, String> =
         sessions.sortedByDescending { it.start }.flatMap { s -> s.exercises.map { it.name.trim() } }.filter { it.isNotEmpty() }
@@ -56,8 +70,7 @@ public object ExerciseNames {
 
     /** The exercises of the sets left of the past session that [session] goes on like, those that come after the last one done here first, and of those done. */
     private fun course(sessions: List<StrengthLog.Session>, session: StrengthLog.Session, written: Set<String>, current: String = ""): Pair<List<String>, List<String>> {
-        val past = sessions.sortedByDescending { it.start }.asSequence().filter { it.start < session.start }.map { names(it.work()) }.filter { it.isNotEmpty() }
-            .take(RECENT).toList().asReversed().toList()
+        val past = past(sessions.filter { it.start < session.start })
         val here = names(session)
         val chosen = StrengthLog.key(current).takeIf { it in written && it != here.lastOrNull() }
         val done = here + listOfNotNull(chosen)
@@ -72,6 +85,10 @@ public object ExerciseNames {
         return listOfNotNull(warmed) + (after + before).map(routine::get) to made.map(routine::get)
     }
 
+    /** The exercise of each set of the latest [sessions], from the first to the last. One with nothing but warm-ups is none. */
+    private fun past(sessions: List<StrengthLog.Session>): List<List<String>> =
+        sessions.sortedByDescending { it.start }.asSequence().map { names(it.work()) }.filter { it.isNotEmpty() }.take(RECENT).toList().asReversed().toList()
+
     /**
      * The one of the [past] sessions that a session with these sets [done] goes on like: that with the most of its exercises, among those with the last one done.
      * Where that leaves many, or nothing is done yet, it is the one whose turn it is: the one that came after the last like the latest, or, in the first round of
@@ -79,7 +96,7 @@ public object ExerciseNames {
      */
     private fun routine(past: List<List<String>>, done: List<String>): List<String> {
         val latest = past.lastOrNull() ?: return emptyList()
-        val same = past.dropLast(1).indexOfLast { 2 * common(it, latest) > maxOf(it.distinct().size, latest.distinct().size) }
+        val same = past.dropLast(1).indexOfLast { like(it, latest) }
         val due = if (same >= 0) past[same + 1] else past.takeLast(ROUND).first()
         val most = past.maxOf { common(it, done) }
         if (most == 0) return due
@@ -89,6 +106,13 @@ public object ExerciseNames {
     }
 
     private fun common(one: List<String>, other: List<String>): Int = one.distinct().count(other::contains)
+
+    /** Whether two sessions are one and the same of a routine: more than half of the exercises of either are in both. */
+    private fun like(one: List<String>, other: List<String>): Boolean = 2 * common(one, other) > maxOf(one.distinct().size, other.distinct().size)
+
+    /** The first of each kind. */
+    private fun unlike(sessions: List<List<String>>): List<List<String>> =
+        sessions.fold(emptyList()) { kept, session -> if (kept.any { like(it, session) }) kept else kept + listOf(session) }
 
     /** The exercise of each set of [session], in the order they were done. */
     private fun names(session: StrengthLog.Session): List<String> =

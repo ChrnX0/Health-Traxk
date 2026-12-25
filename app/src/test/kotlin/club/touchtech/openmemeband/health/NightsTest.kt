@@ -257,9 +257,11 @@ class NightsTest {
 
     @Test
     fun `each end of a record has its own date`() {
-        Locale.setDefault(Locale.forLanguageTag("pt-BR"))
-        val text = sessionText(sleep("2026-12-22T23:40", "2026-12-23T06:39", 400), DateTimeFormatter.ofPattern("HH:mm")).replace('\u00a0', ' ')
-        assertTrue(text, text.indexOf("22") in 0 until text.indexOf("23:40") && text.indexOf("23 ") > text.indexOf("→"))
+        fun written(start: String, end: String) = context.resources.sessionText(
+            sleep(start, end, 400), DateTimeFormatter.ofPattern("HH:mm"), LocalDate.of(2026, 12, 25), Locale.forLanguageTag("pt-BR"),
+        ).replace('\u00a0', ' ')
+        assertEquals("Ter. 22 dez., 23:40 → qua. 23 dez., 06:39", written("2026-12-22T23:40", "2026-12-23T06:39"))
+        assertEquals("one date for a nap", "Qua. 23 dez. · 13:10 → 13:40", written("2026-12-23T13:10", "2026-12-23T13:40"))
     }
 
     @Test

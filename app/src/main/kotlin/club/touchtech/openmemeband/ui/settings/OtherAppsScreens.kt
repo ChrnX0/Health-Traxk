@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.settings
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,13 +63,14 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.omron.title
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dateRange
-import club.touchtech.openmemeband.ui.today.dateTimeText
-import club.touchtech.openmemeband.ui.today.fullDate
+import club.touchtech.openmemeband.ui.today.dayName
+import club.touchtech.openmemeband.ui.today.readingTime
+import club.touchtech.openmemeband.ui.today.rememberClock
+import club.touchtech.openmemeband.ui.today.shortDate
 import club.touchtech.openmemeband.ui.today.shortRange
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
@@ -214,7 +214,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
         if (app == null) {
             item {
                 SettingsCard(stringResource(R.string.hcx_nothing_here)) {
-                    newest?.let { BodyNote(stringResource(R.string.hcx_newest_note, dateText(it.start, zone))) }
+                    newest?.let { BodyNote(stringResource(R.string.hcx_newest_note, dateText(it.start, zone, inside = true))) }
                 }
             }
             return@PushedScreen
@@ -282,7 +282,7 @@ private fun HistoryCard(
         Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (showNewest) {
                 Text(if (value != null) externalText(kind.key, value.value, value.second) else externalText(kind.key, newest.value, newest.value2), style = Omb.text.figureM, color = c.text)
-                val at = if (value != null) dayText(value.to) else dateText(newest.start, zone)
+                val at = if (value != null) dayName(LocalDate.ofEpochDay(value.to), inside = true) else dateText(newest.start, zone, inside = true)
                 val source = stringResource(R.string.today_sub, otherAppName(newest.app), at)
                 Text(if (value == null) newest.warnedAfter(source) else source, style = Omb.text.rowSub, color = c.textSecondary)
             } else {
@@ -305,7 +305,7 @@ private fun HistoryCard(
         if (kind.day == ExternalDays.Rule.LATEST && kind.key != "pressure" && days.size >= 2) {
             val change = days.last().value - days.first().value
             val sign = if (change < 0) "−" else "+"
-            Text(stringResource(R.string.hcx_change, sign + externalText(kind.key, abs(change), null), dayText(days.first().from)), style = Omb.text.body, color = c.text)
+            Text(stringResource(R.string.hcx_change, sign + externalText(kind.key, abs(change), null), dayName(LocalDate.ofEpochDay(days.first().from), inside = true)), style = Omb.text.body, color = c.text)
         }
         if (reach.step == 1) BodyNote(stringResource(R.string.hcx_days_with, days.size, counted(R.plurals.count_days, reach.count)))
     }
@@ -381,7 +381,7 @@ private fun ExternalChart(kind: ExternalKind, points: List<ExternalDays.Point?>)
     val first = points.indexOfFirst { it != null }
     val step = known.first().let { it.to - it.from + 1 }
     val start = known.first().from - first * step
-    LabelsAlong(listOf(start, start + points.size * step / 2, start + points.size * step - 1).map { dayText(it) }, Omb.text.meta, c.textSecondary)
+    LabelsAlong(listOf(start, start + points.size * step / 2, start + points.size * step - 1).map { shortDate(LocalDate.ofEpochDay(it)) }, Omb.text.meta, c.textSecondary)
 }
 
 // ------------------------------------------------------------------ Names, units and colours
@@ -397,22 +397,13 @@ private fun ExternalRow.reading(key: String, zone: ZoneId): ExternalDays.Reading
     return ExternalDays.Reading(day, start, value, value2.takeIf { key == "pressure" || key == "intensity" }, app)
 }
 
-@Composable
-private fun dayText(day: Long): String {
-    val locale = uiLocale()
-    return remember(day, locale) { LocalDate.ofEpochDay(day).format(ShortDate.DAY.format(locale)) }
-}
-
 /** The day that a point of the chart stands for, or the days of its week. */
 @Composable
 private fun daysText(point: ExternalDays.Point): String =
-    if (point.from == point.to) dayText(point.to) else dateRange(LocalDate.ofEpochDay(point.from), LocalDate.ofEpochDay(point.to))
+    if (point.from == point.to) dayName(LocalDate.ofEpochDay(point.to)) else dateRange(LocalDate.ofEpochDay(point.from), LocalDate.ofEpochDay(point.to))
 
 @Composable
-private fun dateText(seconds: Long, zone: ZoneId): String = dateTimeText(
-    LocalContext.current, seconds * 1000,
-    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH, zone.id,
-)
+private fun dateText(seconds: Long, zone: ZoneId, inside: Boolean = false): String = readingTime(seconds, rememberClock(zone), inside)
 
 /** Android counts steps by itself and signs them with a made-up package: "android", or a long code after this prefix. */
 internal fun isPhoneItself(source: String): Boolean = source == "android" || source.startsWith("com.android.healthconnect.phone")
@@ -428,14 +419,12 @@ internal fun otherAppName(source: String): String {
     }
 }
 
-/** Who measured something and on which day, kept in one piece when the line breaks: "Omron Connect · Dec 24, 2026". */
+/** Who measured something and on which day: "Omron Connect · yesterday". */
 @Composable
-internal fun sourceText(app: String, at: Long): String {
-    val day = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).format(fullDate(uiLocale()))
-    return stringResource(R.string.today_sub, otherAppName(app), day.replace(' ', '\u00A0'))
-}
+internal fun sourceText(app: String, at: Long): String =
+    stringResource(R.string.today_sub, otherAppName(app), dayName(Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).toLocalDate(), inside = true))
 
-/** [source] and, when the device itself warned about the number, that it did: "Omron blood pressure monitor · Dec 24, 2026 · with a warning from the monitor". */
+/** [source] and, when the device itself warned about the number, that it did: "Omron blood pressure monitor · yesterday · with a warning from the monitor". */
 @Composable
 internal fun ExternalRow.warnedAfter(source: String): String = if (warned) stringResource(R.string.today_sub, source, stringResource(R.string.omron_flagged)) else source
 

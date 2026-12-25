@@ -7,7 +7,6 @@
     <string name="disc_footnote" formatted="false">Tudo é calculado neste celular, com as noites do último ano; nada é enviado nem gravado na pulseira. As margens valem em cerca de 95% das vezes. Isto não é um diagnóstico.</string>
     <string name="disc_dont_know">Ainda não sei</string>
     <string name="disc_dated">%1$s: %2$s</string>
-    <string name="disc_span">%1$s a %2$s</string>
     <string name="disc_amount_span">%1$s\u00A0a\u00A0%2$s</string>
     <string name="disc_metric_resting">Repouso</string>
     <string name="disc_metric_hrv">VFC</string>
@@ -93,7 +92,7 @@
     <string name="disc_constancy_up">Mais constante que nos 30\u00A0dias anteriores (%1$d%%).</string>
     <string name="disc_constancy_down">Menos constante que nos 30\u00A0dias anteriores (%1$d%%).</string>
     <string name="disc_alike_title">Noites parecidas com a última</string>
-    <string name="disc_alike_intro">Noite de %1$s. As mais parecidas entre %2$d\u00A0noites:</string>
+    <string name="disc_alike_intro">%1$s: as mais parecidas entre %2$d\u00A0noites</string>
     <string name="disc_alike_missing">São precisos %1$d sinais na última noite e %2$d\u00A0noites para comparar. Agora: %3$s e %4$s.</string>
     <string name="disc_alike_no_tags">Nenhuma etiqueta do diário tem %1$d\u00A0noites ainda. Preencha o diário do sono para saber o que elas têm em comum.</string>
     <string name="disc_alike_nothing">Nenhuma etiqueta do diário aparece mais nessas noites do que o normal.</string>

@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.DailyGoal
@@ -359,11 +360,20 @@ class OneStopEachTest : WholeTexts() {
     }
 
     @Test
-    fun `the weather is heard with its place`() {
-        app.features.update { it.copy(weatherOn = true, weatherPlace = WeatherPlace("Curitiba, PR, Brasil", -25.44, -49.28)) }
+    fun `the weather is heard with its place, and so is that there is none yet`() {
+        val sky = OpenMeteo().apply { answers(app.features.weather) }
+        fun choose(place: WeatherPlace, degrees: Int) {
+            sky[place] = degrees
+            app.features.update { it.copy(weatherOn = true, weatherPlace = place) }
+        }
+        sky.down = true
+        choose(WeatherPlace("Curitiba, PR, Brasil", -25.44, -49.28), 14)
         show()
         go(Route.WeatherMusic)
-        assertTrue("${heard()}", await { heard().any { it.startsWith("Curitiba, PR, Brasil · agora, ") } })
+        assertTrue("${heard()}", await { "Curitiba, PR, Brasil, Buscando o clima…" in heard() })
+        sky.down = false
+        choose(WeatherPlace("Recife, PE, Brasil", -8.05, -34.9), 31)
+        assertTrue("${heard()}", await { heard().any { it.startsWith("Recife, PE, Brasil · agora, 31°, ") } })
     }
 
     /** What to do is said when it changes. A number each second would talk over it. */

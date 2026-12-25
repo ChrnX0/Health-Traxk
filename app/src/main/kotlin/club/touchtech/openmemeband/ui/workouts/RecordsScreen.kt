@@ -58,11 +58,9 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.ShortDate
-import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
+import club.touchtech.openmemeband.ui.today.shortDate
 import club.touchtech.openmemeband.ui.trends.hm
-import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.emptyFlow
@@ -287,7 +285,4 @@ private const val FEW = 6
 
 /** "Dec 21", with the year when it isn't this one. */
 @Composable
-private fun shortDay(epoch: Long, zone: ZoneId): String {
-    val date = Instant.ofEpochSecond(epoch).atZone(zone).toLocalDate()
-    return (if (date.year == currentDate().year) ShortDate.DAY else ShortDate.YEAR).format(uiLocale()).format(date)
-}
+private fun shortDay(epoch: Long, zone: ZoneId): String = shortDate(Instant.ofEpochSecond(epoch).atZone(zone).toLocalDate())
