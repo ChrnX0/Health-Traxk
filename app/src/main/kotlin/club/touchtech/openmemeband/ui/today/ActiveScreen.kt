@@ -151,7 +151,7 @@ private fun TotalCard(page: ActivePage) {
         } else {
             FigureOf(formatInt(week.points), stringResource(R.string.active_of_minimum, ActiveWeek.MINIMUM), c.text)
             Meter(week.points)
-            Text(verdict(week), style = Omb.text.body, color = c.text)
+            WholeText(verdict(week), style = Omb.text.body, color = c.text)
             HeroStats(
                 c.text,
                 stringResource(R.string.active_moderate) to minutesText(week.minutes.moderate),

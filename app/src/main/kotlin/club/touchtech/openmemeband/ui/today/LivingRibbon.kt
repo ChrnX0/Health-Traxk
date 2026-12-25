@@ -396,7 +396,7 @@ internal fun LivingList(
     val lines = buildList<Pair<DayItem, String>> {
         day.moments.forEach { add(DayItem.Past(it) to momentText(it, sports[it.start] ?: 0)) }
         if (now != null) add(DayItem.Now(now) to nowText.capital())
-        ahead.forEach { add(DayItem.Next(it) to aheadText(it)) }
+        ahead.forEach { add(DayItem.Next(it) to aheadText(it).capital()) }
     }.sortedBy { it.first.at }
     val timeWidth = labelWidth(lines.map { clock.at(it.first.at) }, Omb.text.rowSub)
     Column(modifier.fillMaxWidth()) {

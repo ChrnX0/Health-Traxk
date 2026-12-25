@@ -15,10 +15,10 @@
     </plurals>
     <string name="active_left_pace">%1$s Dá %2$d\u00A0min por dia até %3$s.</string>
     <string name="active_left_last_day">%1$s A semana termina hoje.</string>
-    <string name="active_within">Dentro do recomendado, de %1$d a %2$d\u00A0min por semana.</string>
+    <string name="active_within">Dentro do recomendado, de %1$d\u00A0a\u00A0%2$d\u00A0min por semana.</string>
     <string name="active_above">Acima de %1$d\u00A0min, o topo do recomendado. Passar disso traz ainda mais benefício.</string>
     <string name="active_was_below">Ficou %1$d\u00A0min abaixo do mínimo recomendado.</string>
-    <string name="active_was_within">Ficou dentro do recomendado, de %1$d a %2$d\u00A0min por semana.</string>
+    <string name="active_was_within">Ficou dentro do recomendado, de %1$d\u00A0a\u00A0%2$d\u00A0min por semana.</string>
     <string name="active_was_above">Passou de %1$d\u00A0min, o topo do recomendado.</string>
     <plurals name="active_unread">
         <item quantity="one">Sem leituras em %1$d\u00A0dia, então a semana teve pelo menos isso.</item>
@@ -28,7 +28,7 @@
     <string name="active_few">Poucas leituras</string>
     <string name="active_not_enough">Poucas leituras nesta semana para somar os minutos.</string>
     <string name="active_usual">Sua média nas %1$d\u00A0semanas anteriores com leituras: %2$s\u00A0min.</string>
-    <string name="active_meter">Barra de 0 a %1$d\u00A0min, com o mínimo em %2$d</string>
+    <string name="active_meter">Barra de 0\u00A0a\u00A0%1$d\u00A0min, com o mínimo em %2$d</string>
     <string name="active_moderate">Moderados</string>
     <string name="active_vigorous">Intensos, valem 2×</string>
     <plurals name="active_n_moderate">
@@ -73,7 +73,7 @@
     <string name="active_by_week_spoken">Minutos ativos das últimas %1$d\u00A0semanas</string>
     <string name="active_minimum">Mínimo de %1$d\u00A0min</string>
     <string name="active_how_band" formatted="false">A pulseira classifica cada minuto. Num treino gravado vale o batimento: moderado a partir de uns 64% do seu máximo e intenso a partir de uns 77%. Fora do treino vale o passo firme, de uns 100 passos por minuto ou mais. O minuto intenso conta em dobro, a regra usada para somar os dois.</string>
-    <string name="active_how_who">A Organização Mundial da Saúde recomenda a adultos de 150 a 300\u00A0minutos moderados por semana, ou de 75 a 150 intensos, ou uma mistura dos dois, e treino de força em 2\u00A0dias ou mais (diretrizes de 2020). Qualquer minuto conta, mesmo solto.</string>
+    <string name="active_how_who">A Organização Mundial da Saúde recomenda a adultos de 150\u00A0a\u00A0300\u00A0minutos moderados por semana, ou de 75\u00A0a\u00A0150 intensos, ou uma mistura dos dois, e treino de força em 2\u00A0dias ou mais (diretrizes de 2020). Qualquer minuto conta, mesmo solto.</string>
     <string name="active_how_strength">No treino de força o coração acelera mais do que o corpo gasta de oxigênio. Por isso esses minutos valem menos como exercício aeróbico do que os de corrida ou bicicleta (Collins e outros, 1991). O dia de força conta com o treino gravado na pulseira ou com as séries anotadas no app.</string>
     <string name="active_how_gaps">Sem a pulseira no pulso nada é contado. O selo mostra quanto dos dias foi medido. Quando falta a intensidade de um minuto, o app a estima pelos passos e pelo batimento e avisa quantos foram.</string>
     <string name="today_card_energy_note">Só aparece quando a pulseira envia</string>

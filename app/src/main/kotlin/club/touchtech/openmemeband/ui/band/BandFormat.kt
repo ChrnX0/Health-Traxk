@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.BandTask
@@ -68,22 +69,8 @@ internal fun clockText(hour: Int, minute: Int, is24: Boolean, locale: Locale): C
     return ClockText(time.format(DateTimeFormatter.ofPattern("h:mm", locale)), time.format(DateTimeFormatter.ofPattern("a", locale)))
 }
 
-/** "UTC +5:30", "UTC −8", "UTC +0". */
-internal fun utcOffsetLabel(zone: ZoneId, at: Instant = Instant.now()): String {
-    val seconds = zone.rules.getOffset(at).totalSeconds
-    return "UTC " + signedHours(seconds, zeroSign = "+")
-}
-
-private fun signedHours(seconds: Int, zeroSign: String): String {
-    val sign = when {
-        seconds > 0 -> "+"
-        seconds < 0 -> "−"
-        else -> zeroSign
-    }
-    val h = abs(seconds) / 3600
-    val m = abs(seconds) % 3600 / 60
-    return if (m == 0) "$sign$h" else "$sign$h:%02d".format(m)
-}
+/** "UTC+5:30", "UTC−8", "UTC". */
+internal fun utcOffsetLabel(zone: ZoneId, at: Instant = Instant.now()): String = TimelineZone.formatOffset(zone.rules.getOffset(at).totalSeconds)
 
 /** "3 h 30 min" style difference between two zones right now, without a sign; null when equal. */
 internal fun zoneDifference(zone: ZoneId, home: ZoneId, at: Instant = Instant.now()): Pair<String, Boolean>? {

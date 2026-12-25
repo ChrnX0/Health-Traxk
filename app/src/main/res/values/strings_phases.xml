@@ -75,7 +75,7 @@
     <string name="traxk_morning_local_note">Made on this phone from what the band measured. Nothing is sent.</string>
     <string name="traxk_morning_sleep_short">You slept %1$s, %2$s less than usual (%3$s).</string>
     <string name="traxk_morning_sleep_long">You slept %1$s, %2$s more than usual (%3$s).</string>
-    <string name="traxk_morning_sleep_on_target">You slept %1$s, within your usual (%2$s to %3$s).</string>
+    <string name="traxk_morning_sleep_on_target">You slept %1$s, within your usual (%2$s\u00A0to\u00A0%3$s).</string>
     <string name="traxk_morning_sleep">You slept %1$s.</string>
     <string name="traxk_morning_sleep_missing">This night has no stages, so how long you slept can’t be compared.</string>
     <string name="traxk_morning_bedtime_late">Sleep started %1$s later than your usual time.</string>
@@ -220,8 +220,10 @@
     <string name="traxk_quality_unchanged_note">This only tells where readings are missing. The values received don’t change.</string>
 
     <string name="traxk_tz_title">This night’s time zone</string>
+    <string name="traxk_tz_workout_title">This workout’s time zone</string>
     <string name="traxk_tz_body">Recorded in the %1$s time zone. Your phone is now in %2$s.</string>
     <string name="traxk_tz_origin">That night’s time zone (%1$s)</string>
+    <string name="traxk_tz_workout_origin">That workout’s time zone (%1$s)</string>
     <string name="traxk_tz_local">Current time zone (%1$s)</string>
     <string name="traxk_tz_shown_in">Times in the %1$s time zone</string>
 
@@ -256,11 +258,11 @@
     <string name="phase9_rest_start">Start</string>
     <string name="phase9_rest_cancel">Cancel</string>
     <string name="phase9_rest_no_data">No readings arrived. Check that the band is connected and try again.</string>
-    <string name="phase9_rest_result">At rest: %1$d\u00A0bpm\u00A0· from %2$d to %3$d\u00A0bpm</string>
+    <string name="phase9_rest_result">At rest: %1$d\u00A0bpm\u00A0· from %2$d\u00A0to\u00A0%3$d\u00A0bpm</string>
     <string name="phase9_rest_span">From the first to the last reading: %1$d\u00A0seconds. There may have been gaps in between.</string>
     <string name="phase9_rest_save">Save the measurement</string>
     <string name="phase9_rest_retry">Start over</string>
-    <string name="phase9_rest_last">Last measurement: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, from %5$d to %6$d\u00A0· %3$d\u00A0s with a reading</string>
+    <string name="phase9_rest_last">Last measurement: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, from %5$d\u00A0to\u00A0%6$d\u00A0· %3$d\u00A0s with a reading</string>
     <string name="phase9_routine_title">Bedtime routine</string>
     <string name="phase9_routine_explain">Choose when to be reminded. Android may delay or skip the reminder to save battery. Saving turns it on.</string>
     <string name="phase9_routine_time">Reminder time</string>
@@ -722,7 +724,7 @@
     <string name="traxk_learned_title">What the app learned</string>
     <string name="traxk_learned_none">Not enough nights yet</string>
     <string name="traxk_learned_value">%1$s, from %2$s</string>
-    <string name="traxk_learned_range">%1$s to %2$s, from %3$s</string>
+    <string name="traxk_learned_range">%1$s\u00A0to\u00A0%2$s, from %3$s</string>
     <string name="traxk_learned_sleep">Usual time asleep</string>
     <string name="traxk_learned_bedtime">Usual bedtime</string>
     <string name="traxk_learned_hrv">Usual night HRV</string>
@@ -745,7 +747,7 @@
     <string name="traxk_table_title">Trends, day by day</string>
     <string name="traxk_table_nothing">Nothing recorded</string>
     <string name="traxk_table_sleep_score">Sleep score</string>
-    <string name="traxk_table_hour">Average\u00A0%1$s\u00A0· from %2$s to %3$s\u00A0· %4$s</string>
+    <string name="traxk_table_hour">Average\u00A0%1$s\u00A0· from %2$s\u00A0to\u00A0%3$s\u00A0· %4$s</string>
     <string name="traxk_table_low">lowest %1$s</string>
     <string name="traxk_table_high">highest %1$s</string>
     <string name="traxk_table_span">%1$s\u00A0– %2$s</string>
@@ -776,7 +778,7 @@
     <string name="traxk_patterns_more">%1$s: up %2$s</string>
     <string name="traxk_patterns_less">%1$s: down %2$s</string>
     <string name="traxk_patterns_same">%1$s: the same</string>
-    <string name="traxk_patterns_from_to">from %1$s to %2$s</string>
+    <string name="traxk_patterns_from_to">from %1$s\u00A0to\u00A0%2$s</string>
     <string name="traxk_contrast">High contrast</string>
     <string name="traxk_contrast_sub">Stronger text and colours, in light and dark</string>
     <string name="traxk_motion">Less movement</string>
@@ -905,6 +907,7 @@
     <string name="traxk_sources_first">First source</string>
     <string name="traxk_sources_second">Second source</string>
     <string name="traxk_sources_failed">Health Connect couldn’t be read. Check the permission and try again.</string>
+    <string name="traxk_sources_reading">Reading Health Connect…</string>
     <string name="traxk_sources_only_own">No other app wrote this type of data on this day.</string>
     <string name="traxk_sources_result">In the hours both cover</string>
     <string name="traxk_sources_difference">%1$s says %2$s%% compared with %3$s.</string>
@@ -1049,7 +1052,7 @@
     <string name="traxk_report_avg_hr">average %1$d\u00A0bpm</string>
     <string name="traxk_report_max_hr">max %1$d\u00A0bpm</string>
     <string name="traxk_report_reading_none">no readings in this period.</string>
-    <string name="traxk_report_reading_average">average %1$s, from %2$s to %3$s, on %4$d of %5$s.</string>
+    <string name="traxk_report_reading_average">average %1$s, from %2$s\u00A0to\u00A0%3$s, on %4$d of %5$s.</string>
     <string name="traxk_report_steps_today">The steps leave out today, which isn\'t over yet.</string>
     <string name="traxk_report_reading_note">Heart rate in bpm, oxygen in %. Wrist readings are estimates.</string>
     <string name="traxk_file_switching">Switching face</string>
