@@ -47,6 +47,7 @@ import club.touchtech.openmemeband.health.PhoneGps
 import club.touchtech.openmemeband.health.PhoneWorkout.News
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.activity.LiveSession
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
@@ -127,6 +128,8 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     }
     val months = remember(log) { WorkoutLog.months(log) }
     val byStart = remember(shown) { shown.orEmpty().associateBy { it.start } }
+    val records = vm.rememberRecords(all)
+    val holders = remember(records) { records?.holders().orEmpty() }
     val lostAt = lostSince(gps, link)
     val live = gps.running || gps.active || lostAt != null
     LaunchedEffect(live) { if (live) beginning = false }
@@ -181,13 +184,14 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                     Triple(R.drawable.ic_calendar_today, R.string.ux_workouts_plan) { n.push(Route.TrainingCalendar) },
                     Triple(R.drawable.ic_fitness_center, R.string.ux_workouts_strength) { n.push(Route.StrengthLog) },
                     Triple(R.drawable.ic_monitor_heart, R.string.ux_workouts_zones) { n.push(Route.SportZones) },
+                    Triple(R.drawable.ic_trophy, R.string.records_title) { n.push(Route.Records) },
                 ),
             )
         }
         if (all != null && all.isEmpty()) card("empty") { EmptyCard() }
         months.forEach { month ->
             card(month.month.toString()) { MonthHead(month) }
-            rowItems(month.ids.mapNotNull(byStart::get), key = { it.start }, gap = CARD_GAP) { w -> WorkoutRow(w) { n.push(Route.Workout(w.start)) } }
+            rowItems(month.ids.mapNotNull(byStart::get), key = { it.start }, gap = CARD_GAP) { w -> WorkoutRow(w, w.start in holders) { n.push(Route.Workout(w.start)) } }
         }
     }
 
@@ -499,9 +503,9 @@ private fun MonthHead(month: WorkoutLog.Month) {
     }
 }
 
-/** One workout: its distance (or its time, in sports without one) reads down the right edge; a tap opens it. */
+/** One workout: its distance (or its time, in sports without one) reads down the right edge; a tap opens it. One that [holds] a record has a trophy. */
 @Composable
-private fun WorkoutRow(w: HealthStore.Workout, onClick: () -> Unit) {
+private fun WorkoutRow(w: HealthStore.Workout, holds: Boolean, onClick: () -> Unit) {
     val sport = Sports.of(w)
     val distance = w.shownDistance()
     ListRow(
@@ -518,6 +522,11 @@ private fun WorkoutRow(w: HealthStore.Workout, onClick: () -> Unit) {
                 distance?.let { stringResource(R.string.workouts_value_km, km(it)) } ?: hm(w.seconds() / 60),
                 style = Omb.text.figureS.copy(fontSize = 18.sp), color = Omb.colors.text, maxLines = 1,
             )
+        },
+        mark = if (holds) {
+            { Icon(painterResource(R.drawable.ic_trophy), stringResource(R.string.records_mark), Modifier.size(16.dp), tint = Omb.colors.energy) }
+        } else {
+            null
         },
     )
 }

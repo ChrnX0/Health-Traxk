@@ -1,0 +1,52 @@
+package club.touchtech.openmemeband.ui
+
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.RecordsStore
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.Tab
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** The records are read whole at any text size, with long names and large numbers: on their page, on a workout's and in the list. */
+class WholeRecordsTest : WholeTexts() {
+    private fun noon(daysAgo: Long) = LocalDate.now().minusDays(daysAgo).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+
+    @Test
+    fun `the records and the workouts that hold them`() {
+        val store = app.features.health.store
+        store.putDone(noon(400), WALK, seconds = 80_000, metres = 100_200, climbed = 2_340)
+        store.putDone(noon(20), WALK, seconds = 84_000, metres = 123_400, climbed = 3_210)
+        store.putDone(noon(10), WALK, seconds = 85_000, metres = 140_000, climbed = 2_000)
+        store.putDone(noon(9), CORE, seconds = 4_000)
+        store.putDone(noon(8), CORE, seconds = 3_000)
+        store.putDone(noon(7), ICE_SKATING, seconds = 80_000)
+        RecordsStore.setCounted(app, noon(7), counted = false)
+        fun told(id: Int) = app.createConfigurationContext(activity.resources.configuration).getString(id)
+        atEverySize {
+            go(Tab.WORKOUTS)
+            assertSees(told(R.string.records_mark))
+            val list = still().map { "list: $it" }
+            go(Route.Records)
+            assertSees(told(R.string.records_latest))
+            tap(told(R.string.records_out_title))
+            tap(told(R.string.ux_explain))
+            assertSees(told(R.string.records_count_again))
+            val page = still().map { "records: $it" }
+            go(Route.Workout(noon(20)))
+            assertSees(told(R.string.records_leave_out))
+            val workout = still().map { "workout: $it" }
+            go(Route.Workout(noon(7)))
+            assertSees(told(R.string.records_left_out))
+            list + page + workout + still().map { "left out: $it" }
+        }
+    }
+
+    private companion object {
+        /** "Fortalecimento do tronco" has the longest word of all sports, and "Patinação no gelo em pista coberta" is the longest name. */
+        const val CORE = 303
+        const val ICE_SKATING = 707
+        const val WALK = 2
+    }
+}

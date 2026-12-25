@@ -143,7 +143,7 @@ object RouteExport {
 
     internal fun tcx(w: HealthStore.Workout, route: List<HealthStore.Point>, samples: List<HealthStore.Sample>): String = buildString {
         val sport = Sports.of(w)
-        val seconds = w.durationS ?: (w.end - w.start).toInt()
+        val seconds = w.seconds()
         appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
         appendLine("""<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">""")
         appendLine("  <Activities>")

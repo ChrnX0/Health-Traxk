@@ -242,7 +242,7 @@ class IrregularRhythmSettingTest : RealApp() {
         assertTrue("only the last one", await { undos() == 1 })
         band.disconnect()
         assertSees("Conecte a pulseira para desfazer")
-        assertEquals(0, undos())
+        assertTrue("it can still be undone", await { undos() == 0 })
     }
 
     private fun undos() = nodes().count { words(it) == "Desfazer" }

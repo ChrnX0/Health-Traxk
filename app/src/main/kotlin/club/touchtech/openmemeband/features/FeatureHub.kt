@@ -87,6 +87,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     /** Answers that came before the band told its firmware; flushed once it has. */
     private val answers = mutableMapOf<String, Boolean>()
 
+    /** What the band says and the end of its connection come on threads of their own, and are handled one at a time. */
+    private val handling = Any()
+
     /** What the saved band has answered before, so features it doesn't offer stay hidden. */
     val support = BandSupport(
         context,
@@ -427,7 +430,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
         scope.launch {
             connection.incoming.collect { event ->
-                runCatching { dispatch(event) }.onFailure { LogBook.w("Handling ${event.javaClass.simpleName} failed", it) }
+                synchronized(handling) {
+                    runCatching { dispatch(event) }.onFailure { LogBook.w("Handling ${event.javaClass.simpleName} failed", it) }
+                    // It was still on its way as the connection ended. What it asked for is done; what it told of the band is over.
+                    if (!connection.isReady) forget()
+                }
             }
         }
         scope.launch {
@@ -461,35 +468,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch { connection.ready.collect { launch { screenshots.onReady() } } }
         scope.launch {
             manager.link.collect {
-                if (it is LinkState.Connected) {
-                    saveAnswers()
-                } else {
-                    synchronized(answers) { answers.clear() }
-                    weather.onDisconnected()
-                    alarms.onDisconnected()
-                    daysOff.onDisconnected()
-                    schedule.onDisconnected()
-                    files.onDisconnected()
-                    bandApps.onDisconnected()
-                    bandSettings.onDisconnected()
-                    icons.reset()
-                    health.onDisconnected()
-                    sleepToBand.onDisconnected()
-                    phoneUse.onDisconnected()
-                    calendar.onDisconnected()
-                    contacts.onDisconnected()
-                    sos.onDisconnected()
-                    cycle.onDisconnected()
-                    camera.onDisconnected()
-                    bandState.onDisconnected()
-                    automations.on(Signal.Unlinked)
-                    misc.onDisconnected()
-                    vibrations.onDisconnected()
-                    widgets.onDisconnected()
-                    screenshots.onDisconnected()
-                    usage.onDisconnected()
-                    settingMemory.onDisconnected()
-                }
+                if (it is LinkState.Connected) saveAnswers() else synchronized(handling) { forget() }
             }
         }
         scope.launch {
@@ -576,6 +555,35 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     /** The change is in line to be saved before this returns, so two asked one right after the other are saved in that order. */
     fun update(change: (FeatureState) -> FeatureState) {
         scope.launch(start = CoroutineStart.UNDISPATCHED) { store.update(change) }
+    }
+
+    /** The band is out of reach, and nothing that it told holds any more. */
+    private fun forget() {
+        synchronized(answers) { answers.clear() }
+        weather.onDisconnected()
+        alarms.onDisconnected()
+        daysOff.onDisconnected()
+        schedule.onDisconnected()
+        files.onDisconnected()
+        bandApps.onDisconnected()
+        bandSettings.onDisconnected()
+        icons.reset()
+        health.onDisconnected()
+        sleepToBand.onDisconnected()
+        phoneUse.onDisconnected()
+        calendar.onDisconnected()
+        contacts.onDisconnected()
+        sos.onDisconnected()
+        cycle.onDisconnected()
+        camera.onDisconnected()
+        bandState.onDisconnected()
+        automations.on(Signal.Unlinked)
+        misc.onDisconnected()
+        vibrations.onDisconnected()
+        widgets.onDisconnected()
+        screenshots.onDisconnected()
+        usage.onDisconnected()
+        settingMemory.onDisconnected()
     }
 
     private fun dispatch(event: Incoming) {
