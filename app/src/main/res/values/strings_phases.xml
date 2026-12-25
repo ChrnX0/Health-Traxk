@@ -550,7 +550,7 @@
     <string name="traxk_strength_session">Strength session</string>
     <string name="traxk_strength_sets">Sets: %1$d</string>
     <string name="traxk_strength_volume">%1$s\u00A0kg in total</string>
-    <string name="traxk_strength_set">%1$d\u00A0× %2$s\u00A0kg</string>
+    <string name="traxk_strength_set">%1$d\u00A0×\u00A0%2$s\u00A0kg</string>
     <string name="traxk_strength_set_body">%1$d\u00A0× body weight</string>
     <string name="traxk_strength_note">Write down exercises, sets and loads here. The band only knows that it was a strength workout.</string>
     <string name="traxk_strength_exercise">Exercise</string>
