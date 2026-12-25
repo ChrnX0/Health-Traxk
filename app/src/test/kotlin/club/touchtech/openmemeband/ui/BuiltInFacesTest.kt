@@ -170,9 +170,10 @@ class BuiltInFacesTest : RealApp() {
         band.refuses += "4/2"
         assertEquals("A pulseira tem outra versão deste mostrador e guardou no lugar dele o relógio simples do app. Exclua esse relógio na lista.", (bringBack() as FileJob.Failed).message)
         band.refuses -= "4/2"
-        // The page draws the band's last answers a moment after the work is over. Until then the clock is still the face in use.
-        val own = { texts().count { it.startsWith("De fábrica") } }
-        assertTrue("the clock is told as one of the band's own", await { own() == shown().size - 2 })
+        val told = { texts().count { it.startsWith("De fábrica") } }
+        // The page takes the band's last list in the frame after the job has ended.
+        await { told() == shown().size - 2 }
+        assertEquals("the clock is told as one of the band's own", shown().size - 2, told())
         tapBin(band.faces.single { it.name == "Relógio simples" })
         assertSees("Excluir o mostrador “Relógio simples” da pulseira?")
         assertFalse("the clock passes for a face of the band", sees("Ele veio de fábrica"))
