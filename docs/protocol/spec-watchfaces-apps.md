@@ -76,7 +76,7 @@ No subtype 3 is known.
 | # | Name | Type | Notes |
 |---|---|---|---|
 | 1 | id | str **req** | Decimal digits as text, often 9 digits |
-| 2 | name | str **req** | Already localised by the band |
+| 2 | name | str **req** | The one in the face file. When the file has a table of them (§1.7), the one for the band's language |
 | 3 | isCurrent | bool **req** | The active face |
 | 4 | canRemove | bool | False only for the face the band comes with set. The other built-in faces say true as well, so this field doesn't tell a built-in face from an installed one |
 | 5 | versionCode | u64 | The version in the face file (offset 0x04). Often 0. The band compares it with the one in 4/4 (§1.6) |
@@ -105,8 +105,12 @@ A client needs only fields 1–4 to list, switch and delete faces. To change a s
   - What the band does, read in the program of firmware 3.2.7: it never deletes the last face in the list, and when the current one goes it picks another by itself.
 - **Deleting a built-in face only hides it.** The file stays on the band, and the face leaves the list. Read in the program of firmware 3.2.7:
   - 4/1 with its ID still puts it on the wrist, but it stays out of the list;
-  - it comes back to the list when a face file with **the same ID and the same version** is installed (§1.5). The band answers the 4/4 with 0, takes the upload, drops the file and shows its own copy again. With the same ID and another version it installs the file instead;
-  - nobody has made such a file yet, and OpenMemeBand can't bring the face back. It says so before deleting one.
+  - it comes back to the list when a face file with **the same ID and the same version** is installed (§1.5). The band answers the 4/4 with 0, whatever the room and the number of faces, takes the upload, puts its own copy on the wrist and answers 4/5 with code 3. Of the file it uses no more than the ID and the version;
+  - **that file must be a whole face, never just a header.** The band reads all its records before it looks at whose it is, and doesn't check that each one could be read. Afterwards it leaves the file where the upload put it. Whether something clears it later wasn't read, so always send the same one;
+  - with the same ID and **another version** it installs the file in the place of its own, and the 4/5 says 3 as well. Deleting that one takes it out and loads the built-in face again, hidden;
+  - a built-in face can also be deleted on the wrist, so the phone isn't always the one that did it.
+- **How OpenMemeBand gets one back.** It sends a plain clock of its own under the ID and the version of the face, reads the list again, and takes the clock out again when the band kept that. It offers this only for firmware 3.2.7, whose nine faces are in `FaceStyles`, and only while the list has at least one of them as it came. No real band has done it yet.
+- **One hides by itself.** At each start the band hides `120917367690`, unless its product code has `65499/` or `63283/` in it: that face comes on an edition of the band. Which edition wasn't verified. Brought back on any other band, it hides again at the next start.
 - **Delete many (4/6).** Sends a list of IDs. Not yet confirmed on hardware, and not needed.
 
 ### 1.5 Install flow
@@ -190,7 +194,7 @@ All integers are little-endian.
 | 0x74 | u32 | Localised-name table offset |
 | 0x78 | u32 | Localised-name table size (only used if size > 8) |
 
-- **Localised-name table.** Three of the faces built into firmware 3.2.7 use it. No face made for installing seen so far does. The layout:
+- **Localised-name table.** Three of the faces built into firmware 3.2.7 use it, with room for all 31 languages and only the zh_CN name filled in. No face made for installing seen so far uses it. The layout:
   - a u64 locale bitmap;
   - then one u32 length for each set bit, lowest bit first;
   - then the UTF-8 strings back to back, in the same order.
@@ -198,6 +202,20 @@ All integers are little-endian.
   - bits 0–9: en_US, zh_CN, zh_TW, ja_JP, es_ES, fr_FR, de_DE, ru_RU, pt_BR, pt_PT;
   - bits 10–19: it_IT, ko_KR, tr_TR, nl_NL, th_TH, sv_SE, da_DK, vi_VN, nb_NO, pl_PL;
   - bits 20–30: fi_FI, in_ID, el_GR, ro_RO, cs_CZ, uk_UA, hu_HU, sk_SK, ar_EG, iw_IL, zh_HK.
+- **Names of the built-in faces.** Those of firmware 3.2.7 only have a Chinese name in their files. OpenMemeBand shows one of its own, a translation, in place of what the band says:
+
+  | ID | In the file | English | Portuguese |
+  |---|---|---|---|
+  | 120917353403 | 镜像数据 (table) | Mirrored data | Dados espelhados |
+  | 120917353507 | 瓷影 | Porcelain | Porcelana |
+  | 120917353510 | 秩序多功能 (table) | Multifunction | Multifuncional |
+  | 120917355454 | 梦幻乐园 (table) | Dream park | Parque dos sonhos |
+  | 120917355543 | 铭刻 | Engraved | Entalhe |
+  | 120917355544 | 白桦 | Birch | Bétula |
+  | 120917355545 | 编绒 | Knit | Tricô |
+  | 120917355829 | 皮革 | Leather | Couro |
+  | 120917367690 | 璀璨 | Sparkle | Brilho |
+
 - **Preview block** (at the offset from 0x20): u8 pixel format, u8 flags, 2 bytes, u16 width, u16 height, u32 data size, then the data. See [face-previews.md](face-previews.md) §1.
 
 **Another format, "v3"** (magic `00 00 06 07 00 02 00 01`, at least 100 bytes), exists for other devices. It has a u8 name length at offset 20, the UTF-8 name at 21, and a u32 LE preview offset at 89. It has no face ID at a known offset, so OpenMemeBand doesn't install it. No Band 10 face uses it.
@@ -381,13 +399,14 @@ Rules for large files:
 | Chunk size | Ack field 5. When it is missing, use **2048**. Some bands send 4096. The Band 10's value is not yet confirmed: log it |
 | Request field 4 (u32) | Optional. Leave it out |
 | Bands without the 22/0 handshake | Send the parts at `FacePrepareReply.4`, or 4096. The Band 10 supports the handshake, so treat a "not supported" answer as an error |
-| Resume (ack field 4 > 0) | Send `data[resume..]`. It is not settled whether the length field in the blob header must then be the full size or the size minus the offset; the CRC covers header + data from the offset. Not yet confirmed on hardware. Start from 0. If the band asks for a resume offset > 0, log it, abort and retry once later |
+| Resume (ack field 4 > 0) | The band still has that many bytes of this file (same MD5) from an upload that was cut, and goes on from there; nothing makes it begin again. Send the same header, `data[resume..]` and the CRC of those two, with the parts numbered from 1. The length in the header can stay the full size: the band goes by the size in the request. **All four bytes of the CRC must be in the last part**: the band only puts a CRC together from two parts in a file that it takes from the first byte. Read in the program of firmware 3.2.7 |
 | Part numbering | 1..N across the whole blob. The header goes in the first part and the CRC in the last |
 | Flow control | The band acknowledges each part at the transport level. Send with a small window (a few frames in flight). Fail if **40 s** pass between two part ACKs |
 | Progress | Parts acknowledged out of the total. Show 100 % only when the type-specific result arrives (4/5 or 20/2) |
 | Completion | There is none at the type-22 level: the upload ends when the last part is acknowledged. The type-specific message (4/5 for faces, 20/2 for apps) reports success |
 | Ack timeout | 8 s for the 22/0 ack |
-| Disconnect | The upload fails. There is no automatic resume. Tell the user and let them retry |
+| Disconnect | The upload fails. The band keeps what arrived, and an upload of the same file later goes on from there. An upload of another file of the same kind makes it drop those bytes. Read in the program of firmware 3.2.7 |
+| Errno (ack field 2) | 0 go on, 1 busy, 2 the same file is being sent already, 3 no space, 4 low battery, 5 anything else. Read in the program of firmware 3.2.7 |
 
 **Upload control, 22/1.** Not yet confirmed on hardware. `DataUpload.3` is `{1: i32 control, 2: u32, 3: bytes}`.
 - B→P: control **3** means the band cancelled the transfer. Stop sending at once and report "the band cancelled".
@@ -457,7 +476,7 @@ General rules:
 3. **Handshake.**
    - Send 22/0 `{1: {1: 16, 2: md5, 3: size}}`. Wait 8 s for the 22/0 ack.
    - Stop if errno ≠ 0, or if the ack's md5 is present and different.
-   - If resume > 0, abort (§3).
+   - If resume > 0, send from that byte on (§3), and count what is there already in the progress.
    - Chunk size: the ack's field 5, or 2048 if it's missing.
 4. **Send the parts.**
    - Build them as in §3.
@@ -509,9 +528,9 @@ General rules:
 
 1. Does the Band 10 send 4/5 after a face upload, and 20/2 after an RPK upload? With what timing? By the program of firmware 3.2.7 the 4/5 always comes (§1.5).
 2. Does a real band give the 4/4 codes of §1.6? They were read in the program of firmware 3.2.7, except 0 and 2.
-3. What chunk size does the Band 10 put in the 22/0 ack for large files? Does it ever ask for a resume offset, and if so which length field (full or remaining) is right?
+3. What chunk size does the Band 10 put in the 22/0 ack for large files? Does an upload that was cut go on from its offset as §3 says?
 4. What are the RPK prepare failure codes? Does 20/3 get a reply?
 5. What exactly is the RPK fingerprint (a digest of the signing certificate)?
 6. What do 22/1 control 3, 20/10 and the unknown fields (ack field 3, `FacePrepareReply.3`, `Rpk.3.2`) mean?
 7. Does the wrist follow an edit (4/11) as §1.8 says? Does a file with the ID and the version of a deleted built-in face bring it back (§1.4)?
-8. Which names does the band give its built-in faces in Portuguese? Three of them have an empty name for it.
+8. What does the band say in 4/0 as the name of the three built-in faces that only have a Chinese one in their table (§1.7)?

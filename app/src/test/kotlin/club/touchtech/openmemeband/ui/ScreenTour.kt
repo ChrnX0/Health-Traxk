@@ -1,10 +1,12 @@
 package club.touchtech.openmemeband.ui
 
 import org.robolectric.shadows.ShadowChoreographer
+import club.touchtech.openmemeband.data.BandFaces
 import club.touchtech.openmemeband.data.FaceFiles
 import club.touchtech.openmemeband.data.FaceFiles.Look
 import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.data.inGallery
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -24,6 +26,7 @@ import androidx.core.graphics.Insets
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
+import club.touchtech.openmemeband.features.PhotoDraft
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.health.HealthConnectAccess
@@ -35,7 +38,6 @@ import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
-import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -45,6 +47,8 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -170,6 +174,7 @@ class ScreenTour {
                 step.startsWith("cities:") -> cities(app, step.drop(7))
                 step.startsWith("room:") -> band!!.weather.room = step.drop(5).toInt()
                 step.startsWith("faces:") -> faces(app, band!!, step.drop(6))
+                step.startsWith("photos:") -> photos(app, step.drop(7))
                 step.startsWith("later:") -> ShadowSystemClock.advanceBy(Duration.ofMinutes(step.drop(6).toLong()))
                 step == "dump" -> roots().forEach { dump(it.semanticsOwner.rootSemanticsNode, 0) }
                 step.startsWith("wait:") -> settle(step.drop(5).toLong())
@@ -259,17 +264,32 @@ class ScreenTour {
     }
 
     /**
-     * "120917355543=Gravado;365001234=Mãos": the faces of the band, with the first in use and those that come with it as it has them. Any other came in
-     * a file, with two looks.
+     * "120917355543=;365001234=Mãos": the faces of the band, with the first in use. Those that come with it are as it has them, and the ones of
+     * them that aren't here are hidden. Any other came in a file, with two looks.
      */
     private fun faces(app: OpenMemeBandApp, band: SimulatedBand, list: String) {
+        val came = BandFaces.ofFirmware327().associateBy { it.id }
         band.faces.clear()
         list.split(';').forEachIndexed { i, face ->
             val (id, name) = face.split('=')
-            val own = FaceStyles.builtIn(id).map { it.name }
+            val own = came[id]
             val looks = listOf(Look("Vermelho", 0xFFC02020.toInt()), Look("Azul", 0xFF2040C0.toInt()))
-            if (own.isEmpty()) app.features.files.previews.saveFace(id, FaceFiles.make(id, name, *looks.toTypedArray()))
-            band.faces += SimulatedBand.Face(id, name, current = i == 0, removable = true, styles = own.ifEmpty { looks.map { it.name } }, builtIn = own.isNotEmpty())
+            if (own == null) app.features.files.previews.saveFace(id, FaceFiles.make(id, name, *looks.toTypedArray()))
+            band.faces += (own ?: SimulatedBand.Face(id, name, current = false, removable = true, styles = looks.map { it.name })).also {
+                it.current = i == 0
+                it.hidden = false
+            }
+        }
+        band.faces += (came.values - band.faces.toSet()).onEach { it.hidden = true }
+    }
+
+    /** A face of one's own made anew with the pictures in these files, separated by ';'. */
+    private fun photos(app: OpenMemeBandApp, files: String) {
+        val faces = app.features.photoFaces
+        runBlocking {
+            faces.draft.filterNotNull().first()
+            faces.change { PhotoDraft() }
+            faces.add(files.split(';').map { inGallery(File(it).readBytes()) })
         }
     }
 

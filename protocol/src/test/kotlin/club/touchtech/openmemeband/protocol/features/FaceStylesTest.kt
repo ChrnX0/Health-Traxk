@@ -182,6 +182,59 @@ class FaceStylesTest {
         assertEquals(emptyList(), now("365001234", "样式1"), "not one of the band's own")
     }
 
+    // ------------------------------------------------------------ The ones that left the band's list
+
+    private val own = listOf("120917353403", "120917353507", "120917353510", "120917355454", "120917355543", "120917355544", "120917355545", "120917355829")
+    private val ofAnEdition = "120917367690"
+
+    /** A face that came with the band, as 4/0 tells of it. */
+    private fun told(id: String, style: String = "样式1", editable: Boolean = id != ofAnEdition, version: Int = if (id == ofAnEdition) 65537 else 65536) =
+        WatchFace(id, "Clock", current = false, canRemove = true, FaceLook(editable, style), version)
+
+    private val installed = WatchFace("365001234", "Mine", current = true, canRemove = true, version = 7)
+
+    @Test
+    fun `a face of the band that its list doesn't have can be asked back`() {
+        val shown = own.filter { it != "120917355544" }.map { told(it) } + told(ofAnEdition) + installed
+        val gone = FaceStyles.missing(shown, "3.2.7").single()
+        assertEquals("120917355544", gone.id)
+        assertEquals(65536, gone.version, "the band only gives it back to a file of this version")
+        assertEquals(FaceLook(editable = true, style = "样式1"), gone.look)
+        assertEquals(listOf(0xD5D5D5), FaceStyles.tones(gone), "what it looks like is known without it")
+        assertEquals(emptyList(), FaceStyles.missing(own.map { told(it) } + told(ofAnEdition), "3.2.7"), "it has them all")
+    }
+
+    @Test
+    fun `the face of one edition is missing on the others`() {
+        val gone = FaceStyles.missing(own.map { told(it) }, "3.2.7").single()
+        assertEquals(ofAnEdition, gone.id)
+        assertEquals(65537, gone.version)
+        assertFalse(gone.look.editable)
+        assertTrue(FaceStyles.hidesItself(gone.id), "the band takes it away again when it starts")
+        for (id in own) assertFalse(FaceStyles.hidesItself(id), id)
+    }
+
+    @Test
+    fun `no face is missed on a band that may have come with others`() {
+        val shown = own.drop(1).map { told(it) }
+        assertEquals(emptyList(), FaceStyles.missing(shown, "3.3.0"))
+        assertEquals(emptyList(), FaceStyles.missing(shown, null), "not told yet")
+        assertEquals(emptyList(), FaceStyles.missing(listOf(installed), "3.2.7"), "none of those that this app knows")
+        assertEquals(emptyList(), FaceStyles.missing(emptyList(), "3.2.7"))
+        val others = own.drop(1).map { told(it, version = 65538) }
+        assertEquals(emptyList(), FaceStyles.missing(others, "3.2.7"), "the ones that this app knows are of another version")
+    }
+
+    @Test
+    fun `the face of the band is told from another put in its place`() {
+        assertTrue(FaceStyles.isOriginal(told("120917355544", style = "样式2")))
+        assertTrue(FaceStyles.isOriginal(told(ofAnEdition)))
+        assertFalse(FaceStyles.isOriginal(told("120917355544", style = "样式3")), "it has only two styles")
+        assertFalse(FaceStyles.isOriginal(told("120917355544", editable = false)))
+        assertFalse(FaceStyles.isOriginal(told("120917355544", version = 65537)))
+        assertFalse(FaceStyles.isOriginal(installed))
+    }
+
     /** The faces inside a firmware image, unpacked as `<id>/resource.bin`: read in place, never copied here. */
     @Test
     fun `the list by heart is what the firmware has`() {
@@ -193,6 +246,9 @@ class FaceStylesTest {
             val read = FaceStyles.read(bytes)
             val byHeart = FaceStyles.builtIn(f.name)
             assertEquals(read.map { it.name }, byHeart.map { it.name }, f.name)
+            val asked = FaceStyles.missing(own.filter { it != f.name }.map { told(it) }, "3.2.7").first { it.id == f.name }
+            assertEquals(BandFilesFormat.face(bytes)!!.version, asked.version, f.name)
+            assertEquals(bytes[0x1E].toInt() and 2 != 0, asked.look.editable, f.name)
             for ((style, known) in read.zip(byHeart)) {
                 val seen = FacePreview.decodeBlock(bytes, style.preview)!!.argb.filter { it ushr 24 > 128 }
                 for (tone in known.tones) assertTrue(seen.count { near(it, tone) } > seen.size / 125, "${f.name} ${style.name}: little of ${"%06X".format(tone)}")
