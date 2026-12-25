@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.DaysOffFeed
 import club.touchtech.openmemeband.features.SettingChange
@@ -384,7 +385,10 @@ private fun tabValue(id: String, f: ControlFacts, mode: CardMode, vm: BandTabVie
         ControlCatalog.DATA -> {
             val changes by health.changes.collectAsStateWithLifecycle()
             val counts by produceState<Map<String, Int>?>(null, changes) { value = health.counts("raw_files", "sleep", "workouts") }
-            counts?.let { stringResource(R.string.settings_data_summary, it["raw_files"] ?: 0, it["sleep"] ?: 0, it["workouts"] ?: 0) }
+            val context = LocalContext.current
+            val copies by remember(context) { DriveBackup.get(context) }.status.collectAsStateWithLifecycle()
+            if (copies.stopped != null) stringResource(R.string.traxk_drive_stopped_row)
+            else counts?.let { stringResource(R.string.settings_data_summary, it["raw_files"] ?: 0, it["sleep"] ?: 0, it["workouts"] ?: 0) }
                 ?: stringResource(R.string.settings_data_hub_sub_fallback)
         }
         ControlCatalog.UPDATES -> {

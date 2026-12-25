@@ -54,6 +54,7 @@ internal fun DriveBackupPage() {
     val context = LocalContext.current
     val drive = remember(context) { DriveBackup.get(context) }
     val status by drive.status.collectAsStateWithLifecycle()
+    val waiting by remember(drive) { drive.waiting() }.collectAsStateWithLifecycle(false)
     // A copy takes a while to come from Google Drive, and the phone may be turned meanwhile.
     val scope = retainScope()
     var working by retain { mutableStateOf(false) }
@@ -145,8 +146,8 @@ internal fun DriveBackupPage() {
             }
             if (status.automatic) row {
                 SettingsNavRow(stringResource(R.string.traxk_drive_upload), null, enabled = enabled) {
+                    message = null
                     drive.enqueueNow()
-                    message = R.string.traxk_drive_queued
                 }
             }
             row {
@@ -170,21 +171,11 @@ internal fun DriveBackupPage() {
         item {
             SettingsCard(null) {
                 Text(stringResource(R.string.traxk_drive_scope), style = Omb.text.body, color = Omb.colors.text)
-                status.lastUpload?.let {
-                    val whenSaved = dateTimeText(context, it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
-                    BodyNote(stringResource(R.string.traxk_drive_last, whenSaved))
-                }
+                status.lastUpload?.let { BodyNote(lastCopyText(it)) }
                 if (status.busy || working) BodyNote(stringResource(R.string.traxk_drive_working))
-                val issue = when (status.issue) {
-                    DriveBackup.Issue.AUTHORIZATION -> R.string.traxk_drive_issue_auth
-                    DriveBackup.Issue.PASSWORD -> R.string.traxk_drive_issue_password
-                    DriveBackup.Issue.CONNECTION -> R.string.traxk_drive_issue_connection
-                    DriveBackup.Issue.EMPTY_HISTORY -> R.string.traxk_drive_issue_empty
-                    DriveBackup.Issue.STORAGE_FULL -> R.string.traxk_drive_issue_full
-                    null -> null
-                }
-                issue?.let { BodyNote(stringResource(it)) }
-                message?.let { BodyNote(stringResource(it)) }
+                else if (waiting) BodyNote(stringResource(R.string.traxk_drive_queued))
+                status.issue?.let { BodyNote(stringResource(it.text)) }
+                message?.takeIf { it != status.issue?.text }?.let { BodyNote(stringResource(it)) }
             }
         }
     }
@@ -231,6 +222,20 @@ internal fun DriveBackupPage() {
             AppBackup.cancelStaged(context)
         }
     }
+}
+
+@Composable
+private fun lastCopyText(at: Long): String =
+    stringResource(R.string.traxk_drive_last, dateTimeText(LocalContext.current, at, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME))
+
+/** What the row that leads to the page says of the automatic copies. */
+@Composable
+internal fun driveBackupLine(): String {
+    val context = LocalContext.current
+    val status by remember(context) { DriveBackup.get(context) }.status.collectAsStateWithLifecycle()
+    val last = status.lastUpload
+    return status.stopped?.let { stringResource(it.text) }
+        ?: if (status.automatic && last != null) lastCopyText(last) else stringResource(R.string.traxk_drive_row)
 }
 
 @Composable

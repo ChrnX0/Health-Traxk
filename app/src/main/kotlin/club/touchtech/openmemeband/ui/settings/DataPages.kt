@@ -125,7 +125,7 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
             row {
                 SettingsNavRow(
                     stringResource(R.string.traxk_drive_title),
-                    stringResource(R.string.traxk_drive_row),
+                    driveBackupLine(),
                     icon = R.drawable.ic_shield_check,
                     iconContainer = Omb.colors.mintContainer,
                     iconContent = Omb.colors.onMintContainer,
