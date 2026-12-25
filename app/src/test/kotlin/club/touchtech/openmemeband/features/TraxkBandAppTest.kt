@@ -3,10 +3,12 @@ package club.touchtech.openmemeband.features
 import android.content.Context
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.RestTimesStore
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.TraxkNotes
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.putSleep
+import club.touchtech.openmemeband.protocol.activity.RestTimes
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
@@ -19,9 +21,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -110,6 +114,128 @@ class TraxkBandAppTest {
         val sent = traxk.config().getJSONArray("x").getJSONObject(0).getString("n")
         TraxkNotes.take(context, JSONArray("""[{"i":"1","k":"set","st":$now,"at":${now + 90},"x":"$sent","r":7}]"""), now + 90)
         assertEquals(2, StrengthLogStore.sessions(context).single().exercises.single().sets.size)
+    }
+
+    // --- the plan of the strength sessions, for a wrist app that can keep one ---
+
+    private fun hello() = millis.also { millis += 60_000 }.let { fromBand("""{"t":"hello","v":2}""") }
+
+    private fun ask(version: String, piece: Int) = fromBand("""{"t":"iron","v":"$version","k":$piece}""")
+
+    private fun last(kind: String) = sent(kind).last().let { JSONObject(it.substring(it.indexOf("{\""))) }
+
+    /** Exercise [name] done for a set [daysAgo], or just now. */
+    private fun done(name: String, daysAgo: Int) = (now - daysAgo * 86_400L).let { at ->
+        StrengthLogStore.change(context, at) { StrengthLog.add(it, name, StrengthLog.Entry(8, 60.0, at)) }
+    }
+
+    @Test
+    fun `the wrist is told which plan there is and gets the pieces that it asks for`() {
+        done("Squat", daysAgo = 2)
+        hello()
+        val cfg = last("cfg")
+        assertFalse("the list is for an older one", cfg.has("x"))
+        assertEquals(1, cfg.getInt("in"))
+        assertEquals(emptyList<String>(), sent("iron"))
+        ask(cfg.getString("iv"), 0)
+        val piece = last("iron")
+        assertEquals(cfg.getString("iv"), piece.getString("v"))
+        assertEquals("Squat", piece.getJSONArray("x").getJSONObject(0).getString("n"))
+        // Opened again with nothing new: the same plan, which the wrist has already.
+        hello()
+        assertEquals(cfg.getString("iv"), last("cfg").getString("iv"))
+    }
+
+    @Test
+    fun `a plan with nothing in it is one too`() {
+        hello()
+        ask(last("cfg").getString("iv"), 0)
+        assertEquals(RestTimes.USUAL_S, last("iron").getInt("p"))
+        assertFalse(last("iron").has("x"))
+    }
+
+    @Test
+    fun `a rest chosen on the phone is in the plan`() {
+        done("Squat", daysAgo = 2)
+        hello()
+        val before = last("cfg").getString("iv")
+        RestTimesStore.choose(context, "Squat", warmUp = false, seconds = 180)
+        hello()
+        assertNotEquals(before, last("cfg").getString("iv"))
+        ask(last("cfg").getString("iv"), 0)
+        assertEquals(180, last("iron").getInt("p"))
+    }
+
+    @Test
+    fun `an old plan asked for again gets the version of the new one instead`() {
+        done("Squat", daysAgo = 2)
+        hello()
+        val old = last("cfg").getString("iv")
+        done("Row", daysAgo = 1)
+        // Android closed the app in between: what was sent before isn't known any more.
+        traxk = TraxkBandApp(context, link, scope, store, synced, Dispatchers.Unconfined, clock = { millis }) { syncs++ }
+        ask(old, 0)
+        assertEquals(emptyList<String>(), sent("iron"))
+        assertEquals(2, sent("cfg").size)
+        val new = last("cfg").getString("iv")
+        assertNotEquals(old, new)
+        ask(new, 0)
+        assertEquals(1, sent("iron").size)
+        ask(new, 7)
+        assertEquals("a piece there isn't", 1, sent("iron").size)
+    }
+
+    @Test
+    fun `the phone opened again after Android closed it still answers for the same plan`() {
+        done("Squat", daysAgo = 2)
+        hello()
+        val version = last("cfg").getString("iv")
+        traxk = TraxkBandApp(context, link, scope, store, synced, Dispatchers.Unconfined, clock = { millis }) { syncs++ }
+        ask(version, 0)
+        assertEquals(version, last("iron").getString("v"))
+    }
+
+    @Test
+    fun `sets of a session that is over change the plan and the wrist is told, those of one under way don't`() {
+        done("Squat", daysAgo = 2)
+        hello()
+        val before = last("cfg").getString("iv")
+        fromBand("""{"t":"notes","e":[${notedSet(1, now - 60, now - 60)}]}""")
+        assertEquals("the session goes on", 1, sent("cfg").size)
+        val old = now - 86_400
+        fromBand("""{"t":"notes","e":[${notedSet(2, old, old)}]}""")
+        assertEquals(2, sent("cfg").size)
+        assertNotEquals(before, last("cfg").getString("iv"))
+        // Nothing changes in it with a note that was filed already.
+        fromBand("""{"t":"notes","e":[${notedSet(2, old, old)}]}""")
+        assertEquals(2, sent("cfg").size)
+    }
+
+    @Test
+    fun `an older wrist app is only told of its exercises when it says hello`() {
+        done("Squat", daysAgo = 2)
+        fromBand("""{"t":"hello","v":1}""")
+        assertEquals("Squat", last("cfg").getJSONArray("x").getJSONObject(0).getString("n"))
+        assertFalse(last("cfg").has("iv"))
+        fromBand("""{"t":"notes","e":[${notedSet(2, now - 86_400, now - 86_400)}]}""")
+        assertEquals(1, sent("cfg").size)
+    }
+
+    @Test
+    fun `an exercise whose name wouldn't come back whole isn't in the plan`() {
+        done("Row", daysAgo = 2)
+        done("Squat ".repeat(21).trim(), daysAgo = 1)
+        hello()
+        ask(last("cfg").getString("iv"), 0)
+        assertEquals("""[{"n":"Row","s":[[8,60]]}]""", last("iron").getJSONArray("x").toString())
+        assertEquals("[[[0,1]]]", last("iron").getJSONArray("q").toString())
+    }
+
+    @Test
+    fun `a warm-up noted on the wrist is one in the log`() {
+        take(listOf("""{"i":"1","k":"set","st":$now,"at":$now,"x":"Row","r":10,"w":20,"u":1}""", notedSet(2, now, now + 90)), now + 90)
+        val sets = StrengthLogStore.sessions(context).single().exercises.single().sets
+        assertEquals(listOf(true, false), sets.map { it.warmUp })
     }
 
     @Test

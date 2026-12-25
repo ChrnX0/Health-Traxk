@@ -5,12 +5,13 @@
     <string name="traxk_band_desc">A noite, seu humor e suas séries, direto no pulso</string>
     <string name="traxk_band_open">Notas de humor\u00A0· Gerenciar</string>
     <string name="traxk_band_install_title">Coloque o Traxk na pulseira</string>
-    <string name="traxk_band_install_body">Veja a noite sem o celular, anote o humor em dois toques e deixe a pulseira contar o descanso entre as séries.</string>
+    <string name="traxk_band_install_body">Veja a noite sem o celular, anote o humor em dois toques e siga a sua rotina de musculação pelo pulso, com o descanso contado entre as séries.</string>
     <string name="traxk_band_install_missing">Esta versão não traz o app da pulseira. Instale por Mostradores e apps.</string>
     <string name="traxk_band_show">Abrir na pulseira</string>
     <string name="traxk_band_opening">Abrindo na pulseira</string>
-    <string name="traxk_band_how">A pulseira recebe a noite quando você abre o Traxk nela com o celular por perto, e guarda. O que você anota longe do celular fica na pulseira e chega aqui na próxima vez que abrir por perto.</string>
+    <string name="traxk_band_how">A pulseira recebe a noite e a sua rotina de musculação quando você abre o Traxk nela com o celular por perto, e guarda. O que você anota longe do celular fica na pulseira e chega aqui na próxima vez que abrir por perto.</string>
     <string name="traxk_band_strength">As séries fechadas na pulseira entram aqui</string>
+    <string name="traxk_band_strength_how">No Traxk, toque em Musculação. Os exercícios vêm na ordem da sua rotina, cada série já com as repetições e a carga da última vez, e o descanso é o que você escolheu no celular. O toque no nome do exercício troca a série por um aquecimento.</string>
     <string name="traxk_band_update_sub">Este app traz um Traxk mais novo</string>
     <string name="traxk_band_remove_sub">O que já chegou ao celular continua aqui</string>
     <string name="traxk_band_remove_q">Remover o Traxk da pulseira? As notas que ainda não chegaram ao celular se perdem.</string>

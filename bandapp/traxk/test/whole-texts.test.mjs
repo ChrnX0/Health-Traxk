@@ -106,6 +106,78 @@ test('a set shows its name and its load whole', () => {
   }))))
 })
 
+// What the phone tells of a routine with the exercises [x]: all the sets of the first one, and then those of the others.
+const routine = (x, v = 'a') => ({ t: 'iron', v, k: 0, p: 90, q: [x.map((e, n) => [n, e.s.length])], x })
+
+/** The app with the plan [m] of the phone. */
+function withPlan(l, m) {
+  const a = start({ l })
+  a.receive({ t: 'cfg', l, o: -180, h24: true, iv: m.v, in: 1 })
+  a.receive(m)
+  return a
+}
+
+test('the list of a routine shows its titles and its buttons whole', () => {
+  assertWhole(LANGUAGES.flatMap((l) => {
+    const x = [...NAMES, ...Array.from({ length: 10 }, (_, n) => 'Rosca ' + n)].map((n) => ({ n, s: [[10, 20]] }))
+    const a = withPlan(l, { ...routine(x), q: [[[0, 2], [1, 1], [2, 1]]] })
+    openSet(a, NAMES[1])
+    a.app.closeSet()
+    a.app.skipRest()
+    a.app.openPick()
+    assert.deepEqual(a.app.exercises.map((e) => e.kind[0]).join(''), 'eeheheeeeeeeeeme')
+    assert.match(a.text(), l === 'pt' ? /A SEGUIR .* FEITOS .* OUTROS .* Mais exercícios Série livre Descanso do celular/ : /UP NEXT .* DONE .* OTHERS .* More exercises Free set Rest set on phone/)
+    const all = unread(a.tree())
+    a.app.cycleRest()
+    return [[l, all], [`${l}, a rest chosen here`, unread(a.tree())]]
+  }))
+})
+
+test('a set and a warm-up out of so many show whole', () => {
+  assertWhole(LANGUAGES.flatMap((l) => SET_NAMES.flatMap((n) => {
+    const sets = Array.from({ length: 20 }, () => [200, 997.75])
+    const a = openSet(withPlan(l, routine([{ n, s: sets, u: sets.slice(0, 5) }])), n)
+    const pages = []
+    for (let set = 0; set < 26; set++) {
+      if ([0, 4, 5, 24, 25].includes(set)) pages.push([`${l} ${n} ${a.app.setTitle}`, unread(a.tree())])
+      a.app.closeSet()
+      a.app.skipRest()
+    }
+    assert.deepEqual(pages.length, 5)
+    return pages
+  })))
+})
+
+test('the rest tells whole what was done and what comes', () => {
+  const kg = [[], [102.25], [997.75], [1000]]
+  assertWhole(LANGUAGES.flatMap((l) => SET_NAMES.flatMap((next) => kg.flatMap((w) => [true, false].flatMap((warm) => {
+    const set = [200, ...w]
+    const other = { n: next, s: [set], ...(warm ? { u: [set, set] } : {}) }
+    const a = openSet(withPlan(l, routine([{ n: 'Terra', s: [set, set], u: [set, set] }, other])), 'Terra')
+    const pages = []
+    // Two warm-ups and two sets of the first one, and then the other to its last set.
+    for (let n = 0; n < (warm ? 7 : 5); n++) {
+      a.app.closeSet()
+      pages.push([`${l} ${next} ${w} ${a.app.lastSet} ${a.app.nextSet} ${a.app.nextLoad}`, unread(a.tree())])
+      a.app.skipRest()
+    }
+    assert.match(pages[3][0], new RegExp(`(Depois|Next): ${next}`))
+    assert.match(pages.at(-1)[0], /Rotina completa|Routine complete/)
+    return pages
+  })))))
+})
+
+test('a workout of warm-ups only shows its end whole', () => {
+  assertWhole(LANGUAGES.map((l) => {
+    const a = openSet(withPlan(l, routine([{ n: 'Supino', s: [[8, 60]], u: [[10, 20]] }])), 'Supino')
+    a.app.closeSet()
+    a.app.skipRest()
+    a.app.finish()
+    assert.match(a.text(), /Só aquecimento|Warm-up only/)
+    return [l, unread(a.tree())]
+  }))
+})
+
 test('the rest and the summary show whole, also after many sets', () => {
   const [n] = SET_NAMES
   assertWhole(LANGUAGES.flatMap((l) => [undefined, 102.25, 1000].flatMap((w) => {
