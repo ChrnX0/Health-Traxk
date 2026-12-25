@@ -71,16 +71,16 @@ public class PersonalRange internal constructor(
         private const val PULLED_IN_SD = 0.8238
 
         /** Few nights know neither the middle nor the spread well: 27% wider with 7 nights, 12% with 14, 4% with 42. Within 1% of what Student's t asks for. */
-        private const val WIDER_WITH_FEW = 1.6
+        internal const val WIDER_WITH_FEW = 1.6
 
         /** Standard error of a mean without its outer fifths against that of a plain mean. */
         private const val WITHOUT_FIFTHS = 1.07
 
         /** How far to each side something known 95% of the time reaches, in its spreads. */
-        private const val MARGIN = 1.96
+        internal const val MARGIN = 1.96
 
         /** How much a night goes along with the one before it. The same for everybody: worked out from the nights of each, it told no better. */
-        private const val CARRY = 0.3
+        internal const val CARRY = 0.3
 
         /** How much further off the middle of some nights may be, squared, because they go along with each other and it leaves out the outer fifths. */
         private const val MIDDLE_DOUBT = WITHOUT_FIFTHS * WITHOUT_FIFTHS * (1 + CARRY) / (1 - CARRY)
