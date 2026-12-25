@@ -438,6 +438,7 @@ class MyAirSyncerTest {
         enter()
         assertEquals(listOf(lastNight.minusDays(60), lastNight), evenings())
         assertEquals("the last nights are here all the same", listOf(null, true), listOf(syncer.state.value.trouble, syncer.state.value.older))
+        assertFalse(MyAirSyncer.readWhole(context))
         myAir.onAsked = {}
         myAir.offline = false
         wait(Duration.ofHours(13))
@@ -445,6 +446,7 @@ class MyAirSyncerTest {
         assertEquals(listOf("2025-12-26 2026-01-09", "2025-06-29 2025-09-26"), windows().drop(3).take(2))
         assertEquals(3, evenings().size)
         assertFalse(syncer.state.value.older)
+        assertTrue(MyAirSyncer.readWhole(context))
     }
 
     @Test
