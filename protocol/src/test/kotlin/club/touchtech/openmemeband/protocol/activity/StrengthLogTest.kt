@@ -43,8 +43,9 @@ class StrengthLogTest {
     }
 
     @Test
-    fun `a set goes by its time and takes an empty exercise with it`() {
-        val s = Session("s", 1, listOf(Exercise("Squat", listOf(Entry(5, 50.0, 10), Entry(5, 50.0, 20))), Exercise("Row", listOf(Entry(8, null, 30)))))
+    fun `a set taken back on the wrist goes by its time and takes an empty exercise with it`() {
+        fun wrist(kg: Double?, at: Long) = Entry(5, kg, at, wrist = true)
+        val s = Session("s", 1, listOf(Exercise("Squat", listOf(wrist(50.0, 10), wrist(50.0, 20))), Exercise("Row", listOf(wrist(null, 30)))))
         assertEquals(listOf(10L), StrengthLog.removeAt(s, 20).exercises[0].sets.map { it.at })
         assertEquals(listOf("Squat"), StrengthLog.removeAt(s, 30).exercises.map { it.name })
         assertEquals(s, StrengthLog.removeAt(s, 99))
@@ -162,7 +163,18 @@ class StrengthLogTest {
     @Test
     fun `two sets in the same second are two sets`() {
         val s = StrengthLog.add(StrengthLog.add(empty, "Squat", Entry(8, 60.0, 1100)), "Row", Entry(10, 40.0, 1100))
-        assertEquals(1, StrengthLog.removeAt(s, 1100).setCount)
+        assertEquals(listOf(1100L, 1101L), s.exercises.flatMap { it.sets }.map { it.at })
+    }
+
+    /** The wrist goes on saying the second that it wrote down, which another set may have had by the time its own got here. */
+    @Test
+    fun `what the wrist takes back is never a set of the phone`() {
+        val phone = Session("s", 1000, listOf(Exercise("Squat", listOf(Entry(5, 50.0, 1100), Entry(5, 50.0, 1101)))))
+        val both = StrengthLog.add(phone, "Squat", Entry(8, 40.0, 1100, wrist = true))
+        assertEquals(Entry(8, 40.0, 1102, wrist = true), StrengthLog.ofWristAt(both, 1100))
+        assertEquals(phone, StrengthLog.removeAt(both, 1100))
+        assertNull(StrengthLog.ofWristAt(phone, 1100))
+        assertEquals(phone, StrengthLog.removeAt(phone, 1100), "it was already taken out here")
     }
 
     /** The notes of the wrist get here when they can, and may be older than what is written down by then. */
@@ -230,6 +242,7 @@ class StrengthLogTest {
         assertEquals(session(21_000), StrengthLog.ofWrist(listOf(both), 21_000, 21_000), "also when it had sets of the phone")
         val guessed = session(20_000).copy(exercises = listOf(Exercise("Squat", listOf(Entry(8, 60.0, 20_060, estimated = true)))))
         assertEquals(session(21_000), StrengthLog.ofWrist(listOf(guessed), 21_000, 21_000), "nobody knows when a guessed one was")
+        assertEquals(session(21_000), StrengthLog.ofWrist(listOf(phone), 21_000, 21_000, estimated = true), "nor puts one among those that were known")
         val nearer = session(27_000, 27_000)
         assertEquals(Session("25000", 25_000, nearer.exercises, starts = listOf(27_000)), StrengthLog.ofWrist(listOf(phone, nearer), 25_000, 25_000), "of two it is the nearest one")
     }

@@ -56,11 +56,13 @@ public object StrengthLog {
     /**
      * The session that a set done at [at] goes into, noted on the wrist in the workout that began there at [start]: the one that goes by it, or else the nearest
      * one of the phone that wasn't over by then, or a new one. Whoever ended a workout on the wrist and began another there meant it, so one that has
-     * a set of the wrist is never the other's.
+     * a set of the wrist is never the other's. Nor is an [estimated] set put into one of the phone: with a guess in it, a session can't be matched with
+     * what was measured at the time any more.
      */
-    public fun ofWrist(sessions: List<Session>, start: Long, at: Long): Session {
+    public fun ofWrist(sessions: List<Session>, start: Long, at: Long, estimated: Boolean = false): Session {
         sessions.firstOrNull { it.isOf(start) }?.let { return it }
-        val near = sessions.filter { s -> s.exercises.none { e -> e.sets.any { it.wrist || it.estimated } } && s.apart(at, at) < OVER_S }.minByOrNull { it.apart(at, at) }
+        val known = if (estimated) emptyList() else sessions.filter { s -> s.exercises.none { e -> e.sets.any { it.wrist || it.estimated } } }
+        val near = known.filter { it.apart(at, at) < OVER_S }.minByOrNull { it.apart(at, at) }
         return when {
             near == null -> Session(start.toString(), start, emptyList())
             start < near.start -> near.copy(id = start.toString(), start = start, starts = near.starts + near.start)
@@ -184,10 +186,17 @@ public object StrengthLog {
         },
     )
 
-    /** Takes out the set logged at [at], wherever it is; the same session when there's none. */
-    public fun removeAt(session: Session, at: Long): Session = session.copy(
-        exercises = session.exercises.mapNotNull { e -> if (e.sets.none { it.at == at }) e else e.copy(sets = e.sets.filter { it.at != at }).takeIf { it.sets.isNotEmpty() } },
-    )
+    /** The set that the wrist says it logged at [at]. Where another had that second by the time it got here, it stands at the next one that was free, as [add] does. */
+    public fun ofWristAt(session: Session, at: Long): Entry? {
+        val sets = session.exercises.flatMap { it.sets }.associateBy { it.at }
+        return generateSequence(at) { it + 1 }.map { sets[it] }.takeWhile { it != null }.firstOrNull { it?.wrist == true }
+    }
+
+    /** Takes out the set that the wrist logged at [at], and none of the phone; the same session when it isn't there. */
+    public fun removeAt(session: Session, at: Long): Session {
+        val set = ofWristAt(session, at) ?: return session
+        return session.exercises.filter { set in it.sets }.fold(session) { left, e -> remove(left, e.name, set) }
+    }
 
     /** The exercises done last, newest first, each with only its latest set: what to start from next time. A warm-up is that only for one that has nothing else. */
     public fun recent(sessions: List<Session>, max: Int): List<Exercise> = sessions.flatMap { it.exercises }
