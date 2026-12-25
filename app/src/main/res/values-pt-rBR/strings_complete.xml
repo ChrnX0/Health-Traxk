@@ -133,6 +133,7 @@
     <string name="alerts_rules_add_word">Adicione palavras separadas por vírgula</string>
     <string name="alerts_rules_clear">Limpar todas as regras</string>
     <string name="alerts_rules_cooldown">Vibrar no máximo uma vez a cada</string>
+    <string name="alerts_rules_no_limit">Sem limite</string>
     <string name="alerts_rules_every">A cada</string>
     <string name="alerts_rules_in_short">Em resumo</string>
     <string name="alerts_rules_list_custom">Regras personalizadas</string>
@@ -146,6 +147,7 @@
     <string name="alerts_rules_priority">Prioridade</string>
     <string name="alerts_rules_priority_sub">Avisa mesmo no horário silencioso, no Não perturbe e com a tela ligada</string>
     <string name="alerts_rules_repeat">Vibrar de novo enquanto não for lida</string>
+    <string name="alerts_rules_no_repeat">Nunca</string>
     <string name="alerts_rules_row_default">%1$s\u00A0· todos no padrão</string>
     <string name="alerts_rules_row_title">Regras por app</string>
     <string name="alerts_rules_s_cooldown">no máximo a cada %1$s</string>
@@ -162,7 +164,6 @@
     <string name="alerts_rules_title">Regras de %1$s</string>
     <string name="alerts_rules_title_only">Somente o título</string>
     <string name="alerts_rules_title_only_sub">Mostra de quem é, sem a mensagem</string>
-    <string name="alerts_rules_up_to">Até</string>
     <string name="alerts_screen_off">Somente com a tela desligada</string>
     <string name="alerts_screen_off_sub">Não avisa enquanto você usa o celular</string>
     <string name="alerts_state_connect_sub">Esta configuração fica na pulseira.</string>
@@ -356,7 +357,7 @@
     <string name="bandsettings_aod_sub">Mantém a hora na tela quando a pulseira está inativa. Gasta mais bateria.</string>
     <string name="bandsettings_aod_title">Tela sempre ativa</string>
     <string name="bandsettings_aod_unknown">A opção atual não é reconhecida pelo app (%1$d). Escolha outra para alterá-la.</string>
-    <string name="bandsettings_language_sub">Igual ao celular (%1$s)\u00A0· muda junto com ele</string>
+    <string name="bandsettings_language_sub">Igual ao celular: %1$s\u00A0· muda junto com ele</string>
     <string name="bandsettings_layout_apps">Apps na pulseira</string>
     <string name="bandsettings_layout_apps_note">Os nomes vêm da pulseira. Arraste pela alça ou mantenha um app pressionado para movê-lo. Se a pasta “Raramente usados” estiver disponível, arraste o app para baixo dela.</string>
     <string name="bandsettings_layout_full">A lista está cheia. Remova um treino para adicionar outro.</string>

@@ -134,7 +134,6 @@
     <string name="fa_delete_built_in_q">Delete the face \"%1$s\" from the band? It came with the band, and the app can\'t bring it back yet.</string>
     <string name="fa_remove_app_q">Remove \"%1$s\" from the band?</string>
     <string name="nr_no_rules">No rules</string>
-    <string name="nr_off">Off</string>
     <string name="wc_title">World clocks</string>
     <string name="wc_none">No world clocks yet.</string>
     <string name="wc_add">Add city</string>

@@ -220,8 +220,10 @@
     <string name="traxk_quality_unchanged_note">This only tells where readings are missing. The values received don’t change.</string>
 
     <string name="traxk_tz_title">This night’s time zone</string>
+    <string name="traxk_tz_workout_title">This workout’s time zone</string>
     <string name="traxk_tz_body">Recorded in the %1$s time zone. Your phone is now in %2$s.</string>
     <string name="traxk_tz_origin">That night’s time zone (%1$s)</string>
+    <string name="traxk_tz_workout_origin">That workout’s time zone (%1$s)</string>
     <string name="traxk_tz_local">Current time zone (%1$s)</string>
     <string name="traxk_tz_shown_in">Times in the %1$s time zone</string>
 

@@ -188,7 +188,7 @@ class OneStopEachTest : WholeTexts() {
         go(Route.WorldClocks)
         tap("Adicionar cidade")
         assertField("Buscar cidades", "toquio")
-        assertHeard("Tóquio, UTC +9 · Asia/Tokyo")
+        assertHeard("Tóquio, UTC+9 · Asia/Tokyo")
     }
 
     @Test

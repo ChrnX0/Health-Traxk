@@ -221,8 +221,10 @@
     <string name="traxk_quality_unchanged_note">Isto só avisa onde faltam leituras. Os valores recebidos não mudam.</string>
 
     <string name="traxk_tz_title">Fuso horário desta noite</string>
-    <string name="traxk_tz_body">Registrada no fuso %1$s. Seu celular agora está no fuso %2$s.</string>
+    <string name="traxk_tz_workout_title">Fuso horário deste treino</string>
+    <string name="traxk_tz_body">O registro foi feito no fuso %1$s. Seu celular agora está no fuso %2$s.</string>
     <string name="traxk_tz_origin">Fuso daquela noite (%1$s)</string>
+    <string name="traxk_tz_workout_origin">Fuso daquele treino (%1$s)</string>
     <string name="traxk_tz_local">Fuso de agora (%1$s)</string>
     <string name="traxk_tz_shown_in">Horários no fuso %1$s</string>
 

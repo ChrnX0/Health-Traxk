@@ -186,7 +186,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         }
         if (tzContext.differsFromCurrent) {
             item(key = "timezone") {
-                TimelineZoneToggleCard(tzContext, zoneMode) { zoneMode = it }
+                TimelineZoneToggleCard(tzContext, zoneMode, workout = true) { zoneMode = it }
             }
         }
         val route = extras?.route.orEmpty()
