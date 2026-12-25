@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.core.graphics.Insets
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
@@ -14,6 +15,7 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandPins
 import club.touchtech.openmemeband.features.BandSupport
+import club.touchtech.openmemeband.features.PinEdit
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.features.SettingOutcome
 import club.touchtech.openmemeband.protocol.features.SettingKind
@@ -34,6 +36,9 @@ class BandPinInUseTest : RealUse() {
     private val memory get() = app.features.settingMemory
     private fun change() = memory.records.value.lastChange(BandPins.KEY)
     private fun messages() = band.commands.count { it == "2/21" }
+
+    /** What the card says of a band without a PIN, in full. Right under it stands how the last change went. */
+    private val none get() = app.getString(R.string.pin_none).replace('\u00a0', ' ')
 
     /** The page of a band that has this [pin], or none. */
     private fun openPage(pin: String? = null) {
@@ -67,6 +72,11 @@ class BandPinInUseTest : RealUse() {
     private fun button(name: String): SemanticsNode = find(name, ::inFront) { it.config.getOrNull(SemanticsActions.OnClick) != null }
 
     private fun canPress(name: String) = SemanticsProperties.Disabled !in button(name).config
+
+    private fun canType(field: String) = inFront().any { field in words(it) && SemanticsActions.SetText in it.config }
+
+    /** What the window that is open says, and not the page behind it. */
+    private fun assertInFront(text: String) = assertTrue("no '$text' in front: ${inFront().map(::words)}", await { inFront().any { text in words(it) } })
 
     /** Closes the window that is open. */
     private fun shut() {
@@ -162,7 +172,7 @@ class BandPinInUseTest : RealUse() {
         type(AGAIN, "731905")
         assertSees(DIFFER)
         assertFalse("with two that differ", canPress("Criar PIN"))
-        type(AGAIN, "731904")
+        type(AGAIN, "7319 04a8")
         assertGone(DIFFER)
         tap("Criar PIN")
         assertDone(HAS)
@@ -174,7 +184,8 @@ class BandPinInUseTest : RealUse() {
         band.refuses += "2/21"
         openPage()
         give("Criar PIN", "731904")
-        assertTrue("${inFront().map(::words)}", await { inFront().any { "A pulseira recusou" in words(it) && "Nada mudou nela" in words(it) } })
+        assertInFront("A pulseira recusou")
+        assertInFront("Nada mudou nela")
         assertEquals("what was typed is gone", 6, typed(FIRST).length)
         assertNull(band.pin)
         band.refuses -= "2/21"
@@ -192,11 +203,63 @@ class BandPinInUseTest : RealUse() {
         val button = button("Criar PIN").config[SemanticsActions.OnClick]
         repeat(2) { button.action?.invoke() }
         settle(500)
-        assertTrue("${inFront().map(::words)}", await { inFront().any { "Enviado, esperando a pulseira" in words(it) } })
+        assertInFront("Enviado, esperando a pulseira")
         assertFalse(canPress("Criar PIN"))
+        assertEquals("another PIN could be typed over the one that was sent", listOf(false, false), listOf(FIRST, AGAIN).map(::canType))
         assertFalse("told that the band is away", sees("Pulseira desconectada"))
         assertDone(HAS)
         assertEquals(1, messages())
+    }
+
+    @Test
+    fun `while one is on its way the card says so too, and lets no other go`() {
+        band.answerMs = 4_000
+        openPage()
+        give("Criar PIN", "731904")
+        shut()
+        assertUnder(none, "Enviado, esperando a pulseira")
+        assertFalse(canPress("Criar PIN"))
+        assertDone(HAS)
+        assertTrue(canPress("Trocar PIN"))
+    }
+
+    /** The message at the foot of the app is for whoever can't see the window nor the card. */
+    @Test
+    fun `how it ended is told once, by the window or by the card`() {
+        band.refuses += "2/21"
+        openPage()
+        tap("Criar PIN")
+        // With the keyboard up the window has no room under it for the card.
+        cover(Insets.of(0, 24, 0, 24), keyboard = 3_200)
+        assertTrue(await { nodes().none { none in words(it) && it.boundsInRoot.height > 0 } })
+        fill("731904")
+        tap("Criar PIN")
+        assertInFront("A pulseira recusou")
+        settle(1_000)
+        assertFalse("in the window, and in a message", sees(MESSAGE))
+        band.answerMs = 4_000
+        tap("Criar PIN")
+        cover(Insets.of(0, 24, 0, 24))
+        shut()
+        assertUnder(none, "Enviado, esperando a pulseira")
+        assertUnder(none, "A pulseira recusou")
+        settle(1_000)
+        assertFalse("on the card, and in a message", sees(MESSAGE))
+    }
+
+    @Test
+    fun `a window opened later doesn't tell how the one before ended`() {
+        band.refuses += "2/21"
+        openPage()
+        tap("Criar PIN")
+        assertInFront("O app não guarda este PIN")
+        fill("731904")
+        tap("Criar PIN")
+        assertInFront("A pulseira recusou")
+        shut()
+        tap("Criar PIN")
+        assertInFront("O app não guarda este PIN")
+        assertFalse("${inFront().map(::words)}", inFront().any { "A pulseira recusou" in words(it) })
     }
 
     /** Of one that was made, the next reading tells. Of one changed for another nobody but the wrist can. */
@@ -205,7 +268,7 @@ class BandPinInUseTest : RealUse() {
         openPage("112233")
         band.deafTo += "2/21"
         give("Trocar PIN", "904731")
-        assertTrue("${inFront().map(::words)}", await { inFront().any { UNKNOWN in words(it) } })
+        assertInFront(UNKNOWN)
         shut()
         assertSees(UNKNOWN)
         band.deafTo -= "2/21"
@@ -221,7 +284,7 @@ class BandPinInUseTest : RealUse() {
         openPage()
         band.deafTo += "2/21"
         give("Criar PIN", "731904")
-        assertTrue("${inFront().map(::words)}", await { inFront().any { "sem resposta" in words(it) } })
+        assertInFront("sem resposta")
         shut()
         settle(10_000)
         assertSees("sem resposta")
@@ -237,7 +300,7 @@ class BandPinInUseTest : RealUse() {
         openPage()
         band.writes = Answers.YES_BUT_KEEPS
         give("Criar PIN", "731904")
-        assertTrue("${inFront().map(::words)}", await { inFront().any { "A pulseira continua sem PIN" in words(it) } })
+        assertInFront("A pulseira continua sem PIN")
         band.writes = Answers.YES
         tap("Criar PIN")
         assertDone(HAS)
@@ -253,12 +316,43 @@ class BandPinInUseTest : RealUse() {
         tap("Criar PIN")
         fill("731904")
         away()
-        assertTrue("${inFront().map(::words)}", await { inFront().any { "Pulseira desconectada" in words(it) } })
+        assertInFront("Pulseira desconectada")
         assertFalse(canPress("Criar PIN"))
+        // Whether it has one by now is still to be heard: the message would be another.
+        band.deafTo += "2/9"
         near()
+        assertInFront("Consultando a pulseira")
+        assertFalse(canPress("Criar PIN"))
+        band.deafTo -= "2/9"
         tap("Criar PIN")
         assertDone(HAS)
         assertEquals("731904", band.pin)
+    }
+
+    @Test
+    fun `of a band that is away the card doesn't say whether it has one`() {
+        openPage("112233")
+        away()
+        assertGone(HAS)
+        assertEquals(emptyList<String>(), listOf(NONE, LOCKED, "Criar PIN", "Trocar PIN", "Remover PIN").filter(::sees))
+        near()
+        assertSees(HAS)
+    }
+
+    /** It was locked as the link was lost. It may have started again since, and nobody typed the PIN. */
+    @Test
+    fun `a band that comes back open has proven nothing`() {
+        openPage()
+        give("Criar PIN", "731904")
+        assertDone(HAS)
+        band.wear(false)
+        assertSees(LOCKED)
+        away()
+        band.lock.value = BandPreferences.withPin("731904")
+        near()
+        assertSees(HAS)
+        settle(1_000)
+        assertEquals(listOf("em teste", TRY), listOf("em teste", TRY).filter(::sees))
     }
 
     @Test
@@ -306,6 +400,45 @@ class BandPinInUseTest : RealUse() {
         assertFalse("nobody here knows that PIN", sees(TRY))
         band.lock.value = BandPreferences.LOCK
         assertSees(NONE)
+        give("Criar PIN", "731904")
+        assertDone(HAS)
+        assertSees(TRY)
+        band.lock.value = BandPreferences.LOCK
+        assertSees(NONE)
+        assertEquals("that PIN is gone", emptyList<String>(), listOf("Confirmado pela pulseira", TRY).filter(::sees))
+        assertSees("Na pulseira")
+    }
+
+    @Test
+    fun `the question closes once there is nothing to take away, and with its yes`() {
+        fun asks() = inFront().any { "Remover o PIN?" in words(it) }
+        openPage("112233")
+        tap("Remover PIN")
+        assertTrue(asks())
+        band.lock.value = BandPreferences.LOCK
+        assertTrue("it was taken away on the wrist", await { !asks() })
+        assertEquals(0, messages())
+        band.lock.value = BandPreferences.withPin("112233")
+        assertSees(HAS)
+        band.deafTo += "2/21"
+        tap("Remover PIN")
+        tap("Remover")
+        assertFalse("a second one could go out", asks())
+        assertSees("sem resposta")
+        assertSees(HAS)
+    }
+
+    /** The band is asked every time what it has. How the last change went is told for a day. */
+    @Test
+    fun `made two days ago, it is no news any more`() {
+        val then = System.currentTimeMillis() - Duration.ofDays(2).toMillis()
+        val made = """{"id":$then,"key":"${BandPins.KEY}","after":"${PinEdit.CREATE}","at":$then,"outcome":"${SettingOutcome.CONFIRMED}","ended":$then}"""
+        val kept = """{"values":{},"deliveries":{},"proven":[],"changes":[$made]}"""
+        app.getSharedPreferences(SettingMemory.PREFS, 0).edit().putString(SimulatedBand.ADDRESS, kept).commit()
+        openPage("731904")
+        assertEquals("nothing was made", then, change()?.at)
+        assertSees("Na pulseira")
+        assertFalse(sees("Confirmado pela pulseira"))
     }
 
     @Test
@@ -327,7 +460,9 @@ class BandPinInUseTest : RealUse() {
         assertFalse("on the screen", (nodes() + parts()).any { has(it.config.toString()) })
         assertFalse("in what is kept of the screen", has(savedState()))
         assertFalse("in the log", LogBook.tail.value.any { has(it.toString()) })
-        assertFalse("in the diagnostic", runBlocking { app.bandManager.featureReport() }.any(::has))
+        val diagnostic = runBlocking { app.bandManager.featureReport() }
+        assertFalse("in the diagnostic", diagnostic.any(::has))
+        assertTrue("$diagnostic", diagnostic.any { "Band PIN: one; changes 2, refused 0" in it })
         // The preferences are written a moment later, and all at once.
         app.getSharedPreferences(SettingMemory.PREFS, 0).edit().commit()
         val files = File(app.applicationInfo.dataDir).walk().filter { it.isFile }.map { it.name to it.readBytes().toString(Charsets.ISO_8859_1) }.toList()
@@ -424,9 +559,18 @@ class BandPinInUseTest : RealUse() {
         go(Route.DisplayLock)
         assertSees("Defina o PIN na pulseira.")
         assertFalse(sees("Criar PIN"))
+        val key = BandSupport.setting(SettingKind.OFF_WRIST_LOCK)
+        memory.clearChanges()
+        memory.sent(key, OFF, ON)
+        band.lock.value = BandPreferences.withPin()
+        assertTrue("${memory.records.value.lastChange(key)}", await { memory.records.value.lastChange(key)?.outcome == SettingOutcome.CONFIRMED })
+        go(Route.ControlHistory)
+        assertSees("Bloquear ao tirar do pulso")
+        assertSees("Desfazer")
         go(Tab.BAND)
         tap("Tela e aparência")
         assertTrue("no switch", await { nodes().any { SemanticsProperties.ToggleableState in it.config && NAME in words(it) } })
+        assertEquals("the lock has another row", 1, texts().count { it.startsWith("$NAME ") })
     }
 
     private companion object {
@@ -439,6 +583,9 @@ class BandPinInUseTest : RealUse() {
         const val AGAIN = "Repita o PIN"
         const val DIFFER = "Os dois PINs são diferentes"
         const val UNKNOWN = "Ela pode estar com o PIN de antes ou com o novo"
+
+        /** What the app says at its foot of a PIN that was turned down, to whoever isn't looking at the page. */
+        const val MESSAGE = "PIN da pulseira: a pulseira recusou"
 
         /** The switch of before, as the history has it. */
         const val OFF = "08011800"

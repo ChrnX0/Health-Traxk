@@ -11,11 +11,8 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -114,9 +111,9 @@ private fun PinSheet(edit: PinEdit, lock: OffWristLock?, connected: Boolean, rec
         again.clearText()
         onClose()
     }
-    // The last change there was when this window sent one. What came after it is its own, and tells how that ended.
-    var before by rememberSaveable { mutableStateOf<Long?>(null) }
-    val own = records.lastChange(BandPins.KEY)?.takeIf { change -> before?.let { change.id > it } == true }
+    // The last change there was as this window opened. What came after it is its own, and how that ended is told here.
+    val before = rememberSaveable { records.lastChange(BandPins.KEY)?.id ?: 0 }
+    val own = records.lastChange(BandPins.KEY)?.takeIf { it.id > before }
     LaunchedEffect(own?.outcome) { if (own?.outcome == SettingOutcome.CONFIRMED) close() }
     val waiting = records.pinOnItsWay
     val same = pin.text.contentEquals(again.text)
@@ -143,10 +140,7 @@ private fun PinSheet(edit: PinEdit, lock: OffWristLock?, connected: Boolean, rec
             }
             PillButton(
                 stringResource(edit.button),
-                {
-                    before = records.lastChange(BandPins.KEY)?.id ?: 0
-                    vm.setPin(pin.text)
-                },
+                { vm.setPin(pin.text) },
                 Modifier.fillMaxWidth(),
                 enabled = lock != null && !waiting && same && BandPin.isValid(pin.text),
                 large = true,

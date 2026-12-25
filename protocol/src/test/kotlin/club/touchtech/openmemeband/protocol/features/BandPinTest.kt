@@ -43,4 +43,10 @@ class BandPinTest {
         assertEquals(OffWristLock(2, locked = false), OffWristLock.read(told(2, 0)))
         assertEquals(OffWristLock(1), OffWristLock.read(told(1, null)), "a Band 10 with no PIN leaves the rest out")
     }
+
+    @Test
+    fun `there is a lock with a PIN and with one that a card asks for, and none when nothing is said`() {
+        val on = listOf(ByteArray(0), *(1..3).map { ProtoWriter().uint(1, it).toByteArray() }.toTypedArray()).map { OffWristLock.read(it).enabled }
+        assertEquals(listOf(false, false, true, true), on)
+    }
 }

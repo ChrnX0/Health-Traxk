@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The PIN that locks a Band 10 off the wrist, made, changed and taken away from the phone (docs/protocol/spec-weather-music-schedule.md §4.2). First, what the history says was done with it -->
+    <!-- The PIN that locks a Band 10 off the wrist, made, changed and taken away from the phone (docs/protocol/spec-weather-music-schedule.md §4.3). First, what the history says was done with it -->
     <string name="pin_title">Band PIN</string>
     <string name="pin_created">Created</string>
     <string name="pin_changed">Changed</string>

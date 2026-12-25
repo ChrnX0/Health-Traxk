@@ -101,6 +101,9 @@ class BandPinsTest {
         assertEquals("a yes alone", PinEdit.CREATE to SettingOutcome.WAITING, last)
         tells(pin = true)
         assertEquals(PinEdit.CREATE to SettingOutcome.CONFIRMED, last)
+        val asked = link.count("2/9")
+        pass(60_000)
+        assertEquals("it is known, and nothing more is asked", asked, link.count("2/9"))
     }
 
     @Test
@@ -331,6 +334,9 @@ class BandPinsTest {
         comesBack()
         tells(pin = true)
         assertEquals("there is one, and nobody knows which", PinEdit.CHANGE to SettingOutcome.NO_REPLY, last)
+        yes()
+        pass(30_000)
+        assertEquals("nobody asked for this one", PinEdit.CHANGE to SettingOutcome.NO_REPLY, last)
         pins.set(PIN)
         yes()
         assertEquals(PinEdit.CHANGE to SettingOutcome.CONFIRMED, last)
@@ -352,6 +358,21 @@ class BandPinsTest {
         pass(6_000)
         assertEquals(PinEdit.REMOVE to SettingOutcome.WAITING, last)
         assertEquals(0, link.count("2/9") - 1)
+    }
+
+    @Test
+    fun `nor does the end of the wait of one whose answer might be to another`() = lock {
+        tells(pin = true)
+        pins.set(OTHER)
+        pass(30_000)
+        pins.set(PIN)
+        pass(1_000)
+        yes()
+        pass(3_100)
+        assertEquals(PinEdit.CHANGE to SettingOutcome.CONFIRMED, last)
+        pins.set(OTHER)
+        pass(6_000)
+        assertEquals(PinEdit.CHANGE to SettingOutcome.WAITING, last)
     }
 
     @Test
@@ -406,8 +427,10 @@ class BandPinsTest {
         pins.set(PIN)
         yes()
         tells(pin = true)
-        tells(pin = true, locked = true)
-        assertFalse(proven)
+        tells(pin = true)
+        assertFalse("it never locked", proven)
+        repeat(2) { tells(pin = true, locked = true) }
+        assertFalse("nobody has opened it", proven)
         tells(pin = true)
         assertTrue(proven)
     }
