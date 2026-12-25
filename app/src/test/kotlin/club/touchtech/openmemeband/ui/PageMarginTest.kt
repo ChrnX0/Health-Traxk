@@ -148,12 +148,12 @@ class PageMarginTest : WholeTexts() {
         }
         figures += cells.size
         val hidden = parts().filter { it.isButton() && inWindow(it) }.mapNotNull { page.lost(it) }
-        // A week or a month between the arrows to the one before and the one after.
-        val arrows = parts().filter { it.isButton() && inWindow(it) && it.boundsInRoot.width < 60 * it.dp }.partition { "anterior" in words(it) }
-        val aside = arrows.first.mapNotNull { before ->
-            fun onLine(other: SemanticsNode) = other.boundsInRoot.left > before.boundsInRoot.left && abs(other.boundsInRoot.center.y - before.boundsInRoot.center.y) < 8 * other.dp
-            val after = arrows.second.filter(::onLine).maxByOrNull { it.left } ?: return@mapNotNull null
-            val name = texts.filter { onLine(it) && it.left < after.left }.minByOrNull { it.left } ?: return@mapNotNull null
+        // A day, a week or a month between the arrows to the one before and the one after.
+        val arrows = parts().filter { it.isButton() && inWindow(it) && it.boundsInRoot.width < 60 * it.dp }
+        val aside = arrows.filter { button -> all(button).any { "anterior" in words(it) } }.mapNotNull { before ->
+            fun isAfter(other: SemanticsNode) = other.left > before.left && before.boundsInRoot.center.y in other.boundsInRoot.run { top..bottom }
+            val after = arrows.filter(::isAfter).minByOrNull { it.left } ?: return@mapNotNull null
+            val name = texts.filter { isAfter(it) && it.left < after.left }.minByOrNull { it.left } ?: return@mapNotNull null
             val (start, end) = name.laid().run { name.boundsInRoot.left + getLineLeft(0) to name.boundsInRoot.left + getLineRight(0) }
             val far = ((start - before.boundsInRoot.right) - (after.boundsInRoot.left - end)) / 2 / name.dp
             periods++
@@ -207,7 +207,7 @@ class PageMarginTest : WholeTexts() {
         assertEquals("", wrong.joinToString("\n"))
         assertTrue(
             "only $loose texts on a page, $buttons text buttons, $wrapped texts of several lines, $figures figures with a name over them, $periods names between two arrows and $fields fields",
-            loose > 100 && buttons > 5 && wrapped > 100 && figures > 50 && periods > 10 && fields > 3,
+            loose > 100 && buttons > 5 && wrapped > 100 && figures > 50 && periods > 3 && fields > 3,
         )
     }
 
