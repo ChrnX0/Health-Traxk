@@ -6,7 +6,6 @@
     <string name="field_week">7\u00A0days</string>
     <string name="field_month">30\u00A0days</string>
     <string name="field_year">1\u00A0year</string>
-    <string name="field_from_to">%1$s to %2$s</string>
     <string name="field_empty">Nothing was read in this period.</string>
     <string name="field_hint">Each column is a day, from midnight at the top to midnight at the bottom. Touch one to read it, and touch it again to open that day.</string>
     <string name="field_about">One ribbon per day, side by side</string>

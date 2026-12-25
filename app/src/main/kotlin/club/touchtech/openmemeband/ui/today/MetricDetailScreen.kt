@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.goTo
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -815,17 +815,14 @@ internal fun HeroStats(
             }
         }
     } else {
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            stats.forEach { (label, value) -> HeroStat(label, value, color, container, Modifier.weight(1f)) }
+        EvenColumns(stats.size, gap = 8.dp) {
+            stats.forEach { (label, value) ->
+                Column(Modifier.clip(OmbShapes.inner).background(container).saidAsOne().padding(horizontal = 12.dp, vertical = 10.dp)) {
+                    Text(label, Modifier.nameOfCell(), style = labelStyle, color = color)
+                    FigureText(value, OmbType.figureM, color)
+                }
+            }
         }
-    }
-}
-
-@Composable
-private fun HeroStat(label: String, value: String?, color: Color, container: Color, modifier: Modifier) {
-    Column(modifier.fillMaxHeight().clip(OmbShapes.inner).background(container).saidAsOne().padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color)
-        FigureText(value, OmbType.figureM, color)
     }
 }
 
@@ -1026,7 +1023,7 @@ internal fun HeroTile(bg: Color, fg: Color, icon: Int, label: String, value: Str
         modifier.clip(OmbShapes.group).background(bg).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.nameOfCell(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(icon), null, Modifier.size(18.dp), tint = fg)
             Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = fg)
         }

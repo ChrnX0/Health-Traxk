@@ -15,8 +15,8 @@
     <!-- Above how far it got, on the page of an import, which else doesn't tell where it goes. -->
     <string name="hcx_history_import">Envio de todo o histórico à Conexão Saúde</string>
     <string name="hcx_history_begun">Começa pelos dados mais antigos. Se você fechar o app, o envio continua de onde parou.</string>
-    <string name="hcx_history_reached">Já foi até %1$s. Se você fechar o app, o envio continua daí.</string>
-    <string name="hcx_history_failed">O envio do histórico parou em %1$s. O app tenta de novo sozinho e continua daí.</string>
+    <string name="hcx_history_reached">Já foi até %1$s, e continua daí se você fechar o app.</string>
+    <string name="hcx_history_failed">O envio do histórico foi até %1$s e parou. O app tenta de novo sozinho e continua daí.</string>
     <string name="hcx_history_failed_early">O histórico ainda não começou a ir. O app tenta de novo sozinho.</string>
     <string name="hcx_history_stop">Parar o envio</string>
     <string name="hcx_history_stopped">Envio parado. O que já foi continua na Conexão Saúde.</string>

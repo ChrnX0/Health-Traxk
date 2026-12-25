@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.dateRange
@@ -34,9 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -55,7 +54,6 @@ import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.forTheEye
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.lineHeight
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -103,29 +101,15 @@ internal fun syncText(status: ActivitySyncer.Status, lower: Boolean): String {
     }
 }
 
-/**
- * A tile's title: 18 dp icon and a 15/800 label, the icon on the label's first line. In one of two tiles side by side it is as tall as the title
- * [beside] it, which may have one line more: the figures under the two are at one height.
- */
+/** A tile's title: 18 dp icon and a 15/800 label, the icon on the label's first line. */
 @Composable
-internal fun TileTitle(@DrawableRes icon: Int, label: String, iconTint: Color, labelColor: Color = iconTint, beside: String? = null) {
+internal fun TileTitle(@DrawableRes icon: Int, label: String, iconTint: Color, labelColor: Color = iconTint) {
     val style = Omb.text.tileLabel
-    val measurer = rememberTextMeasurer()
-    // With large text the two are one under the other.
-    val other = beside.takeUnless { largeText }
-    val asTall = Modifier.layout { title, constraints ->
-        val own = title.measure(constraints)
-        val room = Constraints(maxWidth = if (constraints.hasBoundedWidth) (constraints.maxWidth - (TITLE_ICON + TITLE_GAP).roundToPx()).coerceAtLeast(0) else Constraints.Infinity)
-        layout(own.width, maxOf(own.height, other?.let { measurer.measure(it, style, constraints = room).size.height } ?: 0)) { own.placeRelative(0, 0) }
-    }
-    Row(asTall, horizontalArrangement = Arrangement.spacedBy(TITLE_GAP)) {
-        Box(Modifier.height(lineHeight(style)), contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(TITLE_ICON), tint = iconTint) }
+    Row(Modifier.nameOfCell(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.height(lineHeight(style)), contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(18.dp), tint = iconTint) }
         Text(label, style = style, color = labelColor)
     }
 }
-
-private val TITLE_ICON = 18.dp
-private val TITLE_GAP = 6.dp
 
 /** A card's [TileTitle] with its [quality]. */
 @Composable

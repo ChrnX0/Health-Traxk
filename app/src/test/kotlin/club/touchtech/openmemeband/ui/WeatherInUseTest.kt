@@ -73,8 +73,7 @@ class WeatherInUseTest : RealUse() {
         assertRow(ROW, "Curitiba")
         assertFalse("degrees of another city: ${row(ROW)}", "28" in row(ROW))
         go(Route.WeatherMusic)
-        assertSees("Curitiba · agora")
-        assertSees("Curitiba · agora — ")
+        assertSees("Curitiba Buscando o clima…")
     }
 
     @Test
@@ -162,7 +161,7 @@ class WeatherInUseTest : RealUse() {
         assertRow(ROW, "São Paulo")
         assertFalse("of ten hours ago: ${row(ROW)}", "28" in row(ROW))
         go(Route.WeatherMusic)
-        assertSees("São Paulo · agora")
+        assertSees("São Paulo Buscando o clima…")
         assertGone("28°")
         // Nobody has to press anything, or bring the band back, for the page to have the weather again.
         sky[here] = 19

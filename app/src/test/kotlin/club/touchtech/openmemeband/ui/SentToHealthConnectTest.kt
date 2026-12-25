@@ -29,7 +29,7 @@ import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
-import club.touchtech.openmemeband.ui.today.fullDate
+import club.touchtech.openmemeband.ui.today.dayName
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -248,7 +248,8 @@ class SentToHealthConnectTest : RealApp() {
 
     /** The day that a history begun with [starts] got to when the third of them is still to go: two weeks go at a time. */
     private fun reached(starts: List<Long>) =
-        Instant.ofEpochSecond(starts[0] + 56 * 86_400).atZone(zone).format(fullDate(Locale.forLanguageTag("pt-BR"))).replace('\u00A0', ' ')
+        Instant.ofEpochSecond(starts[0] + 56 * 86_400).atZone(zone).toLocalDate()
+            .let { app.resources.dayName(it, inside = true, LocalDate.now(zone), Locale.forLanguageTag("pt-BR")) }.replace('\u00A0', ' ')
 
     private fun waiting() = WorkManager.getInstance(app).getWorkInfosForUniqueWork(HISTORY).get().filter { !it.state.isFinished }.map { it.id }
 
@@ -270,7 +271,7 @@ class SentToHealthConnectTest : RealApp() {
         assertSees("Começa pelos dados mais antigos.")
         val sending = AtWork(HISTORY)
         assertSees("Enviando todo o histórico")
-        assertSees("Já foi até ${reached(starts)}. Se você fechar o app, o envio continua daí.")
+        assertSees("Já foi até ${reached(starts)}, e continua daí se você fechar o app.")
         assertEquals(starts.take(2), there())
         dropScreen()
         sending.stops()
@@ -279,7 +280,7 @@ class SentToHealthConnectTest : RealApp() {
 
         open()
         go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
-        assertSees("Já foi até ${reached(starts)}.")
+        assertSees("Já foi até ${reached(starts)}, e continua daí")
         val again = ArrayList<Long>()
         connect!!.onCall = { again += starts.onTheirWay(it) }
         AtWork(HISTORY, later = Duration.ofMinutes(1)).ends()
@@ -297,7 +298,7 @@ class SentToHealthConnectTest : RealApp() {
         val held = holdAt(starts[2])
         tap("Enviar todo o histórico")
         val sending = AtWork(HISTORY)
-        assertSees("Já foi até ${reached(starts)}.")
+        assertSees("Já foi até ${reached(starts)}, e continua daí")
         assertGone("Enviar todo o histórico")
         go(Tab.BAND)
         tap("Conexão e dados")
@@ -336,7 +337,7 @@ class SentToHealthConnectTest : RealApp() {
         tap("Enviar todo o histórico")
         AtWork(HISTORY).ends()
         assertSees("A última troca não terminou")
-        assertSees("O envio do histórico parou em ${reached(starts)}. O app tenta de novo sozinho e continua daí.")
+        assertSees("O envio do histórico foi até ${reached(starts)} e parou. O app tenta de novo sozinho e continua daí.")
         go(Tab.BAND)
         tap("Conexão e dados")
         assertSees("Ativado · O último envio falhou")
@@ -382,7 +383,7 @@ class SentToHealthConnectTest : RealApp() {
         val held = holdAt(starts[2])
         tap("Enviar todo o histórico")
         val sending = AtWork(HISTORY)
-        assertSees("Já foi até ${reached(starts)}.")
+        assertSees("Já foi até ${reached(starts)}, e continua daí")
         flip(0)
         assertSees("Nada sai nem entra")
         assertGone("Já foi até")
@@ -404,7 +405,7 @@ class SentToHealthConnectTest : RealApp() {
         val held = holdAt(starts[2])
         tap("Enviar todo o histórico")
         val sending = AtWork(HISTORY)
-        assertSees("Já foi até ${reached(starts)}.")
+        assertSees("Já foi até ${reached(starts)}, e continua daí")
         val late = at(170, 9)
         imported(late)
         hub.store.markParsed(ActivityFileId(late, -12, 1, 0, 0, 0), ok = true, note = null)
@@ -412,7 +413,7 @@ class SentToHealthConnectTest : RealApp() {
         held.countDown()
         sending.ends()
         assertSees("A última troca não terminou")
-        assertSees("O envio do histórico parou em ")
+        assertSees("O envio do histórico foi até ")
         assertEquals("the others went", starts, there())
         connect!!.onCall = {}
         goesNowAfter { tap("Sincronizar agora") }.ends()
@@ -476,7 +477,7 @@ class SentToHealthConnectTest : RealApp() {
         val sending = AtWork(HISTORY)
         assertUnder("Treinos", "Já foi até ${reached(starts)}")
         assertSees("Treinos: enviando o histórico")
-        assertSees("Já foi até ${reached(starts)}. Se você fechar o app, o envio continua daí.")
+        assertSees("Já foi até ${reached(starts)}, e continua daí se você fechar o app.")
         assertTrue("two at a time", SemanticsProperties.Disabled in beside("Passos", "Enviar").config)
         assertEquals(starts.take(2), there())
         go(Tab.BAND)
@@ -537,7 +538,7 @@ class SentToHealthConnectTest : RealApp() {
         AtWork(HISTORY).ends()
         assertUnder("Treinos", "O último envio falhou")
         assertSees("A última troca não terminou")
-        assertSees("O envio do histórico parou em ${reached(starts)}. O app tenta de novo sozinho e continua daí.")
+        assertSees("O envio do histórico foi até ${reached(starts)} e parou. O app tenta de novo sozinho e continua daí.")
         assertEquals(starts.take(2), there())
         flip(0)
         assertUnder("Treinos", "Permitido · nada enviado ainda")
@@ -761,8 +762,8 @@ class SentToHealthConnectTest : RealApp() {
         assertSees("Importação concluída")
         val found = mutableListOf<String>()
         for ((language, said) in listOf(
-            "pt-rBR" to listOf("Começa pelos dados mais antigos.", "O histórico ainda não começou a ir.", "Já foi até ", "O envio do histórico parou em "),
-            "en-rUS" to listOf("It starts with the oldest data.", "The history hasn't started to go yet.", "Sent up to ", "The history stopped at "),
+            "pt-rBR" to listOf("Começa pelos dados mais antigos.", "O histórico ainda não começou a ir.", "Já foi até ", "O envio do histórico foi até "),
+            "en-rUS" to listOf("It starts with the oldest data.", "The history hasn't started to go yet.", "Sent up to ", "The history got to "),
         )) for ((scale, bold) in listOf(1.15f to true, 2f to false)) {
             dropScreen()
             open(language, height = 9_000, fontScale = scale, width = 320, bold = bold)

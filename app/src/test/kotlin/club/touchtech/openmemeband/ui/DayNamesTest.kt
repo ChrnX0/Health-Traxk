@@ -5,15 +5,19 @@ import androidx.compose.ui.semantics.SemanticsActions
 import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.DaysOffStore
+import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.WorkWeekStore
+import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.protocol.activity.MarkedDays
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.today.Period
 import java.time.DayOfWeek
 import java.time.LocalDate
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -51,6 +55,50 @@ class DayNamesTest : WholeTexts() {
         go(Route.DaysOff)
         assertSees("Folga · 7 – 26 jan. ${leave.year}")
         assertSees(name(leave.plusDays(40)))
+    }
+
+    /** They were "21 de dez. de 2026" in Descobertas, over the field, under the comparison of two weeks and in the table of the Explorador. */
+    @Test
+    fun `no page writes a day of this year with its year`() {
+        aDay()
+        show()
+        val long = Regex("\\d (?:de )?\\p{L}+\\.? (?:de )?${today.year}")
+        var days = 0
+        fun look(page: String): List<String> {
+            days += texts().count { Regex("\\d (?:${months.joinToString("|")})") in it }
+            // A range from another year to this one says both.
+            return texts().filter { long in it && "${today.year - 1}" !in it }.distinct().map { "$page: $it" }
+        }
+        val found = listOf(Route.Discoveries, Route.RibbonField, Route.Sleep(today, Period.WEEK), Route.Sleep(today)).flatMap {
+            go(it)
+            settle(600)
+            look("$it")
+        } + "Registro errado?".let {
+            tap(it)
+            look(it)
+        } + run {
+            go(Route.Explorer)
+            tap("Ver em texto")
+            look("Explorador")
+        }
+        assertEquals("", found.joinToString("\n"))
+        assertTrue("only $days days", days > 20)
+    }
+
+    /** A record was of "16 de dez. de 2026, 08:40" as Android writes it, the last one of "16 dez.", and the day of two sources of "15 dez. 2026". */
+    @Test
+    fun `what other apps wrote is of the same days as the app's own`() {
+        atHour(12)
+        fun row(kind: String, back: Long, value: Double) = at(8, 40, today.minusDays(back)).let { ExternalRow("$kind-$back", kind, it, it + 600, null, value, app = "com.example") }
+        app.features.health.store.putExternal(listOf("weight" to 80.0, "steps" to 6_000.0).flatMap { (kind, value) -> listOf(0L, 1, 5).map { row(kind, it, value + it) } }, 1)
+        val before = name(today.minusDays(5))
+        show()
+        go(Route.OtherAppMetric("weight"))
+        listOf("Hoje, 08:40", "Ontem, 08:40", "$before, 08:40", "desde ${before.lowercase()}", "· hoje").forEach { assertSees(it) }
+        go(Route.OtherAppMetric("steps"))
+        listOf("Hoje", "Ontem", before).forEach { assertExactly(it) }
+        go(Route.SettingsSub(SettingsPage.COMPARE_SOURCES))
+        assertSees("Dia Ontem")
     }
 
     /** "Próximo toque: Amanhã", and tomorrow's date on pages that know today by its name. */

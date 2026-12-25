@@ -490,8 +490,10 @@ private fun FaceRow(
     val c = Omb.colors
     val swatch = faceSwatch(index, face.current)
     val name = faceName(face)
+    // The bin has room around it already, so it goes further into the margin.
+    val bin = !face.current && (face.canRemove || reserveDelete)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 84.dp).padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 84.dp).padding(start = 16.dp, end = if (bin) 8.dp else 16.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -557,7 +559,7 @@ private fun StyleChoices(
     onPick: (FaceStyle) -> Unit,
 ) {
     val c = Omb.colors
-    val place = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
+    val place = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
     if (choices == null) return Text(stringResource(R.string.band_styles_note), place, style = Omb.text.rowSub, color = c.textSecondary)
     if (choices.size < 2) return
     fun placeOf(style: String?) = choices.indexOfFirst { it.style.name == style }

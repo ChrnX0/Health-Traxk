@@ -59,7 +59,7 @@ import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.workouts.clock
 import club.touchtech.openmemeband.ui.workouts.km
@@ -295,7 +295,7 @@ internal fun CompareSourcesPage(health: HealthViewModel = viewModel()) {
         item {
             PickerField(
                 stringResource(R.string.traxk_sources_day),
-                date.format(ShortDate.YEAR.format(LocalConfiguration.current.locales[0])),
+                dayName(date),
                 R.drawable.ic_calendar_today,
                 { picking = true },
                 Modifier.fillMaxWidth(),

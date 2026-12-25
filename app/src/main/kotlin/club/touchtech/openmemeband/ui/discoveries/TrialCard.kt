@@ -105,7 +105,7 @@ private fun RunningTrial(trial: DiscoveryStore.Trial, tonight: Long, model: Disc
     nights.filter { it.day < tonight }.takeLast(NIGHTS_TO_MARK).asReversed().forEach { night ->
         SwitchListRow(
             stringResource(R.string.disc_trial_followed),
-            stringResource(R.string.disc_dated, dayText(night.day), side(trial.factor, night.withFactor)),
+            stringResource(R.string.disc_dated, nightText(night.day), side(trial.factor, night.withFactor)),
             checked = night.day !in trial.notFollowed,
             margin = 0.dp,
         ) { model.setFollowed(trial, night.day, it) }
