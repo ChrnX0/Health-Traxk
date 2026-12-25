@@ -81,6 +81,16 @@ class PersonalRangeTest {
     }
 
     @Test
+    fun `what is counted by day leaves out the same days as the nights`() {
+        for (days in 0L..42L) for (marked in 0L..days) {
+            val all = (1L..days).toSet()
+            val unusual = (1L..marked).toSet() + 99L
+            val nights = PersonalRange.counted(all.map { Reading(it, 7.0) }, day = 43, unusual = unusual)
+            assertEquals(nights.map { it.day }.toSet(), PersonalRange.ordinaryDays(all, unusual), "$marked of $days marked")
+        }
+    }
+
+    @Test
     fun `how long a sleep was comes from the band also through an import`() {
         val nights = List(10) { Reading(it.toLong(), 430.0 + it, "import") } + List(3) { Reading(10L + it, 430.0, "band") }
         assertEquals(13, assertNotNull(before(nights, day = 13, source = "band", metric = NightMetric.SLEEP_MINUTES)).typical.nights)

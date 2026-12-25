@@ -10,8 +10,10 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class LifeModesTest {
     private val trip = Period("t", LifeMode.TRAVEL, 100, 104, silence = true, alarms = listOf(Off(1), Off(3)))
@@ -114,5 +116,20 @@ class LifeModesTest {
         val mode = begun(alarm(1, 6)).changed(held, held[0], Was(once, first.plusDays(1).atTime(10, 0)))
         assertEquals(listOf(0), mode.on(listOf(once), first.plusDays(2).atTime(8, 0)))
         assertEquals(emptyList(), mode.on(listOf(once), first.plusDays(2).atTime(9, 0)))
+    }
+
+    @Test fun `the stretches that went by come newest first, without one that covers no day or is still owed`() {
+        val flu = Period("f", LifeMode.SICK, 80, 84)
+        val shift = Period("s", LifeMode.SHIFT, 90, 90)
+        val dropped = LifeModes.end(Period("d", LifeMode.SICK, 95, 99), 95)
+        assertEquals(listOf(shift, flu), LifeModes.over(listOf(flu, dropped, shift, trip), 105))
+        assertEquals(emptyList(), LifeModes.over(listOf(flu), 84), "its last day isn't over")
+    }
+
+    @Test fun `days are marked already when stretches of that mode cover them all`() {
+        val flu = listOf(Period("a", LifeMode.SICK, 80, 84), Period("b", LifeMode.SICK, 85, 90))
+        assertTrue(LifeModes.covered(flu, LifeMode.SICK, 82, 88))
+        assertFalse(LifeModes.covered(flu, LifeMode.SICK, 79, 88))
+        assertFalse(LifeModes.covered(flu, LifeMode.TRAVEL, 82, 88))
     }
 }

@@ -7,9 +7,13 @@ import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.LifeModeSwitch
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.WellbeingStore
+import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
+import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
@@ -18,6 +22,9 @@ import club.touchtech.openmemeband.ui.nav.Tab
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -390,6 +397,154 @@ class LifeModesTest : RealApp() {
         LifeModeStore.update(app, LifeModeStore.periods(app).single().id) { it.copy(reminded = true) }
         assertSees("A pulseira confirmou.")
         assertTrue(LifeModeStore.periods(app).single().reminded)
+    }
+
+    /** Chooses [date] in the calendar that the field called [field] opens. */
+    private fun pick(field: String, date: LocalDate) {
+        val day = ", " + date.format(DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR")))
+        tap(field)
+        assertSees("Mudar para o mês anterior")
+        // The calendar opens on the month of the day that the field has, which can be before or after the one looked for.
+        listOf("Mudar para o mês anterior" to 2, "Mudar para o próximo mês" to 4).forEach { (arrow, times) -> repeat(times) { if (texts().none { it.endsWith(day) } && on(arrow)) tap(arrow) } }
+        nodes().first { words(it).endsWith(day) }.config[SemanticsActions.OnClick].action?.invoke()
+        settle(400)
+        tap("OK")
+    }
+
+    private fun on(button: String) = SemanticsProperties.Disabled !in find(button) { SemanticsActions.OnClick in it.config }.config
+
+    private val today get() = LocalDate.now()
+    private fun ago(days: Long) = today.toEpochDay() - days
+
+    /** What is stored of each stretch: its mode, its days and those on which the goals don't count. */
+    private fun stored() = LifeModeStore.periods(app).map { p -> Triple(p.mode, p.from..p.to, WellbeingStore.pauses(app).filter { p.id in it.id }.map { it.from..it.to }) }
+
+    private fun marked(mode: LifeMode, from: Long, to: Long) = Triple(mode, ago(from)..ago(to), listOf(ago(from)..ago(to)))
+
+    /** A trip remembered only afterwards had to be marked night by night in the diary. */
+    @Test
+    fun `days that went by are marked at once, and nothing changes on the band`() {
+        choose("Viagem", alarms = true, measuring = true)
+        pick("Primeiro dia", today.minusDays(16))
+        assertSees("Ligar até")
+        pick("Último dia", today.minusDays(3))
+        assertSees("O que aconteceu?")
+        assertGone("Ligar até")
+        assertGone("Segurar avisos de apps")
+        tap("Marcar ")
+        assertSees("Dias marcados")
+        assertEquals(listOf(marked(LifeMode.TRAVEL, 16, 3)), stored())
+        assertGone("Encerrar agora")
+        assertEquals("the alarm and the measuring stay as they were", true to 10, band.alarmOn(1) to minutes())
+        assertFalse(LifeModeStore.periods(app).single().owed)
+    }
+
+    @Test
+    fun `a mode can be turned on days after it began`() {
+        choose("Doente")
+        pick("Primeiro dia", today.minusDays(3))
+        assertSees("O que está acontecendo?")
+        start()
+        assertSees("Encerrar agora")
+        assertEquals(listOf(marked(LifeMode.SICK, 3, -2)), stored())
+    }
+
+    /** One end follows the other when it has to, so that what was just chosen is never passed over. */
+    @Test
+    fun `the last day never comes before the first`() {
+        open()
+        go(Route.LifeModes)
+        tap("Doente")
+        pick("Último dia", today.minusDays(5))
+        tap("Marcar ")
+        assertSees("Dias marcados")
+        tap("Doente")
+        pick("Último dia", today.minusDays(9))
+        pick("Primeiro dia", today.minusDays(7))
+        tap("Marcar ")
+        assertTrue("${stored()}", await { stored().toSet() == setOf(marked(LifeMode.SICK, 5, 5), marked(LifeMode.SICK, 7, 7)) })
+    }
+
+    @Test
+    fun `the days of a mode that goes on can be put right, and what it changed on the band stays`() {
+        choose(alarms = true)
+        start()
+        assertSees("A pulseira confirmou.")
+        LifeModeStore.save(app, LifeModeStore.periods(app).single().copy(reminded = true))
+        pick("Primeiro dia", today.minusDays(4))
+        pick("Último dia", today.plusDays(6))
+        assertTrue("${stored()}", await { stored() == listOf(marked(LifeMode.SICK, 4, -6)) })
+        val now = LifeModeStore.periods(app).single()
+        assertEquals("still owed, and there is a reminder on the new last day", listOf(1) to false, now.alarms.map { it.id } to now.reminded)
+        assertEquals(false, band.alarmOn(1))
+        assertSees("Encerrar agora")
+    }
+
+    @Test
+    fun `while a mode goes on, the days before it can be marked too`() {
+        choose("Doente")
+        start()
+        assertSees("Encerrar agora")
+        assertFalse("${texts()}", sees("O que aconteceu?"))
+        tap("Marcar dias que já passaram")
+        assertSees("O que aconteceu?")
+        tap("Viagem")
+        tap("Marcar ")
+        assertSees("Dias marcados")
+        assertEquals(listOf(marked(LifeMode.SICK, 0, -2), marked(LifeMode.TRAVEL, 1, 1)), stored())
+        assertSees("Encerrar agora")
+    }
+
+    /** An alert can go on today, which the mode that is on has already. */
+    @Test
+    fun `days asked for by another page stop at yesterday while a mode goes on`() {
+        app.features.lifeModes.mark(LifeMode.SICK, today, today.plusDays(1))
+        open()
+        go(Route.MarkDays(today.minusDays(3), today))
+        assertSees("O que aconteceu?")
+        tap("Plantão")
+        tap("Marcar ")
+        assertTrue("${stored()}", await { stored().toSet() == setOf(marked(LifeMode.SICK, 0, -1), marked(LifeMode.SHIFT, 3, 1)) })
+    }
+
+    @Test
+    fun `days that are marked already aren't marked twice, and can be taken back`() {
+        app.features.lifeModes.mark(LifeMode.SICK, today.minusDays(9), today.minusDays(5))
+        open()
+        go(Route.MarkDays(today.minusDays(8), today.minusDays(6)))
+        tap("Doente")
+        assertSees("Estes dias já estão marcados")
+        assertFalse("${texts()}", on("Marcar "))
+        tap("Desmarcar ")
+        assertSees("Desmarcar Doente (")
+        tap("Cancelar")
+        assertEquals(listOf(marked(LifeMode.SICK, 9, 5)), stored())
+        tap("Desmarcar ")
+        tap("Desmarcar")
+        assertGone("Dias marcados")
+        assertEquals(emptyList<Any>() to emptyList<Any>(), stored() to WellbeingStore.pauses(app))
+    }
+
+    @Test
+    fun `from a night marked in the diary the other days can be marked too`() {
+        val start = today.minusDays(4).atTime(23, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+        app.features.health.store.putSleep(
+            HealthStore.Sleep(start, start + 25_200, 0, 0, 420, 0, 0, null, 55, 96, false),
+            listOf(HealthStore.Stage(start, start + 25_200, SleepStage.LIGHT)), "night",
+        )
+        open()
+        go(Route.Sleep(today.minusDays(3)))
+        tap("Adicionar detalhes")
+        assertFalse("${texts()}", sees("Foram vários dias?"))
+        tap("Viagem")
+        tap("Foram vários dias?")
+        assertSees("O que aconteceu?")
+        // What the diary says is chosen already.
+        pick("Primeiro dia", today.minusDays(6))
+        tap("Marcar ")
+        assertSees("Este dia está marcado como “Viagem” nos Modos de vida")
+        assertFalse("${texts()}", sees("Foram vários dias?"))
+        assertEquals(listOf(marked(LifeMode.TRAVEL, 6, 3)), stored())
     }
 
     private companion object {

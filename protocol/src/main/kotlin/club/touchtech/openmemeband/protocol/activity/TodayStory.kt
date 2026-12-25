@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -17,7 +18,7 @@ public object TodayStory {
         else -> Phase.NIGHT
     }
 
-    /** The range the user's own days mostly fall in. */
+    /** What a number is held against: nine in ten of the user's own nights for the sleep, only the middle half of the days for the steps ([DayPace.usual]). */
     public data class Normal(public val low: Double, public val typical: Double, public val high: Double)
 
     public enum class Kind {
@@ -136,9 +137,9 @@ public class DayPace private constructor(private val days: List<IntArray>, priva
         /**
          * [totals] are each day's steps as its own page tells them. The band keeps only some days of minutes, so its
          * count of a day can come with a few of them: when the rest was walked isn't known, and such a day says nothing
-         * of the hours.
+         * of the hours. The [unusual] days, in epoch days, say nothing at all, see [PersonalRange.ordinaryDays].
          */
-        public fun of(readings: List<DayRibbon.Reading>, zone: ZoneId, totals: Map<LocalDate, Int> = emptyMap()): DayPace {
+        public fun of(readings: List<DayRibbon.Reading>, zone: ZoneId, totals: Map<LocalDate, Int> = emptyMap(), unusual: Set<Long> = emptySet()): DayPace {
             val byDay = HashMap<LocalDate, IntArray>()
             readings.forEach { r ->
                 val steps = r.steps?.takeIf { it > 0 } ?: return@forEach
@@ -148,11 +149,10 @@ public class DayPace private constructor(private val days: List<IntArray>, priva
             }
             // Slot n holds everything walked before n × 10 minutes.
             byDay.values.forEach { for (i in 1..SLOTS) it[i] += it[i - 1] }
-            val whole = byDay.mapValues { it.value[SLOTS] } + totals
-            return DayPace(
-                byDay.filter { (day, slots) -> slots[SLOTS] >= WORN_STEPS && slots[SLOTS] * 5L >= whole.getValue(day) * 4L }.values.toList(),
-                whole.values.filter { it >= WORN_STEPS },
-            )
+            val worn = (byDay.mapValues { it.value[SLOTS] } + totals).filterValues { it >= WORN_STEPS }
+            val ordinary = PersonalRange.ordinaryDays(worn.keys.mapTo(HashSet()) { it.toEpochDay() }, unusual)
+            val whole = worn.filterKeys { it.toEpochDay() in ordinary }
+            return DayPace(byDay.filter { (day, slots) -> whole[day]?.let { slots[SLOTS] * 5L >= it * 4L } == true }.values.toList(), whole.values.toList())
         }
     }
 }

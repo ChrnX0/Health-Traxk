@@ -52,6 +52,12 @@ internal fun List<SleepDays.Day<HealthStore.Sleep>>.usualBefore(date: LocalDate,
     return filter { !it.main.nap && it.date >= from && it.date < date && it.date.toEpochDay() !in unusual }
 }
 
+/** These nights without those of the [unusual] days, by the rule of everything that says what is usual, see [PersonalRange.ordinaryDays]. */
+internal fun List<SleepDays.Day<HealthStore.Sleep>>.ordinary(unusual: Set<Long>): List<SleepDays.Day<HealthStore.Sleep>> {
+    val days = PersonalRange.ordinaryDays(mapTo(HashSet()) { it.date.toEpochDay() }, unusual)
+    return filter { it.date.toEpochDay() in days }
+}
+
 internal fun List<SleepDays.Day<HealthStore.Sleep>>.timing(): SleepTiming? =
     SleepTiming.from(map { SleepTiming.localMinute(it.first.start, it.first.tz) })
 

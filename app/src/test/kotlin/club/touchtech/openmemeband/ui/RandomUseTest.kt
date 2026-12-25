@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.ui
 import android.app.Notification
 import android.os.Process
 import android.service.notification.StatusBarNotification
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.LinkState
@@ -190,7 +192,9 @@ class RandomUseTest : RealUse() {
         },
         Act("opens a tab", 5, { looking && page == null }) {
             tab = listOf("Hoje", "Treinos", "Histórico", "Controle").random(random)
-            tap(tab)
+            // At the foot of the screen: on Hoje the day itself is called "Hoje" too, and opens the calendar.
+            find(tab, ::inFront) { SemanticsProperties.Selected in it.config }.config[SemanticsActions.OnClick].action?.invoke()
+            settle(600)
         },
         Act("opens a page", 3, { looking && page == null }) { page = listOf(Metric.HEART_RATE, Metric.STEPS).random(random).also { go(Route.MetricDetail(it)) } },
         Act("goes back", 5, { looking && page != null }) {
@@ -309,9 +313,9 @@ class RandomUseTest : RealUse() {
     }
 
     /** Does as many [acts] as asked, near midnight only counting those of the new day. The same [seed] does the same ones. */
-    private fun live(seed: Int, acts: Int, hour: Int = 14, minute: Int? = null) {
+    private fun live(seed: Int, acts: Int, hour: Int = 14, minute: Int? = null, second: Int? = null) {
         random = Random(seed)
-        atHour(hour, minute)
+        atHour(hour, minute, second)
         day = LocalDate.now()
         val evening = day.takeIf { hour == 23 }
         band.memory.add(now() - 1_800, BandMinute(steps = 3_900, kcal = 156, meters = 2_700, heartRate = 74))
@@ -329,7 +333,7 @@ class RandomUseTest : RealUse() {
             var at = random.nextInt(can.sumOf { it.weight })
             val act = can.first { a -> (at < a.weight).also { at -= a.weight } }
             done += "${LocalTime.now().withNano(0)} ${act.name}, near $near, looking $looking at ${page ?: tab}, workout ${band.exercise?.paused}, ${band.counters}"
-            act.run()
+            runCatching(act.run).onFailure { throw AssertionError("${it.message}\nafter\n${done.joinToString("\n")}", it) }
             // Once in contact again with nothing going on, there is nothing left to be unsure of.
             if (near && band.exercise == null) {
                 unsure = false
@@ -358,7 +362,7 @@ class RandomUseTest : RealUse() {
     fun `an afternoon of things in no order`() = live(seed = 8, acts = 25)
 
     @Test
-    fun `a midnight of things in no order`() = live(seed = 10, acts = 10, hour = 23, minute = 59)
+    fun `a midnight of things in no order`() = live(seed = 10, acts = 10, hour = 23, minute = 59, second = 40)
 
     @After
     fun stopListening() {

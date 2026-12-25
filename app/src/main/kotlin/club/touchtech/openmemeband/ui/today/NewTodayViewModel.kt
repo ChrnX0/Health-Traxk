@@ -137,7 +137,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             val limits = EffortCalc.limits(getApplication(), hub.state.value.profile?.maxHeartRate, SportZones.ALL_SPORTS, now)
             EffortPast(
                 date, version, limits, limits?.let { EffortCalc.before(store, date, zone, it) }.orEmpty(),
-                ReadinessCalc.days(store, listOf(date), zone).firstOrNull()?.score?.level,
+                ReadinessCalc.days(store, listOf(date), zone, history = DiscoveryHistory.upTo(getApplication(), store, date, zone)).firstOrNull()?.score?.level,
             ).also { effortPast = it }
         }
         // Without a birthday or zones of their own there is nothing to count by, and the card says so.
@@ -150,7 +150,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
         val now = Instant.now().atZone(zone)
         val isToday = date == now.toLocalDate()
         val day = date.toEpochDay()
-        val nightHistory = DiscoveryHistory.read(context, store, date.minusDays(PersonalRange.WINDOW_DAYS + 1L), date, zone)
+        val nightHistory = DiscoveryHistory.upTo(context, store, date, zone)
         val vitals = NightMetric.entries.mapNotNull { metric ->
             nightHistory.reading(metric, day)?.let { Vital(metric, it.value, nightHistory.usual(metric, day), store.nightQuality(metric, date, zone)) }
         }
@@ -161,7 +161,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
 
         val (dayStart, dayEnd) = LocalDayWindow.bounds(date, zone)
         val from = dayStart - 86_400
-        val history = RibbonSource.history(store, RibbonSource.anchor(date), zone)
+        val history = RibbonSource.history(store, RibbonSource.anchor(date), zone, nightHistory.unusual)
         val workouts = store.workoutsIn(from, dayEnd)
         val whole = RibbonSource.day(store, date, zone, history.normal)
 
