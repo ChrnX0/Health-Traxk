@@ -210,15 +210,14 @@ private fun LazyListScope.clock(state: OmronReader.State) {
 
 /**
  * The kinds of [model] that the user hasn't allowed Health Connect to get, though it is on: the app learned to send them after the others were allowed.
- * None until Health Connect answers.
+ * None while it is off, and until Health Connect answers: no answer isn't the same as nothing allowed.
  */
 @Composable
 private fun notAllowed(model: OmronModel, health: HealthViewModel = viewModel()): List<String> {
     val tick = rememberSettingsResumeTick()
     val on by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val available = remember(tick) { health.healthConnectAvailability() } == HealthConnectExport.Availability.AVAILABLE
-    val granted = healthConnectAllowed(health, on && available, tick)?.granted.orEmpty()
-    if (!on || granted.isEmpty()) return emptyList()
+    val granted = healthConnectAllowed(health, on && available, tick)?.granted ?: return emptyList()
     return remember(model, granted) { health.healthConnectTypeStatuses().filter { it.key in model.kinds && it.permission !in granted }.map { it.key } }
 }
 

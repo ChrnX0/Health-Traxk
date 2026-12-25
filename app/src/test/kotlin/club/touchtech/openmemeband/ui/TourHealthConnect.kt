@@ -29,9 +29,9 @@ import kotlinx.coroutines.runBlocking
 /** A made-up Health Connect for [ScreenTour]: four months of a scale, a cuff and a second watch. */
 internal class TourHealthConnect(context: Context) : HealthConnectAccess(context) {
     private val own = context.packageName
-    // A few left off, so the screen that asks for them shows too.
+    // A few left off, so the screens that ask for them show too.
     private val permissions = FakePermissionController(grantAll = false).apply {
-        replaceGrantedPermissions(HealthConnectExport.PERMISSIONS.filterTo(HashSet()) { "NUTRITION" !in it && "GLUCOSE" !in it })
+        replaceGrantedPermissions(HealthConnectExport.PERMISSIONS.filterTo(HashSet()) { "NUTRITION" !in it && "GLUCOSE" !in it && "WRITE_BASAL" !in it })
     }
     private val fake by lazy { FakeHealthConnectClient(own, permissionController = permissions).also { runBlocking { it.fill() } } }
 

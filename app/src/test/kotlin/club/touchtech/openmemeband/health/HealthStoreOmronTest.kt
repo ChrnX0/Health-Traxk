@@ -126,6 +126,26 @@ class HealthStoreOmronTest {
         assertEquals("beside those of other apps too", listOf(true), store.measured("pressure", 0, Long.MAX_VALUE, limit = 1).map { it.warned })
     }
 
+    private fun same(own: ExternalRow, other: ExternalRow) = other in Measurements(own.kind, listOf(own))
+
+    @Test
+    fun `a weight that another app rounds is the same one, up or down, and a tenth more or less is another`() {
+        val time = "24T07:05"
+        for (twentieths in 400..3_000) {
+            val own = theirs(time, twentieths / 20.0, "omron:scale")
+            fun told(by: Int) = same(own, theirs(time, (twentieths + by) / 20.0))
+            assertEquals("${own.value} kg", listOf(false, true, true, true, false), (-2..2).map(::told))
+        }
+    }
+
+    @Test
+    fun `a time that another app rounds to the minute is the same one, up or down, and a minute more or less is another`() {
+        val own = theirs("24T07:05", 80.0, "omron:monitor").let { it.copy(kind = "pressure", start = it.start + 41) }
+        fun told(seconds: Int) = same(own, own.copy(start = own.start + seconds, app = "com.cuff"))
+        assertEquals(listOf(true, true, true, true, true), listOf(-59, -41, 0, 19, 59).map(::told))
+        assertEquals(listOf(false, false), listOf(-60, 60).map(::told))
+    }
+
     @Test
     fun `they and those of other apps are one list, each measurement once, and of two from the same moment the own one comes first`() {
         put(weighing("22T07:05", 6, kg = 81.0), weighing("24T07:05", 7))

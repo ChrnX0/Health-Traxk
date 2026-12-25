@@ -166,13 +166,24 @@ class OmronInHealthConnectTest : RealOmron() {
         tap("Enviar à Conexão Saúde")
         assertEquals(Route.SettingsSub(SettingsPage.HEALTH_CONNECT), pages().last())
         assertSees("Permitir o que falta")
+        back()
+        assertSees("Falta permitir: Peso, Gordura corporal")
+        leave()
         // Allowed on Android's own page.
         forbid()
-        back()
-        leave()
         comeBack()
         assertSees("Ao longo do tempo")
         assertGone("Enviar à Conexão Saúde")
+    }
+
+    @Test
+    fun `where nothing at all is allowed, the page of the device says so too`() {
+        monitor.press(0, today("00:01"), 121, 78, 62)
+        paired(monitor)
+        open(height = 9_000)
+        connect!!.permissions.replaceGrantedPermissions(emptySet())
+        go(Route.Omron(monitor.model))
+        assertSees("Falta permitir: Pressão arterial")
     }
 
     @Test

@@ -272,6 +272,7 @@ class OwnMeasurementsTest : RealOmron() {
         go(Route.OtherAppMetric("body_fat"))
         assertSees("24,3%")
         assertSees("Balança Omron")
+        assertGone("Todos juntos")
         back()
         go(Route.OtherAppMetric("bmr"))
         assertSees("1.712 kcal")

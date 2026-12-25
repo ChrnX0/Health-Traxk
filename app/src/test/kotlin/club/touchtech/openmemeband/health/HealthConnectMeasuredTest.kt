@@ -182,6 +182,16 @@ class HealthConnectMeasuredTest {
         assertEquals(1, connect.there<WeightRecord>().size)
     }
 
+    @Test
+    fun `one that a later version reads better goes again, in the place of the first`() = runBlocking {
+        put(weighing(ago(90)))
+        export.export()
+        // The bytes that came from the scale are kept for that.
+        store.writableDatabase.execSQL("UPDATE body_readings SET kg = 80.55")
+        assertEquals("Exported 1 weight", export.export())
+        assertEquals(listOf(80.55), connect.there<WeightRecord>().map { it.weight.inKilograms })
+    }
+
     // --- what is taken back, and what can't go ---
 
     @Test
@@ -222,7 +232,13 @@ class HealthConnectMeasuredTest {
         store.putSent("weight", listOf(SentRecord(gone, ahead.moment.epochSecond, 0, null, connect.installation)))
         assertEquals("Exported 1 weight, 1 body_fat, 1 bmr", export.export())
         assertEquals(listOf(ago(2).moment, ago(1).moment), times<WeightRecord>())
+        var asked = 0
+        connect.fake.overrides.insertRecords = Stub {
+            asked++
+            null
+        }
         assertEquals("Nothing to export", export.export())
+        assertEquals("Health Connect counts each time it is asked", 0, asked)
     }
 
     // --- what another app already has ---
@@ -276,6 +292,16 @@ class HealthConnectMeasuredTest {
         assertEquals("one it may not read and one without an answer", "Exported 1 body_fat, 1 bmr", export.export(full = true))
         export.skipShared = false
         assertEquals("Exported 1 weight", export.export())
+    }
+
+    @Test
+    fun `on a new phone what another app has there stays out, though it went from the old one`() = runBlocking {
+        put(weighing(ago(100)))
+        export.export()
+        connect.takenBackBy<WeightRecord>(app.packageName)
+        connect.installation = "new phone"
+        othersHave(theirWeight(ago(100), 80.05))
+        assertEquals("Exported 1 body_fat, 1 bmr", HealthConnectExport(app, store, connect).export())
     }
 
     @Test
