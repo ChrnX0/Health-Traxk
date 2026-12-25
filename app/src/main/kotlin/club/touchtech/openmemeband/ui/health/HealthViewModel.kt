@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.health.externalCounts
 import club.touchtech.openmemeband.health.hrvFor
 import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.health.manual
+import club.touchtech.openmemeband.health.measured
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.missing
 import club.touchtech.openmemeband.health.newestExternal
@@ -41,6 +42,7 @@ import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.health.told
 import club.touchtech.openmemeband.health.unparsedRawCount
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.omron.OmronReader
 import club.touchtech.openmemeband.protocol.activity.AlertEpisode
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.Extreme
@@ -53,6 +55,7 @@ import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.data.ExternalDays
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -150,6 +153,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     /** The account of the CPAP's maker: whether somebody is signed in, and how the readings go. */
     internal val cpap: StateFlow<MyAirSyncer.State> = hub.cpap.state
+
+    /** The person's own scale and blood pressure monitor. */
+    internal val omron: Map<OmronModel, StateFlow<OmronReader.State>> = hub.omron.mapValues { it.value.state }
     val sync = hub.syncer.status
     val liveUpdates = hub.liveUpdates
     val healthConnect = hub.healthConnect.status
@@ -272,7 +278,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     /** What to ask Health Connect for on this phone. */
     suspend fun healthConnectWanted(): Set<String> = withContext(Dispatchers.IO) { hub.healthConnect.wanted() }
 
-    suspend fun latestExternalPressure() = withContext(Dispatchers.IO) { hub.healthConnect.latestPressure() }
+    internal suspend fun latestPressure(): ExternalRow? = withContext(Dispatchers.IO) { hub.healthConnect.latestPressure() }
 
     /** How the reading of other apps' records is going. */
     val others = hub.others.state
@@ -305,7 +311,13 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     internal suspend fun otherAppsCounts(): Map<String, Int> = withContext(Dispatchers.IO) { hub.store.externalCounts() }
 
-    internal suspend fun otherAppsRows(kind: String, from: Long, to: Long): List<ExternalRow> = withContext(Dispatchers.IO) { hub.store.external(kind, from, to) }
+    /** What the own devices and other apps measured of [kind] from [from] until [to], newest first. */
+    internal suspend fun measured(kind: String, from: Long, to: Long): List<ExternalRow> = withContext(Dispatchers.IO) { hub.store.measured(kind, from, to) }
+
+    /** The last of them up to now, however long ago. */
+    internal suspend fun lastMeasured(kind: String): ExternalRow? = withContext(Dispatchers.IO) {
+        hub.store.measured(kind, 0, System.currentTimeMillis() / 1000 + 1, limit = 1).firstOrNull()
+    }
 
     fun exportAllHistory() {
         viewModelScope.launch {

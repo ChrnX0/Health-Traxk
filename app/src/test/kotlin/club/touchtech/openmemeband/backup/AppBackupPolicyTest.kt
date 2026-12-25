@@ -56,6 +56,9 @@ class AppBackupPolicyTest {
         // The account of the CPAP: a password, and whose nights are here.
         assertFalse(AppBackup.covered("shared_prefs/myair_vault.xml"))
         assertFalse(AppBackup.covered("shared_prefs/myair.xml"))
+        // The keys of the scale and of the blood pressure monitor open them only to this phone.
+        assertFalse(AppBackup.covered("shared_prefs/omron_vault.xml"))
+        assertFalse(AppBackup.covered("shared_prefs/omron.xml"))
         // Keys other apps hold for this phone (051).
         assertFalse(AppBackup.covered("files/shared_access.json"))
     }

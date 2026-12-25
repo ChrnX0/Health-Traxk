@@ -59,6 +59,8 @@ internal data class ExternalRow(
     val detail: String? = null,
     /** Package of the app that wrote it. */
     val app: String,
+    /** The device that measured it warned that the number may be off. Only the own ones tell. */
+    val warned: Boolean = false,
 )
 
 /**

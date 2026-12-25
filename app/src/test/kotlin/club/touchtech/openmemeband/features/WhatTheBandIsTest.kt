@@ -37,6 +37,11 @@ class WhatTheBandIsTest {
     }
 
     @Test
+    fun `an Omron scale or monitor isn't offered as a band`() {
+        for (name in listOf("BLEsmart_0001013AA0B1C2D3E4F5", "BLEsmart_00000116A0B1C2D3E4F5", "HEM-6232T", "VIVA", "HBF-702T")) assertFalse(name, PairedDevices.mayBeBand(name, null))
+    }
+
+    @Test
     fun `another band doesn't inherit what a Band 10 never offers`() {
         val context: Context = RuntimeEnvironment.getApplication()
         val address = MutableStateFlow<String?>("AA:BB:CC:DD:EE:01")
