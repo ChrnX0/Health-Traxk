@@ -23,13 +23,16 @@ import org.robolectric.shadows.ShadowTelephonyManager
 class ShadowPhoneCalls : ShadowTelecomManager() {
     /**
      * As Android documents it: "If there is a single call and it is ringing, calling this method rejects the ringing call.
-     * Otherwise, the foreground (active) call is ended preferentially."
+     * Otherwise, the foreground (active) call is ended preferentially." A call that an app has with its own people is left alone: seen
+     * on Android 17, which says that it wasn't ended, and nothing at all of one that wasn't answered.
      */
     @Implementation
-    override fun endCall(): Boolean = if (onTheLine != null) hangUp() else turnDown()
+    override fun endCall(): Boolean = if (ofAnApp) false else if (onTheLine != null) hangUp() else turnDown()
 
     @Implementation
-    public override fun acceptRingingCall() = answer()
+    public override fun acceptRingingCall() {
+        if (!ofAnApp) answer()
+    }
 
     companion object {
         /** Who the user is talking to. */
@@ -40,12 +43,23 @@ class ShadowPhoneCalls : ShadowTelecomManager() {
         @Volatile var ringing: String? = null
             private set
 
+        /** The one that rings or goes on is of another app, which has Android know of it. */
+        private var ofAnApp = false
+
         /** The state last told of. Android tells of changes only: not that the first of two calls ended while the second rings. */
         private var told: String? = null
 
         fun ring(number: String, otherCard: Boolean = false) {
+            ofAnApp = false
             ringing = number
             tell(otherCard)
+        }
+
+        /** Another app has Android know that it is being called: the phone rings, and nobody is told that it is an app's call. */
+        fun ringForAnApp() {
+            ofAnApp = true
+            ringing = ""
+            tell()
         }
 
         /** The user calls someone. */
@@ -116,6 +130,7 @@ class ShadowPhoneCalls : ShadowTelecomManager() {
 
         /** Nobody calls and nobody is on the line. */
         fun quiet() {
+            ofAnApp = false
             onTheLine = null
             ringing = null
             told = null

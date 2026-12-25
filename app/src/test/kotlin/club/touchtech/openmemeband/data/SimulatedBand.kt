@@ -365,6 +365,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** The call screen has a way to the quick replies: only where the phone says so. */
     val offersReplies: Boolean get() = notices.values.any { it.call && it.replies }
 
+    /** What the phone said of the last quick reply: that it went, or that it didn't. */
+    @Volatile var replyWent: Boolean? = null
+
     /** Asks the phone whose [number] it is. What it is told goes to [namedAs]. */
     fun asksWhose(number: String) = send(21, 2) { it.message(23, Fields().text(2, number)) }
 
@@ -844,6 +847,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "7/12" -> write(type, subtype, ok = { it.message(9, Fields().int(11, 0)) }, no = { it.message(9, Fields().int(11, 2)) }) {
                 replies = r.message(9)!!.message(9)!!.all(2).map { String(it) }
             }
+            "7/14" -> replyWent = r.message(9)?.int(13) == 0
             "17/0" -> read(type, subtype) { out ->
                 out.message(19, Fields().message(1, listing(alarms.sortedBy { it.first }, ALARMS).bool(3, alarmsByDaysOff).bool(4, true)))
             }
