@@ -12,9 +12,10 @@ import club.touchtech.openmemeband.protocol.activity.SocialJetLag
 import club.touchtech.openmemeband.protocol.activity.SleptDay
 import club.touchtech.openmemeband.protocol.activity.SleepDebt
 import club.touchtech.openmemeband.protocol.activity.SleepNeed
-import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.protocol.activity.TodayStory
+import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.labelWidth
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
@@ -121,8 +122,9 @@ import club.touchtech.openmemeband.ui.components.InfoButton
 import androidx.compose.ui.platform.LocalContext
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.UsualChanges
+import club.touchtech.openmemeband.health.bedtime
 import club.touchtech.openmemeband.health.ordinary
-import club.touchtech.openmemeband.health.timing
 import club.touchtech.openmemeband.health.usualBefore
 import club.touchtech.openmemeband.health.usualSleep
 import club.touchtech.openmemeband.features.LifeModeSwitch
@@ -141,10 +143,10 @@ import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
+import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.timeFormat
-import java.time.DayOfWeek
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.ui.components.NudgeCard
@@ -233,6 +235,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     LaunchedEffect(hidden.isEmpty()) { if (hidden.isEmpty()) showHidden = false }
     val diaryVersion by SleepDiaryStore.changes.collectAsStateWithLifecycle()
     val modesVersion by LifeModeStore.changes.collectAsStateWithLifecycle()
+    val saidVersion by UsualChanges.flow.collectAsStateWithLifecycle(UsualChanges.now)
     var compareOpen by rememberSaveable { mutableStateOf(false) }
     var readingsOpen by rememberSaveable { mutableStateOf(false) }
     var excludeAtypical by rememberSaveable { mutableStateOf(false) }
@@ -308,8 +311,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val loaded by produceState(known, day, version) { value = sleepVm.loadDay(day) }
                 val recordingChanges by sleepVm.recordingChanges.collectAsStateWithLifecycle()
                 val recordings by produceState(emptyList<KeptRecording>(), day, recordingChanges) { value = sleepVm.recordings(day) }
-                val story by produceState<NightStory?>(null, day, version, diaryVersion, modesVersion) {
-                    value = if (day.main.nap) null else stories.load(day, (version * 31 + diaryVersion) * 31 + modesVersion)
+                val story by produceState<NightStory?>(null, day, version, saidVersion) {
+                    value = if (day.main.nap) null else stories.load(day, version * 31 + saidVersion)
                 }
                 val mainNight = remember(loaded, day) { loaded?.main ?: SleepNight(day.main, emptyList(), null) }
                 val extras = loaded?.extras ?: day.extras.map { SleepNight(it, emptyList(), null) }
@@ -322,10 +325,11 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 // All the night's stretches: a night broken in two is as long as both.
                 val slept = remember(shown) { shown.sleptMinutes }
                 val previous = remember(allDays, day, unusual) { unusual?.let { allDays.usualBefore(day.date, it) }.orEmpty() }
-                val usual = remember(allDays, day, unusual) { unusual?.let { allDays.usualSleep(day.date, it) } }
-                val timing = remember(previous) { previous.timing() }
-                val weekPattern = remember(previous) {
-                    SleepWeekPattern.from(previous.map { SleepTimingSample(it.first.start, it.last.end, it.first.tz) })
+                val calendar by sleepVm.calendar.collectAsStateWithLifecycle()
+                val usual = remember(allDays, day, unusual, calendar) { unusual?.let { marked -> calendar?.let { allDays.usualSleep(day.date, marked, it) } } }
+                val timing = remember(previous, day, calendar) { calendar?.let { previous.bedtime(it.kind(day.date), it) } }
+                val weekPattern = remember(previous, calendar) {
+                    calendar?.let { SleepWeekPattern.from(previous.map { night -> SleepTimingSample(night.first.start, night.last.end, night.first.tz) }, it) }
                 }
                 val diaryEntry = remember(context, day.date, diaryVersion) {
                     SleepDiaryStore.get(context, day.date.toEpochDay())
@@ -350,31 +354,34 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         confidence = confidence,
                     )
                 }
-                val workWeek by WorkWeekStore.changes.collectAsStateWithLifecycle()
-                val freeDays = remember(context, workWeek) { WorkWeekStore.free(context) }
                 val lately = remember(allDays, page) { allDays.take(page + 1).takeLast(SleepNeed.LOOK_BACK_DAYS) }
-                fun List<SleepDays.Day<HealthStore.Sleep>>.slept() = mapNotNull { night ->
-                    night.sleptMinutes?.let { SleptDay(night.date.toEpochDay(), it + night.napMinutes, night.date.dayOfWeek in freeDays) }
+                fun List<SleepDays.Day<HealthStore.Sleep>>.slept(work: WorkCalendar) = mapNotNull { night ->
+                    night.sleptMinutes?.let { SleptDay(night.date.toEpochDay(), it + night.napMinutes, !work.works(night.date)) }
                 }
                 // The need and the two clocks of the week are of the ordinary nights. Sleep missed on the others was missed all the same.
-                val ordinaryDays = remember(lately, unusual, freeDays) { unusual?.let { lately.ordinary(it).slept() } }
+                val ordinaryDays = remember(lately, unusual, calendar) { unusual?.let { marked -> calendar?.let { lately.ordinary(marked).slept(it) } } }
                 val need = remember(ordinaryDays) { ordinaryDays?.let { SleepNeed.of(it, day.date.toEpochDay()) } }
-                val debt = remember(lately, need, freeDays) { need?.let { SleepDebt.of(lately.slept(), it, day.date.toEpochDay()) } }
-                val fourWeeks = remember(lately, unusual) {
+                val debt = remember(lately, need, calendar) {
+                    need?.let { needed -> calendar?.let { SleepDebt.of(lately.slept(it), needed, day.date.toEpochDay()) } }
+                }
+                // Each with whether the day it ended on was off.
+                val fourWeeks = remember(lately, unusual, calendar) {
                     val start = day.date.minusDays(SocialJetLag.LOOK_BACK_DAYS.toLong())
-                    unusual?.let { marked -> lately.filter { it.date > start && !it.main.nap }.ordinary(marked) }
+                    unusual?.let { marked ->
+                        calendar?.let { work -> lately.filter { it.date > start && !it.main.nap }.ordinary(marked).map { it to !work.works(it.date) } }
+                    }
                 }
-                val jetLag = remember(fourWeeks, freeDays) {
-                    SocialJetLag.of(fourWeeks.orEmpty().map { SocialJetLag.Night(it.first.start, it.last.end, it.first.tz, it.date.dayOfWeek in freeDays) })
+                val jetLag = remember(fourWeeks) {
+                    SocialJetLag.of(fourWeeks.orEmpty().map { (night, free) -> SocialJetLag.Night(night.first.start, night.last.end, night.first.tz, free) })
                 }
-                val regularity = remember(fourWeeks, freeDays) {
+                val regularity = remember(fourWeeks) {
                     SleepRegularity.compute(
-                        fourWeeks.orEmpty().map {
+                        fourWeeks.orEmpty().map { (night, free) ->
                             SleepRegularity.Night(
-                                startEpochSeconds = it.first.start,
-                                endEpochSeconds = it.last.end,
-                                tzOffsetSeconds = it.first.tz,
-                                isWeekendWake = it.date.dayOfWeek in freeDays,
+                                startEpochSeconds = night.first.start,
+                                endEpochSeconds = night.last.end,
+                                tzOffsetSeconds = night.first.tz,
+                                isWeekendWake = free,
                             )
                         },
                     )
@@ -401,7 +408,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         dates(all) to dates(all.filter { Sports.of(it).gpxType == "walking" })
                     }
                 }
-                val factorRows = remember(allDays, page, allDiary, workoutDays) {
+                val factorRows = remember(allDays, page, allDiary, workoutDays, calendar) {
                     allDays.take(page + 1)
                         .filter { !it.main.nap }
                         .map {
@@ -416,7 +423,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                                     if (it.date.minusDays(1) in workoutDays.second) add(FACTOR_WALKED)
                                 },
                                 day = it.date.toEpochDay(),
-                                weekend = it.date.dayOfWeek == DayOfWeek.SATURDAY || it.date.dayOfWeek == DayOfWeek.SUNDAY,
+                                off = calendar?.works(it.date) == false,
                                 logged = entry != null,
                             )
                         }
@@ -490,7 +497,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     story?.moves?.let { moves -> item(key = "motion") { NightMotionCard(moves, loaded?.motion.orEmpty().isNotEmpty(), displayZone) } }
                     if (!mainNight.session.nap) {
                         if (ordinaryDays != null) item(key = "need") { SleepNeedCard(need, debt, ordinaryDays.size) }
-                        if (fourWeeks != null) item(key = "jetlag") { SocialJetLagCard(jetLag, regularity, freeDays) }
+                        calendar?.takeIf { fourWeeks != null }?.let { item(key = "jetlag") { SocialJetLagCard(jetLag, regularity, it.free) } }
                     }
                     val s = mainNight.session
                     val vitals = story?.vitals.orEmpty()
@@ -876,7 +883,7 @@ private fun SleepPatternCard(sleep: HealthStore.Sleep, measured: Int?, usual: Pe
         if (usual != null) {
             Text(
                 stringResource(
-                    R.string.traxk_pattern_sleep_reference, hm(usual.low.roundToInt()), hm(usual.high.roundToInt()),
+                    R.string.traxk_pattern_sleep_reference, hm(usual.low.roundToInt()), onDays(hm(usual.high.roundToInt()), usual.of),
                     counted(R.plurals.count_nights, usual.typical.nights),
                 ),
                 style = Omb.text.rowSub, color = c.textSecondary,
@@ -887,7 +894,7 @@ private fun SleepPatternCard(sleep: HealthStore.Sleep, measured: Int?, usual: Pe
             val clock = timeFormat()
             val localTime = LocalTime.ofSecondOfDay(timing.typicalMinute * 60L)
             val difference = timing.difference(SleepTiming.localMinute(sleep.start, sleep.tz))
-            Text(stringResource(R.string.traxk_sleep_bedtime, clock.format(localTime), counted(R.plurals.count_nights, timing.nights)),
+            Text(stringResource(R.string.traxk_sleep_bedtime, beforeDays(clock.format(localTime), timing.of), counted(R.plurals.count_nights, timing.nights)),
                 style = Omb.text.rowTitle, color = c.text)
             val observation = when {
                 abs(difference) < maxOf(30, timing.usualDeviationMinutes) -> stringResource(R.string.traxk_sleep_bedtime_close)
@@ -900,7 +907,7 @@ private fun SleepPatternCard(sleep: HealthStore.Sleep, measured: Int?, usual: Pe
             val clock = timeFormat()
             fun time(minute: Int) = clock.format(LocalTime.ofSecondOfDay(minute * 60L))
             Text(stringResource(R.string.traxk_sleep_week_pattern), style = Omb.text.rowTitle, color = c.text)
-            listOf(R.string.traxk_sleep_weekdays to weekPattern.weekdays, R.string.traxk_sleep_weekends to weekPattern.weekends)
+            listOf(R.string.jetlag_work_nights to weekPattern.work, R.string.jetlag_free_nights to weekPattern.off)
                 .forEach { (label, pattern) ->
                     Text(stringResource(R.string.traxk_sleep_week_pattern_row, stringResource(label), counted(R.plurals.count_nights, pattern.bedtime.nights),
                         time(pattern.bedtime.typicalMinute), time(pattern.midpoint.typicalMinute), time(pattern.wake.typicalMinute)),

@@ -33,7 +33,7 @@
     <string name="ux_fold_open">Open</string>
     <string name="ux_fold_closed">Closed</string>
     <string name="ux_sleep_compare">Compare with other nights</string>
-    <string name="ux_sleep_compare_sub">Your pattern, weekends, last 4\u00A0weeks and what changes your sleep</string>
+    <string name="ux_sleep_compare_sub">Your pattern, days off, last 4\u00A0weeks and what changes your sleep</string>
     <string name="ux_sleep_readings">The night\'s readings</string>
     <string name="ux_sleep_readings_sub">Breathing, times awake and how much was recorded</string>
     <string name="ux_diary_more">Add details</string>

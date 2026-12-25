@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.protocol.activity.Guidance
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
 import club.touchtech.openmemeband.says
+import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import java.time.LocalDate
 
@@ -83,11 +84,11 @@ internal object MorningNotification {
 
     private fun formatObservation(context: Context, obs: MorningSummary.Observation): String = when (obs.kind) {
         MorningSummary.Kind.SLEEP_SHORT ->
-            context.getString(R.string.traxk_morning_sleep_short, formatHm(context, obs.primaryMinutes), formatHm(context, obs.referenceMinutes))
+            context.getString(R.string.traxk_morning_sleep_short, formatHm(context, obs.primaryMinutes), context.onDays(formatHm(context, obs.referenceMinutes), obs.usualOf))
         MorningSummary.Kind.SLEEP_LONG ->
-            context.getString(R.string.traxk_morning_sleep_long, formatHm(context, obs.primaryMinutes), formatHm(context, obs.referenceMinutes))
+            context.getString(R.string.traxk_morning_sleep_long, formatHm(context, obs.primaryMinutes), context.onDays(formatHm(context, obs.referenceMinutes), obs.usualOf))
         MorningSummary.Kind.SLEEP_ON_TARGET ->
-            context.getString(R.string.traxk_morning_sleep_on_target, formatHm(context, obs.usualRange.first), formatHm(context, obs.usualRange.last))
+            context.getString(R.string.traxk_morning_sleep_on_target, formatHm(context, obs.usualRange.first), context.onDays(formatHm(context, obs.usualRange.last), obs.usualOf))
         MorningSummary.Kind.SLEEP_MISSING ->
             context.getString(R.string.traxk_morning_sleep_missing)
         MorningSummary.Kind.BEDTIME_LATE ->

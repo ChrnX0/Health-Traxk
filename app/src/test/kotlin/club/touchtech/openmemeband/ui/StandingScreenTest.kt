@@ -4,7 +4,10 @@ import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
+import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.WorkWeekStore
+import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.today.Period
@@ -176,6 +179,9 @@ class StandingScreenTest : RealApp() {
 
     @Test
     fun `marking the days of an illness brings the usual count back, on the open page`() {
+        // Nobody has a day off here, so that it says the same on whatever weekday it runs.
+        WorkWeekStore.change(app) { emptySet() }
+        BrazilHoliday.entries.forEach { DaysOffStore.setHoliday(app, it, false) }
         aDay()
         before(day)
         val ill = listOf<Long>(1, 2, 3, 4, 5, 7, 8, 9).map(day::minusDays)

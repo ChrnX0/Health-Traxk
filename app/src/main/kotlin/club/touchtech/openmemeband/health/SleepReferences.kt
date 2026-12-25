@@ -2,23 +2,44 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
+import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.MiddleOfTheNight
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
+import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
-/** How long the user usually sleeps and from when, as every page, notice and the band tell it: by [usualSleep] and [usualBefore] a night. */
+/** How long the user usually sleeps and from when, as every page, notice and the band tell it: by [usualSleep] and [bedtime]. */
 internal data class SleepReferences(
     val night: SleepDays.Day<HealthStore.Sleep>,
-    val usual: PersonalRange?,
-    val timing: SleepTiming?,
+    /** How long the nights before [night] were, for a day of each kind. Empty until there are enough of them. */
+    private val lengths: Map<DayKind, PersonalRange>,
+    /** When they began, for a day of each kind. */
+    private val bedtimes: Map<DayKind, SleepTiming>,
+    private val calendar: WorkCalendar,
 ) {
     val date: LocalDate get() = night.date
+    val usual: PersonalRange? get() = usualBefore(date)
+    val timing: SleepTiming? get() = bedtimeBefore(date)
+
+    /** How long the sleep that ends on [day] usually is. */
+    fun usualBefore(day: LocalDate): PersonalRange? = lengths[calendar.kind(day)]
+
+    /** When it usually begins, for the most part on the evening before. */
+    fun bedtimeBefore(day: LocalDate): SleepTiming? = bedtimes[calendar.kind(day)]
+
+    /** What is known of the kinds of day that have enough nights of their own, or else of every night. */
+    val learned: List<PersonalRange> get() = lengths.values.known { it.of }
+    val learnedBedtimes: List<SleepTiming> get() = bedtimes.values.known { it.of }
+
+    private fun <T> Collection<T>.known(of: (T) -> DayKind?): List<T> = filter { of(it) != null }.ifEmpty { take(1) }
 
     /** Slept in all the night's stretches; null when that isn't known. */
     val sleptMinutes: Int? get() = night.sleptMinutes
@@ -33,17 +54,29 @@ internal data class SleepReferences(
             val nights = store.sleeps(now - (DAYS + PersonalRange.WINDOW_DAYS + 3) * 86_400L, now + 86_400L).byDay(ZoneId.systemDefault())
             val latest = nights.filter { !it.main.nap && it.main.end > now - (DAYS + 2) * 86_400L }.maxByOrNull { it.main.start } ?: return null
             val unusual = unusualDays(context)
-            return SleepReferences(latest, nights.usualSleep(latest.date, unusual), nights.usualBefore(latest.date, unusual).timing())
+            val calendar = DaysOffStore.calendar(context)
+            val before = nights.usualBefore(latest.date, unusual)
+            fun <T> each(usual: (DayKind) -> T?): Map<DayKind, T> = DayKind.entries.mapNotNull { kind -> usual(kind)?.let { kind to it } }.toMap()
+            return SleepReferences(
+                latest, each { nights.usualSleep(latest.date, unusual, calendar, it) }, each { before.bedtime(it, calendar) }, calendar,
+            )
         }
     }
 }
 
-/** How long the user usually slept as of the morning of [date], by the same account as every other number of the night. These have to reach [PersonalRange.WINDOW_DAYS] back. */
-internal fun List<SleepDays.Day<HealthStore.Sleep>>.usualSleep(date: LocalDate, unusual: Set<Long>): PersonalRange? = PersonalRange.before(
+/**
+ * How long the user usually slept as of the morning of [date], by the same account as every other number of the night: before a day of its [kind],
+ * of work or off. These have to reach [PersonalRange.WINDOW_DAYS] back.
+ */
+internal fun List<SleepDays.Day<HealthStore.Sleep>>.usualSleep(
+    date: LocalDate, unusual: Set<Long>, calendar: WorkCalendar, kind: DayKind = calendar.kind(date),
+): PersonalRange? = PersonalRange.before(
     NightMetric.SLEEP_MINUTES,
     mapNotNull { day -> day.sleptMinutes?.let { Reading(day.date.toEpochDay(), it.toDouble()) } },
     date.toEpochDay(),
     unusual = unusual,
+    calendar = calendar,
+    kind = kind,
 )
 
 /** The nights that say when the user usually goes to bed: the two weeks before [date], but for naps and the [unusual] days. */
@@ -58,31 +91,36 @@ internal fun List<SleepDays.Day<HealthStore.Sleep>>.ordinary(unusual: Set<Long>)
     return filter { it.date.toEpochDay() in days }
 }
 
-internal fun List<SleepDays.Day<HealthStore.Sleep>>.timing(): SleepTiming? =
-    SleepTiming.from(map { SleepTiming.localMinute(it.first.start, it.first.tz) })
+/** When the user goes to bed before a day of this [kind], by these nights: the ones of [usualBefore]. */
+internal fun List<SleepDays.Day<HealthStore.Sleep>>.bedtime(kind: DayKind, calendar: WorkCalendar): SleepTiming? =
+    SleepTiming.before(kind, map { it.date to SleepTiming.localMinute(it.first.start, it.first.tz) }, calendar)
 
-private fun List<SleepDays.Day<HealthStore.Sleep>>.wakingUp(): SleepTiming? =
-    SleepTiming.from(map { SleepTiming.localMinute(it.last.end, it.last.tz) })
+private fun List<SleepDays.Day<HealthStore.Sleep>>.wakingUp(kind: DayKind, calendar: WorkCalendar): SleepTiming? =
+    SleepTiming.before(kind, map { it.date to SleepTiming.localMinute(it.last.end, it.last.tz) }, calendar)
 
-/**
- * Whether the user mostly goes back to sleep after a look at the phone [now], see [MiddleOfTheNight]. It goes by the nights
- * before a day of the same kind, off or not, as far as there are enough of them.
- */
+/** Whether the user mostly goes back to sleep after a look at the phone [now], see [MiddleOfTheNight]. */
 internal fun HealthStore.inTheMiddleOfTheNight(context: Context, now: ZonedDateTime = ZonedDateTime.now()): Boolean {
-    // From noon on, the night that comes is the one before tomorrow.
-    val morning = now.plusHours(12).toLocalDate()
+    val morning = morningAfter(now)
     val until = now.toEpochSecond()
-    val usual = sleeps(until - (SleepReferences.DAYS + 2) * 86_400L, until).byDay(now.zone).usualBefore(morning, unusualDays(context))
+    val nights = sleeps(until - (SleepReferences.DAYS + 2) * 86_400L, until).byDay(now.zone).usualBefore(morning, unusualDays(context))
     val calendar = DaysOffStore.calendar(context)
+    val kind = calendar.kind(morning)
     val minute = now.hour * 60 + now.minute
-    for (nights in listOf(usual.filter { calendar.works(it.date) == calendar.works(morning) }, usual)) {
-        val bedtime = nights.timing() ?: continue
-        val wake = nights.wakingUp() ?: continue
-        return MiddleOfTheNight.contains(minute, bedtime.typicalMinute, wake.typicalMinute)
-    }
-    return MiddleOfTheNight.contains(minute)
+    val bedtime = nights.bedtime(kind, calendar) ?: return MiddleOfTheNight.contains(minute)
+    val wake = nights.wakingUp(kind, calendar) ?: return MiddleOfTheNight.contains(minute)
+    return MiddleOfTheNight.contains(minute, bedtime.typicalMinute, wake.typicalMinute)
 }
+
+/** The day on which the night around [now] ends: from noon on that is tomorrow. */
+internal fun morningAfter(now: ZonedDateTime): LocalDate = now.plusHours(12).toLocalDate()
 
 /** The mornings, in epoch days, the user said weren't ordinary: in the sleep diary, or by a life mode such as a trip. */
 internal fun unusualDays(context: Context): Set<Long> =
     SleepDiaryStore.all(context).filterValues { it.isAtypicalContext() }.keys + LifeModeStore.factors(context).keys
+
+/** Counts all the user says that changes what is usual: of a day, in the diary or by a life mode, and on which days they work. */
+internal object UsualChanges {
+    private val said = listOf(SleepDiaryStore.changes, LifeModeStore.changes, WorkWeekStore.changes, DaysOffStore.changes)
+    val flow: Flow<Long> = combine(said) { it.sum() }
+    val now: Long get() = said.sumOf { it.value }
+}
