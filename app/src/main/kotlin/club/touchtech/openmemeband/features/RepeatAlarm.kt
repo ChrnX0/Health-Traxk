@@ -1,12 +1,10 @@
 package club.touchtech.openmemeband.features
 
-import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import club.touchtech.openmemeband.features
 
 /**
@@ -15,17 +13,10 @@ import club.touchtech.openmemeband.features
  */
 internal object RepeatAlarm {
     /** [at] is on the clock of [android.os.SystemClock.elapsedRealtime]; null takes the alarm away. */
-    @SuppressLint("MissingPermission") // canScheduleExactAlarms() is asked just before use
     fun set(context: Context, at: Long?) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
         val ring = PendingIntent.getBroadcast(context, 0, Intent(context, Receiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        when {
-            at == null -> alarms.cancel(ring)
-            // From Android 13 on the app may always ask for the exact moment (USE_EXACT_ALARM). On Android 12 only one that isn't held
-            // back to save battery may, as one linked to a band usually is. For any other the alarm may be some minutes late.
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms() -> alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, ring)
-            else -> alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, ring)
-        }
+        if (at == null) alarms.cancel(ring) else alarms.wakeAt(at, ring)
     }
 
     class Receiver : BroadcastReceiver() {

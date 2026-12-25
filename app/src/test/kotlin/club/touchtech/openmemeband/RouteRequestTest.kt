@@ -41,6 +41,17 @@ class RouteRequestTest {
     }
 
     @Test
+    fun `the strength log opens on the session asked for, and whole when that one can't be`() {
+        val now = System.currentTimeMillis() / 1000
+        assertEquals(Route.StrengthSession(now - 60), opened(RouteRequest.session(app, now - 60)))
+        val key = RouteRequest.session(app, now).extras!!.keySet().single()
+        for (start in listOf(Long.MIN_VALUE, Long.MAX_VALUE, -1L, 0L, now + 3_600)) {
+            assertEquals("$start", Route.StrengthLog, opened(RouteRequest.session(app, now).putExtra(key, start)))
+        }
+        assertEquals("a text", Route.StrengthLog, opened(RouteRequest.session(app, now).putExtra(key, "$now")))
+    }
+
+    @Test
     fun `a day that can't be opens the page of today`() {
         for (day in listOf(Long.MIN_VALUE, Long.MAX_VALUE, today.plusDays(1).toEpochDay(), -1L, -2L, "2026-12-24")) {
             assertEquals("$day", Route.MetricDetail(Metric.HEART_RATE), heart(day))

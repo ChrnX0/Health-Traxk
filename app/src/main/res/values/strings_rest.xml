@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The rest between the sets of the strength log: how long it is, and the notice that it is over. -->
+<resources>
+    <!-- Also the name of the channel, in Android's list of notifications. -->
+    <string name="rest_over">Rest is over</string>
+    <!-- The exercise and the set that comes now: "Bench press: 8 × 60 kg". -->
+    <string name="rest_next">%1$s: %2$s</string>
+    <string name="rest_next_warm_up">%1$s, warm-up: %2$s</string>
+    <string name="rest_of">The time you choose is for %1$s.</string>
+    <string name="rest_of_warm_up">The time you choose is for the warm-up of %1$s.</string>
+    <string name="rest_tell">Tell me when the rest is over</string>
+    <string name="rest_tell_sub">On the phone and on the band, even with the screen off</string>
+    <string name="rest_tell_band_only">The phone doesn\'t show the notifications of this app: only the band tells you</string>
+    <string name="rest_how">How long to rest</string>
+    <string name="rest_how_muscle">For muscles to grow, resting for more than 1\u00A0minute helped a little in studies. Beyond a minute and a half no difference was seen. That is why the app starts at 1:30, until you choose.</string>
+    <string name="rest_how_strength">To gain strength, 1\u00A0to\u00A02\u00A0minutes seem to be enough for beginners. People who have trained for longer seem to need more than 2\u00A0minutes to gain the most.</string>
+    <string name="rest_how_doubt">These are averages of studies, and the newest ones are still in doubt about strength. They are no rule for you: what matters is to be ready for the next set.</string>
+    <string name="rest_how_band">On the band it arrives as a notification and follows your rules. The rest after a set noted on the wrist is counted there.</string>
+</resources>

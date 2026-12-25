@@ -1,13 +1,15 @@
 package club.touchtech.openmemeband.ui
 
+import android.app.NotificationManager
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** The exercises are read whole at any text size, with long names and heavy loads: in the log, on their page, in a session and the sheet of a set, among the records and on a workout's. */
+/** The exercises are read whole at any text size, with long names and heavy loads: in the log, on their page, in a session, while one rests too, and the sheet of a set, among the records and on a workout's. */
 class WholeExercisesTest : WholeTexts() {
     private fun noon(daysAgo: Long) = LocalDate.now().minusDays(daysAgo).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
 
@@ -52,6 +54,20 @@ class WholeExercisesTest : WholeTexts() {
             go(Route.Workout(noon(20) - 300))
             assertSees(told(R.string.wstory_lifts))
             log + exercises + exercise + alone + fresh + session + set + records + still().map { "workout: $it" }
+        }
+    }
+
+    @Test
+    fun `a rest that goes on, its time and what is said of it`() {
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        val start = System.currentTimeMillis() / 1000 - 30
+        app.putSession(start, LONG to "w200x997.75")
+        atEverySize {
+            go(Route.StrengthSession(start))
+            assertSees(told(R.string.rest_tell_band_only))
+            tap(told(R.string.rest_how))
+            assertSees(told(R.string.rest_how_band))
+            still().map { "rest: $it" }
         }
     }
 
