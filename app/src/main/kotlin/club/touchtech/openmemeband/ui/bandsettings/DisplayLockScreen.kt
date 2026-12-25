@@ -57,15 +57,18 @@ import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.control.AnswerText
 import club.touchtech.openmemeband.ui.control.StatusText
+import club.touchtech.openmemeband.ui.control.WristMenu
 import club.touchtech.openmemeband.ui.control.bandStatus
 import club.touchtech.openmemeband.ui.control.deliveryLine
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
+import club.touchtech.openmemeband.ui.settings.SettingsNavRow
 import club.touchtech.openmemeband.ui.settings.settingsSection
 import club.touchtech.openmemeband.ui.theme.Omb
 
-/** Raise to wake, always-on display, band language, how it’s worn, and the off-wrist lock. */
+/** Raise to wake, always-on display, band language, how it’s worn, and the off-wrist lock; and the way to what only the band changes. */
 @Composable
 fun DisplayLockScreen() {
     val viewModel: FeaturesViewModel = viewModel()
@@ -75,6 +78,7 @@ fun DisplayLockScreen() {
     val misc by viewModel.misc.collectAsStateWithLifecycle()
     val features by viewModel.settings.collectAsStateWithLifecycle()
     val support by viewModel.bandSupport.collectAsStateWithLifecycle()
+    val ownMenu = support[BandSupport.OWN_MENU] == true
     val screenshots by viewModel.screenshots.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val link by context.bandManager.link.collectAsStateWithLifecycle()
@@ -186,6 +190,15 @@ fun DisplayLockScreen() {
                     enabled = connected,
                     onClick = viewModel::fetchScreenshots,
                 )
+            }
+        }
+        if (ownMenu) item(key = "only_on_band") {
+            RowGroup {
+                row {
+                    SettingsNavRow(stringResource(R.string.only_band_title), stringResource(R.string.only_band_sub), R.drawable.ic_settings, Omb.colors.surface, Omb.colors.primary) {
+                        navigator.push(Route.OnlyOnBand(WristMenu.DISPLAY))
+                    }
+                }
             }
         }
     }

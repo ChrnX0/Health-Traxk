@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConnectionErrorsSheet
 import club.touchtech.openmemeband.ui.band.DeviceCard
 import club.touchtech.openmemeband.ui.band.EraseBandGroup
+import club.touchtech.openmemeband.ui.band.EraseBandSheet
 import club.touchtech.openmemeband.ui.band.FacesTile
 import club.touchtech.openmemeband.ui.band.alertsSubtitle
 import club.touchtech.openmemeband.ui.band.cardMode
@@ -168,7 +169,7 @@ fun ControlTab(
         when (opens) {
             is Opens.Screen -> navigator.push(opens.route)
             Opens.SendLanguage -> features.matchPhoneLanguage()
-            Opens.Goals, Opens.Standing, Opens.SleepMode -> sheet = opens
+            Opens.Goals, Opens.Standing, Opens.SleepMode, Opens.EraseBand -> sheet = opens
             Opens.Nothing -> Unit
         }
     }
@@ -283,6 +284,15 @@ fun ControlTab(
         Opens.Goals -> DailyGoalsSheet(viewModel<TodayViewModel>()) { sheet = null }
         Opens.Standing -> ScheduleTimesSheet(ScheduleSheet.STANDING, features) { sheet = null }
         Opens.SleepMode -> ScheduleTimesSheet(ScheduleSheet.SLEEP_MODE, features) { sheet = null }
+        Opens.EraseBand -> if (connected) {
+            EraseBandSheet(
+                onErase = {
+                    sheet = null
+                    vm.eraseAndUnpair()
+                },
+                onDismiss = { sheet = null },
+            )
+        }
         else -> Unit
     }
 }

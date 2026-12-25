@@ -11,6 +11,9 @@ import java.io.File
 class StringsTest {
     private val res = listOf("src/main/res", "app/src/main/res").map(::File).first { it.isDirectory }
 
+    /** Beginnings of the names of texts whose words aren't the app's to choose: see [found]. */
+    private val notOurWords = listOf("control_words", "traxk_ai_told", "wrist_menu_")
+
     private fun strings(folder: String): Map<String, String> = File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
         Regex("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL).findAll(file.readText()).map { it.groupValues[1] to it.groupValues[2] }
     }.toMap()
@@ -273,14 +276,17 @@ class StringsTest {
     fun `a goal that was met is said in one word`() =
         assertEquals("say \"meta atingida\" in", "", found(mapOf("values-pt-rBR" to "\\bmetas?\\b.*\\bconclu")).joinToString("\n"))
 
-    /** The lines of each folder's texts that hold one of its [words]. */
+    /**
+     * The lines of each folder's texts that hold one of its [words]. Left out: what people type in the search, what the assistant is told, and
+     * the names of the band's own menu, which stay as the wrist shows them ("Compartilhar FC").
+     */
     private fun found(words: Map<String, String>): List<String> {
         // What stands for a number, "%2$02d", is no word.
         val filled = Regex("%\\d\\$[\\d.]*[a-z]")
         return words.flatMap { (folder, those) ->
             val one = Regex(those, RegexOption.IGNORE_CASE)
             File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
-                file.readLines().filter { ("<string " in it || "<item " in it) && "name=\"control_words" !in it && "name=\"traxk_ai_told" !in it }
+                file.readLines().filter { ("<string " in it || "<item " in it) && notOurWords.none { name -> "name=\"$name" in it } }
                     .mapNotNull { line -> one.find(line.substringAfter('>').replace(filled, ""))?.let { "$folder/${file.name} [${it.value.trim()}]: ${line.trim()}" } }
             }
         }

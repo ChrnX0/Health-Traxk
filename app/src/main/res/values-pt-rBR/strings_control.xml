@@ -67,10 +67,7 @@
     <!-- Why a setting is missing -->
     <string name="control_missing">Até agora, sua pulseira não ofereceu este ajuste.</string>
     <string name="control_missing_offline">Aparece quando a pulseira conectada informa que tem.</string>
-    <string name="control_no_raise">A Band 10 não aceita isso pelo celular. Mude na própria pulseira, nas configurações dela.</string>
-    <string name="control_no_aod">A Band 10 não aceita a tela sempre ativa pelo celular. Mude na própria pulseira, nas configurações dela.</string>
-    <string name="control_no_night">A Band 10 não aceita o modo noturno pelo celular. Procure nas configurações da própria pulseira.</string>
-    <string name="control_no_sleep_mode">A Band 10 não aceita o modo de sono pelo celular. Ative na própria pulseira.</string>
+    <string name="control_no_night">A Band 10 não tem modo noturno. O mais perto disso é o Não perturbe, que pode ligar em um horário ou quando você dorme.</string>
     <string name="control_no_sleep_back">A Band 10 não mostra a noite enviada pelo celular, por isso o app não oferece.</string>
     <string name="control_no_sos">A Band 10 não respondeu sobre contatos de emergência, por isso o app não oferece.</string>
     <string name="control_off_wrist_rule">Regra: quando eu tirar a pulseira</string>
@@ -103,7 +100,7 @@
     <string name="control_words_widgets">cartões atalhos deslizar</string>
     <string name="control_widgets_sub">Os cartões que aparecem ao deslizar a tela da pulseira</string>
     <string name="control_words_lock">senha PIN segurança código pulso</string>
-    <string name="control_words_worn">pulso cordão pescoço tênis esquerdo direito colar</string>
+    <string name="control_words_worn">pulso cordão pescoço tênis esquerdo direito colar modos corrida calçado</string>
     <string name="control_words_language">idioma língua tradução português inglês</string>
     <string name="control_words_screenshots">print captura foto imagem galeria</string>
     <string name="control_words_raise">levantar pulso acender ligar tela girar</string>
@@ -115,8 +112,8 @@
     <string name="control_words_alarms">despertador acordar alarme</string>
     <string name="control_words_days_off">feriado férias folga recesso carnaval natal trabalho escala dia útil alarme</string>
     <string name="control_words_screen_on">acender ligar tela notificação aviso</string>
-    <string name="control_words_only_locked">celular travado em uso notificações avisos</string>
-    <string name="control_words_only_worn">pulso usando vestida notificações avisos tirar pulseira fora</string>
+    <string name="control_words_only_locked">celular telefone travado em uso notificar notificações avisos</string>
+    <string name="control_words_only_worn">pulso usando utilizando vestida notificar notificações avisos tirar pulseira fora</string>
     <string name="control_words_wrist_down">braço esconder ocultar texto privacidade resumo notificações</string>
     <string name="control_words_vibrations">vibrar vibração padrão toque força intensidade ritmo criar personalizar</string>
     <string name="control_words_quiet">não perturbe silêncio silencioso noite horário</string>
@@ -170,6 +167,7 @@
     <string name="control_words_goal_pauses">descanso doente férias folga</string>
     <string name="control_words_connection">bluetooth parear chave auth token reconectar sincronizar desconectar</string>
     <string name="control_words_health_connect">Google Fit Samsung Health compartilhar exportar saúde</string>
+    <string name="control_words_erase">redefinir restaurar fábrica resetar reset zerar limpar desparear</string>
     <string name="control_words_data">backup exportar restaurar apagar armazenamento arquivos cópia</string>
     <string name="control_words_drive">Google Drive backup nuvem cópia</string>
     <string name="control_words_import">Mi Fitness Xiaomi Strava Samsung histórico dados antigos</string>
