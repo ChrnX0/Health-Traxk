@@ -140,7 +140,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
             // A month at a time, so that only those in sight are drawn.
             val months = all.groupBy { YearMonth.from(it.woke) }
             months.forEach { (month, ofMonth) ->
-                if (months.size > 1) item(key = "$month") { SectionTitle(monthName(month.atDay(1)).replaceFirstChar(Char::titlecase)) }
+                if (months.size > 1) item(key = "$month") { SectionTitle(monthName(month.atDay(1))) }
                 item(key = "$month-nights") {
                     RowGroup { ofMonth.forEach { night -> row { NightRow(night) { navigator.push(Route.NightRecording(night.key)) } } } }
                 }

@@ -439,7 +439,7 @@ private const val SHOWN_SPLITS = 3
 private fun MonthHead(month: WorkoutLog.Month) {
     Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp)) {
         Text(
-            monthName(month.month.atDay(1)).replaceFirstChar(Char::titlecase),
+            monthName(month.month.atDay(1)),
             style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() },
         )
         Text(totalsLine(month.totals, withTime = true), style = Omb.text.rowSub, color = Omb.colors.textSecondary)

@@ -18,7 +18,6 @@
     <string name="band_allow">Permitir</string>
     <string name="band_state_loading">Consultando a pulseira…</string>
     <string name="band_state_no_answer">Sem resposta</string>
-    <string name="band_today">Hoje</string>
     <string name="bandsettings_nav_off">Desativado</string>
     <string name="bandsettings_aod_off">Desativado</string>
     <string name="bandsettings_aod_smart">Inteligente</string>

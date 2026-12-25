@@ -283,8 +283,6 @@
     <string name="trends_stress">Estresse</string>
     <string name="trends_no_data">Ainda sem dados</string>
     <string name="trends_training">Treino</string>
-    <string name="trends_today">Hoje</string>
-    <string name="trends_today_lower">hoje</string>
     <string name="trends_load_title">Carga de treino\u00A0· 7\u00A0dias</string>
     <string name="trends_load_info_title">Carga de treino</string>
     <string name="trends_load_low">Baixa</string>
@@ -341,8 +339,6 @@
     <string name="sleep_pct_night">%1$d%% da noite</string>
     <string name="sleep_avg_hr">Frequência cardíaca média</string>
     <string name="sleep_avg_spo2">SpO₂ média</string>
-    <string name="workouts_today">Hoje</string>
-    <string name="workouts_yesterday">Ontem</string>
     <string name="workouts_share_as">Compartilhar como %1$s</string>
     <string name="workouts_time">Duração</string>
     <string name="workouts_calories">Calorias</string>

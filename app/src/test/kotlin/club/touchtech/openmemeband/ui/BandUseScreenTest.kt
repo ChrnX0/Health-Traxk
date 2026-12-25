@@ -130,7 +130,7 @@ class BandUseScreenTest : RealUse() {
     fun `a band that was not heard today says when its last note was`() {
         told(days(*wholeWeek))
         look()
-        assertSees("Última anotação · Ontem, 20:05")
+        assertSees("Última anotação · ontem, 20:05")
         assertFalse("${texts()}", sees("Hoje, até"))
     }
 
@@ -152,7 +152,7 @@ class BandUseScreenTest : RealUse() {
         told(days(*wholeWeek) + listOf(putOn(at(8, 7)), takenOff(at(0, 13)), charged(at(0, 13, 5), 35, 40, 90)))
         look()
         assertSees("Hoje, desde 13:00")
-        assertSees("Ainda fora na última anotação · Hoje, 13:40")
+        assertSees("Ainda fora na última anotação · hoje, 13:40")
         assertSees("De 40% a 90% em 35 min")
     }
 

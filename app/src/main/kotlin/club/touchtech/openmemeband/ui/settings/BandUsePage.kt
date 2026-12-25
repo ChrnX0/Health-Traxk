@@ -175,7 +175,7 @@ private fun ScreenCard(use: BandUse.Summary, today: LocalDate, clock: Clock) {
             Text(times(use.today.times), style = noteStyle(), color = c.textSecondary)
         }
         when {
-            !heardToday -> BodyNote(stringResource(R.string.band_use_last, readingTime(until, clock)))
+            !heardToday -> BodyNote(stringResource(R.string.band_use_last, readingTime(until, clock, inside = true)))
             whole.isNotEmpty() -> BodyNote(stringResource(R.string.band_use_today, clock.at(until), lasted(use.today.seconds), times(use.today.times)))
         }
         if (whole.isEmpty()) BodyNote(stringResource(R.string.band_use_first_day))
@@ -227,10 +227,10 @@ private fun WornCard(use: BandUse.Summary) {
 private fun OffRow(span: WearLog.Span, still: Boolean, zone: ZoneId, clock: Clock) {
     val day = dayName(Instant.ofEpochSecond(span.start).atZone(zone).toLocalDate())
     val from = clock.at(span.start)
-    val to = if (span.end - span.start < DAY_S) clock.at(span.end) else readingTime(span.end, clock)
+    val to = if (span.end - span.start < DAY_S) clock.at(span.end) else readingTime(span.end, clock, inside = true)
     FigureRow(
         if (still) stringResource(R.string.band_use_off_since, day, from) else day,
-        if (still) stringResource(R.string.band_use_off_still, readingTime(span.end, clock)) else stringResource(R.string.today_time_range, from, to),
+        if (still) stringResource(R.string.band_use_off_still, readingTime(span.end, clock, inside = true)) else stringResource(R.string.today_time_range, from, to),
         lasted(span.end - span.start),
     )
 }

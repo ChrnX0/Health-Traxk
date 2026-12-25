@@ -10,7 +10,6 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.today.ActiveViewModel
 import club.touchtech.openmemeband.ui.today.AveragePlace
 import club.touchtech.openmemeband.ui.today.LightViewModel
-import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.formatInt
 import club.touchtech.openmemeband.ui.today.formatMinutes
@@ -120,7 +119,6 @@ import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 /** How far back the pager goes: about ten years. */
@@ -610,9 +608,6 @@ private fun averageLabel(t: Trends, pick: (TrendDay) -> Int?): Int =
 @Composable
 private fun TileMeta(text: String) = Text(text, style = Omb.text.meta, color = Omb.colors.textSecondary)
 
-private fun dayName(d: TrendDay, range: TrendRange, locale: Locale): String =
-    if (range == TrendRange.WEEK) d.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale) else ShortDate.DAY.format(locale).format(d.date)
-
 @Composable
 private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> Unit) {
     val c = Omb.colors
@@ -644,7 +639,6 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
 private fun RestingTile(t: Trends, usual: PersonalRange?, modifier: Modifier, onClick: () -> Unit) {
     val c = Omb.colors
     val on = c.heart
-    val locale = uiLocale()
     val avg = t.average { it.restingHr }
     Tile(modifier, onClick) {
         TileTitle(R.drawable.ic_favorite, stringResource(R.string.trends_resting_hr), c.heart, c.text, beside = stringResource(R.string.trends_steps))
@@ -670,7 +664,7 @@ private fun RestingTile(t: Trends, usual: PersonalRange?, modifier: Modifier, on
         if (lowest == null || avg == null) {
             TileMeta(stringResource(R.string.trends_no_data))
         } else {
-            TileMeta(stringResource(R.string.trends_lowest_on, lowest.restingHr!!, dayName(lowest, t.range, locale)))
+            TileMeta(stringResource(R.string.trends_lowest_on, lowest.restingHr!!, dayOf(t, lowest.date, inside = true)))
             AveragePlace(usual, avg.toDouble())
         }
     }
@@ -708,7 +702,7 @@ private fun StressTile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
         TileMeta(stringResource(R.string.truth_daily_average))
         TrendBars(t, bars, stringResource(R.string.trends_stress), c.energy, { it / max }, height = 40.dp, tile = true)
         val highest = t.days.filter { it.avgStress != null }.maxByOrNull { it.avgStress!! }
-        TileMeta(highest?.let { stringResource(R.string.trends_highest_on, dayName(it, t.range, uiLocale())) } ?: stringResource(R.string.trends_no_data))
+        TileMeta(highest?.let { stringResource(R.string.trends_highest_on, it.avgStress!!, dayOf(t, it.date, inside = true)) } ?: stringResource(R.string.trends_no_data))
     }
 }
 

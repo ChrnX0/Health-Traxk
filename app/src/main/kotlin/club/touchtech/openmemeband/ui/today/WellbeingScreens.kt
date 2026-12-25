@@ -292,7 +292,7 @@ internal fun TipsScreen(suggested: String = "") {
                         TipReviewCard(t)
                     } else {
                         RowGroup {
-                            row { TipRow(t.text, stringResource(R.string.traxk_tip_review_on, dayName(noonOf(t.review))), t.id) }
+                            row { TipRow(t.text, stringResource(R.string.traxk_tip_review_on, dayName(noonOf(t.review), inside = true)), t.id) }
                         }
                     }
                 }
@@ -304,7 +304,7 @@ internal fun TipsScreen(suggested: String = "") {
             item(key = "done") {
                 RowGroup {
                     answered.forEach { t ->
-                        row { TipRow(t.text, listOfNotNull(t.outcome?.let { stringResource(it.label()) }, dayName(noonOf(t.since))).joinToString("\u00A0· "), t.id) }
+                        row { TipRow(t.text, listOfNotNull(t.outcome?.let { stringResource(it.label()) }, dayName(noonOf(t.since), inside = true)).joinToString("\u00A0· "), t.id) }
                     }
                 }
             }

@@ -81,6 +81,7 @@ private val fullDates = ConcurrentHashMap<Locale, DateTimeFormatter>()
 enum class ShortDate(private val dayFirst: String, private val monthFirst: String) {
     DAY("d\u00A0MMM", "MMM\u00A0d"),
     WEEKDAY("EEE d\u00A0MMM", "EEE, MMM\u00A0d"),
+    WEEKDAY_YEAR("EEE d\u00A0MMM yyyy", "EEE, MMM\u00A0d, yyyy"),
     YEAR("d\u00A0MMM yyyy", "MMM\u00A0d, yyyy"),
 
     /** A day of a week or month whose name is already on the page: "qua. 24", "Wed 24". */
@@ -162,21 +163,24 @@ fun axisHours(): List<String> {
 fun dayTitle(day: LocalDate): String {
     val locale = LocalConfiguration.current.locales[0]
     return if (!day.isBefore(currentDate().minusDays(6))) {
-        day.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+        day.dayOfWeek.getDisplayName(TextStyle.FULL, locale).firstInText()
     } else {
         fullDate(locale).format(day)
     }
 }
 
-/** "Today", "Yesterday" or "Mon 24 Nov" for detail screen subtitles, and "yesterday" when it stands [inside] a sentence. */
+/**
+ * How every page calls a day: "Today", "Yesterday", "Tomorrow" or "Mon 24 Nov", with the year where it isn't this one, and "yesterday" when it
+ * stands [inside] a sentence. In another time zone [today] can be another day than here.
+ */
 @Composable
-fun dayName(day: LocalDate, inside: Boolean = false): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val today = currentDate()
-    return when (day) {
-        today -> word(R.string.h_today, inside)
-        today.minusDays(1) -> word(R.string.h_yesterday, inside)
-        else -> ShortDate.WEEKDAY.format(locale).format(day)
+fun dayName(day: LocalDate, inside: Boolean = false, today: LocalDate = currentDate()): String = when (day) {
+    today -> word(R.string.h_today, inside)
+    today.minusDays(1) -> word(R.string.h_yesterday, inside)
+    today.plusDays(1) -> word(R.string.h_tomorrow, inside)
+    else -> {
+        val date = if (day.year == today.year) ShortDate.WEEKDAY else ShortDate.WEEKDAY_YEAR
+        date.format(LocalConfiguration.current.locales[0]).format(day).let { if (inside) it else it.firstInText() }
     }
 }
 
@@ -186,6 +190,9 @@ internal fun word(@StringRes id: Int, inside: Boolean): String = stringResource(
 
 /** "Cafeína tarde" as it stands after other words: "cafeína tarde". A name with capitals of its own, such as "VFC" or "SpO₂", keeps them. */
 internal fun String.insideText(): String = if (substringBefore(' ').drop(1).any(Char::isUpperCase)) this else replaceFirstChar(Char::lowercase)
+
+/** The name of a day or a month where a text begins with it: "Qua. 23 dez.", "Dezembro de 2026". Portuguese writes them small anywhere else, so Android gives them small. */
+internal fun String.firstInText(): String = replaceFirstChar(Char::titlecase)
 
 /** The first end of a range, without its unit where the last says the same one after it: "53 a 61 bpm", but "94% a 97%" and "1h 26m a 2h 05m". */
 internal fun startOfRange(first: String, last: String): String {
@@ -206,11 +213,11 @@ internal fun rangeText(first: String, last: String): String =
 internal fun shortRange(first: String, last: String): String =
     if (first == last) last else stringResource(R.string.today_day_range, startOfRange(first, last), last)
 
-/** "Today, 08:40" for a reading's time. */
+/** "Today, 08:40" for a reading's time, and "today, 08:40" when it stands [inside] a sentence. */
 @Composable
-fun readingTime(epochSeconds: Long, clock: Clock): String {
+fun readingTime(epochSeconds: Long, clock: Clock, inside: Boolean = false): String {
     val date = Instant.ofEpochSecond(epochSeconds).atZone(currentZone()).toLocalDate()
-    return stringResource(R.string.today_reading_at, dayName(date), clock.at(epochSeconds))
+    return stringResource(R.string.today_reading_at, dayName(date, inside), clock.at(epochSeconds))
 }
 
 /** One-letter weekday labels in the phone's language. */
@@ -238,5 +245,6 @@ internal fun Resources.dateRange(first: LocalDate, last: LocalDate, today: Local
 /** A month with its year, as the language writes it: "dezembro de 2026", "December 2026", or [short], "dez. de 2026", "Dec 2026". */
 fun monthFormat(locale: Locale, short: Boolean = false): DateTimeFormatter = DateTimeFormatter.ofPattern(datePattern(locale, if (short) "yMMM" else "yMMMM"), locale)
 
+/** The month that a page, or a part of one, is about: "Dezembro de 2026". */
 @Composable
-fun monthName(first: LocalDate): String = monthFormat(LocalConfiguration.current.locales[0]).format(first)
+fun monthName(first: LocalDate): String = monthFormat(LocalConfiguration.current.locales[0]).format(first).firstInText()

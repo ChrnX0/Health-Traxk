@@ -606,7 +606,7 @@
     <string name="traxk_tip_add">Follow this tip</string>
     <string name="traxk_tip_open">In progress</string>
     <string name="traxk_tip_done">Already answered</string>
-    <string name="traxk_tip_review_on">Review on %1$s</string>
+    <string name="traxk_tip_review_on">Review: %1$s</string>
     <string name="traxk_tip_ask">How did this tip go?</string>
     <string name="traxk_tip_helped">It helped</string>
     <string name="traxk_tip_no_change">No difference</string>

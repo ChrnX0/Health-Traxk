@@ -46,6 +46,7 @@ import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -230,7 +231,7 @@ internal fun FreeDaysSheet(free: Set<DayOfWeek>, onDismiss: () -> Unit) {
             DayOfWeek.entries.forEach { day ->
                 row {
                     SwitchListRow(
-                        day.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) }, null, day in free,
+                        day.getDisplayName(TextStyle.FULL, locale).firstInText(), null, day in free,
                         // Here and now, and not in the background: two days chosen one after the other are kept in that order.
                         onChange = { on -> WorkWeekStore.change(context) { if (on) it + day else it - day } },
                     )

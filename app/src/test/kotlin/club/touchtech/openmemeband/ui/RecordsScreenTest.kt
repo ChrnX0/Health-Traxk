@@ -214,7 +214,7 @@ class RecordsScreenTest : RealApp() {
         const val RUN = 1
         val KINDS = listOf("Maior distância", "Maior duração", "Maior subida", "1 km mais rápido", "3 km mais rápidos", "5 km mais rápidos")
 
-        /** " ter., 21 de dez. · " */
-        val DAY = Regex(" (Hoje|Ontem|\\p{L}{3}\\., \\d+ de \\p{L}{3,4}\\.( de \\d{4})?) · ")
+        /** " Ter. 21 dez. · " */
+        val DAY = Regex(" (Hoje|Ontem|\\p{Lu}\\p{L}{2}\\. \\d+ \\p{L}{3,4}\\.( \\d{4})?) · ")
     }
 }

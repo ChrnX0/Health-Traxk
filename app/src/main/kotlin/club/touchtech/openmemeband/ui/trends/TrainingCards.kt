@@ -56,8 +56,10 @@ import club.touchtech.openmemeband.ui.today.ReadinessLevelChip
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.readinessColor
 import club.touchtech.openmemeband.ui.today.readinessReason
+import club.touchtech.openmemeband.ui.today.word
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -153,11 +155,11 @@ private fun LevelChip(text: String, container: Color, content: Color) {
     }
 }
 
-/** "Today" (or "today" mid-sentence) or the day's name: a weekday within the week, else a date. */
+/** "Today", a weekday within the week, else a date; and "today" when it stands [inside] a sentence. */
 @Composable
-private fun dayWord(date: LocalDate, locale: Locale, lower: Boolean = false): String = when {
-    date == currentDate() -> stringResource(if (lower) R.string.trends_today_lower else R.string.trends_today)
-    date.isAfter(currentDate().minusDays(7)) -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+private fun dayWord(date: LocalDate, locale: Locale, inside: Boolean = false): String = when {
+    date == currentDate() -> word(R.string.h_today, inside)
+    date.isAfter(currentDate().minusDays(7)) -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale).let { if (inside) it else it.firstInText() }
     else -> ShortDate.DAY.format(locale).format(date)
 }
 
@@ -359,7 +361,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
         val night = if (h.date == currentDate()) {
             stringResource(R.string.sleep_last_night)
         } else {
-            stringResource(R.string.trends_hrv_night, dayWord(h.date.minusDays(1), locale))
+            stringResource(R.string.trends_hrv_night, dayWord(h.date.minusDays(1), locale, inside = true))
         }
         Meta(night, c.textSecondary)
         val usual = h.usual
@@ -427,6 +429,6 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier, beside: String? = null, 
         }
         v.rating?.let { Meta(stringResource(R.string.trends_vo2_rating, stringResource(it.label())), c.text) }
         val date = Instant.ofEpochSecond(v.time).atZone(currentZone()).toLocalDate()
-        Meta(stringResource(R.string.trends_vo2_measured, dayWord(date, locale, lower = true)), c.textSecondary)
+        Meta(stringResource(R.string.trends_vo2_measured, dayWord(date, locale, inside = true)), c.textSecondary)
     }
 }

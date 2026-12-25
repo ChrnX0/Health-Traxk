@@ -542,13 +542,20 @@ abstract class RealApp {
     /** Texts where a line may end between a word and its number, with nothing else between two marks: "· REM", and "1h 59m" on the next. */
     protected fun loosePairs(): List<String> = laidOut { LOOSE_PAIR.containsMatchIn(it.layoutInput.text.text) }
 
+    /** Texts, or lines of one, that begin with a day or a month as Portuguese writes it inside a sentence: "quinta-feira · carga 0", under a "Hoje" and an "Ontem". */
+    protected fun smallBeginnings(): List<String> = laidOut { SMALL_BEGINNING.containsMatchIn(it.layoutInput.text.text) }
+
+    /** And the other way round: "Próximo toque: Amanhã". */
+    protected fun capitalsInside(): List<String> = laidOut { CAPITAL_INSIDE.containsMatchIn(it.layoutInput.text.text) }
+
     /**
      * What is wrong with the texts on screen: one that is cut, a word torn in two, a number that a line may part from its word, its unit or the other end
-     * of its range, a mark at the start of a line.
+     * of its range, a mark at the start of a line, a day that begins one with a small letter.
      */
     protected fun badTexts(): List<String> = cutTexts().map { "cuts '$it'" } + brokenWords().map { "tears a word of '$it'" } +
         looseUnits().map { "may part a number of '$it'" } + looseRanges().map { "may part a range of '$it'" } + looseDays().map { "may part a date of '$it'" } +
-        loosePairs().map { "may part a word of '$it' from its number" } + looseMarks().map { "starts a line of '$it' with its mark" }
+        loosePairs().map { "may part a word of '$it' from its number" } + looseMarks().map { "starts a line of '$it' with its mark" } +
+        smallBeginnings().map { "begins '$it' with a small letter" } + capitalsInside().map { "has a capital inside '$it'" }
 
     /** What is wrong with this page for who reads it, but for what lies over it, as a message or the keyboard does for a while, and for who hears it. */
     private fun faults(): List<String> = badTexts() + unnamed().map { "has no name for $it" } + scraps()
@@ -975,6 +982,15 @@ abstract class RealApp {
 
         /** One word and its number after a mark, and nothing else up to the next one. */
         private val LOOSE_PAIR = Regex("(?<=[$MARKS] )[\\p{L}-]+[:.]? [−+]?\\d[^ \u00a0·\n]*(?:\u00a0\\d[^ \u00a0·\n]*)*(?=\u00a0?(?:·|\n|$))")
+
+        /** The days of the week and the months as Portuguese writes them, with a small letter. */
+        private val DAY_NAMES = "(?:${days("pt-BR")}|${months("pt-BR")})(?!\\p{L})"
+        private val SMALL_BEGINNING = Regex("(?m)^$DAY_NAMES")
+
+        /** A song or a contact may have a day in its name, so only what stands after a mark counts, or a word for a day after any word. */
+        private val CAPITAL_INSIDE = Regex(
+            "(?<=[:$MARKS][ \u00a0])(?=\\p{Lu})(?i:$DAY_NAMES|Hoje(?=,| \\d)|(?:Ontem|Amanhã)(?!\\p{L}))|(?<=\\p{Ll}[ \u00a0])(?:Ontem|Amanhã)(?!\\p{L})",
+        )
 
         /** Two numbers and what joins them, with a space there that breaks. What has its unit at both ends, or is an hour or a date with its year, is long, and may part. */
         private val LOOSE_RANGE = Regex("(?<![\\d:.,/])(?!20\\d\\d\\b)\\d[\\d.,]*%?(?: (?:a|to|–)[ \u00a0]|\u00a0(?:a|to|–) )[−+]?\\d(?!\\d?:)")

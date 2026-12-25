@@ -31,7 +31,6 @@ import club.touchtech.openmemeband.protocol.cycle.DayKind
 import club.touchtech.openmemeband.protocol.cycle.Period
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
-import club.touchtech.openmemeband.ui.band.shortDate
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -47,6 +46,7 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.CycleImportButton
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
+import club.touchtech.openmemeband.ui.today.dayName
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -97,11 +97,11 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
             item { SectionTitle(stringResource(R.string.cycle_estimates)) }
             item {
                 RowGroup {
-                    forecast.nextPeriod()?.let { row { ListRow(stringResource(R.string.cycle_next_period), shortDate(it)) } }
+                    forecast.nextPeriod()?.let { row { ListRow(stringResource(R.string.cycle_next_period), dayName(it)) } }
                     val nextFertile = listOf(today, forecast.nextPeriod() ?: today).mapNotNull { forecast.fertileIn(it) }.firstOrNull { !it.endInclusive.isBefore(today) }
-                    nextFertile?.let { r -> row { ListRow(stringResource(R.string.cycle_fertile), "${shortDate(r.start)}\u00A0– ${shortDate(r.endInclusive)}") } }
+                    nextFertile?.let { r -> row { ListRow(stringResource(R.string.cycle_fertile), "${dayName(r.start)}\u00A0– ${dayName(r.endInclusive, inside = true)}") } }
                     val nextOvulation = listOf(today, forecast.nextPeriod() ?: today).mapNotNull { forecast.ovulationIn(it) }.firstOrNull { !it.isBefore(today) }
-                    nextOvulation?.let { row { ListRow(stringResource(R.string.cycle_ovulation), shortDate(it)) } }
+                    nextOvulation?.let { row { ListRow(stringResource(R.string.cycle_ovulation), dayName(it)) } }
                     row {
                         ListRow(
                             stringResource(R.string.cycle_lengths),
@@ -121,7 +121,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
                         row {
                             val days = (ChronoUnit.DAYS.between(p.start, p.end ?: today) + 1).toInt()
                             ListRow(
-                                title = p.end?.takeIf { it != p.start }?.let { "${shortDate(p.start)}\u00A0– ${shortDate(it)}" } ?: shortDate(p.start),
+                                title = p.end?.takeIf { it != p.start }?.let { "${dayName(p.start)}\u00A0– ${dayName(it, inside = true)}" } ?: dayName(p.start),
                                 subtitle = if (p.end == null) stringResource(R.string.cycle_ongoing, days) else pluralStringResource(R.plurals.cycle_days, days, days),
                                 trailing = { RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.cycle_delete)) { deleting = p } },
                             )
@@ -223,7 +223,7 @@ private fun TodayCard(f: CycleForecast, d: CycleData, today: LocalDate) {
             next == null -> null
             else -> {
                 val days = ChronoUnit.DAYS.between(today, next).toInt()
-                pluralStringResource(R.plurals.cycle_next_in, days, days, shortDate(next))
+                pluralStringResource(R.plurals.cycle_next_in, days, days, dayName(next, inside = true))
             }
         }
         t to s

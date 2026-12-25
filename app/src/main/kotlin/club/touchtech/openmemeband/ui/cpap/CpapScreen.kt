@@ -148,7 +148,7 @@ internal fun CpapScreen(vm: CpapViewModel = viewModel()) {
 private fun LazyListScope.everyNight(months: Map<YearMonth, List<CpapSummary>>, onOpen: (CpapSummary) -> Unit) {
     if (months.isNotEmpty()) card("nights") { SectionTitle(stringResource(R.string.cpap_nights)) }
     months.forEach { (month, nights) ->
-        if (months.size > 1) card("$month") { SectionTitle(monthName(month.atDay(1)).replaceFirstChar(Char::titlecase)) }
+        if (months.size > 1) card("$month") { SectionTitle(monthName(month.atDay(1))) }
         rowItems(nights, key = { "night-${it.evening}" }, gap = CARD_GAP) { night -> NightRow(night) { onOpen(night) } }
     }
 }

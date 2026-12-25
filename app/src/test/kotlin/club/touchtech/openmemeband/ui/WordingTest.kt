@@ -109,6 +109,7 @@ class WordingTest : RealApp() {
         val day = LocalDate.of(2026, 12, 21)
         assertEquals("Dec\u00A021", ShortDate.DAY.format(Locale.US).format(day))
         assertEquals("Mon, Dec\u00A021", ShortDate.WEEKDAY.format(Locale.US).format(day))
+        assertEquals("Mon, Dec\u00A021, 2026", ShortDate.WEEKDAY_YEAR.format(Locale.US).format(day))
         assertEquals("Dec\u00A021, 2026", ShortDate.YEAR.format(Locale.US).format(day))
         assertTrue(ShortDate.DAY.format(Locale.forLanguageTag("pt-BR")).format(day).startsWith("21\u00A0dez"))
     }

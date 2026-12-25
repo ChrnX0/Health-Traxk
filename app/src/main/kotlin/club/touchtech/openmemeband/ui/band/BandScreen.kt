@@ -62,6 +62,7 @@ import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.currentZone
+import club.touchtech.openmemeband.ui.today.dayName
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
@@ -438,7 +439,7 @@ internal fun tasksSubtitle(book: club.touchtech.openmemeband.features.TaskBook):
     val count = pluralStringResource(R.plurals.band_tasks_open, open.size, open.size)
     if (next == null) return count
     val clock = clockText(next.hour, next.minute, is24Hour(), locale()).toString()
-    return count + "\u00A0· " + stringResource(R.string.band_next_at, shortDate(next.toLocalDate()) + " " + clock)
+    return count + "\u00A0· " + stringResource(R.string.band_next_at, dayName(next.toLocalDate(), inside = true) + " " + clock)
 }
 
 @Composable

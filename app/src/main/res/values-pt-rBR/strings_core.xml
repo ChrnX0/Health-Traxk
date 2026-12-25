@@ -221,6 +221,7 @@
     <string name="set_unsupported_plain">Indisponível nesta pulseira</string>
     <string name="h_today">Hoje</string>
     <string name="h_yesterday">Ontem</string>
+    <string name="h_tomorrow">Amanhã</string>
     <string name="h_sleep">Sono</string>
     <string name="h_workouts">Treinos</string>
     <string name="h_never_synced">Ainda sem sincronização</string>

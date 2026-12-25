@@ -607,7 +607,7 @@
     <string name="traxk_tip_add">Acompanhar esta dica</string>
     <string name="traxk_tip_open">Em andamento</string>
     <string name="traxk_tip_done">Já avaliadas</string>
-    <string name="traxk_tip_review_on">Avaliar em %1$s</string>
+    <string name="traxk_tip_review_on">Avaliação: %1$s</string>
     <string name="traxk_tip_ask">Como foi esta dica?</string>
     <string name="traxk_tip_helped">Ajudou</string>
     <string name="traxk_tip_no_change">Não fez diferença</string>

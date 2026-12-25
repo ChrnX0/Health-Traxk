@@ -73,6 +73,7 @@ import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.dayName
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -401,7 +402,7 @@ private fun TaskEditorSheet(
         }
         if (remind) {
             AdaptiveCards(
-                { PickerField(stringResource(R.string.band_starts), shortDate(date), R.drawable.ic_calendar_today, { pickingDate = true }, it) },
+                { PickerField(stringResource(R.string.band_starts), dayName(date), R.drawable.ic_calendar_today, { pickingDate = true }, it) },
                 {
                     PickerField(stringResource(R.string.band_at), clockText(time.hour, time.minute, is24, loc).toString(), R.drawable.ic_schedule, { pickingTime = true }, it)
                 },

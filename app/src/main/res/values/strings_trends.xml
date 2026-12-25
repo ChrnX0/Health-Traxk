@@ -62,9 +62,9 @@
     <string name="trends_goal_met_days">Goal met on %1$d of %2$s</string>
     <string name="trends_resting_hr">Resting heart rate</string>
     <string name="trends_bpm">bpm</string>
-    <string name="trends_lowest_on">Lowest: %1$d, on %2$s</string>
+    <string name="trends_lowest_on">Lowest:\u00A0%1$d\u00A0· %2$s</string>
     <string name="trends_stress">Stress</string>
-    <string name="trends_highest_on">Highest on %1$s</string>
+    <string name="trends_highest_on">Highest:\u00A0%1$d\u00A0· %2$s</string>
     <string name="trends_spo2">SpO₂</string>
     <string name="trends_percent">%1$d%%</string>
     <string name="trends_steady_week">Steady all week</string>
@@ -74,8 +74,6 @@
 
     <!-- Trends: training section (numbers the band works out) -->
     <string name="trends_training">Training</string>
-    <string name="trends_today">Today</string>
-    <string name="trends_today_lower">today</string>
     <string name="trends_load_title">Training load\u00A0· 7\u00A0days</string>
     <string name="trends_load_info_title">Training load</string>
     <string name="trends_load_low">Low</string>

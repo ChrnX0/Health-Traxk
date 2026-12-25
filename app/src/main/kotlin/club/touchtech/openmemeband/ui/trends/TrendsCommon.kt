@@ -61,9 +61,11 @@ import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.formatMinutes
+import club.touchtech.openmemeband.ui.today.shortDay
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.today.weekdayLetter
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
@@ -267,19 +269,18 @@ internal fun barTip(t: Trends, index: Int, value: String?): String? {
     return stringResource(R.string.today_sub, dateRange(first, first.plusDays(6)), stringResource(R.string.traxk_trend_week_avg, value))
 }
 
-/** "Wed · 8,412" (a week) or "3 Dec · 8,412" (a month): what a touched day of a trends chart says. */
+/** "Wed 23 · 8,412" (a week) or "3 Dec · 8,412" (a month): what a touched day of a trends chart says. */
 @Composable
 internal fun dayTip(t: Trends, index: Int, value: String?): String? {
     val day = t.days.getOrNull(index) ?: return null
     if (value == null) return null
-    val locale = uiLocale()
-    val name = if (t.range == TrendRange.WEEK) {
-        day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale)
-    } else {
-        ShortDate.DAY.format(locale).format(day.date)
-    }
-    return stringResource(R.string.today_sub, name, value)
+    return stringResource(R.string.today_sub, dayOf(t, day.date), value)
 }
+
+/** One of the days that the page is about, and says at its top: "Wed 23" of a week, "3 Dec" of a longer time. */
+@Composable
+internal fun dayOf(t: Trends, day: LocalDate, inside: Boolean = false): String =
+    if (t.range == TrendRange.WEEK) shortDay(day, inside) else ShortDate.DAY.format(uiLocale()).format(day)
 
 /** A 40 dp round arrow button (previous / next period or night). */
 @Composable

@@ -61,6 +61,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.dayName
 
 @Composable
 fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = viewModel(), off: DaysOffViewModel = viewModel(), phone: PhoneAlarmViewModel = viewModel()) {
@@ -201,7 +202,7 @@ private fun AlarmCard(alarm: BandAlarm, daysOff: List<HolidayYear>, onEdit: () -
             }
             if (alarm.goesByDaysOff) {
                 alarm.nextRing(daysOff, rememberNow().toLocalDateTime())?.let {
-                    Text(stringResource(R.string.daysoff_next_ring, shortDate(it.toLocalDate())), style = Omb.text.rowSub, color = fg)
+                    Text(stringResource(R.string.daysoff_next_ring, dayName(it.toLocalDate(), inside = true)), style = Omb.text.rowSub, color = fg)
                 }
             }
         }

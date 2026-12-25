@@ -81,7 +81,7 @@ internal fun SportZonesScreen(health: HealthViewModel = viewModel(), vm: Workout
                 RowGroup {
                     versions.sortedByDescending { it.savedAt }.forEach { v ->
                         row {
-                            val from = if (v.from == 0L) stringResource(R.string.traxk_zones_from_all) else stringResource(R.string.traxk_zones_from, whenText(v.from))
+                            val from = if (v.from == 0L) stringResource(R.string.traxk_zones_from_all) else stringResource(R.string.traxk_zones_from, whenText(v.from, inside = true))
                             ListRow(
                                 title = "${zonesTitle(v.sport)}: ${v.limits?.joinToString("\u00A0· ") ?: stringResource(R.string.traxk_zones_removed)}",
                                 subtitle = listOfNotNull(from, basisText(v)).joinToString("\n"),

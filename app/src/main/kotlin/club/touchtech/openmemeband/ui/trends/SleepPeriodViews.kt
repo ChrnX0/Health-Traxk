@@ -76,6 +76,7 @@ import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.StatCard
 import club.touchtech.openmemeband.ui.today.Swatch
 import club.touchtech.openmemeband.ui.today.dayName
+import club.touchtech.openmemeband.ui.today.shortDay
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.today.title
 import club.touchtech.openmemeband.ui.today.weekdayLetter
@@ -330,8 +331,6 @@ internal fun NightBars(
     val gapDp = if (month) 3.dp else 8.dp
     val stub = c.textSecondary.copy(alpha = 0.2f)
     val lineColor = c.textSecondary.copy(alpha = 0.7f)
-    val locale = uiLocale()
-    val shortDay = remember(locale) { ShortDate.IN_PERIOD.format(locale) }
     fun opens(d: SleepPeriodDay) = !d.date.isAfter(today) && d.main != null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChartScrub(
@@ -340,7 +339,7 @@ internal fun NightBars(
             // Touch a night for its value; the arrow says a second tap opens it.
             tip = { i ->
                 days.getOrNull(i)?.let { d ->
-                    value(d)?.let { stringResource(R.string.today_sub, shortDay.format(d.date), say(it) + if (opens(d)) " ›" else "") }
+                    value(d)?.let { stringResource(R.string.today_sub, shortDay(d.date), say(it) + if (opens(d)) " ›" else "") }
                 }
             },
             modifier = Modifier.fillMaxWidth(),

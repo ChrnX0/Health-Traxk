@@ -154,7 +154,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
             },
             { m ->
                 StatCard(
-                    R.drawable.ic_flag, stringResource(R.string.today_best_day, shortDay(best.date)), formatInt(best.steps ?: 0),
+                    R.drawable.ic_flag, stringResource(R.string.today_best_day, shortDay(best.date, inside = true)), formatInt(best.steps ?: 0),
                     m.fillMaxHeight(),
                 )
             },
@@ -521,9 +521,10 @@ private fun LazyListScope.dayList(x: PeriodContext, line: @Composable (PeriodDay
     }
 }
 
-/** "Thu 20" for compact labels. */
+/** A day of the week or month that the page is about: "Qua. 24", and "qua. 24" when it stands [inside] a sentence. */
 @Composable
-internal fun shortDay(date: LocalDate): String = ShortDate.IN_PERIOD.format(LocalConfiguration.current.locales[0]).format(date)
+internal fun shortDay(date: LocalDate, inside: Boolean = false): String =
+    ShortDate.IN_PERIOD.format(LocalConfiguration.current.locales[0]).format(date).let { if (inside) it else it.firstInText() }
 
 /**
  * One day of a period chart: a bar from [from] (or the chart's floor) up to [to], or a flat stub

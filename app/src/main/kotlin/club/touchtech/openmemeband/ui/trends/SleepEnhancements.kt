@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -588,7 +589,7 @@ private fun factorName(key: String?): String = when (key) {
 private fun ExperimentNights(title: String, days: List<Long>, minutes: Map<Long?, Int?>) {
     val date = ShortDate.WEEKDAY.format(uiLocale())
     val none = stringResource(R.string.no_data)
-    val lines = days.map { day -> "${date.format(LocalDate.ofEpochDay(day))}: ${minutes[day]?.let { hm(it) } ?: none}" }
+    val lines = days.map { day -> "${date.format(LocalDate.ofEpochDay(day)).firstInText()}: ${minutes[day]?.let { hm(it) } ?: none}" }
     Text("$title (${days.size})", style = Omb.text.meta, color = Omb.colors.text)
     if (lines.isNotEmpty()) WholeLines(lines.joinToString("\n"), Omb.text.meta, Omb.colors.textSecondary)
 }
