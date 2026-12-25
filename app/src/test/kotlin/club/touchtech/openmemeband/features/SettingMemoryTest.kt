@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.features
 
 import android.content.Context
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
 import club.touchtech.openmemeband.protocol.features.MiscSettings
@@ -188,7 +189,7 @@ class SettingMemoryTest {
     fun `a shared message only proves the part that changed`() = runTest {
         val memory = memory()
         val settings = sync(memory)
-        val before = IrregularRhythmSettings(false).applyTo(ByteArray(0))
+        val before = IrregularRhythmSettings(false).applyTo(Fields().bool(1, false).int(2, 10).bool(3, false).int(4, 120).encode())
         settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, before))
         val after = IrregularRhythmSettings(true).applyTo(before)
         settings.write(SettingKind.HEART_RATE, after)

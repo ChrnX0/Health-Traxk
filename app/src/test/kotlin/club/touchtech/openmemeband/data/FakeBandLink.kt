@@ -6,7 +6,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** A band that takes every command and keeps it. [onSend] lets a test answer like the band would. */
+/**
+ * A band that takes every command and keeps it. [onSend] lets a test answer like the band would. What a Band 10 can't read, and drops
+ * without a word, stops the test: see [BandFormats].
+ */
 class FakeBandLink : BandLink {
     override val state = MutableStateFlow<LinkState>(LinkState.Connected())
     override var isReady = true
@@ -38,6 +41,7 @@ class FakeBandLink : BandLink {
             onLost?.let(lost::add)
             return true
         }
+        BandFormats.read(bytes).wrong.let { if (it.isNotEmpty()) throw AssertionError("no Band 10 can read this ${commandOf(bytes)}: $it") }
         sent += bytes
         onSend(bytes)
         return true

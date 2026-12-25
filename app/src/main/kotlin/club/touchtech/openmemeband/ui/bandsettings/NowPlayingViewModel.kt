@@ -6,13 +6,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
-import android.media.MediaMetadata
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import club.touchtech.openmemeband.features.PhonePlayer
 import club.touchtech.openmemeband.features.VOLUME_CHANGED
+import club.touchtech.openmemeband.features.artist
 import club.touchtech.openmemeband.features.musicVolume
 import club.touchtech.openmemeband.features.plays
+import club.touchtech.openmemeband.features.title
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,8 +74,8 @@ class NowPlayingViewModel(application: Application) : AndroidViewModel(applicati
             return
         }
         _now.value = NowPlayingUi(
-            title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
-            artist = (meta?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty(),
+            title = meta.title,
+            artist = meta.artist,
             playing = playing,
             volumePercent = audio.musicVolume(),
         )

@@ -13,6 +13,7 @@ How OpenMemeBand talks to the Xiaomi Smart Band 10, and the file formats it read
 ## Connection and login
 
 - [transport.md](transport.md): Bluetooth SPP connection, frame layout, session setup, login and encryption, battery, device info and clock.
+- [spec-message-formats.md](spec-message-formats.md): what makes a Band 10 drop a whole message without a word, and how it says yes and no to each command. Read in the band's program; what was also seen on hardware is marked.
 - [pairing-and-auth.md](pairing-and-auth.md): binding vs per-connection auth, key derivation, the local bind exchange, and where the auth key appears in the Mi Fitness log export.
 
 ## Phone features

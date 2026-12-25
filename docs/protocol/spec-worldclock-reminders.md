@@ -99,8 +99,10 @@ On a band with the to-do capability bit (`0x20000`), reminders and to-dos are on
 |---|---|---|---|---|
 | 14 | P→B | none | `Schedule.10` Reminders | List all reminders and read the max |
 | 15 | P→B | `Schedule.14` ReminderDetails | Success: `Schedule.4` = **new ID**. Failure: no field 4, and `Schedule.8` holds an error code | The band assigns the ID |
-| 17 | P→B | `Schedule.15` ReminderInfo `{1 id, 2 details}` | Not needed | Edit by ID. The whole details message is replaced |
-| 18 | P→B | `Schedule.17 {1 repeated u32 id}` | Not needed | Delete one or more |
+| 17 | P→B | `Schedule.15` ReminderInfo `{1 id, 2 details}` | `Schedule.4` = the ID, or `Schedule.8` = 1 when it couldn't | Edit by ID. The whole details message is replaced |
+| 18 | P→B | `Schedule.17 {1 repeated u32 id}` | `Schedule.8`: 0, or 3 when fewer went than were asked for | Delete one or more |
+
+The replies to 17/17 and 17/18 were read in the program of firmware 3.2.7.
 
 **Reminders** (`Schedule.10`): `1 repeated ReminderInfo`, `2 maxReminders u32` (50 when seen).
 

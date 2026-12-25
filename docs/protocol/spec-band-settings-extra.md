@@ -135,8 +135,9 @@ From a static read of the band's own program (firmware 3.2.7). From a real band 
 **The answer to a write.** It has no `Command.100` status:
 
 - Yes is an empty body, `10 {}` (`52 00`). No is an empty field 3 in it, `10 {3: ""}` (`52 02 1a 00`). `Incoming.Ack` tells the second as `NOT_TAKEN`.
-- 8/9 (oxygen) and 8/11 (heart rate) say no to a value they can't use. 8/62 ([light and movement](spec-light-movement.md)), 8/69 and 8/76 say no only when they can't store it, and by a status 3. 8/13, 8/15, 8/22 and 8/36 always say yes.
-- 2/30 (order of the apps) says yes with the list, `4 {10: …}`, and no with `4 {3: …}`: another number of apps than it has, or one it doesn't know. Nothing of the new order is kept then.
+- 8/9 (oxygen) and 8/11 (heart rate) say no to a value they can't use. 8/62 ([light and movement](spec-light-movement.md)), 8/69 and 8/76 say it only when they can't store what was sent. 8/13, 8/15, 8/22 and 8/36 always say yes.
+- 2/30 (order of the apps) says yes with an empty list, `4 {10: {}}`, and no with field 3 in its place, `4 {3 {1: "", 2: ""}}`: another number of apps than it has, or one it doesn't know. Nothing of the new order is kept then.
+- How the other commands say yes and no is in [spec-message-formats.md](spec-message-formats.md) §3.
 - 8/0 (profile and goals) and 2/6 (language) get no answer at all. The app says when each was sent and that the band doesn't confirm it, not that something went wrong (`FeatureHub.UNCONFIRMED`). A 2/6 with the language the band already has changes nothing.
 
 **A no leaves the first half.** 8/9 and 8/11 go through the fields in order and stop at the first value they can't use. What came before it is already in memory: the next read tells it, though it isn't stored and the sensors don't go by it. So after a no the app sends what the band had once more (`BandSettingsSync.putBack`).

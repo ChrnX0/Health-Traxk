@@ -180,7 +180,7 @@
     <string name="prof_standing">Standing hours</string>
     <string name="prof_moving">Moving minutes</string>
     <string name="prof_goal_alert">Vibrate when a goal is reached</string>
-    <string name="prof_invalid">Check the values: height 100–250\u00A0cm, weight 20–300\u00A0kg, goals above 0.</string>
+    <string name="prof_invalid">Check the values: height 100–250\u00A0cm, weight 20–300\u00A0kg, and goals above 0 but at most %1$s\u00A0steps, %2$s\u00A0kcal and %3$s\u00A0standing hours.</string>
     <string name="set_hr_title">Heart rate</string>
     <string name="set_hr_on">Measure through the day</string>
     <string name="set_hr_interval">How often</string>

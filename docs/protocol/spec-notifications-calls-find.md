@@ -200,11 +200,12 @@ How to implement:
 - Read the list on every connect, to learn `min` and `max`. `max = 0` means the feature is unsupported.
 - Write between `min` and `max` replies. Pad up to `min` with a placeholder such as `"-"`, and drop anything beyond `max`. Up to 16 slots is plenty.
 - These replies are offered on the call screen only (§1.6).
+- The band answers a write with 7/12 and a code in Notification field 11: 0 when it stored them all *(seen)*, 1 when some of them didn't go in, 2 when none did. There is no status. 1 and 2 were read in the program of firmware 3.2.7. With 1 the app goes by the list it reads back, and 2 is a no.
 
 ### 1.8 Screen on for notifications (same service)
 
 - 7/6 with an empty Notification field: the band answers 7/6 with field 7 (bool).
-- 7/7 with field 7 sets it.
+- 7/7 with field 7 sets it. The answer is an empty Notification field. By the program of firmware 3.2.7 the band never says no.
 - In the app: `SettingKind.SCREEN_ON_NOTIFICATIONS`, a switch in Alerts that shows once the band has answered 7/6. **Not yet confirmed on hardware.**
 
 Related misc settings are in §5.
