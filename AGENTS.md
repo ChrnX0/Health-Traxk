@@ -30,6 +30,7 @@ Tests that open the app extend `RealApp`. There a `delay()` in the background, t
 2. **Privacy & secrets:**
    - Never log API keys, auth keys, passwords, OAuth tokens, or raw health exports.
    - `KeyVault` (Android Keystore AES-256-GCM) seals secrets stored on-device. Never include sealed secrets or assistant keys in `AppBackup.PATHS`.
+   - A file that goes into a backup is read with `readWhole` (`backup/WholeFile.kt`): while Android writes settings over, the file under their name is empty or cut for a moment, and the whole one is next to it as `.bak`.
    - `SleepReportExport.withoutDates()` is the default for AI prompts and workspace exports; exact dates require explicit opt-in.
 3. **Data provenance & reversibility:**
    - Distinguish measured band values from app estimates and manual adjustments.
