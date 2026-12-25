@@ -173,6 +173,7 @@ import club.touchtech.openmemeband.ui.workouts.StrengthLogScreen
 import club.touchtech.openmemeband.ui.workouts.StrengthSessionScreen
 import club.touchtech.openmemeband.ui.workouts.TrainingMonthsScreen
 import club.touchtech.openmemeband.ui.workouts.TrainingWeeksScreen
+import club.touchtech.openmemeband.ui.workouts.Vo2Screen
 import club.touchtech.openmemeband.ui.workouts.TrainingCalendarScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutDetailScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutsTab
@@ -575,6 +576,7 @@ private fun RouteScreen(route: Route) {
         is Route.StrengthExercise -> ExerciseScreen(route.name)
         Route.MuscleSets -> MuscleSetsScreen()
         Route.Records -> RecordsScreen()
+        Route.Vo2Max -> Vo2Screen()
         is Route.TrainingWeeks -> TrainingWeeksScreen(route.sport)
         is Route.TrainingMonths -> TrainingMonthsScreen(route.sport, route.day)
         Route.Symptoms -> SymptomsScreen()

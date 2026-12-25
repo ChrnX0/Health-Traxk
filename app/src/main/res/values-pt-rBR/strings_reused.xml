@@ -36,5 +36,5 @@
     <string name="settings_gps_off">Desativado</string>
     <string name="trends_steps">Passos</string>
     <string name="trends_spo2">SpO₂</string>
-    <string name="trends_vo2_poor">Baixa</string>
+    <string name="trends_vo2_poor">Baixo</string>
 </resources>

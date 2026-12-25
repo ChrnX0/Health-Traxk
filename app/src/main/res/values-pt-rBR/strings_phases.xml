@@ -15,7 +15,7 @@
     <string name="traxk_hc_type_sleep">Sono</string>
     <string name="traxk_hc_type_workout">Treinos</string>
     <string name="traxk_hc_type_route">Rotas de treino</string>
-    <string name="traxk_hc_type_vo2">VO₂ máx.</string>
+    <string name="traxk_hc_type_vo2">VO₂ máximo</string>
     <string name="traxk_hc_type_hrv">Variação do coração (VFC)</string>
     <string name="traxk_hc_type_speed">Velocidade nos treinos</string>
     <string name="traxk_hc_type_cadence">Cadência nos treinos</string>
@@ -259,7 +259,7 @@
     <string name="traxk_import_cat_sleep_scores">Pontuações de sono</string>
     <string name="traxk_import_cat_workouts">Treinos</string>
     <string name="traxk_import_cat_manual">Medições manuais</string>
-    <string name="traxk_import_cat_vo2">Estimativas de VO₂ máx.</string>
+    <string name="traxk_import_cat_vo2">Estimativas de VO₂ máximo</string>
     <string name="phase9_rest_title">Medir em repouso</string>
     <string name="phase9_rest_explain">Descanse por um minuto com esta tela aberta. A pulseira manda os batimentos cerca de uma vez por segundo e pode repetir a mesma leitura. Não é um exame médico.</string>
     <string name="phase9_rest_posture">Postura</string>
@@ -1295,9 +1295,9 @@
         <item quantity="other">%1$,d\u00A0medições</item>
     </plurals>
     <plurals name="traxk_import_vo2">
-        <item quantity="one">%1$,d\u00A0leitura de VO₂ máx.</item>
-        <item quantity="many">%1$,d\u00A0leituras de VO₂ máx.</item>
-        <item quantity="other">%1$,d\u00A0leituras de VO₂ máx.</item>
+        <item quantity="one">%1$,d\u00A0leitura de VO₂ máximo</item>
+        <item quantity="many">%1$,d\u00A0leituras de VO₂ máximo</item>
+        <item quantity="other">%1$,d\u00A0leituras de VO₂ máximo</item>
     </plurals>
     <string name="aqi_good">boa</string>
     <string name="aqi_moderate">moderada</string>

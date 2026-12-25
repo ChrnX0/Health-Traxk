@@ -43,7 +43,7 @@ class MissingFigureTest : InTheMorning() {
         val found = dashesAtHome() + listOf(Tab.TRENDS, Tab.WORKOUTS, Tab.BAND).flatMap { tab ->
             go(tab)
             dashes(tab)
-        } + dashesOf(metrics() + listOf(Route.WeatherMusic, Route.Records, Route.TrainingWeeks(), Route.StrengthLog))
+        } + dashesOf(metrics() + listOf(Route.WeatherMusic, Route.Records, Route.TrainingWeeks(), Route.Vo2Max, Route.StrengthLog))
         assertEquals("", found.joinToString("\n"))
     }
 
