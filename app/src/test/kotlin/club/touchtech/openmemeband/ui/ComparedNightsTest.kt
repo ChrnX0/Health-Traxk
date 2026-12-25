@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.health.DaysOffStore
@@ -148,6 +149,19 @@ class ComparedNightsTest : InTheMorning() {
         assertSees("Comparar períodos de sono")
         assertSees("Faltam noites: são precisas 3 com a duração medida, sem contar as atípicas.")
         assertSees("de cada período, sem as noites atípicas.")
+    }
+
+    /** The second "A partir de" stood as near to the lines of the first week as they do to each other. */
+    @Test
+    fun `each of the two weeks stands apart from the other`() {
+        for (back in 0L..13) night(back, "23:00" to "06:30")
+        open(height = 8000)
+        go(Route.Sleep(period = Period.WEEK))
+        assertSees("Comparar períodos de sono")
+        val lines = parts().filter { SemanticsActions.GetTextLayoutResult in it.config }
+        val gaps = lines.zipWithNext { over, under -> words(under) to under.boundsInRoot.top - over.boundsInRoot.bottom }
+        val (first, second) = gaps.indices.filter { gaps[it].first.startsWith("A partir de ") }
+        assertTrue("$gaps", gaps[second].second > 3 * gaps[first + 1].second)
     }
 
     /** Six weeks. After a late coffee, every third day, the night is 40 minutes shorter and worth a point less. */

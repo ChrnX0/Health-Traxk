@@ -48,6 +48,7 @@ import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -248,7 +249,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
                 }
             }
         }
-        if ((byDay?.size ?: mine.size) > shown) item { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }) }
+        if ((byDay?.size ?: mine.size) > shown) item { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
         item {
             val rule = when (kind.day) {
                 ExternalDays.Rule.LATEST -> R.string.hcx_day_rule_latest

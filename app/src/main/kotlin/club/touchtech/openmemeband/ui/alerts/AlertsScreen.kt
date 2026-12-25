@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.control.hexBytes
@@ -459,18 +460,11 @@ private fun Hero(
                     // The switch says it.
                     modifier = Modifier.forTheEye(),
                 )
-                Row(
-                    Modifier.then(if (hasAccess) Modifier else Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onAccess)),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(painterResource(if (hasAccess) R.drawable.ic_check_circle else R.drawable.ic_error), null, Modifier.size(14.dp), tint = c.onPrimary)
-                    Text(
-                        stringResource(if (hasAccess) R.string.alerts_access_ok else R.string.alerts_access_missing),
-                        style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight),
-                        color = c.onPrimary,
-                    )
-                }
+                TextWithIcon(
+                    if (hasAccess) R.drawable.ic_check_circle else R.drawable.ic_error, c.onPrimary,
+                    stringResource(if (hasAccess) R.string.alerts_access_ok else R.string.alerts_access_missing), Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), c.onPrimary,
+                    if (hasAccess) Modifier else Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onAccess), size = 14.dp,
+                )
             }
         }
         val order = recent.withIndex().associate { it.value to it.index }

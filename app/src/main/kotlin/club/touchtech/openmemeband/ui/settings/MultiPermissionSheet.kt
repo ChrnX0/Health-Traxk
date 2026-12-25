@@ -50,6 +50,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.PrivacyNote
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -160,12 +161,7 @@ fun MultiPermissionSheet(
                 }
             }
         }
-        if (privacy != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(painterResource(R.drawable.ic_shield), null, Modifier.size(14.dp), tint = c.textSecondary)
-                Text(privacy, style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
-            }
-        }
+        if (privacy != null) PrivacyNote(privacy)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (toAsk.isNotEmpty()) {
                 PillButton(

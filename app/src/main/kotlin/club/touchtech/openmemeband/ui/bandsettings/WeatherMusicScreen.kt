@@ -72,11 +72,13 @@ import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PermissionSpec
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.PrivacyNote
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -237,18 +239,11 @@ fun WeatherMusicScreen() {
         item {
             // Beside the button, the note would be a few words wide.
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.onPage(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(painterResource(R.drawable.ic_shield), null, Modifier.padding(top = 1.dp).size(16.dp), tint = Omb.colors.textSecondary)
-                    Text(
-                        stringResource(R.string.bandsettings_weather_privacy_short),
-                        style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight, lineHeight = 17.sp),
-                        color = Omb.colors.textSecondary,
-                    )
-                }
+                PrivacyNote(stringResource(R.string.bandsettings_weather_privacy_short), Modifier.onPage())
                 PillButton(
                     stringResource(R.string.bandsettings_weather_send),
                     onClick = viewModel::sendWeatherNow,
-                    modifier = Modifier.heightIn(min = 40.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     style = PillStyle.TONAL,
                     enabled = s.weatherOn && s.weatherPlace != null,
                     icon = R.drawable.ic_send,
@@ -353,12 +348,10 @@ private fun WeatherHero(s: FeatureState, snapshots: Map<WeatherPlace, WeatherSna
         Row(verticalAlignment = if (snap == null) Alignment.CenterVertically else Alignment.Top) {
             Column(Modifier.weight(1f).saidAsOne()) {
                 val place = s.weatherPlace
-                if (place != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (s.weatherFollow) Icon(painterResource(R.drawable.ic_gps_fixed), stringResource(R.string.bandsettings_place_follow), Modifier.size(14.dp), tint = c.onPrimary)
-                    Text(
-                        if (snap == null) place.name else stringResource(R.string.bandsettings_weather_place_now, place.name),
-                        style = Omb.text.chip,
-                        color = c.onPrimary,
+                if (place != null) {
+                    val name = if (snap == null) place.name else stringResource(R.string.bandsettings_weather_place_now, place.name)
+                    if (!s.weatherFollow) WholeText(name, Omb.text.chip, c.onPrimary) else TextWithIcon(
+                        R.drawable.ic_gps_fixed, c.onPrimary, name, Omb.text.chip, c.onPrimary, size = 14.dp, described = stringResource(R.string.bandsettings_place_follow),
                     )
                 }
                 if (snap == null) {
@@ -609,10 +602,7 @@ private fun PlaceSheet(
             }
             Locate.IDLE, Locate.DONE -> Unit
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(R.drawable.ic_shield), null, Modifier.padding(top = 1.dp).size(14.dp), tint = c.textSecondary)
-            Text(stringResource(R.string.bandsettings_place_location_note), style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
-        }
+        PrivacyNote(stringResource(R.string.bandsettings_place_location_note))
         SectionTitle(stringResource(R.string.bandsettings_place_or_search))
         CitySearch(viewModel, onPick = pick)
     }

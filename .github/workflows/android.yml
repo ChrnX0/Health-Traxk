@@ -84,17 +84,12 @@ jobs:
               print('Extra:', sorted(pt - en))
               raise SystemExit(1)
           PY
-      - name: Assemble the APKs, test the protocol, and list every test of the app
-        run: ./gradlew :app:assemblePublished :app:assembleDebug :protocol:test :app:testDebugUnitTest --test-dry-run --continue
-      - name: Upload the list of tests
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: tests-all
-          path: app/build/test-results/testDebugUnitTest/*.xml
-          if-no-files-found: ignore
-          overwrite: true
-      - name: Ask for the libraries of the job "lint" too, for they are kept here
+      - name: Assemble the APKs, and test the protocol
+        run: ./gradlew :app:assemblePublished :app:assembleDebug :protocol:test --continue
+      - name: Ask for the libraries of the tests too, for they are kept here
+        if: github.event_name == 'push'
+        run: ./gradlew :app:testDebugUnitTest --test-dry-run
+      - name: Ask for the libraries of the job "lint" too
         if: github.event_name == 'push'
         run: &lint ./gradlew :app:lintDebug
       - uses: actions/upload-artifact@v4
@@ -104,6 +99,17 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/published/*.apk
           if-no-files-found: error
+
+  # Beside the job "apk" and not after it: while that one builds, this one starts an Android and fills an app with days.
+  phone:
+    needs: tested
+    if: github.event_name != 'push' && needs.tested.outputs.run == ''
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/phone.yml
+    with:
+      check: true
 
   # On a machine of its own, and with nothing else to do there: it reads the whole app in a single thread, and the check waits for it.
   lint:
@@ -131,7 +137,7 @@ jobs:
   # The one to look at in a pull request: green only when all the others are. It always runs there, because GitHub takes a skipped job for
   # a green one, unless another check has passed with the same files.
   build:
-    needs: [tested, tests, apk, lint]
+    needs: [tested, tests, apk, lint, phone]
     if: always() && github.event_name != 'push' && needs.tested.outputs.run == ''
     runs-on: ubuntu-latest
     steps:
@@ -152,7 +158,7 @@ jobs:
       - name: Check that every test ran once
         run: python3 tools/ci/test_parts.py check tests '${{ needs.tests.outputs.parts }}'
       - name: Check that the others passed
-        run: test "${{ needs.tests.result }} ${{ needs.apk.result }} ${{ needs.lint.result }}" = "success success success"
+        run: test "${{ needs.tests.result }} ${{ needs.apk.result }} ${{ needs.lint.result }} ${{ needs.phone.result }}" = "success success success success"
       - name: Keep the times of the tests, by which the next checks divide them
         uses: actions/upload-artifact@v4
         with:
