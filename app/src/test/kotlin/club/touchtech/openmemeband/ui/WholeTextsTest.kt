@@ -358,7 +358,7 @@ class WholeTextsTest : WholeTexts() {
             go(Tab.WORKOUTS)
             listOf(R.string.workouts_live_waiting, R.string.workouts_live_ready).flatMap { said ->
                 if (said == R.string.workouts_live_ready) fix()
-                assertTrue("not told: ${texts()}", await { app.getString(said) in texts() })
+                assertTrue("not told: ${texts()}", await { app.getString(said) in written() })
                 still().map { "${app.getString(said)}: $it" }
             }.also {
                 band.leaveWorkoutPage()
