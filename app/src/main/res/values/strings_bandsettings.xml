@@ -54,7 +54,7 @@
     <!-- Display & lock -->
     <string name="bandsettings_display_title">Display &amp; lock</string>
     <string name="bandsettings_raise_sub">Lift your wrist to light the screen</string>
-    <string name="bandsettings_language_sub">Match phone (%1$s)\u00A0· changes with your phone</string>
+    <string name="bandsettings_language_sub">Match phone: %1$s\u00A0· changes with your phone</string>
     <string name="bandsettings_worn_as">Worn as</string>
     <string name="bandsettings_lock_sub">Set the PIN on the band. It’s never shown or kept here.</string>
     <string name="bandsettings_lock_required">A payment card on the band keeps the lock switched on.</string>

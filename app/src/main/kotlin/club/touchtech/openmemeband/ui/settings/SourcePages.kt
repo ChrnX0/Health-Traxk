@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.retainScope
+import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
@@ -231,7 +232,7 @@ private fun FoundRow(found: TrackImport.Found, chosen: Boolean, onToggle: () -> 
 // ------------------------------------------------------------------ Comparing sources (017)
 
 @Composable
-internal fun CompareSourcesPage() {
+internal fun CompareSourcesPage(health: HealthViewModel = viewModel()) {
     val navigator = nav
     val context = LocalContext.current
     val tick = rememberSettingsResumeTick()
@@ -239,17 +240,17 @@ internal fun CompareSourcesPage() {
     val reader = remember { HealthConnectSources(context.applicationContext, HealthStore.get(context)) }
     val available = remember(tick) { hc.availability() == HealthConnectExport.Availability.AVAILABLE }
     var asked by remember { mutableStateOf(0) }
-    val granted by produceState(emptySet<String>(), tick, asked) { value = hc.granted() }
+    val allowed = healthConnectAllowed(health, available, tick, asked)
     val launcher = rememberLauncherForActivityResult(HealthConnectExport.permissionContract()) { asked++ }
     var measure by rememberSaveable { mutableStateOf(HealthConnectSources.Measure.STEPS) }
     var date by rememberSaveable { mutableStateOf(LocalDate.now().minusDays(1)) }
     var picking by rememberSaveable { mutableStateOf(false) }
-    val allowed = measure.permission in granted
+    val granted = allowed?.granted?.let { measure.permission in it }
     var failed by remember { mutableStateOf(false) }
-    val day by produceState<HealthConnectSources.Day?>(null, measure, date, allowed) {
+    val day by produceState<HealthConnectSources.Day?>(null, measure, date, granted) {
         value = null
         failed = false
-        if (!allowed) return@produceState
+        if (granted != true) return@produceState
         value = try {
             withContext(Dispatchers.IO) { reader.day(measure, date) }
         } catch (e: CancellationException) {
@@ -277,7 +278,12 @@ internal fun CompareSourcesPage() {
         item {
             ChoicePills(HealthConnectSources.Measure.entries.map { it to stringResource(measureName(it)) }, measure) { measure = it }
         }
-        if (!allowed) {
+        if (allowed == null) return@PushedScreen
+        if (granted == null) {
+            item { Footnote(stringResource(R.string.traxk_sources_failed)) }
+            return@PushedScreen
+        }
+        if (!granted) {
             item {
                 SettingsCard(null) {
                     BodyNote(stringResource(R.string.traxk_sources_permission))
@@ -297,7 +303,7 @@ internal fun CompareSourcesPage() {
         }
         val d = day
         if (d == null) {
-            item { Footnote(stringResource(if (failed) R.string.traxk_sources_failed else R.string.set_reading)) }
+            item { Footnote(stringResource(if (failed) R.string.traxk_sources_failed else R.string.traxk_sources_reading)) }
             return@PushedScreen
         }
         if (d.sources.size < 2) {

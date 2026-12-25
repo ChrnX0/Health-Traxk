@@ -74,7 +74,7 @@
         <item quantity="many">%1$s\u00A0dias</item>
         <item quantity="other">%1$s\u00A0dias</item>
     </plurals>
-    <string name="band_use_charge">De %1$d%% a %2$d%% em %3$s</string>
+    <string name="band_use_charge">De %1$d%%\u00A0a\u00A0%2$d%% em %3$s</string>
     <string name="band_use_power">Desligamentos</string>
     <string name="band_use_power_off">Desligada</string>
     <string name="band_use_power_empty">Ficou sem bateria</string>

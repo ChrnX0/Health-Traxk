@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +36,12 @@ import kotlin.math.roundToInt
 @Composable
 internal fun WholeText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, textAlign: TextAlign? = null) =
     Text(text, modifier.wholeWords(style.fontSize), color, style = style, textAlign = textAlign)
+
+/** Each line of [text] by itself and a little apart from the next, so that one which takes two lines on the screen doesn't run into it. A screen reader has them one by one. */
+@Composable
+internal fun WholeLines(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    if ('\n' !in text) WholeText(text, style, color, modifier) else Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) { text.lines().forEach { WholeText(it, style, color) } }
+}
 
 /**
  * The last resort for a word with no room, once nothing is beside it any more. A text of [size] never gets smaller than at the usual text size, so

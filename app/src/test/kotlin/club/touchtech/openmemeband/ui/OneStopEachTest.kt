@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
@@ -187,7 +188,7 @@ class OneStopEachTest : WholeTexts() {
         go(Route.WorldClocks)
         tap("Adicionar cidade")
         assertField("Buscar cidades", "toquio")
-        assertHeard("Tóquio, UTC +9 · Asia/Tokyo")
+        assertHeard("Tóquio, UTC+9 · Asia/Tokyo")
     }
 
     @Test
@@ -225,7 +226,7 @@ class OneStopEachTest : WholeTexts() {
         assertHeard("Quilômetro 1: 6 min por km, 140 bpm")
         assertHeard("Últimos 0,6 km: 5 min 58 s por km, 140 bpm")
         tap("Ver cadência e subida")
-        assertHeard("Quilômetro 1: 6 min por km, 140 bpm, 168 passos/min, subida de 16 m")
+        assertHeard("Quilômetro 1: 6 min por km, 140 bpm, 168 passos por minuto, subida de 16 m")
         tap("Exportar e privacidade da rota")
         assertHeard("Compartilhar como GPX")
     }
@@ -284,11 +285,35 @@ class OneStopEachTest : WholeTexts() {
     /** The line of now opens nothing, so there is no button around it to join its hour to what it says. */
     @Test
     fun `the day as a list is heard line by line, that of now too`() {
-        atHour(22, 20)
+        aDay()
         show()
         app.features.update { it.copy(todayList = true) }
         val said = await { heard().any(Regex("22:2\\d, Agora")::matches) }
         assertTrue("${heard()}", said)
+        assertHeard("23:28, Hora de dormir")
+    }
+
+    @Test
+    fun `each connection of the list is a stop of its own`() {
+        show()
+        // The row of the page tells the last three: of one minute, only their notes tell them apart.
+        repeat(3) { ConnectionHistoryStore.record(app, connected = it % 2 == 0, note = "$it") }
+        go(Route.SettingsSub(SettingsPage.CONNECTION))
+        tap("Conexões recentes")
+        assertSees("Apagar histórico")
+        assertEquals("${heard()}", ConnectionHistoryStore.list(app).size, heard().count { Regex("\\d.*\\d\\d:\\d\\d.· (Conectado|Desconectado)( \\(\\d\\))?").matches(it) })
+    }
+
+    @Test
+    fun `a panel and a calendar are told in the words of the app`() {
+        show()
+        go(Route.Tasks)
+        tap("Nova tarefa")
+        assertTrue("${heard()}", await { parts().any { it.config.getOrNull(SemanticsProperties.PaneTitle) == "Painel" } })
+        tap("Início")
+        assertHeard("Digitar a data")
+        tap("Digitar a data")
+        assertHeard("Escolher no calendário")
     }
 
     @Test

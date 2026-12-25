@@ -35,10 +35,10 @@
         <item quantity="other">%1$d times an hour</item>
     </plurals>
     <string name="move_under_one">less than once an hour</string>
-    <string name="move_within">Within your usual of the last 6\u00A0weeks, %1$d to %2$d.</string>
-    <string name="move_above">Above your usual of the last 6\u00A0weeks, %1$d to %2$d.</string>
-    <string name="move_below">Below your usual of the last 6\u00A0weeks, %1$d to %2$d.</string>
-    <string name="move_dots">The nights before went from %1$d to %2$d times an hour</string>
+    <string name="move_within">Within your usual of the last 6\u00A0weeks, %1$d\u00A0to\u00A0%2$d.</string>
+    <string name="move_above">Above your usual of the last 6\u00A0weeks, %1$d\u00A0to\u00A0%2$d.</string>
+    <string name="move_below">Below your usual of the last 6\u00A0weeks, %1$d\u00A0to\u00A0%2$d.</string>
+    <string name="move_dots">The nights before went from %1$d\u00A0to\u00A0%2$d times an hour</string>
     <string name="move_total">Your arm moved for %1$s in all.</string>
     <string name="move_still">The longest time still was %1$s, from %2$s to %3$s.</string>
     <string name="move_still_length">The longest time still was %1$s.</string>

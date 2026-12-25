@@ -247,10 +247,10 @@ class AverageUsualTest : InTheMorning() {
         open()
         page(Metric.SPO2)
         assertWritten("Média das noites: 94%")
-        assertEquals("Abaixo do seu normal para uma média: 95 a 97%", placeUnder("Durante o sono"))
+        assertEquals("Abaixo do seu normal para uma média: 95% a 97%", placeUnder("Durante o sono"))
         asleep()
-        assertEquals("Abaixo do seu normal para uma média: 95 a 97%", placeUnder("SpO₂ média"))
-        assertEquals("Acima do seu normal para uma média: 13,5 a 14,5 por min", placeUnder("Respiração no sono"))
+        assertEquals("Abaixo do seu normal para uma média: 95% a 97%", placeUnder("SpO₂ média"))
+        assertEquals("Acima do seu normal para uma média: 13,5 a 14,5 por minuto", placeUnder("Respiração no sono"))
     }
 
     @Test

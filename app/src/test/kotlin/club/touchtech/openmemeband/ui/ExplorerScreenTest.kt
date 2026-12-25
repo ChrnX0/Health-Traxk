@@ -89,8 +89,8 @@ class ExplorerScreenTest : RealApp() {
         choose("Com Sono", "Tempo para adormecer")
         assertSees("Um sobe, o outro desce")
         assertSees("Tempo para adormecer no dia seguinte:")
-        assertSees("Minutos ativos: 10 min – 68 min")
-        assertSees("Tempo para adormecer: 11 min – 40 min")
+        assertSees("Minutos ativos: 10 – 68 min")
+        assertSees("Tempo para adormecer: 11 – 40 min")
         assertTrue("on the ten days with the most activity: ${texts()}", "Minutos ativos em alta 16 min" in texts())
         assertTrue("on the ten with the least: ${texts()}", "Minutos ativos em baixa 36 min" in texts())
         val tips = tips("Minutos ativos em cima, Tempo para adormecer embaixo, dia a dia")
@@ -105,7 +105,7 @@ class ExplorerScreenTest : RealApp() {
         show()
         assertTrue("${read()}", await { read() == setOf(Measure.STEPS, Measure.SLEEP) })
         choose("Com Sono", "Horas em pé")
-        assertSees("Horas em pé: 4 h – 9 h")
+        assertSees("Horas em pé: 4 – 9 h")
         assertEquals(setOf(Measure.STEPS, Measure.SLEEP, Measure.STANDING), read())
         choose("Comparar Passos", "Esforço do dia")
         assertTrue("${read()}", await { Measure.EFFORT in read() })
@@ -116,10 +116,10 @@ class ExplorerScreenTest : RealApp() {
         aMonth()
         show()
         choose("Comparar Passos", "Minutos ativos")
-        assertSees("Minutos ativos: 10 min – 68 min")
+        assertSees("Minutos ativos: 10 – 68 min")
         day(ago(3), walked = 90)
         store.notifyChanged()
-        assertSees("Minutos ativos: 10 min – 90 min")
+        assertSees("Minutos ativos: 10 – 90 min")
     }
 
     @Test
@@ -215,7 +215,7 @@ class ExplorerScreenTest : RealApp() {
         show()
         choose("Comparar Passos", "Minutos ativos")
         choose("Com Sono", "Horas em pé")
-        assertSees("Horas em pé: 4 h – 9 h")
+        assertSees("Horas em pé: 4 – 9 h")
         val chart = chart("Minutos ativos em cima, Horas em pé embaixo, dia a dia").boundsInRoot
         fun top(start: String) = parts().first { words(it).startsWith(start) }.boundsInRoot.top
         assertTrue("both have the same colour: only the place tells them apart", top("Horas em pé: ") > chart.top + chart.height / 3)

@@ -407,9 +407,10 @@ private fun hourRows(metric: Metric, d: DayData, readings: List<VitalReading>): 
     return readings.groupBy { it.second / 3600 }.toSortedMap().map { (h, list) ->
         val values = list.map { it.value }
         val average = written(metric, values.average().roundToInt())
+        val high = written(metric, values.max())
         TableRow(
             clock.ofDay(d.date, h * 3600),
-            if (values.size == 1) average else stringResource(R.string.traxk_table_hour, average, written(metric, values.min()), written(metric, values.max()), counted(R.plurals.count_readings, values.size)),
+            if (values.size == 1) average else stringResource(R.string.traxk_table_hour, average, startOfRange(written(metric, values.min()), high), high, counted(R.plurals.count_readings, values.size)),
         )
     }
 }

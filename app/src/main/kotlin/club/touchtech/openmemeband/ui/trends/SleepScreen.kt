@@ -145,6 +145,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.startOfRange
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.whole
@@ -899,7 +900,7 @@ private fun SleepPatternCard(sleep: HealthStore.Sleep, measured: Int?, usual: Pe
     ) {
         Text(stringResource(R.string.traxk_sleep_pattern), style = Omb.text.cardTitle, color = c.text)
         if (usual != null) {
-            Text(
+            WholeText(
                 stringResource(
                     R.string.traxk_pattern_sleep_reference, hm(usual.low.roundToInt()), onDays(hm(usual.high.roundToInt()), usual.of),
                     counted(R.plurals.count_nights, usual.typical.nights),
@@ -1634,7 +1635,8 @@ internal fun StagePlace(minutes: Int, usual: IntRange) {
         PersonalRange.Position.BELOW -> R.string.ux_disc_below
         PersonalRange.Position.WITHIN -> R.string.ux_disc_within
     }
-    Text(stringResource(words, hm(usual.first), hm(usual.last)), style = Omb.text.meta, color = if (place.out) Omb.colors.energy else Omb.colors.textSecondary)
+    val last = hm(usual.last)
+    WholeText(stringResource(words, startOfRange(hm(usual.first), last), last), Omb.text.meta, if (place.out) Omb.colors.energy else Omb.colors.textSecondary)
 }
 
 // ------------------------------------------------------------------ Vitals

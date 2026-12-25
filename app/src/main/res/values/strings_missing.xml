@@ -4,7 +4,7 @@
     <string name="missing_title">Why readings are missing</string>
     <string name="missing_charging">On the charger</string>
     <string name="missing_empty">Out of battery</string>
-    <string name="missing_charge">charged from %1$d%% to %2$d%%</string>
+    <string name="missing_charge">charged from %1$d%%\u00A0to\u00A0%2$d%%</string>
     <string name="missing_all_day">all day</string>
     <string name="missing_how_who">The band itself notes when it is put on, taken off, charged and turned off. What took less than 10\u00A0minutes isn’t listed.</string>
     <string name="missing_how_gap">When readings are missing and no reason is given, the band noted none, or its notes haven’t been synced yet.</string>

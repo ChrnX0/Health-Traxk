@@ -27,6 +27,7 @@ import club.touchtech.openmemeband.protocol.activity.clockMinutes
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -64,7 +65,7 @@ internal fun NightBreathingCard(night: HealthStore.Breathing, stretches: List<Br
                 usual != null && quality != null -> stringResource(R.string.low_learning, PersonalRange.MIN_NIGHTS)
                 else -> null
             }
-            beside?.let { Text(it, style = noteStyle(), color = c.textSecondary) }
+            beside?.let { WholeText(it, style = noteStyle(), color = c.textSecondary) }
         }
         when {
             quality == null -> Text(stringResource(R.string.truth_breathing_old), style = Omb.text.body, color = c.text)

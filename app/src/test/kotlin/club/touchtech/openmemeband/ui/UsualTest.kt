@@ -72,13 +72,20 @@ class UsualTest : InTheMorning() {
         SleepBriefing.deliver(app)
     }
 
+    /** What the app learned under [title], a line for each kind of day. */
+    private fun learned(title: String): String {
+        under(title)
+        return written().dropWhile { it != title }.drop(1).takeWhile { "a partir de" in it }.joinToString("\n")
+    }
+
     /** How long the user usually sleeps and from when, as each place tells it. */
     private fun everywhere(): String {
         tellTheMorning()
         val away = listOf(told(41081).substringBefore(" The band"), told(17).lines().last(), "${onTheBand()} minutes on the band")
         open()
+        val day = said("Seu normal: ")
         tap("Ver medições e referências")
-        val hoje = listOf(said("Seu normal", " – "), said("nas 6 semanas anteriores"), said("Hora de dormir "))
+        val hoje = listOf(day, said("nas 6 semanas anteriores"), said("Hora de dormir "))
         tap("Alça do painel")
         go(Route.Discoveries)
         val discoveries = said("Sono: ", "No seu normal")
@@ -86,14 +93,14 @@ class UsualTest : InTheMorning() {
         tap("Comparar com outras noites")
         val sleep = listOf(discoveries, said("nas 6 semanas anteriores"), said("Início habitual do sono"))
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        return (away + hoje + sleep + under("Tempo de sono normal") + under("Horário normal de dormir")).joinToString("\n")
+        return (away + hoje + sleep + learned("Tempo de sono normal") + learned("Horário normal de dormir")).joinToString("\n")
     }
 
     private val ownNights = """
         You slept 7h 00m, within your usual (6h 40m to 7h 20m). Sleep started near your usual bedtime.
         Your usual: 6h 40m to 7h 20m (8 nights).
         420 minutes on the band
-        Seu normal: 6h 40m – 7h 20m
+        Seu normal: 6h 40m a 7h 20m
         Seu normal: 6h 40m a 7h 20m · 8 noites nas 6 semanas anteriores
         Hora de dormir 23:00
         Sono: 7h 00m. No seu normal: 6h 40m a 7h 20m
@@ -231,7 +238,7 @@ class UsualTest : InTheMorning() {
         go(Route.MetricDetail(Metric.HEART_RATE))
         assertEquals("the page of the pulse", "49–55", ends(said("Coração em repouso: ", "seu normal")))
         go(Tab.TRENDS)
-        assertSees("Seu normal das últimas 6 semanas é 43–60 ms")
+        assertSees("Seu normal das últimas 6 semanas vai de 43 a 60 ms")
         go(Route.SportZones)
         tap("Todos os esportes")
         tap("Reserva")
@@ -269,9 +276,9 @@ class UsualTest : InTheMorning() {
         backFromAnIllness(marked = false)
         open()
         go(Tab.TRENDS)
-        assertSees("é 18–87 ms")
+        assertSees("vai de 18 a 87 ms")
         markTheIllness()
-        assertSees("é 43–60 ms")
+        assertSees("vai de 43 a 60 ms")
     }
 
     /** Four weeks, 23:00 to 06:30 before a work day and 00:30 to 09:00 before a free one, but for the nights [away]: those are all [hours]. */
@@ -325,9 +332,9 @@ class UsualTest : InTheMorning() {
         backFromAnIllness(marked = false)
         open()
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        assertEquals("41 bpm a 72 bpm, a partir de 19 dias", under("Frequência em repouso normal"))
+        assertEquals("41 a 72 bpm, a partir de 19 dias", under("Frequência em repouso normal"))
         markTheIllness()
-        assertSees("49 bpm a 55 bpm, a partir de 12 dias")
+        assertSees("49 a 55 bpm, a partir de 12 dias")
     }
 
     @Test
@@ -456,7 +463,7 @@ class UsualTest : InTheMorning() {
             You slept 9h 00m, within your usual (8h 41m to 9h 19m on days off). Sleep started near your usual bedtime.
             Your usual: 8h 41m to 9h 19m on days off (12 nights).
             540 minutes on the band
-            Seu normal: 8h 41m – 9h 19m nas folgas
+            Seu normal: 8h 41m a 9h 19m nas folgas
             Seu normal: 8h 41m a 9h 19m nas folgas · 12 noites nas 6 semanas anteriores
             Hora de dormir 22:00
             Sono: 9h 00m. No seu normal: 8h 41m a 9h 19m nas folgas
@@ -483,14 +490,14 @@ class UsualTest : InTheMorning() {
             daysOff()
             assertSees(after)
         }
-        moves("Seu normal: 8h 41m – 9h 19m nas folgas", "Seu normal: 5h 25m – 9h 12m") { go(Tab.TODAY) }
+        moves("Seu normal: 8h 41m a 9h 19m nas folgas", "Seu normal: 5h 25m a 9h 12m") { go(Tab.TODAY) }
         moves("O tempo de sono é comparado só com o das noites antes do mesmo tipo de dia", "Seu normal: 5h 25m a 9h 12m · 42 noites") {
             go(Tab.TODAY)
             tap("Ver medições e referências")
         }
         assertGone("O tempo de sono é comparado só com")
         tap("Alça do painel")
-        moves("Seu normal: 8h 41m – 9h 19m nas folgas", "Seu normal: 5h 25m – 9h 12m") { go(Route.Sleep()) }
+        moves("Seu normal: 8h 41m a 9h 19m nas folgas", "Seu normal: 5h 25m a 9h 12m") { go(Route.Sleep()) }
         moves("No seu normal: 8h 41m a 9h 19m nas folgas", "No seu normal: 5h 25m a 9h 12m") { go(Route.Discoveries) }
         moves("8h 41m a 9h 19m nas folgas · 12 noites", "5h 25m a 9h 12m · 42 noites") {
             go(Route.Sleep())
