@@ -23,8 +23,8 @@ class LightScreenTest : LitDays() {
         go(Route.LightMovement(date))
     }
 
-    private fun name(date: LocalDate) = ShortDate.WEEKDAY.format(Locale.forLanguageTag("pt-BR")).format(date)
-    private fun dayOf(date: LocalDate) = ShortDate.DAY.format(Locale.forLanguageTag("pt-BR")).format(date)
+    private fun name(date: LocalDate) = ShortDate.WEEKDAY.format(Locale.forLanguageTag("pt-BR")).format(date).replace('\u00a0', ' ')
+    private fun dayOf(date: LocalDate) = ShortDate.DAY.format(Locale.forLanguageTag("pt-BR")).format(date).replace('\u00a0', ' ')
 
     /** The part of a day's chart at [hour] and [minute]. */
     private fun part(hour: Int, minute: Int = 0) = (hour * 60 + minute) / 1_440f
