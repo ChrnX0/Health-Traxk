@@ -549,7 +549,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                                     NightBreathingCard(breaths, details.breathingStretches, vitals.firstOrNull { it.metric == NightMetric.BREATHING }, s, displayZone)
                                 }
                                 SleepEvidenceCard(night, details.readings, details.readingSources)
-                                if (interruptions.awakeCount > 0 || interruptions.offWristCount > 0 || interruptions.gapCount > 0 || offWrist.times.isNotEmpty()) {
+                                if (night.stages.isNotEmpty() || offWrist.times.isNotEmpty()) {
                                     SleepInterruptionsCard(interruptions, offWrist, displayZone)
                                 }
                                 if (night.stages.isNotEmpty()) {
@@ -1064,11 +1064,7 @@ private fun sleepDaySubtitle(s: HealthStore.Sleep, endedToday: Boolean, zone: Zo
         s.nap -> stringResource(R.string.sleep_nap_on, ShortDate.WEEKDAY.format(locale).format(s.nightDate(zone)))
         s.nightDate(zone) == zoned(s.end, zone).toLocalDate() ->
             stringResource(R.string.sleep_same_day, ShortDate.WEEKDAY.format(locale).format(s.nightDate(zone)))
-        endedToday -> stringResource(
-            R.string.today_sub,
-            stringResource(R.string.sleep_last_night),
-            stringResource(R.string.sleep_night_of, day.format(s.nightDate(zone)), day.format(zoned(s.end, zone))),
-        )
+        endedToday -> stringResource(R.string.sleep_last_night_of, day.format(s.nightDate(zone)), day.format(zoned(s.end, zone)))
         else -> stringResource(
             R.string.sleep_night_of_dated,
             day.format(s.nightDate(zone)),
@@ -1300,8 +1296,6 @@ private fun SleepEvidenceCard(night: SleepNight, readings: SleepReadings?, sourc
         Text(stringResource(R.string.traxk_sleep_evidence), style = Omb.text.cardTitle, color = c.text)
         Text(stringResource(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent),
             style = Omb.text.rowSub, color = c.textSecondary)
-        Text(stringResource(R.string.traxk_sleep_evidence_interruptions, evidence.awakenings, evidence.outOfBed),
-            style = Omb.text.rowSub, color = c.textSecondary)
         listOf(Triple(R.string.traxk_sleep_hr_series, evidence.heartRate, sources?.heartRate),
             Triple(R.string.traxk_sleep_oxygen_series, evidence.oxygen, sources?.oxygen))
             .forEach { (label, coverage, source) ->
@@ -1311,7 +1305,7 @@ private fun SleepEvidenceCard(night: SleepNight, readings: SleepReadings?, sourc
                         style = Omb.text.rowSub, color = c.textSecondary,
                     )
                     if (source != null) Text(
-                        stringResource(R.string.traxk_sleep_reading_source, source.file.subtype, source.file.version, source.series.intervalSeconds),
+                        stringResource(R.string.traxk_sleep_reading_source, source.series.intervalSeconds),
                         style = Omb.text.rowSub, color = c.textSecondary,
                     )
                 } else {

@@ -24,16 +24,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.WearLogStore
 import club.touchtech.openmemeband.health.nearest
 import club.touchtech.openmemeband.health.offWrist
+import club.touchtech.openmemeband.health.words
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
@@ -78,7 +78,7 @@ internal fun MorningSummaryCard(observations: List<MorningSummary.Observation>) 
     ) {
         Text(stringResource(R.string.traxk_morning_title), style = Omb.text.cardTitle, color = c.text)
         observations.forEach { obs ->
-            Text("• ${morningObservationText(obs)}", style = Omb.text.body, color = c.text)
+            Text("• ${obs.words(LocalResources.current)}", style = Omb.text.body, color = c.text)
             if (showEvidence) {
                 morningEvidenceText(obs)?.let { Text(it, style = Omb.text.meta, color = c.textSecondary) }
             }
@@ -88,19 +88,6 @@ internal fun MorningSummaryCard(observations: List<MorningSummary.Observation>) 
             Text(stringResource(if (showEvidence) R.string.traxk_morning_hide_evidence else R.string.traxk_morning_evidence))
         }
     }
-}
-
-@Composable
-private fun morningObservationText(obs: MorningSummary.Observation): String = when (obs.kind) {
-    MorningSummary.Kind.SLEEP_SHORT -> stringResource(R.string.traxk_morning_sleep_short, hm(obs.primaryMinutes), onDays(hm(obs.referenceMinutes), obs.usualOf))
-    MorningSummary.Kind.SLEEP_LONG -> stringResource(R.string.traxk_morning_sleep_long, hm(obs.primaryMinutes), onDays(hm(obs.referenceMinutes), obs.usualOf))
-    MorningSummary.Kind.SLEEP_ON_TARGET -> stringResource(R.string.traxk_morning_sleep_on_target, hm(obs.usualRange.first), onDays(hm(obs.usualRange.last), obs.usualOf))
-    MorningSummary.Kind.SLEEP_MISSING -> stringResource(R.string.traxk_morning_sleep_missing)
-    MorningSummary.Kind.BEDTIME_LATE -> stringResource(R.string.traxk_morning_bedtime_late, hm(obs.primaryMinutes))
-    MorningSummary.Kind.BEDTIME_EARLY -> stringResource(R.string.traxk_morning_bedtime_early, hm(obs.primaryMinutes))
-    MorningSummary.Kind.BEDTIME_CLOSE -> stringResource(R.string.traxk_morning_bedtime_close)
-    MorningSummary.Kind.COVERAGE_LOW -> stringResource(R.string.traxk_morning_coverage_low, obs.coveragePercent, obs.gapCount)
-    MorningSummary.Kind.COVERAGE_GOOD -> stringResource(R.string.traxk_morning_coverage_good, obs.coveragePercent, obs.gapCount)
 }
 
 /** The numbers behind an observation; null when there was nothing to measure. */
@@ -115,7 +102,7 @@ private fun morningEvidenceText(obs: MorningSummary.Observation): String? = when
     }
     MorningSummary.Kind.COVERAGE_LOW, MorningSummary.Kind.COVERAGE_GOOD ->
         stringResource(R.string.traxk_morning_evidence_coverage, obs.coveragePercent, obs.missingMinutes)
-    MorningSummary.Kind.SLEEP_MISSING -> null
+    MorningSummary.Kind.SLEEP_MEASURED, MorningSummary.Kind.SLEEP_MISSING -> null
 }
 
 /** "Quality 4/5 · Energy 3/5", with only what was answered; null when neither was. */
@@ -374,31 +361,17 @@ internal fun SleepPeriodComparisonCard(
     onToggleExcludeAtypical: (() -> Unit)? = null,
 ) {
     val c = Omb.colors
-    val locale = uiLocale()
-    val curMed = comparison.current.medianMinutes?.let { hm(it) } ?: "—"
-    val prevMed = comparison.previous.medianMinutes?.let { hm(it) } ?: "—"
-    val summaryText = stringResource(
-        R.string.traxk_sleep_cmp_summary,
-        curMed,
-        counted(R.plurals.count_nights, comparison.current.nights),
-        prevMed,
-        counted(R.plurals.count_nights, comparison.previous.nights),
-    )
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp)
-            .semantics(mergeDescendants = false) { contentDescription = summaryText },
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.traxk_sleep_cmp_title), style = Omb.text.cardTitle, color = c.text)
-        Text(summaryText, style = Omb.text.rowSub, color = c.textSecondary)
+        PeriodLine(comparison.current, R.string.traxk_sleep_cmp_now, R.string.traxk_sleep_cmp_now_few)
+        PeriodLine(comparison.previous, R.string.traxk_sleep_cmp_before, R.string.traxk_sleep_cmp_before_few)
         val durDelta = comparison.durationDeltaMinutes
         if (durDelta != null) {
-            val formatted = when {
-                durDelta > 0 -> "+${hm(durDelta)}"
-                durDelta < 0 -> "−${hm(abs(durDelta))}"
-                else -> "0m"
-            }
-            Text(stringResource(R.string.traxk_sleep_cmp_duration, formatted), style = Omb.text.body, color = c.text)
+            val phrase = phraseOf(durDelta.compareTo(0), R.string.traxk_patterns_more, R.string.traxk_patterns_less, R.string.traxk_patterns_same)
+            Text(stringResource(phrase, stringResource(R.string.traxk_guide_duration), hm(abs(durDelta))), style = Omb.text.body, color = c.text)
         }
         val curDev = comparison.current.bedtimeDeviationMinutes
         val prevDev = comparison.previous.bedtimeDeviationMinutes
@@ -411,8 +384,8 @@ internal fun SleepPeriodComparisonCard(
         }
         val qualDelta = comparison.qualityDelta
         if (qualDelta != null) {
-            val formatted = String.format(locale, "%+.1f/5", qualDelta)
-            Text(stringResource(R.string.traxk_sleep_cmp_quality, formatted), style = Omb.text.body, color = c.text)
+            val phrase = phraseOf(tenths(qualDelta), R.string.traxk_patterns_more, R.string.traxk_patterns_less, R.string.traxk_patterns_same)
+            Text(stringResource(phrase, stringResource(R.string.traxk_sleep_rating), points(qualDelta)), style = Omb.text.body, color = c.text)
         }
         if (durDelta == null && qualDelta == null) {
             Text(stringResource(R.string.traxk_sleep_cmp_need_more), style = Omb.text.rowSub, color = c.textSecondary)
@@ -429,6 +402,23 @@ internal fun SleepPeriodComparisonCard(
         }
     }
 }
+
+/** How long the nights of [period] usually were, or how [few] there are to tell. */
+@Composable
+private fun PeriodLine(period: SleepPeriodComparison.Stats, usual: Int, few: Int) {
+    val nights = counted(R.plurals.count_nights, period.nights)
+    val said = period.medianMinutes?.let { stringResource(usual, hm(it), nights) } ?: stringResource(few, nights)
+    Text(said, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+}
+
+/** The phrase for a difference of which only the sign counts here. */
+private fun phraseOf(difference: Int, more: Int, less: Int, same: Int) = if (difference > 0) more else if (difference < 0) less else same
+
+/** A difference between two ratings as it is shown, so that 0.04 is "the same" and not "0.0 more". */
+private fun tenths(difference: Double) = (difference * 10).roundToInt()
+
+@Composable
+private fun points(difference: Double) = String.format(uiLocale(), "%.1f", abs(tenths(difference)) / 10.0)
 
 /** The [times] off the wrist in a night: the ones that the band [noted] by itself, or those that it told while the phone was near. */
 internal class OffWrist(val times: List<WearLog.Span> = emptyList(), val noted: Boolean = false)
@@ -452,14 +442,14 @@ internal fun SleepInterruptionsCard(interruptions: SleepInterruptions, offWrist:
         Text(stringResource(R.string.traxk_interruptions_title), style = Omb.text.cardTitle, color = c.text)
         if (interruptions.awakeCount > 0) {
             Text(
-                stringResource(R.string.traxk_interruptions_awake, interruptions.awakeCount, interruptions.awakeMinutes),
+                stringResource(R.string.traxk_interruptions_awake, interruptions.awakeCount, hm(interruptions.awakeMinutes)),
                 style = Omb.text.body,
                 color = c.text,
             )
         }
         if (interruptions.offWristCount > 0) {
             Text(
-                stringResource(R.string.traxk_interruptions_off_wrist, interruptions.offWristCount, interruptions.offWristMinutes),
+                stringResource(R.string.traxk_interruptions_off_wrist, interruptions.offWristCount, hm(interruptions.offWristMinutes)),
                 style = Omb.text.body,
                 color = c.text,
             )
@@ -470,10 +460,13 @@ internal fun SleepInterruptionsCard(interruptions: SleepInterruptions, offWrist:
         }
         if (interruptions.gapCount > 0) {
             Text(
-                stringResource(R.string.traxk_interruptions_gaps, interruptions.gapCount, interruptions.gapMinutes),
+                stringResource(R.string.traxk_interruptions_gaps, interruptions.gapCount, hm(interruptions.gapMinutes)),
                 style = Omb.text.body,
                 color = c.textSecondary,
             )
+        }
+        if (interruptions.awakeCount + interruptions.offWristCount + interruptions.gapCount == 0 && offWrist.times.isEmpty()) {
+            Text(stringResource(R.string.traxk_interruptions_none), style = Omb.text.body, color = c.text)
         }
         Text(stringResource(R.string.traxk_interruptions_note), style = Omb.text.meta, color = c.textSecondary)
     }
@@ -484,7 +477,6 @@ internal fun SleepInterruptionsCard(interruptions: SleepInterruptions, offWrist:
 @Composable
 internal fun FactorComparisonCard(nights: List<RoutineExperiment.NightRow>) {
     val c = Omb.colors
-    val locale = uiLocale()
     var selectedKey by rememberSaveable { mutableStateOf(SleepDiaryStore.Factor.CAFFEINE.key) }
     val automatic = selectedKey in AUTOMATIC_FACTORS
     // A night with an empty diary doesn't say there was no coffee; workouts are recorded either way.
@@ -513,24 +505,23 @@ internal fun FactorComparisonCard(nights: List<RoutineExperiment.NightRow>) {
             style = Omb.text.rowSub,
             color = c.textSecondary,
         )
-        val withDur = experiment.withMedianMinutes?.let { hm(it) } ?: "—"
-        val withoutDur = experiment.withoutMedianMinutes?.let { hm(it) } ?: "—"
-        if (experiment.durationDeltaMinutes != null) {
-            val delta = experiment.durationDeltaMinutes!!
-            val deltaText = when {
-                delta > 0 -> "+${hm(delta)}"
-                delta < 0 -> "−${hm(abs(delta))}"
-                else -> "0m"
-            }
+        val withDur = experiment.withMedianMinutes
+        val withoutDur = experiment.withoutMedianMinutes
+        val durDelta = experiment.durationDeltaMinutes
+        if (withDur != null && withoutDur != null && durDelta != null) {
+            val phrase = phraseOf(durDelta.compareTo(0), R.string.traxk_exp_more, R.string.traxk_exp_less, R.string.traxk_exp_same)
             Text(
-                stringResource(R.string.traxk_exp_duration, withDur, withoutDur, deltaText),
+                stringResource(R.string.traxk_exp_duration, hm(withDur), hm(withoutDur), stringResource(phrase, hm(abs(durDelta)))),
                 style = Omb.text.body,
                 color = c.text,
             )
         }
-        if (experiment.qualityDelta != null) {
-            val qualText = String.format(locale, "%+.1f/5", experiment.qualityDelta)
-            Text(stringResource(R.string.traxk_exp_quality, qualText), style = Omb.text.body, color = c.text)
+        experiment.qualityDelta?.let { delta ->
+            val by = tenths(delta)
+            val said = if (by == 0) stringResource(R.string.traxk_exp_quality_same) else {
+                stringResource(R.string.traxk_exp_quality, stringResource(phraseOf(by, R.string.traxk_exp_more, R.string.traxk_exp_less, R.string.traxk_exp_same), points(delta)))
+            }
+            Text(said, style = Omb.text.body, color = c.text)
         }
         if (experiment.strength == RoutineExperiment.Strength.INSUFFICIENT) {
             Text(stringResource(R.string.traxk_exp_need_more), style = Omb.text.meta, color = c.textSecondary)

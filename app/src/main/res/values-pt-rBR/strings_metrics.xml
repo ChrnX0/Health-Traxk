@@ -34,9 +34,9 @@
     <string name="need_debt_sentence">em atraso nos últimos %1$d\u00A0dias, cerca de %2$s por dia</string>
     <string name="need_debt_none_sentence">Os últimos %1$d\u00A0dias somam o que você precisa.</string>
     <string name="need_sentence">Sua necessidade: cerca de %1$s por dia</string>
-    <string name="need_basis_habit">Estimativa pela mediana dos seus últimos 90\u00A0dias, com cochilos.</string>
-    <string name="need_basis_raised">A mediana dos seus últimos 90\u00A0dias é %1$s, com cochilos. A estimativa sobe para as 7\u00A0horas recomendadas para adultos.</string>
-    <string name="need_basis_lowered">A mediana dos seus últimos 90\u00A0dias é %1$s, com cochilos. A estimativa para em 9h 30m, porque acima disso pode ser recuperação, e não necessidade.</string>
+    <string name="need_basis_habit">Estimativa pelo que você costuma dormir: o valor do meio dos seus últimos 90\u00A0dias, com cochilos.</string>
+    <string name="need_basis_raised">Você costuma dormir %1$s por dia, o valor do meio dos seus últimos 90\u00A0dias, com cochilos. A estimativa sobe para as 7\u00A0horas recomendadas para adultos.</string>
+    <string name="need_basis_lowered">Você costuma dormir %1$s por dia, o valor do meio dos seus últimos 90\u00A0dias, com cochilos. A estimativa para em 9h 30m, porque acima disso pode ser recuperação, e não necessidade.</string>
     <string name="need_rebound">Nos dias livres você dorme %1$s a mais, um sinal de que as outras noites ficam curtas.</string>
     <string name="need_bars_spoken">%1$s abaixo, %2$s com o suficiente, %3$d sem registro</string>
     <string name="need_legend_over">Dormiu mais</string>

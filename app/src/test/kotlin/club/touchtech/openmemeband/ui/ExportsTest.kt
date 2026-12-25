@@ -83,7 +83,7 @@ class ExportsTest : InTheMorning() {
         tap("Compartilhar como TCX")
         val file = shared("tcx").readText()
         assertEquals("the pulse of each minute", (120..150).toList(), Regex("<HeartRateBpm><Value>(\\d+)<").findAll(file).map { it.groupValues[1].toInt() }.toList())
-        assertTrue(said, "FC ao longo do treino" in said)
+        assertTrue(said, "batimentos ao longo do treino" in said && "batimento médio e máximo" in said)
     }
 
     @Test
@@ -263,7 +263,7 @@ class ExportsTest : InTheMorning() {
         store.putMinutes(offset, listOf(MinuteSample(at("08:00", 1), steps = 8_000)))
         open()
         val report = report(
-            "Leituras diárias", "FC em repouso", "SpO₂", "Estresse", "Passos",
+            "Leituras diárias", "Frequência em repouso", "SpO₂", "Estresse", "Passos",
             "Ocorrências notadas pela pulseira", "Frequência alta", "Frequência baixa", "Saturação baixa", "Estresse alto", "Ritmo irregular",
         )
         assertFalse(report, "Leituras diárias" in report || "Nada registrado" in report)

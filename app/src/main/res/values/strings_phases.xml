@@ -24,9 +24,8 @@
     <!-- Phase 2: Sleep confidence (020), morning diary (023), manual adjustment (022) -->
 
     <string name="traxk_diary_title">Morning check-in</string>
-    <string name="traxk_diary_open">Quick 10-second log</string>
     <string name="traxk_diary_edit">Edit morning log</string>
-    <string name="traxk_diary_quality">Perceived sleep quality</string>
+    <string name="traxk_diary_quality">Sleep quality</string>
     <string name="traxk_diary_energy">Morning energy</string>
     <string name="traxk_diary_factors">Factors from yesterday</string>
     <string name="traxk_diary_note">Short note (optional)</string>
@@ -55,45 +54,51 @@
     <string name="traxk_adjust_invalid">End time must be at least 15\u00A0minutes after start time.</string>
 
     <!-- Phase 3: Keystore vault (046), send audit log (054), verifiable morning summary (037, 045) -->
-    <string name="traxk_ai_save_key">Save key on this device (Android Keystore)</string>
-    <string name="traxk_ai_saved_key">Key saved securely on this device. Excluded from backups.</string>
+    <string name="traxk_ai_save_key">Save the key on this phone</string>
+    <string name="traxk_ai_saved_key">The key is kept encrypted on this phone. It isn’t included in backups.</string>
     <string name="traxk_ai_remove_key">Remove saved key</string>
-    <string name="traxk_ai_log_title">Local send log</string>
+    <string name="traxk_ai_log_title">What was already sent</string>
     <string name="traxk_ai_log_empty">No requests logged yet.</string>
-    <string name="traxk_ai_log_clear">Clear log</string>
+    <string name="traxk_ai_log_clear">Clear this list</string>
     <string name="traxk_ai_log_entry">%1$s\u00A0· %2$s (%3$s)\u00A0· %4$s</string>
-    <string name="traxk_ai_log_dates_yes">with exact dates</string>
-    <string name="traxk_ai_log_dates_no">relative offsets only</string>
-    <string name="traxk_ai_log_cat_sleep">sleep session</string>
+    <string name="traxk_ai_log_dates_yes">with dates</string>
+    <string name="traxk_ai_log_dates_no">without dates</string>
+    <string name="traxk_ai_log_cat_sleep">one night’s sleep</string>
     <string name="traxk_ai_log_cat_question">question only</string>
 
     <string name="traxk_morning_title">Morning summary</string>
-    <string name="traxk_morning_evidence">Show evidence</string>
+    <string name="traxk_morning_evidence">Show the numbers</string>
     <string name="traxk_morning_evidence_sleep">Asleep\u00A0%1$s\u00A0· usual\u00A0%2$s\u00A0· nights compared: %3$d</string>
     <string name="traxk_morning_evidence_bedtime">Fell asleep at %1$s\u00A0· usual time %2$s\u00A0· nights compared: %3$d</string>
-    <string name="traxk_morning_evidence_coverage">Night with stages: %1$d%%\u00A0· without stages: %2$d\u00A0min</string>
-    <string name="traxk_morning_hide_evidence">Hide evidence</string>
-    <string name="traxk_morning_local_note">Generated locally without an API key from your synced readings.</string>
-    <string name="traxk_morning_sleep_short">Sleep was %1$s shorter than usual (%2$s).</string>
-    <string name="traxk_morning_sleep_long">Sleep was %1$s longer than usual (%2$s).</string>
-    <string name="traxk_morning_sleep_on_target">Sleep duration was within your usual (%1$s to %2$s).</string>
-    <string name="traxk_morning_sleep_missing">Stage totals are missing for this night, so duration could not be compared.</string>
+    <string name="traxk_morning_evidence_coverage">Night recorded: %1$d%%\u00A0· without data: %2$d\u00A0min</string>
+    <string name="traxk_morning_hide_evidence">Hide the numbers</string>
+    <string name="traxk_morning_local_note">Made on this phone from what the band measured. Nothing is sent.</string>
+    <string name="traxk_morning_sleep_short">You slept %1$s, %2$s less than usual (%3$s).</string>
+    <string name="traxk_morning_sleep_long">You slept %1$s, %2$s more than usual (%3$s).</string>
+    <string name="traxk_morning_sleep_on_target">You slept %1$s, within your usual (%2$s to %3$s).</string>
+    <string name="traxk_morning_sleep">You slept %1$s.</string>
+    <string name="traxk_morning_sleep_missing">This night has no stages, so how long you slept can’t be compared.</string>
     <string name="traxk_morning_bedtime_late">Sleep started %1$s later than your usual time.</string>
     <string name="traxk_morning_bedtime_early">Sleep started %1$s earlier than your usual time.</string>
     <string name="traxk_morning_bedtime_close">Sleep started near your usual bedtime.</string>
-    <string name="traxk_morning_coverage_good">The night timeline is %1$d%% covered. Gaps: %2$d.</string>
-    <string name="traxk_morning_coverage_low">The stage timeline covers only %1$d%% of the night. Gaps: %2$d.</string>
+    <string name="traxk_morning_coverage">The band recorded %1$d%% of the night.</string>
+    <plurals name="traxk_morning_coverage_gaps">
+        <item quantity="one">The band recorded %2$d%% of the night, with %1$d\u00A0stretch without data.</item>
+        <item quantity="other">The band recorded %2$d%% of the night, with %1$d\u00A0stretches without data.</item>
+    </plurals>
 
     <!-- Phase 4: HR by sleep stage (031) & weekly regularity (024) -->
 
 
     <!-- Phase 5: Route privacy toggle (061), HR recovery (032), 24h sleep (021), period comparison (027), AI cost (048), morning notif (081) -->
-    <string name="traxk_route_privacy_toggle">Hide 250\u00A0m near start and end</string>
     <string name="traxk_route_privacy_note">Applies only to the exported GPX, TCX or FIT file. Stored route stays unchanged.</string>
     <string name="traxk_sleep_cmp_title">4-week comparison</string>
-    <string name="traxk_sleep_cmp_duration">Median duration change: %1$s</string>
-    <string name="traxk_sleep_cmp_quality">Perceived quality change: %1$s</string>
-    <string name="traxk_ai_cost_estimate">Estimated request cost: ~US\$%1$.4f (%2$d input + up to %3$d output tokens)</string>
+    <string name="traxk_sleep_cmp_now">Last 28\u00A0days: %1$s on a typical night (%2$s)</string>
+    <string name="traxk_sleep_cmp_now_few">Last 28\u00A0days: %1$s, not enough to compare yet</string>
+    <string name="traxk_sleep_cmp_before">28\u00A0days before: %1$s on a typical night (%2$s)</string>
+    <string name="traxk_sleep_cmp_before_few">28\u00A0days before: %1$s, not enough to compare yet</string>
+    <string name="traxk_sleep_rating">Your rating of your sleep</string>
+    <string name="traxk_ai_cost_estimate">Estimated cost: about US\$%1$.4f (%2$d input tokens and up to %3$d output)</string>
     <string name="traxk_morning_notif_channel">Morning sleep summary</string>
     <string name="settings_conn_history_title">Connection history</string>
     <string name="settings_conn_history_row">Recent connections</string>
@@ -103,16 +108,14 @@
 
     <!-- Phase 6: Morning notification (081), 4-week comparison (027), route privacy zones (061), editable AI payload (049) -->
     <string name="traxk_morning_notif_title">Morning sleep notification</string>
-    <string name="traxk_morning_notif_on">Posts a local summary once after a new night syncs.</string>
-    <string name="traxk_morning_notif_need_perm">Notification permission is required to post summaries.</string>
-    <string name="traxk_morning_notif_off">Off\u00A0· enable to receive a brief summary after syncing.</string>
-    <string name="traxk_morning_notif_fallback">Main sleep recorded: %1$s.</string>
+    <string name="traxk_morning_notif_on">Shows a summary when a new night arrives from the band.</string>
+    <string name="traxk_morning_notif_need_perm">Allow notifications to get the summary.</string>
+    <string name="traxk_morning_notif_off">Off\u00A0· turn it on to get a short summary of each night.</string>
 
-    <string name="traxk_sleep_cmp_summary">Last 28d: %1$s (%2$s)\u00A0· Prev 28d: %3$s (%4$s)</string>
-    <string name="traxk_sleep_cmp_regularity">Bedtime deviation: %1$s vs %2$s</string>
-    <string name="traxk_sleep_cmp_need_more">More complete nights or diary logs are needed to compute deltas.</string>
-    <string name="traxk_sleep_cmp_exclude_atypical">Exclude atypical nights</string>
-    <string name="traxk_sleep_cmp_include_atypical">Include atypical nights</string>
+    <string name="traxk_sleep_cmp_regularity">Your bedtime varied by about %1$s. Before, %2$s.</string>
+    <string name="traxk_sleep_cmp_need_more">There aren’t enough nights yet to compare the two periods.</string>
+    <string name="traxk_sleep_cmp_exclude_atypical">Leave out unusual nights</string>
+    <string name="traxk_sleep_cmp_include_atypical">Count unusual nights too</string>
 
     <string name="traxk_route_privacy_title">Hide start and end</string>
     <string name="traxk_route_privacy_off">Off</string>
@@ -127,16 +130,15 @@
     <string name="traxk_route_zone_add_start">Hide start area</string>
     <string name="traxk_route_zone_add_end">Hide end area</string>
 
-    <string name="traxk_ai_strip_meta">Remove source metadata</string>
-    <string name="traxk_ai_edit_preview_label">Payload to send (editable)</string>
+    <string name="traxk_ai_strip_meta">Leave out where the data came from</string>
+    <string name="traxk_ai_edit_preview_label">Data to send (you can edit it)</string>
     <string name="traxk_ai_reset_preview">Reset preview</string>
 
     <!-- Phase 7: Sync queue (001), reconnect diagnostics (004), interruptions (026), SpO2 histogram (030), experiments (038-040), context tags (041), workout comparison (058), granular delete (088) -->
     <string name="traxk_sync_queue_title">Sync queue</string>
-    <string name="traxk_sync_queue_band">Band downloads: %1$s</string>
-    <string name="traxk_sync_queue_band_idle">Idle\u00A0· %1$d unparsed</string>
-    <string name="traxk_sync_queue_local">Saved local files: %1$d</string>
-    <string name="traxk_sync_queue_hc">Pending Health Connect batches: %1$d</string>
+    <string name="traxk_sync_queue_band_idle">Nothing coming from the band\u00A0· files to read: %1$d</string>
+    <string name="traxk_sync_queue_local">Files kept on this phone: %1$d</string>
+    <string name="traxk_sync_queue_hc">Files waiting to go to Health Connect: %1$d</string>
 
     <string name="traxk_diag_title">Connection diagnostic</string>
     <string name="traxk_diag_connected">Connected and ready to sync.</string>
@@ -156,32 +158,37 @@
     <string name="traxk_diary_factor_shift_work">Shift change</string>
     <string name="traxk_diary_factor_atypical">Atypical night</string>
 
-    <string name="traxk_interruptions_title">Interruptions breakdown</string>
-    <string name="traxk_interruptions_awake">Estimated awakenings: %1$d (%2$d\u00A0min)</string>
-    <string name="traxk_interruptions_off_wrist">Off-wrist\u00A0/ out of bed: %1$d (%2$d\u00A0min)</string>
-    <string name="traxk_interruptions_gaps">Missing-sample gaps: %1$d (%2$d\u00A0min)</string>
-    <string name="traxk_interruptions_note">Awakenings are estimated by the band and shown separately from missing data.</string>
+    <string name="traxk_interruptions_title">Interruptions in the night</string>
+    <string name="traxk_interruptions_awake">Times you woke up: %1$d (%2$s)</string>
+    <string name="traxk_interruptions_off_wrist">Times out of bed or off the wrist: %1$d (%2$s)</string>
+    <string name="traxk_interruptions_gaps">Stretches without data: %1$d (%2$s)</string>
+    <string name="traxk_interruptions_none">No interruptions recorded on this night.</string>
+    <string name="traxk_interruptions_note">The band estimates when you woke up. A stretch without data doesn’t count as awake.</string>
 
 
-    <string name="traxk_exp_title">Compare nights by factor</string>
-    <string name="traxk_exp_counts">With:\u00A0%1$d\u00A0· Without:\u00A0%2$d\u00A0· Evidence: %3$s</string>
-    <string name="traxk_exp_strength_low">insufficient</string>
-    <string name="traxk_exp_strength_prelim">preliminary</string>
-    <string name="traxk_exp_strength_mod">moderate</string>
-    <string name="traxk_exp_duration">Median sleep: %1$s vs %2$s (%3$s)</string>
-    <string name="traxk_exp_quality">Perceived quality change: %1$s</string>
-    <string name="traxk_exp_need_more">Log at least 3\u00A0nights with and 3\u00A0nights without this factor to compare.</string>
+    <string name="traxk_exp_title">Compare nights with and without</string>
+    <string name="traxk_exp_counts">Nights with: %1$d\u00A0· without:\u00A0%2$d\u00A0· %3$s</string>
+    <string name="traxk_exp_strength_low">not enough nights</string>
+    <string name="traxk_exp_strength_prelim">still few</string>
+    <string name="traxk_exp_strength_mod">enough to compare</string>
+    <string name="traxk_exp_duration">On a typical night you slept %1$s with it and %2$s without: %3$s.</string>
+    <string name="traxk_exp_more">%1$s more</string>
+    <string name="traxk_exp_less">%1$s less</string>
+    <string name="traxk_exp_same">the same</string>
+    <string name="traxk_exp_quality">Your rating of your sleep: %1$s on the nights with it</string>
+    <string name="traxk_exp_quality_same">Your rating of your sleep: the same with and without</string>
+    <string name="traxk_exp_need_more">To compare, you need at least 3\u00A0nights with and 3 without.</string>
 
     <string name="traxk_workout_cmp_title">Against the last one like it</string>
     <string name="traxk_workout_cmp_distance">Distance</string>
     <string name="traxk_workout_cmp_note">Only against that one workout: same sport and a similar distance (or time, indoors). Your usual comes from several.</string>
 
     <string name="traxk_delete_title">Manage &amp; delete data</string>
-    <string name="traxk_delete_body">Remove a local category and date range from this phone.</string>
+    <string name="traxk_delete_body">Choose what to delete from this phone, and from when.</string>
     <string name="traxk_delete_cat_sleep">Sleep</string>
     <string name="traxk_delete_cat_workouts">Workouts</string>
-    <string name="traxk_delete_cat_diary">Morning diary</string>
-    <string name="traxk_delete_cat_conn">Connection log</string>
+    <string name="traxk_delete_cat_diary">Morning check-in</string>
+    <string name="traxk_delete_cat_conn">Connection history</string>
     <string name="traxk_delete_range_7d">Last 7\u00A0days</string>
     <string name="traxk_delete_range_30d">Last 30\u00A0days</string>
     <string name="traxk_delete_range_older90">Older than 90\u00A0days</string>
@@ -192,119 +199,119 @@
         <item quantity="other">Delete %d\u00A0records?</item>
     </plurals>
     <string name="traxk_delete_none">No records to delete for this choice.</string>
-    <string name="traxk_delete_confirm_warning">Only what is on this phone is deleted, and it can\'t be undone. Copies already sent to Health Connect or to the encrypted Google Drive backup must be deleted there separately.</string>
-    <string name="traxk_delete_confirm_button">Delete locally</string>
-    <string name="traxk_delete_done_count">Removed %1$d local record(s).</string>
+    <string name="traxk_delete_confirm_warning">Only what is on this phone is deleted, and it can’t be undone. What was already sent to Health Connect or to the Google Drive backup must be deleted there.</string>
+    <string name="traxk_delete_confirm_button">Delete from this phone</string>
+    <string name="traxk_delete_done_count">Records deleted: %1$d.</string>
 
     <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
-    <string name="traxk_battery_sync_title">Battery-adaptive sync</string>
-    <string name="traxk_battery_sync_sub">When band or phone battery is at or below 20%, prioritize sleep and today\'s metrics and defer older non-sleep files.</string>
-    <string name="traxk_sync_battery_deferred">Low-battery mode: %1$d older file(s) deferred on the band for the next normal-battery sync.</string>
-    <string name="traxk_sync_battery_mode_on">Battery-adaptive sync is enabled.</string>
+    <string name="traxk_battery_sync_title">Save battery while syncing</string>
+    <string name="traxk_battery_sync_sub" formatted="false">With the band or the phone at 20% battery or less, sleep and today’s data come first. The rest waits.</string>
+    <string name="traxk_sync_battery_deferred">Low battery. Older files left for the next sync: %1$d.</string>
+    <string name="traxk_sync_battery_mode_on">Saving battery while syncing: on.</string>
 
-    <string name="traxk_quality_good">Sample quality: good continuity</string>
-    <string name="traxk_quality_sparse">Sample quality: sparse coverage</string>
-    <string name="traxk_quality_isolated">Sample quality: mostly isolated readings</string>
-    <string name="traxk_quality_tag_sparse">sparse</string>
-    <string name="traxk_quality_tag_isolated">isolated</string>
-    <string name="traxk_quality_isolated_count">%1$d isolated reading(s)</string>
-    <string name="traxk_quality_sparse_hours">%1$d sparse hour(s)</string>
-    <string name="traxk_quality_longest_gap">longest gap %1$s</string>
-    <string name="traxk_quality_unchanged_note">Indicators flag gaps and sparse periods only. Received sensor values are unchanged.</string>
+    <string name="traxk_quality_good">Readings spread well over the day</string>
+    <string name="traxk_quality_sparse">Few readings in part of the day</string>
+    <string name="traxk_quality_isolated">Most readings came alone, far from the others</string>
+    <string name="traxk_quality_tag_sparse">few</string>
+    <string name="traxk_quality_tag_isolated">on its own</string>
+    <string name="traxk_quality_isolated_count">Readings on their own: %1$d</string>
+    <string name="traxk_quality_sparse_hours">Hours with few readings: %1$d</string>
+    <string name="traxk_quality_longest_gap">longest time without a reading: %1$s</string>
+    <string name="traxk_quality_unchanged_note">This only tells where readings are missing. The values received don’t change.</string>
 
-    <string name="traxk_tz_title">Session timezone</string>
-    <string name="traxk_tz_body">Recorded in %1$s, while your phone is currently in %2$s.</string>
-    <string name="traxk_tz_origin">Origin time (%1$s)</string>
-    <string name="traxk_tz_local">Current local (%1$s)</string>
-    <string name="traxk_tz_shown_in">Times shown in %1$s</string>
+    <string name="traxk_tz_title">This night’s time zone</string>
+    <string name="traxk_tz_body">Recorded in the %1$s time zone. Your phone is now in %2$s.</string>
+    <string name="traxk_tz_origin">That night’s time zone (%1$s)</string>
+    <string name="traxk_tz_local">Current time zone (%1$s)</string>
+    <string name="traxk_tz_shown_in">Times in the %1$s time zone</string>
 
-    <string name="traxk_import_auditing">Auditing export…</string>
-    <string name="traxk_import_audit_start">Preview import</string>
-    <string name="traxk_import_audit_progress">Inspected %1$d record(s) without modifying local data…</string>
-    <string name="traxk_import_audit_title">Import audit &amp; preview</string>
-    <string name="traxk_import_audit_no_write">Nothing has been imported yet. Review the counts below before confirming.</string>
-    <string name="traxk_import_audit_valid">Valid</string>
-    <string name="traxk_import_audit_pending">Pending</string>
-    <string name="traxk_import_audit_duplicates">Duplicates</string>
-    <string name="traxk_import_audit_incompatible">Incompatible</string>
-    <string name="traxk_import_audit_category_row">%1$s: %2$d pending\u00A0· %3$d duplicate</string>
+    <string name="traxk_import_auditing">Checking the files…</string>
+    <string name="traxk_import_audit_start">See what will be imported</string>
+    <string name="traxk_import_audit_progress">Records read: %1$d. Nothing has changed in the app yet.</string>
+    <string name="traxk_import_audit_title">Before importing</string>
+    <string name="traxk_import_audit_no_write">Nothing has been imported yet. Check the numbers and confirm.</string>
+    <string name="traxk_import_audit_valid">Records found</string>
+    <string name="traxk_import_audit_pending">New</string>
+    <string name="traxk_import_audit_duplicates">Already here</string>
+    <string name="traxk_import_audit_incompatible">Left out</string>
+    <string name="traxk_import_audit_category_row">%1$s: %2$d to import\u00A0· %3$d already here</string>
     <string name="traxk_import_audit_meta">Tables found: %1$d\u00A0· Ignored files: %2$d\u00A0· Rows scanned: %3$d</string>
-    <string name="traxk_import_audit_unknown_keys">Skipped keys (names only): %1$s</string>
-    <string name="traxk_import_audit_nothing_pending">All valid records are already present locally. Nothing new to import.</string>
+    <string name="traxk_import_audit_unknown_keys">Kinds of data the app doesn’t know: %1$s</string>
+    <string name="traxk_import_audit_nothing_pending">Everything that can be imported from these files is already in the app.</string>
     <string name="traxk_import_audit_confirm">Confirm import</string>
-    <string name="traxk_import_cat_minutes">Minute samples</string>
+    <string name="traxk_import_cat_minutes">Minutes with readings</string>
     <string name="traxk_import_cat_daily">Daily summaries</string>
-    <string name="traxk_import_cat_sleep">Sleep sessions</string>
+    <string name="traxk_import_cat_sleep">Sleep records</string>
     <string name="traxk_import_cat_sleep_scores">Sleep scores</string>
     <string name="traxk_import_cat_workouts">Workouts</string>
     <string name="traxk_import_cat_manual">Manual readings</string>
     <string name="traxk_import_cat_vo2">VO₂ max estimates</string>
-    <string name="phase9_rest_title">Guided resting measurement</string>
-    <string name="phase9_rest_explain">Rest for one minute with this screen open. At most one update per second is counted; updates can repeat the same sensor reading. This is not a medical measurement.</string>
+    <string name="phase9_rest_title">Measure at rest</string>
+    <string name="phase9_rest_explain">Rest for one minute with this screen open. The band sends your heart rate about once a second and may repeat the same reading. This isn’t a medical test.</string>
     <string name="phase9_rest_posture">Posture</string>
     <string name="phase9_rest_sitting">Sitting</string>
     <string name="phase9_rest_lying">Lying down</string>
     <string name="phase9_rest_disconnected">Connect the band and select today to start.</string>
     <string name="phase9_rest_timer">%1$d of 60\u00A0seconds</string>
-    <string name="phase9_rest_updates">Seconds with updates: %1$d</string>
+    <string name="phase9_rest_updates">Seconds with a reading: %1$d</string>
     <string name="phase9_rest_start">Start</string>
-    <string name="phase9_rest_cancel">Cancel session</string>
-    <string name="phase9_rest_no_data">No heart-rate updates were received. Try again while connected.</string>
-    <string name="phase9_rest_result">Median of received updates %1$d\u00A0bpm\u00A0· range %2$d–%3$d\u00A0bpm</string>
-    <string name="phase9_rest_span">Time between first and last update: %1$d\u00A0seconds. This does not measure continuous coverage.</string>
-    <string name="phase9_rest_save">Save observation</string>
+    <string name="phase9_rest_cancel">Cancel</string>
+    <string name="phase9_rest_no_data">No readings arrived. Check that the band is connected and try again.</string>
+    <string name="phase9_rest_result">At rest: %1$d\u00A0bpm\u00A0· from %2$d to %3$d\u00A0bpm</string>
+    <string name="phase9_rest_span">From the first to the last reading: %1$d\u00A0seconds. There may have been gaps in between.</string>
+    <string name="phase9_rest_save">Save the measurement</string>
     <string name="phase9_rest_retry">Start over</string>
-    <string name="phase9_rest_last">Last saved: %1$s\u00A0· %2$s\u00A0· %3$d\u00A0seconds with updates\u00A0· median %4$d\u00A0bpm\u00A0· range %5$d–%6$d\u00A0bpm</string>
-    <string name="phase9_routine_title">Wind-down routine</string>
-    <string name="phase9_routine_explain">Choose a quiet reminder time before bed. Android may delay or skip it to save battery. Saving changes activates the reminder.</string>
+    <string name="phase9_rest_last">Last measurement: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, from %5$d to %6$d\u00A0· seconds with a reading: %3$d</string>
+    <string name="phase9_routine_title">Bedtime routine</string>
+    <string name="phase9_routine_explain">Choose when to be reminded. Android may delay or skip the reminder to save battery. Saving turns it on.</string>
     <string name="phase9_routine_channel">Bedtime reminder</string>
     <string name="phase9_routine_notification">Time to wind down</string>
     <string name="phase9_routine_notification_body">A quiet moment to prepare for sleep.</string>
     <string name="phase9_routine_enable">Enable reminder</string>
     <string name="phase9_routine_update">Save reminder time</string>
     <string name="phase9_routine_disable">Turn off reminder</string>
-    <string name="phase9_routine_insufficient">At least three recorded nights in each of the previous two weeks are needed to compare sleep starts.</string>
-    <string name="phase9_routine_comparison">Typical sleep start: %1$s (%2$s) in the last seven complete days; %3$s (%4$s) in the seven days before that.</string>
-    <string name="phase9_routine_caveat">Recorded start times use each session’s saved offset. Changes do not establish that the reminder caused them.</string>
+    <string name="phase9_routine_insufficient">There aren’t enough recorded nights to compare: it takes three in each of the last two weeks.</string>
+    <string name="phase9_routine_comparison">Your bedtime: %1$s in the last seven days (%2$s) and %3$s in the seven before (%4$s).</string>
+    <string name="phase9_routine_caveat">Each night uses the time zone it was recorded in. A change doesn’t prove that the reminder caused it.</string>
     <string name="phase9_report_title">Health report PDF</string>
     <string name="phase9_report_intro">Choose a period and sections, then review the exact text before sharing.</string>
     <string name="phase9_report_days">%1$d\u00A0days</string>
     <string name="phase9_report_sleep">Sleep</string>
     <string name="phase9_report_workouts">Workouts</string>
-    <string name="phase9_report_context">Context (optional)</string>
-    <string name="phase9_report_privacy">The PDF is created in the app cache on this phone and opens the Android share chooser. Recipients may keep copies.</string>
+    <string name="phase9_report_context">Notes (optional)</string>
+    <string name="phase9_report_privacy">The PDF is made on this phone, and you choose who to send it to. Whoever gets it may keep a copy.</string>
     <string name="phase9_report_review">Review report</string>
     <string name="phase9_report_range">Period: %1$s to %2$s</string>
-    <string name="phase9_report_limits">Local records may be incomplete. The longest recorded main sleep per wake date is shown; naps are excluded. A gap does not establish its cause. This is not a diagnosis.</string>
+    <string name="phase9_report_limits">Some records may be missing. Each day shows the longest sleep that ended on it, without the naps. A day without a record doesn’t tell why. This isn’t a diagnosis.</string>
     <string name="phase9_report_with_source">%1$s\u00A0· source: %2$s</string>
     <string name="phase9_report_source_import">Mi Fitness import</string>
     <string name="phase9_report_source_band">band sync</string>
-    <string name="phase9_report_no_average">No sleep duration is available in the selection.</string>
-    <string name="phase9_report_average">Average recorded duration: %1$s across %2$s with duration.</string>
-    <string name="phase9_report_trend">First part: %1$s across %2$s; second part: %3$s across %4$s.</string>
-    <string name="phase9_report_gap">No local night record</string>
-    <string name="phase9_report_no_duration">Night recorded; duration unavailable</string>
+    <string name="phase9_report_no_average">None of the chosen nights tells how long you slept.</string>
+    <string name="phase9_report_average">Average: %1$s a night, over %2$s.</string>
+    <string name="phase9_report_trend">In the first half: %1$s a night (%2$s). In the second: %3$s (%4$s).</string>
+    <string name="phase9_report_gap">No record of this night</string>
+    <string name="phase9_report_no_duration">Recorded, without the time asleep</string>
     <string name="phase9_report_duration">%1$s recorded</string>
     <string name="phase9_report_day">%1$s: %2$s</string>
     <string name="phase9_report_workout_summary">%1$s; %2$s across %3$s with duration.</string>
-    <string name="phase9_report_workout_limit">Only workouts stored in the app are considered; missing records are not evidence of inactivity.</string>
+    <string name="phase9_report_workout_limit">Only the workouts kept in the app are here. A day without one doesn’t prove that there was none.</string>
     <string name="phase9_report_context_label">Context provided by the user</string>
     <string name="phase9_report_preview">Review before sharing</string>
     <string name="phase9_report_error">Could not create or share the PDF. Try again.</string>
     <string name="phase9_report_edit">Edit</string>
     <string name="phase9_report_share">Share PDF</string>
     <string name="phase9_tools_title">Health tools</string>
-    <string name="phase9_tools_intro">Plan a wind-down, observe a resting session, or prepare a report to share.</string>
+    <string name="phase9_tools_intro">Plan your bedtime, measure your heart rate at rest, or prepare a report to share.</string>
     <string name="phase9_routine_permission">Allow notifications in Android settings to enable the reminder.</string>
-    <string name="phase9_rest_delete">Delete saved observation</string>
-    <string name="phase9_report_loading">Loading local records…</string>
+    <string name="phase9_rest_delete">Delete the saved measurement</string>
+    <string name="phase9_report_loading">Reading your records…</string>
     <string name="phase9_report_choose_nights">Choose individual nights</string>
     <string name="phase9_report_hide_nights">Hide night selection</string>
     <string name="phase9_report_no_nights">There are no recorded nights in this period.</string>
-    <string name="phase9_report_omitted">Omitted by choice</string>
-    <string name="phase9_routine_same">The typical start time was unchanged.</string>
-    <string name="phase9_routine_later">The typical start was %1$d\u00A0min later.</string>
-    <string name="phase9_routine_earlier">The typical start was %1$d\u00A0min earlier.</string>
+    <string name="phase9_report_omitted">Left out of the report, by choice</string>
+    <string name="phase9_routine_same">You fell asleep at the same time as the week before.</string>
+    <string name="phase9_routine_later">You fell asleep %1$d\u00A0min later than the week before.</string>
+    <string name="phase9_routine_earlier">You fell asleep %1$d\u00A0min earlier than the week before.</string>
 
     <!-- Phase 10: lock of sensitive data (085) and optional comparison of AI providers (053). -->
     <string name="phase10_lock_title">Lock health data</string>
@@ -328,14 +335,14 @@
     <string name="phase10_ai_compare_reference">Both answers used data reference %1$s.</string>
     <string name="phase10_ai_compare_changed">The question or data changed after sending. These answers refer to the previous version.</string>
     <string name="phase10_ai_compare_answer_title">%1$s (%2$s)</string>
-    <string name="phase10_ai_compare_local_title">Local comparison</string>
-    <string name="phase10_ai_compare_disclaimer">Automatic word-overlap comparison made on this phone. It does not check whether either answer is correct.</string>
-    <string name="phase10_ai_compare_overlap">Shared vocabulary: %1$d%%</string>
+    <string name="phase10_ai_compare_local_title">Comparison made on this phone</string>
+    <string name="phase10_ai_compare_disclaimer">It compares the words that both answers use. It doesn’t check whether either one is right.</string>
+    <string name="phase10_ai_compare_overlap">Words in common: %1$d%%</string>
     <string name="phase10_ai_compare_agree">Points in common</string>
     <string name="phase10_ai_compare_only">Only in %1$s</string>
     <string name="phase10_ai_compare_uncertain">Uncertainty flagged by %1$s</string>
     <string name="phase10_ai_compare_none">None found.</string>
-    <string name="phase10_ai_log_cat_comparison">sleep session, comparison</string>
+    <string name="phase10_ai_log_cat_comparison">one night’s sleep, to compare</string>
     <string name="band_state_on">On your body now</string>
     <string name="band_state_off">Not being worn</string>
     <string name="band_state_asleep">The band detects you asleep</string>
@@ -589,7 +596,7 @@
     <string name="traxk_symptom_workout">Workout time</string>
     <string name="traxk_symptom_few">Needs %1$d\u00A0days with it and %2$d without that have a reading</string>
     <string name="traxk_symptom_medians">With it: %1$s (days: %2$d). Without: %3$s (days: %4$d)</string>
-    <string name="traxk_symptom_compare_note">Medians of the last %1$d\u00A0days. A difference here doesn’t show what causes what.</string>
+    <string name="traxk_symptom_compare_note">Each number is the middle value of the last %1$d\u00A0days. A difference here doesn’t show what causes what.</string>
     <string name="traxk_symptom_note">The diary stays on this phone and in your backups. It doesn’t replace medical advice: for strong or lasting symptoms, talk to a health professional.</string>
     <string name="traxk_tip_title">Tips I’m trying</string>
     <string name="traxk_tip_field">What will you try?</string>
@@ -770,6 +777,7 @@
     <string name="traxk_patterns_earlier">%1$s: %2$s earlier</string>
     <string name="traxk_patterns_more">%1$s: up %2$s</string>
     <string name="traxk_patterns_less">%1$s: down %2$s</string>
+    <string name="traxk_patterns_same">%1$s: the same</string>
     <string name="traxk_patterns_from_to">from %1$s to %2$s</string>
     <string name="traxk_contrast">High contrast</string>
     <string name="traxk_contrast_sub">Stronger text and colours, in light and dark</string>
@@ -808,7 +816,7 @@
     <string name="traxk_alert_quiet_until">Until</string>
     <string name="traxk_alert_need_perm">Allow notifications to receive these alerts.</string>
     <string name="traxk_alert_notification">Different from usual</string>
-    <string name="traxk_alert_resting_body">Resting HR high for you for %1$d\u00A0days.</string>
+    <string name="traxk_alert_resting_body">Resting heart rate high for you for %1$d\u00A0days.</string>
     <string name="traxk_alert_hrv_body">Night HRV low for you for %1$d\u00A0days.</string>
     <string name="traxk_alert_sleep_body">Sleep at least 1\u00A0h shorter for %1$d\u00A0nights.</string>
     <string name="traxk_alert_note">Late nights, alcohol, heat, training and illness can all do this.</string>
@@ -998,9 +1006,9 @@
     <string name="traxk_evidence_now">This period</string>
     <string name="traxk_evidence_work">Working days</string>
     <string name="traxk_evidence_off">Days off</string>
-    <string name="traxk_interruptions_worn">The band reported being off the wrist: %1$s. Only known while it was connected to the phone.</string>
+    <string name="traxk_interruptions_worn">The band told that it was off the wrist: %1$s. The app only knows this while it’s connected to the phone.</string>
     <string name="traxk_interruptions_noted">The band noted that it was off the wrist: %1$s.</string>
-    <string name="traxk_exp_spread">Half of the nights fall within a range of %1$s (with) and %2$s (without).</string>
+    <string name="traxk_exp_spread">Nights also vary among themselves: half of them fall within a range of %1$s (with) and %2$s (without).</string>
     <string name="traxk_exp_within">The difference is within what your nights already vary by themselves.</string>
     <string name="traxk_exp_confounders">These also differ between the two groups and could explain the result:</string>
     <string name="traxk_exp_confounder">%1$s: %2$d%% of the nights with, %3$d%% without</string>
@@ -1026,7 +1034,7 @@
     <string name="traxk_field_duration">duration</string>
     <string name="traxk_field_distance">distance</string>
     <string name="traxk_field_calories">calories</string>
-    <string name="traxk_field_hr_summary">average and max heart rate</string>
+    <string name="traxk_field_hr_summary">average and maximum heart rate</string>
     <string name="traxk_field_climb">climb and descent</string>
     <string name="traxk_field_zone">time zone</string>
     <string name="traxk_field_location">route location</string>
@@ -1169,8 +1177,8 @@
         <item quantity="other">%1$d daily totals</item>
     </plurals>
     <plurals name="traxk_import_nights">
-        <item quantity="one">%1$d sleep session (%2$d with a score)</item>
-        <item quantity="other">%1$d sleep sessions (%2$d with a score)</item>
+        <item quantity="one">%1$d sleep record (%2$d with a score)</item>
+        <item quantity="other">%1$d sleep records (%2$d with a score)</item>
     </plurals>
     <plurals name="traxk_import_workouts">
         <item quantity="one">%1$d\u00A0workout</item>

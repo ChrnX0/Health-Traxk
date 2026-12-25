@@ -149,7 +149,7 @@
     <string name="hc_privacy_in_gone">Se você tirar uma permissão, a cópia do que ela deixava ler é apagada na leitura seguinte.</string>
     <string name="hc_privacy_out_title">Só sai daqui se você ligar ou pedir</string>
     <string name="hc_privacy_out_hc">O que a pulseira mediu e os treinos que você anotou ou planejou, dos tipos que você permitir. Os apps que você autorizar lá podem ler.</string>
-    <string name="hc_privacy_out_drive">Uma cópia automática, cifrada com a sua senha.</string>
+    <string name="hc_privacy_out_drive">Uma cópia automática, criptografada com a sua senha.</string>
     <string name="hc_privacy_out_ai_title">Consultas à IA</string>
     <string name="hc_privacy_out_ai">Sua pergunta e o relatório da noite, que você confere antes de enviar, para o serviço que você escolher.</string>
     <string name="hc_privacy_out_share">Passos, batimentos, sono ou treinos, só para ler, com uma chave que vence e que você pode cancelar.</string>

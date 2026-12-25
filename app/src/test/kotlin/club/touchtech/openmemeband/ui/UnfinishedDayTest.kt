@@ -66,7 +66,7 @@ class UnfinishedDayTest : InTheMorning() {
         val report = report()
         assertTrue(report, "Passos: média 9.000, de 8.000 a 10.000, em 2 de 7 dias.\nA conta dos passos não inclui hoje, que ainda não acabou." in report)
         assertTrue("today has its line all the same: $report", "Passos 1.000" in report)
-        assertTrue("last night's resting pulse is whole already: $report", "FC em repouso: média 56, de 50 a 60, em 3 de 7 dias.\n" in report)
+        assertTrue("last night's resting pulse is whole already: $report", "Frequência em repouso: média 56, de 50 a 60, em 3 de 7 dias.\n" in report)
     }
 
     @Test
@@ -277,7 +277,7 @@ class UnfinishedDayTest : InTheMorning() {
         look()
         go(Route.MetricDetail(Metric.HEART_RATE))
         tap("Sobre estas leituras")
-        assertSees("Qualidade das amostras: boa continuidade")
+        assertSees("Leituras bem distribuídas pelo dia")
     }
 
     @Test
@@ -287,7 +287,7 @@ class UnfinishedDayTest : InTheMorning() {
         go(Route.MetricDetail(Metric.SPO2))
         assertSees("Bem medido:")
         tap("Sobre estas leituras")
-        assertSees("Qualidade das amostras: boa continuidade")
+        assertSees("Leituras bem distribuídas pelo dia")
         assertFalse(texts().any { "Horas com poucas leituras" in it })
     }
 }

@@ -53,15 +53,17 @@ internal object SleepPdfReport {
 
     private fun lines(context: Context, store: HealthStore, night: SleepNight, clocks: DateTimeFormatter, sources: SourcedSleepReadings?): List<String> {
         val (sleep, stages) = night
-        val zone = if (sleep.tz in -64_800..64_800) ZoneOffset.ofTotalSeconds(sleep.tz) else ZoneId.systemDefault()
+        val phone = ZoneId.systemDefault()
+        val (start, end) = Instant.ofEpochSecond(sleep.start) to Instant.ofEpochSecond(sleep.end)
+        val own = if (sleep.tz in -64_800..64_800) ZoneOffset.ofTotalSeconds(sleep.tz) else null
+        val away = own != null && own != phone.rules.getOffset(start) && own != phone.rules.getOffset(end)
+        val hours = clocks.withZone(own ?: phone)
         val readings = sources?.readings
         val evidence = SleepEvidence.of(sleep.start, sleep.end, stages.map { SleepSegment(it.start, it.end, it.stage) }, readings)
         val asleep = sleep.recordedSleepMinutes
         return buildList {
             add(context.getString(if (sleep.imported) R.string.traxk_sleep_source_import else R.string.traxk_sleep_source_band))
-            add(context.getString(R.string.traxk_sleep_pdf_window,
-                clocks.withZone(zone).format(Instant.ofEpochSecond(sleep.start)),
-                clocks.withZone(zone).format(Instant.ofEpochSecond(sleep.end))))
+            add(context.getString(if (away) R.string.traxk_sleep_pdf_window_away else R.string.traxk_sleep_pdf_window, hours.format(start), hours.format(end)))
             if (asleep == null) add(context.getString(R.string.traxk_sleep_pdf_missing_duration))
             else add(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(asleep)))
             add(context.getString(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent))
@@ -71,7 +73,7 @@ internal object SleepPdfReport {
                 .forEach { (label, samples, source) ->
                     if (samples != null) {
                         add(context.getString(R.string.traxk_sleep_evidence_samples, context.getString(label), context.counted(R.plurals.count_readings, samples.count), samples.percent))
-                        if (source != null) add(context.getString(R.string.traxk_sleep_reading_source, source.file.subtype, source.file.version, source.series.intervalSeconds))
+                        if (source != null) add(context.getString(R.string.traxk_sleep_reading_source, source.series.intervalSeconds))
                     } else {
                         add(context.getString(R.string.traxk_sleep_evidence_missing, context.getString(label)))
                     }

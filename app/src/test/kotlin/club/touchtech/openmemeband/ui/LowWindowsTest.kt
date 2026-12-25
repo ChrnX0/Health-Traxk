@@ -219,7 +219,7 @@ class LowWindowsTest : WholeTexts() {
             repeat(12) { if (inFront().none { says in words(it) && it.boundsInWindow.height == it.size.height.toFloat() }) finger(cards(), -80f) }
             tap(says)
         }
-        reach("Dias da tentativa ao despertar")
+        reach("Dias para tentar sincronizar ao acordar")
         assertSees("Escolha os dias")
         reach("sábado")
         tap("Salvar")

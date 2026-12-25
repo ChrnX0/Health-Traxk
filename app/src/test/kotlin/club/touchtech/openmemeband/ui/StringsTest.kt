@@ -199,6 +199,45 @@ class StringsTest {
         assertEquals("longer than 14 letters", emptyList<String>(), said.filter { it.length > 14 })
     }
 
+    /**
+     * "Ant. 28d", "Lotes pendentes p/ Conexão Saúde", "cobertura esparsa": cut to fit, or words of those who made the app. Not asked of the words to search
+     * a setting by, which are as people type them, nor of what is told to an assistant.
+     */
+    @Test
+    fun `no text needs a dictionary`() {
+        val hard = mapOf(
+            "values-pt-rBR" to "\\d+d\\b| p/|\\bAnt\\.|\\blotes?\\b|espars[ao]|majoritariamente|localmente|(registros?|histórico|arquivos?|dados|resumo|comparação) loca(l|is)\\b|" +
+                "auditoria|auditando|\\bFC\\b|\\blog\\b|\\w\\(s\\)|\\bmedian[ao]s?\\b|\\bamostra(s|gem|gens)?\\b|metadado|sess(ão|ões) (principa|de sono)|\\blacunas?\\b|" +
+                "\\bcobertura\\b|evidência|keystore|\\bcache\\b|OAuth|\\bdespertares\\b|cifrad|\\bfases d[eo] sono",
+            "values" to "\\d+d\\b|\\bPrev\\b|\\bmedian|\\bsampl|\\bvs\\b|\\bdeltas?\\b|\\w\\(s\\)|\\bbatch|unparsed|\\baudit|metadata|payload|\\blocally\\b|" +
+                "\\blocal (record|history|summary|comparison|file|send|request|sleep|night|category|data|health)|keystore|\\bcache\\b|\\bcoverage\\b|\\bsparse|\\bHR\\b|\\bsleep sessions?\\b|" +
+                "\\bdefer|OAuth|evidence|awakening",
+        )
+        // What stands for a number, "%2$02d", is no word.
+        val filled = Regex("%\\d\\$[\\d.]*[a-z]")
+        val found = hard.flatMap { (folder, words) ->
+            val one = Regex(words, RegexOption.IGNORE_CASE)
+            File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
+                file.readLines().filter { ("<string " in it || "<item " in it) && "name=\"control_words" !in it && "name=\"traxk_ai_told" !in it }
+                    .mapNotNull { line -> one.find(line.substringAfter('>').replace(filled, ""))?.let { "$folder/${file.name} [${it.value.trim()}]: ${line.trim()}" } }
+            }
+        }
+        assertEquals("say it as you would to a friend in", "", found.joinToString("\n"))
+    }
+
+    /** What no screen shows any more would go on being translated, checked and shipped. */
+    @Test
+    fun `every text is shown somewhere`() {
+        // Material's own, said in the words of the app.
+        val material = setOf("close_sheet", "m3c_bottom_sheet_dismiss_description")
+        val used = Regex("(?:\\bR\\.(?:string|plurals)\\.|@(?:string|plurals)/)(\\w+)")
+        val shown = listOf("main", "debug", "published").map { File(res.parentFile.parentFile, it) }.flatMap { it.walk() }
+            .filter { it.extension in setOf("kt", "java", "xml") }.flatMapTo(mutableSetOf()) { file -> used.findAll(file.readText()).map { it.groupValues[1] } }
+        val texts = File(res, "values").listFiles { f -> f.name.startsWith("strings") }!!
+            .flatMap { file -> Regex("<(?:string|plurals) name=\"(\\w+)\"").findAll(file.readText()).map { it.groupValues[1] } }
+        assertEquals("take out, in both languages,", "", (texts - shown - material).sorted().joinToString("\n"))
+    }
+
     /** Every date goes through Format.kt, which keeps the day and the month on one line, and puts the month first where the language does. */
     @Test
     fun `a date is written in one place`() {

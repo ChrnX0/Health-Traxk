@@ -359,7 +359,7 @@ private fun SyncSheet(health: HealthViewModel, vm: TodayViewModel, setup: SetupV
                 sync.interrupted -> stringResource(R.string.traxk_sync_interrupted)
                 else -> stringResource(R.string.traxk_sync_queue_band_idle, queue?.unparsedFiles ?: 0)
             }
-            Text(stringResource(R.string.traxk_sync_queue_band, bandQueueText), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            Text(bandQueueText, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             Text(
                 stringResource(R.string.traxk_sync_queue_local, queue?.rawFiles ?: 0),
                 style = Omb.text.rowSub,
