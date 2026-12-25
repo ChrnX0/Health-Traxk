@@ -71,3 +71,15 @@ test('a workout is picked up again only while it is recent', () => {
 test('ids do not repeat within the same millisecond', () => {
   assert.equal(new Set(Array.from({ length: 1000 }, () => L.newId(1))).size, 1000)
 })
+
+test('an id is never the one of another note of the same millisecond, whatever is drawn', () => {
+  const draw = Math.random
+  const all = []
+  // Drawn 371 is "ab" and 11 is "b": note 1 with the first and note 46, "1a", with the second were both "11ab".
+  for (const drawn of [371, 11]) {
+    Math.random = () => (drawn + 0.5) / 46656
+    for (let i = 0; i < 1296; i++) all.push(L.newId(1))
+  }
+  Math.random = draw
+  assert.equal(new Set(all).size, all.length)
+})

@@ -278,7 +278,8 @@ let counter = 0
 
 export function newId(now) {
   counter = (counter + 1) % 1296
-  return now.toString(36) + counter.toString(36) + Math.floor(Math.random() * 46656).toString(36)
+  // The counter always takes three letters, "100" to "1zz": with one or two, "1" and "ab" were the same id as "1a" and "b".
+  return now.toString(36) + (1296 + counter).toString(36) + Math.floor(Math.random() * 46656).toString(36)
 }
 
 export const BATCH = 8

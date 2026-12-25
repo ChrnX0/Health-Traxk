@@ -559,6 +559,7 @@ private fun RouteScreen(route: Route) {
         Route.GoalPauses -> GoalPausesScreen()
         Route.WristQuestions -> WristQuestionsScreen()
         Route.LifeModes -> LifeModesScreen()
+        is Route.MarkDays -> LifeModesScreen(route)
         Route.Alarms -> AlarmsScreen()
         Route.DaysOff -> DaysOffScreen()
         Route.PhoneAlarm -> PhoneAlarmScreen()

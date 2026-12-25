@@ -5,6 +5,8 @@ import android.app.Application
 import android.app.NotificationManager
 import club.touchtech.openmemeband.data.BandFiles
 import club.touchtech.openmemeband.data.BandSleep
+import club.touchtech.openmemeband.protocol.activity.LifeMode
+import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts.Kind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -108,6 +110,24 @@ class NightNoticesTest {
         sentinel()
         assertEquals(0, told())
         syncedUntil(now)
+        sentinel()
+        assertEquals(1, told())
+    }
+
+    /** Each past alert has to be answered first, and marking its days as those of an illness is an answer. */
+    @Test
+    fun `the morning warning doesn't wait for an answer about days that the user marked`() {
+        clockReads(10)
+        SentinelMorning.setEnabled(app, true)
+        ordinaryNights(from = 85, to = 31)
+        night(at(31, 23), at(30, 6, 30), hrv = 20.0, breaths = 19.0)
+        ordinaryNights(from = 29)
+        night(at(1, 23), at(0, 6, 30), hrv = 20.0, breaths = 19.0)
+        syncedUntil(now)
+        sentinel()
+        assertEquals(0, told())
+        val day = LocalDate.now().toEpochDay() - 30
+        LifeModeStore.save(app, LifeModes.Period("flu", LifeMode.SICK, day, day))
         sentinel()
         assertEquals(1, told())
     }

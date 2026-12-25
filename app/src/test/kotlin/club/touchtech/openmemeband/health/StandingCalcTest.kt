@@ -131,20 +131,33 @@ class StandingCalcTest {
     }
 
     @Test
-    fun `the usual count is of the four weeks before, on days with the band on`() {
+    fun `the usual count is of the six weeks before, on days with the band on`() {
         for (i in 1L..7L) {
-            worn(8..17, date = day.minusDays(i * 4))
-            stood(*IntArray(4 + 2 * i.toInt()) { it }, date = day.minusDays(i * 4))
+            worn(8..17, date = day.minusDays(i * 6))
+            stood(*IntArray(4 + 2 * i.toInt()) { it }, date = day.minusDays(i * 6))
         }
-        assertEquals("six to eighteen", 12, StandingCalc.usual(store, day, zone))
-        assertNull("a day later, the first of the seven is out of reach", StandingCalc.usual(store, day.plusDays(1), zone))
+        assertEquals("six to eighteen", 12, StandingCalc.usual(store, day, zone, emptySet()))
+        assertNull("a day later, the first of the seven is out of reach", StandingCalc.usual(store, day.plusDays(1), zone, emptySet()))
 
         // The day itself, one from before that, and one with the band off for most of it say nothing.
-        val none = listOf(day, day.minusDays(29))
+        val none = listOf(day, day.minusDays(43))
         none.forEach { worn(8..17, date = it) }
         worn(8..16, date = day.minusDays(1))
         (none + day.minusDays(1)).forEach { stood(*IntArray(20) { h -> h }, date = it) }
-        assertEquals("any of them would move the middle", 12, StandingCalc.usual(store, day, zone))
+        assertEquals("any of them would move the middle", 12, StandingCalc.usual(store, day, zone, emptySet()))
+    }
+
+    @Test
+    fun `the days of an illness say nothing of the usual count, unless every day is marked`() {
+        for (i in 1L..28L) {
+            worn(8..17, date = day.minusDays(i))
+            // Six to twelve hours, and two on the last ten days.
+            stood(*IntArray(if (i <= 10) 2 else 6 + (i % 7).toInt()) { it }, date = day.minusDays(i))
+        }
+        fun usual(marked: LongRange) = StandingCalc.usual(store, day, zone, marked.map { day.minusDays(it).toEpochDay() }.toSet())
+        assertEquals("every day counts", 7, usual(LongRange.EMPTY))
+        assertEquals(10, usual(1L..10))
+        assertEquals("who marks every day has no other", 7, usual(1L..28))
     }
 
     @Test

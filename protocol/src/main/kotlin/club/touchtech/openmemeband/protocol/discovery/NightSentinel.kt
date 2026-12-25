@@ -108,6 +108,10 @@ public object NightSentinel {
      */
     public fun limitFor(nights: Int): Double = 2.45 + 0.28 * ln(maxOf(nights, 1).toDouble())
 
+    /** Which alerts had a reason, by their first day: as the user answered, and always when they marked a day of it as [unusual]. */
+    public fun reasons(alerts: List<Alert>, answers: Map<Long, Boolean>, unusual: Set<Long>): Map<Long, Boolean> =
+        answers + alerts.filter { alert -> (alert.from..alert.to).any { it in unusual } }.associate { it.from to true }
+
     /** Of the alerts the user answered ([hadReason] by the alert's first day), the percentage that had a reason. */
     public fun justified(alerts: List<Alert>, hadReason: Map<Long, Boolean>): Estimate? {
         val answers = alerts.mapNotNull { hadReason[it.from] }

@@ -5,15 +5,13 @@ import club.touchtech.openmemeband.protocol.activity.StandingDay
 import club.touchtech.openmemeband.protocol.activity.usualOf
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
 /** Reads what [StandingDay] needs from the store. Call off the main thread. */
 internal object StandingCalc {
-    /** How far back what is usual looks. */
-    const val USUAL_DAYS = 28
-
     /** An hour with this much of it asleep is not one to stand in. */
     private const val ASLEEP_S = 30 * 60
 
@@ -52,9 +50,11 @@ internal object StandingCalc {
         }
     }
 
-    /** How many hours are usual before [date], from the days in [USUAL_DAYS] with the band on for long enough. */
-    fun usual(store: HealthStore, date: LocalDate, zone: ZoneId): Int? =
-        usualOf(byDay(store, date.minusDays(USUAL_DAYS.toLong()), date.minusDays(1), zone).values.toList())
+    /** How many hours are usual before [date]: the middle of the days that [PersonalRange] counts, of those with the band on for long enough. */
+    fun usual(store: HealthStore, date: LocalDate, zone: ZoneId, unusual: Set<Long>): Int? {
+        val hours = byDay(store, date.minusDays(PersonalRange.WINDOW_DAYS.toLong()), date.minusDays(1), zone).mapKeys { it.key.toEpochDay() }
+        return usualOf(PersonalRange.ordinaryDays(hours.keys, unusual).map(hours::getValue))
+    }
 
     /** The hours of each day from [first] to [last] with the band on for long enough. */
     fun byDay(store: HealthStore, first: LocalDate, last: LocalDate, zone: ZoneId): Map<LocalDate, Int> {

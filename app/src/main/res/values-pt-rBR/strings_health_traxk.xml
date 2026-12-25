@@ -36,7 +36,7 @@
     <string name="traxk_diary_tag_label">Nome da etiqueta</string>
     <string name="traxk_diary_unusual">Marcar esta noite como atípica</string>
     <string name="traxk_diary_unusual_note">A noite continua no histórico. Seu normal e o horário em que você costuma dormir vêm das outras noites em todas as telas, nos avisos e na pulseira, assim como a nota de recuperação e a comparação do diário.</string>
-    <string name="traxk_diary_unusual_mode">O modo %1$s estava ligado neste dia, então a noite já conta como atípica. Seu normal e o horário em que você costuma dormir vêm das outras noites.</string>
+    <string name="traxk_diary_unusual_mode">Este dia está marcado como “%1$s” nos Modos de vida, então a noite já conta como atípica. Seu normal e o horário em que você costuma dormir vêm das outras noites.</string>
     <string name="traxk_ai_vault_save">Guardar chave neste celular</string>
     <string name="traxk_ai_vault_update">Atualizar chave guardada</string>
     <string name="traxk_ai_vault_remove">Remover chave guardada</string>
