@@ -1,13 +1,13 @@
 package club.touchtech.openmemeband.protocol.activity
 
 /**
- * Remembers a workout whose GPS stream was cut by a dropped link. The band asks for the phone's GPS
- * once, at the start, so after a reconnect only its workout stats say that the workout still runs.
+ * Remembers a workout whose GPS stream was cut by a dropped link. The band asks for the phone's GPS only while its screen
+ * shows the workout, so after a reconnect it may be the workout stats that say first that it still runs.
  */
 public class GpsLoan {
     private var cutWhileAnswered: Boolean? = null
 
-    /** The band asked again, the workout ended, or the user turned phone GPS off: nothing to pick up. */
+    /** The workout ended, another page asks, or the user turned phone GPS off: nothing to pick up. */
     @Synchronized
     public fun clear() {
         cutWhileAnswered = null

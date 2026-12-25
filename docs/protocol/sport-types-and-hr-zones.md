@@ -4,7 +4,7 @@ The band's sport codes, which workouts get the phone's location, and how OpenMem
 
 ## 1. The band asks for location at the start of every workout
 
-- The band sends 8/30 (WorkoutOpen, [spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md) §7) at the start of **every** workout, not only outdoor ones. A strength workout triggers it too (**Confirmed on a Band 10**).
+- The band sends 8/30 (WorkoutOpen, [spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md) §7) in **every** workout, not only outdoor ones, from the page it is begun on and then all through it. A strength workout triggers it too (**Confirmed on a Band 10**).
 - If the phone streams its location for every 8/30, an indoor or strength workout ends up with a "route", and the band may store the phone's fixes in that workout's GPS file.
 - So OpenMemeBand answers 8/30 for a sport without a route with code 0 and no location, and starts location only for GPS sports (§2).
 - After sync, stored phone points are attached only to GPS-sport workouts. The workout detail screen, GPX/TCX export and Health Connect ignore stored points for other workouts. Distance and pace are shown only for sports where they mean something, and km splits need both a distance sport and a real route.
