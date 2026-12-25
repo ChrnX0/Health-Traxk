@@ -23,6 +23,7 @@
     <string name="bed_how_usual">Seu normal é o valor do meio das noites das 6\u00A0semanas anteriores, sem as que você marcou como atípicas, quando há pelo menos 7.</string>
     <string name="bed_how_limits">Em 24 estudos que compararam pulseiras e relógios com o exame de sono em laboratório, a diferença média foi de 3\u00A0minutos no tempo para adormecer e de 5 pontos na parcela de sono. Numa noite só, ela pode ser maior.</string>
     <string name="stage_usual">O seu normal aqui é o de noites do tamanho desta.</string>
+    <string name="stage_average_usual">O seu normal aqui é o da média de noites com esta duração.</string>
     <string name="stage_how_length">Uma noite curta tem menos REM, porque a maior parte dele vem perto da manhã. Por isso, o sono profundo, o leve e o REM são comparados com o que é comum para você numa noite com as mesmas horas de sono. O tempo acordado é comparado pela parte da noite que ele costuma ocupar.</string>
     <string name="stage_how_usual">Seu normal é onde caem cerca de nove em cada dez noites suas das 6\u00A0semanas anteriores, sem as que você marcou como atípicas.</string>
     <string name="stage_how_out">Cada número fica um pouco fora do seu normal em cerca de uma noite em cada dez. Por isso, “O que destoou” só cita os que passam bem da borda.</string>

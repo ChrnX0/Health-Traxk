@@ -17,6 +17,8 @@ import club.touchtech.openmemeband.features.SettingRecords
 import club.touchtech.openmemeband.health.LightCalc
 import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.RecordingSyncer
+import club.touchtech.openmemeband.omron.OmronReader
+import club.touchtech.openmemeband.omron.proof
 import club.touchtech.openmemeband.protocol.features.BandMenu
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
 import club.touchtech.openmemeband.protocol.features.GoalsShown
@@ -34,12 +36,15 @@ import club.touchtech.openmemeband.protocol.features.SpO2Frequency
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.protocol.features.StandingPause
 import club.touchtech.openmemeband.protocol.features.StandingSettings
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.alerts.Access
 import club.touchtech.openmemeband.ui.bandsettings.otherCities
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.omron.icon
+import club.touchtech.openmemeband.ui.omron.title
 import club.touchtech.openmemeband.ui.recordings.RecordingNeed
 import club.touchtech.openmemeband.ui.settings.heartRateSummary
 import club.touchtech.openmemeband.ui.settings.profileSummary
@@ -73,6 +78,8 @@ internal class ControlFacts(
     val denied: Set<Access>,
     /** The myAir account. */
     val cpap: MyAirSyncer.State,
+    /** The person's own scale and blood pressure monitor. */
+    val omron: Map<OmronModel, OmronReader.State>,
 ) {
     /** What the band has now, or had when it was last read. */
     fun raw(kind: SettingKind): ByteArray? = live[kind] ?: records.lastRead(kind)
@@ -167,6 +174,19 @@ private fun bandValue(kind: SettingKind, text: @Composable (ByteArray) -> String
 
 /** The first value of a setting that has only one worth a row. */
 private fun oneValue(kind: SettingKind) = bandValue(kind) { bandDetails(kind, it).firstOrNull()?.second.orEmpty() }
+
+/** One of the person's own devices. No switch turns it on: its page says first what that changes for the app that reads it today. */
+private fun omronItem(model: OmronModel, @StringRes words: Int) = ControlItem(
+    model.proof, model.title, ControlGroup.CONNECTION, model.icon, words, Opens.Screen(Route.Omron(model)), proof = model.proof,
+    value = {
+        val state = it.omron.getValue(model)
+        when {
+            state.trouble?.unpaired == true -> stringResource(R.string.omron_row_again)
+            state.paired && state.person == null -> stringResource(R.string.omron_row_person)
+            else -> onOff(state.on)
+        }
+    },
+)
 
 private fun MiscSettings.text(key: String): String? = when (key) {
     MiscSettingsFeed.WAKE_SCREEN -> wakeScreen
@@ -433,6 +453,11 @@ internal object ControlCatalog {
             key = PhoneSettings.FAVOURITES, blocked = without(Access.CONTACTS) { it.favouritesOn },
             visible = unlessMissing(BandSupport.FAVOURITES), missing = R.string.control_no_favourites, value = { onOff(it.s.favouritesOn) },
         ),
+        // No switch in the row: what goes can't be taken back, and the page says so and what it is.
+        ControlItem(
+            "wrist_records", R.string.wrist_records_title, ControlGroup.CARRIES, R.drawable.ic_trophy, R.string.control_words_wrist_records, page(SettingsPage.WRIST_RECORDS),
+            key = PhoneSettings.SEND_RECORDS, proof = "send_records", value = { onOff(it.s.sendRecordsToBand) },
+        ),
         ControlItem(
             "cycle", R.string.cycle_title, ControlGroup.CARRIES, R.drawable.ic_water_drop, R.string.control_words_cycle, Opens.Screen(Route.Cycle),
             visible = { FeatureHub.cycleAllowed(it.s) }, missing = R.string.control_no_cycle,
@@ -478,6 +503,8 @@ internal object ControlCatalog {
             "cpap", R.string.cpap_title, ControlGroup.CONNECTION, R.drawable.ic_air, R.string.control_words_cpap, Opens.Screen(Route.Cpap), proof = MyAirSyncer.PROOF,
             value = { if (it.cpap.signedIn && it.cpap.trouble?.stops == true) stringResource(R.string.cpap_row_again) else onOff(it.cpap.signedIn) },
         ),
+        omronItem(OmronModel.SCALE, R.string.control_words_omron_scale),
+        omronItem(OmronModel.PRESSURE, R.string.control_words_omron_monitor),
         ControlItem(DATA, R.string.settings_data_hub_title, ControlGroup.CONNECTION, R.drawable.ic_history, R.string.control_words_data, page(SettingsPage.DATA_BACKUPS)),
         ControlItem("drive", R.string.traxk_drive_title, ControlGroup.CONNECTION, R.drawable.ic_upload_file, R.string.control_words_drive, page(SettingsPage.DRIVE_BACKUP), listed = false),
         ControlItem("import", R.string.h_import_title, ControlGroup.CONNECTION, R.drawable.ic_download, R.string.control_words_import, page(SettingsPage.IMPORT_MI_FITNESS), listed = false),

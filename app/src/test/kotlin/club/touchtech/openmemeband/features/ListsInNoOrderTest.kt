@@ -184,7 +184,11 @@ class ListsInNoOrderTest {
             val asked = Message(bytes).message(19)
             when (FakeBandLink.commandOf(bytes)) {
                 "17/14" -> {
-                    val list = Fields().apply { has.forEachIndexed { i, on -> message(1, Fields().int(1, i + 1).message(2, Fields().int(3, 0).text(5, "Task $i").int(7, 2).int(8, if (on) 2 else 1))) } }.int(2, 50)
+                    val day = Fields().int(1, 2026).int(2, 12).int(3, 25)
+                    val time = Fields().int(1, 8).int(2, 0)
+                    fun task(i: Int, on: Boolean) =
+                        Fields().message(1, day).message(2, time).int(3, 0).text(5, "Task $i").int(7, 2).int(8, if (on) 2 else 1)
+                    val list = Fields().apply { has.forEachIndexed { i, on -> message(1, Fields().int(1, i + 1).message(2, task(i, on))) } }.int(2, 50)
                     answer(parsed(14, Fields().message(10, list)))
                 }
                 "17/20" -> if (heeds) asked!!.message(18)!!.let { has[it.int(1)!! - 1] = it.int(3) == 2 }

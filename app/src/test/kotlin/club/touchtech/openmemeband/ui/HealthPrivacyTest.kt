@@ -85,6 +85,13 @@ class HealthPrivacyTest : WholeTexts() {
         assertSees("luz recebida")
     }
 
+    /** Neither can be taken back from the band, and neither goes by itself. */
+    @Test
+    fun `it tells that the cycle and the records of the workouts go to the band only once they are turned on`() {
+        ask()
+        assertSees("O ciclo e os recordes dos treinos só vão se você ligar")
+    }
+
     /** The password of another company's account is kept here, and it is deleted on another page than the rest. */
     @Test
     fun `it tells of the myAir account, and where that and the nights of the CPAP are deleted`() {
@@ -92,6 +99,16 @@ class HealthPrivacyTest : WholeTexts() {
         assertSees("lê dela as noites do seu CPAP")
         assertSees("só para a ResMed")
         for (button in listOf(R.string.cpap_sign_out, R.string.cpap_erase)) assertSees(app.getString(button))
+    }
+
+    /** They hold the measurements of everybody at home, and what opens them is a key that only this phone has. */
+    @Test
+    fun `it tells of the scale and the blood pressure monitor, of the others who use them, and where their key is deleted`() {
+        ask()
+        assertSees("da sua balança e do seu medidor de pressão")
+        assertSees("As medidas de outras pessoas")
+        assertSees("A chave que abre o aparelho")
+        assertSees(app.getString(R.string.omron_forget))
     }
 
     @Test

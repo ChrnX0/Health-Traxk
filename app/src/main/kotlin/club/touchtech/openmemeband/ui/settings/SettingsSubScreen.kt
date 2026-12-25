@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.settings
 
 import androidx.compose.runtime.Composable
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.workouts.WristRecordsPage
 
 /** One Settings sub-page, pushed over Settings. */
 @Composable
@@ -37,5 +38,6 @@ fun SettingsSubScreen(page: SettingsPage) {
         SettingsPage.SHARED_ACCESS -> SharedAccessPage()
         SettingsPage.LIGHT_MOVEMENT -> LightMovementPage()
         SettingsPage.DIARY_REMINDER -> DiaryReminderPage()
+        SettingsPage.WRIST_RECORDS -> WristRecordsPage()
     }
 }

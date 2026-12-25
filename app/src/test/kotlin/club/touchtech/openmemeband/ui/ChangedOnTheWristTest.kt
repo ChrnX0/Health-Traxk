@@ -196,7 +196,7 @@ class ChangedOnTheWristTest : RealUse() {
 
     @Test
     fun `an option shows as the band has it although the answer after login got lost`() {
-        val option = "Avisos com o pulso abaixado"
+        val option = "Só com a pulseira no corpo"
         use()
         tap("Controle")
         assertRow(option, "Ativado")
@@ -204,7 +204,7 @@ class ChangedOnTheWristTest : RealUse() {
         val away = await { !app.bandManager.connection.isReady }
         assertTrue("the band is still in reach", away)
         leave()
-        band.wristDown = 2
+        band.onlyWorn = 2
         band.deafTo += "2/14"
         val before = band.commands.count { it == "2/14" }
         band.turnOn()

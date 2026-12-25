@@ -132,6 +132,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         db.execSQL(ALERTS_TABLE)
         USAGE_TABLES.forEach(db::execSQL)
         CPAP_TABLES.forEach(db::execSQL)
+        OMRON_TABLES.forEach(db::execSQL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -213,6 +214,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         if (oldVersion < 16) {
             // Only adds tables, empty until somebody signs in to myAir.
             CPAP_TABLES.forEach(db::execSQL)
+        }
+        if (oldVersion < 17) {
+            // Only adds tables, empty until a scale or a monitor is paired.
+            OMRON_TABLES.forEach(db::execSQL)
         }
     }
 
@@ -510,7 +515,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 16
+        private const val VERSION = 17
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -546,7 +551,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         private val COUNTED = arrayOf(
             "raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries",
-            "band_alerts", "band_usage", "cpap_nights", "cpap_events",
+            "band_alerts", "band_usage", "cpap_nights", "cpap_events", "body_readings", "pressure_readings",
         )
 
         private const val HEALTH_EXPORT_TABLE = "CREATE TABLE health_export_pending " +
@@ -647,6 +652,24 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         )
 
         /**
+         * Schema 17: what the person's own scale and blood pressure monitor measured, read from them and none of it from the band. `id` is the
+         * hour on the device's own clock, in seconds since 1970 as if it were in UTC; a scale only tells the minute, so there it is times 65,536
+         * and with the scale's own count added. `at` is the same hour where the phone was when it read it. `device` is a mark that tells one
+         * scale or monitor from another, and `person` who the measurement is of, by the number on it. `raw` is the record as it came, in
+         * hexadecimal, as nobody knows yet what all of it says.
+         */
+        private val OMRON_TABLES = listOf(
+            "CREATE TABLE IF NOT EXISTS body_readings (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, tz INTEGER NOT NULL, number INTEGER NOT NULL, " +
+                "kg REAL NOT NULL, fat REAL, muscle REAL, visceral INTEGER, bmr INTEGER, bmi REAL, device TEXT NOT NULL, person INTEGER NOT NULL, " +
+                "raw TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS body_readings_at ON body_readings (at)",
+            "CREATE TABLE IF NOT EXISTS pressure_readings (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, tz INTEGER NOT NULL, systolic INTEGER NOT NULL, " +
+                "diastolic INTEGER NOT NULL, pulse INTEGER NOT NULL, moved INTEGER NOT NULL, irregular INTEGER NOT NULL, cuff_well INTEGER NOT NULL, " +
+                "wrist_well INTEGER NOT NULL, device TEXT NOT NULL, person INTEGER NOT NULL, raw TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS pressure_readings_at ON pressure_readings (at)",
+        )
+
+        /**
          * Schema 11: every field the band filled in for a workout, by its own number for it, those with a column in
          * `workouts` included: there a total can stand in for the band's figure, or an import can. NUMERIC keeps a whole number whole.
          */
@@ -672,7 +695,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-            "sleep_motion", "band_alerts", "band_usage", "cpap_nights", "cpap_events",
+            "sleep_motion", "band_alerts", "band_usage", "cpap_nights", "cpap_events", "body_readings", "pressure_readings",
         )
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {

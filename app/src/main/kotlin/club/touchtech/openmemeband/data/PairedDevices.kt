@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.RequiresPermission
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 
 data class PairedDevice(val address: String, val name: String?) {
     /** The band advertises as "Xiaomi Smart Band 10 XXXX". */
@@ -27,8 +28,10 @@ object PairedDevices {
     fun isBluetoothOn(context: Context): Boolean =
         context.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true
 
-    /** Headphones, phones, computers and car kits say what they are, and none of them is the band. */
-    internal fun mayBeBand(name: String?, majorClass: Int?): Boolean = PairedDevice("", name).isMiBand10 || majorClass !in NOT_BANDS
+    /** Headphones, phones, computers and car kits say what they are, and none of them is the band. A scale only has its name to tell it. */
+    internal fun mayBeBand(name: String?, majorClass: Int?): Boolean = PairedDevice("", name).isMiBand10 || majorClass !in NOT_BANDS && !isOmron(name)
+
+    private fun isOmron(name: String?): Boolean = name != null && (OmronModel.named(name) != null || OmronModel.isAnother(name))
 
     private val NOT_BANDS = setOf(
         BluetoothClass.Device.Major.AUDIO_VIDEO,

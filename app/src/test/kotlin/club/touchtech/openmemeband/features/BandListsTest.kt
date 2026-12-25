@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.features
 
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
@@ -195,18 +196,11 @@ class BandListsTest {
 
     /** A 17/14 reply with one task, as the band encodes it. [status]: 1 open, 2 done. */
     private fun taskList(status: Int): Incoming.TaskList {
-        val task = number(3, 15) + bytes(5, "Milk".toByteArray()) + number(7, 2) + number(8, status)
-        val list = bytes(1, number(1, 9) + bytes(2, task)) + number(2, 40)
-        return Incoming.parse(17, 14, number(1, 17) + number(2, 14) + bytes(19, bytes(10, list))) as Incoming.TaskList
-    }
-
-    private fun number(field: Int, value: Int) = tag(field, 0) + value.toByte()
-
-    private fun bytes(field: Int, value: ByteArray) = tag(field, 2) + value.size.toByte() + value
-
-    private fun tag(field: Int, wire: Int): ByteArray {
-        val t = (field shl 3) or wire
-        return if (t < 0x80) byteArrayOf(t.toByte()) else byteArrayOf(((t and 0x7F) or 0x80).toByte(), (t shr 7).toByte())
+        val day = Fields().int(1, 2026).int(2, 12).int(3, 25)
+        val time = Fields().int(1, 8).int(2, 0)
+        val task = Fields().message(1, day).message(2, time).int(3, 15).text(5, "Milk").int(7, 2).int(8, status)
+        val list = Fields().message(1, Fields().int(1, 9).message(2, task)).int(2, 40)
+        return Incoming.parse(17, 14, Fields().int(1, 17).int(2, 14).message(19, Fields().message(10, list)).encode()) as Incoming.TaskList
     }
 
     private fun TestScope.schedule() =

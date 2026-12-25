@@ -253,7 +253,7 @@ public sealed interface Incoming {
             if (fields - setOf(1, 2, STATUS) == emptySet<Int>() && cmd.has(STATUS)) return Ack(type, subtype, cmd.int(STATUS))
             // Setting writes and the quick-reply write are answered with an (often empty) echo of the body.
             SettingKind.forSet(type, subtype)?.let { return Ack(type, subtype, cmd.int(STATUS) ?: if (it.notTaken(cmd)) NOT_TAKEN else 0) }
-            if (type == Alerts.TYPE_NOTIFICATION && subtype == Alerts.SUB_CANNED_SET) return Ack(type, subtype, cmd.int(STATUS) ?: 0)
+            if (type == Alerts.TYPE_NOTIFICATION && subtype == Alerts.SUB_CANNED_SET) return Ack(type, subtype, cmd.int(STATUS) ?: if (repliesNotTaken(cmd)) NOT_TAKEN else 0)
             // Camera remote and general settings writes: answered with a status, maybe with an echo of the body.
             if (type == Alerts.TYPE_SYSTEM && (subtype == CameraRemote.SUB_SET || subtype == MiscSettings.SUB_SET)) return Ack(type, subtype, cmd.int(STATUS) ?: 0)
             // Find band: the band echoes our start (SYS_FIND_DEVICE = 0) straight back.
@@ -271,6 +271,9 @@ public sealed interface Incoming {
          */
         private fun SettingKind.notTaken(cmd: ProtoMessage): Boolean = cmd.message(commandField)?.has(3) == true
 
+        /** Of the quick replies it says it with a code of its own: 0 for a yes, 1 when one of them didn't fit and the others are there. */
+        private fun repliesNotTaken(cmd: ProtoMessage): Boolean = cmd.message(Alerts.F_COMMAND_NOTIFICATION)?.int(Alerts.F_CANNED_RESULT) == 2
+
         private fun specific(type: Int, subtype: Int, cmd: ProtoMessage): Incoming? = run {
             SettingKind.forGet(type, subtype)?.let { kind ->
                 return@run DeviceSettings.parse(kind, cmd)?.let { Setting(kind, it) }
@@ -284,7 +287,7 @@ public sealed interface Incoming {
                     LiveWorkout.SUB_OPEN, LiveWorkout.SUB_STATUS, LiveWorkout.SUB_ASK, LiveWorkout.SUB_STATS ->
                         return@run LiveWorkout.parse(subtype, cmd)?.let(::Workout)
                     CycleSync.SUB_RECORDS -> return@run CycleRecords(CycleSync.parseRecords(cmd.message(ActivitySync.F_HEALTH)), cmd.int(STATUS))
-                    SleepToBand.SUB_WRITE -> return@run Ack(type, subtype, cmd.int(STATUS) ?: 0)
+                    SleepToBand.SUB_WRITE, SportBests.SUB_WRITE -> return@run Ack(type, subtype, cmd.int(STATUS) ?: 0)
                     CycleSync.SUB_CONFIG, CycleSync.SUB_PREDICT, CycleSync.SUB_REMINDERS -> return@run Ack(type, subtype, cmd.int(STATUS) ?: 0)
                 }
             }
@@ -343,6 +346,9 @@ public sealed interface Incoming {
                     HolidayCalendar.SUB_ASK -> cmd.message(F_SCHEDULE)?.message(HolidayCalendar.F_CALENDAR)?.int(1)?.let(::HolidayCalendarRequest)
                     HolidayCalendar.SUB_ANSWER -> Ack(type, subtype, cmd.int(STATUS) ?: 0)
                     Alarms.SUB_LIST -> Alarms.parseList(cmd.message(F_SCHEDULE))
+                    // It has no status for an alarm that it doesn't know: it sends back one of zeros (spec-message-formats.md §3).
+                    Alarms.SUB_TOGGLE ->
+                        AlarmsChanged(subtype, cmd.int(STATUS) ?: NOT_TAKEN.takeIf { cmd.message(F_SCHEDULE)?.has(Alarms.F_INFO) == true })
                     in ALARM_CHANGES -> AlarmsChanged(subtype, cmd.int(STATUS))
                     PhoneAlarm.SUB -> PhoneAlarm.parse(cmd.message(F_SCHEDULE))
                     WorldClocks.SUB_LIST -> WorldClockList(WorldClocks.parseList(cmd.message(F_SCHEDULE)))

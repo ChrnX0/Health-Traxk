@@ -54,11 +54,12 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.ThemeMode
+import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
-import club.touchtech.openmemeband.health.SleepAdjustmentsStore
-import club.touchtech.openmemeband.health.SleepMarksStore
+import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.operations
+import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
@@ -210,8 +211,6 @@ abstract class RealApp {
         for (dir in setOf(app.features.health.store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         app.features.health.store.forgetCache()
         runBlocking { app.features.health.routeTimes.forget() }
-        SleepMarksStore.forgetCache()
-        SleepAdjustmentsStore.forgetCache()
         WorkoutGps.users.value = emptySet()
     }
 
@@ -295,6 +294,8 @@ abstract class RealApp {
             band.failure?.let { throw AssertionError("the simulated band broke", it) }
             val inVain = band.inVain - SimulatedBand.ASKED_ANYWAY
             assertTrue("the app sent what a Band 10 has nothing for: ${inVain.sorted()}", inVain.isEmpty())
+            assertTrue("the app sent what a Band 10 can't read: ${band.unreadable.sorted()}", band.unreadable.isEmpty())
+            assertTrue("the simulated band said what no Band 10 says: ${band.impossible.sorted()}", band.impossible.isEmpty())
         }
         // Each test brings the app to a state that no other does, so all of them look, whatever they are about.
         val found = left.getOrThrow()
@@ -750,6 +751,20 @@ abstract class RealApp {
 
     /** Waits for [text] and nothing else, whether it is read out by itself or with the row that it is in. */
     protected fun assertExactly(text: String) = assertTrue("no text is '$text': ${texts().distinct().take(120)}", await { text in texts() || text in written() })
+
+    /** The days off are those on the weekday of the ones [back], and no holiday: the same on whatever date this runs. */
+    protected fun daysOff(vararg back: Long) {
+        WorkWeekStore.change(app) { back.map { LocalDate.now().minusDays(it).dayOfWeek }.toSet() }
+        noHolidays()
+    }
+
+    private var holidays = true
+
+    /** Any of the days told can be one. Once in each test, so that choosing the days off again changes nothing but the week. */
+    protected fun noHolidays() {
+        if (holidays) BrazilHoliday.entries.forEach { DaysOffStore.setHoliday(app, it, false) }
+        holidays = false
+    }
 
     /** [day] as the week's strip of the older Hoje says it; its letter and its number are only for the eye. */
     protected fun onStrip(day: LocalDate): String = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale.forLanguageTag("pt-BR")).format(day)

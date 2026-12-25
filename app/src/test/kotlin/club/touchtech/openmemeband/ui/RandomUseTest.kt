@@ -297,7 +297,7 @@ class RandomUseTest : RealUse() {
                 if (near && bpm > 0 && live != bpm) add("Hoje's live pulse is $live, not $bpm")
                 if ((!near || bpm == 0) && live != null) add("Hoje has a live pulse of $live")
                 if (near && !has(grouped(steps)) && !(young && (has("Passos: —") || byMinute.any { has("Passos: $it,") }))) add("Hoje hasn't $steps steps")
-                stepsBefore?.let { if (it != steps && it > 999 && has("Passos ${grouped(it)}")) add("Hoje still has yesterday's $it steps") }
+                stepsBefore?.let { if (it != steps && it > 999 && has("Passos: ${grouped(it)}")) add("Hoje still has yesterday's $it steps") }
             }
             tab == "Controle" -> if (near && "$alarm" !in row("Alarmes")) add("Controle says ${row("Alarmes")}, not the alarm at $alarm")
             tab == "Histórico" -> if (near && steps > 0 && !has(grouped(steps)) && !young) add("Histórico hasn't $steps steps")

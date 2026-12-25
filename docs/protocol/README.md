@@ -13,6 +13,7 @@ How OpenMemeBand talks to the Xiaomi Smart Band 10, and the file formats it read
 ## Connection and login
 
 - [transport.md](transport.md): Bluetooth SPP connection, frame layout, session setup, login and encryption, battery, device info and clock.
+- [spec-message-formats.md](spec-message-formats.md): what makes a Band 10 drop a whole message without a word, and how it says yes and no to each command. Read in the band's program; what was also seen on hardware is marked.
 - [pairing-and-auth.md](pairing-and-auth.md): binding vs per-connection auth, key derivation, the local bind exchange, and where the auth key appears in the Mi Fitness log export.
 
 ## Phone features
@@ -47,7 +48,7 @@ How OpenMemeBand talks to the Xiaomi Smart Band 10, and the file formats it read
 
 ## Other band settings
 
-- [spec-band-settings-extra.md](spec-band-settings-extra.md): wrist, workout heart-rate alert, night mode, erase/unpair and heart-rate broadcast; what a Band 10 takes, turns down and tells of the heart-rate and oxygen settings; the question about the sleep diary (8/63, 8/69).
+- [spec-band-settings-extra.md](spec-band-settings-extra.md): wrist, workout heart-rate alert, night mode, erase/unpair and heart-rate broadcast; what a Band 10 takes, turns down and tells of the heart-rate and oxygen settings; the question about the sleep diary (8/63, 8/69); the records of the workouts (8/52).
 - [spec-usage-record.md](spec-usage-record.md): what the band writes down of its own use (2/80): screen, wrist, charges. Read in the band's program and in the official app, unconfirmed on hardware.
 - [spec-sos-todo-cycle.md](spec-sos-todo-cycle.md): emergency SOS contacts, to-dos and cycle tracking.
 - [spec-worldclock-reminders.md](spec-worldclock-reminders.md): world clocks, reminders and the 17/21 request.

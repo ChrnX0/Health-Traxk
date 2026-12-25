@@ -159,6 +159,7 @@
     <string name="control_words_qr">código de barras ingresso cartão embarque pix</string>
     <string name="control_words_calendar">eventos compromissos reuniões agenda</string>
     <string name="control_words_favourites">contatos preferidos pessoas</string>
+    <string name="control_words_wrist_records">recorde marca maior distância duração tempo treino corrida caminhada esteira ciclismo pedalada aviso novo</string>
     <string name="control_words_cycle">menstruação período menstrual</string>
     <string name="control_words_goals">objetivo passos calorias sono</string>
     <string name="control_words_profile">altura peso idade nascimento sexo gênero</string>

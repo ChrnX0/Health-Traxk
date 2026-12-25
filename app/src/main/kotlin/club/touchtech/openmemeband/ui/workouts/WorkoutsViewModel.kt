@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.UsualChanges
 import club.touchtech.openmemeband.health.WorkoutFalls
 import club.touchtech.openmemeband.health.WorkoutSuggestionStore
+import club.touchtech.openmemeband.health.WristRecord
 import club.touchtech.openmemeband.health.addConfirmedWorkout
 import club.touchtech.openmemeband.health.falls
 import club.touchtech.openmemeband.health.readings
@@ -31,6 +32,7 @@ import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
 import club.touchtech.openmemeband.health.workoutFields
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.health.wristRecords
 import club.touchtech.openmemeband.protocol.activity.BestTimes
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.HeartAtPace
@@ -235,6 +237,10 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         val times = if (found.unread == 0) found.of else emptyMap()
         Records(workouts.records(leftOut, times), leftOut, times, found.unread)
     }.flowOn(Dispatchers.IO)
+
+    /** Those over [workouts] that the band is told of, and those that still wait at [now], in milliseconds. */
+    internal suspend fun onWrist(workouts: List<HealthStore.Workout>, now: Long): List<WristRecord> =
+        withContext(Dispatchers.IO) { workouts.wristRecords(RecordsStore.leftOut(getApplication()), now / 1000) }
 
     /** Whether the workout begun at [start] counts for the records. */
     fun setCounted(start: Long, counted: Boolean) {

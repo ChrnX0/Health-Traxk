@@ -86,14 +86,26 @@ internal fun HealthStore.external(kind: String, from: Long, to: Long, limit: Int
     arrayOf(kind, from.toString(), to.toString(), limit.toString()),
 ).use { c -> c.map { it.external() } }
 
-/** The last [limit] weights other apps measured, newest first, without the ones nobody has. */
-internal fun HealthStore.weighings(limit: Int = Int.MAX_VALUE): List<Weighing> =
-    external("weight", 0, System.currentTimeMillis() / 1000 + 1, limit).map { Weighing(it.value.toFloat(), it.start, it.app) }.filter { it.kg in Weights.RANGE }
+/** The same with what the own devices measured, and without the [others] only that. Of two from the same moment, the own one comes first. */
+internal fun HealthStore.measured(kind: String, from: Long, to: Long, limit: Int = Int.MAX_VALUE, others: Boolean = true): List<ExternalRow> {
+    val own = ownRows(kind, from, to, limit)
+    val theirs = if (others) external(kind, from, to, limit) else emptyList()
+    return if (own.isEmpty()) theirs else (own + theirs).sortedByDescending { it.start }.take(limit)
+}
+
+/** The last [limit] weights that scales measured, newest first, without the ones nobody has: the own scale and, with [others], those of other apps. */
+internal fun HealthStore.weighings(limit: Int = Int.MAX_VALUE, others: Boolean = true): List<Weighing> =
+    measured("weight", 0, System.currentTimeMillis() / 1000 + 1, limit, others).map { Weighing(it.value.toFloat(), it.start, it.app) }.filter { it.kg in Weights.RANGE }
 
 /** The newest record of every kind that has one, up to [until]. */
 internal fun HealthStore.newestExternal(until: Long): Map<String, ExternalRow> = readableDatabase.rawQuery(
     "SELECT kind, MAX(start) FROM external_records WHERE start <= ? GROUP BY kind", arrayOf(until.toString()),
 ).use { c -> c.map { it.getString(0) to it.getLong(1) } }.mapNotNull { (kind, start) -> external(kind, start, start + 1, 1).firstOrNull()?.let { kind to it } }.toMap()
+
+/** When [app] last measured something of one of the [kinds] that is here, Unix seconds. */
+internal fun HealthStore.newestFrom(app: String, kinds: List<String>): Long? = readableDatabase.rawQuery(
+    "SELECT MAX(start) FROM external_records WHERE kind IN (${kinds.joinToString { "?" }}) AND app = ?", (kinds + app).toTypedArray(),
+).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
 
 /** How many records of each kind are kept. */
 internal fun HealthStore.externalCounts(): Map<String, Int> =

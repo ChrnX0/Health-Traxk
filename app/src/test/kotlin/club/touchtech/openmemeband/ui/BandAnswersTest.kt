@@ -148,9 +148,10 @@ class BandAnswersTest : RealApp() {
         assertSees("Idioma da pulseira: a pulseira confirmou")
     }
 
+    /** A Band 10 of firmware 3.2.7 has no such option. */
     @Test
     fun `alerts can stay hidden while the wrist is down`() {
-        openConnected()
+        openConnected(model = SimulatedBand.ANOTHER)
         go(Route.Alerts)
         tap("Avisos com o pulso abaixado")
         assertTrue(await { band.wristDown == 2 })
@@ -165,9 +166,14 @@ class BandAnswersTest : RealApp() {
 
     @Test
     fun `a band that can't tell the wrist is down gets no switch for it`() {
-        band.wristDown = 0
         openConnected()
         go(Route.Alerts)
+        assertSees("Só com o celular bloqueado")
+        assertFalse(sees("Avisos com o pulso abaixado"))
+        band.disconnect()
+        band.wristDown = 0
+        band.connect(model = SimulatedBand.ANOTHER)
+        settle(1_500)
         assertSees("Só com o celular bloqueado")
         assertFalse(sees("Avisos com o pulso abaixado"))
     }

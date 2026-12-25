@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The person's own Omron scale and blood pressure monitor, read straight from the devices by Bluetooth, and what they measured. -->
+<resources>
+    <string name="omron_scale">Omron scale</string>
+    <string name="omron_monitor">Omron blood pressure monitor</string>
+    <string name="omron_row_person">Say which one is you</string>
+    <string name="omron_row_again">Pair it again to continue</string>
+    <string name="control_words_omron_scale">HBF-222T weight body fat muscle visceral basal metabolism BMI body mass index composition lose weight</string>
+    <string name="control_words_omron_monitor">HEM-6232T systolic diastolic hypertension pulse cuff arm wrist</string>
+
+    <!-- Before pairing -->
+    <string name="omron_scale_intro">The app reads weight, fat, muscle and the rest of the body composition straight from the HBF-222T, by Bluetooth. No account, no internet and no other app.</string>
+    <string name="omron_monitor_intro">The app reads blood pressure and pulse straight from the HEM-6232T, by Bluetooth. No account, no internet and no other app.</string>
+    <string name="omron_risk">OMRON connect stops reading this device</string>
+    <string name="omron_risk_sub">It opens to one app at a time. Once it is paired here, new measurements no longer reach OMRON connect. To go back, pair it again over there.</string>
+    <string name="omron_pair">Pair with this phone</string>
+
+    <!-- Pairing, and saying which of the device's people is the person -->
+    <string name="omron_pair_scale">Pair the scale</string>
+    <string name="omron_pair_monitor">Pair the monitor</string>
+    <string name="omron_person">Choose which one is you</string>
+    <string name="omron_step_near">Close OMRON connect and keep the device near the phone.</string>
+    <string name="omron_step_search">Tap Search.</string>
+    <string name="omron_step_hold_scale">Hold its Bluetooth button for 2\u00A0seconds, just once, until “P” blinks on the display. Holding it again opens the option to delete its pairings.</string>
+    <string name="omron_step_hold_monitor">Hold its Bluetooth button until “P” blinks on the display.</string>
+    <string name="omron_step_accept">If Android asks, accept the pairing. The question may come as a notification, and it may come twice.</string>
+    <string name="omron_step_press_scale">Press its Bluetooth button once.</string>
+    <string name="omron_step_press_monitor">Press its Bluetooth button once.</string>
+    <string name="omron_search">Search</string>
+    <string name="omron_looking_scale">Looking for the scale</string>
+    <string name="omron_looking_monitor">Looking for the monitor</string>
+    <string name="omron_blink_scale">Hold its Bluetooth button until “P” blinks.</string>
+    <string name="omron_blink_monitor">Hold its Bluetooth button until “P” blinks.</string>
+    <string name="omron_reading">Reading the measurements: %1$d%%</string>
+    <string name="omron_keep_near">Keep the device near the phone.</string>
+    <string name="omron_asking">Accept the pairing on Android</string>
+    <string name="omron_asking_sub">If no window opened, pull down the notifications and touch the question. It can come twice, and waits for 30\u00A0seconds each time.</string>
+    <string name="omron_who">Which one is you?</string>
+    <string name="omron_who_sub">The device keeps each person’s measurements apart. Only yours stay in the app.</string>
+    <string name="omron_user">User %1$d</string>
+    <string name="omron_user_you">This is you</string>
+    <string name="omron_user_none">No measurement yet</string>
+    <string name="omron_height">height\u00A0%1$s</string>
+    <plurals name="omron_change">
+        <item quantity="one">%1$d\u00A0measurement that already came belongs to another user of the device and leaves this phone. The device keeps only the last %2$d of each one, and older ones don’t come back.</item>
+        <item quantity="other">The %1$d\u00A0measurements that already came belong to another user of the device and leave this phone. The device keeps only the last %2$d of each one, and older ones don’t come back.</item>
+    </plurals>
+    <string name="omron_change_do">Change</string>
+
+    <!-- What stood in the way of a reading -->
+    <string name="omron_not_allowed">The app can’t use Bluetooth</string>
+    <string name="omron_not_allowed_sub">Allow nearby devices for the app to find the device. This permission isn’t used to get your location.</string>
+    <string name="omron_not_allowed_place">On this version of Android, searching for Bluetooth devices needs the location permission. This search doesn’t keep where you are.</string>
+    <string name="omron_location_off">The phone’s location is off</string>
+    <string name="omron_location_off_sub">On this version of Android, searching for Bluetooth devices needs it. This search doesn’t keep where you are.</string>
+    <string name="omron_location_open">Open location settings</string>
+    <string name="omron_no_search">The phone couldn’t search</string>
+    <string name="omron_no_search_sub">Wait a minute and try again. If it goes on, turn Bluetooth off and on.</string>
+    <string name="omron_not_found">The device didn’t answer</string>
+    <string name="omron_not_found_pairing">Keep it near the phone, with “P” blinking. If OMRON connect is open, close it.</string>
+    <string name="omron_not_found_sub">Keep it near the phone and press its Bluetooth button once. If OMRON connect is open, close it.</string>
+    <string name="omron_not_waiting">The device is near, but it isn’t pairing</string>
+    <string name="omron_not_waiting_sub">“P” has to be blinking on the display. Hold its Bluetooth button until it appears.</string>
+    <string name="omron_not_paired">Android didn’t pair with the device</string>
+    <string name="omron_not_paired_sub">Try again and accept the pairing when Android asks. The question may come as a notification, and it may come twice.</string>
+    <string name="omron_bond_lost">Android keeps an old pairing</string>
+    <string name="omron_bond_lost_sub">Pair it again here and accept when Android asks. If it doesn’t ask, forget the device in the phone’s Bluetooth settings first.</string>
+    <string name="omron_bond_open">Open Bluetooth settings</string>
+    <string name="omron_another_key">The device is paired with another app</string>
+    <string name="omron_another_key_sub">It opens to one app at a time. To read it here, pair it again.</string>
+    <string name="omron_lost">The connection dropped halfway</string>
+    <string name="omron_lost_sub">Keep the device near the phone and try again. If it always drops, forget it in the phone’s Bluetooth settings and pair it again.</string>
+    <string name="omron_silent">The app didn’t understand the device</string>
+    <string name="omron_silent_sub">Try again. If it goes on, the diagnostic report says at which step the app stopped, without your measurements.</string>
+    <string name="omron_other_model">This is another model</string>
+    <string name="omron_other_model_named">A %1$s answered, and this app only reads the %2$s.</string>
+    <string name="omron_other_model_sub">This app only reads the %1$s.</string>
+    <string name="omron_not_kept">The phone couldn’t keep the device’s key</string>
+    <string name="omron_not_kept_sub">It is protected by a key of Android’s, and that key failed. The device has to be paired again.</string>
+    <string name="omron_not_stored">The measurements couldn’t be stored</string>
+
+    <!-- The page of a paired device -->
+    <string name="omron_no_person_sub">The device is paired and keeps each person’s measurements apart. Until you say which one is you, nothing enters the app.</string>
+    <string name="omron_choose">Choose</string>
+    <string name="omron_none">The device has no measurements of yours in its memory yet.</string>
+    <string name="omron_device">Device</string>
+    <string name="omron_you">Who you are on the device</string>
+    <string name="omron_pulse">Pulse</string>
+
+    <!-- Reading the device -->
+    <string name="omron_again">Pair again</string>
+    <plurals name="omron_new">
+        <item quantity="one">%1$d\u00A0new measurement</item>
+        <item quantity="other">%1$d\u00A0new measurements</item>
+    </plurals>
+    <string name="omron_new_none">no new measurement</string>
+    <string name="omron_clock_wrong">The monitor’s clock is wrong</string>
+    <string name="omron_clock_ahead">It is %1$s fast, and the hour of each measurement comes from it. Set it on the monitor itself.</string>
+    <string name="omron_clock_behind">It is %1$s slow, and the hour of each measurement comes from it. Set it on the monitor itself.</string>
+    <string name="omron_clock_unset">The device doesn’t know the time</string>
+    <string name="omron_clock_unset_sub">Its clock has to be set after its batteries are changed. Until then, new measurements may come with the wrong date.</string>
+    <plurals name="omron_future">
+        <item quantity="one">%1$d\u00A0measurement dated in the future was left out. Set the clock of the device.</item>
+        <item quantity="other">%1$d\u00A0measurements dated in the future were left out. Set the clock of the device.</item>
+    </plurals>
+    <plurals name="omron_spoiled">
+        <item quantity="one">%1$d\u00A0measurement couldn’t be read.</item>
+        <item quantity="other">%1$d\u00A0measurements couldn’t be read.</item>
+    </plurals>
+    <string name="omron_forget">Forget the device</string>
+    <string name="omron_forget_sub">The measurements that already came stay here.</string>
+    <string name="omron_forget_question">Forget this device? To read it again you will have to pair it once more. The measurements that already came stay here.</string>
+    <string name="omron_forget_do">Forget</string>
+
+    <!-- What it measured -->
+    <string name="omron_muscle">Skeletal muscle</string>
+    <string name="omron_visceral">Visceral fat</string>
+    <string name="omron_visceral_level">level\u00A0%1$d</string>
+    <string name="omron_bmi">BMI</string>
+    <string name="omron_measured">Measurements</string>
+    <string name="omron_over_time">Over time</string>
+    <string name="omron_why_apart">What your own devices measured stays in its own place here. It never enters the band’s numbers, scores or trends. Only the weight leaves here: the last one measured goes to your profile and the band, until you type another.</string>
+    <string name="omron_flagged">with a warning from the monitor</string>
+    <string name="omron_irregular">The monitor noticed an irregular heartbeat during this measurement. If it happens again, tell your doctor.</string>
+    <string name="omron_moved">There was movement during the measurement, which changes the result.</string>
+    <string name="omron_cuff">The cuff was loose or badly placed.</string>
+    <string name="omron_wrist">The wrist wasn’t level with the heart, which changes the result.</string>
+    <string name="omron_delete">Delete this measurement</string>
+    <string name="omron_delete_question">Delete the measurement of %1$s from this phone? It doesn’t come back with the next readings.</string>
+    <string name="omron_deleted">Measurement deleted.</string>
+    <string name="omron_not_deleted">Couldn’t delete the measurement.</string>
+
+    <!-- The way through OMRON connect -->
+    <string name="omron_other_way">Or keep using OMRON connect</string>
+    <string name="omron_other_way_sub">If you would rather leave the pairing alone, OMRON connect can send the measurements to Health Connect, and this app reads them there. In OMRON connect, open the contents, turn on sharing with Health Connect and choose what to send. It only sends what is measured from then on, unless you ask it to export everything.</string>
+    <string name="omron_others_sub">What already comes through Health Connect</string>
+    <string name="omron_comes">Measurements already come through OMRON connect</string>
+    <string name="omron_comes_last">Last one: %1$s</string>
+
+    <!-- How it works -->
+    <string name="omron_note_weight">The last weight goes to your profile and to the band, until you type another.</string>
+    <string name="omron_note_reads">The app only reads: it changes nothing on the device. That is why its memory symbol may go on blinking, as if the measurements hadn’t been sent.</string>
+    <string name="omron_note_kept">The measurements stay on this phone and are part of your backups and exports. The key that opens the device is protected and left out of them.</string>
+    <string name="omron_note_scale">The scale keeps the last 30 measurements of each person. A guest’s measurement, or one that shows only the weight, isn’t kept in its memory and so doesn’t come here.</string>
+    <string name="omron_note_monitor">The monitor keeps the last 100 measurements of each user. Read it before the oldest ones leave its memory.</string>
+    <string name="omron_note_clock">The hour of each measurement is the one on the device’s clock. If that is wrong, the hour here is wrong too.</string>
+    <string name="omron_note_estimates">The scale measures the weight. Fat, muscle and the rest are its own estimates, made with a weak current and with the height, age and sex that you entered on it.</string>
+    <string name="omron_note_unseen">The app learned to read this device from open source projects. No real device has shown yet that it reads right: compare the first measurement with the display.</string>
+    <string name="omron_note_doctor">The app shows the numbers as the monitor gives them, and makes no diagnosis. Questions are for your doctor.</string>
+</resources>

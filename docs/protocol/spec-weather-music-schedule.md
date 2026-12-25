@@ -199,15 +199,24 @@ Music body: `1 MusicInfo`, `2 MediaKey`. Fields 3–15 belong to on-watch music 
 
 | # | Field | Type | Notes |
 |---|---|---|---|
-| 1 | state | u32 *req* | 0 = nothing, 1 = playing, 2 = paused. Values 3 and 10 also exist; meaning not known (possibly stopped/other). |
+| 1 | state | u32 *req* | 0 = nothing, 1 = playing, 2 = paused. More below. |
 | 2 | volume | u32 | Phone media volume **0–100 %** (`round(100·level/max)`) |
 | 3 | string | string | Meaning not known. Album is the obvious candidate; leave it empty. |
 | 4 | track | string | Title |
 | 5 | artist | string | |
-| 6 | position | u32 | **Seconds** |
-| 7 | duration | u32 | **Seconds** |
+| 6 | position | u16 | **Seconds**, up to 65,535 |
+| 7 | duration | u16 | **Seconds**, up to 65,535 |
 
 When nothing is playing, send `{state: 0, volume}` only. Otherwise send every field and use `""` for missing strings.
+
+What the program of firmware 3.2.7 does with them, not tried on a band:
+
+- **A position or a duration over 65,535 s makes it drop the whole message** ([spec-message-formats.md](spec-message-formats.md) §1), and the song before stays on the screen. For something longer than 18 h 12 min the app sends both on a smaller scale (`Music.nowPlaying`).
+- **A field left out keeps what the song before had.** A radio has no duration: the app sends 0 for both, or its arc would go on from the last song.
+- The band never writes the time. It draws only how much is over, and then moves the arc to the end by itself in the seconds that are left. So a push is needed only when something changes.
+- With a duration of 0 the music page clears the arc only if the position is 0 too.
+- State 3 is a stop: the small music page beside the watch face then says that it is connecting. State 10 says that the phone's app lacks a permission, in words that name Mi Fitness and a place in it. **The app sends neither.** Any other state says that nothing is playing.
+- Title and artist have no limit of length. The band keeps the first 64 bytes of each.
 
 **MediaKey** (18/2): `1 key` *req*, `2 volume`.
 
@@ -218,7 +227,7 @@ When nothing is playing, send `{state: 0, volume}` only. Otherwise send every fi
 | 2 | Exists, meaning not known (maybe play/pause toggle) |
 | 3 | Previous |
 | 4 | Next |
-| 5 | Volume. `volume` is the band's requested level, 0–100. Compare it with the current phone volume and step up or down. 100 may also mean "volume up" and 0 "volume down"; treating it as the target level covers both readings. |
+| 5 | Volume. `volume` is the level it should have, 0–100: the one that the band was last told, 10 up or down for each press (read in the program of firmware 3.2.7). It sends nothing at the end of the scale. So the phone sets that level, and tells the one that it really has, for its own steps are others. |
 
 No ack for 18/2 is known. After acting on a key, push 18/1 with the new state.
 
@@ -226,7 +235,7 @@ No ack for 18/2 is known. After acting on a key, push 18/1 with the new state.
 
 - in reply to every 18/0;
 - on any change of play state, track metadata or volume (from the Android `MediaSession` / `AudioManager` callbacks). Android says when its list of players changes, not when one already in it starts to play, so every player has to be watched (`PhonePlayer`), not only the one shown;
-- optionally every few seconds while playing, to correct position drift. Whether the band runs its own progress bar between updates is not yet confirmed.
+- never just because time goes by: the band moves its arc by itself. That comes from its program, and nobody has watched it on a wrist yet.
 
 ---
 
@@ -314,7 +323,7 @@ What fields 3 to 5 mean is how the official app reads them. Firmware 3.2.7 sends
 | Sub | Dir | Body | Notes |
 |---|---|---|---|
 | 0 | P→B, reply | none / 1 | List alarms |
-| 1 | P→B | 2 AlarmDetails | Create. The reply carries `Schedule.4 ackId` with the new id. Re-read with 17/0 afterwards. |
+| 1 | P→B | 2 AlarmDetails | Create. The reply carries `Schedule.4 ackId` with the new id, or 3 when there was no place left (firmware 3.2.7). Re-read with 17/0 afterwards. |
 | 2 | P→B | 3 AlarmInfo | Edit by id. Firmware 3.2.7 takes the alarm out and puts it back in the first free place, so **its id can change**. The reply carries the new one in `Schedule.4`. It carries 3 there when the band has no alarm with that id, so go by the list, not by the reply. |
 | 4 | P→B | 5 `{ids}` | Delete one or more |
 | 5 | P→B | 3 AlarmInfo | **Enable/disable** toggle. Send the full alarm with the new `enabled`. The id stays. By the program of firmware 3.2.7 the reply has an empty `Schedule` when it is done, and an AlarmInfo of zeros when the band has no alarm with that id. |
@@ -414,7 +423,7 @@ System settings use type 2 with the body in `Command.4`. Monitoring settings use
 
 An answer without a status doesn't mean the band took the value. A Band 10 (fw 3.2.7) answers a high heart-rate limit of 105, 115, 125, 135 or 145 without one and keeps the old one; 100, 110, 120, 130, 140 and 150 are kept. Mi Fitness offers only these six. By the band's program that answer is a no, told in its own way: [spec-band-settings-extra.md](spec-band-settings-extra.md) §10.
 
-For every set, read back with the matching get. The band answers a set with the same type/subtype and `Command.100` status (0 = ok, 1 = unsupported; 3 = turned down, as the program of a Band 10 answers to 2/15, 2/52 and 2/84). When writing, keep the raw bytes the band sent and change only the fields the user touched, so fields that aren't modelled survive.
+For every set, read back with the matching get. The band answers a set with the same type and subtype, and each command says yes and no in its own way: a `Command.100` status (0 = ok, 1 = unsupported, 3 = turned down) from only a few, and a body from most ([spec-message-formats.md](spec-message-formats.md) §3). When writing, keep the raw bytes the band sent and change only the fields the user touched, so fields that aren't modelled survive.
 
 ---
 

@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.bluetooth.BluetoothManager
 import android.companion.CompanionDeviceManager
+import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +17,7 @@ import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.LastSeenStore
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.OtherApp
 import club.touchtech.openmemeband.data.ShadowBandSocket
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.StarNudge
@@ -165,6 +167,11 @@ abstract class RealUse : RealApp() {
         val locations = app.getSystemService(LocationManager::class.java)
         shadowOf(locations).requestLocationUpdateListeners.forEach(locations::removeUpdates)
         WorkoutGps.users.value = emptySet()
+        // Nothing of it hears the phone any more. What the manifest names stays: Android starts the app for that.
+        val named = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_RECEIVERS).receivers.orEmpty().map { it.name }
+        shadowOf(app).registeredReceivers.map { it.broadcastReceiver }.distinct()
+            .filter { it !is OtherApp && it.javaClass.name.startsWith("club.touchtech") && it.javaClass.name !in named }
+            .forEach(app::unregisterReceiver)
         ShadowSystemClock.advanceBy(Duration.ofSeconds(away))
         meanwhile()
         // The same Application object stands for the new process, with nothing in it.

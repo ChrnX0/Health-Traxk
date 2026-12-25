@@ -56,7 +56,7 @@ Put together: the ID (11 bytes), the content (§4), and a CRC-32 (u32 LE) over a
 | 8/72 | P→B | none | The same, for the earlier files |
 | 8/73, 8/74 | P→B | `Health.2` or `Health.3`: the IDs wanted | None on channel 1. The files stream on channel 9 |
 | 8/75 | P→B | `Health.3`: the IDs that are stored | None. The band **deletes** them, except the report of a night that isn't closed |
-| 8/76 | P→B | `Health.60 {1 study number, 2 type = 8, 3 on, 4 time}`, all four required | Status 0, or 3 when it couldn't be stored. No answer to another type |
+| 8/76 | P→B | `Health.60 {1 study number, 2 type = 8, 3 on, 4 time}`, all four required | `10 {}`, or `10 {3: ""}` when it couldn't be stored. No answer to another type |
 | 8/77 | P→B | `Health.61 {repeated, as in 8/76}` | None |
 | 8/78 | P→B | none | `Health.62 {1 {1 type, 2 on}}`, always one entry: type 0 and off when nobody ever set it |
 

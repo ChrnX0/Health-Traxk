@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.health.ExternalKind
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.SportCodes
+import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.protocol.data.ExternalDays
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.BothEnds
@@ -59,6 +60,7 @@ import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.omron.title
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.ago
@@ -167,7 +169,7 @@ private enum class Reach(val label: Int, val count: Int, val step: Int) {
     val days: Int get() = count * step
 }
 
-/** One kind from other apps: the newest value, its history, then the records themselves. */
+/** One kind from other apps and the own devices: the newest value, its history, then the records themselves. */
 @Composable
 internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewModel()) {
     val navigator = nav
@@ -180,12 +182,13 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
     var reach by rememberSaveable { mutableStateOf(Reach.MONTH) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var shown by rememberSaveable { mutableIntStateOf(PAGE) }
-    val newest by produceState<ExternalRow?>(null, others.version) { value = health.otherAppsNewest()[key] }
+    val stored by health.changes.collectAsStateWithLifecycle()
+    val newest by produceState<ExternalRow?>(null, others.version, stored) { value = health.lastMeasured(key) }
     val until = if (ahead) today.plusDays(PLANS_AHEAD) else today
-    val rows by produceState<List<ExternalRow>?>(null, others.version, reach, until) {
+    val rows by produceState<List<ExternalRow>?>(null, others.version, stored, reach, until) {
         // A night began the day before the one it counts for.
         val from = until.minusDays(reach.days.toLong()).atStartOfDay(zone).toEpochSecond()
-        value = health.otherAppsRows(key, from, until.plusDays(1).atStartOfDay(zone).toEpochSecond())
+        value = health.measured(key, from, until.plusDays(1).atStartOfDay(zone).toEpochSecond())
     }
     LaunchedEffect(Unit) { health.readOthers() }
     PushedScreen(externalName(key), onBack = { navigator.back() }) {
@@ -237,16 +240,13 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
         }
         if ((byDay?.size ?: mine.size) > shown) item { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }) }
         item {
-            Explain(
-                stringResource(
-                    when (kind.day) {
-                        ExternalDays.Rule.LATEST -> R.string.hcx_day_rule_latest
-                        ExternalDays.Rule.AVERAGE -> R.string.hcx_day_rule_average
-                        ExternalDays.Rule.TOTAL -> R.string.hcx_day_rule_total
-                    },
-                ),
-                stringResource(R.string.hcx_week_rule), stringResource(R.string.hcx_one_app), stringResource(R.string.hcx_why_apart), stringResource(R.string.hcx_why_kept),
-            )
+            val rule = when (kind.day) {
+                ExternalDays.Rule.LATEST -> R.string.hcx_day_rule_latest
+                ExternalDays.Rule.AVERAGE -> R.string.hcx_day_rule_average
+                ExternalDays.Rule.TOTAL -> R.string.hcx_day_rule_total
+            }
+            val apart = if (omronSource(app) != null) listOf(R.string.omron_why_apart) else listOf(R.string.hcx_one_app, R.string.hcx_why_apart, R.string.hcx_why_kept)
+            Explain(*(listOf(rule, R.string.hcx_week_rule) + apart).map { stringResource(it) }.toTypedArray())
         }
     }
 }
@@ -269,7 +269,8 @@ private fun HistoryCard(
             if (showNewest) {
                 Text(if (value != null) externalText(kind.key, value.value, value.second) else externalText(kind.key, newest.value, newest.value2), style = Omb.text.figureM, color = c.text)
                 val at = if (value != null) dayText(value.to) else dateText(newest.start, zone)
-                Text(stringResource(R.string.today_sub, otherAppName(newest.app), at), style = Omb.text.rowSub, color = c.textSecondary)
+                val source = stringResource(R.string.today_sub, otherAppName(newest.app), at)
+                Text(if (value == null) newest.warnedAfter(source) else source, style = Omb.text.rowSub, color = c.textSecondary)
             } else {
                 Text(otherAppName(newest.app), style = Omb.text.cardTitle, color = c.text)
             }
@@ -397,9 +398,11 @@ private fun dateText(seconds: Long, zone: ZoneId): String = dateTimeText(
 /** Android counts steps by itself and signs them with a made-up package: "android", or a long code after this prefix. */
 internal fun isPhoneItself(source: String): Boolean = source == "android" || source.startsWith("com.android.healthconnect.phone")
 
+/** Who measured something, by the name that the user knows: an app, this phone or one of the own devices. */
 @Composable
 internal fun otherAppName(source: String): String {
     val context = LocalContext.current
+    omronSource(source)?.let { return stringResource(it.title) }
     if (isPhoneItself(source)) return stringResource(R.string.hcx_this_phone)
     return remember(source) { runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrDefault(source) }
 }
@@ -410,6 +413,10 @@ internal fun sourceText(app: String, at: Long): String {
     val day = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).format(fullDate(uiLocale()))
     return stringResource(R.string.today_sub, otherAppName(app), day.replace(' ', '\u00A0'))
 }
+
+/** [source] and, when the device itself warned about the number, that it did: "Omron blood pressure monitor · Dec 24, 2026 · with a warning from the monitor". */
+@Composable
+internal fun ExternalRow.warnedAfter(source: String): String = if (warned) stringResource(R.string.today_sub, source, stringResource(R.string.omron_flagged)) else source
 
 /** A weight as every page writes it, without its unit: always with its tenth, and half of one goes up, as in the field where it is typed. */
 @Composable
@@ -446,6 +453,7 @@ private fun sportName(key: String, row: ExternalRow): String? {
 /** What else a record says: the range of a series, the deep and REM sleep, what the food had. */
 @Composable
 private fun rowNote(key: String, row: ExternalRow): String? {
+    if (row.warned) return stringResource(R.string.omron_flagged)
     val low = row.value2 ?: return null
     val high = row.value3
     return when (key) {

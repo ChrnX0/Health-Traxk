@@ -23,6 +23,8 @@ import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.PhoneZone
 import club.touchtech.openmemeband.health.RecordingSyncer
+import club.touchtech.openmemeband.health.RecordsBandWriter
+import club.touchtech.openmemeband.health.RecordsStore
 import club.touchtech.openmemeband.health.SentinelMorning
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepBandWriter
@@ -36,8 +38,10 @@ import club.touchtech.openmemeband.health.bandKey
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.externalRead
 import club.touchtech.openmemeband.health.noticed
+import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.lastSeen
+import club.touchtech.openmemeband.omron.proof
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.Alarms
@@ -69,6 +73,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -162,6 +167,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val health = HealthHub(context, connection, scope)
     val traxk = TraxkBandApp(context, bandApps, scope, health.store, health.syncer.completedWithData) { health.syncer.sync(background = true, minGapMillis = TRAXK_SYNC_GAP_MS) }
     private val sleepToBand = SleepBandWriter(connection, health.store)
+    internal val recordsToBand = RecordsBandWriter(context, connection, health.store)
     val calendar: CalendarFeed = CalendarFeed(context, connection, scope, current, ::calendarChanged)
     val automations: Automations = Automations(
         context,
@@ -272,13 +278,18 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }
     }
 
-    /** Android lets the app see the phone's notifications, the ones in [shade]. Before the settings are read no app seems to be picked. */
+    /** Until they are read, [state] tells what nobody chose: no app picked, no call to show. */
+    private suspend fun settingsRead() {
+        val saved = store.current()
+        withTimeoutOrNull(SETTINGS_MS) { state.first { it == saved } }
+    }
+
+    /** Android lets the app see the phone's notifications, the ones in [shade]. */
     fun onShade(shade: () -> List<StatusBarNotification>?) {
         val since = notifications.sawUntil() // now: the next one may come before the settings do
         scope.launch {
             runCatching { phoneAlarm.onShade() }.onFailure { LogBook.w("The phone's alarm went unseen", it) }
-            val saved = store.current()
-            withTimeoutOrNull(SETTINGS_MS) { state.first { it == saved } }
+            settingsRead()
             runCatching { shade()?.let(navigation::onShade) }.onFailure { LogBook.w("Navigation update failed", it) }
             notifications.catchUp(since, shade)
         }
@@ -332,6 +343,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         if (state.value.sendSleepToBand && !support.never(BandSupport.SLEEP_BACK)) sleepToBand.send()
     }
 
+    /** Tells the band the records of the workouts, when the user wants it. */
+    private suspend fun sendRecords() = withContext(Dispatchers.IO) {
+        runCatching { if (state.value.sendRecordsToBand && recordsToBand.send()) settingMemory.delivered(PhoneSettings.SEND_RECORDS) }
+            .onFailure { LogBook.w("Records not sent to the band", it) }
+    }
+
     /** Whether [change] can be taken back: it replaced a known value, and nothing has changed it since. */
     fun canUndo(change: SettingChange): Boolean {
         val before = change.before ?: return false
@@ -375,6 +392,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     fun start() {
         calls.start()
+        scope.launch {
+            settingsRead()
+            calls.askPhone()
+        }
         find.start()
         music.start()
         ContextCompat.registerReceiver(
@@ -418,7 +439,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         health.recordings.onRead = { band -> settingMemory.proved(RecordingSyncer.PROOF, band) }
         // A file kept from another band may be read again meanwhile.
         health.syncer.onLight = { number -> connection.readyAddress?.takeIf { health.store.bandNumber(it) == number }?.let { settingMemory.proved(LightCalc.PROOF, it) } }
-        health.cpap.onProof = { settingMemory.proved(MyAirSyncer.PROOF) }
+        health.cpap.onProof = { settingMemory.provedApart(MyAirSyncer.PROOF) }
+        health.omron.forEach { (model, reader) -> reader.onProof = { settingMemory.provedApart(model.proof) } }
         scope.launch {
             // Null while out of reach: the band is heard again each time it comes back.
             bandSettings.values.map { all -> all[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled } }
@@ -443,6 +465,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             connection.ready.collect {
                 // Give the band a moment after login; it sends its own burst of requests first.
                 delay(POST_LOGIN_DELAY_MS)
+                runCatching { calls.onReady() }.onFailure { LogBook.w("Calls went unseen", it) } // first: a phone rings for half a minute
                 runCatching { weather.onReady() }.onFailure { LogBook.w("Weather setup failed", it) }
                 runCatching { find.sendSilentMode() }
                 runCatching { alarms.refresh() }
@@ -458,13 +481,13 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     }
                 }
                 runCatching { notifications.onReady() }
-                runCatching { calls.onReady() }
                 runCatching { sendProfile() }
                 runCatching { syncLanguage() }
                 runCatching { calendar.onReady() }.onFailure { LogBook.w("Calendar sync failed", it) }
                 runCatching { contacts.onReady() }.onFailure { LogBook.w("Contacts sync failed", it) }
                 runCatching { sos.onReady() }.onFailure { LogBook.w("SOS read failed", it) }
                 runCatching { cycle.onReady() }.onFailure { LogBook.w("Cycle sync failed", it) }
+                sendRecords()
             }
         }
         scope.launch { connection.ready.collect { launch { screenshots.onReady() } } }
@@ -524,12 +547,19 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch {
             state.distinctUntilChangedBy { it.sendSleepToBand }.drop(1).collect { sendNight() }
         }
+        scope.launch {
+            // A sync brought a workout, one was left out or counts again, or the user has just asked for it.
+            merge(health.syncer.completedWithData, RecordsStore.changes.drop(1), state.distinctUntilChangedBy { it.sendRecordsToBand }.drop(1)).collect { sendRecords() }
+        }
         scope.launch(Dispatchers.IO) {
-            // Someone stepped on a scale whose app writes to Health Connect: that is their weight now, in the profile and so on the band.
-            health.others.state.map { it.version }.distinctUntilChanged().collect {
+            // Someone stepped on a scale that this phone reads, or whose app writes to Health Connect: that is their weight now, in the profile and so on the band.
+            combine(health.others.state.map { it.version }.distinctUntilChanged(), health.store.changes) { _, _ -> }.collect {
                 val allowed = health.store.externalRead("weight") != null
-                val last = if (allowed) health.store.weighings(limit = 20).firstOrNull() else null
-                if (last != store.current().weights.measured) store.update { if (allowed) it.withMeasuredWeight(last) else it.copy(weights = it.weights.own()) }
+                val last = health.store.weighings(limit = 20, others = allowed).firstOrNull()
+                if (last != store.current().weights.measured) store.update {
+                    val known = allowed || omronSource(it.weights.measured?.app) != null
+                    (if (known) it else it.copy(weights = it.weights.own())).withMeasuredWeight(last)
+                }
             }
         }
         scope.launch {
@@ -572,6 +602,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         icons.reset()
         health.onDisconnected()
         sleepToBand.onDisconnected()
+        recordsToBand.onDisconnected()
         phoneUse.onDisconnected()
         calendar.onDisconnected()
         contacts.onDisconnected()
@@ -632,6 +663,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 health.onBand(event)
                 alarmOnWrist.onBand(event)
                 if (event.type == 8 && event.subtype == 0) settingMemory.acknowledged(PROFILE, event.status ?: 0)
+                if (event.type == 8 && event.subtype == 52) settingMemory.acknowledged(PhoneSettings.SEND_RECORDS, event.status ?: 0)
                 if (event.type == 2 && event.subtype == 6) settingMemory.acknowledged(LANGUAGE, event.status ?: 0)
                 if (event.status != null && event.status != 0) LogBook.w("Band answered ${event.type}/${event.subtype} with status ${event.status}")
             }
@@ -660,8 +692,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         const val PROFILE = "profile"
         const val LANGUAGE = "language"
 
-        /** A Band 10 takes these without a word (docs/protocol/spec-band-settings-extra.md §10), so its silence is no problem. */
-        val UNCONFIRMED = setOf(PROFILE, LANGUAGE)
+        /** A Band 10 takes these without a word (docs/protocol/spec-band-settings-extra.md §10 and §13), so its silence is no problem. */
+        val UNCONFIRMED = setOf(PROFILE, LANGUAGE, PhoneSettings.SEND_RECORDS)
 
         /** Cycle tracking shows and sends unless the saved profile says male (1). */
         fun cycleAllowed(state: FeatureState): Boolean = state.profile?.sex != MALE

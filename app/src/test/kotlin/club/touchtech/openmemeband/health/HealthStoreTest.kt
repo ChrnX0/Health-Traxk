@@ -40,7 +40,6 @@ class HealthStoreTest {
     @Before
     fun open() {
         java.io.File(RuntimeEnvironment.getApplication().filesDir, "sleep_marks.json").delete()
-        SleepMarksStore.forgetCache()
         RuntimeEnvironment.getApplication().deleteDatabase("health.db")
         store = HealthStore(RuntimeEnvironment.getApplication())
         ingest = HealthIngest(store)

@@ -159,6 +159,7 @@
     <string name="control_words_qr">barcode ticket card boarding pix</string>
     <string name="control_words_calendar">events appointments meetings agenda</string>
     <string name="control_words_favourites">contacts favorites people</string>
+    <string name="control_words_wrist_records">record best longest distance duration time workout run walk treadmill cycling ride alert new</string>
     <string name="control_words_cycle">period menstrual</string>
     <string name="control_words_goals">target steps calories sleep</string>
     <string name="control_words_profile">height weight age birthday sex gender</string>

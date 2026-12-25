@@ -23,6 +23,7 @@
     <string name="bed_how_usual">Your usual is the middle value of the nights of the 6\u00A0weeks before, without the ones you marked as unusual, once there are at least 7.</string>
     <string name="bed_how_limits">In 24 studies that compared bands and watches with a sleep test in a laboratory, the average difference was 3\u00A0minutes in the time to fall asleep and 5 points in the share of sleep. On a single night it can be larger.</string>
     <string name="stage_usual">Your usual here is for nights as long as this one.</string>
+    <string name="stage_average_usual">Your usual here is for the average of nights this long.</string>
     <string name="stage_how_length">A short night has less REM, because most of it comes towards the morning. So deep, light and REM sleep are held against what is usual for you in a night with the same hours of sleep. The time awake goes by the part of the night it usually takes.</string>
     <string name="stage_how_usual">Your usual is where about nine in ten of your nights of the 6\u00A0weeks before fall, without the ones you marked as unusual.</string>
     <string name="stage_how_out">Each number falls a little outside your usual in about one night out of ten. So “What stood out” names only those well past the edge.</string>
