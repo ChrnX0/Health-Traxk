@@ -57,6 +57,7 @@ import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.wordWidth
+import club.touchtech.openmemeband.ui.discoveries.amount
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.momentText
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
@@ -228,12 +229,8 @@ internal fun AveragePlace(usual: PersonalRange?, average: Double?, style: TextSt
     Text(stringResource(words, usual.ends()), style = style, color = ink ?: if (position.out) Omb.colors.energy else Omb.colors.textSecondary)
 }
 
-/** From where to where it goes, with the unit once. One number where both ends are written alike. */
 @Composable
-private fun PersonalRange.ends(): String {
-    val from = metric.number(low)
-    return if (from == metric.number(high)) metric.text(high) else stringResource(R.string.disc_span, from, metric.text(high))
-}
+private fun PersonalRange.ends(): String = rangeText(amount(metric, low), amount(metric, high))
 
 /**
  * What stood out in a night, a sentence each: the numbers of the body, the furthest from this person's usual first, and then the stages. The band
@@ -245,7 +242,7 @@ internal fun stoodOut(vitals: List<Vital>, stages: NightStages?): List<String>? 
     val body = vitals.filter { it.metric != NightMetric.SLEEP_MINUTES && it.range != null }
     if (body.isEmpty() && stages?.usual.isNullOrEmpty()) return null
     val far = body.filter { it.range!!.standsOut(it.value) }.sortedByDescending { abs(it.range!!.deviation(it.value)) }
-    val told = far.map { outOfUsual(it.position, stringResource(it.metric.title), it.metric.text(it.value)) } +
+    val told = far.map { outOfUsual(it.position, stringResource(it.metric.title), amount(it.metric, it.value)) } +
         stages?.run { stoodOut.map { outOfUsual(position(it), stringResource(it.title), formatMinutes(minutes.of(it) ?: 0)) } }.orEmpty()
     val near = body.any { it.position.out } || stages?.run { usual.keys.any { position(it).out } } == true
     return told.ifEmpty { listOf(stringResource(if (near) R.string.day_why_near else R.string.day_why_calm)) }
@@ -294,7 +291,7 @@ private fun VitalTile(v: Vital, onClick: (() -> Unit)?) {
             Text(stringResource(v.metric.shortTitle), Modifier.weight(1f), style = Omb.text.rowSub, color = c.textSecondary)
             v.quality?.let { QualityMark(it, label = false) }
         }
-        Text(v.metric.text(v.value), style = Omb.text.figureM, color = c.text)
+        Text(amount(v.metric, v.value), style = Omb.text.figureM, color = c.text)
         if (range != null) {
             RangeBar(v.value, range.low, range.high, v.metric.tint())
         }

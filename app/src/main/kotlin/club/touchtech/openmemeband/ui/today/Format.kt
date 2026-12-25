@@ -196,6 +196,11 @@ internal fun startOfRange(first: String, last: String): String {
 /** A number and, after a fixed space, its unit. */
 private val ONE_AMOUNT = Regex("([−+-]?[\\d.,]+)(\u00A0\\D+)")
 
+/** From where to where an amount goes, on one line: "53 a 61 bpm", "6h 40m a 7h 20m". One amount where both ends are written alike. */
+@Composable
+internal fun rangeText(first: String, last: String): String =
+    if (first == last) last else stringResource(R.string.disc_amount_span, startOfRange(first, last), last)
+
 /** "Today, 08:40" for a reading's time. */
 @Composable
 fun readingTime(epochSeconds: Long, clock: Clock): String {

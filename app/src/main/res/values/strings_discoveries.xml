@@ -8,6 +8,7 @@
     <string name="disc_dont_know">I don\'t know yet</string>
     <string name="disc_dated">%1$s: %2$s</string>
     <string name="disc_span">%1$s to %2$s</string>
+    <string name="disc_amount_span">%1$s\u00A0to\u00A0%2$s</string>
     <string name="disc_metric_resting">Resting heart rate</string>
     <string name="disc_metric_hrv">HRV</string>
     <string name="disc_metric_spo2">Blood oxygen</string>
@@ -48,7 +49,7 @@
     <string name="disc_usual_hours_below">Below your usual for the hours measured</string>
     <string name="disc_usual_hours_legend">Your usual at each hour</string>
     <!-- An hour touched on the chart: "8:07 AM · 41 · mild · your usual: 39 to 43" -->
-    <string name="disc_usual_hours_tip">%1$s\u00A0· your usual: %2$d to %3$d</string>
+    <string name="disc_usual_hours_tip">%1$s\u00A0· your usual: %2$d\u00A0to\u00A0%3$d</string>
     <string name="disc_usual_hours_how">The average of a day changes with the hours it was measured in, so it is compared only with the same hours of other days.</string>
     <string name="disc_usual_hours_behind">Behind the line is your usual at each hour. About nine in ten points of the line on other days fall there.</string>
     <string name="disc_sentinel_title">Nights your body was under strain</string>
@@ -63,7 +64,7 @@
     <string name="disc_sentinel_marked">You marked days of this warning as out of the ordinary, so it had a reason.</string>
     <string name="disc_sentinel_mark">Mark as illness, trip or shifts</string>
     <string name="disc_sentinel_all">Show all %1$d</string>
-    <string name="disc_sentinel_justified">Of the warnings you answered, %1$d%% had a reason (%2$s, margin %3$d%% to %4$d%%).</string>
+    <string name="disc_sentinel_justified">Of the warnings you answered, %1$d%% had a reason (%2$s, margin %3$d%%\u00A0to\u00A0%4$d%%).</string>
     <string name="disc_sentinel_limits" formatted="false">It is tuned to stay quiet and misses moderate changes: in simulated nights with two signals it found 80% of the strong ones and 11% of the moderate ones. No warning doesn\'t mean all is well.</string>
     <string name="disc_change_title">The day the number changed</string>
     <string name="disc_change_loading">Looking for changes…</string>
@@ -79,7 +80,7 @@
     <string name="disc_constancy_intro">The chance of being in the same state, asleep or awake, at the same time a day later. Last 30\u00A0days.</string>
     <string name="disc_constancy_missing">It takes %1$d pairs of nights in a row.</string>
     <string name="disc_constancy_value">%1$d%% of the time the same</string>
-    <string name="disc_constancy_margin">Margin %1$d%% to %2$d%%, over %3$s. On the scale used in studies: %4$d.</string>
+    <string name="disc_constancy_margin">Margin %1$d%%\u00A0to\u00A0%2$d%%, over %3$s. On the scale used in studies: %4$d.</string>
     <string name="disc_constancy_same">The 30\u00A0days before had %1$d%%. The difference could be chance.</string>
     <string name="disc_constancy_up">Steadier than in the 30\u00A0days before (%1$d%%).</string>
     <string name="disc_constancy_down">Less steady than in the 30\u00A0days before (%1$d%%).</string>
@@ -106,10 +107,10 @@
     <string name="disc_trial_delete_body">The draw and your marks are deleted. Your nights stay.</string>
     <string name="disc_trial_pair">%1$s and %2$s</string>
     <string name="disc_trial_not_enough">I don\'t know: it takes %2$d\u00A0blocks with readings on both sides, and this test has %1$d.</string>
-    <string name="disc_trial_raises">It raises it: %1$s on nights with %5$s (margin %2$s to %3$s, over %4$s).</string>
-    <string name="disc_trial_lowers">It lowers it: %1$s on nights with %5$s (margin %2$s to %3$s, over %4$s).</string>
-    <string name="disc_trial_no_difference">No difference that matters: %1$s (margin %2$s to %3$s, over %4$s).</string>
-    <string name="disc_trial_unknown">I don\'t know: it measured %1$s over %4$s, but the margin runs from %2$s to %3$s: it may be nothing or something that matters.</string>
+    <string name="disc_trial_raises">It raises it: %1$s on nights with %5$s (margin %2$s\u00A0to\u00A0%3$s, over %4$s).</string>
+    <string name="disc_trial_lowers">It lowers it: %1$s on nights with %5$s (margin %2$s\u00A0to\u00A0%3$s, over %4$s).</string>
+    <string name="disc_trial_no_difference">No difference that matters: %1$s (margin %2$s\u00A0to\u00A0%3$s, over %4$s).</string>
+    <string name="disc_trial_unknown">I don\'t know: it measured %1$s over %4$s, but the margin runs from %2$s\u00A0to\u00A0%3$s: it may be nothing or something that matters.</string>
     <plurals name="disc_trial_skipped">
         <item quantity="one">%1$d\u00A0night went off the plan. It still counts, because leaving it out would bias the draw.</item>
         <item quantity="other">%1$d\u00A0nights went off the plan. They still count, because leaving them out would bias the draw.</item>

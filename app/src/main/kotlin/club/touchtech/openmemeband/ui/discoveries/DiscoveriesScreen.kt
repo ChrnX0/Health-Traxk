@@ -107,8 +107,11 @@ internal fun metricName(metric: NightMetric, inside: Boolean = false): String = 
 /** A value with its unit. [fine] adds a decimal, for averages and differences. */
 @Composable
 internal fun amount(metric: NightMetric, value: Double, fine: Boolean = false): String {
-    val decimals = if (fine || metric == NightMetric.BREATHING) 1 else 0
-    val number = NumberFormat.getNumberInstance(uiLocale()).apply { maximumFractionDigits = decimals }.format(value)
+    val breaths = metric == NightMetric.BREATHING
+    val number = NumberFormat.getNumberInstance(uiLocale()).apply {
+        minimumFractionDigits = if (breaths) 1 else 0
+        maximumFractionDigits = if (fine || breaths) 1 else 0
+    }.format(value)
     return when (metric) {
         NightMetric.RESTING_HR -> stringResource(R.string.disc_unit_bpm, number)
         NightMetric.HRV -> stringResource(R.string.disc_unit_ms, number)

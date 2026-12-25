@@ -12,7 +12,7 @@
     <string name="wcal_estimate">These are the band\'s estimates. In a study of seven other wrist devices, none got calories right to within 20%. Use them to compare your workouts with one another.</string>
     <string name="wmeasure_title">More from this workout</string>
     <string name="wmeasure_max">max %1$s</string>
-    <string name="wmeasure_per_min">%1$s\u00A0a\u00A0minute</string>
+    <string name="wmeasure_per_min">%1$s\u00A0a minute</string>
     <string name="wmeasure_best">best: %1$s</string>
     <string name="wmeasure_lengths">Lengths</string>
     <string name="wmeasure_pool">of %1$s\u00A0m</string>

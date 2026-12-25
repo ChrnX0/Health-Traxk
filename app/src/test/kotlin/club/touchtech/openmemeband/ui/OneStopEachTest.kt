@@ -285,11 +285,12 @@ class OneStopEachTest : WholeTexts() {
     /** The line of now opens nothing, so there is no button around it to join its hour to what it says. */
     @Test
     fun `the day as a list is heard line by line, that of now too`() {
-        atHour(22, 20)
+        aDay()
         show()
         app.features.update { it.copy(todayList = true) }
         val said = await { heard().any(Regex("22:2\\d, Agora")::matches) }
         assertTrue("${heard()}", said)
+        assertHeard("23:28, Hora de dormir")
     }
 
     @Test
@@ -304,7 +305,6 @@ class OneStopEachTest : WholeTexts() {
     }
 
     @Test
-    @Test
     fun `a panel and a calendar are told in the words of the app`() {
         show()
         go(Route.Tasks)
@@ -316,6 +316,7 @@ class OneStopEachTest : WholeTexts() {
         assertHeard("Escolher no calendário")
     }
 
+    @Test
     fun `a quick reply is heard with its number`() {
         show()
         go(Route.QuickReplies)

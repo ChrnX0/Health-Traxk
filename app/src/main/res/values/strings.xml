@@ -22,7 +22,7 @@
     <string name="traxk_band_morning_days_hint">Choose the days when the app should try to sync at your wake time.</string>
     <string name="traxk_sleep_briefing_days">Days for the morning summary</string>
     <string name="traxk_sleep_briefing_days_hint">Choose the days when you want a summary if sleep has synced.</string>
-    <string name="traxk_sleep_briefing_reference">Your usual: %1$s to %2$s (%3$s).</string>
+    <string name="traxk_sleep_briefing_reference">Your usual: %1$s\u00A0to\u00A0%2$s (%3$s).</string>
     <string name="traxk_sleep_complete_stages">Averages use %1$s with all stages recorded.</string>
     <string name="traxk_sleep_missing_dates">Days without a sleep record</string>
     <string name="traxk_sleep_missing_dates_note">The band may not have been worn, may not have detected sleep, or may not have synced yet.</string>

@@ -155,6 +155,19 @@ class StringsTest {
         assertEquals("write \\u00A0 before the mark in", "", found.joinToString("\n"))
     }
 
+    /** "de 241" at the end of a line and "a 844 pontos" on the next: a range is read in one breath. */
+    @Test
+    fun `a range of numbers is held whole`() {
+        val number = "(?:%\\d\\$[\\d.,]*[df]|\\d[\\d.,]*)(?:%%?)?"
+        val loose = Regex("(?<![\\d:.,/\$])$number(?: (?:a|to|–)(?: |\\\\u00A0)|\\\\u00A0(?:a|to|–) )(?=$number)")
+        val found = listOf("values", "values-pt-rBR").flatMap { folder ->
+            File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
+                file.readLines().filter { ("<string " in it || "<item " in it) && loose.containsMatchIn(it) }.map { "$folder/${file.name}: ${it.trim()}" }
+            }
+        }
+        assertEquals("write \\u00A0 at both sides of what joins the two in", "", found.joinToString("\n"))
+    }
+
     /** "Resting 54 · average" at the end of a line and "81" alone on the next: a word stays with the number that it speaks of. */
     @Test
     fun `a word between two marks stays with its number`() {

@@ -580,7 +580,7 @@
     <string name="info_load_how">A pulseira classifica o total em relação às suas últimas semanas. Mais alto não é sempre melhor: uma carga constante, com dias de recuperação, costuma ser mais sustentável do que grandes picos.</string>
     <string name="info_load_what">O total da carga de treino dos últimos 7\u00A0dias, estimado pela pulseira com a frequência cardíaca e a duração dos treinos registrados.</string>
     <string name="info_readiness_how">Considere um resumo aproximado, não uma regra. Sensores de pulso têm ruído, e uma única manhã mais baixa não significa que você precise deixar de se exercitar. Confie no que você sente mais do que em uma pontuação calculada.</string>
-    <string name="info_readiness_what">Uma pontuação de 0 a 100 que combina a VFC noturna e a frequência cardíaca em repouso, cada uma comparada com o que é normal para você, com a pontuação do sono e a carga de treino recente.</string>
+    <string name="info_readiness_what">Uma pontuação de 0\u00A0a\u00A0100 que combina a VFC noturna e a frequência cardíaca em repouso, cada uma comparada com o que é normal para você, com a pontuação do sono e a carga de treino recente.</string>
     <string name="info_recovery_how">É uma estimativa aproximada, baseada na frequência cardíaca dos treinos. Você não precisa ficar parado até chegar a zero: movimento leve, alongamento ou treinos leves costumam ser adequados.</string>
     <string name="info_recovery_what">A estimativa da pulseira de quantas horas faltam para o corpo se recuperar dos treinos recentes.</string>
     <string name="info_vitality_how">Os pontos vêm do movimento diário e dos treinos, então caminhadas e tarefas de casa também contam. É uma referência semanal, não algo que você precise levar ao máximo todos os dias.</string>
@@ -604,7 +604,7 @@
     <string name="prof_female">Feminino</string>
     <string name="prof_goal_alert">Vibrar ao atingir uma meta</string>
     <string name="prof_height">Altura (cm)</string>
-    <string name="prof_invalid">Confira os valores: altura de 100 a 250\u00A0cm, peso de 20 a 300\u00A0kg e metas acima de 0.</string>
+    <string name="prof_invalid">Confira os valores: altura de 100\u00A0a\u00A0250\u00A0cm, peso de 20\u00A0a\u00A0300\u00A0kg e metas acima de 0.</string>
     <string name="prof_male">Masculino</string>
     <string name="prof_moving">Minutos em movimento</string>
     <string name="prof_none">Não definido aqui. A pulseira mantém o que o Mi Fitness enviou por último até você salvar um perfil.</string>
@@ -877,7 +877,7 @@
     <string name="today_bpm_value">%1$d\u00A0bpm</string>
     <string name="today_celsius">%1$s\u00A0°C</string>
     <string name="today_date_range">%1$s\u00A0– %2$s</string>
-    <string name="today_day_range">%1$s\u00A0– %2$s</string>
+    <string name="today_day_range">%1$s\u00A0–\u00A0%2$s</string>
     <string name="today_goals_send_later">Metas salvas. Elas serão enviadas à pulseira quando ela se conectar.</string>
     <plurals name="today_hr_every">
         <item quantity="one">A cada %d\u00A0min</item>
@@ -886,12 +886,12 @@
     <string name="today_kcal">%1$s\u00A0kcal</string>
     <string name="today_km">%1$s\u00A0km</string>
     <string name="today_percent">%1$d%%</string>
-    <string name="today_percent_scale">%1$d\u00A0– 100%%</string>
-    <string name="today_range">%1$d\u00A0– %2$d\u00A0bpm</string>
+    <string name="today_percent_scale">%1$d\u00A0–\u00A0100%%</string>
+    <string name="today_range">%1$d\u00A0–\u00A0%2$d\u00A0bpm</string>
     <string name="today_reading_at">%1$s, %2$s</string>
-    <string name="today_spo2_scale" formatted="false">85\u00A0– 100%</string>
+    <string name="today_spo2_scale" formatted="false">85\u00A0–\u00A0100%</string>
     <string name="today_steps_to_go">Faltam\u00A0%1$s\u00A0· cerca de %2$s de caminhada</string>
-    <string name="today_stress_range_meta">%1$s\u00A0· %2$d\u00A0– %3$d</string>
+    <string name="today_stress_range_meta">%1$s\u00A0· %2$d\u00A0–\u00A0%3$d</string>
     <string name="today_sub">%1$s\u00A0· %2$s</string>
     <string name="today_time_range">%1$s\u00A0– %2$s</string>
     <string name="trends_as_of">Às %1$s</string>
@@ -939,7 +939,6 @@
     <string name="trends_on_track">%1$s dentro da meta.</string>
     <string name="trends_percent">%1$d%%</string>
     <string name="trends_period_sub">%1$s\u00A0· %2$s</string>
-    <string name="trends_range">%1$s\u00A0– %2$s</string>
     <string name="trends_readiness_note">VFC e frequência em repouso comparadas com o que é normal para você, mais o sono e a carga recente.</string>
     <string name="trends_readiness_week">Média de 7\u00A0dias: %1$d</string>
     <string name="trends_rem_chip">REM %1$s</string>
@@ -1063,7 +1062,7 @@
     <string name="workouts_zone_light">Leve</string>
     <string name="workouts_zone_marathon">Maratona</string>
     <string name="workouts_zone_percent">%1$d%%</string>
-    <string name="workouts_zone_range">%1$d\u00A0– %2$d\u00A0bpm</string>
+    <string name="workouts_zone_range">%1$d\u00A0–\u00A0%2$d\u00A0bpm</string>
     <string name="workouts_zone_range_above">%1$d+\u00A0bpm</string>
     <string name="workouts_zone_threshold">Limiar</string>
     <string name="workouts_zone_vo2max">VO₂ máximo</string>

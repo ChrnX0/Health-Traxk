@@ -11,7 +11,7 @@ class RangeTest {
     @Test
     fun `the unit that both ends have is told by the last`() {
         assertStart("53", "53 bpm", "61 bpm")
-        assertStart("15,2", "15,2 por minuto", "17 por minuto")
+        assertStart("15,2", "15,2 por minuto", "17,0 por minuto")
         assertStart("1.204", "1.204 kg", "2.360 kg")
         assertStart("17", "17 min", "37 min")
         assertStart("−4", "−4 bpm", "+1,5 bpm")

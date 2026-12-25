@@ -373,7 +373,7 @@ private fun LineTitle(measure: Measure, values: List<Double?>) {
         val low = measureText(measure, known.min())
         val high = measureText(measure, known.max())
         // Two readings that round to the same are one value to whoever reads them.
-        if (low == high) high else "${startOfRange(low, high)}\u00A0– $high"
+        if (low == high) high else "${startOfRange(low, high)}\u00A0–\u00A0$high"
     }
     LegendItem(measureInk(measure), "${measureName(measure)}: $range", line = true)
 }
