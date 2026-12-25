@@ -185,7 +185,11 @@ internal class PretendMyAir(private val now: () -> Instant = Instant::now) : Int
         val q = request.url
         if (q.querySize == 0) {
             asked += "device"
-            return answer(request, "<html>Bad request</html>", 400, "Set-Cookie" to "DT=dev${count.incrementAndGet()}; Path=/; Secure; HttpOnly; Expires=Sat, 23 Dec 2028 10:00:00 GMT")
+            // As the real one answered on 2026-12-24: the mark of the phone, and the marks of a sign-in taken back.
+            return answer(
+                request, "<html>Bad request</html>", 400, "Set-Cookie" to "sid=\"\";Version=1;Path=/;Max-Age=0", "Set-Cookie" to "JSESSIONID=x; Path=/; Secure; HttpOnly",
+                "Set-Cookie" to "DT=dev${count.incrementAndGet()};Version=1;Path=/;Max-Age=63072000;Secure;HttpOnly",
+            )
         }
         asked += "authorize"
         val wrong = q.queryParameter("client_id") != CLIENT || q.queryParameter("redirect_uri") != HOME || q.queryParameter("response_type") != "code" ||

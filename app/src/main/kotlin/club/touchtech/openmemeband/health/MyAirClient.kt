@@ -260,9 +260,11 @@ internal class MyAirClient(
         var visit: String? = null
         val header get() = listOfNotNull(device?.let { "DT=$it" }, visit?.let { "sid=$it" }).joinToString("; ")
 
+        /** A mark that comes already over is one that Okta takes back, and a browser would no longer have it. */
         fun keep(all: List<Cookie>) = all.forEach {
-            if (it.name.equals("DT", ignoreCase = true)) device = it.value
-            if (it.name.equals("sid", ignoreCase = true)) visit = it.value
+            val value = if (it.expiresAt > System.currentTimeMillis()) it.value else null
+            if (it.name.equals("DT", ignoreCase = true)) device = value
+            if (it.name.equals("sid", ignoreCase = true)) visit = value
         }
     }
 

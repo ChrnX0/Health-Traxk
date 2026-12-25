@@ -68,6 +68,15 @@ class MyAirClientTest {
     }
 
     @Test
+    fun `a mark that myAir takes back isn't sent to it again, as in a browser`() {
+        val marks = mutableListOf<String?>()
+        myAir.onAsked = { if (it.url.host == PretendMyAir.IDENTITY) marks += it.header("Cookie") }
+        val session = session()
+        assertEquals(listOf(null, "DT=dev1", "DT=dev1", "DT=dev1; sid=sid1"), marks)
+        assertEquals("dev1", session.device)
+    }
+
+    @Test
     fun `with a code by email, nothing is sent before it is asked for, and the phone isn't asked for one again`() {
         myAir.wantsCode = true
         val step = signIn() as SignIn.Code
