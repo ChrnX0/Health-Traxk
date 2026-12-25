@@ -240,20 +240,24 @@ internal fun AveragePlace(usual: PersonalRange?, average: Double?, style: TextSt
 @Composable
 private fun PersonalRange.ends(): String = rangeText(amount(metric, low), amount(metric, high))
 
+/** [all] that stood out in a night, a sentence each, and the [first] of it said by itself. */
+internal class StoodOut(val all: List<String>, val first: String)
+
 /**
- * What stood out in a night, a sentence each: the numbers of the body, the furthest from this person's usual first, and then the stages. The band
+ * What stood out in a night: the numbers of the body, the furthest from this person's usual first, and then the stages. The band
  * measures the body and only works out the stages, so those come after. When none did, one sentence says whether all were in their usual or some
  * just out of it, as its tile shows. Null while nothing has a usual.
  */
 @Composable
-internal fun stoodOut(vitals: List<Vital>, stages: NightStages?): List<String>? {
+internal fun stoodOut(vitals: List<Vital>, stages: NightStages?): StoodOut? {
     val body = vitals.filter { it.metric != NightMetric.SLEEP_MINUTES && it.range != null }
     if (body.isEmpty() && stages?.usual.isNullOrEmpty()) return null
     val far = body.filter { it.range!!.standsOut(it.value) }.sortedByDescending { abs(it.range!!.deviation(it.value)) }
     val told = far.map { outOfUsual(it.position, stringResource(it.metric.title), amount(it.metric, it.value)) } +
         stages?.run { stoodOut.map { outOfUsual(position(it), stringResource(it.title), formatMinutes(minutes.of(it) ?: 0)) } }.orEmpty()
+    if (told.isNotEmpty()) return StoodOut(told, stringResource(R.string.day_why_out, told.first()))
     val near = body.any { it.position.out } || stages?.run { usual.keys.any { position(it).out } } == true
-    return told.ifEmpty { listOf(stringResource(if (near) R.string.day_why_near else R.string.day_why_calm)) }
+    return stringResource(if (near) R.string.day_why_near else R.string.day_why_calm).let { StoodOut(listOf(it), it) }
 }
 
 @Composable
