@@ -74,6 +74,15 @@ class TrainingWeeksScreenTest : RealApp() {
     }
 
     @Test
+    fun `a large sum has its thousands apart, in the figure and in the usual range`() {
+        before(250, 260, 270, 250, 260, 270, 250)
+        store.putBeats(at(0), 300 to 150)
+        page()
+        says("1.200 pontos")
+        assertTrue("no range of large sums: ${texts().distinct().take(40)}", await { texts().any { Regex("Já acima do seu normal, de \\d{3} a 1\\.\\d{3} pontos").matches(it) } })
+    }
+
+    @Test
     fun `a week over is held against those before it`() {
         before(30, 40, 30, 50, 40, 30, 40, 50, 30, 10, 90)
         page()
