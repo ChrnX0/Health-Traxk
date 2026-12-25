@@ -133,8 +133,10 @@ class BuiltInFacesTest : RealApp() {
     fun `once one came back nobody asks, and who deletes one hears that it can come back`() {
         leather.hidden = true
         edition.hidden = false
-        app.features.settingMemory.proved(BandListKeys.FACE_BACK)
         show()
+        // What is proven is kept for the band in use: before one is connected this would be lost.
+        app.features.settingMemory.proved(BandListKeys.FACE_BACK)
+        settle(600)
         unfold()
         assertFalse(sees("em teste"))
         tap("Trazer de volta")

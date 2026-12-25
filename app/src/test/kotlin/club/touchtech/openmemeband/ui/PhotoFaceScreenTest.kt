@@ -309,8 +309,9 @@ class PhotoFaceScreenTest : RealApp() {
 
     @Test
     fun `the face from before is one tap away`() {
-        app.features.settingMemory.proved(BandListKeys.PHOTO_FACE)
         show(photo(Color.RED), connected = true)
+        // What is proven is kept for the band in use: before one is connected this would be lost.
+        app.features.settingMemory.proved(BandListKeys.PHOTO_FACE)
         assertGone("Voltar ao mostrador")
         install()
         tap("Voltar ao mostrador “Clássico”")
