@@ -10,9 +10,11 @@ import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.SensorProfileSwitch
+import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.SensorProfile
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.protocol.features.StressSettings
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import kotlinx.coroutines.runBlocking
@@ -28,7 +30,7 @@ class SensorProfilesTest : RealApp() {
 
     /** Connected, with the heart rate and the stress told, and the oxygen lost on the way: the app asks for it again 5 seconds later. */
     private fun connectWithoutOxygen() {
-        band.spo2.value = Fields().bool(1, true).int(2, 0).int(3, 0).message(4, Fields().bool(1, false).int(2, 90)).encode()
+        measureNoOxygen()
         band.deafTo += "8/8"
         open(width = 384)
         band.connect()
@@ -67,6 +69,30 @@ class SensorProfilesTest : RealApp() {
     private fun minutes() = Message(band.heartRate.value).int(2)
 
     private fun stress() = Message(band.stress.value).int(1)
+
+    /** The person does it by hand, on the page of the stress. */
+    private fun switchOffTheStress() {
+        assertTrue(app.features.bandSettings.change(SettingKind.STRESS) { StressSettings.read(it).copy(allDay = false).applyTo(it) })
+        assertTrue("${stress()}", await { stress() == 0 })
+    }
+
+    private fun measureHeartEvery30() {
+        band.heartRate.value = Fields().bool(1, false).int(2, 30).bool(3, false).int(4, 120).encode()
+    }
+
+    /** By hand, in the app. */
+    private fun chooseEvery30() {
+        assertTrue(app.features.bandSettings.change(SettingKind.HEART_RATE) { HeartRateSettings.read(it).copy(intervalMinutes = 30).applyTo(it) })
+        val known = await { minutes() == 30 && app.features.bandSettings.values.value[SettingKind.HEART_RATE]?.let { HeartRateSettings.read(it).intervalMinutes } == 30 }
+        assertTrue("${minutes()}", known)
+    }
+
+    /** 2 all day, 0 never. */
+    private fun oxygen() = Message(band.spo2.value).int(2)
+
+    private fun measureNoOxygen() {
+        band.spo2.value = Fields().bool(1, true).int(2, 0).int(3, 0).message(4, Fields().bool(1, false).int(2, 90)).encode()
+    }
 
     private val notAll get() = message(R.string.traxk_sensor_failed)
     private val refused get() = message(R.string.traxk_sensor_refused)
@@ -155,6 +181,132 @@ class SensorProfilesTest : RealApp() {
         assertGone("Seus ajustes")
         assertEquals(10, minutes())
         assertEquals(1, stress())
+    }
+
+    /** With "Autonomia" the band stopped measuring the stress, and "Sono" says nothing of it: it would stay off without a word. */
+    @Test
+    fun `a profile after another one leaves nothing of the first on the band`() {
+        measureHeartEvery30()
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        use(ENDURANCE)
+        val first = await { oxygen() == 0 && stress() == 0 }
+        assertTrue("${oxygen()} ${stress()}", first)
+        assertSees("antes do perfil “Autonomia”")
+        look(SLEEP)
+        assertUnder("Estresse", "Desativado → Ativado")
+        tap("Enviar à pulseira")
+        assertSees("antes do perfil “Sono”")
+        val second = await { minutes() == 10 && stress() == 1 }
+        assertTrue("${minutes()} ${stress()}", second)
+        assertTrue("${canUse()}", await { canUse() == listOf(false, true, true) })
+    }
+
+    /** "Sono" says nothing of the stress, so that isn't its to put back. */
+    @Test
+    fun `what a profile never changed stays as the person has left it since`() {
+        measureHeartEvery30()
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        use(SLEEP)
+        assertSees("antes do perfil “Sono”")
+        assertTrue("${minutes()}", await { minutes() == 10 })
+        switchOffTheStress()
+        goBackToMine()
+        assertGone("Seus ajustes")
+        assertEquals(30, minutes())
+        assertEquals("the person had switched it off", 0, stress())
+    }
+
+    @Test
+    fun `nor when the band has taken only a part of the profile`() {
+        measureHeartEvery30()
+        measureNoOxygen()
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        band.refuses += "8/9"
+        use(SLEEP)
+        assertSees(notAll)
+        assertEquals(10, minutes())
+        switchOffTheStress()
+        goBackToMine()
+        assertGone("Seus ajustes")
+        assertEquals(30, minutes())
+        assertEquals("the person had switched it off", 0, stress())
+    }
+
+    /** "Sono" has switched on again the stress that "Autonomia" had switched off. From then on it is the person's. */
+    @Test
+    fun `what the next profile has put back stays as the person has left it since`() {
+        measureHeartEvery30()
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        use(ENDURANCE)
+        assertSees("antes do perfil “Autonomia”")
+        val first = await { oxygen() == 0 && stress() == 0 }
+        assertTrue("${oxygen()} ${stress()}", first)
+        use(SLEEP)
+        assertSees("antes do perfil “Sono”")
+        // Until it has read back what the band has, the app isn't done.
+        val second = await { minutes() == 10 && stress() == 1 && !app.features.sensorProfiles.writing.value }
+        assertTrue("${minutes()} ${stress()}", second)
+        switchOffTheStress()
+        goBackToMine()
+        assertGone("Seus ajustes")
+        assertEquals("the person had switched it off", 0, stress())
+    }
+
+    /** The heart was measured every 10 minutes before "Sono", so there is only the oxygen to put back. */
+    @Test
+    fun `what a profile found as it wants it stays as the person has left it since`() {
+        measureNoOxygen()
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        use(SLEEP)
+        assertSees("antes do perfil “Sono”")
+        val used = await { oxygen() == 2 && !app.features.sensorProfiles.writing.value }
+        assertTrue("${oxygen()}", used)
+        chooseEvery30()
+        goBackToMine()
+        assertGone("Seus ajustes")
+        assertEquals(0, oxygen())
+        assertEquals("the person had chosen it", 30, minutes())
+    }
+
+    /** The band never said how it took "Sono", so there may be something to put back. That is the oxygen, and nothing else. */
+    @Test
+    fun `nor does a profile that got no answer undo what it had nothing to change in`() {
+        measureNoOxygen()
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        band.writes = Answers.SILENCE
+        band.reads = Answers.SILENCE
+        use(SLEEP)
+        assertSees(notAll)
+        assertSees("Seus ajustes")
+        band.writes = Answers.YES
+        band.reads = Answers.YES
+        chooseEvery30()
+        goBackToMine()
+        assertGone("Seus ajustes")
+        assertEquals("the person had chosen it", 30, minutes())
+    }
+
+    /** The band came as "Sono" wants it. Once that follows "Autonomia", it is as the person had it. */
+    @Test
+    fun `a profile that brings back all there was leaves nothing to go back to`() {
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        use(ENDURANCE)
+        assertSees("antes do perfil “Autonomia”")
+        val first = await { minutes() == 30 && stress() == 0 && !app.features.sensorProfiles.writing.value }
+        assertTrue("${minutes()} ${stress()}", first)
+        use(SLEEP)
+        val second = await { minutes() == 10 && stress() == 1 && !app.features.sensorProfiles.writing.value }
+        assertTrue("${minutes()} ${stress()}", second)
+        assertGone("Seus ajustes")
+        go(Route.LifeModes)
+        assertSees("Mudar a medição")
     }
 
     @Test
@@ -280,6 +432,7 @@ class SensorProfilesTest : RealApp() {
 
     private companion object {
         /** Their places on the page. */
+        const val SLEEP = 0
         const val TRAINING = 1
         const val ENDURANCE = 2
     }

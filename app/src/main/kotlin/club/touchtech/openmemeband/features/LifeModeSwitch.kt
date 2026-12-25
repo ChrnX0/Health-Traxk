@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SensorProfileSwitch.End
 import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.SensorProfileStore
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -35,6 +37,8 @@ internal class LifeModeSwitch(
     private val scope: CoroutineScope,
     private val alarms: BandAlarms,
     private val sensors: SensorProfileSwitch,
+    /** The band that is connected now, once it has told its name. [band] is the last one that has. */
+    private val here: () -> String? = { null },
     private val band: () -> String?,
 ) {
     enum class Status {
@@ -64,6 +68,36 @@ internal class LifeModeSwitch(
         scope.launch(Dispatchers.IO) {
             alarms.edits.collect { edit -> runCatching { follow(edit) }.onFailure { LogBook.w("Changed alarm not noted in the life mode", it) } }
         }
+        scope.launch(Dispatchers.IO) {
+            merge(alarms.reads, SensorProfileStore.changes).collect {
+                runCatching { settle() }.onFailure { LogBook.w("Not noted what was put back by hand in the life mode", it) }
+            }
+        }
+    }
+
+    /**
+     * What is put back by hand, in the app or on the wrist, is no longer owed: the app has nothing to say of it, and the end of the mode
+     * mustn't undo what the person chose after that.
+     */
+    private fun settle() {
+        val here = here()
+        val held = alarms.confirmed?.alarms
+        val now = LocalDateTime.now()
+        fun settled(p: LifeModes.Period): LifeModes.Period {
+            val changed = p.band
+            // A mode is kept before what it changes has changed. One from before its band was noted says nothing of whose alarms it means.
+            if (_status.value == Status.WORKING || changed == null) return p
+            val known = if (held != null && changed == here) p.told(held, now) else p
+            return known.copy(sensors = p.sensors && SensorProfileStore.read(context, changed) != null)
+        }
+        // Written only if something changes: with the app open the list comes every minute.
+        LifeModeStore.periods(context).filter { it.touched && settled(it) != it }.forEach { p -> LifeModeStore.update(context, p.id, ::settled) }
+    }
+
+    /** Asks the band for its alarms, before something is said of them: it doesn't tell when one is changed on the wrist. */
+    suspend fun look() {
+        readAlarms()
+        settle()
     }
 
     private fun follow(edit: AlarmEdit) {
@@ -91,10 +125,11 @@ internal class LifeModeSwitch(
         // Null: the band left before it told which alarms there are to switch off.
         if (!period.owed) return@run if (held == null) Status.NOT_CONFIRMED else Status.IDLE
         val on = set(off.map { it.id }, enabled = false)
-        val measured = if (measure) sensors.apply(profile(mode))?.await() ?: End.NOTHING else End.DONE
+        val measured = if (measure) sensors.apply(profile(mode))?.await() ?: End.NOTHING else End.ALREADY
         // What the band has as before isn't owed. Without its answer it may have been changed, so it stays.
-        owe(period, off.map { it.id } - on.orEmpty().toSet(), sensors = measure && measured != End.NOTHING)
-        if (held != null && on?.isEmpty() == true && measured == End.DONE) Status.CONFIRMED else Status.NOT_CONFIRMED
+        owe(period, off.map { it.id } - on.orEmpty().toSet(), sensors = measured == End.DONE || measured == End.PARTLY)
+        val measures = measured == End.DONE || measured == End.ALREADY
+        if (held != null && on?.isEmpty() == true && measures) Status.CONFIRMED else Status.NOT_CONFIRMED
     }
 
     /** Ends [period] today on the phone; the band is put back in the same tap when it is in reach. */
@@ -103,7 +138,7 @@ internal class LifeModeSwitch(
         val ended = LifeModes.end(period, today)
         LifeModeStore.update(context, period.id) { LifeModes.end(it, today) }
         if (ended.to < ended.from) WellbeingStore.deletePause(context, pauseId(period)) else pauseGoals(ended)
-        if (putBack && ended.owed) restore(ended) else Status.IDLE
+        if (putBack && ended.touched) restore(ended) else Status.IDLE
     }
 
     /** Marks days that went by. It is all on the phone, so it's done once this returns. */
@@ -137,17 +172,18 @@ internal class LifeModeSwitch(
     }
 
     private suspend fun restore(period: LifeModes.Period): Status {
+        // As kept by now: since the page was drawn an alarm may have been changed, or the measuring put back.
+        fun kept() = LifeModeStore.periods(context).firstOrNull { it.id == period.id } ?: period
         // Before the band is checked: one that has just connected goes by the name of the one before until it tells its own.
-        if (period.sensors) sensors.awaitReadings()
+        if (kept().sensors) sensors.awaitReadings()
         val held = if (period.alarms.isEmpty()) emptyList() else readAlarms() ?: alarms.book.value?.alarms
         // Another band has alarms and measuring of its own, which this mode never changed.
         if (!changedThisBand(period)) return Status.NOT_CONFIRMED
-        // As kept by now: an alarm may have been changed since the page was drawn.
-        val kept = LifeModeStore.periods(context).firstOrNull { it.id == period.id } ?: period
+        val kept = kept()
         val back = held?.let { kept.back(it, LocalDateTime.now()) }
         val off = set(back?.on?.values.orEmpty().mapNotNull { it.id }, enabled = true)
         val owed = back?.on?.filterValues { off == null || it.id in off }?.keys ?: kept.alarms
-        val measured = !period.sensors || sensors.restore()?.await() == End.DONE
+        val measured = !kept.sensors || sensors.restore()?.await() == End.DONE
         // Only what the band confirmed stops being owed.
         owe(period, owed.map { it.id }, sensors = !measured)
         return when {
