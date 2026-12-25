@@ -147,7 +147,7 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
 
     editing?.let { alarm ->
         // Keyed by the alarm, so the sheet always starts from the alarm that was tapped.
-        key(alarm) {
+        key(alarm.id, alarm.hour, alarm.minute) {
             AlarmEditorSheet(
                 alarm = alarm,
                 byDaysOff = current?.calendar == true,
