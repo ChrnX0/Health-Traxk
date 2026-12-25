@@ -22,6 +22,8 @@ sys.path.insert(0, str(TOOLS / "speed"))
 from emulator import APP, HOME, TABS, Emulator  # noqa: E402
 
 WALK = "com.healthtraxk.walk"
+# What the app asks for again on purpose: a password, a pairing under way. And a page beside the app's own, which its icon closes.
+FORGETS = {"Entrar no myAir", "Parear a balança", "Parear o medidor", "Como o Health-Traxk usa dados de saúde"}
 
 
 def tool(*line):
@@ -99,8 +101,8 @@ def works(phone, out):
     """Has Android run now every work that the app left for later, and says how each one ended."""
     waiting = phone.sh("dumpsys jobscheduler")
     (out / "jobs.txt").write_text(waiting, encoding="utf-8")
-    # One of WorkManager's has the name of its space before the number of the app, and again before the app's own.
-    found = dict.fromkeys(re.findall(rf"JOB (?:(\S+?):)?#?u\d+a\d+/(\d+): \S+ (?:@\S+?@)?{re.escape(APP)}/", waiting))
+    # One of WorkManager's has the name of its space before the number of the app. Its own name and its space come before the app's too.
+    found = dict.fromkeys(re.findall(rf"JOB (?:(\S+?):)?#?u\d+a\d+/(\d+): \S+ \S*?{re.escape(APP)}/", waiting))
     since = phone.sh("date '+%m-%d %H:%M:%S.000'").strip()
     for space, job in found:
         phone.sh(f"cmd jobscheduler run -f {'-n ' + space if space else ''} {APP} {job}")
@@ -113,7 +115,7 @@ def works(phone, out):
 
 
 def walked(phone, given):
-    """Installs the app over the one that is there and goes through it. Says whether it came to the end with all the nights still there."""
+    """Installs the app over the one that is there and goes through it. Says whether it came to the end with nothing lost."""
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         before = nights(stored(phone, folder))
@@ -133,7 +135,10 @@ def walked(phone, given):
         works(phone, given.out)
         after = nights(stored(phone, folder))
         print(f"nights: {before} before, {after} after", flush=True)
-    return after >= before and any(line.startswith("END") for line in said)
+    forgot = [line for line in said if line.startswith("NOT KEPT ") and re.sub("^NOT KEPT (what was typed on )?", "", line).split(" | ")[0] not in FORGETS]
+    for line in forgot:
+        print("\nTHE APP FORGOT, once Android had closed it:", line.removeprefix("NOT KEPT "), flush=True)
+    return after >= before and not forgot and any(line.startswith("END") for line in said)
 
 
 def main():

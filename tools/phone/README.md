@@ -5,7 +5,7 @@ Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui
 O GitHub faz isso em dois momentos (`.github/workflows/phone.yml`):
 
 - **Em cada pull request**, por 150 segundos, com o APK daquela conferência por cima da versão publicada. O tempo é dividido entre as quatro abas. O emulador é preparado enquanto o APK é compilado, para a conferência não ficar mais longa.
-- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela.
+- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela com o que estava aberto e escrito.
 
 O que ele viu fica 14 dias no artefato `phone`: `001.webp` em diante são as fotos das páginas, `trees.txt` os textos e botões de cada uma, `pressed.txt` tudo o que foi apertado, `works.txt` como terminou cada trabalho em segundo plano e `log.txt` o registro do Android.
 
@@ -24,7 +24,8 @@ python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills
 
 - `PAGE 12 Saúde <- Hoje > Saúde`: a página 12, e o caminho até ela.
 - `CLOSED …`: o app fechou depois do último toque do caminho. O motivo vem no fim, depois de `THE APP CLOSED`.
-- `NOT KEPT … | is …`: o Android fechou o app naquela página e ele voltou em outra. Não faz falhar: uma folha ou uma pergunta aberta pode se perder.
+- `KEPT … | 24 of 26 texts | not: …`: o Android fechou o app naquela página e ele voltou nela, com 24 dos 26 textos que estavam à vista. `CHANGED` diz que voltou com menos da metade: em outro dia, em outro lugar da página ou sem o que estava aberto. Não faz falhar, porque uma lista pode ter andado.
+- `NOT KEPT … | is …`: o app voltou em outra página, ou sem o que foi escrito num campo. Faz a passagem diária falhar, menos no que é de propósito, que está em `FORGETS` no `walk.py`.
 - `OUTSIDE …`: o toque abriu outro app. Ele volta sozinho.
 - `NOT found again`: o botão que levava a uma página mudou de nome ou sumiu depois de outros toques.
 - `works: 9 asked for`: os trabalhos que o app tinha deixado para depois, todos pedidos ao Android no fim.
@@ -34,6 +35,6 @@ O número de uma página, uma data ou um valor não a tornam outra: `kind()` em 
 ## O que ele não vê
 
 - Nada do que precisa da pulseira, da balança ou do medidor de pressão: não há Bluetooth ali. Quase todos os ajustes da aba Controle ficam desligados.
-- Botões que apagam, esquecem, restauram ou desemparelham são pulados, porque deixariam as páginas seguintes sem o que mostrar. Os campos de texto ficam vazios.
+- Botões que apagam, esquecem, restauram ou desemparelham são pulados, porque deixariam as páginas seguintes sem o que mostrar. Os campos de texto ficam vazios, menos o primeiro de cada página antes de o Android fechar o app.
 - Se o que aparece está certo ou bonito: para isso existem os testes e `tools/tour`.
 - Um celular da Samsung.
