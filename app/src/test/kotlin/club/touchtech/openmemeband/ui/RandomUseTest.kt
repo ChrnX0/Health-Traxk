@@ -241,8 +241,8 @@ class RandomUseTest : RealUse() {
         if (!linked && near) return@buildList
         val shade = shade()
         val e = band.exercise
-        // Its title is only "Treino" when it began out of reach: the band doesn't say again which sport it is.
-        val workout = shade.filter { "Treino" in it.substringBefore(" | ") }
+        // The text has the sport where the title has no room for it. It is only "Treino" when it began out of reach: the band doesn't say again which one it is.
+        val workout = shade.filter { "Treino" in it }
         if (shade.size != 1) add("${shade.size} notifications")
         val bpm = band.counters.heartRate
         val steps = band.counters.steps
@@ -305,11 +305,13 @@ class RandomUseTest : RealUse() {
 
     private fun check() {
         val since = System.nanoTime()
-        val fine = await { problems().isEmpty() }
+        // The app's clock is far ahead by the time this gives up, and a workout out of reach is long forgotten then: the end alone tells the wrong story.
+        val wrong = linkedMapOf<List<String>, List<String>>()
+        val fine = await { problems().also { if (it.isNotEmpty()) wrong.getOrPut(it, ::shade) }.isEmpty() }
         val took = (System.nanoTime() - since) / 1_000_000_000.0
         done += "  %.1f s".format(took)
         val now = "screen ${texts()}\nshade ${shade()}\nwidget ${widget()}\nband ${band.counters} ${band.battery} ${band.exercise?.paused}"
-        assertTrue("${problems()}\nafter\n${done.joinToString("\n")}\n$now", fine)
+        assertTrue("${problems()}\nafter\n${done.joinToString("\n")}\nbefore that ${wrong.entries.joinToString("\n") { "${it.key} with the shade ${it.value}" }}\n$now", fine)
     }
 
     /** Does as many [acts] as asked, near midnight only counting those of the new day. The same [seed] does the same ones. */
