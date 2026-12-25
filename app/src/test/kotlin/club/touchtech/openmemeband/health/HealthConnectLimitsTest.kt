@@ -278,7 +278,8 @@ class HealthConnectLimitsTest {
         }
         val night = hour - 86_400
         store.putMinutes(-10_800, List(24 * 60) { MinuteSample(night + it * 60L, steps = 110, distanceM = 80, activeKcal = 5, heartRate = 60 + it % 60, spo2 = 97) })
-        store.putSummary(DailySummary(night, -10_800, restingHr = 55), night + 86_000)
+        // A day's summary is of its midnight, whatever hour it is now.
+        store.putSummary(DailySummary((night - 10_800) / 86_400 * 86_400 + 10_800, -10_800, restingHr = 55), night + 86_000)
         store.putSleep(
             HealthStore.Sleep(night, night + 28_800, -10_800, 100, 200, 100, 80, 80, 55, 96, false),
             List(480) { HealthStore.Stage(night + it * 60, night + it * 60 + 60, if (it % 2 == 0) SleepStage.LIGHT else SleepStage.DEEP) }, "night",

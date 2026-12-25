@@ -245,6 +245,27 @@ class PressureAtHomeTest : RealPressure() {
     }
 
     @Test
+    fun `both lines show, also where every reading is below them or above`() {
+        kept(taken(3, "07:10", 112, 70), taken(2, "07:10", 118, 74))
+        theirs(Triple(moment(1, "10:00"), 150, 92))
+        page()
+        for ((who, ends) in listOf("Medidor de pressão Omron" to (70 to 130), clinic to (80 to 150))) {
+            tap(who)
+            val (low, high) = ends
+            val room = (high - low) / 10f
+            val drawn = picture("Pressão arterial")
+            val top = chart("Pressão arterial").boundsInRoot.top
+            for (limit in listOf(130, 80)) {
+                val line = drawn.height * (high + room - limit) / (high - low + 2 * room)
+                val number = nodes().single { it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("limite de $limit") }.boundsInRoot
+                assertEquals("$who: the $limit beside its line", line, number.center.y - top, 2f)
+                // The first ten days have no stroke, and the corner has nothing at all.
+                assertTrue("$who: the line at $limit", (0 until drawn.width / 3).any { drawn.getPixel(it, line.toInt()) != drawn.getPixel(0, 0) })
+            }
+        }
+    }
+
+    @Test
     fun `the days of a reach are as many as it says`() {
         kept(taken(29, "07:10", 121, 78), taken(30, "07:10", 131, 84))
         page()
