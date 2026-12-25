@@ -100,9 +100,16 @@ internal object HealthConnectExtras {
     /** A noted set with its place in its exercise. */
     data class NotedSet(val exercise: String, val index: Int, val set: StrengthLog.Entry)
 
-    /** The sets of [sessions] noted during [w], or just after it was ended on the band. Guessed times are left out. */
-    fun setsDuring(w: HealthStore.Workout, sessions: List<StrengthLog.Session>): List<NotedSet> =
-        sessions.flatMap(::sets).filter { it.set.at in w.start + 1..w.end + SET_SLACK_S }
+    /** Every set of [sessions], to find those of a workout without going through years of them for each one. */
+    class NotedSets(sessions: List<StrengthLog.Session>) {
+        private val byTime = sessions.flatMap(::sets).withIndex().sortedBy { it.value.set.at }
+
+        /** The sets noted during [w], or just after it was ended on the band, in the order they are written down in, which [noted] counts. Guessed times are left out. */
+        fun during(w: HealthStore.Workout): List<NotedSet> {
+            val first = byTime.binarySearch { if (it.value.set.at <= w.start) -1 else 1 }.inv()
+            return byTime.subList(first, byTime.size).takeWhile { it.value.set.at <= w.end + SET_SLACK_S }.sortedBy { it.index }.map { it.value }
+        }
+    }
 
     fun sets(session: StrengthLog.Session): List<NotedSet> = if (session.estimated) emptyList() else {
         session.exercises.flatMap { e -> e.sets.mapIndexed { i, s -> NotedSet(e.name, i, s) } }

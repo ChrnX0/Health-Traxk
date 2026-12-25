@@ -5,15 +5,10 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
-import androidx.work.Configuration
 import androidx.work.Data
 import androidx.work.NetworkType
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import androidx.work.impl.Processor
-import androidx.work.impl.StartStopToken
-import androidx.work.impl.WorkManagerImpl
-import androidx.work.impl.model.WorkGenerationalId
 import club.touchtech.openmemeband.backup.DriveBackup.Cause
 import club.touchtech.openmemeband.data.KeyVault
 import club.touchtech.openmemeband.data.SoftwareKeyStore
@@ -44,9 +39,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 import kotlin.random.Random
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.exception.ZipException
@@ -177,42 +169,14 @@ class DriveBackupTest : RealApp() {
     private fun waitingFor(): List<NetworkType> =
         works.getWorkInfosByTag(DriveBackupWorker::class.java.name).get().filter { it.state == WorkInfo.State.ENQUEUED }.map { it.constraints.requiredNetworkType }
 
-    private fun <T> waitFor(action: suspend () -> T): T {
-        val going = CoroutineScope(Dispatchers.IO).async { action() }
-        assertTrue("it never ended", await { going.isCompleted })
-        return runBlocking { going.await() }
-    }
-
     /** Does what the waiting work would. False means that Android is to try again. */
     private fun upload(cause: Cause): Boolean = waitFor { drive.upload(cause) }
 
     /** The copy asked for. */
-    private fun asked() = works.getWorkInfosForUniqueWork("drive-backup-asked").get().single { it.state != WorkInfo.State.SUCCEEDED }
-
-    /** Android at work on the copy asked for. */
-    private inner class Running {
-        private val all = works as WorkManagerImpl
-        private val token = StartStopToken(WorkGenerationalId(asked().id.toString(), asked().generation))
-        private val processor = Processor(app, Configuration.Builder().build(), all.workTaskExecutor, all.workDatabase)
-        private var over = false
-
-        init {
-            assertEquals(WorkInfo.State.ENQUEUED, asked().state)
-            processor.addExecutionListener { _, _ -> over = true }
-            assertTrue(waitFor { processor.startWork(token) })
-        }
-
-        fun ends() = assertTrue("the copy never ended", await { over })
-
-        /** The Wi-Fi went, or its time was up. */
-        fun stops() {
-            assertTrue(processor.stopWork(token, WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY))
-            ends()
-        }
-    }
+    private fun asked() = works.getWorkInfosForUniqueWork(ASKED).get().single { it.state != WorkInfo.State.SUCCEEDED }
 
     /** What Android does with the copy asked for: it runs it, unless a try has just failed and it is too soon for the next. */
-    private fun androidRunsIt() = Running().ends()
+    private fun androidRunsIt() = AtWork(ASKED).ends()
 
     /** Whether the copy called [id] in the account opens with [password]. */
     private fun opens(id: String, password: String): Boolean {
@@ -658,10 +622,11 @@ class DriveBackupTest : RealApp() {
         turnedOn(copiedMinutesAgo = 25 * 60)
         pretend.stuckAt = 200_000
         drive.enqueueNow()
-        val running = Running()
+        val running = AtWork(ASKED)
         assertTrue(await { pretend.received > 100_000 })
         drive.onErased()
         running.stops()
+        running.ends()
         assertEquals(emptyList<String>(), archives())
         pretend.stuckAt = null
         assertNextIsNew()
@@ -767,9 +732,10 @@ class DriveBackupTest : RealApp() {
         turnedOn(copiedMinutesAgo = 25 * 60)
         pretend.stuckAt = 200_000
         drive.enqueueNow()
-        val running = Running()
+        val running = AtWork(ASKED)
         assertTrue(await { pretend.received > 100_000 })
         running.stops()
+        running.ends()
         assertTrue("its bytes still go", await { !pretend.busy })
         assertFalse(drive.status.value.busy)
         assertEquals("a stop is no failure", null, drive.status.value.issue)
@@ -795,15 +761,16 @@ class DriveBackupTest : RealApp() {
         largeHistory()
         go(Route.SettingsSub(SettingsPage.DRIVE_BACKUP))
         tap("Fazer backup agora")
-        val running = Running()
+        val running = AtWork(ASKED)
         assertTrue(await { pretend.received > 100_000 })
         assertSees("Enviando: 197 kB de ${archiveSize()}")
         assertFalse("nothing was cut", sees("Já foram"))
         assertEquals(emptyList<String>(), badTexts() + unreadTexts())
         tap(button)
         // What WorkManager does with a work that is called off.
-        assertTrue("it waits for the rest", await { works.getWorkInfosForUniqueWork("drive-backup-asked").get().single().state == WorkInfo.State.CANCELLED })
+        assertTrue("it waits for the rest", await { works.getWorkInfosForUniqueWork(ASKED).get().single().state == WorkInfo.State.CANCELLED })
         running.stops()
+        running.ends()
         assertSees(after)
         assertGone("Enviando")
         assertGone("Processando…")
@@ -893,6 +860,8 @@ class DriveBackupTest : RealApp() {
     }
 
     private companion object {
+        /** The work of a copy asked for. */
+        const val ASKED = "drive-backup-asked"
         const val PASSWORD = "a passphrase of the tests"
         const val ANOTHER = "another passphrase of theirs"
     }

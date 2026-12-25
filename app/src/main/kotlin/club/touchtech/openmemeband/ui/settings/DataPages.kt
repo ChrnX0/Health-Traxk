@@ -86,11 +86,13 @@ internal fun BodyNote(text: String, modifier: Modifier = Modifier, error: Boolea
     WholeLines(text, Omb.text.rowSub, if (error) Omb.colors.error else Omb.colors.textSecondary, modifier)
 }
 
-/** "Last export 4 min ago", or that nothing went out yet or the last try failed. */
+/** "Last export 4 min ago", or that nothing went out yet, all history is on its way or the last try failed. */
 @Composable
-internal fun lastExportLine(status: HealthConnectExport.Status): String =
-    if (status.failed) {
+internal fun lastExportLine(status: HealthConnectExport.Status, history: HealthConnectExport.History?): String =
+    if (status.failed || history?.failed == true) {
         stringResource(R.string.settings_hc_last_failed)
+    } else if (history != null) {
+        stringResource(R.string.hcx_history)
     } else if (status.lastExportMillis == null) {
         stringResource(R.string.settings_hc_never)
     } else {
@@ -440,9 +442,15 @@ internal fun ImportMiFitnessPage(health: HealthViewModel = viewModel()) {
 private fun SendImportedRow(health: HealthViewModel) {
     val enabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val status by health.healthConnect.collectAsStateWithLifecycle()
+    val history by health.history.collectAsStateWithLifecycle()
     if (!enabled) return
+    history?.let {
+        Text(stringResource(R.string.hcx_history_import), style = Omb.text.rowTitle, color = Omb.colors.text)
+        HistoryProgress(it)
+        return
+    }
     BodyNote(stringResource(R.string.h_import_hc))
-    PillButton(stringResource(R.string.h_hc_export_all), health::exportAllHistory, Modifier.fillMaxWidth(), style = PillStyle.TONAL, enabled = !status.running)
+    PillButton(stringResource(R.string.h_hc_export_all), health::sendAllHistory, Modifier.fillMaxWidth(), style = PillStyle.TONAL, enabled = !status.running)
 }
 
 @Composable

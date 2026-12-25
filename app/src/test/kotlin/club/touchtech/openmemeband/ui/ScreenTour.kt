@@ -173,6 +173,8 @@ class ScreenTour {
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         // A loading circle that never stops would keep the clock of the test busy.
         Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        // The app goes on with a refused one as it opens, and here there is nothing to do that work.
+        app.features.health.healthConnect.dropHistory()
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller.get()
         settle(3000)
@@ -194,6 +196,7 @@ class ScreenTour {
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
                 step == "omron" -> omron(app)
+                step.startsWith("history:") -> history(app, step.drop(8))
                 step.startsWith("page:") -> {
                     shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
                     band!!.openWorkoutPage(step.drop(5).toInt())
@@ -344,6 +347,18 @@ class ScreenTour {
             faces.draft.filterNotNull().first()
             faces.change { PhotoDraft() }
             faces.add(files.split(';').map { inGallery(File(it).readBytes()) })
+        }
+    }
+
+    /** The whole history is on its way to Health Connect: with "5" five pieces of it went, with "5!" the one after them was refused. For this picture only. */
+    private fun history(app: OpenMemeBandApp, pieces: String) = runBlocking {
+        val export = app.features.health.healthConnect
+        export.askForHistory()
+        repeat(pieces.trimEnd('!').toInt()) { export.sendHistory() }
+        if (pieces.endsWith('!')) {
+            TourHealthConnect.refuses = true
+            export.sendHistory()
+            TourHealthConnect.refuses = false
         }
     }
 

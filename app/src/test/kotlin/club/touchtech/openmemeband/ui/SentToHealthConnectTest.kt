@@ -23,12 +23,16 @@ import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.today.fullDate
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
+import java.util.concurrent.CountDownLatch
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.runBlocking
@@ -204,9 +208,259 @@ class SentToHealthConnectTest : RealApp() {
         assertTrue(!said(old))
         go(Route.SettingsSub(SettingsPage.IMPORT_MI_FITNESS))
         assertSees(ONLY_A_MONTH)
+        val held = holdAt(old)
         tap("Enviar todo o histórico")
-        assertTrue("the rest wasn't sent", await { there() == listOf(old, recent) })
+        val sending = AtWork(HISTORY)
+        assertSees("Começa pelos dados mais antigos.")
+        assertGone("Enviar todo o histórico")
+        held.countDown()
+        sending.ends()
+        assertSees(ALL_WENT)
+        assertSees(ONLY_A_MONTH)
+        assertEquals(listOf(old, recent), there())
         assertTrue(said(old))
+    }
+
+    /** Six runs, a month one from the other, the oldest first. Of them Health Connect has none, and nothing else waits to go. */
+    private fun halfYear(): List<Long> {
+        val starts = (1L..6).map { at(it * 31, 9) }.sorted()
+        starts.forEach(::imported)
+        assertTrue(runBlocking { hub.exportPending() })
+        assertEquals(emptyList<Long>(), there())
+        return starts
+    }
+
+    private fun List<Long>.onTheirWay(call: FakeHealthConnect.Call) = filter { "health-traxk-workout-$it" in call.sends }
+
+    /** The run that began at [start] is on its way until the latch opens. */
+    private fun holdAt(start: Long) = CountDownLatch(1).also { held -> connect!!.onCall = { if (listOf(start).onTheirWay(it).isNotEmpty()) held.await() } }
+
+    /** The day that a history begun with [starts] got to when the third of them is still to go: two weeks go at a time. */
+    private fun reached(starts: List<Long>) =
+        Instant.ofEpochSecond(starts[0] + 56 * 86_400).atZone(zone).format(fullDate(Locale.forLanguageTag("pt-BR"))).replace('\u00A0', ' ')
+
+    private fun waiting() = WorkManager.getInstance(app).getWorkInfosForUniqueWork(HISTORY).get().filter { !it.state.isFinished }.map { it.id }
+
+    /** What waits under [HISTORY] once [action] had it go now, whenever the next try would have been. */
+    private fun goesNowAfter(action: () -> Unit): AtWork {
+        val before = waiting()
+        action()
+        assertTrue("nothing has it go now", await { waiting().let { it.isNotEmpty() && it != before } })
+        return AtWork(HISTORY)
+    }
+
+    @Test
+    fun `everything goes though the app is closed on the way, and the page says how far it got`() {
+        val starts = halfYear()
+        open()
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        val held = holdAt(starts[2])
+        tap("Enviar todo o histórico")
+        assertSees("Começa pelos dados mais antigos.")
+        val sending = AtWork(HISTORY)
+        assertSees("Enviando todo o histórico")
+        assertSees("Já foi até ${reached(starts)}. Se você fechar o app, o envio continua daí.")
+        assertEquals(starts.take(2), there())
+        dropScreen()
+        sending.stops()
+        held.countDown()
+        sending.ends()
+
+        open()
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        assertSees("Já foi até ${reached(starts)}.")
+        val again = ArrayList<Long>()
+        connect!!.onCall = { again += starts.onTheirWay(it) }
+        AtWork(HISTORY, later = Duration.ofMinutes(1)).ends()
+        assertSees(ALL_WENT)
+        assertSees("Em dia com os outros apps")
+        assertEquals(starts, there())
+        assertEquals("what was there already doesn't go again", starts.drop(2), again)
+    }
+
+    @Test
+    fun `a history stopped on the page leaves what went, and can be asked for again`() {
+        val starts = halfYear()
+        open()
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        val held = holdAt(starts[2])
+        tap("Enviar todo o histórico")
+        val sending = AtWork(HISTORY)
+        assertSees("Já foi até ${reached(starts)}.")
+        assertGone("Enviar todo o histórico")
+        go(Tab.BAND)
+        tap("Conexão e dados")
+        assertSees("Ativado · Enviando todo o histórico")
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        tap("Parar o envio")
+        assertSees("Envio parado. O que já foi continua na Conexão Saúde.")
+        assertGone("Já foi até")
+        assertGone("Parar o envio")
+        held.countDown()
+        sending.ends()
+        assertTrue("it is still to go on", await { waiting().isEmpty() })
+        assertEquals("the one on its way arrives", starts.take(3), there())
+
+        connect!!.onCall = { if (it.writes) throw IOException("busy") }
+        tap("Enviar todo o histórico")
+        AtWork(HISTORY).ends()
+        assertSees("O histórico ainda não começou a ir.")
+        assertEquals("it is to be tried again", 1, waiting().size)
+        tap("Parar o envio")
+        assertTrue("it is still to be tried again", await { waiting().isEmpty() })
+
+        connect!!.onCall = {}
+        tap("Enviar todo o histórico")
+        AtWork(HISTORY).ends()
+        assertSees(ALL_WENT)
+        assertEquals(starts, there())
+    }
+
+    @Test
+    fun `a history that is refused says where it stopped, and goes on when asked to or when the app is opened`() {
+        val starts = halfYear()
+        open()
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        fun refuse(start: Long) {
+            connect!!.onCall = { if (listOf(start).onTheirWay(it).isNotEmpty()) throw IOException("busy") }
+        }
+        refuse(starts[2])
+        tap("Enviar todo o histórico")
+        AtWork(HISTORY).ends()
+        assertSees("A última troca não terminou")
+        assertSees("O envio do histórico parou em ${reached(starts)}. O app tenta de novo sozinho e continua daí.")
+        go(Tab.BAND)
+        tap("Conexão e dados")
+        assertSees("Ativado · O último envio falhou")
+        assertEquals(starts.take(2), there())
+        assertEquals("it is tried again by itself", 1, waiting().size)
+
+        refuse(starts[4])
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        goesNowAfter { tap("Sincronizar agora") }.ends()
+        assertTrue("it goes on", await { there() == starts.take(4) })
+        assertSees("A última troca não terminou")
+
+        connect!!.onCall = {}
+        leave()
+        goesNowAfter { comeBack() }.ends()
+        assertSees(ALL_WENT)
+        assertSees("Em dia com os outros apps")
+        assertEquals(starts, there())
+    }
+
+    @Test
+    fun `a history that can't be told what other apps have waits until the app is opened`() {
+        val starts = halfYear()
+        open()
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        tap("Enviar todo o histórico")
+        leave()
+        connect!!.closed = true
+        AtWork(HISTORY).ends()
+        assertEquals(emptyList<Long>(), there())
+        connect!!.closed = false
+        val sending = goesNowAfter { comeBack() }
+        sending.ends()
+        assertSees(ALL_WENT)
+        assertEquals(starts, there())
+    }
+
+    @Test
+    fun `a history waits while Health Connect is off, and goes on once it is on again`() {
+        val starts = halfYear()
+        open()
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        val held = holdAt(starts[2])
+        tap("Enviar todo o histórico")
+        val sending = AtWork(HISTORY)
+        assertSees("Já foi até ${reached(starts)}.")
+        flip(0)
+        assertSees("Nada sai nem entra")
+        assertGone("Já foi até")
+        assertGone("Parar o envio")
+        held.countDown()
+        sending.ends()
+        assertTrue("it is still to go on", await { waiting().isEmpty() })
+        assertEquals("the one on its way arrives", starts.take(3), there())
+        goesNowAfter { flip(0) }.ends()
+        assertSees(ALL_WENT)
+        assertEquals(starts, there())
+    }
+
+    @Test
+    fun `what the band tells of a day already gone by goes before the end of the history, and when it can't, the end waits for it`() {
+        val starts = halfYear()
+        open()
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        val held = holdAt(starts[2])
+        tap("Enviar todo o histórico")
+        val sending = AtWork(HISTORY)
+        assertSees("Já foi até ${reached(starts)}.")
+        val late = at(170, 9)
+        imported(late)
+        hub.store.markParsed(ActivityFileId(late, -12, 1, 0, 0, 0), ok = true, note = null)
+        connect!!.onCall = { if (listOf(late).onTheirWay(it).isNotEmpty()) throw IOException("busy") }
+        held.countDown()
+        sending.ends()
+        assertSees("A última troca não terminou")
+        assertSees("O envio do histórico parou em ")
+        assertEquals("the others went", starts, there())
+        connect!!.onCall = {}
+        goesNowAfter { tap("Sincronizar agora") }.ends()
+        assertSees(ALL_WENT)
+        assertEquals((starts + late).sorted(), there())
+    }
+
+    @Test
+    fun `what is imported while a history is on its way goes with it`() {
+        val starts = halfYear()
+        open()
+        // As after the app was closed: the third of them is still to go, and nothing waits to send it.
+        runBlocking {
+            export.askForHistory()
+            repeat(5) { assertTrue(export.sendHistory()) }
+        }
+        assertEquals(starts.take(2), there())
+        val older = at(200, 9)
+        bring(older)
+        assertSees("Envio de todo o histórico à Conexão Saúde")
+        AtWork(HISTORY).ends()
+        assertSees(ALL_WENT)
+        assertEquals(listOf(older) + starts, there())
+    }
+
+    @Test
+    fun `a history that nothing waits to send goes on when the app starts`() {
+        val starts = halfYear()
+        export.askForHistory()
+        hub.start()
+        AtWork(HISTORY).ends()
+        assertEquals(starts, there())
+    }
+
+    @Test
+    fun `with a history as the first to go the page doesn't say that nothing went`() {
+        imported(at(90, 9))
+        open()
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        assertSees("Nenhum envio ainda")
+        runBlocking {
+            export.askForHistory()
+            repeat(2) { assertTrue(export.sendHistory()) }
+        }
+        assertSees("Já foi até")
+        assertGone("Nenhum envio ainda")
+    }
+
+    @Test
+    fun `a history of nothing says so`() {
+        open()
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        tap("Enviar todo o histórico")
+        AtWork(HISTORY).ends()
+        assertSees("Nenhum registro para enviar")
+        assertSees("Enviar todo o histórico")
     }
 
     @Test
@@ -355,12 +609,45 @@ class SentToHealthConnectTest : RealApp() {
         assertEquals("", found.joinToString("\n"))
     }
 
+    /** At the same sizes, on the two pages that tell of it. */
+    @Test
+    fun `what is said of a history on its way is whole at every size`() {
+        imported(at(60, 9))
+        open()
+        bring(at(9, 9))
+        assertSees("Importação concluída")
+        val found = mutableListOf<String>()
+        for ((language, said) in listOf(
+            "pt-rBR" to listOf("Começa pelos dados mais antigos.", "O histórico ainda não começou a ir.", "Já foi até ", "O envio do histórico parou em "),
+            "en-rUS" to listOf("It starts with the oldest data.", "The history hasn't started to go yet.", "Sent up to ", "The history stopped at "),
+        )) for ((scale, bold) in listOf(1.15f to true, 2f to false)) {
+            dropScreen()
+            open(language, height = 9_000, fontScale = scale, width = 320, bold = bold)
+            export.askForHistory()
+            said.forEachIndexed { step, words ->
+                if (step == 2) runBlocking { repeat(3) { assertTrue(export.sendHistory()) } } else if (step > 0) export.holdHistory()
+                for (page in listOf(SettingsPage.IMPORT_MI_FITNESS, SettingsPage.HEALTH_CONNECT)) {
+                    go(Route.SettingsSub(page))
+                    assertSees(words)
+                    (badTexts() + unreadTexts()).forEach { found += "$language $scale $page '$words': $it" }
+                }
+            }
+            export.dropHistory()
+        }
+        assertEquals("", found.joinToString("\n"))
+    }
+
     private companion object {
         const val SAVED = "Salvo na Conexão Saúde"
         const val ONLY_A_MONTH = "Vão sozinhos para a Conexão Saúde só os últimos 30 dias."
 
+        const val ALL_WENT = "Todo o histórico foi enviado à Conexão Saúde"
+
         /** The work that sends once something changed. */
         const val ON_CHANGE = "health-connect-on-change"
+
+        /** The work that sends all there is. */
+        const val HISTORY = "health-connect-history"
         private var connect: FakeHealthConnect? = null
 
         @BeforeClass
