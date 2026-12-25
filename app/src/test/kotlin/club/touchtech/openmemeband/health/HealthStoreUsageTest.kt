@@ -4,6 +4,10 @@ import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.protocol.activity.BandAlert
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
+import club.touchtech.openmemeband.protocol.activity.BandUse
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.MissingReadings.Stretch
+import club.touchtech.openmemeband.protocol.activity.MissingReadings.Why
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import org.junit.After
@@ -102,6 +106,48 @@ class HealthStoreUsageTest {
         fun off(vararg asleep: WearLog.Span) = store.offWrist(t, t, t + 8 * HOUR, asleep.toList())
         assertEquals(listOf(WearLog.Span(t, t + HOUR)), off(WearLog.Span(t + HOUR, t + 8 * HOUR)))
         assertEquals(emptyList<WearLog.Span>(), off(WearLog.Span(t, t + 8 * HOUR)))
+    }
+
+    /** The app has met the band, and knows it by its number. */
+    private fun met(band: Int) = assertEquals(band, store.bandNumber("AA:BB:CC:DD:EE:0$band"))
+
+    private fun read(from: Long, to: Long) = store.putMinutes(0, (t + from until t + to step 60).map { MinuteSample(it, heartRate = 60) })
+
+    @Test
+    fun `why nothing was read is told by the band that was worn`() {
+        met(1)
+        met(2)
+        // One went to a drawer weeks before, when the other took its place.
+        store.putUsage(listOf(lit(-20 * DAY, 0, TAKEN_OFF)), band = 1)
+        val charge = Line(3, "3", t + 8 * HOUR, 2_880, "20,2,100,4,170,0")
+        store.putUsage(listOf(lit(-20 * DAY, 0, PUT_ON), lit(8 * HOUR, 0, TAKEN_OFF), charge, lit(9 * HOUR, 0, PUT_ON), lit(20 * HOUR, 0, TAKEN_OFF)), band = 2)
+        read(0, 8 * HOUR)
+        read(9 * HOUR, 20 * HOUR)
+        val charging = Stretch(t + 8 * HOUR, t + 9 * HOUR, Why.CHARGING, BandUse.Charge(t + 8 * HOUR, t + 8 * HOUR + 2_880, 20, 100, full = true))
+        assertEquals(listOf(charging), store.missing(t, t + DAY))
+        // It was read again on the next day: only then is it known that it wasn't waiting for a sync.
+        read(DAY + 6 * HOUR, DAY + 7 * HOUR)
+        assertEquals(listOf(charging, Stretch(t + 20 * HOUR, t + DAY, Why.OFF_WRIST)), store.missing(t, t + DAY))
+        assertEquals(listOf(Stretch(t + DAY, t + DAY + 6 * HOUR, Why.OFF_WRIST)), store.missing(t + DAY, t + 2 * DAY))
+    }
+
+    @Test
+    fun `a day in the middle of two weeks without the band is told too`() {
+        met(1)
+        store.putUsage(listOf(lit(0, 0, TAKEN_OFF), lit(14 * DAY, 0, PUT_ON)), band = 1)
+        assertEquals(listOf(Stretch(t + 7 * DAY, t + 8 * DAY, Why.OFF_WRIST)), store.missing(t + 7 * DAY, t + 8 * DAY))
+    }
+
+    @Test
+    fun `what is missing is found without going through years of readings`() {
+        met(1)
+        store.putUsage(listOf(lit(-DAY, 0, TAKEN_OFF)), band = 1)
+        read(5 * HOUR, 6 * HOUR)
+        val asked = store.asked { assertEquals(listOf(Stretch(t, t + 5 * HOUR, Why.OFF_WRIST)), store.missing(t, t + DAY)) }
+        val steps = asked.flatMap(store::plan)
+        assertEquals("$steps", listOf("bands"), steps.filter { it.startsWith("SCAN") }.map { it.removePrefix("SCAN ").removePrefix("TABLE ").substringBefore(' ') })
+        // Nothing was noted: nothing more to ask.
+        assertEquals(2, store.asked { store.missing(t + 90 * DAY, t + 91 * DAY) }.size)
     }
 
     /** They go out in pieces, and one may end among lines of the same second that only a word tells apart. */

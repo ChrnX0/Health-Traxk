@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.protocol.activity.BandUse
+import club.touchtech.openmemeband.protocol.activity.MissingReadings
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.UsageRecord
 
@@ -62,6 +63,15 @@ fun HealthStore.offWrist(sleep: Long, from: Long, to: Long, asleep: List<WearLog
     val band = readableDatabase.rawQuery("SELECT r.band FROM sleep s JOIN raw_files r ON r.key = s.file WHERE s.start = ?", arrayOf("$sleep"))
         .use { c -> if (c.moveToFirst()) c.getInt(0) else null } ?: return emptyList()
     return BandUse.offAtNight(BandUse.worn(usageChanges(band, from - LOOK_BACK_S, to)), from, to, asleep)
+}
+
+/** When nothing could be read in [from] until [to], and why, from what each band noted of itself: see [MissingReadings.stretches]. */
+fun HealthStore.missing(from: Long, to: Long): List<MissingReadings.Stretch> {
+    val bands = readableDatabase.rawQuery("SELECT number FROM bands", null).use { c -> c.map { it.getInt(0) } }
+    return MissingReadings.stretches(bands.map { usageChanges(it, from - LOOK_BACK_S, to + LOOK_BACK_S) }, from, to) { start, until ->
+        readableDatabase.rawQuery("SELECT ts FROM minutes WHERE ts >= ? AND ts < ? AND hr > 0 ORDER BY ts LIMIT 1", arrayOf("$start", "$until"))
+            .use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+    }
 }
 
 /** The line of `band_usage` this is at. */
