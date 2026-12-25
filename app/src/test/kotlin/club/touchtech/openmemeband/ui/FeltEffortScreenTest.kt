@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.content.Context
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.HealthStore
@@ -62,6 +63,19 @@ class FeltEffortScreenTest : RealApp() {
         tap("Tirar a nota")
         assertExactly("Quanto este treino exigiu de você?")
         assertEquals(emptyMap<Long, Int>(), rated())
+    }
+
+    @Test
+    fun `a number given, changed or taken back goes to Health Connect on its own`() {
+        val start = done()
+        open()
+        val news = app.getSharedPreferences("health_connect_sync", Context.MODE_PRIVATE)
+        // Each of them, for one may be the workout itself, which the app noticed only then.
+        listOf(7, 4, null).forEach { rating ->
+            val before = news.getLong("generation", 0)
+            rate(start, rating)
+            assertTrue("nothing was to be sent after $rating", await { news.getLong("generation", 0) > before })
+        }
     }
 
     @Test
