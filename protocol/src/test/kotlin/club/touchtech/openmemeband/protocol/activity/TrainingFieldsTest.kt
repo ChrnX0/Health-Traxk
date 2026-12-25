@@ -242,4 +242,12 @@ class TrainingFieldsTest {
             assertEquals(Training.Vo2Rating.entries.dropLast(1), starts.map { Training.vo2Rating(it - 1, age, sex) }, "$age years, sex $sex, one less")
         }
     }
+
+    @Test
+    fun `the vo2 max ratings are told by the ten years they are of`() {
+        assertEquals(listOf(40..49, 40..49, 50..59), listOf(40, 49, 50).map(Training::vo2Ages))
+        // Nobody younger than 20 nor older than 79 was in the table: they get the nearest.
+        assertEquals(listOf(20..29, 20..29, 70..79, 70..79), listOf(15, 20, 79, 90).map(Training::vo2Ages))
+        for (sex in 1..2) for (age in 15..90) for (same in Training.vo2Ages(age)) assertEquals(Training.vo2Starts(age, sex), Training.vo2Starts(same, sex), "$age and $same years")
+    }
 }
