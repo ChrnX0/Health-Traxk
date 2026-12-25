@@ -25,8 +25,11 @@ object SoftwareKeyStore {
     @Volatile var broken = false
     private val keys = HashMap<String, SecretKey>()
 
+    /** In place of the one that is there, if the tests of another Android left it in this process: it would look at their [broken], not at this one. */
     fun install() {
-        if (Security.getProvider("AndroidKeyStore") == null) Security.addProvider(Software())
+        if (Security.getProvider("AndroidKeyStore") is Software) return
+        Security.removeProvider("AndroidKeyStore")
+        Security.addProvider(Software())
     }
 
     private class Software : Provider("AndroidKeyStore", 1.0, "keys in memory, for tests") {

@@ -30,7 +30,7 @@ class StringsTest {
             "phase9_report_days", "traxk_suggest_why_steps", "traxk_symptom_few", "traxk_symptom_compare_note", "traxk_keep_days",
             "traxk_keep_confirm_body", "traxk_patterns_against", "traxk_patterns_steady", "traxk_patterns_thin", "need_debt_unknown",
             "need_debt_sentence", "need_debt_none_sentence", "low_learning", "cycle_lengths_value", "sentinel_morning_nights",
-            "wstory_too_few_why", "effort_bars_spoken",
+            "wstory_too_few_why", "effort_bars_spoken", "cpap_points",
             // A number with decimals: "1.0 days".
             "traxk_band_state_rate_sub", "traxk_band_state_left_sub",
         )
