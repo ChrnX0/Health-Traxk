@@ -47,6 +47,7 @@ Com 1, 3 e 5 anos de dados. Só vale a pena voltar a isto se mudar o que está e
 - **Sincronização de cada hora:** 50 ms de processador. **Serviço conectado e parado:** 25 ms por minuto.
 - **Conexão Saúde:** 35 a 48 ms depois de uma sincronização; o histórico de 3 anos, 9,5 s, uma vez.
 - **Diário, humor e outros arquivos JSON:** 2 a 4 ms por leitura, com 5 anos.
+- **Registro de força:** 12 ms por leitura e 22 ms por gravação, com 5 anos de quatro treinos por semana. Por isso a leitura fica fora da linha principal (`rememberStrengthLog`), e a anotação só vai para o arquivo quando a digitação para.
 - **Apagar todas as noites de 5 anos:** 3,5 s.
 - **Acertos de uma vez só**, depois de atualizar de uma versão antiga: não foram acelerados.
 - **Deixados de lado:** WAL, juntar as gravações da sincronização numa só, índices por `end_ts` e totais do dia guardados: complicam o banco e o ganho não aparece. O R8 deixaria o APK menor, mas pode tirar código que só é chamado pelo nome: é um passo à parte, com teste no celular.
