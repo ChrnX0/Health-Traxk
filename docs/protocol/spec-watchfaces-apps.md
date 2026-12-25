@@ -344,7 +344,7 @@ Keep the fingerprint for each package: uninstall, launch and messages need it.
 
 **Uninstall**
 1. Send 20/3 with `Rpk{5: {1: package, 2: fingerprint}}`. The fingerprint comes from the list.
-2. Expect no reply, or a 20/3 reply.
+2. No reply comes, by the program of firmware 3.2.7.
 3. Then send 20/0 and check the package is gone.
 
 Don't offer uninstall when `canRemove` is false.
@@ -513,7 +513,7 @@ General rules:
 **RPK: uninstall**
 1. Only if the package is in the list and `canRemove` is not false.
 2. Send 20/3 `{5: {1: package, 2: fingerprint}}`.
-3. Wait up to 3 s for an optional 20/3, then send 20/0.
+3. A Band 10 gives no reply (firmware 3.2.7). The app waits up to 3 s for one of another model, then sends 20/0.
 4. Success means the package is gone.
 
 **RPK: launch** (optional)
@@ -529,7 +529,7 @@ General rules:
 1. Does the Band 10 send 4/5 after a face upload, and 20/2 after an RPK upload? With what timing? By the program of firmware 3.2.7 the 4/5 always comes (§1.5).
 2. Does a real band give the 4/4 codes of §1.6? They were read in the program of firmware 3.2.7, except 0 and 2.
 3. What chunk size does the Band 10 put in the 22/0 ack for large files? Does an upload that was cut go on from its offset as §3 says?
-4. What are the RPK prepare failure codes? Does 20/3 get a reply?
+4. What are the RPK prepare failure codes?
 5. What exactly is the RPK fingerprint (a digest of the signing certificate)?
 6. What do 22/1 control 3, 20/10 and the unknown fields (ack field 3, `FacePrepareReply.3`, `Rpk.3.2`) mean?
 7. Does the wrist follow an edit (4/11) as §1.8 says? Does a file with the ID and the version of a deleted built-in face bring it back (§1.4)?

@@ -294,6 +294,8 @@ abstract class RealApp {
             band.failure?.let { throw AssertionError("the simulated band broke", it) }
             val inVain = band.inVain - SimulatedBand.ASKED_ANYWAY
             assertTrue("the app sent what a Band 10 has nothing for: ${inVain.sorted()}", inVain.isEmpty())
+            assertTrue("the app sent what a Band 10 can't read: ${band.unreadable.sorted()}", band.unreadable.isEmpty())
+            assertTrue("the simulated band said what no Band 10 says: ${band.impossible.sorted()}", band.impossible.isEmpty())
         }
         // Each test brings the app to a state that no other does, so all of them look, whatever they are about.
         val found = left.getOrThrow()

@@ -146,7 +146,7 @@ class BandLine(private val band: SimulatedBand, private val key: AuthKey, privat
                 val data = DataPayload.decode(frame.payload)
                 if (data.channel == DataPayload.CHANNEL_DATA) band.receivePart(data.body)
                 if (data.channel != DataPayload.CHANNEL_COMMAND) continue
-                if (ready) band.receive(if (data.encrypted) checkNotNull(keys).encryptStream(data.body) else data.body) else logIn(Message(data.body))
+                if (ready) band.receive(if (data.encrypted) checkNotNull(keys).encryptStream(data.body) else data.body) else if (band.reads(data.body)) logIn(Message(data.body))
             }
         }
     }
@@ -162,11 +162,11 @@ class BandLine(private val band: SimulatedBand, private val key: AuthKey, privat
                 keys = mine
                 val secret = ReflectionHelpers.getField<ByteArray>(mine, "decryptionKey")
                 val proof = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(secret, "HmacSHA256")) }.doFinal(nonce + phoneNonce)
-                say(Fields().int(1, 1).int(2, 26).message(3, Fields().message(31, Fields().bytes(1, nonce).bytes(2, proof))).encode())
+                say(band.says(Fields().int(1, 1).int(2, 26).message(3, Fields().message(31, Fields().bytes(1, nonce).bytes(2, proof))).encode()))
             }
             27 -> {
                 val right = account.message(32)?.bytes(1).contentEquals(checkNotNull(keys).appConfirmation())
-                val answer = Fields().int(1, 1).int(2, 27).message(3, Fields().message(33, Fields().bool(1, right).int(2, capabilities.toInt()).int(3, 5))).encode()
+                val answer = band.says(Fields().int(1, 1).int(2, 27).message(3, Fields().message(33, Fields().bool(1, right).int(2, capabilities.toInt()).int(3, 5))).encode())
                 // The phone is connected as soon as it hears this. A workout begun on the wrist right then isn't one begun out of reach.
                 ready = right
                 say(answer, hidden = null)

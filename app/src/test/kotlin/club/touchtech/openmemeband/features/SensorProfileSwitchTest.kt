@@ -52,7 +52,7 @@ class SensorProfileSwitchTest {
 
     /** The band's own: every 10 minutes, oxygen all day, stress on. */
     private val has = mutableMapOf(
-        SettingKind.HEART_RATE to Fields().bool(1, false).int(2, 10).encode(),
+        SettingKind.HEART_RATE to Fields().bool(1, false).int(2, 10).bool(3, false).int(4, 120).encode(),
         SettingKind.SPO2 to Fields().bool(1, false).int(2, 2).encode(),
         SettingKind.STRESS to Fields().bool(1, true).encode(),
     )
@@ -139,7 +139,7 @@ class SensorProfileSwitchTest {
         val period = LifeModes.Period("p", LifeMode.TRAVEL, 1, 2, sensors = true, band = BAND)
         LifeModeStore.save(context, period)
         sync.onDisconnected()
-        has[SettingKind.HEART_RATE] = Fields().bool(1, false).int(2, 5).encode()
+        has[SettingKind.HEART_RATE] = Fields().bool(1, false).int(2, 5).bool(3, false).int(4, 120).encode()
         val modes = LifeModeSwitch(context, scope, BandAlarms(link, scope), profiles) { name }
         val end = soon {
             val change = modes.putBack(period)

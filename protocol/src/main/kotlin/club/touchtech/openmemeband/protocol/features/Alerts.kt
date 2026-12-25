@@ -165,6 +165,7 @@ public object Alerts {
     internal const val F_DISMISS = 4
     internal const val F_CANNED_REQUEST = 8
     internal const val F_CANNED = 9
+    internal const val F_CANNED_RESULT = 11
     internal const val F_SMS_REPLY = 12
     internal const val F_REPLY_STATUS = 13
     internal const val F_ICON_REPLY = 14

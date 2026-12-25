@@ -37,7 +37,7 @@ class BandVibrations {
         },
     )
 
-    /** Takes a 2/47, 2/58, 2/60 or 2/61. Says 0 for done, 1 for no room and 2 for an id it doesn't have. */
+    /** Takes a 2/47, 2/58, 2/60 or 2/61. Says 0 for done, 1 for no room and [FAILED], also for an id it doesn't have. */
     fun change(subtype: Int, system: Message): Int {
         when (subtype) {
             47 -> system.message(39)!!.let { uses[it.int(1)!!] = it.int(2)!! }
@@ -48,9 +48,9 @@ class BandVibrations {
             }
             60 -> {
                 val new = system.message(40)!!
-                (stored.firstOrNull { it.id == new.int(1) } ?: return 2).name = new.text(2)!!.take(nameLength)
+                (stored.firstOrNull { it.id == new.int(1) } ?: return FAILED).name = new.text(2)!!.take(nameLength)
             }
-            61 -> if (!stored.removeAll { it.id == system.message(42)!!.int(1) }) return 2
+            61 -> if (!stored.removeAll { it.id == system.message(42)!!.int(1) }) return FAILED
         }
         return 0
     }
@@ -62,5 +62,9 @@ class BandVibrations {
 
     private fun written(segments: List<ByteArray>) = segments.map(::Message).joinToString(" ") {
         (if (it.int(1) == 1) "+" else "-") + it.int(2) + (it.int(3)?.let { strength -> "/$strength" } ?: "")
+    }
+
+    companion object {
+        const val FAILED = 2
     }
 }

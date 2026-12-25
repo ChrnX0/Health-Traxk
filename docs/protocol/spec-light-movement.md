@@ -16,7 +16,7 @@ Notation: `8/61` = `Command.type 8`, `subtype 61`. `Health.N` = field N of `Comm
 | Cmd | Dir | Body | Answer |
 |---|---|---|---|
 | 8/61 | P→B | none | `Health.58 {1 on (bool), 2 number (one byte)}` |
-| 8/62 | P→B | `Health.58 {1 on, 2 number}`, both required | Status 0, or 3 when it couldn't be stored |
+| 8/62 | P→B | `Health.58 {1 on, 2 number}`, both required | `10 {}`, or `10 {3: ""}` when it couldn't be stored |
 
 - The band only keeps field 2 and gives it back. What it is for isn't known, so it goes back as it came.
 - It takes effect at once and again each time the band starts. The first numbers are those of the next minute, in the same file.

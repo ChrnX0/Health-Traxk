@@ -24,9 +24,9 @@ import org.junit.Test
 class BandPreferencesTest : RealApp() {
     private val band by lazy { SimulatedBand(app) }
 
-    private fun openConnected() {
+    private fun openConnected(model: String = SimulatedBand.BAND_10) {
         open()
-        band.connect()
+        band.connect(model = model)
         settle(1_500)
     }
 
@@ -49,7 +49,6 @@ class BandPreferencesTest : RealApp() {
             Option(Route.Alerts, "Acender a tela da pulseira", { band.lightsUp }) { band.lightsUp = it },
             Option(Route.Alerts, "Só com o celular bloqueado", { band.onlyLocked == 1 }) { band.onlyLocked = if (it) 1 else 2 },
             Option(Route.Alerts, "Só com a pulseira no corpo", { band.onlyWorn == 1 }) { band.onlyWorn = if (it) 1 else 2 },
-            Option(Route.Alerts, "Avisos com o pulso abaixado", { band.wristDown == 1 }) { band.wristDown = if (it) 1 else 2 },
         )
     }
 
@@ -100,12 +99,22 @@ class BandPreferencesTest : RealApp() {
         }
     }
 
-    /** Of these firmware 3.2.7 can say no to the lock, the light of the screen and the three about when it shows alerts. */
+    /** Of these firmware 3.2.7 can only say no to the lock. */
     @Test
-    fun `a switch that the band refuses goes back, and it is told`() {
+    fun `a lock that the band refuses goes back, and it is told`() {
         openConnected()
+        refused(options.filter { it.page == Route.DisplayLock })
+    }
+
+    @Test
+    fun `a switch that another band refuses goes back, and it is told`() {
+        openConnected(model = SimulatedBand.ANOTHER)
+        refused(options.filter { it.page !is Route.SettingsSub })
+    }
+
+    private fun refused(options: List<Option>) {
         band.refuses += setOf("2/21", "7/7", "2/15")
-        for ((page, group) in options.filter { it.page !is Route.SettingsSub }.groupBy { it.page }) {
+        for ((page, group) in options.groupBy { it.page }) {
             go(page)
             for (option in group) {
                 val before = states()
