@@ -1,0 +1,257 @@
+package club.touchtech.openmemeband.ui
+
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.putSamples
+import club.touchtech.openmemeband.protocol.activity.LifeMode
+import club.touchtech.openmemeband.protocol.activity.LifeModes
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.today.Period
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The weeks of training: their card on the Treinos tab, their page and what a workout gives them. The heart rate is in zone 1 from 90 on, in 3 from 126 and in 4 from 144. */
+class TrainingWeeksScreenTest : RealApp() {
+    private val store get() = app.features.health.store
+
+    /** The first day of this week. */
+    private val now = Period.WEEK.startOf(LocalDate.now())
+
+    /** Early on a day of the week so many weeks [back], this one being 0. */
+    private fun at(back: Int, day: Int = 0): Long = now.minusWeeks(back.toLong()).plusDays(day.toLong()).atTime(0, 5).atZone(ZoneId.systemDefault()).toEpochSecond()
+
+    /** A run of so many [minutes] in each of the last weeks before this one, the oldest first, in zone 4: four points a minute. */
+    private fun before(vararg minutes: Int = USUAL) = minutes.forEachIndexed { i, m -> store.putBeats(at(minutes.size - i), m to 150) }
+
+    private fun says(text: String) = assertTrue("no text is '$text': ${texts().distinct().take(80)}", await { texts().any { it == text } })
+
+    /** The text that begins with [start], whole: what a row or a card says. */
+    private fun row(start: String): String {
+        assertTrue("nothing begins with '$start': ${texts().distinct().take(80)}", await { texts().any { it.startsWith(start) } })
+        return texts().first { it.startsWith(start) }
+    }
+
+    private fun page(sport: String? = null) {
+        open(height = 6000)
+        go(Route.TrainingWeeks(sport))
+    }
+
+    @Test
+    fun `the card holds the time of this week against the usual one, and opens the page`() {
+        before()
+        store.putBeats(at(0), 60 to 150)
+        open(height = 6000)
+        go(Tab.WORKOUTS)
+        val card = row("Esta semana")
+        assertTrue(card, card.startsWith("Esta semana 1h 00m 1 treino"))
+        assertTrue(card, "Já acima do seu normal, de 20 min a 55 min" in card)
+        tap("Esta semana")
+        says("Semanas de treino")
+        says("Todos os treinos")
+        says("240 pontos")
+        says("Já acima do seu normal, de 79 a 218 pontos")
+    }
+
+    @Test
+    fun `a week that isn't over is only told to be above`() {
+        before()
+        store.putBeats(at(0), 10 to 150)
+        page()
+        says("40 pontos")
+        says("Seu normal é de 79 a 218 pontos por semana")
+        tap("Duração")
+        says("Seu normal é de 20 min a 55 min por semana")
+        tap("Zonas 4 e 5")
+        says("10 min")
+        says("Seu normal é de 20 min a 55 min por semana")
+    }
+
+    @Test
+    fun `a large sum has its thousands apart, in the figure and in the usual range`() {
+        before(250, 260, 270, 250, 260, 270, 250)
+        store.putBeats(at(0), 300 to 150)
+        page()
+        says("1.200 pontos")
+        assertTrue("no range of large sums: ${texts().distinct().take(40)}", await { texts().any { Regex("Já acima do seu normal, de \\d{3} a 1\\.\\d{3} pontos").matches(it) } })
+    }
+
+    @Test
+    fun `a week over is held against those before it`() {
+        before(30, 40, 30, 50, 40, 30, 40, 50, 30, 10, 90)
+        page()
+        says("Nenhum treino ainda")
+        tap("Semana anterior")
+        says("360 pontos")
+        says("Acima do seu normal, de 61 a 219 pontos")
+        tap("Semana anterior")
+        says("40 pontos")
+        says("Abaixo do seu normal, de 69 a 228 pontos")
+        tap("Semana anterior")
+        says("120 pontos")
+        assertSees("Dentro do seu normal, ")
+        assertFalse("no week in this one's past is this week", sees("Esta semana"))
+    }
+
+    @Test
+    fun `without seven weeks to go by it says how many are missing`() {
+        before(30, 40, 30)
+        store.putBeats(at(0), 10 to 150)
+        open(height = 6000)
+        go(Tab.WORKOUTS)
+        assertTrue(row("Esta semana"), "Faltam 4 semanas para saber seu normal" in row("Esta semana"))
+        go(Route.TrainingWeeks())
+        says("Faltam 4 semanas para saber seu normal")
+        tap("Semana anterior")
+        says("Faltaram 5 semanas antes desta para saber seu normal")
+    }
+
+    @Test
+    fun `a trip doesn't count for what is usual, as soon as it is told`() {
+        before(30, 40, 30, 50, 40, 30, 40)
+        page()
+        says("Seu normal é de 83 a 205 pontos por semana")
+        val first = now.minusWeeks(3).toEpochDay()
+        LifeModeStore.save(app, LifeModes.Period("trip", LifeMode.TRAVEL, first, first + 6))
+        says("Falta 1 semana para saber seu normal")
+    }
+
+    @Test
+    fun `a bar tells its week, and a second tap opens it`() {
+        before()
+        page()
+        val told = tips("Esforço por semana")
+        assertEquals("every week of the chart", 12, told.size)
+        assertTrue("$told", told[10].endsWith(" · 160 pontos ›"))
+        assertTrue("this one is open: $told", told[11].endsWith(" · Nenhum treino"))
+        val first = 0.5f / 12
+        assertTrue(touched("Esforço por semana", first).orEmpty().endsWith(" · 120 pontos ›"))
+        touched("Esforço por semana", first)
+        says("120 pontos")
+        assertFalse(sees("Esta semana"))
+    }
+
+    @Test
+    fun `the time in each zone is held against that of all the weeks`() {
+        before()
+        store.putBeats(at(0), 10 to 80, 10 to 100, 20 to 130)
+        page()
+        says("Tempo em cada zona")
+        assertEquals("Abaixo da zona 1 10 min · 2% nas 12 semanas 25%", row("Abaixo da zona 1"))
+        assertEquals("Zona 1 10 min · 2% nas 12 semanas 25%", row("Zona 1"))
+        assertEquals("Zona 3 20 min · 5% nas 12 semanas 50%", row("Zona 3"))
+        assertEquals("Zona 4 0 min · 91% nas 12 semanas 0%", row("Zona 4 "))
+        assertFalse("nobody was in it", sees("Zona 5"))
+        assertFalse(sees("Zona 2"))
+    }
+
+    @Test
+    fun `a zone that comes to nothing in a hundred isn't told`() {
+        before()
+        store.putBeats(at(5, day = 1), 1 to 80)
+        store.putDone(at(0), RUN, seconds = 3_600)
+        store.putSamples(at(0), List(361) { HealthStore.Sample(at(0) + it * 10, if (it < 3) 130 else 150, null, null) })
+        page()
+        assertEquals("Zona 3 menos de 1 min · 0% nas 12 semanas 1%", row("Zona 3"))
+        assertFalse("a minute of eight hours", sees("Abaixo da zona 1"))
+    }
+
+    @Test
+    fun `each workout of the week tells its share, as its own page does`() {
+        store.putBeats(at(0), 30 to 150)
+        store.putBeats(at(0) + 7_200, 40 to 100, sport = RIDE)
+        store.putBeats(at(1), 50 to 150)
+        page()
+        says("160 pontos")
+        says("Treinos da semana")
+        assertTrue(row("Corrida ao ar livre").endsWith("120 pontos"))
+        tap("Duração")
+        assertTrue(row("Ciclismo ao ar livre").endsWith("40 min"))
+        tap("Esforço")
+        assertTrue(row("Ciclismo ao ar livre").endsWith("40 pontos"))
+        tap("Ciclismo ao ar livre")
+        says("Esforço 40 pontos 1 ponto por minuto na zona 1, até 5 na zona 5")
+        // Which one that is stands beside its name.
+        says("1 · Leve")
+        says("5 · VO₂ máximo")
+    }
+
+    @Test
+    fun `the type chosen on the tab is the one of the page`() {
+        store.putBeats(at(0), 30 to 150)
+        store.putBeats(at(0) + 7_200, 40 to 100, sport = RIDE)
+        open(height = 6000)
+        go(Tab.WORKOUTS)
+        tap("Todos os tipos")
+        tap("Ciclismo ao ar livre")
+        assertTrue(row("Esta semana"), row("Esta semana").startsWith("Esta semana 40 min 1 treino"))
+        tap("Esta semana")
+        says("40 pontos")
+        assertFalse(sees("Todos os treinos"))
+        assertFalse(sees("Corrida ao ar livre"))
+    }
+
+    @Test
+    fun `without a heart rate only the time is added up`() {
+        store.putDone(at(0), RUN, seconds = 1_800)
+        page()
+        says("30 min")
+        assertSees("Nenhum treino destas semanas tem batimento")
+        for (gone in listOf("pontos", "Zonas 4 e 5", "Tempo em cada zona")) assertFalse(gone, sees(gone))
+    }
+
+    @Test
+    fun `without zones to go by it asks for the profile`() {
+        store.putBeats(at(0), 30 to 150)
+        open(height = 6000)
+        runBlocking { app.features.update { it.copy(profile = null) } }
+        go(Route.TrainingWeeks())
+        says("30 min")
+        assertSees("o app precisa das suas zonas de frequência cardíaca")
+        tap("Preencher o perfil")
+        assertSees("Definir perfil e metas")
+    }
+
+    @Test
+    fun `a heart rate with holes leaves the points as the least they were`() {
+        before()
+        store.putDone(at(0), RUN, seconds = 3_600)
+        store.putSamples(at(0), List(181) { HealthStore.Sample(at(0) + it * 10, 150, null, null) })
+        page()
+        says("120 pontos")
+        says("Só 50% do tempo de treino tem batimento, então o número real pode ser maior.")
+        assertTrue(tips("Esforço por semana").last(), tips("Esforço por semana").last().endsWith(" · pelo menos 120 pontos"))
+        assertEquals("Sem batimento 30 min · 6% nas 12 semanas 50%", row("Sem batimento"))
+        tap("Duração")
+        says("1h 00m")
+        assertFalse("nothing is missing of the time", sees("o número real pode ser maior"))
+        tap("Corrida ao ar livre")
+        says("Esforço 120 pontos Só 50% do treino tem batimento, então foi pelo menos isso")
+    }
+
+    @Test
+    fun `how it is worked out is told for what is shown`() {
+        before()
+        page()
+        explain("Todos os treinos")
+        assertSees("É o método de Edwards (1993)")
+        assertSees("nove em cada dez das semanas anteriores")
+        assertSees("não prevê lesão")
+        tap("Duração")
+        assertFalse(sees("Edwards"))
+        assertSees("nove em cada dez das semanas anteriores")
+    }
+
+    private companion object {
+        /** Eleven weeks: with four points a minute, 79 to 218 points or 20 to 55 minutes are usual after them. */
+        val USUAL = intArrayOf(30, 40, 30, 50, 40, 30, 40, 50, 30, 40, 40)
+        const val RUN = 1
+        const val RIDE = 6
+    }
+}

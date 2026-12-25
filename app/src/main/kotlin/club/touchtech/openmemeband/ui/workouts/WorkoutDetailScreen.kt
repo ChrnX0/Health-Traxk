@@ -65,6 +65,7 @@ import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.Training
+import club.touchtech.openmemeband.protocol.activity.TrainingWeeks
 import club.touchtech.openmemeband.protocol.activity.WorkoutComparison
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
@@ -191,7 +192,9 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         val route = extras?.route.orEmpty()
         if (route.size > 1) item(key = "route") { RouteCard(w, route) }
         val hr = extras?.heartRate.orEmpty()
-        if (hr.size > 1) item(key = "heart") { HeartCard(w, hr, extras?.zones) }
+        // The band may tell the time in each zone of a workout whose readings it didn't keep.
+        val gave = extras?.heart
+        if (hr.size > 1 || gave != null) item(key = "heart") { HeartCard(w, hr, extras?.zones?.takeIf { it.totalSeconds > 0 }, gave) }
         story?.takeIf { it.heart != null || it.drift != null }?.let { found ->
             item(key = "pace-heart") { HeartAtPaceCard(found.heart, found.drift, treadmill = !sport.outdoor, displayZone) }
         }
@@ -365,7 +368,7 @@ private fun RouteCard(w: HealthStore.Workout, route: List<HealthStore.Point>) {
 }
 
 @Composable
-private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: HeartZones?) {
+private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: HeartZones?, gave: TrainingWeeks.Heart?) {
     val c = Omb.colors
     val label = stringResource(R.string.h_heart_rate)
     val colors = zoneColors()
@@ -373,21 +376,36 @@ private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: 
         Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CardHead(label, stringResource(R.string.workouts_hr_avg_max, w.avgHr ?: 0, w.maxHr ?: 0), R.drawable.ic_favorite, c.heart)
-        HeartChart(
-            hr,
-            line = c.heart,
-            fill = c.roseContainer,
-            height = 72.dp,
-            description = label,
-            modifier = Modifier.fillMaxWidth(),
-            zoneThresholds = zones?.thresholds,
-            zoneColors = colors,
-            workoutStart = w.start,
-        )
+        CardHead(label, if (w.avgHr != null && w.maxHr != null) stringResource(R.string.workouts_hr_avg_max, w.avgHr, w.maxHr) else null, R.drawable.ic_favorite, c.heart)
+        if (hr.size > 1) {
+            HeartChart(
+                hr,
+                line = c.heart,
+                fill = c.roseContainer,
+                height = 72.dp,
+                description = label,
+                modifier = Modifier.fillMaxWidth(),
+                zoneThresholds = zones?.thresholds,
+                zoneColors = colors,
+                workoutStart = w.start,
+            )
+        }
         if (zones != null) ZoneRows(zones, colors, w.seconds())
+        if (gave != null) Effort(TrainingWeeks.Workout(w.start, w.seconds(), gave))
     }
 }
+
+/** What the workout gives its week. */
+@Composable
+private fun Effort(gave: TrainingWeeks.Workout) = MeasureGrid(
+    listOf(
+        Measure(
+            stringResource(R.string.live_effort), counted(R.plurals.effort_points, gave.effort ?: 0),
+            if (gave.whole) stringResource(R.string.weeks_effort_scale) else stringResource(R.string.weeks_effort_partial, gave.readPercent),
+        ),
+    ),
+    maxColumns = 1, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 0.dp,
+)
 
 /** Time in each zone, lowest first, with the zone's bpm range and share. */
 @Composable
@@ -439,7 +457,9 @@ private fun ZoneName(method: ZoneMethod, zone: HeartZone, modifier: Modifier) {
         else -> null
     }
     Column(modifier) {
-        Text(zoneName(method, zone.index), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.text)
+        // The points of the effort, and the weeks of training, go by its number.
+        val name = zoneName(method, zone.index).let { if (method == ZoneMethod.CUSTOM) it else stringResource(R.string.today_sub, "${zone.index + 1}", it) }
+        Text(name, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.text)
         if (range != null) Text(range, style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
 }

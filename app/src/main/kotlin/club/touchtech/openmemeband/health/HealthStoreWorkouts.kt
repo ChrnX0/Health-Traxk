@@ -442,6 +442,16 @@ internal fun HealthStore.routeMarks(): Map<Long, String> = readableDatabase.rawQ
 ).use { c -> c.map { it.getLong(0) to "${it.getInt(1)}-${it.getLong(2)}-${it.getInt(3)}" } }.toMap()
 
 /**
+ * What tells the heart rate of each workout from another one: how many readings it has, when it was at the last one, and the band's summary with
+ * its zones. Without the workouts that have no heart rate of their own. The readings themselves aren't looked at: years of training are a million.
+ */
+internal fun HealthStore.heartMarks(): Map<Long, String> = readableDatabase.rawQuery(
+    "SELECT s.workout, COUNT(*), MAX(s.ts), (SELECT r.key FROM workouts w JOIN raw_files r ON r.key = w.file WHERE w.start = s.workout) FROM workout_samples s " +
+        "WHERE s.workout > 0 GROUP BY s.workout HAVING EXISTS (SELECT 1 FROM workout_samples h WHERE h.workout = s.workout AND h.hr > 0)",
+    null,
+).use { c -> c.map { it.getLong(0) to "${it.getInt(1)}-${it.getLong(2)}-${it.getString(3)}" } }.toMap()
+
+/**
  * Phone-recorded points are stored under workout 0 until the band's summary arrives; then the
  * ones inside the workout move to it.
  */
