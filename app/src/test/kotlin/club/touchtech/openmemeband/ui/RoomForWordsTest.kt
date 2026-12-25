@@ -31,6 +31,7 @@ import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FigureWithNotes
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.TextButton
@@ -372,6 +373,23 @@ class RoomForWordsTest : RealApp() {
             within((at(said)!!.width * 0.8f).dp)
             assertTrue("$it has one line", lines(said).size > 1)
             assertEquals(if (it in held) listOf("tears a word of '$said'") else emptyList(), badTexts())
+        }
+    }
+
+    /** Else the title of a page touches the status bar above it and the first card below. */
+    @Test
+    fun `a title of any number of lines has air over and under it`() {
+        val title = "Descobertas do sono"
+        val from = "Desde 12 de dezembro"
+        for (fontScale in listOf(1f, 2f)) {
+            if (fontScale > 1f) dropScreen()
+            show(fontScale) { Column { OmbTopBar(title, onBack = {}, subtitle = from); Text("Primeiro cartão") } }
+            for (room in listOf(384.dp, 240.dp)) {
+                within(room)
+                val first = at(title)!!
+                assertTrue("at $fontScale in $room: $first", first.top >= 8f)
+                assertTrue("at $fontScale in $room", at("Primeiro cartão")!!.top - at(from)!!.bottom >= 8f)
+            }
         }
     }
 

@@ -399,7 +399,8 @@ fun OmbTopBar(
         // A word of the title is never split to make room for a button: then the buttons go under it.
         val under = side.width > 0 && second.single().minIntrinsicWidth(Constraints.Infinity) > beside
         val text = second.single().measure(loose.copy(maxWidth = (if (under) room else beside).coerceAtLeast(0)))
-        val line = maxOf(64.dp.roundToPx(), arrow.height, text.height, if (under) 0 else side.height)
+        // Large text fills the bar: then the title would touch the clock of the phone over it and the first card below.
+        val line = maxOf(64.dp.roundToPx(), arrow.height, text.height + 2 * 8.dp.roundToPx(), if (under) 0 else side.height)
         layout(constraints.maxWidth, if (under) line + side.height else line) {
             arrow.placeRelative(0, Alignment.CenterVertically.align(arrow.height, line))
             text.placeRelative(arrow.width + gap, Alignment.CenterVertically.align(text.height, line))
