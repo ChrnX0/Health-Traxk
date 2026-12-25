@@ -499,8 +499,8 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
             }
             is BandEvent.Unhandled -> {
                 val decoded = Incoming.parse(event.type, event.subtype, event.command)
-                // Once-a-second streams: delivered, not logged.
-                if (decoded is Incoming.Realtime || (decoded is Incoming.Workout && decoded.message is WorkoutMessage.Stats)) {
+                // Streams of a workout, the question for the location among them: delivered, not logged.
+                if (decoded is Incoming.Realtime || decoded is Incoming.Workout && (decoded.message is WorkoutMessage.Stats || decoded.message is WorkoutMessage.Open)) {
                     deliver(decoded)
                     return
                 }
