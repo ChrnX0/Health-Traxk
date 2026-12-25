@@ -253,7 +253,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
 }
 
 /** How long the typing of a note has to rest before it is written down. */
-internal const val NOTE_REST_MS = 500L
+private const val NOTE_REST_MS = 500L
 
 /**
  * The note of a session. It is written down once its typing rests, or when the field goes, and not at each letter: every time, the whole log goes to
