@@ -25,11 +25,15 @@ import club.touchtech.openmemeband.features.TraxkBandApp
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.features.mediaApp
 import club.touchtech.openmemeband.health.ExternalRow
+import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.WristQuestionStore
 import club.touchtech.openmemeband.health.putExternal
+import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.features.AppFile
 import club.touchtech.openmemeband.protocol.features.BandCodes
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
+import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.protocol.rules.Action
 import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.protocol.rules.Audience
@@ -66,6 +70,27 @@ class WholeNamesTest : WholeTexts() {
             go(Route.OtherAppMetric("pressure"))
             assertSees("Maior")
             assertWhole("the pressure at $size")
+        }
+    }
+
+    /** An app that isn't installed, and whose name nobody here knows, goes by its package. */
+    @Test
+    fun `what the own monitor and another app measured is whole, together and each by itself`() {
+        val other = "br.com.clinica.saude.pressao_arterial"
+        fun morning(back: Long) = today.minusDays(back).atTime(7, 10)
+        val pressed = (1L..5L).map { PressureReading(morning(it), 159, 114, 118, moved = true, irregular = true, cuffWell = false, wristWell = false) }
+        app.features.health.store.apply {
+            putOmron(pressed.mapIndexed { place, it -> OmronRecord(place, byteArrayOf(place.toByte()), it) }, OmronOwner("5f1c09aa", 0))
+            putExternal((4L..20L).map { back -> at(7, 10, today.minusDays(back)).let { ExternalRow("p$back", "pressure", it, it, null, 159.0, 114.0, app = other) } }, 1)
+        }
+        atEverySize {
+            val (together, monitor) = listOf(R.string.omron_together, R.string.omron_monitor).map(::told)
+            go(Route.OtherAppMetric("pressure"))
+            assertSees(together)
+            still().map { "together: $it" } + listOf(monitor, other).flatMap { who ->
+                tap(who)
+                still().map { "$who: $it" }
+            }
         }
     }
 

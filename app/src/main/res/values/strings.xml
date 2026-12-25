@@ -278,7 +278,7 @@
     <string name="h_data_csv_note">A zip with one spreadsheet per kind of data. The one named days_as_shown has each day with the numbers you see in the app. The others have what was recorded: daily totals, every minute, sleep with your corrections beside it, workouts and routes.</string>
     <string name="h_hc_title">Health Connect</string>
     <string name="h_hc_switch">Sync with Health Connect</string>
-    <string name="h_hc_switch_sub">Sends what the band measured and reads what other apps recorded, in the background</string>
+    <string name="h_hc_switch_sub">Sends what the band, the scale and the blood pressure monitor measured and reads what other apps recorded, in the background</string>
     <string name="h_hc_export_all">Send all history</string>
     <string name="h_hc_open">Open Health Connect</string>
     <string name="h_hc_missing">Health Connect isn\'t available on this phone.</string>

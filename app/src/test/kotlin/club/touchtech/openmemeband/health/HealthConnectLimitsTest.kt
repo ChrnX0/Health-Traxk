@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ActivityIntensityRecord
+import androidx.health.connect.client.records.BasalMetabolicRateRecord
+import androidx.health.connect.client.records.BloodPressureRecord
+import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.CyclingPedalingCadenceRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ElevationGainedRecord
@@ -22,6 +25,7 @@ import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
+import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.testing.stubs.Stub
 import androidx.health.connect.client.units.Energy
@@ -29,8 +33,12 @@ import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.omron.BodyReading
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
+import club.touchtech.openmemeband.protocol.omron.PressureReading
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -279,11 +287,18 @@ class HealthConnectLimitsTest {
         store.putBreaths(night, night + 28_800, -10_800, 14.0)
         walk(night + 36_000, hours = 1)
         outside(night + 50_400, hours = 1, sport = 6, file = 23)
+        val morning = LocalDateTime.ofEpochSecond(night + 30_000, 0, ZoneOffset.ofHours(-3))
+        val measured = listOf(
+            BodyReading(morning, 80.05, fat = 28.1, muscle = 31.9, visceral = 11, bmr = 1717, bmi = 27.0, number = 7),
+            PressureReading(morning, 121, 78, 61, moved = false, irregular = false, cuffWell = true, wristWell = true),
+        )
+        store.putOmron(measured.map { OmronRecord(0, ByteArray(0), it) }, OmronOwner("5f1c09aa", 0), ZoneOffset.ofHours(-3))
         assertTrue(export.export().startsWith("Exported"))
         val kinds = listOf(
             StepsRecord::class, DistanceRecord::class, ActiveCaloriesBurnedRecord::class, HeartRateRecord::class, RestingHeartRateRecord::class,
             OxygenSaturationRecord::class, SleepSessionRecord::class, ExerciseSessionRecord::class, Vo2MaxRecord::class, SpeedRecord::class, StepsCadenceRecord::class,
             CyclingPedalingCadenceRecord::class, ElevationGainedRecord::class, RespiratoryRateRecord::class, HeartRateVariabilityRmssdRecord::class, ActivityIntensityRecord::class,
+            WeightRecord::class, BodyFatRecord::class, BasalMetabolicRateRecord::class, BloodPressureRecord::class,
         )
         assertEquals(kinds.mapTo(HashSet()) { it.java.simpleName }, sent)
     }

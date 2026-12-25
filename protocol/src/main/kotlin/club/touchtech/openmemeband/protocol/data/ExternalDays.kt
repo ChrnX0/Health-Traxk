@@ -1,8 +1,8 @@
 package club.touchtech.openmemeband.protocol.data
 
 /**
- * Turns what other apps recorded into one number a day, always from a single app: two apps that counted the same
- * walk must never be added up.
+ * Turns what other apps recorded into one number a day, from a single app wherever a day adds up: two apps that
+ * counted the same walk must never be added up.
  */
 public object ExternalDays {
     /** How several readings of one day become the day's number. */
@@ -20,7 +20,7 @@ public object ExternalDays {
         .map { it.key }
 
     /**
-     * [readings] of one app as points of [step] days, the last one ending on [until]. Null where nothing was
+     * [readings] as points of [step] days, the last one ending on [until]. Null where nothing was
      * recorded: a gap isn't zero. A point of several days is the average of the days that have a number, without [open],
      * a day still adding up, unless it is all there is.
      */

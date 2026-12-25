@@ -86,11 +86,22 @@ internal fun HealthStore.external(kind: String, from: Long, to: Long, limit: Int
     arrayOf(kind, from.toString(), to.toString(), limit.toString()),
 ).use { c -> c.map { it.external() } }
 
-/** The same with what the own devices measured, and without the [others] only that. Of two from the same moment, the own one comes first. */
-internal fun HealthStore.measured(kind: String, from: Long, to: Long, limit: Int = Int.MAX_VALUE, others: Boolean = true): List<ExternalRow> {
+/**
+ * The same with what the own devices measured, and without the [others] only that. A measurement that both have is there twice. Of two from the same
+ * moment, the own one comes first. No more than [limit] of each.
+ */
+internal fun HealthStore.recorded(kind: String, from: Long, to: Long, limit: Int = Int.MAX_VALUE, others: Boolean = true): List<ExternalRow> {
     val own = ownRows(kind, from, to, limit)
     val theirs = if (others) external(kind, from, to, limit) else emptyList()
-    return if (own.isEmpty()) theirs else (own + theirs).sortedByDescending { it.start }.take(limit)
+    return if (own.isEmpty()) theirs else (own + theirs).sortedByDescending { it.start }
+}
+
+/** The last [limit] of them, each measurement once. */
+internal fun HealthStore.measured(kind: String, from: Long, to: Long, limit: Int = Int.MAX_VALUE, others: Boolean = true): List<ExternalRow> {
+    val all = recorded(kind, from, to, limit, others)
+    val once = all.once(kind)
+    // So many may have been left out that older ones are missing.
+    return if (once.size < limit && all.size >= limit) measured(kind, from, to, limit * 2, others).take(limit) else once.take(limit)
 }
 
 /** The last [limit] weights that scales measured, newest first, without the ones nobody has: the own scale and, with [others], those of other apps. */

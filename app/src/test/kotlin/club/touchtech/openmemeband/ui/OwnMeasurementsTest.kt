@@ -21,7 +21,9 @@ import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
 
+/** Omron's app, which isn't installed here: the page knows its name all the same. */
 private const val OFFICIAL = "jp.co.omron.healthcare.omron_connect"
+private const val OFFICIAL_NAME = "OMRON connect"
 
 /**
  * What the user's own scale and blood pressure monitor measured, in the rest of the app: with Health Connect off too, beside what other apps wrote
@@ -46,6 +48,9 @@ class OwnMeasurementsTest : RealOmron() {
 
     /** The app reads it, and nothing stands in the way. */
     private fun reads(device: PretendOmron) = assertNull(read(device))
+
+    /** What the list of the open page of a measure says, from its title on. */
+    private fun records() = written().dropWhile { it != "Registros" }.drop(1).takeWhile { it != "Como é calculado" }
 
     // --- Hoje ---
 
@@ -114,6 +119,30 @@ class OwnMeasurementsTest : RealOmron() {
         assertSees("129/81 mmHg")
         assertSees("com.cuff")
         assertGone("121/78 mmHg")
+        tap("Pressão arterial")
+        assertSees("Todos juntos")
+        assertEquals("the page begins with the one that was tapped", "129/81 mmHg", written().first { it.endsWith(" mmHg") })
+        assertEquals(listOf("129/81 mmHg", "121/78 mmHg", "134/86 mmHg"), records().filter { it.endsWith(" mmHg") })
+    }
+
+    /** That app tells the moment when it got them, some seconds later, and knows nothing of what the monitor warned about. */
+    @Test
+    fun `what the user measured is their device's on Hoje, also when Omron's app has it too`() {
+        TourHealthConnect.turnOn(app)
+        monitor.press(0, today("00:01"), 141, 90, 71, irregular = true)
+        scale.weigh(0, today("00:01"), 80.45)
+        wrote(OFFICIAL, cuff(at("00:01") + 40, 141.0, 90.0), weight(at("00:01") + 40, 80.4))
+        paired(monitor)
+        paired(scale)
+        open(height = 6_000)
+        assertTrue("nothing of other apps was read", await { app.features.health.others.state.value.version > 0 })
+        assertSees("141/90 mmHg")
+        assertSees("Medidor de pressão Omron")
+        assertSees("com aviso do medidor")
+        assertSees("80,5 kg")
+        assertSees("Balança Omron")
+        assertGone(OFFICIAL_NAME)
+        assertEquals("omron:scale", app.features.state.value.weights.measured?.app)
     }
 
     /** Without Health Connect the app shows nothing that other apps wrote, and what it had copied before is no news. */
@@ -156,7 +185,9 @@ class OwnMeasurementsTest : RealOmron() {
         open(height = 6_000)
         fetch()
         go(Route.OtherAppMetric("weight"))
-        // The one that measured on more days comes first.
+        assertSees("79,2 kg")
+        assertSees("81,0 kg")
+        tap("Balança Omron")
         assertSees("81,0 kg")
         assertGone("79,2 kg")
         tap("Como é calculado")
@@ -169,6 +200,44 @@ class OwnMeasurementsTest : RealOmron() {
         assertGone("O que os seus aparelhos mediram fica separado aqui.")
         tap("Balança Omron")
         assertSees("81,0 kg")
+    }
+
+    @Test
+    fun `what the own scale and other apps measured is one history, each weighing once, until the user picks one of them`() {
+        TourHealthConnect.turnOn(app)
+        for (back in 1L..3L) scale.weigh(0, today("00:01").minusDays(back), 80.0 + back)
+        // Omron's app has them since long before this phone read the scale.
+        wrote(OFFICIAL, *(2L..6L).map { weight(at("00:01", back = it) + 40, 80.0 + it) }.toTypedArray())
+        paired(scale)
+        open(height = 6_000)
+        fetch()
+        go(Route.OtherAppMetric("weight"))
+        assertSees("Todos juntos")
+        fun list(vararg said: String) = records().let { all -> all.filter { it.endsWith(" kg") } to said.map { name -> all.count { it == name } } }
+        fun kilos(back: IntRange) = back.map { "8$it,0 kg" }
+        assertEquals("each says who measured it", kilos(1..6) to listOf(3, 3), list("Balança Omron", OFFICIAL_NAME))
+        tap("Como é calculado")
+        assertSees("cada medida uma vez só")
+        tap(OFFICIAL_NAME)
+        assertEquals("all that it has, and its name is over them already", kilos(2..6) to listOf(0), list(OFFICIAL_NAME))
+        tap("Balança Omron")
+        assertEquals(kilos(1..3) to listOf(0), list("Balança Omron"))
+        tap("Todos juntos")
+        assertEquals(kilos(1..6), list().first)
+    }
+
+    @Test
+    fun `two apps are never put together where no device of the user's measured the same thing`() {
+        TourHealthConnect.turnOn(app)
+        wrote("com.scale", weight(at("00:10"), 79.2))
+        wrote("com.other", weight(at("00:20"), 78.8))
+        open(height = 6_000)
+        fetch()
+        go(Route.OtherAppMetric("weight"))
+        assertSees("78,8 kg")
+        assertSees("com.scale")
+        assertGone("Todos juntos")
+        assertGone("79,2 kg")
     }
 
     @Test
@@ -205,6 +274,7 @@ class OwnMeasurementsTest : RealOmron() {
         go(Route.OtherAppMetric("body_fat"))
         assertSees("24,3%")
         assertSees("Balança Omron")
+        assertGone("Todos juntos")
         back()
         go(Route.OtherAppMetric("bmr"))
         assertSees("1.712 kcal")

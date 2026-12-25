@@ -210,7 +210,8 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
         item {
             Explain(
                 stringResource(R.string.hcx_why_month), stringResource(R.string.hcx_why_twice), stringResource(R.string.hcx_why_intensity),
-                stringResource(R.string.hcx_why_notes), stringResource(R.string.hcx_why_apart), modifier = Modifier.onPage(),
+                stringResource(R.string.hcx_why_notes), stringResource(R.string.hcx_why_devices), stringResource(R.string.hcx_why_apart),
+                modifier = Modifier.onPage(),
             )
         }
     }
@@ -310,8 +311,11 @@ private fun WrittenKinds(health: HealthViewModel, status: HealthConnectExport.St
                         healthMetricLabel(kind.key),
                         when {
                             !allowed -> stringResource(R.string.hcx_state_off)
-                            kind.lastExportMillis == null -> stringResource(R.string.hcx_state_waiting)
-                            else -> counted(R.plurals.traxk_hc_type_last, kind.lastCount ?: 0, ago(kind.lastExportMillis))
+                            kind.lastExportMillis == null && kind.held == 0 -> stringResource(R.string.hcx_state_waiting)
+                            else -> listOfNotNull(
+                                kind.lastExportMillis?.let { counted(R.plurals.traxk_hc_type_last, kind.lastCount ?: 0, ago(it)) },
+                                kind.held.takeIf { it > 0 }?.let { counted(R.plurals.hcx_state_held, it) },
+                            ).joinToString("\n")
                         },
                         // The route goes with its workout.
                         trailing = if (on && allowed && kind.key != "route") ({
@@ -345,6 +349,10 @@ private fun healthMetricLabel(key: String): String = stringResource(
         "intensity" -> R.string.traxk_hc_type_intensity
         "planned" -> R.string.traxk_hc_type_planned
         "mindfulness" -> R.string.traxk_hc_type_mindfulness
+        "weight" -> R.string.hcx_k_weight
+        "body_fat" -> R.string.hcx_k_body_fat
+        "bmr" -> R.string.hcx_k_bmr
+        "pressure" -> R.string.hcx_k_pressure
         else -> error(key)
     },
 )

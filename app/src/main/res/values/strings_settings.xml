@@ -111,7 +111,7 @@
     <string name="settings_perm_location_privacy">Only used during a band workout</string>
     <string name="settings_perm_hc_eyebrow">For export</string>
     <string name="settings_perm_hc_title">Allow Health Connect</string>
-    <string name="settings_perm_hc_body">Sends your steps, sleep, heart rate and workouts to Health Connect, and shows here what your other apps record there.</string>
+    <string name="settings_perm_hc_body">Sends your steps, sleep, heart rate, workouts, weight and blood pressure to Health Connect, and shows here what your other apps record there.</string>
     <string name="settings_perm_hc_why1">Use your data in other apps</string>
     <string name="settings_perm_hc_why2">Scale, blood pressure and other apps\' data in one place, apart from the band\'s</string>
     <string name="settings_perm_hc_privacy">You choose which kinds to allow</string>

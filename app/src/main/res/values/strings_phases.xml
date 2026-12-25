@@ -919,7 +919,7 @@
     <string name="traxk_sources_none">no data</string>
     <string name="traxk_sources_bpm">%1$s\u00A0bpm</string>
     <string name="traxk_sources_min">%1$s\u00A0min</string>
-    <string name="traxk_shared_title">Don\'t repeat workouts and nights</string>
+    <string name="traxk_shared_title">Don\'t repeat workouts, nights and measurements</string>
     <string name="traxk_shared_sub">Leaves out what another app already recorded in Health Connect</string>
     <string name="traxk_cycle_import">Import from Health Connect</string>
     <string name="traxk_cycle_import_note">Brings in finished periods logged in other apps. The ones you logged here stay as they are.</string>
