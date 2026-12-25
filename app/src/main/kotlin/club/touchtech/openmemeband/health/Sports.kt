@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.health
 import androidx.annotation.StringRes
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.PhoneFix
+import club.touchtech.openmemeband.protocol.activity.RouteWay
 
 /**
  * Names, groups and export types for the band's workout kinds. The exact sport code (summary
@@ -27,7 +29,11 @@ object Sports {
         /** Pace per km is a meaningful figure (foot sports). */
         val pace: Boolean = false,
         @StringRes val nameRes: Int = R.string.workouts_live_workout,
-    )
+        val bike: Boolean = false,
+    ) {
+        /** Whether the best time over a usual distance says something: a way gone on foot or on a bike. */
+        val timed: Boolean get() = category == Category.OUTDOOR_DISTANCE && (pace || bike)
+    }
 
     private val OTHER = Sport("Workout", ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT, "workout", "Other")
 
@@ -75,6 +81,14 @@ object Sports {
  * The workout's distance, only for sports where distance means something (not strength): on its page, and in every file it leaves in.
  */
 internal fun HealthStore.Workout.shownDistance(): Int? = distanceM?.takeIf { it > 0 && Sports.of(this).distance }
+
+/**
+ * How far along its [route] the workout was at each moment, as long as the distance that its page tells. Its kilometres there and in Health Connect
+ * and its best times all come from this, so that no kilometre is ever faster than the fastest.
+ */
+internal fun HealthStore.Workout.way(route: List<HealthStore.Point>): RouteWay? = RouteWay.of(
+    route.map { PhoneFix(it.time, it.lat, it.lon, it.alt, accuracyM = it.accuracy?.toFloat()) }, shownDistance(), start, end, onFoot = Sports.of(this).pace,
+)
 
 /** How long the workout took: as the band tells it, or from its start to its end. */
 internal fun HealthStore.Workout.seconds(): Int = durationS ?: (end - start).toInt()
