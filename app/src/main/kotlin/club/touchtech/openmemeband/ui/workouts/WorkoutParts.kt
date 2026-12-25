@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,7 +22,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -36,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
@@ -43,10 +48,12 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.shownDistance
+import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.NO_FIGURE
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
@@ -59,6 +66,7 @@ import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.formatKm
 import club.touchtech.openmemeband.ui.today.timeFormat
+import club.touchtech.openmemeband.ui.trends.FigureUnit
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -139,6 +147,35 @@ internal fun MeasureGrid(cells: List<Measure>, maxColumns: Int, labelColor: Colo
     EvenColumns(if (largeText) minOf(maxColumns, 2) else maxColumns, colGap, lineGap = rowGap) {
         cells.forEach { StatCell(it.label, it.value, labelColor, valueColor, it.note) }
     }
+
+/** A large [figure] with its [unit], which goes under it where there is no room beside. */
+@Composable
+internal fun Amount(figure: String, unit: String) = FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    WholeText(figure, style = Omb.text.figureL, color = Omb.colors.text, modifier = Modifier.alignByBaseline())
+    FigureUnit(unit, Modifier.alignByBaseline())
+}
+
+/** One rung of a ladder, the highest on top: a bar at its side, its [name] and its [figure]. The one where the person stands says so in [here]. */
+@Composable
+internal fun LadderRung(name: String, figure: String, color: Color, here: String?) {
+    val bar = if (here != null) color else color.copy(alpha = RUNG_ALPHA)
+    BothEnds(
+        Modifier.fillMaxWidth().saidAsOne().drawBehind {
+            val wide = 6.dp.toPx()
+            drawRoundRect(bar, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - wide else 0f, 0f), Size(wide, size.height), CornerRadius(wide / 2))
+        }.padding(start = 18.dp, top = 8.dp, bottom = 8.dp),
+        start = {
+            Column {
+                WholeText(name, style = Omb.text.rowTitle, color = Omb.colors.text)
+                if (here != null) Text(here, style = Omb.text.meta, color = Omb.colors.textSecondary)
+            }
+        },
+        end = { Text(figure, style = Omb.text.figureS, color = Omb.colors.text) },
+    )
+}
+
+/** The bar of a rung where the person doesn't stand. */
+private const val RUNG_ALPHA = 0.18f
 
 /** A figure with its unit underneath ("28:41" over "time"). */
 @Composable

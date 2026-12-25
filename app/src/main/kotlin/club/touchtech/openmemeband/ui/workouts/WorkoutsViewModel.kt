@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.CompetedLiftStore
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.HealthStore
@@ -34,6 +35,7 @@ import club.touchtech.openmemeband.health.told
 import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.vo2s
 import club.touchtech.openmemeband.health.way
+import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
 import club.touchtech.openmemeband.health.workoutFields
@@ -269,6 +271,18 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     /** The latest value, alone in the list, or an empty list where there is none; null until it is known. */
     internal val latestVo2: StateFlow<List<HealthStore.Vo2>?> =
         health.store.changes.map { listOfNotNull(health.store.latestVo2()) }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    // --- strength ---
+
+    /** Where the load of [e] stands among the people who compete, and again as the body weight, the profile or what the user says of the exercise changes. */
+    internal fun competed(e: StrengthRecords.Exercise, zone: ZoneId): Flow<Competed> {
+        val person = hub.store.state.map { it.profile to it.weights }.distinctUntilChanged()
+        val others = health.others.state.map { it.version }.distinctUntilChanged()
+        return combine(person, others, health.store.changes, CompetedLiftStore.changes) { (profile, weights), _, _, _ ->
+            val answer = CompetedLiftStore.said(getApplication())[StrengthLog.key(e.name)]
+            Competed.of(e, answer, profile, weights, { health.store.weighings() }, zone)
+        }.distinctUntilChanged().flowOn(Dispatchers.IO)
+    }
 
     // --- records ---
 
