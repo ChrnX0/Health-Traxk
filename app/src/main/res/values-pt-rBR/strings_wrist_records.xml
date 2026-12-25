@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The records of the workouts, told to the band (8/52). What stands between “ ” is what the band shows, in its own words. -->
+    <string name="wrist_records_title">Recordes no pulso</string>
+    <string name="wrist_records_sub">A pulseira avisa no meio do treino quando você passa de um deles</string>
+    <string name="wrist_records_on">Contar meus recordes à pulseira</string>
+    <string name="wrist_records_warning">A pulseira só aceita um recorde maior que o que já tem: o app não consegue apagar nem baixar um errado. Antes de ligar, confira abaixo o que vai para ela.</string>
+    <string name="wrist_records_waits">espera até %1$s</string>
+    <string name="wrist_records_empty_title">Ainda não há recorde para enviar</string>
+    <string name="wrist_records_empty">Para a pulseira vão a maior distância e a maior duração em corrida, caminhada e ciclismo ao ar livre e em corrida na esteira.</string>
+    <string name="wrist_records_all_sub">Todos os esportes, e os treinos que não contam</string>
+    <string name="wrist_records_how_knows">A pulseira já avisa quando você passa do seu recorde de distância ou de tempo, mas só conhece os treinos gravados por ela. Com isto ligado, ela passa a conhecer também os outros.</string>
+    <string name="wrist_records_how_when">O aviso é “Novo recorde!” e vem quando você passa 100\u00A0m ou 2\u00A0min do recorde, uma vez por treino para a distância e uma para o tempo. A pulseira só avisa em corrida, caminhada e ciclismo ao ar livre e em corrida na esteira.</string>
+    <string name="wrist_records_how_day">Um recorde novo espera um dia antes de ir. Se o treino foi medido errado, abra-o nesse tempo e toque em “%1$s”. Um treino antigo, trazido de outro app, não espera.</string>
+    <string name="wrist_records_how_silent">A Band\u00A010 não responde quando recebe os recordes: o app só sabe que os enviou.</string>
+    <string name="wrist_records_how_off">Desligar só interrompe os próximos envios: o que a pulseira já recebeu fica nela.</string>
+</resources>
