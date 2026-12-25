@@ -20,8 +20,10 @@ import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.data.SensitiveLock
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.AutomationNotifier
 import club.touchtech.openmemeband.features.CodeImages
+import club.touchtech.openmemeband.features.RestAlert
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.MorningNotification
 import club.touchtech.openmemeband.health.PersonalAlertNotifier
@@ -69,6 +71,7 @@ private const val MORNING = 41081
 private const val BRIEFING = 17
 private const val ALERT = 41340
 private const val RINGING = 20
+private const val REST = 41410
 private const val PATTERN = "Ver medições e referências"
 private const val LOCKED = "Dados de saúde bloqueados"
 
@@ -364,6 +367,24 @@ class OpenedFromOutsideTest : InTheMorning() {
         assertInFront("the exercise", "Não salvar")
         openFrom(RouteRequest.intent(app, RouteRequest.BREATHING))
         assertInFront("asked for again", "Não salvar")
+    }
+
+    @Test
+    fun `the end of a rest opens its session, which keeps what was being written in it`() {
+        val start = System.currentTimeMillis() / 1000 - 100
+        app.putSession(start - 7 * 86_400, "Terra" to "5x100")
+        app.putSession(start, "Supino reto" to "8x60")
+        open()
+        runBlocking { app.features.rests.ring(RestAlert.Rest(start, start, 0)) }
+        val told = intentOf(REST)
+        openFrom(told)
+        assertInFront("the session", "1. 8 × 60 kg")
+        type("Exercício", "Supino incl")
+        openFrom(told)
+        settle(600)
+        assertEquals("what was being written", "Supino incl", typed("Exercício"))
+        back()
+        assertTrue("there were two of them: ${inSight().take(20)}", await { day() != null })
     }
 
     @Test

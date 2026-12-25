@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.protocol.activity
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class ExerciseNamesTest {
     private val own = listOf("Rosca Scott", "supino reto", "Remada do Zé")
@@ -131,6 +132,29 @@ class ExerciseNamesTest {
         assertEquals("Rosca", next("Supino", "Supino", "Rosca*"), "what was passed over waits")
         assertEquals("Prancha", next("Supino", "Prancha*"), "one that isn't of the routine")
         assertEquals(listOf("Rosca", "Supino"), on(3, "Supino", "Rosca*").let { ExerciseNames.own(log + it, it, current = "Remada") } - "Remada", "another one was chosen since")
+    }
+
+    @Test
+    fun `what comes next is told while the session it goes on like has something left`() {
+        val log = listOf(on(1, "Supino*", "Supino", "Supino", "Remada"))
+        assertEquals("Supino", ExerciseNames.next(log, on(3)))
+        assertEquals("Supino", ExerciseNames.next(log, on(3, "Supino")), "a second set")
+        assertEquals("Remada", ExerciseNames.next(log, on(3, "Supino", "Supino")))
+        assertEquals("Supino", ExerciseNames.next(log, on(3, "Supino", "Remada")), "a set left out")
+        assertNull(ExerciseNames.next(log, on(3, "Supino", "Supino", "Remada")))
+        assertEquals("Prancha", on(3, "Supino", "Supino", "Remada", "Prancha*").let { ExerciseNames.next(log + it, it) }, "after a warm-up there is always one more")
+        assertNull(ExerciseNames.next(emptyList(), on(3, "Supino")), "nothing to go on like")
+    }
+
+    @Test
+    fun `an exercise that the routine doesn't have goes on for as many sets as the last time, and one never done before until another is begun`() {
+        val log = listOf(on(1, "Prancha", "Prancha", "Terra"), on(2, "Supino", "Remada", "Rosca"))
+        fun next(vararg done: String) = on(4, *done).let { ExerciseNames.next(log + it, it) }
+        assertEquals("Prancha", next("Supino", "Remada", "Prancha*", "Prancha"))
+        assertEquals("Rosca", next("Supino", "Remada", "Prancha*", "Prancha", "Prancha"))
+        assertEquals("Mergulho", next("Mergulho"))
+        assertEquals("Mergulho", next("Supino", "Remada", "Mergulho", "Mergulho", "Mergulho"))
+        assertEquals("Remada", next("Mergulho", "Supino"))
     }
 
     @Test
