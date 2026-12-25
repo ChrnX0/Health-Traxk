@@ -8,11 +8,13 @@ São inventados, e terminam no dia em que foram feitos: faça de novo em outro d
 
 ```bash
 tools/tour/tour.sh tools/tour/screens.txt /tmp/anos                            # grava um banco vazio em /tmp/anos/health.db
-python3 tools/tour/seed.py /tmp/anos/health.db 365 1                           # 1 ano, com o batimento de cada minuto (1095 e 1825 para 3 e 5 anos)
+python3 tools/tour/seed.py /tmp/anos/health.db 365 1                           # 1 ano, com o batimento de cada minuto e a rota de cada segundo (1095 e 1825 para 3 e 5 anos)
 python3 tools/tour/seed_extra.py /tmp/anos/health.db 365                       # movimento e respiração de todas as noites
 python3 tools/speed/raw_days.py /tmp/anos/health.db                            # os arquivos da pulseira, tantos e tão grandes quanto os de verdade
 python3 tools/speed/mess.py /tmp/anos/health.db /tmp/anos/desigual.db 1        # os mesmos dias com buracos, viagens, duas pulseiras e dados importados
 ```
+
+O que não está no banco, `FullYears` completa na cópia que o medidor usa: as séries de todos os treinos, o diário de cada manhã, um humor por dia e um sintoma por semana, as noites do CPAP, peso e pressão, o uso da pulseira e 60 noites gravadas.
 
 ## No computador
 
@@ -25,7 +27,7 @@ tools/speed/speed.sh sync /tmp/anos/health.db /tmp/sincronizar.txt             #
 ```
 
 - **`figures`** prova que uma mudança não mexeu em nenhum número: rode na `main` e no seu ramo e compare com `diff`. Use também o banco desigual, porque é nele que os erros aparecem, e outra vez com `SPEED_ZONE=America/New_York`. `SPEED_SHOW='^night 2026-12-01'` escreve por extenso as linhas que diferem.
-- **`pages`** diz de cada página quanto ela pede ao banco (`ops`: duas por consulta), o processador e a memória de quem lê, e o tempo da linha principal: ao abrir (`opens`), em um minuto sem nada de novo (`rests`, que deve dar perto de zero) e quando chega um dado novo (`changes`). `scrolls` é o pior quadro ao rolar até o fim, na primeira passada e na terceira. Todas as páginas levam uns 3 minutos e meio com 1 ano.
+- **`pages`** diz de cada página quanto ela pede ao banco (`ops`: duas por consulta), o processador e a memória de quem lê, e o tempo da linha principal: ao abrir (`opens`), em um minuto sem nada de novo (`rests`, que deve dar perto de zero) e quando chega um dado novo (`changes`). `scrolls` é o pior quadro ao rolar até o fim, na primeira passada e na terceira. São todas as páginas do app: uma `Route` nova que o medidor não sabe abrir o faz parar. Levam uns 3 minutos e meio com 5 anos.
 - **`sync`** faz quatro sincronizações com o app fechado. `writes` é quantas vezes o celular espera o disco.
 
 As consultas são exatas e servem de meta para um teste (`LongPeriodsTest`, `LongListsTest`). Os tempos são os do computador: valem para comparar duas versões, medidas com a máquina parada, e não dizem quanto leva no celular.
@@ -40,14 +42,16 @@ python3 tools/speed/emulator.py emulator-5554 /tmp/anos/health.db antes.apk depo
 
 Ele apaga os dados do app a cada volta, e por isso só aceita um emulador. A imagem precisa permitir `adb root` (sem Google Play). Se o `adb` não estiver no caminho, diga onde ele está em `ADB`. Meio segundo num quadro ao trocar de aba é da placa de vídeo do emulador, não do app, e a tela dele tem 60 Hz.
 
-## O que já foi medido e ficou como está (24/12/2026)
+## O que já foi medido e ficou como está (25/12/2026)
 
 Com 1, 3 e 5 anos de dados. Só vale a pena voltar a isto se mudar o que está escrito aqui:
 
-- **Sincronização de cada hora:** 50 ms de processador. **Serviço conectado e parado:** 25 ms por minuto.
+- **Sincronização de cada hora:** de 40 a 110 ms de processador, com 1 ano ou com 5. **Serviço conectado e parado:** 25 ms por minuto.
 - **Conexão Saúde:** 35 a 48 ms depois de uma sincronização; o histórico de 3 anos, 9,5 s, uma vez. O de 5 anos com um ponto de rota por segundo são 238 MB em 650 pedidos, o maior de 1,2 MB, e o limitador do Android 17 aceita tudo com o app aberto: o teto de 35 MB a cada 15 minutos só vale em segundo plano.
-- **Diário, humor e outros arquivos JSON:** 2 a 4 ms por leitura, com 5 anos.
+- **Diário, humor e outros arquivos JSON:** até 4 ms e 3 MB por leitura, com 5 anos. O que é pedido em muitos lugares é lido uma vez só, e de novo quando muda (`JsonFile.kept`): antes, abrir uma métrica lia o diário 12 vezes, e rolar a tela Hoje lia o humor na linha principal.
 - **Registro de força:** 12 ms por leitura e 22 ms por gravação, com 5 anos de quatro treinos por semana. Por isso a leitura fica fora da linha principal (`rememberStrengthLog`), e a anotação só vai para o arquivo quando a digitação para.
+- **Aba Treinos:** lê a rota de cada treino uma vez, na primeira abertura, para achar os melhores trechos: 2,4 s com 5 anos, dizendo na tela quantos faltam.
+- **Cópia de segurança:** 39 MB em 3 s com 1 ano, 200 MB em 14 s com 5.
 - **Apagar todas as noites de 5 anos:** 3,5 s.
 - **Acertos de uma vez só**, depois de atualizar de uma versão antiga: não foram acelerados.
 - **Deixados de lado:** WAL, juntar as gravações da sincronização numa só, índices por `end_ts` e totais do dia guardados: complicam o banco e o ganho não aparece. O R8 deixaria o APK menor, mas pode tirar código que só é chamado pelo nome: é um passo à parte, com teste no celular.

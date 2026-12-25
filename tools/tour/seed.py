@@ -1,4 +1,5 @@
-"""Fills the app's database with made-up days: `python3 seed.py health.db [DAYS] [EVERY]`. 120 days with a heart rate every 5 minutes when not told."""
+"""Fills the app's database with made-up days: `python3 seed.py health.db [DAYS] [EVERY]`. 120 days with a heart rate every 5 minutes when not told. With one every
+minute, runs and rides also have a place and a reading for each second, as real ones do, instead of one every 10."""
 import sqlite3,random,math,datetime as dt,sys
 random.seed(7); db=sqlite3.connect(sys.argv[1]); c=db.cursor(); TZ=-10800
 Z=dt.timezone(dt.timedelta(hours=-3)); NOW=int(__import__('time').time())
@@ -76,10 +77,13 @@ for i in range(DAYS,-1,-1):
         # The band reads a strength workout every second.
         if sport==308: c.executemany("insert into workout_samples values(?,?,?,null,null)",[(a,a+q,h) for q,h in enumerate(sets(n*60,random.Random(a)))])
         else:
-          for q in range(0,n*60,10):
-            c.execute("insert into workout_samples values(?,?,?,?,?)",(a,a+q,int(128+22*math.sin(q/500)+random.gauss(0,3)),2.75+random.gauss(0,.2) if run else None,160 if sport==1 else None))
+          each=1 if EVERY==1 else 10; r=random.Random(a) if each==1 else random; x=y=0.0
+          for q in range(0,n*60,each):
+            c.execute("insert into workout_samples values(?,?,?,?,?)",(a,a+q,int(128+22*math.sin(q/500)+r.gauss(0,3)),2.75+r.gauss(0,.2) if run else None,160 if sport==1 else None))
             if run:
-                th=q/(n*60)*2*math.pi; c.execute("insert into route values(?,?,?,?,?,?,0)",(a,a+q,-23.5874+.012*math.sin(th)+.002*math.sin(5*th),-46.6576+.014*math.cos(th),760+15*math.sin(3*th),6))
+                # A receiver's place strays some metres, slowly.
+                if each==1: x=.95*x+r.gauss(0,1e-5); y=.95*y+r.gauss(0,1e-5)
+                th=q/(n*60)*2*math.pi; c.execute("insert into route values(?,?,?,?,?,?,0)",(a,a+q,-23.5874+.012*math.sin(th)+.002*math.sin(5*th)+x,-46.6576+.014*math.cos(th)+y,760+15*math.sin(3*th),6))
 for j in range(8):
     x=NOW-j*5*86400; c.execute("insert into manual values(?,0,?,null,1)",(x-3600,random.randint(66,88)))
 db.commit(); print({t:c.execute(f"select count(*) from {t}").fetchone()[0] for t in "minutes sleep workouts route hrv".split()})

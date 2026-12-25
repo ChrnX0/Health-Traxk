@@ -56,8 +56,6 @@ import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.HealthConnectAccess
-import club.touchtech.openmemeband.health.SleepAdjustmentsStore
-import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.operations
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -211,8 +209,6 @@ abstract class RealApp {
         for (dir in setOf(app.features.health.store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         app.features.health.store.forgetCache()
         runBlocking { app.features.health.routeTimes.forget() }
-        SleepMarksStore.forgetCache()
-        SleepAdjustmentsStore.forgetCache()
         WorkoutGps.users.value = emptySet()
     }
 

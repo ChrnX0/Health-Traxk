@@ -57,7 +57,6 @@ class HealthStoreQueriesTest {
     @Before
     fun open() {
         File(RuntimeEnvironment.getApplication().filesDir, "sleep_marks.json").delete()
-        SleepMarksStore.forgetCache()
         RuntimeEnvironment.getApplication().deleteDatabase("health.db")
         store = HealthStore(RuntimeEnvironment.getApplication())
     }

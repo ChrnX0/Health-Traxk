@@ -10,6 +10,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.RecordingStore
+import club.touchtech.openmemeband.health.cpapSummaries
 import club.touchtech.openmemeband.health.operations
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
@@ -57,7 +59,7 @@ import org.robolectric.Shadows.shadowOf
 
 /**
  * Measures the app over years of data. It only runs when SPEED_DB names a database, which is copied and never written to, and
- * SPEED_OUT the file for the results. See tools/speed/README.md.
+ * SPEED_OUT the file for the results. What the database lacks comes from [FullYears]. See tools/speed/README.md.
  */
 class SpeedMeter : RealUse() {
     private val store: HealthStore get() = app.features.health.store
@@ -82,6 +84,7 @@ class SpeedMeter : RealUse() {
         listOf("-journal", "-wal", "-shm").forEach { File(file.path + it).delete() }
         check(copy.renameTo(file)) { "the database could not be put in place" }
         check(store.workouts().isNotEmpty()) { "the database came out empty" }
+        FullYears(app).add()
         store.notifyChanged()
     }
 
@@ -184,6 +187,8 @@ class SpeedMeter : RealUse() {
             val worst = listOf(down.first(), down.last()).joinToString(" then ") { "%3.0f".format(it.maxOrNull() ?: 0.0) }
             say("%-44s opens %s | rests %s | changes %s | scrolls %3d frames, worst %s ms".format(name.replace("day=$day, ", ""), opens, rests, changes, down.last().size, worst))
         }
+        // The app of somebody whose band is in another room: connected, a page would also have to wait for its answers.
+        band.turnOn()
         // A page goes on reading for 5 s, by the real clock, after it is left. Until then something new would cost the next one that too.
         page("the app") { open(width = 384, height = 832) }
         Tab.entries.filter { only.containsMatchIn("$it") }.forEach { page("$it", left = 5_500) { go(it) } }
@@ -192,20 +197,31 @@ class SpeedMeter : RealUse() {
         Thread.sleep(5_500)
         pass(seconds = 1)
         val alone = followers()
-        for (route in routes(day, store.workouts().maxOf { it.start }).filter { only.containsMatchIn("$it") }) {
+        for (route in routes(day).filter { only.containsMatchIn("$it") }) {
             page("$route") { go(route) }
             back()
             assertTrue("$route goes on reading", await { followers() <= alone })
         }
     }
 
-    /** Every page there is: those that open by themselves, and the others on a day and a workout that have data. */
-    private fun routes(day: LocalDate, workout: Long): List<Route> =
-        Period.entries.map { Route.Sleep(day, it) } + Metric.entries.flatMap { metric -> Period.entries.map { Route.MetricDetail(metric, day, it) } } +
-            listOf(Route.ActiveMinutes(day), Route.LightMovement(day), Route.Workout(workout), Route.StrengthSession(workout), Route.Tips()) +
-            listOf(Route.AppRules("com.example.chat"), Route.VibrationEditor()) +
-            Route::class.java.declaredClasses.sortedBy { it.name }.mapNotNull { type -> type.fields.firstOrNull { it.name == "INSTANCE" }?.get(null) as Route? } +
-            SettingsPage.entries.map(Route::SettingsSub)
+    /**
+     * Every page there is: those that open by themselves, and the others on a day, a night and a workout of each sport that have data. The meter
+     * stops when there is one it doesn't know, or a new page would never be measured.
+     */
+    private fun routes(day: LocalDate): List<Route> {
+        val workouts = store.workouts().groupBy { it.sport }.values.map { of -> of.maxOf { it.start } }.sortedDescending()
+        val all = Period.entries.map { Route.Sleep(day, it) } + Metric.entries.flatMap { metric -> Period.entries.map { Route.MetricDetail(metric, day, it) } } +
+            workouts.map(Route::Workout) + workouts.take(1).map(Route::StrengthSession) + listOf("weight", "pressure").map(Route::OtherAppMetric) +
+            listOf(Route.ActiveMinutes(day), Route.LightMovement(day), Route.TrainingWeeks(), Route.StrengthExercise(FullYears.LIFTS[0])) +
+            listOf(Route.CpapNight(store.cpapSummaries().maxOf { it.evening }), Route.NightRecording(RecordingStore.list(app).first().key)) +
+            listOf(Route.Tips(), Route.MarkDays(day.minusDays(1), day), Route.AppRules("com.example.chat"), Route.VibrationEditor()) +
+            pages.mapNotNull { page -> page.fields.firstOrNull { it.name == "INSTANCE" }?.get(null) as Route? } + SettingsPage.entries.map(Route::SettingsSub)
+        val unknown = pages - all.map { it.javaClass }.toSet()
+        check(unknown.isEmpty()) { "The meter doesn't know how to open ${unknown.map { it.simpleName }}: say it here" }
+        return all
+    }
+
+    private val pages = Route::class.java.declaredClasses.filter(Route::class.java::isAssignableFrom).sortedBy { it.name }
 
     /** Scrolls the page to its end, or back, at the pace of a thrown finger. Gives how long the main thread took in each frame, in ms. */
     private fun scroll(down: Boolean): List<Double> = buildList {
@@ -276,6 +292,7 @@ class SpeedMeter : RealUse() {
         say("at the login " + cost { assertTrue("no sync", await { syncer.status.value.lastSyncMillis != null }) })
         // The readers of the screen that is gone stop by the real clock.
         Thread.sleep(6_000)
+        say("a minute at rest " + cost { pass(seconds = 60) })
         repeat(rounds) { round ->
             band.memory.more.clear()
             band.memory.more += day + minutes[round]
