@@ -25,8 +25,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
@@ -181,8 +179,8 @@ private fun Sessions(each: List<RecordMark>, records: Set<Long>, about: String, 
     val range = each.maxOf { it.value } - low
 
     fun across(i: Int) = EDGE + (1 - 2 * EDGE) * (each[i].start - begin) / length
-    ChartScrub(each.size, tip, Modifier.fillMaxWidth(), center = { if (it in each.indices) across(it) else 0f }, guide = c.text, onOpen = onOpen) { picked ->
-        Canvas(Modifier.fillMaxWidth().height(120.dp).semantics { contentDescription = about }) {
+    ChartScrub(each.size, about, tip, Modifier.fillMaxWidth(), center = { if (it in each.indices) across(it) else 0f }, guide = c.text, onOpen = onOpen) { picked ->
+        Canvas(Modifier.fillMaxWidth().height(120.dp)) {
             val pad = 6.dp.toPx()
             // Every session the same is a line through the middle, not one lying on the floor.
             fun at(i: Int) = Offset(size.width * across(i), size.height - pad - (if (range > 0) (each[i].value - low) / range.toFloat() else 0.5f) * (size.height - 2 * pad))
