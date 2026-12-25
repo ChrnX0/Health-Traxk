@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.minutes
+import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
@@ -125,13 +126,17 @@ class LiveStreamTest : RealUse() {
             override fun traceEventStart(key: Int, dirty1: Int, dirty2: Int, info: String) { made += info }
             override fun traceEventEnd() = Unit
         })
+        // The page is done again at each new minute too, so the minute doesn't end here. Waiting goes by faster in a test than the clock on the
+        // wall: in the last seconds of a minute the page looked at the clock over and over, and each look did it again.
+        val now = System.currentTimeMillis()
+        ScreenClock.millis = { now }
         try {
             loggedIn()
             assertTrue("${texts()}", await { live() })
             assertEquals("the page and its ribbon go by other names", rest, madeAgain())
             assertTrue("no first sync", await { app.features.health.syncer.status.value.let { !it.running && it.lastSyncMillis != null } })
             waitForReaders()
-            // A new minute does the page again too, and may come with one of them.
+            // What the band brought may still be read once more, and that may come with one of them.
             val times = (91..93).map { pulse ->
                 made.clear()
                 band.counters = band.counters.copy(steps = 4_100 + pulse, heartRate = pulse)
@@ -141,6 +146,7 @@ class LiveStreamTest : RealUse() {
             assertTrue("made again for each pulse: $times", times.any { it.isEmpty() })
         } finally {
             Composer.setTracer(null)
+            ScreenClock.millis = System::currentTimeMillis
         }
     }
 
