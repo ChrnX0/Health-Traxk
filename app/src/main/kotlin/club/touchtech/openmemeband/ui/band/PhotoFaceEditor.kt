@@ -78,6 +78,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.settings.ChoiceLabel
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -333,14 +334,14 @@ private fun ClockPart(look: PhotoFace, vm: PhotoFaceViewModel) = Column(vertical
     }
     Choice(R.string.photo_face_colour) { Colours(look.colour) { colour -> vm.look { it.copy(colour = colour) } } }
     val asleep by vm.asleep.collectAsStateWithLifecycle()
-    val name = stringResource(R.string.photo_face_asleep)
     fun turn(on: Boolean) = vm.look { it.copy(asleep = on) }
     ListRow(
-        name,
+        stringResource(R.string.photo_face_asleep),
         stringResource(R.string.photo_face_asleep_sub),
+        Modifier.switched(look.asleep),
         onClick = { turn(!look.asleep) },
         leading = { SmallBand(asleep) },
-        trailing = { OmbSwitch(name, look.asleep, { turn(it) }) },
+        trailing = { OmbSwitch(null, look.asleep, { turn(it) }) },
     )
 }
 

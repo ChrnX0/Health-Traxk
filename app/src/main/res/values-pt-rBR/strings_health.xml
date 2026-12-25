@@ -1,7 +1,7 @@
 <resources>
     <string name="today_syncing">Sincronizando…</string>
     <string name="today_last_synced">Última sincronização às %1$s</string>
-    <string name="today_last_synced_on">Última sincronização em %1$s, às %2$s</string>
+    <string name="today_last_synced_on">Última sincronização: %1$s, às %2$s</string>
     <string name="today_synced_now">Sincronizado agora</string>
     <string name="today_synced_at">Sincronizado às %1$s</string>
     <string name="today_band_button">Pulseira</string>
@@ -136,7 +136,7 @@
     <string name="workouts_synced_now">Sincronizado agora</string>
     <string name="workouts_synced_min">Sincronizado há %1$d\u00A0min</string>
     <string name="workouts_synced_hours">Sincronizado há %1$d\u00A0h</string>
-    <string name="workouts_synced_on">Sincronizado em %1$s</string>
+    <string name="workouts_synced_on">Última sincronização: %1$s</string>
     <string name="workouts_filter_all">Todos os tipos</string>
     <string name="workouts_filter_title">Tipo de treino</string>
     <string name="workouts_cat_outdoor">Ao ar livre</string>
@@ -206,7 +206,6 @@
     <string name="today_goals_buzz_connect">Conecte a pulseira para alterar.</string>
     <string name="today_goals_buzz_reading">Consultando a pulseira…</string>
     <string name="today_goals_sent">Metas salvas e enviadas à pulseira</string>
-    <string name="today_goals_reorder">Arraste para reordenar</string>
     <string name="today_goals_less">Menos</string>
     <string name="today_goals_more">Mais</string>
     <string name="today_sub_steps_live">atualização ao vivo</string>
@@ -221,7 +220,7 @@
     <string name="today_bpm_now">bpm agora</string>
     <string name="today_bpm_resting">bpm em repouso</string>
     <string name="today_bpm_at">bpm às %1$s</string>
-    <string name="today_max_at">Máxima de %1$d às %2$s</string>
+    <string name="today_max_at">Máximo de %1$d às %2$s</string>
     <string name="today_settings_generic">Medições e alertas na pulseira</string>
     <string name="today_alert_both">alerta acima de %1$d ou abaixo de %2$d</string>
     <string name="today_alert_above">alerta acima de %1$d</string>
@@ -230,7 +229,8 @@
     <string name="today_alerts_off">sem alertas</string>
     <string name="today_alerts_stopped">alertas parados</string>
     <string name="today_stress_latest">Último</string>
-    <string name="today_stress_highest">Máxima</string>
+    <string name="today_stress_highest">Máximo</string>
+    <string name="today_stress_lowest">Mínimo</string>
     <string name="today_stress_levels">Tempo em cada nível de estresse</string>
     <string name="today_stress_spot">Medição de estresse na pulseira</string>
     <string name="today_relax_on">lembretes para relaxar ativados</string>
@@ -358,5 +358,10 @@
     <string name="workouts_aerobic">Efeito aeróbico</string>
     <string name="workouts_anaerobic">Efeito anaeróbico</string>
     <string name="workouts_splits">Parciais</string>
+    <string name="workouts_split_full">Quilômetro %1$s: %2$s</string>
+    <string name="workouts_split_rest">Últimos %1$s\u00A0km: %2$s</string>
+    <string name="workouts_split_pace">%1$d\u00A0min %2$d\u00A0s por km</string>
+    <string name="workouts_split_pace_minutes">%1$d\u00A0min por km</string>
+    <string name="workouts_split_climb">subida de %1$d\u00A0m</string>
     <string name="today_avg_full_days">Média, dias completos</string>
 </resources>

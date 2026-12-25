@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -117,7 +118,7 @@ internal fun NightRecordingScreen(key: String, vm: NightRecordingsViewModel = vi
 private fun Hero(night: RecordedNight) {
     val on = Omb.colors.onSleepContainer
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(Omb.colors.sleepContainer).padding(20.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(Omb.colors.sleepContainer).saidAsOne().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(stringResource(R.string.rec_recorded), style = Omb.text.chip, color = on)
@@ -152,7 +153,7 @@ private fun End(ending: Ending) = StatusBanner(ending.tone, Indicator.DOT, strin
 private fun Lights(percent: List<Int>) = Card {
     Text(stringResource(R.string.rec_lights), style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
     listOf(R.string.rec_green, R.string.rec_red, R.string.rec_infrared).zip(percent).forEach { (light, share) ->
-        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             BothEnds(
                 start = { Text(stringResource(light), style = Omb.text.rowTitle, color = Omb.colors.text) },
                 end = { Text(stringResource(R.string.set_percent, share), style = Omb.text.figureS, color = Omb.colors.text) },

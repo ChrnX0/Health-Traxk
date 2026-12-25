@@ -148,8 +148,9 @@ private fun CityRow(
             s.weatherFailed(weather.failedFor, place) -> stringResource(R.string.bandsettings_weather_failed)
             else -> stringResource(R.string.bandsettings_weather_waiting)
         },
+        modifier = if (r != null) Modifier.moved(name, r) else Modifier,
         problem = lost,
-        leading = { if (r != null) DragHandle(name, r) else IconTile(R.drawable.ic_public) },
+        leading = { if (r != null) DragHandle(r) else IconTile(R.drawable.ic_public) },
         trailing = {
             if (snap != null) {
                 val condition = snap.current.condition

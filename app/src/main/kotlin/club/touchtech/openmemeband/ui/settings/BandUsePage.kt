@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -39,6 +38,7 @@ import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.countForm
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.titledRows
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -194,7 +194,7 @@ private fun WhyCard(use: BandUse.Summary) {
             if (whole.isEmpty()) stringResource(R.string.band_use_sum_today) else pluralStringResource(R.plurals.band_use_sum, whole.size, whole.size),
         )
         sum.shares.forEach { share ->
-            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BothEnds(
                     start = { WholeText(stringResource(causeName(share.cause)), style = Omb.text.rowTitle, color = c.text) },
                     // Lit for less than a second, it was lit all the same.

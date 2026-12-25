@@ -10,6 +10,8 @@ import club.touchtech.openmemeband.health.naps
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.today.HeroStats
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -37,7 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -124,7 +125,7 @@ internal fun LazyListScope.sleepPeriod(
             Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.sleepContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.sleep_avg_per_night), style = Omb.text.chip, color = on)
                 Text(
                     avgMin?.let { hm(it) } ?: DASH,
@@ -292,7 +293,7 @@ private fun LazyListScope.missingNights(data: SleepPeriodData, today: LocalDate)
 }
 
 @Composable
-private fun MissingDates(cause: String, dates: List<LocalDate>) = Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+private fun MissingDates(cause: String, dates: List<LocalDate>) = Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
     WholeText(cause, style = Omb.text.rowTitle, color = Omb.colors.text)
     Text(datesText(dates), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
 }
@@ -386,7 +387,7 @@ internal fun NightBars(
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.weight(1f).wrapContentWidth(unbounded = true),
+                    modifier = Modifier.weight(1f).forTheEye().wrapContentWidth(unbounded = true),
                 )
             }
         }
@@ -412,7 +413,7 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages) {
             entries.forEach { (stage, min) ->
                 val look = looks.getValue(stage)
                 val pct = percents.getValue(stage)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.saidAsOne(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Swatch(look.color, size = 14.dp)
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(look.label), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text)

@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepNeed
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.labelWidth
 import androidx.compose.ui.unit.Density
@@ -31,6 +32,7 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.goTo
 import androidx.compose.animation.animateContentSize
@@ -832,7 +834,7 @@ private fun SleepDiaryCard(
             val marked = SleepDiaryStore.Factor.ATYPICAL.key in factors
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val name = stringResource(R.string.traxk_diary_unusual)
-                Text(name, modifier = Modifier.weight(1f), style = Omb.text.body)
+                Text(name, Modifier.weight(1f).forTheEye(), style = Omb.text.body)
                 // Travel, illness or a shift change already make it one; those are taken back above, and a life mode where it was turned on.
                 Switch(checked = unusual, modifier = Modifier.semantics { contentDescription = name }, enabled = marked || !unusual, onCheckedChange = { vm.setFactor(date, SleepDiaryStore.Factor.ATYPICAL, it) })
             }
@@ -1122,7 +1124,7 @@ private fun SleepHero(
     ) {
     if (headline != null) Text(headlineText(headline, today = false), style = Omb.text.sheetTitle, color = on)
     TextWithSide(below = 8.dp, side = { if (score != null) ScoreCookie(score) }) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (story == null) Text(
                 stringResource(if (hasRecordedStages) R.string.sleep_asleep else R.string.traxk_sleep_window),
                 style = Omb.text.chip, color = on,
@@ -1523,7 +1525,7 @@ internal fun TimeAxis(start: Long, end: Long, zone: ZoneId, clockFormat: DateTim
     val color = Omb.colors.textSecondary
     Layout(
         modifier = modifier,
-        content = { ticks.forEach { Text(clockFormat.format(Instant.ofEpochSecond(it)), style = Omb.text.meta, color = color, maxLines = 1, softWrap = false) } },
+        content = { ticks.forEach { Text(clockFormat.format(Instant.ofEpochSecond(it)), Modifier.forTheEye(), style = Omb.text.meta, color = color, maxLines = 1, softWrap = false) } },
     ) { measurables, constraints ->
         val width = constraints.maxWidth
         val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
@@ -1595,7 +1597,7 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, usua
     val c = Omb.colors
     val on = c.text
     Column(
-        Modifier.clip(OmbShapes.tile).background(c.surfaceContainer).padding(14.dp),
+        Modifier.clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1649,7 +1651,7 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(painterResource(R.drawable.ic_monitor_heart), null, Modifier.size(22.dp), tint = c.heart)
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).saidAsOne()) {
             Text(
                 stringResource(R.string.sleep_hrv_value, Math.round(rmssd).toInt()),
                 style = Omb.text.figureM.copy(fontSize = 22.sp, lineHeight = 24.sp, letterSpacing = 0.sp),
@@ -1664,7 +1666,7 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
 @Composable
 private fun VitalTile(icon: Int, value: String, label: String, tint: Color) {
     val c = Omb.colors
-    Column(Modifier.clip(OmbShapes.group).background(c.surfaceContainer).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.clip(OmbShapes.group).background(c.surfaceContainer).saidAsOne().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(icon), null, Modifier.size(16.dp), tint = tint)
             Text(label, style = Omb.text.rowSub, color = c.textSecondary)

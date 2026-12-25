@@ -56,7 +56,7 @@ class WholeWorkoutTest : RealUse() {
     private fun shown(): String = shade().single { "Treino de força" in it }
 
     /** The time on the card: "0:07". */
-    private fun time(): String = texts().first { Regex("\\d+:\\d\\d").matches(it) }
+    private fun time(): String = written().first { Regex("\\d+:\\d\\d").matches(it) }
 
     /** It stands in the place of the connection's notification, with a button that opens the app. */
     @Test
@@ -128,7 +128,8 @@ class WholeWorkoutTest : RealUse() {
         // "Sem contato com a pulseira desde 12:29"
         assertSees(shown().substringAfter(" | ").substringBefore("\n"))
         assertFalse("${texts()}", sees("AO VIVO"))
-        assertFalse("an old pulse isn't the current one", "112" in texts().takeWhile { it != "bpm" })
+        // An old pulse isn't the current one.
+        assertSees("– bpm")
         assertFalse("${texts()}", texts().any { Regex("Zona \\d agora").matches(it) })
         val at = time()
         settle(6_000)

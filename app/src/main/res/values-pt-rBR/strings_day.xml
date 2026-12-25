@@ -42,6 +42,10 @@
         <item quantity="one">Falta %1$d\u00A0noite para saber seu normal</item>
         <item quantity="other">Faltam %1$d\u00A0noites para saber seu normal</item>
     </plurals>
+    <plurals name="day_hours_missing">
+        <item quantity="one">Falta %1$d\u00A0dia para saber seu normal nestas horas</item>
+        <item quantity="other">Faltam %1$d\u00A0dias para saber seu normal nestas horas</item>
+    </plurals>
     <string name="day_why_readiness">Recuperação em %1$d.</string>
     <string name="day_why_above">O que destoou: %1$s acima do seu normal, %2$s.</string>
     <string name="day_why_below">O que destoou: %1$s abaixo do seu normal, %2$s.</string>
@@ -59,7 +63,7 @@
     <string name="day_unit_bpm">%1$d\u00A0bpm</string>
     <string name="day_unit_ms">%1$d\u00A0ms</string>
     <string name="day_unit_percent">%1$d%%</string>
-    <string name="day_unit_breaths">%1$s por min</string>
+    <string name="day_unit_breaths">%1$s\u00A0por min</string>
     <string name="day_section">Seu dia</string>
     <string name="day_now">agora</string>
     <string name="day_now_pulse">agora, %1$d\u00A0bpm</string>

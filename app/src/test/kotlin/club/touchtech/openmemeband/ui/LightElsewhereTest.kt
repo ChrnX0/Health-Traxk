@@ -12,8 +12,6 @@ import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.trends.TrendRange
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,18 +27,18 @@ class LightElsewhereTest : LitDays() {
         repeat(2) { tap("Dia anterior") }
     }
 
-    /** Hoje in its older form, where a day is picked from the week's strip by its letter and number. */
+    /** Hoje in its older form, where a day is picked from the week's strip. */
     private fun olderHoje() {
         open()
         runBlocking { app.features.update { it.copy(todayClassic = true) } }
-        tap("${day.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.forLanguageTag("pt-BR"))} ${day.dayOfMonth}")
+        tap(onStrip(day))
     }
 
     @Test
     fun `Hoje has the bright light of the day, and opens its page`() {
         aDay()
         hoje()
-        says("Luz recebida 1h 35m de luz forte; a primeira às 07:40 Luz ao longo do dia")
+        says("Luz recebida 1h 35m de luz forte; a primeira às 07:40")
         tap("Luz recebida")
         says("1h 35m de luz forte")
         assertEquals(listOf(Route.LightMovement(day)), pages())
@@ -50,7 +48,7 @@ class LightElsewhereTest : LitDays() {
     fun `the older Hoje has it too`() {
         aDay()
         olderHoje()
-        says("Luz recebida 1h 35m de luz forte; a primeira às 07:40 Luz ao longo do dia")
+        says("Luz recebida 1h 35m de luz forte; a primeira às 07:40")
     }
 
     /** The rows of the tile that its line fills late in the day: nothing else there is amber. */
@@ -69,15 +67,15 @@ class LightElsewhereTest : LitDays() {
         worn(at(8, date = dark), at(20, date = dark), light = { if (it < 60) 0 else 300 })
         worn(at(8, date = bright), at(20, date = bright), light = { if (it < 60) 20_000 else 300 })
         hoje()
-        says("Luz recebida 0 min de luz forte; o máximo foi 300 lux Luz ao longo do dia")
+        says("Luz recebida 0 min de luz forte; o máximo foi 300 lux")
         val rows = lineRows()
         tap("Dia anterior")
         settle(900)
-        says("Luz recebida 0 min de luz forte; o máximo foi 300 lux Luz ao longo do dia")
+        says("Luz recebida 0 min de luz forte; o máximo foi 300 lux")
         assertEquals("a day that began in the dark", rows, lineRows())
         tap("Dia anterior")
         settle(900)
-        says("Luz recebida 1h 00m de luz forte; a primeira às 08:00 Luz ao longo do dia")
+        says("Luz recebida 1h 00m de luz forte; a primeira às 08:00")
         assertEquals("and one that began in the sun", rows, lineRows())
     }
 
@@ -85,7 +83,7 @@ class LightElsewhereTest : LitDays() {
     fun `light ten times as strong is as much higher each time in the line`() {
         worn(at(8), at(20), light = { if (it < 240) 30 else if (it < 480) 300 else 3_000 })
         hoje()
-        says("Luz recebida 4h 00m de luz forte; a primeira às 16:00 Luz ao longo do dia")
+        says("Luz recebida 4h 00m de luz forte; a primeira às 16:00")
         val tile = picture(texts().first { it.startsWith("Luz recebida") })
         // The line goes from the first reading to the last: each strength has a third of it.
         fun height(sixths: Int) = (0 until tile.height).filter { y -> tile.getPixel(tile.width * sixths / 6, y).let { Color.red(it) - Color.blue(it) > 60 } }.average()
@@ -98,14 +96,14 @@ class LightElsewhereTest : LitDays() {
     fun `without bright light it says how far the light went`() {
         worn(at(8), at(20), light = { if (it == 200) 640 else 300 })
         hoje()
-        says("Luz recebida 0 min de luz forte; o máximo foi 640 lux Luz ao longo do dia")
+        says("Luz recebida 0 min de luz forte; o máximo foi 640 lux")
     }
 
     @Test
     fun `too little of a day gives no number`() {
         worn(at(8), at(9, 30), light = { 5_000 })
         hoje()
-        says("Luz recebida — Poucas leituras Luz ao longo do dia")
+        says("Luz recebida — Poucas leituras")
     }
 
     @Test

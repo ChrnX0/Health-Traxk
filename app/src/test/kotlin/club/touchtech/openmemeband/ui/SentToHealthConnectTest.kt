@@ -266,7 +266,7 @@ class SentToHealthConnectTest : RealApp() {
         open()
         tap("Pulseira conectada")
         assertSees("Fila de sincronização")
-        assertSees("Nada chegando da pulseira · arquivos por ler: 0")
+        assertSees("Nada chegando da pulseira · 0 arquivos por ler")
         assertSees("Arquivos à espera de ir para a Conexão Saúde: 1")
         tap("Alça do painel")
         hub.setAutomaticHealthConnect(false)

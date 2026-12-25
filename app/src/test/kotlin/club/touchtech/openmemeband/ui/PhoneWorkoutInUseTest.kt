@@ -56,7 +56,7 @@ class PhoneWorkoutInUseTest : RealUse() {
     private fun shown(name: String = "Treino de força"): String = shade().single { name in it }
 
     /** The time on the card, in seconds. */
-    private fun seconds() = texts().first { Regex("\\d+:\\d\\d").matches(it) }.split(":").fold(0) { sum, part -> sum * 60 + part.toInt() }
+    private fun seconds() = texts().first { Regex("\\d+:\\d\\d tempo").matches(it) }.substringBefore(" ").split(":").fold(0) { sum, part -> sum * 60 + part.toInt() }
 
     private fun stored(): List<HealthStore.Workout> = app.features.health.store.workoutsIn(0, Long.MAX_VALUE)
 
@@ -159,7 +159,8 @@ class PhoneWorkoutInUseTest : RealUse() {
         assertTrue("${shade()}", await { "Sem contato" in shown() })
         val at = seconds()
         assertTrue("the time goes on", await { seconds() > at + 1 })
-        assertFalse("an old pulse isn't the current one", "112" in texts().takeWhile { it != "bpm" })
+        // An old pulse isn't the current one.
+        assertSees("– bpm")
 
         ShadowSystemClock.advanceBy(Duration.ofSeconds(90))
         band.counters = band.counters.copy(heartRate = 140)
@@ -253,7 +254,7 @@ class PhoneWorkoutInUseTest : RealUse() {
         assertTrue("the band never announced the first kilometre: ${going?.shown}", await { going!!.kilometres.map { it.first } == listOf(1) })
         repeat(10) { fix(metres).also { metres += 4 } }
         assertTrue("${going?.shown}", await { (wrist(BandTraining.DISTANCE) ?: 0) in 1_030..1_050 })
-        assertTrue("${texts()}", await { texts().any { Regex("1,0[345]").matches(it) } })
+        assertTrue("${texts()}", await { texts().any { Regex("1,0[345] km").matches(it) } })
         assertEquals("and only once", 1, going!!.kilometres.size)
         assertTrue(shown("Corrida ao ar livre"), await { Regex("1,0[345] km") in shown("Corrida ao ar livre") })
         phone.finish()

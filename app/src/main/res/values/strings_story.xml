@@ -21,8 +21,8 @@
     <string name="wstory_too_few">Nothing to compare with yet</string>
     <string name="wstory_too_few_why">It takes %1$d earlier workouts in this sport and about this long. There are %2$d.</string>
     <string name="wstory_drop">%1$d\u00A0bpm down in 1\u00A0min</string>
-    <string name="wstory_usual_is">Your usual: %1$s (workouts compared: %2$d)</string>
-    <string name="wstory_usual_at_pace">Your usual at this pace: %1$s (workouts compared: %2$d)</string>
+    <string name="wstory_usual_is">Your usual: %1$s, over %2$s</string>
+    <string name="wstory_usual_at_pace">Your usual at this pace: %1$s, over %2$s</string>
     <string name="wstory_next">Next one: by the band’s count, you’ll be recovered %1$s at %2$s.</string>
     <string name="wstory_ribbon">The workout as a ribbon</string>
     <string name="wstory_ribbon_usual">Colour is the heart rate against what this sport usually takes from you; width is movement.</string>

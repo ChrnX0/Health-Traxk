@@ -401,8 +401,12 @@ class ScreenTour {
         else -> emptyList()
     }
 
-    private fun words(n: SemanticsNode): String =
-        (n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text } + " " + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")).trim()
+    /** Of a field, what it asks for. */
+    private fun words(n: SemanticsNode): String = listOf(
+        n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text },
+        n.config.getOrNull(SemanticsProperties.HintText).orEmpty(),
+        n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" "),
+    ).filter(String::isNotBlank).joinToString(" ").trim()
 
     private fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
 

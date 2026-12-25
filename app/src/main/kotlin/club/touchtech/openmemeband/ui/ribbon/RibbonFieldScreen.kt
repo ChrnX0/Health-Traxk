@@ -48,6 +48,7 @@ import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Tab
@@ -201,7 +202,7 @@ internal fun Field(columns: List<RibbonField.Column>, onOpen: (LocalDate) -> Uni
                 hours.forEachIndexed { i, h ->
                     // The first and last stay inside the picture.
                     val top = when (h) { 0 -> 0.dp; 24 -> height - line; else -> height * (h / 24f) - line / 2 }
-                    Text(marks[i], Modifier.padding(top = top), style = Omb.text.meta, color = c.textSecondary, maxLines = 1)
+                    Text(marks[i], Modifier.forTheEye().padding(top = top), style = Omb.text.meta, color = c.textSecondary, maxLines = 1)
                 }
             }
             ChartScrub(
