@@ -48,6 +48,9 @@ class AppBackupPolicyTest {
         assertFalse(AppBackup.covered("files/permission_history.json"))
         assertFalse(AppBackup.covered("files/phone_alarm.json"))
         assertFalse(AppBackup.covered("shared_prefs/retention.xml"))
+        // The account of the CPAP: a password, and whose nights are here.
+        assertFalse(AppBackup.covered("shared_prefs/myair_vault.xml"))
+        assertFalse(AppBackup.covered("shared_prefs/myair.xml"))
         // Keys other apps hold for this phone (051).
         assertFalse(AppBackup.covered("files/shared_access.json"))
     }

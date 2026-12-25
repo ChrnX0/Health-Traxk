@@ -67,3 +67,15 @@ gravacao|tall|nights>route:NightRecordings>23:17>Como é calculado
 gravacao-escuro|tall night|nights>route:NightRecordings>23:16
 gravacao-cortada|tall big|nights>route:NightRecordings>23:18
 sono-gravada|tall|nights>route:Sleep>Dia anterior>scroll:9000
+cpap-fora|tall|route:Cpap>Como funciona
+cpap-entrar||route:Cpap>Entrar na conta do myAir>wait:3000
+cpap-entrar-escuro|typing night|route:Cpap>Entrar na conta do myAir>wait:3000
+cpap|tall|cpap>route:Cpap>wait:3000
+cpap-escuro|tall night|cpap>route:Cpap>wait:3000
+cpap-grande|tall big|cpap>route:Cpap>wait:3000
+cpap-noite|tall|cpap>route:CpapNight:0>wait:3000>pick:Cada pausa>Cada evento>Como funciona
+cpap-noite-escuro|tall night|cpap>route:CpapNight:0>wait:3000
+cpap-noite-grande|tall big|cpap>route:CpapNight:1>wait:3000
+sono-cpap|tall|cpap>route:Sleep>wait:3000>scroll:3000
+sono-cpap-escuro|tall night|cpap>route:Sleep>wait:3000>scroll:3000
+sono-cpap-grande|tall big|cpap>route:Sleep>wait:3000>scroll:3000

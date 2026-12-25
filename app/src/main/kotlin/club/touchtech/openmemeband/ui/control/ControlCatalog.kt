@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.SettingRecords
 import club.touchtech.openmemeband.health.LightCalc
+import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.protocol.features.BandMenu
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
@@ -69,6 +70,8 @@ internal class ControlFacts(
     val daysOff: Boolean,
     /** What Android keeps from the app. */
     val denied: Set<Access>,
+    /** The myAir account. */
+    val cpap: MyAirSyncer.State,
 ) {
     /** What the band has now, or had when it was last read. */
     fun raw(kind: SettingKind): ByteArray? = live[kind] ?: records.lastRead(kind)
@@ -463,6 +466,10 @@ internal object ControlCatalog {
         ControlItem(CONNECTION, R.string.settings_connection_hub_title, ControlGroup.CONNECTION, R.drawable.ic_bluetooth, R.string.control_words_connection, page(SettingsPage.CONNECTION)),
         ControlItem(HEALTH_CONNECT, R.string.h_hc_title, ControlGroup.CONNECTION, R.drawable.ic_sync, R.string.control_words_health_connect, page(SettingsPage.HEALTH_CONNECT)),
         ControlItem("other_apps", R.string.hcx_others_title, ControlGroup.CONNECTION, R.drawable.ic_apps, R.string.control_words_other_apps, page(SettingsPage.OTHER_APPS), value = { stringResource(R.string.control_other_apps_sub) }),
+        ControlItem(
+            "cpap", R.string.cpap_title, ControlGroup.CONNECTION, R.drawable.ic_air, R.string.control_words_cpap, Opens.Screen(Route.Cpap), proof = MyAirSyncer.PROOF,
+            value = { if (it.cpap.signedIn && it.cpap.trouble?.stops == true) stringResource(R.string.cpap_row_again) else onOff(it.cpap.signedIn) },
+        ),
         ControlItem(DATA, R.string.settings_data_hub_title, ControlGroup.CONNECTION, R.drawable.ic_history, R.string.control_words_data, page(SettingsPage.DATA_BACKUPS)),
         ControlItem("drive", R.string.traxk_drive_title, ControlGroup.CONNECTION, R.drawable.ic_upload_file, R.string.control_words_drive, page(SettingsPage.DRIVE_BACKUP), listed = false),
         ControlItem("import", R.string.h_import_title, ControlGroup.CONNECTION, R.drawable.ic_download, R.string.control_words_import, page(SettingsPage.IMPORT_MI_FITNESS), listed = false),

@@ -36,7 +36,7 @@ public object WorkoutRecords {
     }
 
     /** When the last workout to beat a record began. */
-    public fun latest(sports: List<Sport>): Long? = sports.flatMap { it.records }.filter { it.before != null }.maxOfOrNull { it.standing.start }
+    public fun latest(sports: List<Sport>): Long? = sports.flatMap { it.records }.latest()
 
     /** The records of each sport. The one done most comes first, and of two done as often the one done last. */
     public fun of(entries: List<Entry>): List<Sport> = entries.groupBy { it.sport }.toList()

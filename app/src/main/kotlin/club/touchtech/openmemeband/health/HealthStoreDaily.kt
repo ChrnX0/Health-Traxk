@@ -26,6 +26,7 @@ import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.update
@@ -430,6 +431,21 @@ fun HealthStore.wornHalfHours(from: Long, to: Long): List<Long> {
             "SELECT slot FROM worn) WHERE slot IS NOT NULL ORDER BY slot",
         arrayOf(from.toString(), to.toString()),
     ).use { c -> c.map { it.getLong(0) } }
+}
+
+/** The average stress of each quarter of an hour that has some, by the day and the hour of the clock, from [first] to [last]. */
+fun HealthStore.quartersOfStress(first: LocalDate, last: LocalDate, zone: ZoneId): Map<LocalDate, Map<Int, List<Double>>> {
+    val days = LinkedHashMap<LocalDate, LinkedHashMap<Int, MutableList<Double>>>()
+    readableDatabase.rawQuery(
+        "SELECT ts / 900 * 900 AS quarter, AVG(stress) FROM minutes WHERE ts >= ? AND ts < ? AND stress IS NOT NULL GROUP BY quarter ORDER BY quarter",
+        arrayOf(LocalDayWindow.bounds(first, zone).first.toString(), LocalDayWindow.bounds(last, zone).second.toString()),
+    ).use { c ->
+        while (c.moveToNext()) {
+            val at = Instant.ofEpochSecond(c.getLong(0)).atZone(zone)
+            days.getOrPut(at.toLocalDate()) { LinkedHashMap() }.getOrPut(at.hour) { ArrayList(4) } += c.getDouble(1)
+        }
+    }
+    return days
 }
 
 /** The newest minute with a heart rate or steps: until when the band's readings are here. */

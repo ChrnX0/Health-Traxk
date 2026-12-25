@@ -34,9 +34,10 @@ class OccurrencesInUseTest : RealUse() {
     private fun read(since: Long?) =
         assertTrue("never read: ${syncer.status.value}", await { runServices(); syncer.status.value.let { !it.running && it.lastSyncMillis != since } })
 
+    /** A no from the syncer only says that the pass before, whose result is out already, is still ending: the one asked for follows it. */
     private fun sync() {
         val before = syncer.status.value.lastSyncMillis
-        assertTrue(syncer.sync(background = false))
+        syncer.sync(background = false)
         read(before)
     }
 

@@ -75,7 +75,8 @@ public class PersonalRange internal constructor(
                 metric,
                 Estimate(metric.unscaled(centre), metric.unscaled(centre - margin), metric.unscaled(centre + margin), values.size),
                 metric.unscaled(centre - WIDTH * spread),
-                metric.unscaled(centre + WIDTH * spread),
+                // Oxygen can't go past 100, whatever the spread says.
+                metric.unscaled(centre + WIDTH * spread).let { if (metric == NightMetric.SPO2) it.coerceAtMost(100.0) else it },
                 centre,
                 spread,
                 kind,
@@ -84,7 +85,11 @@ public class PersonalRange internal constructor(
 
         /** The range [before] tells, for a number that isn't a [NightMetric]. Less than [step] between two days says nothing. */
         public fun rangeBefore(days: List<Reading>, day: Long, unusual: Set<Long>, step: Double): ClosedRange<Double>? =
-            middle(counted(days, day, unusual).map { it.value }, step)?.let { (centre, spread) -> centre - WIDTH * spread..centre + WIDTH * spread }
+            rangeOf(counted(days, day, unusual).map { it.value }, step)
+
+        /** The range [values] tell, one for each day that counts. */
+        internal fun rangeOf(values: List<Double>, step: Double): ClosedRange<Double>? =
+            middle(values, step)?.let { (centre, spread) -> centre - WIDTH * spread..centre + WIDTH * spread }
 
         /** [rangeBefore] for a number that can be zero but not less, and is shown whole. */
         public fun wholeBefore(nights: List<Reading>, day: Long, unusual: Set<Long> = emptySet()): IntRange? =

@@ -228,7 +228,7 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
 internal fun SyncedDataPage(health: HealthViewModel = viewModel()) {
     val navigator = nav
     val changes by health.changes.collectAsStateWithLifecycle()
-    val counts by produceState<Map<String, Int>?>(null, changes) { value = health.counts("raw_files", "minutes", "sleep", "workouts") }
+    val counts by produceState<Map<String, Int>?>(null, changes) { value = health.counts("raw_files", "minutes", "sleep", "workouts", "cpap_nights") }
     val guardExport = rememberSensitiveExport()
     PushedScreen(stringResource(R.string.h_data_title), onBack = { navigator.back() }) {
         item {
@@ -264,16 +264,17 @@ internal fun SyncedDataPage(health: HealthViewModel = viewModel()) {
                 }
             }
         }
-        item { GranularDeleteCard(health) }
+        item { GranularDeleteCard(health, cpap = (counts?.get("cpap_nights") ?: 0) > 0) }
     }
 }
 
 private enum class DeleteCategory { SLEEP, WORKOUTS, DIARY, CONNECTION_LOG }
 private enum class DeleteRange { LAST_7D, LAST_30D, OLDER_90D, ALL }
 
+/** With nights of the CPAP here, [cpap], whoever deletes their sleep is told that those go with it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GranularDeleteCard(health: HealthViewModel) {
+private fun GranularDeleteCard(health: HealthViewModel, cpap: Boolean) {
     val context = LocalContext.current
     val resources = LocalResources.current
     var category by remember { mutableStateOf(DeleteCategory.SLEEP) }
@@ -334,6 +335,7 @@ private fun GranularDeleteCard(health: HealthViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.traxk_delete_confirm_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
                 BodyNote(stringResource(R.string.traxk_delete_confirm_warning))
+                if (cpap && category == DeleteCategory.SLEEP) BodyNote(stringResource(R.string.cpap_with_sleep_deleted))
                 PillButton(
                     stringResource(R.string.traxk_delete_confirm_button),
                     {

@@ -231,12 +231,12 @@ private fun HeartTile(d: DayData, liveHr: Int?, last: Pair<Int, Int>?, modifier:
     }
 }
 
-/** Stress bands: 0–39 relaxed, 40–59 normal, 60–79 medium, 80+ high. */
+/** Stress bands: 0–39 relaxed, 40–59 mild, 60–79 medium, 80+ high. */
 @Composable
 fun stressLevel(value: Int): String = stringResource(
     when {
         value < 40 -> R.string.today_stress_relaxed
-        value < 60 -> R.string.today_stress_normal
+        value < 60 -> R.string.today_stress_mild
         value < 80 -> R.string.today_stress_medium
         else -> R.string.today_stress_high
     },

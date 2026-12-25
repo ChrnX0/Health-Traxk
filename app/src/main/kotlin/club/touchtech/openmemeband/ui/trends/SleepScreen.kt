@@ -162,6 +162,7 @@ import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbDialog
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.cpap.CpapSleepCard
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.health.SleepNight
@@ -498,6 +499,12 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     story?.moves?.let { moves -> item(key = "motion") { NightMotionCard(moves, loaded?.motion.orEmpty().isNotEmpty(), displayZone) } }
                     lightDay?.night?.let { light ->
                         item(key = "light") { NightLightCard(lightDay, light, rememberClock(displayZone)) { navigator.push(Route.LightMovement(day.date)) } }
+                    }
+                    loaded?.cpap?.let { both ->
+                        item(key = "cpap") {
+                            val proven by sleepVm.cpapProven.collectAsStateWithLifecycle()
+                            CpapSleepCard(both, proven, displayZone) { navigator.turnTo(Route.CpapNight(both.night.evening)) { it is Route.CpapNight } }
+                        }
                     }
                     if (!mainNight.session.nap) {
                         if (ordinaryDays != null) item(key = "need") { SleepNeedCard(need, debt, ordinaryDays.size) }
@@ -1195,6 +1202,14 @@ internal fun sleepStageLooks(): List<StageLook> {
     )
 }
 
+/** With the two that are drawn as another: sleep that the band didn't stage, as light sleep, and being out of bed, as being awake. */
+@Composable
+internal fun everyStageLook(): Map<SleepStage, StageLook> {
+    val looks = sleepStageLooks().associateBy { it.stage }
+    fun drawnAs(other: SleepStage, stage: SleepStage, label: Int) = stage to StageLook(stage, label, looks.getValue(other).color)
+    return looks + drawnAs(SleepStage.LIGHT, SleepStage.SLEEPING, R.string.sleep_asleep) + drawnAs(SleepStage.AWAKE, SleepStage.OUT_OF_BED, R.string.traxk_sleep_out_of_bed)
+}
+
 /** Lanes top to bottom: awake, REM, light, deep. */
 private fun lane(stage: SleepStage): Int = when (stage) {
     SleepStage.AWAKE, SleepStage.OUT_OF_BED -> 0
@@ -1216,12 +1231,7 @@ private fun StageTimeline(
 ) {
     val c = Omb.colors
     val locale = uiLocale()
-    val looks = sleepStageLooks().associateBy { it.stage }
-    fun colorOf(stage: SleepStage) = when (stage) {
-        SleepStage.OUT_OF_BED -> looks.getValue(SleepStage.AWAKE).color
-        SleepStage.SLEEPING -> looks.getValue(SleepStage.LIGHT).color
-        else -> looks.getValue(stage).color
-    }
+    val looks = everyStageLook()
     val s = n.session
     val clockFormat = timeFormat().withZone(displayZone)
     fun at(time: Long) = ((time - s.start).toFloat() / (s.end - s.start)).coerceIn(0f, 1f)
@@ -1246,7 +1256,7 @@ private fun StageTimeline(
         if (n.stages.isEmpty()) {
             Text(stringResource(R.string.sleep_no_stages), style = Omb.text.rowSub, color = c.textSecondary)
         } else {
-            SleepStagesPlot(n, clockFormat, { at(it) }, { colorOf(it) })
+            SleepStagesPlot(n, clockFormat, { at(it) }, looks)
         }
         MotionLane(motion, s, clockFormat)
         if (readings != null && (readings.heartRate != null || readings.oxygen != null)) {
@@ -1362,11 +1372,10 @@ private fun SleepStagesPlot(
     night: SleepNight,
     clockFormat: DateTimeFormatter,
     at: (Long) -> Float,
-    colorOf: (SleepStage) -> Color,
+    looks: Map<SleepStage, StageLook>,
 ) {
     val c = Omb.colors
     val s = night.session
-    val looks = sleepStageLooks().associateBy { it.stage }
     val spans = remember(night.stages, s.start, s.end) {
         buildList {
             var cursor = s.start
@@ -1402,13 +1411,7 @@ private fun SleepStagesPlot(
             name = stringResource(R.string.sleep_stages_title),
             tip = { i ->
                 spans.getOrNull(i)?.let { st ->
-                    // Sleep the band didn't stage is drawn with light sleep but isn't called it.
-                    val name = when (st.stage) {
-                        null -> R.string.traxk_sleep_stage_missing
-                        SleepStage.SLEEPING -> R.string.sleep_asleep
-                        SleepStage.OUT_OF_BED -> R.string.traxk_sleep_out_of_bed
-                        else -> looks.getValue(st.stage).label
-                    }
+                    val name = st.stage?.let { looks.getValue(it).label } ?: R.string.traxk_sleep_stage_missing
                     stringResource(
                         R.string.sleep_stage_tip,
                         stringResource(name),
@@ -1436,7 +1439,7 @@ private fun SleepStagesPlot(
                     val w = x1 - x0
                     if (w <= 0f) return@forEachIndexed
                     val y = (3 + 26 * lane(stage)) * unit
-                    drawRoundRect(colorOf(stage).dimmedUnless(i == picked, picked != null), Offset(x0, y), Size(w, 20 * unit), CornerRadius(5.dp.toPx()))
+                    drawRoundRect(looks.getValue(stage).color.dimmedUnless(i == picked, picked != null), Offset(x0, y), Size(w, 20 * unit), CornerRadius(5.dp.toPx()))
                 }
             }
         }

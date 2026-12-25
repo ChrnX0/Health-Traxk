@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.data.FaceFiles
 import club.touchtech.openmemeband.data.FaceFiles.Look
 import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.data.inGallery
 import android.content.Context
 import android.graphics.Bitmap
@@ -30,11 +31,15 @@ import club.touchtech.openmemeband.features.PhotoDraft
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.MyAirClient
+import club.touchtech.openmemeband.health.PretendMyAir
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.fillMotion
 import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.health.recording
+import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -65,6 +70,7 @@ import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowSystemClock
 import java.io.File
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
@@ -166,7 +172,9 @@ class ScreenTour {
                 step == "live" -> run(app)
                 step == "lost" -> app.features.health.gps.onDisconnected()
                 step == "nights" -> nights(app)
+                step == "lifts" -> lifts(app)
                 step == "used" -> used(app)
+                step == "cpap" -> cpap(app)
                 step.startsWith("wrist:") -> band!!.startWorkout(step.drop(6).toInt(), SimulatedBand.Telling.NUMBERS)
                 step == "away" -> band!!.disconnect()
                 step.startsWith("cities:") -> cities(app, step.drop(7))
@@ -235,6 +243,15 @@ class ScreenTour {
         RecordingStore.keep(app, night, now = System.currentTimeMillis() / 1000)
     }
 
+    /** Three exercises written down in each strength workout of the database, most of them a little heavier than the time before. */
+    private fun lifts(app: OpenMemeBandApp) = app.features.health.store.workouts().filter { it.sport == 308 }.sortedBy { it.start }.forEachIndexed { i, w ->
+        val more = listOf(0.0, 2.5, 0.0, 5.0, 2.5, 7.5, 7.5, 5.0, 10.0)[i % 9] + 5 * (i / 9)
+        app.putSession(
+            w.start + 240, "Supino reto" to "10x${50 + more} 8x${55 + more} 6x${60 + more}", "Agachamento" to "10x${70 + 2 * more} 8x${80 + 2 * more} 5x${90 + 2 * more}",
+            "Barra fixa" to "${6 + i % 4} ${6 + i % 3} 5",
+        )
+    }
+
     /** Ten days of what the band notes of its own use: what lit its screen, a shower each morning, one night off the wrist, and three charges. */
     private fun used(app: OpenMemeBandApp) {
         fun at(ago: Long, hour: Int, minute: Int, second: Int = 0) = LocalDate.now().minusDays(ago).atTime(hour, minute, second).atZone(ZoneId.systemDefault()).toEpochSecond()
@@ -282,6 +299,41 @@ class ScreenTour {
         }
     }
 
+    /** Somebody signed in to a myAir account that nobody has, with a CPAP that was on in most of the nights that the band recorded. Once a tour. */
+    private fun cpap(app: OpenMemeBandApp) {
+        val health = app.features.health
+        if (health.cpap.state.value.signedIn) return
+        SoftwareKeyStore.install()
+        val luck = Random(7)
+        val myAir = PretendMyAir()
+        MyAirClient.internet = myAir.http
+        val today = LocalDate.now()
+        val here = ZoneId.systemDefault()
+        fun time(day: LocalDate) = day.atStartOfDay(here).toEpochSecond()
+        health.store.sleeps(time(today.minusDays(120)), time(today.plusDays(1))).filter { !it.nap }.forEach { slept ->
+            val woke = Instant.ofEpochSecond(slept.end).atZone(here).toLocalDate()
+            if (woke != today && luck.nextInt(9) == 0) return@forEach
+            val on = slept.start - 60 * (4 + luck.nextInt(14))
+            val off = slept.end - 60 * luck.nextInt(25)
+            val out = on + (off - on) * (35 + luck.nextInt(30)) / 100
+            val mask = listOf(on to out, out + 60 * (6 + luck.nextInt(9)) to off)
+            val worn = mask.sumOf { (start, end) -> end - start }
+            val events = List(3 + luck.nextInt(16)) {
+                val kind = listOf("obstructiveApnea", "obstructiveApnea", "hypopnea", "hypopnea", "hypopnea", "centralApnea", "rera")[luck.nextInt(7)]
+                val (start, end) = mask[luck.nextInt(2)]
+                PretendMyAir.Event(kind, Instant.ofEpochSecond(start + ((end - start - 90) * luck.nextDouble()).toLong()), 10L + luck.nextInt(12) + if (luck.nextInt(6) == 0) 25 else 0)
+            }
+            val counted = events.count { it.kind != "rera" } * 3600.0 / worn
+            myAir.nights[woke.minusDays(1)] = PretendMyAir.Night(
+                (worn / 60).toInt(), events, mask.map { (start, end) -> Instant.ofEpochSecond(start) to Instant.ofEpochSecond(end) }, Math.round(counted * 10) / 10.0,
+                leak = Math.round(luck.nextDouble() * 140) / 10.0, score = 88 + luck.nextInt(12),
+            )
+        }
+        runBlocking { health.cpap.signIn(myAir.email, myAir.password) }
+        repeat(200) { if (health.cpap.state.value.let { it.running || it.older }) settle(300) }
+        println("TOUR cpap ${myAir.nights.size} nights, trouble ${health.cpap.state.value.trouble}")
+    }
+
     private fun navigator() = ViewModelProvider(activity)[Navigator::class.java]
 
     private fun route(name: String): Route {
@@ -292,10 +344,14 @@ class ScreenTour {
             "Settings" -> Route.SettingsSub(SettingsPage.valueOf(arg))
             "Tips" -> Route.Tips()
             "Workout" -> Route.Workout(arg.toLong())
+            "StrengthSession" -> Route.StrengthSession(arg.toLong())
+            "StrengthExercise" -> Route.StrengthExercise(arg)
             "ActiveMinutes" -> Route.ActiveMinutes()
             "LightMovement" -> Route.LightMovement()
             "OtherApp" -> Route.OtherAppMetric(arg)
             "AppRules" -> Route.AppRules(arg)
+            // By how many days ago it ended.
+            "CpapNight" -> Route.CpapNight(LocalDate.now().minusDays(arg.toLong() + 1))
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }
     }

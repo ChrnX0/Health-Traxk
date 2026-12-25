@@ -193,6 +193,7 @@ fun MiniHypnogram(stages: List<HealthStore.Stage>, start: Long, end: Long, descr
  * A day-long line (x = seconds since midnight) with optional fill under it and dashed lines
  * across, at [reference] and at each of [limits]. Breaks where readings are more than
  * [LineSeries.gap] seconds apart.
+ * What is [usual] in each hour since midnight is a ribbon behind it, with a gap at an hour that has none.
  *
  * With [tip] the first series can be touched: a tap, or a hold and slide, picks the nearest point
  * and shows what [tip] says about it (its second of the day and value). [lead] is the room that the
@@ -212,9 +213,12 @@ fun DayLine(
     grid: Color? = null,
     marks: List<DayMark> = emptyList(),
     lead: Dp = 0.dp,
+    usual: List<ClosedRange<Double>?> = emptyList(),
+    usualColor: Color = Color.Transparent,
     tip: (@Composable (second: Int, value: Int) -> String?)? = null,
 ) {
     val lines = remember(series) { series.map { it to it.bucketed() } }
+    val ribbon = remember(usual) { usual.ribbon() }
     val range = (hi - lo).takeIf { it > 0 } ?: 1f
     val markFill = Omb.colors.surface
     val card = Omb.colors.surfaceContainer
@@ -222,6 +226,11 @@ fun DayLine(
         Canvas(Modifier.fillMaxWidth().height(height)) {
             fun x(t: Int) = size.width * t / 86_400f
             fun y(v: Float) = size.height * (1 - (v - lo) / range)
+            ribbon.forEach { edge ->
+                fun point(second: Int, v: Double) = Offset(x(second), y(v.toFloat().coerceIn(lo, hi)))
+                val around = edge.map { (second, r) -> point(second, r.endInclusive) } + edge.asReversed().map { (second, r) -> point(second, r.start) }
+                drawPath(Path().apply { around.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }; close() }, usualColor)
+            }
             if (grid != null) {
                 val stroke = 1.dp.toPx()
                 val half = stroke / 2f
@@ -267,6 +276,18 @@ fun DayLine(
             lead = lead,
         ) { picked -> chart(picked?.let(points::getOrNull)) }
     }
+}
+
+/** Each run of hours in a row that have a range, as the points of its edges: the middle of each hour, and flat from there to where the run begins and ends. */
+internal fun List<ClosedRange<Double>?>.ribbon(): List<List<Pair<Int, ClosedRange<Double>>>> {
+    val runs = mutableListOf<MutableList<Pair<Int, ClosedRange<Double>>>>()
+    forEachIndexed { hour, range ->
+        if (range == null) return@forEachIndexed
+        if (getOrNull(hour - 1) == null) runs += mutableListOf(hour * 3600 to range)
+        runs.last() += hour * 3600 + 1800 to range
+        if (getOrNull(hour + 1) == null) runs.last() += (hour + 1) * 3600 to range
+    }
+    return runs
 }
 
 /** A single reading marked on a [DayLine], in its first line's colour: a dot, or a ring when not [filled]. */
