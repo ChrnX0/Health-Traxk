@@ -151,6 +151,7 @@ class FeltEffortScreenTest : RealApp() {
         assertSees("o maior esforço que você já fez")
         assertSees("Não usam o batimento")
         assertSees("nos últimos 14 dias")
+        assertSees("ele pergunta por 2 dias, e para depois de 3 perguntas seguidas sem nota")
         assertSees("É a sua opinião")
     }
 

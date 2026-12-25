@@ -31,8 +31,16 @@
     </plurals>
     <string name="weeks_partial">Só %1$d%% do tempo de treino tem batimento, então o número real pode ser maior.</string>
     <string name="weeks_at_least">pelo menos %1$s</string>
-    <string name="weeks_only_time">Nenhum treino destas semanas tem batimento, então só dá para somar o tempo.</string>
+    <string name="weeks_only_time">Nenhum treino destas semanas tem batimento, então não dá para somar o esforço nem as zonas.</string>
     <string name="weeks_workouts">Treinos da semana</string>
+
+    <!-- Pela nota que a pessoa dá a cada treino: quantos da semana têm uma, e a de cada um na lista. -->
+    <plurals name="weeks_partly_rated">
+        <item quantity="one">Só %1$d\u00A0de\u00A0%2$d\u00A0treinos tem nota, então o número real pode ser maior.</item>
+        <item quantity="other">Só %1$d\u00A0de\u00A0%2$d\u00A0treinos têm nota, então o número real pode ser maior.</item>
+    </plurals>
+    <string name="weeks_no_rating">Sem nota</string>
+    <string name="weeks_rating">nota\u00A0%1$d</string>
 
     <!-- O tempo em cada zona, desta semana e das do gráfico. -->
     <string name="weeks_zones">Tempo em cada zona</string>
@@ -49,6 +57,7 @@
     <string name="weeks_how_hard">É o tempo de treino com o batimento nas duas zonas mais altas.</string>
     <string name="weeks_how_usual">Seu normal é onde caem cerca de nove em cada dez das semanas anteriores do gráfico, desde o primeiro treino. São precisas pelo menos 7, e não contam as que tiveram a maior parte dos dias marcada como atípica, de viagem ou de doença.</string>
     <string name="weeks_how_unread">No esforço e nas zonas também não contam as semanas com mais de um décimo do tempo sem batimento.</string>
+    <string name="weeks_how_unrated">Pela nota também não contam as semanas de antes da primeira nota, nem as com mais de um décimo do tempo sem nota.</string>
     <string name="weeks_how_limits">Acima ou abaixo não quer dizer demais nem de menos, e não prevê lesão. O treino de força vale menos pontos do que parece, porque o coração sobe menos.</string>
     <string name="weeks_how_limits_time">Acima ou abaixo não quer dizer demais nem de menos, e não prevê lesão.</string>
     <string name="weeks_how_zones">As zonas são as da página de cada treino: as que você definiu, as da pulseira ou as que saem da sua frequência máxima. As porcentagens são do tempo de treino, desta semana e das semanas do gráfico.</string>

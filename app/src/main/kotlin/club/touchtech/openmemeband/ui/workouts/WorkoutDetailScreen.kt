@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
+import club.touchtech.openmemeband.health.span
 import club.touchtech.openmemeband.protocol.activity.RacePrediction
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.Shares
@@ -263,7 +264,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         }
     }
     if (rating) FeltEffortSheet(felt?.rating, onDismiss = { rating = false }) {
-        vm.rate(w, it)
+        vm.rate(w.span, it)
         rating = false
     }
 }

@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.activity.FeltEffort.Answer
 import club.touchtech.openmemeband.protocol.activity.FeltEffort.Given
+import club.touchtech.openmemeband.protocol.activity.FeltEffort.Question
 import club.touchtech.openmemeband.protocol.activity.FeltEffort.Rated
 import club.touchtech.openmemeband.protocol.data.Span
 import kotlin.test.Test
@@ -61,5 +63,42 @@ class FeltEffortTest {
         assertEquals(mapOf(1_012L to 7), FeltEffort.of(listOf(Span(1_012, 4_580)), given))
         assertEquals(emptyMap(), FeltEffort.of(listOf(Span(2_000, 2_900), Span(23_600, 27_000)), given), "a walk inside it, and the workout right after the other")
         assertEquals(mapOf(1_012L to 9), FeltEffort.of(listOf(Span(1_012, 4_580)), given + Given(Span(1_012, 4_580), 9)), "its own number comes first")
+    }
+
+    /** An hour of training that ended so many [hours] before [NOW]. */
+    private fun ended(hours: Int): Span = (NOW - hours * 3_600L).let { Span(it - 3_600, it) }
+
+    @Test
+    fun `the last workout is asked about for two days`() {
+        assertEquals(Question(ended(3), last = false), FeltEffort.question(listOf(ended(30), ended(3), ended(60)), emptyList(), NOW))
+        assertEquals(Question(ended(48), last = false), FeltEffort.question(listOf(ended(48)), emptyList(), NOW))
+        assertNull(FeltEffort.question(listOf(ended(49)), emptyList(), NOW))
+        assertNull(FeltEffort.question(emptyList(), emptyList(), NOW))
+    }
+
+    @Test
+    fun `one with an answer isn't asked about again, and the one before it is`() {
+        val workouts = listOf(ended(30), ended(3))
+        assertEquals(Question(ended(30), last = false), FeltEffort.question(workouts, listOf(Answer(ended(3), 0, NOW)), NOW))
+        assertEquals(Question(ended(30), last = false), FeltEffort.question(workouts, listOf(Answer(ended(3), null, NOW)), NOW))
+        assertNull(FeltEffort.question(workouts, listOf(Answer(ended(3), 7, NOW), Answer(ended(30), null, NOW)), NOW))
+        val own = ended(3).let { Span(it.start + 12, it.end - 20) }
+        assertNull(FeltEffort.question(listOf(own), listOf(Answer(ended(3), 7, NOW)), NOW), "the band's record of the same session")
+    }
+
+    @Test
+    fun `three in a row left without a number are the last, until one is given`() {
+        fun left(vararg ratings: Int?) = ratings.mapIndexed { i, rating -> Answer(ended(100 + i), rating, NOW - 1_000 + i) }
+        fun question(answers: List<Answer>) = FeltEffort.question(listOf(ended(3)), answers, NOW)
+        assertEquals(false, question(left(null))?.last)
+        assertEquals(true, question(left(null, null))?.last, "it can say so while it is still asking")
+        assertNull(question(left(null, null, null)))
+        assertNull(question(left(null, null, null).reversed()), "they come in any order")
+        assertEquals(false, question(left(null, null, null, 6))?.last)
+        assertEquals(false, question(left(null, null, 6, null))?.last)
+    }
+
+    private companion object {
+        const val NOW = 1_700_000_000L
     }
 }
