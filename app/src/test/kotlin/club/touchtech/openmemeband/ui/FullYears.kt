@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.ExternalRow
+import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.StrengthLogStore
@@ -11,6 +12,7 @@ import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.putCpap
 import club.touchtech.openmemeband.health.putExternal
+import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.health.sleeps
@@ -19,6 +21,9 @@ import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
 import club.touchtech.openmemeband.protocol.features.UsageRecord
+import club.touchtech.openmemeband.protocol.omron.BodyReading
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
+import club.touchtech.openmemeband.protocol.omron.PressureReading
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -30,7 +35,8 @@ import org.json.JSONObject
 /**
  * What tools/tour/seed.py leaves out of the years in the app's store, as full as somebody's who uses all of the app: the sets of every workout,
  * the diary of each morning, a mood a day and a symptom a week, each night on a CPAP, a weight and a blood pressure a day, what the band noted
- * of its own use, and the last nights recorded for the study of apnea. The same years always get the same.
+ * of its own use, the person's own scale and blood pressure monitor, and the last nights recorded for the study of apnea. The same years always
+ * get the same.
  */
 internal class FullYears(private val app: OpenMemeBandApp) {
     private val store = app.features.health.store
@@ -44,6 +50,7 @@ internal class FullYears(private val app: OpenMemeBandApp) {
         cpap()
         otherApps()
         used()
+        omron()
         // Nobody keeps years of these: over half a megabyte each.
         nights.takeLast(60).forEach { RecordingStore.keep(app, recording(it.start - 600, awake = it.end, blocks = ((it.end - it.start) / 600).toInt(), seen = listOf(571, 520, 473)), now = it.end) }
     }
@@ -126,6 +133,19 @@ internal class FullYears(private val app: OpenMemeBandApp) {
             lit + shower + if (i % 11 == 0) listOf(line(3, 3, night.end + 14 * 3_600, 3_000, "18,2,100,4,0,0")) else emptyList()
         }.distinct()
         check(store.putUsage(lines, store.bandNumber(SimulatedBand.ADDRESS)) == lines.size)
+    }
+
+    /** A weighing each morning, and the blood pressure after it and in the evening. */
+    private fun omron() {
+        fun clock(at: Long) = Instant.ofEpochSecond(at).atZone(zone).toLocalDateTime()
+        val weighed = nights.mapIndexed { i, night ->
+            BodyReading(clock(night.end + 1_200), 78 + luck.nextDouble(3.0), 22 + luck.nextDouble(2.0), 34 + luck.nextDouble(1.0), 8, 1_700 + luck.nextInt(60), 25.1, number = i + 1)
+        }
+        val taken = nights.flatMap { listOf(it.end + 1_500, it.end + 14 * 3_600) }.map { at ->
+            PressureReading(clock(at), 112 + luck.nextInt(20), 70 + luck.nextInt(14), 55 + luck.nextInt(15), moved = false, irregular = false, cuffWell = true, wristWell = true)
+        }
+        val records = (weighed + taken).map { OmronRecord(0, byteArrayOf(1), it) }
+        check(store.putOmron(records, OmronOwner("5f1c09aa", 0), zone) == records.size)
     }
 
     companion object {

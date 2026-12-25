@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.health.operations
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.features.UserProfile
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.discoveries.DiscoveriesViewModel
 import club.touchtech.openmemeband.ui.discoveries.Measure
 import club.touchtech.openmemeband.ui.discoveries.MeasureReader
@@ -212,6 +213,7 @@ class SpeedMeter : RealUse() {
         val workouts = store.workouts().groupBy { it.sport }.values.map { of -> of.maxOf { it.start } }.sortedDescending()
         val all = Period.entries.map { Route.Sleep(day, it) } + Metric.entries.flatMap { metric -> Period.entries.map { Route.MetricDetail(metric, day, it) } } +
             workouts.map(Route::Workout) + workouts.take(1).map(Route::StrengthSession) + listOf("weight", "pressure").map(Route::OtherAppMetric) +
+            OmronModel.entries.map(Route::Omron) +
             listOf(Route.ActiveMinutes(day), Route.LightMovement(day), Route.TrainingWeeks(), Route.StrengthExercise(FullYears.LIFTS[0])) +
             listOf(Route.CpapNight(store.cpapSummaries().maxOf { it.evening }), Route.NightRecording(RecordingStore.list(app).first().key)) +
             listOf(Route.Tips(), Route.MarkDays(day.minusDays(1), day), Route.AppRules("com.example.chat"), Route.VibrationEditor()) +
