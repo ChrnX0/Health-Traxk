@@ -311,4 +311,24 @@ class PageMarginTest : WholeTexts() {
         }.joinToString("\n"))
         assertTrue("only $wrapped texts of several lines", wrapped > 10)
     }
+
+    /** "27 dez. 2026 – 2 jan. 2027" takes two lines with large text, and the first of them stood 20 dp aside of the middle. */
+    @Test
+    fun `the dates of a period that goes on into another year stay in the middle of its arrows`() {
+        open(height = 3600, fontScale = 1.5f, width = 384)
+        go(Tab.TRENDS)
+        tap("Trimestre")
+        settle(600)
+        // The page beside is drawn too, out of the window, with arrows of its own.
+        fun dates() = parts().filter { inWindow(it) }.map(::words).first { "–" in it }
+        fun years() = Regex("\\b20\\d\\d\\b").findAll(dates()).count()
+        fun before() = parts().first { button -> button.isButton() && inWindow(button) && all(button).any { "anterior" in words(it) } }
+        repeat(4) {
+            if (years() < 2) before().config[SemanticsActions.OnClick].action?.invoke()
+            settle(600)
+        }
+        assertEquals("the years in '${dates()}'", 2, years())
+        assertEquals("", astray(dates()).joinToString("\n"))
+        assertTrue("no dates between two arrows", periods > 0)
+    }
 }
