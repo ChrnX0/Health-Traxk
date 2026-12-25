@@ -107,13 +107,13 @@ class PageMarginTest : WholeTexts() {
         return found
     }
 
-    /** How far before the edge of its card the last thing on the line of [text] ends, in dp, or null where no card lies. */
+    /** How far before the edge of its card the last thing on the line of [text] ends, in dp, or null where no card lies. The outline of a field is its edge. */
     private fun Bitmap.lastOnLine(text: SemanticsNode): Float? {
         val y = text.boundsInRoot.center.y.toInt().coerceIn(0, height - 1)
         val edge = width - 16 * text.dp
         val ground = getPixel((edge - 2 * text.dp).toInt(), y)
         if (near(ground, getPixel(2, y)) || !near(ground, getPixel((18 * text.dp).toInt(), y))) return null
-        return (edge.toInt() - 3 downTo (edge - 20 * text.dp).toInt()).firstOrNull { !near(getPixel(it, y), ground) }?.let { (edge - 1 - it) / text.dp }
+        return ((edge - 2 * text.dp).toInt() downTo (edge - 20 * text.dp).toInt()).firstOrNull { !near(getPixel(it, y), ground) }?.let { (edge - 1 - it) / text.dp }
     }
 
     /** How much of nothing lies over and under [words], in dp: up to what comes next on their card, or to its edge. The page may end first. A chart or a ring is there also where it is empty. */
@@ -128,7 +128,8 @@ class PageMarginTest : WholeTexts() {
 
     private fun astray(where: String): List<String> {
         val page = screen()
-        val texts = parts().filter { SemanticsActions.GetTextLayoutResult in it.config && inWindow(it) && it.boundsInRoot.height > 2 }
+        // A field is as large as its box. What is typed in it begins with the field's name, which is a text of its own.
+        val texts = parts().filter { SemanticsActions.GetTextLayoutResult in it.config && SemanticsActions.SetText !in it.config && inWindow(it) && it.boundsInRoot.height > 2 }
         val (inButton, others) = texts.partition { page.buttonOf(it) != null }
         // On the bare page, close to its edge.
         val bare = others.filter { it.left in 6f..30f && !it.isCentred() && page.plain(2f, it.boundsInRoot.left, it.boundsInRoot.top + 8 * it.dp) }
