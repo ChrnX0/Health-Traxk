@@ -153,8 +153,8 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             }
         }
         scope.launch {
-            // Notes that go to Health Connect too: breathing sessions, planned workouts, strength sets.
-            merge(WellbeingStore.changes.drop(1), TrainingPlanStore.changes.drop(1), StrengthLogStore.changes.drop(1)).collect {
+            // Notes that go to Health Connect too: breathing sessions, planned workouts, strength sets, how hard a workout was.
+            merge(WellbeingStore.changes.drop(1), TrainingPlanStore.changes.drop(1), StrengthLogStore.changes.drop(1), FeltEffortStore.changes.drop(1)).collect {
                 syncPreferences.edit().putLong("generation", syncPreferences.getLong("generation", 0L) + 1L).apply()
                 if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
             }

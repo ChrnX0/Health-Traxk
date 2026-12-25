@@ -50,8 +50,11 @@ import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
+import club.touchtech.openmemeband.health.span
+import club.touchtech.openmemeband.protocol.activity.FeltEffort
 import club.touchtech.openmemeband.protocol.activity.LiveSession
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -101,6 +104,8 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var beginning by rememberSaveable { mutableStateOf(false) }
+    // From when to when the workout ran that is being given a number.
+    var rating by rememberSaveable { mutableStateOf<Pair<Long, Long>?>(null) }
 
     val all = workouts
     // Each type once, with its sport for the icon and group; groups in the table's order.
@@ -115,6 +120,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val byStart = remember(shown) { shown.orEmpty().associateBy { it.start } }
     val records = vm.rememberRecords(all)
     val holders = remember(records) { records?.holders().orEmpty() }
+    val question = vm.rememberQuestion(shown)
     val lostAt = lostSince(gps, link)
     val live = gps.running || lostAt != null
     LaunchedEffect(live) { if (live) beginning = false }
@@ -163,6 +169,16 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
         suggestions.take(MAX_SUGGESTIONS).forEach { s ->
             card("suggest-${s.start}") { SuggestionCard(s, sports.map { it.code }, onAdd = { vm.confirm(s, it) }, onDismiss = { vm.dismiss(s) }) }
         }
+        question?.takeIf { !live }?.let { asked ->
+            byStart[asked.workout.start]?.let { w ->
+                card("felt") {
+                    FeltEffortQuestion(w, onRate = { rating = w.start to w.end }) {
+                        vm.rate(w.span, null)
+                        if (asked.last) health.tell(resources.getString(R.string.felt_no_more))
+                    }
+                }
+            }
+        }
         if (log.isNotEmpty()) card("week") { WeekCard(log, unusual) { n.push(Route.TrainingWeeks(active)) } }
         card("tools") {
             Shortcuts(
@@ -185,6 +201,14 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
         BeginSheet(health, sportToOffer(all.orEmpty()), sports.map { it.code }, connected) {
             beginning = false
             health.forgetFailure()
+        }
+    }
+    rating?.let { (start, end) ->
+        val workout = Span(start, end)
+        FeltEffortSheet(null, onDismiss = { rating = null }, about = all?.find { FeltEffort.same(it.span, workout) }) { given ->
+            rating = null
+            vm.rate(workout, given)
+            if (given != null) health.tell(resources.getString(R.string.felt_kept, resources.getString(R.string.felt_of_ten, given)))
         }
     }
     if (picking) {
