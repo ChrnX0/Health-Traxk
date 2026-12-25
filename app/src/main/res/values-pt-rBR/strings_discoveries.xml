@@ -57,7 +57,7 @@
     <string name="disc_usual_hours_behind">Atrás da linha está o seu normal em cada hora. Cerca de nove em cada dez pontos da linha dos outros dias caem ali.</string>
     <!-- Na página do pulso: "Média sem andar · 71 bpm" -->
     <string name="pulse_still">Média sem andar</string>
-    <string name="pulse_still_what">É a média de quando você estava acordado e sem andar havia %1$s ou mais. Andar acelera o coração, então a média do dia inteiro muda com o quanto você andou, e esta não.</string>
+    <string name="pulse_still_what">É a média de quando você estava acordado e sem andar havia %1$s ou mais. Andar acelera o coração, então a média do dia inteiro muda com o quanto você andou, e esta muda bem menos.</string>
     <string name="pulse_still_out">Ficam de fora os treinos, a hora seguinte a cada um e, sem o registro da noite, tudo até o meio-dia. A pulseira só percebe passos: pedalar ou levantar peso sem um treino registrado conta como parado.</string>
     <string name="pulse_usual_behind">A faixa cinza é o seu normal em cada hora, sem os treinos. Cerca de nove em cada dez pontos da linha dos outros dias caem nela.</string>
     <string name="disc_sentinel_title">Noites em que o corpo estava sob esforço</string>

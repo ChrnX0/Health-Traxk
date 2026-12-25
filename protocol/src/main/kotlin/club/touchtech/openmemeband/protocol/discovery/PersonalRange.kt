@@ -68,13 +68,13 @@ public class PersonalRange internal constructor(
         private const val WIDTH = 1.645
 
         /** Standard deviation of a normal curve with its outer tenths pulled in. */
-        private const val PULLED_IN_SD = 0.8238
+        internal const val PULLED_IN_SD = 0.8238
 
         /** Few nights know neither the middle nor the spread well: 27% wider with 7 nights, 12% with 14, 4% with 42. Within 1% of what Student's t asks for. */
         internal const val WIDER_WITH_FEW = 1.6
 
         /** Standard error of a mean without its outer fifths against that of a plain mean. */
-        private const val WITHOUT_FIFTHS = 1.07
+        internal const val WITHOUT_FIFTHS = 1.07
 
         /** How far to each side something known 95% of the time reaches, in its spreads. */
         internal const val MARGIN = 1.96

@@ -88,7 +88,7 @@ abstract class InTheMorning : RealApp() {
     protected fun said(vararg words: String): String {
         fun found() = (written() + texts()).firstOrNull { text -> words.all { it in text } }
         await { found() != null }
-        return found() ?: "nothing with ${words.toList()} in ${texts().distinct().take(80)}"
+        return found() ?: throw AssertionError("nothing with ${words.toList()} in ${texts().distinct().take(80)}")
     }
 
     /** What the band is sent of the last night, field by field. */
