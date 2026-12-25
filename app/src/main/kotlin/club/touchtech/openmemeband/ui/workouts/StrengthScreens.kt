@@ -108,7 +108,7 @@ internal fun StrengthLogScreen() {
     val n = nav
     val log = rememberStrengthLog { all -> all.sortedByDescending { it.start } to StrengthRecords.of(all).isNotEmpty() }
     PushedScreen(stringResource(R.string.traxk_strength_title), onBack = { n.back() }, gap = 0.dp) {
-        card("start") { PillButton(stringResource(R.string.traxk_strength_start), { n.push(Route.StrengthSession(System.currentTimeMillis() / 1000)) }, icon = R.drawable.ic_add) }
+        card("start") { PillButton(stringResource(R.string.traxk_strength_start), { n.push(Route.StrengthSession(System.currentTimeMillis() / 1000)) }, Modifier.fillMaxWidth(), large = true, icon = R.drawable.ic_add) }
         val (sessions, measured) = log ?: return@PushedScreen
         if (sessions.any { it.work().setCount > 0 }) {
             card("exercises") {

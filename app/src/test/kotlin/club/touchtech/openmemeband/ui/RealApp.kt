@@ -81,6 +81,7 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -558,14 +559,18 @@ abstract class RealApp {
     /** And the other way round: "Próximo toque: Amanhã". */
     protected fun capitalsInside(): List<String> = laidOut { CAPITAL_INSIDE.containsMatchIn(it.layoutInput.text.text) }
 
+    /** Texts with a slip of the pen in them, or with a code of their file that nobody filled in. */
+    protected fun slips(): List<String> = laidOut { SLIP.containsMatchIn(it.layoutInput.text.text) }
+
     /**
      * What is wrong with the texts on screen: one that is cut, a word torn in two, a number that a line may part from its word, its unit or the other end
-     * of its range, a mark at the start of a line, a day that begins one with a small letter.
+     * of its range, a mark at the start of a line, a day that begins one with a small letter, a slip of the pen.
      */
     protected fun badTexts(): List<String> = cutTexts().map { "cuts '$it'" } + brokenWords().map { "tears a word of '$it'" } +
         looseUnits().map { "may part a number of '$it'" } + looseRanges().map { "may part a range of '$it'" } + looseDays().map { "may part a date of '$it'" } +
         loosePairs().map { "may part a word of '$it' from its number" } + looseMarks().map { "starts a line of '$it' with its mark" } +
-        smallBeginnings().map { "begins '$it' with a small letter" } + capitalsInside().map { "has a capital inside '$it'" }
+        smallBeginnings().map { "begins '$it' with a small letter" } + capitalsInside().map { "has a capital inside '$it'" } +
+        slips().map { "has a slip in '$it'" }
 
     /** What is wrong with this page for who reads it, but for what lies over it, as a message or the keyboard does for a while, and for who hears it. */
     private fun faults(): List<String> = badTexts() + unnamed().map { "has no name for $it" } + scraps()
@@ -950,6 +955,18 @@ abstract class RealApp {
             .also { (chart.root as View).draw(Canvas(it).apply { translate(-at.left, -at.top) }) }
     }
 
+    /** The rows in which the icon before [text] is drawn, seen from the line that the text begins on. Between the two lies nothing but their ground. */
+    protected fun Bitmap.iconBeside(text: SemanticsNode, wide: Float = 18f): IntRange {
+        val box = text.boundsInRoot
+        val (gap, from) = listOf(3f, 6f + wide).map { (box.left - it * text.layoutInfo.density.density).toInt().coerceAtLeast(0) }
+        val drawn = (box.top.toInt() until box.bottom.toInt()).filter { y -> (from..gap).any { !near(getPixel(it, y), getPixel(gap, y)) } }
+        assertTrue("nothing is drawn beside '${words(text)}'", drawn.isNotEmpty())
+        return drawn.first()..drawn.last()
+    }
+
+    /** The edge of a shape in the colour of its ground is a shade off, which no eye sees. */
+    protected fun near(one: Int, other: Int) = listOf(16, 8, 0).all { abs((one shr it and 0xFF) - (other shr it and 0xFF)) < 2 }
+
     /** The window at the front as it is drawn. */
     protected fun screen(): Bitmap = windows().last().let { front -> Bitmap.createBitmap(front.width, front.height, Bitmap.Config.ARGB_8888).also { front.draw(Canvas(it)) } }
 
@@ -1046,6 +1063,12 @@ abstract class RealApp {
         /** A song or a contact may have a day in its name, so only what stands after a mark counts, or a word for a day after any word. "Hoje, Histórico" are two pages. */
         private val CAPITAL_INSIDE = Regex(
             "(?<=[:$MARKS][ \u00a0])(?:(?=\\p{Lu})(?i:$DAY_NAMES)|Hoje(?=, [\\p{Ll}\\d]| \\d)|(?:Ontem|Amanhã)(?!\\p{L}))|(?<=\\p{Ll}[ \u00a0])(?:Ontem|Amanhã)(?!\\p{L})",
+        )
+
+        /** Two periods, two spaces but after the number of a list, a space before a comma or a period, a code that is still there, or "1 days". */
+        private val SLIP = Regex(
+            "(?m)(?<!\\.)\\.\\.(?!\\.)|(?<=[\\p{L}\\d.,;:!?)])(?<!^\\d{1,2}\\.)[ \u00a0]{2,}(?=\\S)|[\\p{L}\\d)][ \u00a0](?:[,;]|\\.(?!\\p{L}))|" +
+                "%(?:\\d\\$)?[sd]|(?<!\\p{L})(?:null|NaN)(?!\\p{L})|(?<![\\d.,:])1[ \u00a0](?!mais|menos|less)\\p{L}{3,}s(?!\\p{L})",
         )
 
         /** Two numbers and what joins them, with a space there that breaks. What has its unit at both ends, or is an hour or a date with its year, is long, and may part. */

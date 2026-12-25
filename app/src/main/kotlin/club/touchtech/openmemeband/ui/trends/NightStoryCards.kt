@@ -50,7 +50,11 @@ internal fun NightWhy(story: NightStory, stages: NightStages?, ink: Color) {
             )
             Text(stringResource(R.string.night_resembles_note), style = Omb.text.rowSub, color = ink)
         }
-        stoodOut(story.vitals, stages)?.forEach { Text(it, style = Omb.text.body, color = ink) }
+        val out = stoodOut(story.vitals, stages) ?: return@Column
+        if (out.all.size == 1) Text(out.first, style = Omb.text.body, color = ink) else Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.day_why_out_many), style = Omb.text.rowTitle, color = ink)
+            out.all.forEach { Text(it, style = Omb.text.body, color = ink) }
+        }
     }
 }
 

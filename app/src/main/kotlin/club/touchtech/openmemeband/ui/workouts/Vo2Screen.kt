@@ -162,7 +162,7 @@ fun Vo2Screen(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = vie
                     }
                 }
             }
-            if (p.values.size > shown) item(key = "more") { PillButton(stringResource(R.string.hcx_more), { shown += VALUES }) }
+            if (p.values.size > shown) item(key = "more") { PillButton(stringResource(R.string.hcx_more), { shown += VALUES }, Modifier.fillMaxWidth(), PillStyle.TONAL) }
         }
     }
     if (asking) ExerciseSheet(page?.answer?.exercise, onDismiss = { asking = false }) { said ->
