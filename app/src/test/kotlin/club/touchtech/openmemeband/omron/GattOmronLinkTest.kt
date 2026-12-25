@@ -260,6 +260,19 @@ class GattOmronLinkTest {
     }
 
     @Test
+    fun `whoever waits is told when Android asks the person, and when that is over`() = runTest {
+        val reach = reach { thinks = 12_000 }
+        val told = mutableListOf<Pair<Boolean, Long>>()
+        assertEquals(3, visit(reach.device, GattOmronLink.to(reach.android, context) { told += it to currentTime }).size)
+        assertEquals("one word when it begins and one when it ends", listOf(true, false), told.map { it.first })
+        assertTrue("$told", told.last().second - told.first().second in 11_000..13_000)
+        // Paired, nobody is asked anything any more.
+        told.clear()
+        assertEquals(3, visit(reach.device, GattOmronLink.to(reach.android, context) { told += it to currentTime }).size)
+        assertEquals(emptyList<Pair<Boolean, Long>>(), told)
+    }
+
+    @Test
     fun `a no to Android's question is told, and so is no answer`() = runTest {
         for (says in listOf(false, null)) for (leaves in listOf(false, true)) for (beside in listOf(false, true)) {
             val reach = reach {
@@ -327,8 +340,24 @@ class GattOmronLinkTest {
         val reach = reach {
             bond = BluetoothDevice.BOND_BONDED
             mends = true
+            thinks = 12_000
         }
         assertEquals(3, visit(reach).size)
+        assertEquals("it began again", 1, reach.links.size)
+    }
+
+    /** Android keeps what it has then, and only the person can take that away. */
+    @Test
+    @Config(sdk = [37])
+    fun `a pairing that nobody lets the phone mend is an old one`() = runTest {
+        for (says in listOf(false, null)) {
+            val reach = reach {
+                bond = BluetoothDevice.BOND_BONDED
+                mends = true
+                person = says
+            }
+            assertEquals("the person says $says", OmronTrouble.BOND_LOST, trouble { visit(reach) })
+        }
     }
 
     @Test

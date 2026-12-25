@@ -6,16 +6,22 @@ import android.bluetooth.BluetoothDevice
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
+import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.health.bodyReadings
 import club.touchtech.openmemeband.health.pressureReadings
 import club.touchtech.openmemeband.omron.Mishap
 import club.touchtech.openmemeband.omron.OmronInReach
+import club.touchtech.openmemeband.omron.OmronTrouble
 import club.touchtech.openmemeband.omron.PretendOmron
+import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.omron.OmronTroubleBanner
+import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import java.time.Duration
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -48,6 +54,7 @@ class OmronPairingTest : RealOmron() {
 
     @Test
     fun `pairing the scale brings the weight of whoever the person says that they are, and of nobody else`() {
+        scale.weigh(0, today("00:01"), 83.0, bmi = 26.0)
         scale.weigh(0, today("00:02"), 82.4, bmi = 26.0)
         scale.weigh(1, today("00:01"), 61.3, bmi = 23.9)
         page(scale)
@@ -69,7 +76,7 @@ class OmronPairingTest : RealOmron() {
         assertClosed()
         assertSees("82,4 kg")
         assertFalse("somebody else's weight is on the page", sees("61,3"))
-        assertEquals(listOf(82.4), kilos())
+        assertEquals(listOf(82.4, 83.0), kilos())
         assertFalse("it was read before pairing", sees("O OMRON connect deixa de ler este aparelho") || sees("Parear com este celular"))
         assertEquals("OK", scale.shows)
     }
@@ -117,6 +124,8 @@ class OmronPairingTest : RealOmron() {
         for ((says, button, happens) in ways) {
             happens(true)
             tap(button)
+            // The first two wait the whole minute that the person has to press the button.
+            if (happens === ways[0].third || happens === ways[1].third) pass(Duration.ofSeconds(62))
             assertOnSheet(says)
             assertFalse("'$says' is told while it still searches", inFront().any { "Procurando" in words(it) })
             assertFalse("on with '$says'", reader(monitor).state.value.on)
@@ -151,12 +160,51 @@ class OmronPairingTest : RealOmron() {
         assertOnSheet("Procurando a balança")
         tap("Alça do painel")
         assertClosed()
+        assertTrue("the phone still searches", await { OmronInReach.searches().isEmpty() })
         hold(scale)
         settle(2_000)
         assertEquals("the scale was paired with the sheet closed", emptyList<String>(), scale.asked)
         assertFalse(reader(scale).state.value.paired)
-        assertTrue("the phone still searches", await { OmronInReach.searches().isEmpty() })
         assertSees("Parear com este celular")
+    }
+
+    @Test
+    fun `leaving the page ends the search too`() {
+        page(scale)
+        tap("Parear com este celular")
+        tap("Procurar")
+        assertOnSheet("Procurando a balança")
+        assertFalse(OmronInReach.searches().isEmpty())
+        // As a tap on a notification does it, with the sheet still open.
+        ViewModelProvider(activity)[Navigator::class.java].back()
+        assertTrue("the phone searches for a page that is gone", await { OmronInReach.searches().isEmpty() })
+    }
+
+    /** The question may be only a notification, and it waits half a minute. */
+    @Test
+    fun `while Android asks whether to pair, the sheet says where the question is`() {
+        inReach(scale).thinks = 25_000
+        page(scale)
+        search(scale)
+        assertOnSheet("Aceite o pareamento no Android")
+        assertOnSheet("puxe a barra de notificações")
+        assertTrue("there is no way out of it", inFront().any { words(it) == "Cancelar" })
+        assertOnSheet("Qual deles é você?")
+        assertFalse(inFront().any { "Aceite o pareamento no Android" in words(it) })
+    }
+
+    @Test
+    fun `what went wrong last time isn't told when the sheet opens again`() {
+        inReach(monitor).person = false
+        page(monitor)
+        search(monitor)
+        assertOnSheet("O Android não pareou com o aparelho")
+        tap("Alça do painel")
+        assertClosed()
+        tap("Parear com este celular")
+        assertOnSheet("Parear o medidor")
+        assertFalse("it says what went wrong before", inFront().any { "O Android não pareou" in words(it) })
+        assertTrue("the button is the one of a second try", inFront().any { words(it) == "Procurar" })
     }
 
     @Test
@@ -208,7 +256,9 @@ class OmronPairingTest : RealOmron() {
         val key = monitor.key
         assertFalse("there is nothing of the person's to read yet", sees("Ler agora"))
         tap("Escolher")
+        assertOnSheet("Escolher quem é você")
         assertOnSheet("Aperte o botão de Bluetooth dele uma vez")
+        assertFalse("it asks for what was done already", inFront().any { "Parear o medidor" in words(it) || "piscar" in words(it) || "Se o Android perguntar" in words(it) })
         tap("Procurar")
         press(monitor)
         assertOnSheet("Qual deles é você?")
@@ -231,6 +281,7 @@ class OmronPairingTest : RealOmron() {
         tap("Procurar")
         press(scale)
         assertOnSheet("Qual deles é você?")
+        assertTrue("the newest weight isn't the one shown", inFront().map(::words).any { it.startsWith("Usuário 1") && "82,6 kg" in it })
         tap("Usuário 2")
         assertOnSheet("As 2 medidas que já vieram são de outro usuário do aparelho")
         tap("Cancelar")
@@ -258,6 +309,88 @@ class OmronPairingTest : RealOmron() {
         tap("Usuário 1")
         assertClosed()
         assertEquals(listOf(82.4), kilos())
+    }
+
+    @Test
+    fun `a change that can't be written down is told on the sheet, and changes nothing`() {
+        scale.weigh(0, today("00:01"), 82.4)
+        scale.weigh(1, today("00:03"), 61.3)
+        paired(scale)
+        page(scale)
+        tap("Quem é você no aparelho")
+        tap("Procurar")
+        press(scale)
+        assertOnSheet("Qual deles é você?")
+        val db = store.writableDatabase
+        listOf("INSERT", "DELETE").forEach { db.execSQL("CREATE TRIGGER full_$it BEFORE $it ON body_readings BEGIN SELECT RAISE(ABORT, 'full'); END") }
+        try {
+            tap("Usuário 2")
+            tap("Trocar")
+            assertOnSheet("Não foi possível guardar as medidas")
+            assertOnSheet("Qual deles é você?")
+            assertFalse("the question is still there", inFront().any { words(it) == "Trocar" })
+            assertEquals(listOf(82.4), kilos())
+            assertEquals(0, reader(scale).state.value.person)
+        } finally {
+            listOf("INSERT", "DELETE").forEach { db.execSQL("DROP TRIGGER full_$it") }
+        }
+        tap("Usuário 2")
+        tap("Trocar")
+        assertClosed()
+        assertEquals(listOf(61.3), kilos())
+    }
+
+    @Test
+    fun `of two people touched at once the first one counts`() {
+        monitor.press(0, today("00:01"), 141, 90, 71)
+        monitor.press(1, today("00:02"), 118, 76, 64)
+        page(monitor)
+        search(monitor)
+        assertOnSheet("Qual deles é você?")
+        val touches = listOf("Usuário 1", "Usuário 2").map { user ->
+            inFront().first { words(it).startsWith(user) && it.config.getOrNull(SemanticsActions.OnClick) != null }.config[SemanticsActions.OnClick].action!!
+        }
+        touches.forEach { it() }
+        assertClosed()
+        assertSees("141/90")
+        assertEquals(listOf(141 to 90), pressures())
+        assertEquals(0, reader(monitor).state.value.person)
+    }
+
+    @Test
+    fun `a device that turns out to be another app's now has to be paired, and the sheet says how`() {
+        paired(monitor)
+        page(monitor)
+        tap("Quem é você no aparelho")
+        assertOnSheet("Aperte o botão de Bluetooth dele uma vez")
+        monitor.key = ByteArray(16) { 0x55 }
+        tap("Procurar")
+        press(monitor)
+        assertOnSheet("O aparelho está pareado com outro app")
+        assertOnSheet("Parear o medidor")
+        assertOnSheet("Segure o botão de Bluetooth dele até o “P” piscar no visor.")
+        tap("Tentar de novo")
+        hold(monitor)
+        assertClosed()
+        assertGone("O aparelho está pareado com outro app")
+    }
+
+    /** It took the key, and then something went wrong: from then on the button is only pressed. */
+    @Test
+    fun `leaving after the device took the key asks for less the next time`() {
+        monitor.press(0, today("00:01"), 141, 90, 71)
+        monitor.mishap = { word -> Mishap.SILENCE.takeIf { word == "begin" } }
+        page(monitor)
+        search(monitor)
+        assertTrue("it never got that far: ${monitor.asked}", await { "begin" in monitor.asked })
+        tap("Cancelar")
+        assertOnSheet("Aperte o botão de Bluetooth dele uma vez")
+        monitor.mishap = { null }
+        tap("Procurar")
+        press(monitor)
+        tap("Usuário 1")
+        assertClosed()
+        assertSees("141/90")
     }
 
     // --- what the phone needs ---
@@ -302,6 +435,29 @@ class OmronPairingTest : RealOmron() {
         assertOnSheet("Procurando a balança")
         hold(scale)
         assertOnSheet("Qual deles é você?")
+    }
+
+    @Test
+    fun `a second touch while Android asks opens nothing else`() {
+        page(scale)
+        notAllowed()
+        tap("Parear com este celular")
+        tap("Procurar")
+        assertEquals("android.content.pm.action.REQUEST_PERMISSIONS", shadowOf(activity).nextStartedActivity?.action)
+        // The question comes up a moment after the touch, and until then the button is there.
+        tap("Procurar")
+        assertNull("a second question", shadowOf(activity).nextStartedActivity)
+        assertFalse("a no that nobody said", inFront().any { "O app não pode usar o Bluetooth" in words(it) })
+    }
+
+    @Test
+    fun `a phone with the location off is told, with the way to turn it on`() {
+        open(height = 2_000)
+        activity.setContent { OpenMemeBandTheme(reduceMotion = true) { OmronTroubleBanner(OmronTrouble.LOCATION_OFF, "Este Android só procura aparelhos com a localização ligada.") } }
+        assertSees("A localização do celular está desligada")
+        forgetWhatWasOpened()
+        tap("Abrir os ajustes de localização")
+        assertEquals(Settings.ACTION_LOCATION_SOURCE_SETTINGS, shadowOf(activity).nextStartedActivity?.action)
     }
 
     @Test

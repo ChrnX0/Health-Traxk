@@ -143,6 +143,28 @@ class OmronReaderTest {
         )
     }
 
+    /** The question may be only a notification, and it waits half a minute: whoever isn't told to look for it loses it. */
+    @Test
+    fun `while Android asks the person whether to pair, that is what is told`() = runTest {
+        start()
+        air.asks = true
+        hold()
+        val asked = listOf(OmronStep.Looking, OmronStep.Connecting, OmronStep.Asking, OmronStep.Connecting)
+        val steps = mutableListOf<OmronStep>()
+        assertTrue(reader.pair(steps::add) is OmronEntry.Who)
+        assertEquals(asked + OmronStep.Reading(0, 60), steps.take(5))
+        // The phone may lose its half of the pairing later, and then it asks in the middle of any reading.
+        steps.clear()
+        val who = reader.look(steps::add) as OmronEntry.Who
+        assertEquals(asked + OmronStep.Reading(0, 60), steps.take(5))
+        assertNull(reader.choose(who, 1))
+        steps.clear()
+        val watch = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { reader.state.collect { state -> state.step?.let(steps::add) } }
+        assertNull(read())
+        watch.cancel()
+        assertEquals(asked, steps.take(4))
+    }
+
     @Test
     fun `a monitor is paired the same way, and says how far its clock is off`() = runTest {
         monitor.press(0, here.minusDays(1), 121, 78, 61)

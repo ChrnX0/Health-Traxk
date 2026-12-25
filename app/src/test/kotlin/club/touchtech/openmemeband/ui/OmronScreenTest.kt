@@ -4,6 +4,9 @@ import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
+import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -13,10 +16,14 @@ import club.touchtech.openmemeband.health.pressureReadings
 import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.omron.Mishap
 import club.touchtech.openmemeband.omron.OmronInReach
+import club.touchtech.openmemeband.omron.OmronStep
 import club.touchtech.openmemeband.omron.OmronTrouble
 import club.touchtech.openmemeband.omron.PretendOmron
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.omron.OmronVisit
+import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -64,6 +71,27 @@ class OmronScreenTest : RealOmron() {
         press(scale)
         assertSees("nenhuma medida nova")
         assertSees("Última leitura: ")
+    }
+
+    /** Android ends a search like this one when the screen goes off. */
+    @Test
+    fun `the screen stays on while it reads, and only then`() {
+        fun kept() = generateSequence(listOf<View>(activity.window.decorView)) { all ->
+            all.filterIsInstance<ViewGroup>().flatMap { group -> (0 until group.childCount).map(group::getChildAt) }.ifEmpty { null }
+        }.flatten().any { it.keepScreenOn }
+        paired(scale)
+        page(scale)
+        assertFalse(kept())
+        tap("Ler agora")
+        assertTrue("the screen goes off, and with it the search", await { kept() })
+        // The reading goes on, but nobody is looking at how it goes any more.
+        back()
+        assertTrue("it stays on for a page that is gone", await { !kept() })
+        go(Route.Omron(scale.model))
+        assertTrue(await { kept() })
+        press(scale)
+        assertSees("nenhuma medida nova")
+        assertTrue("it stays on for nothing", await { !kept() })
     }
 
     @Test
@@ -131,7 +159,7 @@ class OmronScreenTest : RealOmron() {
         assertEquals(OmronTrouble.ANOTHER_KEY, read(scale))
         page(scale)
         assertSees("O aparelho está pareado com outro app")
-        assertFalse("reading it as it is leads nowhere", sees("Ler agora"))
+        assertFalse("reading it as it is leads nowhere", sees("Ler agora") || sees("Quem é você no aparelho"))
         assertSees("82,4 kg")
         scale.weigh(0, today("00:02"), 81.9)
         tap("Parear de novo")
@@ -164,6 +192,23 @@ class OmronScreenTest : RealOmron() {
     }
 
     @Test
+    fun `a device that was lost before anybody said who they are has to be paired first`() {
+        paired(monitor, person = null)
+        monitor.key = ByteArray(16) { 7 }
+        page(monitor)
+        assertSees("Falta dizer quem é você")
+        tap("Escolher")
+        tap("Procurar")
+        press(monitor)
+        assertOnSheet("O aparelho está pareado com outro app")
+        tap("Alça do painel")
+        assertClosed()
+        assertSees("O aparelho está pareado com outro app")
+        assertTrue(button("Parear de novo"))
+        assertFalse("choosing leads nowhere until it is paired", sees("Falta dizer quem é você"))
+    }
+
+    @Test
     fun `a screen reader hears how the reading goes`() {
         paired(scale)
         page(scale)
@@ -180,6 +225,7 @@ class OmronScreenTest : RealOmron() {
         scale.battery = 35
         paired(scale, person = 2)
         page(scale)
+        assertSees("Ainda não há medidas suas na memória do aparelho.")
         val device = nodes().map(::words).first { "HBF-222T_LA" in it }
         assertTrue(device, "Bateria" in device && "35%" in device)
         assertTrue(nodes().map(::words).any { "Quem é você no aparelho" in it && "Usuário 3" in it })
@@ -196,6 +242,14 @@ class OmronScreenTest : RealOmron() {
         tap("Ler agora")
         press(monitor)
         assertGone("O relógio do medidor está errado")
+    }
+
+    @Test
+    fun `a clock that is days off is told in days`() {
+        monitor.clock = LocalDateTime.now().plusDays(3).plusHours(2)
+        paired(monitor)
+        page(monitor)
+        assertSees("Ele está 3 dias adiantado")
     }
 
     @Test
@@ -232,6 +286,7 @@ class OmronScreenTest : RealOmron() {
         tap("Esquecer o aparelho")
         tap("Esquecer")
         assertSees("Parear com este celular")
+        assertGone("Esquecer este aparelho?")
         assertSees("82,4 kg")
         assertFalse("there is no device to read", sees("Ler agora") || sees("Quem é você no aparelho"))
         assertFalse(reader(scale).state.value.paired)
@@ -245,10 +300,22 @@ class OmronScreenTest : RealOmron() {
         scale.weigh(0, today("00:01"), 82.4, fat = 28.1, muscle = 31.9, visceral = 11, bmr = 1712, bmi = 26.0)
         paired(scale)
         page(scale)
+        val all = listOf("Peso" to "82,4 kg", "Gordura corporal" to "28,1%", "Músculo esquelético" to "31,9%", "Gordura visceral" to "nível 11", "Metabolismo basal" to "1.712 kcal", "IMC" to "26,0")
+        fun assertAll() = all.forEach { said -> assertTrue("$said in ${inFront().map(::words)}", await { inFront().map(::words).any { said.first in it && said.second in it } }) }
+        assertAll()
         tap(rows().single())
-        for (said in listOf("Peso" to "82,4 kg", "Gordura corporal" to "28,1%", "Músculo esquelético" to "31,9%", "Gordura visceral" to "nível 11", "Metabolismo basal" to "1.712 kcal", "IMC" to "26,0")) {
-            assertTrue("$said in ${inFront().map(::words)}", await { inFront().map(::words).any { said.first in it && said.second in it } })
-        }
+        assertAll()
+    }
+
+    /** What the device says is all that is known of the hour, and it has no time zone. */
+    @Test
+    fun `a measurement keeps the hour of the device wherever the phone goes`() {
+        scale.weigh(0, today("00:01"), 82.4)
+        paired(scale)
+        clockReads(14)
+        page(scale)
+        assertSees("00:01")
+        assertTrue("${rows()}", rows().single().let { "00:01" in it })
     }
 
     @Test
@@ -279,6 +346,19 @@ class OmronScreenTest : RealOmron() {
     }
 
     @Test
+    fun `a loose cuff and a wrist held too low are two things`() {
+        monitor.press(0, today("00:01"), 141, 90, 71, cuffWell = false)
+        monitor.press(0, today("00:02"), 118, 76, 64, wristWell = false)
+        paired(monitor)
+        page(monitor)
+        assertSees("O punho não estava na altura do coração")
+        assertFalse(sees("braçadeira estava frouxa"))
+        tap(rows().first { "141/90" in it })
+        assertOnSheet("braçadeira estava frouxa")
+        assertFalse(inFront().map(::words).any { "altura do coração" in it })
+    }
+
+    @Test
     fun `the last pressure says right on the page what the monitor noticed`() {
         monitor.press(0, today("00:01"), 141, 90, 71, moved = true)
         paired(monitor)
@@ -306,12 +386,34 @@ class OmronScreenTest : RealOmron() {
         tap("Apagar esta medida")
         tap("Apagar")
         assertClosed()
+        assertSees("Medida apagada.")
         assertGone("61,3")
         assertEquals(listOf(82.4), kilos())
         tap("Ler agora")
         press(scale)
         assertSees("nenhuma medida nova")
         assertEquals(listOf(82.4), kilos())
+        tap(rows().single())
+        assertOnSheet("Apagar esta medida")
+        assertFalse("it asks about the next one by itself", inFront().any { "deste celular?" in words(it) })
+    }
+
+    @Test
+    fun `a measurement that couldn't be deleted is said to be still there`() {
+        scale.weigh(0, today("00:01"), 82.4)
+        paired(scale)
+        page(scale)
+        val db = store.writableDatabase
+        db.execSQL("CREATE TRIGGER unerasable BEFORE DELETE ON body_readings BEGIN SELECT RAISE(ABORT, 'no'); END")
+        try {
+            tap(rows().single())
+            tap("Apagar esta medida")
+            tap("Apagar")
+            assertSees("Não foi possível apagar a medida.")
+            assertSees("82,4 kg")
+        } finally {
+            db.execSQL("DROP TRIGGER unerasable")
+        }
     }
 
     @Test
@@ -351,6 +453,38 @@ class OmronScreenTest : RealOmron() {
         assertSees("Ontem, 07:10")
         tap("Já chegam medidas pelo OMRON connect")
         assertEquals(Route.OtherAppMetric("pressure"), pages().last())
+    }
+
+    @Test
+    fun `what comes of the scale by the official app leads to the weight`() {
+        val yesterday = at("07:10", back = 1)
+        app.features.health.store.putExternal(
+            listOf(ExternalRow("a", "body_fat", yesterday, yesterday, null, 28.1, app = "jp.co.omron.healthcare.omron_connect")), 1,
+        )
+        page(scale)
+        tap("Já chegam medidas pelo OMRON connect")
+        assertEquals(Route.OtherAppMetric("weight"), pages().last())
+    }
+
+    @Test
+    fun `only the scale says where the weight goes`() {
+        val weight = "O último peso vai para o seu perfil"
+        page(monitor)
+        tap("Como funciona")
+        assertSees("O medidor guarda as últimas 100 medidas")
+        assertFalse(sees(weight))
+        back()
+        go(Route.Omron(scale.model))
+        tap("Como funciona")
+        assertSees(weight)
+    }
+
+    /** One by one, a screen reader would never get to the end of saying it. */
+    @Test
+    fun `how far a reading is goes by tens`() {
+        open(height = 2_000)
+        activity.setContent { OpenMemeBandTheme(reduceMotion = true) { OmronVisit(OmronStep.Reading(47, 120), OmronModel.SCALE, pairing = false) {} } }
+        assertSees("Lendo as medidas: 30%")
     }
 
     @Test

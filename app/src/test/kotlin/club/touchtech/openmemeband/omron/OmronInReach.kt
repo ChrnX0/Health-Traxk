@@ -34,7 +34,7 @@ import org.robolectric.util.ReflectionHelpers
  * A [device] as the Bluetooth of an Android phone has it: whoever connects to its address gets a link that behaves as a phone's does. What the
  * phone does here was read in Android 15's and 17's own code (`BluetoothGatt`, in the images that the tests run on): it takes one thing at a
  * time and answers it later; when the device refuses something because the two aren't paired, Android pairs, does it again by itself, and only
- * then tells the app; and nobody is told of what was going on when the link ended.
+ * then tells the app; and nobody is told of what was going on when the link ended. How it [mends] a pairing was seen on an emulator with Android 17.
  */
 internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope) {
     /** The device as Android gives it to an app. */
@@ -63,7 +63,7 @@ internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope)
     /** It hangs up when the pairing fails. */
     @Volatile var leavesUnpaired = false
 
-    /** Android finds by itself that the device lost its half of the bond, and pairs again. The newest ones do. */
+    /** Android finds by itself that the device lost its half of the bond, as soon as they connect, and pairs again. Android 17 does. */
     @Volatile var mends = false
 
     /** What each search of its services finds, the first being 1. */
@@ -225,6 +225,7 @@ internal class ShadowOmronGatt : ShadowBluetoothGatt() {
                 reach.device.hangUpLater = { later(3_000) { ended(BY_THE_DEVICE) } }
                 reach.device.connected()
                 callback.onConnectionStateChange(real, status, BluetoothProfile.STATE_CONNECTED)
+                if (reach.mends && reach.bond == BluetoothDevice.BOND_BONDED && !reach.knowsThePhone) later(250) { mend(reach) }
             } else {
                 listed = false
                 callback.onConnectionStateChange(real, status, BluetoothProfile.STATE_DISCONNECTED)
@@ -344,7 +345,7 @@ internal class ShadowOmronGatt : ShadowBluetoothGatt() {
             encrypted = true
             BluetoothGatt.GATT_SUCCESS
         }
-        reach.bond == BluetoothDevice.BOND_BONDED && !reach.mends -> keyMissing(reach)
+        reach.bond == BluetoothDevice.BOND_BONDED -> keyMissing(reach)
         reach.pairsBeside -> {
             later(5) {
                 pair(reach)
@@ -369,6 +370,26 @@ internal class ShadowOmronGatt : ShadowBluetoothGatt() {
         reach.bond = BluetoothDevice.BOND_NONE
         if (reach.leavesUnpaired) ended(BY_THE_DEVICE)
         return BluetoothGatt.GATT_INSUFFICIENT_AUTHENTICATION
+    }
+
+    /** Once the person agrees, Android takes its old half apart, and for a moment there is none. Without a yes it keeps it, ends the link and tells the apps. */
+    private suspend fun mend(reach: OmronInReach) {
+        reach.bond = BluetoothDevice.BOND_BONDING
+        delay(if (reach.person == null) 30_000 else reach.thinks)
+        if (!linked) return
+        if (reach.person != true) {
+            reach.bond = BluetoothDevice.BOND_BONDED
+            ended(BluetoothGatt.GATT_INSUFFICIENT_AUTHENTICATION)
+            later(500) { reach.tellThatTheKeyIsMissing() }
+            return
+        }
+        reach.bond = BluetoothDevice.BOND_NONE
+        delay(700)
+        reach.bond = BluetoothDevice.BOND_BONDING
+        delay(300)
+        reach.bond = BluetoothDevice.BOND_BONDED
+        reach.knowsThePhone = true
+        encrypted = true
     }
 
     /** Android 16 and later end the link, keep their half and tell the apps. The ones before keep the link and forget their half. */

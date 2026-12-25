@@ -289,8 +289,8 @@ internal class PretendOmron(val model: OmronModel, val mac: String = if (model =
     private fun Double?.tenths() = this?.let { (it * 10).roundToInt() } ?: 0
 }
 
-/** The link with a [device] that is near, with nothing of Android between them. */
-internal class PretendOmronLink(val device: PretendOmron, private val scope: CoroutineScope) : OmronLink {
+/** The link with a [device] that is near, with nothing of Android between them. [asking]: Android asks the person whether to pair, and says so here. */
+internal class PretendOmronLink(val device: PretendOmron, private val scope: CoroutineScope, private var asking: ((Boolean) -> Unit)? = null) : OmronLink {
     override val heard = Channel<OmronHeard>(Channel.UNLIMITED)
     override var up = true
         private set
@@ -326,6 +326,12 @@ internal class PretendOmronLink(val device: PretendOmron, private val scope: Cor
 
     override suspend fun listen(ear: OmronEar, on: Boolean) {
         near()
+        asking?.let { tell ->
+            asking = null
+            tell(true)
+            delay(5_000)
+            tell(false)
+        }
         device.listen(ear, on)
     }
 
@@ -359,6 +365,9 @@ internal class PretendAir(private val scope: CoroutineScope) : OmronAir {
     /** Why the phone can't listen. */
     @Volatile var trouble: OmronTrouble? = null
 
+    /** Android has to pair with whoever is called, and asks the person first. */
+    @Volatile var asks = false
+
     /** How many times somebody began to listen. */
     @Volatile var listened = 0
     val links = CopyOnWriteArrayList<PretendOmronLink>()
@@ -372,10 +381,10 @@ internal class PretendAir(private val scope: CoroutineScope) : OmronAir {
         }
     }
 
-    override suspend fun connect(address: String): OmronLink {
+    override suspend fun connect(address: String, asking: (Boolean) -> Unit): OmronLink {
         delay(400)
         val device = calling.firstOrNull { it.mac == address } ?: throw OmronError(OmronTrouble.LOST, "it went away")
         check(links.none { it.up && it.device === device }) { "two links with one device, whose answers would mix" }
-        return PretendOmronLink(device, scope).also { links += it }
+        return PretendOmronLink(device, scope, asking.takeIf { asks }).also { links += it }
     }
 }
