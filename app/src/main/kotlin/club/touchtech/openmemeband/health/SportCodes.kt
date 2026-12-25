@@ -34,8 +34,9 @@ internal object SportCodes {
             outdoor: Boolean = category == Category.OUTDOOR_DISTANCE,
             distance: Boolean = category == Category.OUTDOOR_DISTANCE,
             pace: Boolean = false,
+            bike: Boolean = false,
         ) {
-            map[code] = Sports.Sport(name, hc, gpx, tcx, outdoor, code, category, distance, pace, nameRes)
+            map[code] = Sports.Sport(name, hc, gpx, tcx, outdoor, code, category, distance, pace, nameRes, bike)
         }
 
         fun run(code: Int, name: String, @StringRes nameRes: Int, hc: Int = E.EXERCISE_TYPE_RUNNING, category: Category = OUTDOOR) =
@@ -45,7 +46,7 @@ internal object SportCodes {
             s(code, name, nameRes, category, hc, gpx, "Other", distance = true, pace = true)
 
         fun bike(code: Int, name: String, @StringRes nameRes: Int, hc: Int = E.EXERCISE_TYPE_BIKING, category: Category = OUTDOOR) =
-            s(code, name, nameRes, category, hc, "cycling", "Biking", distance = true)
+            s(code, name, nameRes, category, hc, "cycling", "Biking", distance = true, bike = true)
     }
 
     private val TABLE: Map<Int, Sports.Sport> = Builder().apply {

@@ -208,6 +208,7 @@ abstract class RealApp {
         emptyDatabase()
         for (dir in setOf(app.features.health.store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         app.features.health.store.forgetCache()
+        runBlocking { app.features.health.routeTimes.forget() }
         SleepMarksStore.forgetCache()
         SleepAdjustmentsStore.forgetCache()
         WorkoutGps.users.value = emptySet()
