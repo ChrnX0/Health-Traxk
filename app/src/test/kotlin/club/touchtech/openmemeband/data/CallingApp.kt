@@ -43,6 +43,12 @@ class CallingApp(private val app: Application, private val pkg: String = "com.wh
     /** False for an app of before Android 12: its notice doesn't say in which way it is a call, nor which button does what. */
     var styled = true
 
+    /** Nothing but its style says that the notice is of a call: no category, and it can be swiped away like any other. */
+    var plain = false
+
+    /** How long ago its notice came up, in milliseconds. */
+    var age = 0L
+
     /** It has Android know of its calls: that the phone rings, and not who calls nor that the call is an app's. */
     var tellsAndroid = false
 
@@ -123,9 +129,10 @@ class CallingApp(private val app: Application, private val pkg: String = "com.wh
 
     @Suppress("DEPRECATION") // the only public constructor
     private fun build(how: NotificationCompat.Builder.() -> Unit): StatusBarNotification {
-        val n = NotificationCompat.Builder(app, "calls").setSmallIcon(R.mipmap.ic_launcher).setCategory(NotificationCompat.CATEGORY_CALL)
-            .setOngoing(true).setGroup("call_notification_group").setGroupSummary(true).apply(how).build()
-        return StatusBarNotification(pkg, pkg, 23, null, 1000, 0, 0, n, Process.myUserHandle(), System.currentTimeMillis())
+        val n = NotificationCompat.Builder(app, "calls").setSmallIcon(R.mipmap.ic_launcher).apply {
+            if (!plain) setCategory(NotificationCompat.CATEGORY_CALL).setOngoing(true).setGroup("call_notification_group").setGroupSummary(true)
+        }.apply(how).build()
+        return StatusBarNotification(pkg, pkg, 23, null, 1000, 0, 0, n, Process.myUserHandle(), System.currentTimeMillis() - age)
     }
 
     /** Puts it in the shade, in the place of what it had there. */

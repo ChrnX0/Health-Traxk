@@ -128,6 +128,7 @@
     <string name="control_words_find_phone">lost phone ring locate</string>
     <string name="control_words_phone_alarm">alarm clock wake up ring snooze dismiss timer</string>
     <string name="control_words_calls">phone call ring incoming</string>
+    <string name="control_words_app_calls">whatsapp telegram video call ring incoming voip</string>
     <string name="control_words_answer">pick up phone call</string>
     <string name="control_words_mute">silence ringer call</string>
     <string name="control_words_replies">quick answers SMS message text</string>

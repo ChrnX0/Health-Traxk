@@ -128,6 +128,7 @@
     <string name="control_words_find_phone">achar encontrar celular perdido tocar localizar</string>
     <string name="control_words_phone_alarm">alarme acordar tocar adiar soneca desligar timer</string>
     <string name="control_words_calls">ligação telefone chamada tocar recebida</string>
+    <string name="control_words_app_calls">whatsapp telegram ligação chamada vídeo tocar recebida</string>
     <string name="control_words_answer">atender ligação telefone chamada</string>
     <string name="control_words_mute">silenciar toque ligação chamada</string>
     <string name="control_words_replies">respostas rápidas SMS mensagem texto</string>

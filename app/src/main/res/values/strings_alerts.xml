@@ -42,12 +42,16 @@
     <string name="alerts_register_codes_body">Android hides from apps the text of messages with a verification code, and doesn’t let an app in the background open another. Once the band is registered, the app gets the text and can open the notification on the phone.</string>
     <string name="alerts_register_why_codes">The code shows whole on your wrist</string>
     <string name="alerts_register_why_open">“Open on phone” shows on the band’s notifications</string>
+    <string name="alerts_register_why_answer">“Answer call” shows on the calls of other apps too</string>
     <string name="alerts_register_why_reconnect">The app reconnects by itself when the band is close</string>
     <string name="alerts_register_codes_privacy">Whoever looks at the band sees the code too</string>
     <string name="alerts_calls">Calls</string>
     <string name="alerts_calls_on">Show incoming calls</string>
     <string name="alerts_calls_on_sub">Caller on the band, with reject and mute</string>
     <string name="alerts_calls_no_log">Without call log access the band shows “?” instead of the caller.</string>
+    <string name="alerts_app_calls">Calls from other apps</string>
+    <string name="alerts_app_calls_sub">WhatsApp, Telegram and others that ring like the phone</string>
+    <string name="alerts_app_calls_answer">Until the band is registered with Android, “Answer call” may not show on the calls of other apps.</string>
     <string name="alerts_answer">Answer from the band</string>
     <string name="alerts_answer_sub">Uses earbuds if connected</string>
     <string name="alerts_quick_replies">Quick SMS replies</string>
@@ -156,7 +160,8 @@
     <string name="alerts_perm_na_eyebrow">Needed for alerts</string>
     <string name="alerts_perm_na_title">Allow notification access</string>
     <string name="alerts_perm_na_body">Lets the app read notifications from the apps you pick and forward them to the band.</string>
-    <string name="alerts_perm_na_why1">Only the apps you choose are sent</string>
+    <string name="alerts_perm_na_why3">Shows who is calling on WhatsApp and other apps</string>
+    <string name="alerts_perm_na_why1">Only notifications of the apps you choose are sent</string>
     <string name="alerts_perm_na_why2">Also reads Google Maps directions</string>
     <string name="alerts_perm_na_privacy">Message contents never go to logs</string>
     <string name="alerts_perm_na_restricted">Switch greyed out? Open App info, tap ⋮ and choose Allow restricted settings.</string>

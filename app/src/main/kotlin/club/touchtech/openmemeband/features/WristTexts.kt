@@ -9,6 +9,11 @@ import java.util.Locale
 /** Texts as the band can show them, in which the emojis it can't draw go by their names in the language of the app. */
 val Context.wristText: WristText get() = EmojiNames.said(resources)
 
+/** The app's label, or the package name if it's gone. */
+fun Context.appLabel(packageName: String): String = runCatching {
+    packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+}.getOrDefault(packageName)
+
 private object EmojiNames {
     private var last: Pair<Locale, WristText>? = null
 
