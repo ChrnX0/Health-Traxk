@@ -86,7 +86,6 @@ class HealthConnectExport internal constructor(
         val lastExportMillis: Long?,
         val lastCount: Int?,
     )
-    data class ExternalPressure(val systolic: Double, val diastolic: Double, val at: Long, val sourcePackage: String)
 
     private val prefs = context.getSharedPreferences("health_connect", Context.MODE_PRIVATE)
     private val _status = MutableStateFlow(lastStatus())
@@ -119,11 +118,10 @@ class HealthConnectExport internal constructor(
         MetricStatus(spec.key, spec.permission, at, count)
     }
 
-    /** The newest blood pressure other apps recorded, from the copy [HealthConnectMirror] keeps. */
-    fun latestPressure(): ExternalPressure? {
-        if (!enabled) return null
+    /** The newest blood pressure of these days: by the own monitor or, while this is on, by another app, from the copy [HealthConnectMirror] keeps. */
+    internal fun latestPressure(): ExternalRow? {
         val now = Instant.now().epochSecond
-        return store.external("pressure", now - RECENT_DAYS * 86_400, now, 1).firstOrNull()?.let { ExternalPressure(it.value, it.value2 ?: 0.0, it.start, it.app) }
+        return store.measured("pressure", now - RECENT_DAYS * 86_400, now + 1, limit = 1, others = enabled).firstOrNull()
     }
 
     var enabled: Boolean

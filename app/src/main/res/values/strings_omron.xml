@@ -84,4 +84,65 @@
     <string name="omron_device">Device</string>
     <string name="omron_you">Who you are on the device</string>
     <string name="omron_pulse">Pulse</string>
+
+    <!-- Reading the device -->
+    <string name="omron_again">Pair again</string>
+    <plurals name="omron_new">
+        <item quantity="one">%1$d\u00A0new measurement</item>
+        <item quantity="other">%1$d\u00A0new measurements</item>
+    </plurals>
+    <string name="omron_new_none">no new measurement</string>
+    <string name="omron_clock_wrong">The monitor’s clock is wrong</string>
+    <string name="omron_clock_ahead">It is %1$s fast, and the hour of each measurement comes from it. Set it on the monitor itself.</string>
+    <string name="omron_clock_behind">It is %1$s slow, and the hour of each measurement comes from it. Set it on the monitor itself.</string>
+    <string name="omron_clock_unset">The device doesn’t know the time</string>
+    <string name="omron_clock_unset_sub">Its clock has to be set after its batteries are changed. Until then, new measurements may come with the wrong date.</string>
+    <plurals name="omron_future">
+        <item quantity="one">%1$d\u00A0measurement dated in the future was left out. Set the clock of the device.</item>
+        <item quantity="other">%1$d\u00A0measurements dated in the future were left out. Set the clock of the device.</item>
+    </plurals>
+    <plurals name="omron_spoiled">
+        <item quantity="one">%1$d\u00A0measurement couldn’t be read.</item>
+        <item quantity="other">%1$d\u00A0measurements couldn’t be read.</item>
+    </plurals>
+    <string name="omron_forget">Forget the device</string>
+    <string name="omron_forget_sub">The measurements that already came stay here.</string>
+    <string name="omron_forget_question">Forget this device? To read it again you will have to pair it once more. The measurements that already came stay here.</string>
+    <string name="omron_forget_do">Forget</string>
+
+    <!-- What it measured -->
+    <string name="omron_muscle">Skeletal muscle</string>
+    <string name="omron_visceral">Visceral fat</string>
+    <string name="omron_visceral_level">level\u00A0%1$d</string>
+    <string name="omron_bmi">BMI</string>
+    <string name="omron_measured">Measurements</string>
+    <string name="omron_over_time">Over time</string>
+    <string name="omron_why_apart">What your own devices measured stays in its own place here. It never enters the band’s numbers, scores or trends. Only the weight leaves here: the last one measured goes to your profile and the band, until you type another.</string>
+    <string name="omron_flagged">with a warning from the monitor</string>
+    <string name="omron_irregular">The monitor noticed an irregular heartbeat during this measurement. If it happens again, tell your doctor.</string>
+    <string name="omron_moved">There was movement during the measurement, which changes the result.</string>
+    <string name="omron_cuff">The cuff was loose or badly placed.</string>
+    <string name="omron_wrist">The wrist wasn’t level with the heart, which changes the result.</string>
+    <string name="omron_delete">Delete this measurement</string>
+    <string name="omron_delete_question">Delete the measurement of %1$s from this phone? It doesn’t come back with the next readings.</string>
+    <string name="omron_deleted">Measurement deleted.</string>
+    <string name="omron_not_deleted">Couldn’t delete the measurement.</string>
+
+    <!-- The way through OMRON connect -->
+    <string name="omron_other_way">Or keep using OMRON connect</string>
+    <string name="omron_other_way_sub">If you would rather leave the pairing alone, OMRON connect can send the measurements to Health Connect, and this app reads them there. In OMRON connect, open the contents, turn on sharing with Health Connect and choose what to send. It only sends what is measured from then on, unless you ask it to export everything.</string>
+    <string name="omron_others_sub">What already comes through Health Connect</string>
+    <string name="omron_comes">Measurements already come through OMRON connect</string>
+    <string name="omron_comes_last">Last one: %1$s</string>
+
+    <!-- How it works -->
+    <string name="omron_note_weight">The last weight goes to your profile and to the band, until you type another.</string>
+    <string name="omron_note_reads">The app only reads: it changes nothing on the device. That is why its memory symbol may go on blinking, as if the measurements hadn’t been sent.</string>
+    <string name="omron_note_kept">The measurements stay on this phone and are part of your backups and exports. The key that opens the device is protected and left out of them.</string>
+    <string name="omron_note_scale">The scale keeps the last 30 measurements of each person. A guest’s measurement, or one that shows only the weight, isn’t kept in its memory and so doesn’t come here.</string>
+    <string name="omron_note_monitor">The monitor keeps the last 100 measurements of each user. Read it before the oldest ones leave its memory.</string>
+    <string name="omron_note_clock">The hour of each measurement is the one on the device’s clock. If that is wrong, the hour here is wrong too.</string>
+    <string name="omron_note_estimates">The scale measures the weight. Fat, muscle and the rest are its own estimates, made with a weak current and with the height, age and sex that you entered on it.</string>
+    <string name="omron_note_unseen">The app learned to read this device from open source projects. No real device has shown yet that it reads right: compare the first measurement with the display.</string>
+    <string name="omron_note_doctor">The app shows the numbers as the monitor gives them, and makes no diagnosis. Questions are for your doctor.</string>
 </resources>

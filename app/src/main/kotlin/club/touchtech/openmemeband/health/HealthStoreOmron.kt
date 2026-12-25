@@ -86,8 +86,8 @@ internal fun HealthStore.putOmron(records: List<OmronRecord>, owner: OmronOwner,
     return new
 }
 
-private fun HealthStore.readings(model: OmronModel, columns: String, from: Long, to: Long, limit: Int) = readableDatabase.rawQuery(
-    "SELECT id, at, tz, $columns FROM ${model.table} WHERE at >= ? AND at < ? ORDER BY at DESC, id DESC LIMIT ?",
+private fun HealthStore.readings(model: OmronModel, columns: String, from: Long, to: Long, limit: Int, and: String = "") = readableDatabase.rawQuery(
+    "SELECT id, at, tz, $columns FROM ${model.table} WHERE at >= ? AND at < ? $and ORDER BY at DESC, id DESC LIMIT ?",
     arrayOf(from.toString(), to.toString(), limit.toString()),
 )
 
@@ -109,6 +109,35 @@ internal fun HealthStore.pressureReadings(from: Long, to: Long, limit: Int = Int
             OwnReading(id, it.getLong(1), it.getInt(2), PressureReading(clock(id), it.getInt(3), it.getInt(4), it.getInt(5), yes(6), yes(7), yes(8), yes(9)))
         }
     }
+
+/**
+ * What a device goes by where another app goes by its package: no package can have a colon. It is saved with the weight, in the settings and their
+ * copies, so it stays as it is.
+ */
+internal val OmronModel.source: String get() = if (this == OmronModel.SCALE) "omron:scale" else "omron:monitor"
+
+/** The own device that [source] stands for, or null when that is another app. */
+internal fun omronSource(source: String?): OmronModel? = OmronModel.entries.firstOrNull { it.source == source }
+
+/** Where a measure that other apps tell too is kept: its column and, of a pair, that of the second number. */
+private class OwnKind(val model: OmronModel, val value: String, val second: String = "NULL")
+
+/** By the keys of [ExternalKinds]. */
+private val OWN_KINDS = mapOf(
+    "weight" to OwnKind(OmronModel.SCALE, "kg"), "body_fat" to OwnKind(OmronModel.SCALE, "fat"), "bmr" to OwnKind(OmronModel.SCALE, "bmr"),
+    "pressure" to OwnKind(OmronModel.PRESSURE, "systolic", "diastolic"),
+)
+
+/** What it measures that other apps tell too, by the keys of [ExternalKinds]. The first is what it is bought for. */
+internal val OmronModel.kinds: List<String> get() = OWN_KINDS.filterValues { it.model == this }.keys.toList()
+
+/** What the own devices measured of [kind] from [from] until [to], newest first, in the form of other apps' records and without what they couldn't tell. */
+internal fun HealthStore.ownRows(kind: String, from: Long, to: Long, limit: Int = Int.MAX_VALUE): List<ExternalRow> {
+    val own = OWN_KINDS[kind] ?: return emptyList()
+    return readings(own.model, "${own.value}, ${own.second}", from, to, limit, and = "AND ${own.value} IS NOT NULL").use { c ->
+        c.map { ExternalRow(it.getString(0), kind, it.getLong(1), it.getLong(1), it.getInt(2), it.getDouble(3), it.dbl(4), null, null, own.model.source) }
+    }
+}
 
 /** Deletes those that [where] finds and remembers them, so that the next reading of the device doesn't bring them back. */
 private fun delete(db: SQLiteDatabase, model: OmronModel, where: String, vararg args: Long): Int {

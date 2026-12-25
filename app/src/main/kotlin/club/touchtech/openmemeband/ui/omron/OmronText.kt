@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.protocol.omron.OmronReading
 import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.ui.settings.externalText
 import club.touchtech.openmemeband.ui.workouts.dayName
+import club.touchtech.openmemeband.ui.workouts.oneDecimal
 import club.touchtech.openmemeband.ui.workouts.timeOfDay
 import java.time.ZoneOffset
 
@@ -37,6 +38,37 @@ internal fun OmronReading.figure(): String = when (this) {
     is BodyReading -> externalText("weight", kg, null)
     is PressureReading -> externalText("pressure", systolic.toDouble(), diastolic.toDouble())
 }
+
+/** All that a measurement says, with the name of each figure. What the device didn't measure is left out. */
+@Composable
+internal fun OmronReading.figures(): List<Pair<String, String>> = when (this) {
+    is BodyReading -> listOfNotNull(
+        stringResource(R.string.hcx_k_weight) to figure(),
+        fat?.let { stringResource(R.string.hcx_k_body_fat) to externalText("body_fat", it, null) },
+        muscle?.let { stringResource(R.string.omron_muscle) to externalText("body_fat", it, null) },
+        visceral?.let { stringResource(R.string.omron_visceral) to stringResource(R.string.omron_visceral_level, it) },
+        bmr?.let { stringResource(R.string.hcx_k_bmr) to externalText("bmr", it.toDouble(), null) },
+        bmi?.let { stringResource(R.string.omron_bmi) to oneDecimal(it) },
+    )
+    is PressureReading -> listOf(
+        stringResource(R.string.hcx_k_pressure) to figure(),
+        stringResource(R.string.omron_pulse) to stringResource(R.string.today_bpm_value, pulse),
+    )
+}
+
+/** What a list says beside [figure]. */
+@Composable
+internal fun OmronReading.beside(): String? = when (this) {
+    is BodyReading -> fat?.let { stringResource(R.string.control_value, stringResource(R.string.hcx_k_body_fat), externalText("body_fat", it, null)) }
+    is PressureReading -> stringResource(R.string.today_bpm_value, pulse).let { if (warnings.isEmpty()) it else stringResource(R.string.today_sub, it, stringResource(R.string.omron_flagged)) }
+}
+
+/** What the monitor noticed that makes a measurement doubtful, or worth telling a doctor. */
+@get:StringRes
+internal val PressureReading.warnings: List<Int>
+    get() = listOfNotNull(
+        R.string.omron_irregular.takeIf { irregular }, R.string.omron_moved.takeIf { moved }, R.string.omron_cuff.takeIf { !cuffWell }, R.string.omron_wrist.takeIf { !wristWell },
+    )
 
 /** "Today, 07:10", as the clock of the device said, wherever the phone is by now. */
 @Composable

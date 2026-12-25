@@ -85,4 +85,68 @@
     <string name="omron_device">Aparelho</string>
     <string name="omron_you">Quem é você no aparelho</string>
     <string name="omron_pulse">Pulso</string>
+
+    <!-- Ler o aparelho -->
+    <string name="omron_again">Parear de novo</string>
+    <plurals name="omron_new">
+        <item quantity="one">%1$d\u00A0medida nova</item>
+        <item quantity="many">%1$d\u00A0medidas novas</item>
+        <item quantity="other">%1$d\u00A0medidas novas</item>
+    </plurals>
+    <string name="omron_new_none">nenhuma medida nova</string>
+    <string name="omron_clock_wrong">O relógio do medidor está errado</string>
+    <string name="omron_clock_ahead">Ele está %1$s adiantado, e a hora das medidas vem dele. Acerte no próprio aparelho.</string>
+    <string name="omron_clock_behind">Ele está %1$s atrasado, e a hora das medidas vem dele. Acerte no próprio aparelho.</string>
+    <string name="omron_clock_unset">O aparelho está sem a hora certa</string>
+    <string name="omron_clock_unset_sub">O relógio dele precisa ser acertado depois de trocar as pilhas. Até lá, as medidas novas podem vir com a data errada.</string>
+    <plurals name="omron_future">
+        <item quantity="one">%1$d\u00A0medida com data no futuro ficou de fora. Acerte o relógio do aparelho.</item>
+        <item quantity="many">%1$d\u00A0medidas com data no futuro ficaram de fora. Acerte o relógio do aparelho.</item>
+        <item quantity="other">%1$d\u00A0medidas com data no futuro ficaram de fora. Acerte o relógio do aparelho.</item>
+    </plurals>
+    <plurals name="omron_spoiled">
+        <item quantity="one">%1$d\u00A0medida não pôde ser lida.</item>
+        <item quantity="many">%1$d\u00A0medidas não puderam ser lidas.</item>
+        <item quantity="other">%1$d\u00A0medidas não puderam ser lidas.</item>
+    </plurals>
+    <string name="omron_forget">Esquecer o aparelho</string>
+    <string name="omron_forget_sub">As medidas que já vieram continuam aqui.</string>
+    <string name="omron_forget_question">Esquecer este aparelho? Para ler de novo será preciso parear outra vez. As medidas que já vieram continuam aqui.</string>
+    <string name="omron_forget_do">Esquecer</string>
+
+    <!-- O que ele mediu -->
+    <string name="omron_muscle">Músculo esquelético</string>
+    <string name="omron_visceral">Gordura visceral</string>
+    <string name="omron_visceral_level">nível\u00A0%1$d</string>
+    <string name="omron_bmi">IMC</string>
+    <string name="omron_measured">Medidas</string>
+    <string name="omron_over_time">Ao longo do tempo</string>
+    <string name="omron_why_apart">O que os seus aparelhos mediram fica separado aqui. Nunca entra nos números, notas ou tendências da pulseira. Só o peso sai daqui: o último medido vai para o seu perfil e para a pulseira, até você digitar outro.</string>
+    <string name="omron_flagged">com aviso do medidor</string>
+    <string name="omron_irregular">O medidor notou batimentos irregulares nesta medida. Se isso se repetir, conte ao seu médico.</string>
+    <string name="omron_moved">Houve movimento durante a medida, e isso muda o resultado.</string>
+    <string name="omron_cuff">A braçadeira estava frouxa ou mal colocada.</string>
+    <string name="omron_wrist">O punho não estava na altura do coração, e isso muda o resultado.</string>
+    <string name="omron_delete">Apagar esta medida</string>
+    <string name="omron_delete_question">Apagar a medida de %1$s deste celular? Ela não volta nas próximas leituras.</string>
+    <string name="omron_deleted">Medida apagada.</string>
+    <string name="omron_not_deleted">Não foi possível apagar a medida.</string>
+
+    <!-- O caminho pelo OMRON connect -->
+    <string name="omron_other_way">Ou continue com o OMRON connect</string>
+    <string name="omron_other_way_sub">Se preferir não mexer no pareamento, o OMRON connect pode mandar as medidas para a Conexão Saúde, e este app lê de lá. No OMRON connect, abra os conteúdos, ligue o compartilhamento com a Conexão Saúde e escolha o que mandar. Ele só manda o que for medido dali em diante, a menos que você peça para exportar tudo.</string>
+    <string name="omron_others_sub">O que já chega pela Conexão Saúde</string>
+    <string name="omron_comes">Já chegam medidas pelo OMRON connect</string>
+    <string name="omron_comes_last">Última: %1$s</string>
+
+    <!-- Como funciona -->
+    <string name="omron_note_weight">O último peso vai para o seu perfil e para a pulseira, até você digitar outro.</string>
+    <string name="omron_note_reads">O app só lê: não muda nada no aparelho. Por isso o símbolo de memória dele pode continuar piscando, como se as medidas não tivessem sido enviadas.</string>
+    <string name="omron_note_kept">As medidas ficam neste celular e entram nos seus backups e exportações. A chave que abre o aparelho fica protegida e fora deles.</string>
+    <string name="omron_note_scale">A balança guarda as últimas 30 medidas de cada pessoa. A medida de convidado e a que mostra só o peso não ficam na memória dela, então não chegam aqui.</string>
+    <string name="omron_note_monitor">O medidor guarda as últimas 100 medidas de cada usuário. Leia antes que as mais antigas saiam da memória dele.</string>
+    <string name="omron_note_clock">A hora de cada medida é a do relógio do aparelho. Se ele estiver errado, a hora aqui também estará.</string>
+    <string name="omron_note_estimates">A balança mede o peso. A gordura, o músculo e o resto são estimativas dela, feitas com uma corrente fraca e com a altura, a idade e o sexo que você pôs nela.</string>
+    <string name="omron_note_unseen">O app aprendeu a ler este aparelho com projetos de código aberto. Nenhum aparelho de verdade confirmou ainda que ele lê certo: compare a primeira medida com o visor.</string>
+    <string name="omron_note_doctor">O app mostra os números como o medidor dá, e não faz diagnóstico. Dúvidas são com o seu médico.</string>
 </resources>

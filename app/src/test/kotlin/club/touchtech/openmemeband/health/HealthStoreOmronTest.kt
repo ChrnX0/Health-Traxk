@@ -97,6 +97,35 @@ class HealthStoreOmronTest {
         assertEquals(listOf(8, 7), weighings().map { it.number })
     }
 
+    // --- beside what other apps tell ---
+
+    private fun theirs(time: String, kg: Double) = ExternalRow("w$time", "weight", at(time), at(time), null, kg, app = "com.scale")
+
+    @Test
+    fun `each measure that other apps tell too comes in their form, without what the device couldn't tell`() {
+        put(weighing("24T07:05", 7), BodyReading(LocalDateTime.parse("2026-12-25T07:10:00"), 79.6, null, null, null, null, null, number = 8), pressure("24T07:08"))
+        fun rows(kind: String, limit: Int = 9) = store.ownRows(kind, 0, Long.MAX_VALUE, limit).map { row ->
+            assertEquals(listOf(kind, row.start, -10_800), listOf(row.kind, row.end, row.tz))
+            listOf(row.app, row.start, row.value, row.value2)
+        }
+        assertEquals(listOf(listOf("omron:scale", at("25T07:10"), 79.6, null), listOf("omron:scale", at("24T07:05"), 80.05, null)), rows("weight"))
+        assertEquals(listOf(listOf("omron:scale", at("24T07:05"), 28.1, null)), rows("body_fat"))
+        assertEquals("the last one that tells it", rows("body_fat"), rows("body_fat", limit = 1))
+        assertEquals(listOf(listOf("omron:scale", at("24T07:05"), 1717.0, null)), rows("bmr"))
+        assertEquals(listOf(listOf("omron:monitor", at("24T07:08") + 7, 121.0, 78.0)), rows("pressure"))
+        assertEquals("no device of these measures it", emptyList<Any>(), rows("height"))
+    }
+
+    @Test
+    fun `they and those of other apps are one list, and of two from the same moment the own one comes first`() {
+        put(weighing("22T07:05", 6, kg = 81.0), weighing("24T07:05", 7))
+        store.putExternal(listOf(theirs("21T07:05", 82.0), theirs("23T07:05", 80.5), theirs("24T07:05", 80.0)), 1)
+        fun list(limit: Int = 9, others: Boolean = true) = store.measured("weight", at("22T00:00"), at("25T00:00"), limit, others).map { it.value }
+        assertEquals(listOf(80.05, 80.0, 80.5, 81.0), list())
+        assertEquals(listOf(80.05, 80.0, 80.5), list(limit = 3))
+        assertEquals(listOf(80.05, 81.0), list(others = false))
+    }
+
     // --- deleting ---
 
     @Test

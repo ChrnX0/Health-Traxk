@@ -52,6 +52,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.settings.NOBODY_ANSWERS_MS
 import club.touchtech.openmemeband.ui.settings.externalText
 import club.touchtech.openmemeband.ui.settings.openAppDetails
@@ -239,20 +240,24 @@ private fun VisitStep(pairing: OmronPairing) {
     Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         pairing.no?.let { no -> OmronTroubleBanner(no.trouble, no.trouble.why(model, no.name, pairing.pairs)) }
         val step = pairing.step
-        if (step != null) {
-            StatusBanner(Tone.INFO, Indicator.SPINNER, step.title(model), step.todo(model, pairing.pairs), null, {})
-            PillButton(stringResource(R.string.cancel), { pairing.leave() }, Modifier.fillMaxWidth(), PillStyle.TEXT, large = true)
-        } else {
+        if (step != null) OmronVisit(step, model, pairing.pairs, onLeave = { pairing.leave() }) else {
             PillButton(stringResource(if (pairing.no == null) R.string.omron_search else R.string.band_retry), search, Modifier.fillMaxWidth(), large = true)
         }
     }
+}
+
+/** How far a visit to the device is and what the person has to do meanwhile, with the way out of it. */
+@Composable
+internal fun OmronVisit(step: OmronStep, model: OmronModel, pairing: Boolean, onLeave: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    StatusBanner(Tone.INFO, Indicator.SPINNER, step.title(model), step.todo(model, pairing), null, {})
+    PillButton(stringResource(R.string.cancel), onLeave, Modifier.fillMaxWidth(), PillStyle.TEXT, large = true)
 }
 
 /** The [steps] in the order that they are done. */
 @Composable
 private fun Steps(steps: List<String>) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     steps.forEachIndexed { i, step ->
-        Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.saidAsOne(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("${i + 1}", Modifier.widthIn(min = 16.dp).alignByBaseline(), style = Omb.text.figureS, color = Omb.colors.primary)
             Text(step, Modifier.weight(1f).alignByBaseline(), style = Omb.text.body, color = Omb.colors.text)
         }

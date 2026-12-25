@@ -139,6 +139,7 @@
     <string name="hc_privacy_here_title">Fica neste celular e na pulseira</string>
     <string name="hc_privacy_here_band">O que a pulseira mede: passos, distância, calorias, frequência cardíaca, oxigênio no sangue, estresse, sono, treinos e rotas e, se você ligar, a luz recebida e o movimento do braço. O resto o app calcula aqui mesmo, como a variabilidade cardíaca da noite.</string>
     <string name="hc_privacy_here_use">O que a pulseira anota de si: quando você a pôs e tirou, as cargas e quando a tela acendeu.</string>
+    <string name="hc_privacy_here_omron">O que você lê da sua balança e do seu medidor de pressão Omron: peso, composição corporal, pressão e pulso. As medidas de outras pessoas que o aparelho guarda aparecem só para você dizer qual delas é você, e não ficam aqui. A chave que abre o aparelho fica protegida por uma chave do Android, fora dos backups e da troca de celular.</string>
     <string name="hc_privacy_here_written">O que você escreve: peso, diário, sintomas, ciclo, treinos e anotações.</string>
     <string name="hc_privacy_here_sent">A pulseira recebe daqui o seu perfil, as metas e, para o app Traxk dela, a última noite. O ciclo só vai se você ligar o acompanhamento.</string>
     <string name="hc_privacy_here_night">A gravação da noite, se você ligar. Ela não entra nos backups nem na troca de celular.</string>
@@ -161,6 +162,7 @@
     <string name="hc_privacy_erase_here">No app, abra %1$s, %2$s e %3$s. Lá está “%4$s”.</string>
     <string name="hc_privacy_erase_copies">O que veio de outros apps: na página %1$s do app, desligue a sincronização e abra %2$s. Lá está “%3$s”.</string>
     <string name="hc_privacy_erase_cpap">As noites do CPAP: na página %1$s, toque em “%2$s”, que apaga daqui o e-mail e a senha. Depois disso aparece lá “%3$s”.</string>
+    <string name="hc_privacy_erase_omron">A chave da balança e a do medidor: na página de cada um, em %1$s, toque em “%2$s”. Uma medida sozinha se apaga nessa mesma página.</string>
     <string name="hc_privacy_erase_all">Desinstalar o app apaga tudo o que ele guarda neste celular.</string>
     <string name="hc_privacy_erase_there">O que já saiu daqui precisa ser apagado onde está: na pulseira, na Conexão Saúde, no Google Drive ou no app que recebeu.</string>
 </resources>

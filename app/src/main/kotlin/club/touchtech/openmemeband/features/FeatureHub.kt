@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.health.bandKey
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.externalRead
 import club.touchtech.openmemeband.health.noticed
+import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.omron.proof
@@ -527,11 +528,14 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             state.distinctUntilChangedBy { it.sendSleepToBand }.drop(1).collect { sendNight() }
         }
         scope.launch(Dispatchers.IO) {
-            // Someone stepped on a scale whose app writes to Health Connect: that is their weight now, in the profile and so on the band.
-            health.others.state.map { it.version }.distinctUntilChanged().collect {
+            // Someone stepped on a scale that this phone reads, or whose app writes to Health Connect: that is their weight now, in the profile and so on the band.
+            combine(health.others.state.map { it.version }.distinctUntilChanged(), health.store.changes) { _, _ -> }.collect {
                 val allowed = health.store.externalRead("weight") != null
-                val last = if (allowed) health.store.weighings(limit = 20).firstOrNull() else null
-                if (last != store.current().weights.measured) store.update { if (allowed) it.withMeasuredWeight(last) else it.copy(weights = it.weights.own()) }
+                val last = health.store.weighings(limit = 20, others = allowed).firstOrNull()
+                if (last != store.current().weights.measured) store.update {
+                    val known = allowed || omronSource(it.weights.measured?.app) != null
+                    (if (known) it else it.copy(weights = it.weights.own())).withMeasuredWeight(last)
+                }
             }
         }
         scope.launch {

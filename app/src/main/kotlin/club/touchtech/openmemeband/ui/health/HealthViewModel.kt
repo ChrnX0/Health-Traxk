@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.health.externalCounts
 import club.touchtech.openmemeband.health.hrvFor
 import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.health.manual
+import club.touchtech.openmemeband.health.measured
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.missing
 import club.touchtech.openmemeband.health.newestExternal
@@ -276,7 +277,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     /** What to ask Health Connect for on this phone. */
     suspend fun healthConnectWanted(): Set<String> = withContext(Dispatchers.IO) { hub.healthConnect.wanted() }
 
-    suspend fun latestExternalPressure() = withContext(Dispatchers.IO) { hub.healthConnect.latestPressure() }
+    internal suspend fun latestPressure(): ExternalRow? = withContext(Dispatchers.IO) { hub.healthConnect.latestPressure() }
 
     /** How the reading of other apps' records is going. */
     val others = hub.others.state
@@ -309,7 +310,13 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     internal suspend fun otherAppsCounts(): Map<String, Int> = withContext(Dispatchers.IO) { hub.store.externalCounts() }
 
-    internal suspend fun otherAppsRows(kind: String, from: Long, to: Long): List<ExternalRow> = withContext(Dispatchers.IO) { hub.store.external(kind, from, to) }
+    /** What the own devices and other apps measured of [kind] from [from] until [to], newest first. */
+    internal suspend fun measured(kind: String, from: Long, to: Long): List<ExternalRow> = withContext(Dispatchers.IO) { hub.store.measured(kind, from, to) }
+
+    /** The last of them up to now, however long ago. */
+    internal suspend fun lastMeasured(kind: String): ExternalRow? = withContext(Dispatchers.IO) {
+        hub.store.measured(kind, 0, System.currentTimeMillis() / 1000 + 1, limit = 1).firstOrNull()
+    }
 
     fun exportAllHistory() {
         viewModelScope.launch {

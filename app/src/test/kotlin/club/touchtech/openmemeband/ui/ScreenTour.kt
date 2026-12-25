@@ -8,6 +8,8 @@ import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.data.inGallery
+import android.Manifest
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -41,15 +43,23 @@ import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.features.FeatureSettings
+import club.touchtech.openmemeband.omron.OmronEntry
+import club.touchtech.openmemeband.omron.OmronInReach
+import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -72,6 +82,7 @@ import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.random.Random
 
@@ -134,6 +145,8 @@ class ScreenTour {
     @After
     fun end() {
         val work = (RuntimeEnvironment.getApplication() as OpenMemeBandApp).features.scope
+        air.cancel()
+        OmronInReach.near.clear()
         work.cancel()
         repeat(2_000) {
             if (work.coroutineContext.job.isCompleted) return
@@ -175,6 +188,7 @@ class ScreenTour {
                 step == "lifts" -> lifts(app)
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
+                step == "omron" -> omron(app)
                 step.startsWith("wrist:") -> band!!.startWorkout(step.drop(6).toInt(), SimulatedBand.Telling.NUMBERS)
                 step == "away" -> band!!.disconnect()
                 step.startsWith("cities:") -> cities(app, step.drop(7))
@@ -334,6 +348,43 @@ class ScreenTour {
         println("TOUR cpap ${myAir.nights.size} nights, trouble ${health.cpap.state.value.trouble}")
     }
 
+    /** What the scale and the monitor do by themselves. */
+    private val air = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+
+    /** A scale and a blood pressure monitor that nobody has, paired with this phone, with all that they measured in two months. Once a tour. */
+    private fun omron(app: OpenMemeBandApp) {
+        val readers = app.features.health.omron
+        if (readers.values.any { it.state.value.on }) return
+        SoftwareKeyStore.install()
+        shadowOf(app.getSystemService(BluetoothManager::class.java).adapter).setEnabled(true)
+        shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+        val luck = Random(3)
+        val now = LocalDateTime.now()
+        fun times(days: Long, every: Long, vararg hours: Int) = (days downTo 0 step every).flatMap { ago -> hours.map { now.toLocalDate().minusDays(ago).atTime(it, luck.nextInt(60)) } }.filter { it < now }
+        val scale = PretendOmron(OmronModel.SCALE)
+        for ((i, at) in times(58, 2, 7).withIndex()) {
+            val kg = 84.6 - i * 0.08 + luck.nextInt(-4, 5) / 10.0
+            scale.weigh(0, at, Math.round(kg * 10) / 10.0, fat = Math.round((29.4 - i * 0.05) * 10) / 10.0, muscle = 31.2 + i / 10 / 10.0, visceral = 12 - i / 15, bmr = 1_742 - i, bmi = Math.round(kg / 3.1684 * 10) / 10.0)
+        }
+        scale.weigh(1, now.minusDays(1), 61.3, fat = 33.0, muscle = 26.1, visceral = 5, bmr = 1_310, bmi = 23.9)
+        val monitor = PretendOmron(OmronModel.PRESSURE)
+        for (at in times(29, 1, 7, 21)) {
+            val high = luck.nextInt(12) == 0
+            monitor.press(0, at, 118 + luck.nextInt(14) + if (high) 16 else 0, 74 + luck.nextInt(10) + if (high) 9 else 0, 60 + luck.nextInt(14), moved = high, irregular = luck.nextInt(20) == 0)
+        }
+        for (device in listOf(scale, monitor)) {
+            val reader = readers.getValue(device.model)
+            val reach = OmronInReach(device, air).apply { appear() }
+            device.waitsForApp = true
+            val known = air.async { (reader.pair {} as? OmronEntry.Who)?.let { reader.choose(it, 0) } }
+            settle(600)
+            reach.callOut()
+            repeat(200) { if (!known.isCompleted) settle(300) }
+            println("TOUR ${device.model} paired ${known.isCompleted && reader.state.value.on}, trouble ${reader.state.value.trouble}")
+            device.waitsForApp = false
+        }
+    }
+
     private fun navigator() = ViewModelProvider(activity)[Navigator::class.java]
 
     private fun route(name: String): Route {
@@ -353,6 +404,7 @@ class ScreenTour {
             "AppRules" -> Route.AppRules(arg)
             // By how many days ago it ended.
             "CpapNight" -> Route.CpapNight(LocalDate.now().minusDays(arg.toLong() + 1))
+            "Omron" -> Route.Omron(OmronModel.valueOf(arg))
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }
     }

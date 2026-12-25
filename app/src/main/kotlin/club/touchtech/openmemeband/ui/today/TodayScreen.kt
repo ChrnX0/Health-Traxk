@@ -96,7 +96,9 @@ import club.touchtech.openmemeband.ui.settings.sourceText
 import club.touchtech.openmemeband.ui.settings.weightText
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
+import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.trends.uiLocale
@@ -225,43 +227,44 @@ private fun DayCards(health: HealthViewModel, vm: TodayViewModel, date: LocalDat
     }
 }
 
-/** What other apps measured lately, and the tip to look back at. Only for today. */
+/** What the own devices and other apps measured lately, and the tip to look back at. Only for today. */
 @Composable
 internal fun OtherAppsAndTip(health: HealthViewModel, weights: Weights, today: LocalDate) {
     val healthConnectEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    var pressure by remember { mutableStateOf<HealthConnectExport.ExternalPressure?>(null) }
+    var pressure by remember { mutableStateOf<ExternalRow?>(null) }
     val others by health.others.collectAsStateWithLifecycle()
+    val stored by health.changes.collectAsStateWithLifecycle()
     val navigator = nav
     LaunchedEffect(lifecycle, healthConnectEnabled) {
         if (healthConnectEnabled && lifecycle.isAtLeast(Lifecycle.State.RESUMED)) health.readOthers(minGapSeconds = 5 * 60L)
     }
-    LaunchedEffect(lifecycle, healthConnectEnabled, others.version) {
+    LaunchedEffect(lifecycle, healthConnectEnabled, others.version, stored) {
         if (!lifecycle.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
         pressure = try {
-            health.latestExternalPressure()
+            health.latestPressure()
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
             null
         }
     }
-    if (healthConnectEnabled) {
-        // Another app measured it lately; the one shown is the one that counts, which may have been typed since.
-        weights.takeIf { (it.measured?.at ?: 0L) >= today.minusDays(HealthConnectExport.RECENT_DAYS).atStartOfDay(ZoneId.systemDefault()).toEpochSecond() }?.now?.let { weight ->
-            ExternalVitalCard(
-                stringResource(R.string.traxk_weight),
-                stringResource(R.string.settings_kg, weightText(weight.kg)),
-                weight.app?.let { sourceText(it, weight.at) } ?: stringResource(R.string.traxk_weight_typed),
-            ) { navigator.push(if (weight.app != null) Route.OtherAppMetric("weight") else Route.SettingsSub(SettingsPage.PROFILE)) }
-        }
-        pressure?.let {
-            ExternalVitalCard(
-                stringResource(R.string.traxk_pressure),
-                externalText("pressure", it.systolic, it.diastolic),
-                sourceText(it.sourcePackage, it.at),
-            ) { navigator.push(Route.OtherAppMetric("pressure")) }
-        }
+    // A scale measured it lately; the weight shown is the one that counts, which may have been typed since. Without Health Connect only the own scale tells.
+    val since = today.minusDays(HealthConnectExport.RECENT_DAYS).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+    val measured = weights.measured?.takeIf { it.at >= since && (healthConnectEnabled || omronSource(it.app) != null) }
+    weights.now?.takeIf { measured != null }?.let { weight ->
+        ExternalVitalCard(
+            stringResource(R.string.traxk_weight),
+            stringResource(R.string.settings_kg, weightText(weight.kg)),
+            weight.app?.let { sourceText(it, weight.at) } ?: stringResource(R.string.traxk_weight_typed),
+        ) { navigator.push(if (weight.app != null) Route.OtherAppMetric("weight") else Route.SettingsSub(SettingsPage.PROFILE)) }
+    }
+    pressure?.let {
+        ExternalVitalCard(
+            stringResource(R.string.traxk_pressure),
+            externalText("pressure", it.value, it.value2),
+            sourceText(it.app, it.start),
+        ) { navigator.push(Route.OtherAppMetric("pressure")) }
     }
     val context = LocalContext.current
     val wellbeing by WellbeingStore.changes.collectAsStateWithLifecycle()
