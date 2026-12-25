@@ -84,17 +84,12 @@ jobs:
               print('Extra:', sorted(pt - en))
               raise SystemExit(1)
           PY
-      - name: Assemble the APKs, test the protocol, and list every test of the app
-        run: ./gradlew :app:assemblePublished :app:assembleDebug :protocol:test :app:testDebugUnitTest --test-dry-run --continue
-      - name: Upload the list of tests
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: tests-all
-          path: app/build/test-results/testDebugUnitTest/*.xml
-          if-no-files-found: ignore
-          overwrite: true
-      - name: Ask for the libraries of the job "lint" too, for they are kept here
+      - name: Assemble the APKs, and test the protocol
+        run: ./gradlew :app:assemblePublished :app:assembleDebug :protocol:test --continue
+      - name: Ask for the libraries of the tests too, for they are kept here
+        if: github.event_name == 'push'
+        run: ./gradlew :app:testDebugUnitTest --test-dry-run
+      - name: Ask for the libraries of the job "lint" too
         if: github.event_name == 'push'
         run: &lint ./gradlew :app:lintDebug
       # Gives the lines of a stack trace of the published APK back as those of the code. Before the APK, for which the job "phone" waits.
