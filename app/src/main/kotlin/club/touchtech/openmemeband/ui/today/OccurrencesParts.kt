@@ -130,7 +130,7 @@ private fun OccurrenceList(what: Occurrences, lines: List<OccurrenceLine>, count
                     }
                 }
             }
-            row { Box(Modifier.padding(horizontal = 16.dp)) { Explain(*notes) } }
+            row { Box(Modifier.padding(16.dp, 14.dp)) { Explain(*notes) } }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

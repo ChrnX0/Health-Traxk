@@ -192,7 +192,7 @@ fun AppRulesScreen(packageName: String) {
                     PillButton(
                         stringResource(R.string.alerts_rules_clear),
                         onClick = { edit { AppRule() } },
-                        modifier = Modifier.onPage().inLine().heightIn(min = 44.dp),
+                        modifier = Modifier.onPage().inLine(),
                         style = PillStyle.TEXT,
                         content = c.onRoseContainer,
                     )

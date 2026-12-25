@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.SparseArray
 import android.view.Choreographer
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -875,9 +876,14 @@ abstract class RealApp {
     protected fun finger(node: SemanticsNode, dy: Float, on: Offset = node.boundsInRoot.center, held: () -> Unit = {}) {
         val view = node.root as View
         val down = SystemClock.uptimeMillis()
-        fun send(action: Int, y: Float) = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, on.x, y, 0).let {
-            view.dispatchTouchEvent(it)
-            it.recycle()
+        // Only what says that it is a finger is given the room around a small button that Android gives one.
+        val touch = arrayOf(MotionEvent.PointerProperties().apply { toolType = MotionEvent.TOOL_TYPE_FINGER })
+        fun send(action: Int, y: Float) {
+            val at = MotionEvent.PointerCoords().also { it.x = on.x; it.y = y; it.pressure = 1f; it.size = 1f }
+            MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, touch, arrayOf(at), 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0).let {
+                view.dispatchTouchEvent(it)
+                it.recycle()
+            }
         }
         val step = dy * activity.resources.displayMetrics.density / 8
         ShadowChoreographer.setPaused(true)

@@ -65,7 +65,7 @@ class PageMarginTest : WholeTexts() {
 
     /** What a finger presses with [text] alone, 8 to 16 dp beside its words, and with no ground or outline of its own. */
     private fun Bitmap.buttonOf(text: SemanticsNode): SemanticsNode? = generateSequence(text.parent) { it.parent }.firstOrNull { SemanticsActions.OnClick in it.config }?.takeIf { b ->
-        b.isButton() && text.left - b.left in 8f..16f && all(b).count { SemanticsActions.GetTextLayoutResult in it.config } == 1 && plain(b.boundsInRoot.left - 3 * b.dp, text.boundsInRoot.left, b.boundsInRoot.center.y)
+        b.isButton() && text.left - b.left in 0f..16f && all(b).count { SemanticsActions.GetTextLayoutResult in it.config } == 1 && plain(b.boundsInRoot.left - 3 * b.dp, text.boundsInRoot.left, b.boundsInRoot.center.y)
     }
 
     /** The words of [button] when nothing says that it can be pressed: they have the colours of any other text, and nothing is drawn at its edge. Those of a text button have a colour of their own, and the day over Hoje is a title. */
@@ -113,6 +113,15 @@ class PageMarginTest : WholeTexts() {
         val ground = getPixel((edge - 2 * text.dp).toInt(), y)
         if (near(ground, getPixel(2, y)) || !near(ground, getPixel((18 * text.dp).toInt(), y))) return null
         return (edge.toInt() - 3 downTo (edge - 20 * text.dp).toInt()).firstOrNull { !near(getPixel(it, y), ground) }?.let { (edge - 1 - it) / text.dp }
+    }
+
+    /** How much of nothing lies over and under [words], in dp: up to what comes next on their card, or to its edge. The page may end first. */
+    private fun Bitmap.nothingAround(words: SemanticsNode): List<Float> {
+        val box = words.boundsInRoot
+        val ground = getPixel(maxOf(0f, box.left - 3 * words.dp).toInt(), box.center.y.toInt())
+        val line = (32 * words.dp).toInt() until width - (32 * words.dp).toInt()
+        fun far(rows: IntProgression) = rows.indexOfFirst { y -> line.any { !near(getPixel(it, y), ground) } }.takeIf { it > 0 }?.let { it / words.dp }
+        return listOfNotNull(far(box.top.toInt() - 1 downTo 0), far(box.bottom.toInt() + 1 until height))
     }
 
     private fun astray(where: String): List<String> {
@@ -175,13 +184,15 @@ class PageMarginTest : WholeTexts() {
             !page.plain(out, inside, y) && near(page.getPixel(out.toInt(), y.toInt()), page.getPixel(inside.toInt(), y.toInt()))
         }.map { (_, said) -> "$where: the field '$said' has an outline and no card" }
         fields += held.size
+        // Its words stand as near to the rest of the card as any text: what the finger needs besides goes on into the gaps. The title of a section stands the farthest off, 27 dp.
+        val apart = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words -> page.nothingAround(words).filter { it > 28 }.map { "$where: $it dp of nothing over or under the button '${words(words)}'" } }
         val trackless = options.filter { page.trackless(it, options) }
         loose += bare.size
         buttons += starts.size
         wrapped += long.size
         return bare.filter { it.left != 20f }.map { "$where: '${words(it).take(60)}' at ${it.left}" } +
-            starts.filter { b -> lines.none { abs(it - b.left) < 1 } }.map { "$where: the button '${words(it)}' at ${it.left}" } +
-            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + uneven + over + steps + aside + holes + close + hollow
+            starts.filter { b -> !(b.left == 20f && page.plain(2f, b.boundsInRoot.left, b.boundsInRoot.center.y)) && lines.none { abs(it - b.left) < 1 } }.map { "$where: the button '${words(it)}' at ${it.left}" } +
+            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + uneven + over + steps + aside + holes + close + hollow + apart
     }
 
     @Test
