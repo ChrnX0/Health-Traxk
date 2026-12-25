@@ -274,6 +274,7 @@ private val RecordKind.label: Int
     get() = when (this) {
         RecordKind.SLEEP -> R.string.traxk_delete_cat_sleep
         RecordKind.WORKOUTS -> R.string.traxk_delete_cat_workouts
+        RecordKind.OMRON -> R.string.traxk_delete_cat_omron
         RecordKind.DIARY -> R.string.traxk_delete_cat_diary
         RecordKind.CONNECTIONS -> R.string.traxk_delete_cat_conn
     }
