@@ -14,40 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Whether the check of a pull request has already run every test on the very files of this commit, as when main hasn't moved since.
   tested:
-    runs-on: ubuntu-latest
     permissions:
       contents: read
       actions: read
-    outputs:
-      run: ${{ steps.find.outputs.run }}
-    steps:
-      - uses: actions/checkout@v4
-      # Only the tests of main keep the Androids of Robolectric for everyone (tests.yml): when it is a new version, they have to run here.
-      - name: Find the version of Robolectric
-        id: robolectric
-        run: sed -n 's/^robolectric = "\(.*\)"/version=\1/p' gradle/libs.versions.toml >> "$GITHUB_OUTPUT"
-      - name: See if its Androids are kept
-        id: androids
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ steps.robolectric.outputs.version }}
-          lookup-only: true
-      - name: Look for the check that tested these files
-        id: find
-        if: steps.androids.outputs.cache-hit == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tree="$(git rev-parse 'HEAD^{tree}')"
-          # Not one of a fork, which could say anything. When GitHub doesn't answer, the tests run.
-          if run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$tree" \
-            --jq '[.artifacts[] | select(.workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty')"; then
-            echo "run=$run" >> "$GITHUB_OUTPUT"
-            echo "${run:+Tested in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run}"
-          fi
+    uses: ./.github/workflows/tested.yml
 
   tests:
     needs: tested
