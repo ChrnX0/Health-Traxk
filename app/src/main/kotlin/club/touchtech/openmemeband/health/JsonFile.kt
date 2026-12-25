@@ -36,6 +36,21 @@ internal class JsonFile(private val name: String) {
         }
     }
 
+    /**
+     * Gives what [make] makes of the file, which is read again only once it is another: by [edit], or put there by another hand. For what
+     * grows by the day and many ask for, some of them while a page is drawn: a diary of five years takes milliseconds and megabytes at each
+     * reading. All who ask are given the same one, so nobody may change it.
+     */
+    fun <T> kept(make: (JSONObject) -> T): (Context) -> T {
+        var last: Pair<List<Any>, T>? = null
+        return { context ->
+            synchronized(this) {
+                val edition = file(context).let { listOf(it.path, changes.value, it.lastModified(), it.length()) }
+                (last?.takeIf { it.first == edition } ?: (edition to make(read(context))).also { last = it }).second
+            }
+        }
+    }
+
     /** Reads, lets [change] edit the root object, and writes it back. */
     @Synchronized
     fun edit(context: Context, change: (JSONObject) -> Unit) {

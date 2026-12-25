@@ -105,6 +105,12 @@ android {
             it.exclude("**/Shadow*.class")
             // The machines that run this are in UTC, where a wrong time zone gives the right hour.
             it.systemProperty("user.timezone", "America/Sao_Paulo")
+            // -PtestClock runs them as if it were another day or hour (tools/ci/clock.sh). On GitHub it is always the same one.
+            providers.gradleProperty("testClock").orNull?.let { clock ->
+                it.environment("LD_PRELOAD", clock)
+                // Gradle doesn't look at the environment: without this, another hour would get the results of the last one.
+                it.inputs.property("testClock", clock)
+            }
             // A window gets the size that it asks for. By itself Robolectric gives each the whole screen, and there is room on it for
             // what a question can't hold on a phone, where Android gives it 320 dp (config_prefDialogWidth).
             it.systemProperty("robolectric.windowManager.useRequestedSize", "true")
@@ -116,8 +122,8 @@ android {
             it.testLogging.events("passed", "failed", "skipped")
             // What was on the screen when a test failed, in the log that GitHub keeps.
             it.testLogging.exceptionFormat = TestExceptionFormat.FULL
-            // -PtestPart=2 runs one part of the tests: GitHub runs them all at once, each on a machine of its own.
-            // The last part has every class that test-parts.txt doesn't name, so a new one is never left out.
+            // -PtestPart=2 runs one part of the tests: GitHub runs them all at once, each on a machine of its own. There
+            // tools/ci/test_parts.py makes test-parts.txt. The last part has every class that it doesn't name, so none is left out.
             providers.gradleProperty("testPart").orNull?.toInt()?.let { part ->
                 val listed = file("test-parts.txt").readLines().filterNot { line -> line.startsWith("#") }
                     .associate { line -> line.substringAfter(' ') to line.substringBefore(' ').toInt() }

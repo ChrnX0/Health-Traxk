@@ -57,7 +57,6 @@ class HealthStoreQueriesTest {
     @Before
     fun open() {
         File(RuntimeEnvironment.getApplication().filesDir, "sleep_marks.json").delete()
-        SleepMarksStore.forgetCache()
         RuntimeEnvironment.getApplication().deleteDatabase("health.db")
         store = HealthStore(RuntimeEnvironment.getApplication())
     }
@@ -155,7 +154,7 @@ class HealthStoreQueriesTest {
         store.putRaw(raw(day, 0, 8, 0))
         val queries = store.asked { assertEquals(mapOf("raw_files" to 1, "sleep" to 0), store.counts("raw_files", "sleep")) }
         assertEquals(listOf("SELECT COUNT(*) FROM raw_files", "SELECT COUNT(*) FROM sleep"), queries)
-        assertEquals(17, store.counts().size)
+        assertEquals(19, store.counts().size)
     }
 
     @Test

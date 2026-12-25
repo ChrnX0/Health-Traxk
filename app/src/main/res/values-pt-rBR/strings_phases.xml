@@ -188,6 +188,7 @@
     <string name="traxk_delete_body">Escolha o que apagar deste celular e de quando.</string>
     <string name="traxk_delete_cat_sleep">Sono</string>
     <string name="traxk_delete_cat_workouts">Treinos</string>
+    <string name="traxk_delete_cat_omron">Balança e pressão</string>
     <string name="traxk_delete_cat_diary">Diário matinal</string>
     <string name="traxk_delete_cat_conn">Histórico de conexão</string>
     <string name="traxk_delete_range_7d">Últimos 7\u00A0dias</string>

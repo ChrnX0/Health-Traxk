@@ -348,13 +348,16 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     private var told: Counters? = null
 
     /** Something on its screen: a message, or with [call] the screen of a call that rings. */
-    class Notice(val title: String, val body: String, val call: Boolean, val app: String, val appName: String, val key: String?)
+    class Notice(val title: String, val body: String, val call: Boolean, val app: String, val appName: String, val key: String?, val replies: Boolean)
 
     /** What was sent to the wrist and is still there, by its id. The band keeps it until it is told that it was read. */
     val notices = ConcurrentHashMap<Int, Notice>()
 
     /** Who is calling, as its call screen says. */
     val caller: String? get() = notices.values.firstOrNull { it.call }?.body
+
+    /** The call screen has a way to the quick replies: only where the phone says so. */
+    val offersReplies: Boolean get() = notices.values.any { it.call && it.replies }
 
     /** Asks the phone whose [number] it is. What it is told goes to [namedAs]. */
     fun asksWhose(number: String) = send(21, 2) { it.message(23, Fields().text(2, number)) }
@@ -381,6 +384,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
 
     /** One of the quick replies picked on the call screen. A Band 10 then turns the call down by itself, about 60 ms later. */
     fun replyToCall(text: String) {
+        check(offersReplies) { "nothing to pick on the call screen" }
         val number = caller.orEmpty()
         send(7, 13) { it.message(9, Fields().message(12, Fields().int(1, 1).text(2, text).int(3, 1).text(4, number))) }
         after(60) { send(7, 2) }
@@ -783,7 +787,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "20/7" -> r.message(22)?.message(8)?.let { miniApps.phoneIs(it.message(1)?.text(1), there = it.int(2) == 1) }
             "20/8" -> r.message(22)?.message(9)?.let { miniApps.hears(it.message(1)?.text(1), it.bytes(2)!!.decodeToString()) }
             "7/0" -> r.message(9)?.message(3)?.message(1)?.let {
-                notices[it.int(7) ?: 0] = Notice(it.text(3).orEmpty(), it.text(5).orEmpty(), call = it.int(8) == 1, app = it.text(1).orEmpty(), appName = it.text(2).orEmpty(), key = it.text(12))
+                notices[it.int(7) ?: 0] = Notice(it.text(3).orEmpty(), it.text(5).orEmpty(), call = it.int(8) == 1, app = it.text(1).orEmpty(), appName = it.text(2).orEmpty(), key = it.text(12), replies = it.int(11) == 1)
             }
             "7/1" -> r.message(9)?.message(4)?.all(1)?.forEach { notices.remove(Message(it).int(1) ?: 0) }
             "7/6" -> read(type, subtype) { it.message(9, Fields().bool(7, lightsUp)) }

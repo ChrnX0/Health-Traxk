@@ -189,10 +189,13 @@ class AutomationsTest {
     fun `a held call never shows, and its end isn't sent either`() {
         val link = FakeBandLink()
         var pass = false
-        CallAlerts(context, link, { FeatureState(callsOn = true) }, { _, _ -> pass }).start()
+        val calls = CallAlerts(context, link, { FeatureState(callsOn = true) }, { _, _ -> pass })
+        calls.start()
         ring(TelephonyManager.EXTRA_STATE_RINGING)
+        calls.onReady() // the band came back into reach meanwhile
         ring(TelephonyManager.EXTRA_STATE_IDLE)
-        assertEquals(emptyList<String>(), link.commands)
+        assertEquals("only its quick replies were read", listOf("7/9"), link.commands)
+        link.sent.clear()
         pass = true
         ring(TelephonyManager.EXTRA_STATE_RINGING)
         ring(TelephonyManager.EXTRA_STATE_IDLE)

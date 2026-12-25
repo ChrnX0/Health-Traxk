@@ -24,6 +24,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -107,6 +108,47 @@ class UserFilesTest {
         assertEquals(listOf(mood.copy(level = 5)), WellbeingStore.moods(context))
         WellbeingStore.deleteMood(context, "m")
         assertEquals(emptyList<Wellbeing.Mood>(), WellbeingStore.moods(context))
+    }
+
+    @Test
+    fun `what is made of a file is made again only once it is another`() {
+        val file = JsonFile("words.json")
+        val made = mutableListOf<String>()
+        val words = file.kept { root -> root.keys().asSequence().joinToString().also(made::add) }
+        assertEquals("", words(context) + words(context))
+        file.edit(context) { it.put("a", 1) }
+        assertEquals("a a", words(context) + " " + words(context))
+        // Not by the app: as a test does.
+        val onDisk = File(context.filesDir, "words.json")
+        onDisk.writeText("""{"b": 1, "c": 2}""")
+        assertEquals("b, c", words(context))
+        onDisk.delete()
+        assertEquals("", words(context))
+        assertEquals(listOf("", "a", "b, c", ""), made)
+        // Damage is set aside, as when it is read.
+        onDisk.writeText("""{"b": 1, "c""")
+        assertEquals("", words(context))
+        assertTrue(File(context.filesDir, "words.json.damaged").isFile)
+        file.edit(context) { it.put("d", 1) }
+        assertEquals("d", words(context))
+    }
+
+    /** All that a screen shows of a day asks for them, some of it while it is drawn. */
+    @Test
+    fun `what grows by the day is read once for all who ask, and again when it is another`() {
+        SleepDiaryStore.save(context, 20_000, SleepDiaryStore.Entry(3, 3))
+        val diary = SleepDiaryStore.all(context)
+        assertSame(diary, SleepDiaryStore.all(context))
+        SleepDiaryStore.update(context, 20_000) { it.copy(energy = 5) }
+        assertEquals(5, SleepDiaryStore.all(context).getValue(20_000).energy)
+        assertEquals(3, diary.getValue(20_000).energy)
+
+        WellbeingStore.save(context, Wellbeing.Mood("m", 300, 2))
+        assertSame(WellbeingStore.moods(context), WellbeingStore.moods(context))
+        assertSame(WellbeingStore.pauses(context), WellbeingStore.pauses(context))
+        WellbeingStore.save(context, Wellbeing.Pause("p", 20_000, 20_002, "trip"))
+        assertEquals(listOf("p"), WellbeingStore.pauses(context).map { it.id })
+        assertEquals(listOf(2), WellbeingStore.moods(context).map { it.level })
     }
 
     @Test

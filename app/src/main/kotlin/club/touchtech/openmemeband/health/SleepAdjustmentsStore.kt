@@ -25,29 +25,19 @@ internal object SleepAdjustmentsStore {
     private const val SAME_END_SECONDS = 15 * 60L
     val changes: StateFlow<Long> = file.changes
 
-    private class Read(val folder: String, val version: Long, val all: Map<Long, Adjustment>)
-
-    /** The parsed corrections, kept until the file changes: every sleep query asks for them. */
-    @Volatile private var cached: Read? = null
-
-    /** What the user set, by the start of the sleep as it was recorded. */
-    fun all(context: Context): Map<Long, Adjustment> {
-        val folder = context.filesDir.path
-        val version = file.changes.value
-        cached?.takeIf { it.folder == folder && it.version == version }?.let { return it.all }
-        val root = file.read(context)
-        val out = linkedMapOf<Long, Adjustment>()
-        root.keys().forEach { key ->
-            val sessionStart = key.toLongOrNull() ?: return@forEach
-            val obj = root.optJSONObject(key) ?: return@forEach
-            val start = obj.optLong("start", 0L)
-            val end = obj.optLong("end", 0L)
-            if (end - start >= MIN_DURATION_SECONDS) {
-                out[sessionStart] = Adjustment(start, end, obj.optLong("updatedAt", 0L), obj.longOrNull("recordedEnd"))
+    /** What the user set, by the start of the sleep as it was recorded. Every sleep query asks for it. */
+    val all: (Context) -> Map<Long, Adjustment> = file.kept { root ->
+        buildMap {
+            for (key in root.keys()) {
+                val sessionStart = key.toLongOrNull() ?: continue
+                val obj = root.optJSONObject(key) ?: continue
+                val start = obj.optLong("start", 0L)
+                val end = obj.optLong("end", 0L)
+                if (end - start >= MIN_DURATION_SECONDS) {
+                    put(sessionStart, Adjustment(start, end, obj.optLong("updatedAt", 0L), obj.longOrNull("recordedEnd")))
+                }
             }
         }
-        cached = Read(folder, version, out)
-        return out
     }
 
     /** The times of those of [sleeps], as recorded, that the user corrected in [all], by their recorded start. */
@@ -110,10 +100,5 @@ internal object SleepAdjustmentsStore {
             )
         }
         return true
-    }
-
-    /** Tests delete the file between runs. */
-    internal fun forgetCache() {
-        cached = null
     }
 }

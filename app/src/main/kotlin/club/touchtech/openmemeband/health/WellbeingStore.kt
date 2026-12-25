@@ -19,7 +19,7 @@ internal object WellbeingStore {
     private val file = JsonFile("wellbeing.json")
     val changes: StateFlow<Long> = file.changes
 
-    fun symptoms(context: Context): List<Wellbeing.Symptom> = file.read(context).objects(SYMPTOMS) { o ->
+    val symptoms: (Context) -> List<Wellbeing.Symptom> = all(SYMPTOMS) { o ->
         Wellbeing.Symptom(
             o.getString("id"), o.getString("name"), o.getLong("start"), o.getInt("intensity").coerceIn(1, 5), o.intOrNull("minutes"), o.optString("note"),
         )
@@ -30,7 +30,7 @@ internal object WellbeingStore {
         JSONObject().put("name", s.name).put("start", s.start).put("intensity", s.intensity).putOpt("minutes", s.minutes).put("note", s.note),
     )
 
-    fun breathing(context: Context): List<Wellbeing.Breathing> = file.read(context).objects(BREATHING) { o ->
+    val breathing: (Context) -> List<Wellbeing.Breathing> = all(BREATHING) { o ->
         Wellbeing.Breathing(
             o.getLong("start"), o.getInt("seconds"), o.getString("pattern"),
             o.intOrNull("before"), o.intOrNull("after"), o.intOrNull("bpmBefore"), o.intOrNull("bpmAfter"),
@@ -43,7 +43,7 @@ internal object WellbeingStore {
             .putOpt("before", b.before).putOpt("after", b.after).putOpt("bpmBefore", b.bpmBefore).putOpt("bpmAfter", b.bpmAfter),
     )
 
-    fun tips(context: Context): List<Wellbeing.Tip> = file.read(context).objects(TIPS) { o ->
+    val tips: (Context) -> List<Wellbeing.Tip> = all(TIPS) { o ->
         Wellbeing.Tip(
             o.getString("id"), o.getString("text"), o.getLong("since"), o.getLong("review"),
             o.optString("outcome").ifEmpty { null }?.let { Wellbeing.Outcome.valueOf(it) }, o.optString("note"),
@@ -55,13 +55,13 @@ internal object WellbeingStore {
         JSONObject().put("text", t.text).put("since", t.since).put("review", t.review).putOpt("outcome", t.outcome?.name).put("note", t.note),
     )
 
-    fun pauses(context: Context): List<Wellbeing.Pause> = file.read(context).objects(PAUSES) { o ->
+    val pauses: (Context) -> List<Wellbeing.Pause> = all(PAUSES) { o ->
         Wellbeing.Pause(o.getString("id"), o.getLong("from"), o.getLong("to"), o.optString("reason"))
     }
 
     fun save(context: Context, p: Wellbeing.Pause) = put(context, PAUSES, p.id, JSONObject().put("from", p.from).put("to", p.to).put("reason", p.reason))
 
-    fun moods(context: Context): List<Wellbeing.Mood> = file.read(context).objects(MOODS) { o ->
+    val moods: (Context) -> List<Wellbeing.Mood> = all(MOODS) { o ->
         Wellbeing.Mood(o.getString("id"), o.getLong("at"), o.getInt("level").coerceIn(1, 5))
     }
 
@@ -72,6 +72,8 @@ internal object WellbeingStore {
     fun deleteBreathing(context: Context, start: Long) = remove(context, BREATHING, start.toString())
     fun deleteTip(context: Context, id: String) = remove(context, TIPS, id)
     fun deletePause(context: Context, id: String) = remove(context, PAUSES, id)
+
+    private fun <T : Any> all(key: String, read: (JSONObject) -> T): (Context) -> List<T> = file.kept { it.objects(key, read) }
 
     private fun put(context: Context, key: String, id: String, entry: JSONObject) = file.edit(context) { root ->
         root.put(key, JSONArray(root.others(key, id) + entry.put("id", id)))

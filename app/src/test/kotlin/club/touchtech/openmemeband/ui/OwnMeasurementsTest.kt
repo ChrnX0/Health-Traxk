@@ -1,0 +1,272 @@
+package club.touchtech.openmemeband.ui
+
+import androidx.health.connect.client.records.BloodPressureRecord
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Mass
+import androidx.health.connect.client.units.Pressure
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.FakeHealthConnect
+import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.omron.PretendOmron
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
+import java.time.Instant
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
+import org.junit.Test
+
+private const val OFFICIAL = "jp.co.omron.healthcare.omron_connect"
+
+/**
+ * What the user's own scale and blood pressure monitor measured, in the rest of the app: with Health Connect off too, beside what other apps wrote
+ * there, and never as if it had come from one of them.
+ */
+class OwnMeasurementsTest : RealOmron() {
+    @After
+    fun forgetHealthConnect() {
+        connect = null
+    }
+
+    private fun wrote(app: String, vararg records: Record) = runBlocking<Unit> { connect!!.from(app) { insertRecords(records.toList()) } }
+
+    private fun cuff(at: Long, systolic: Double, diastolic: Double) = BloodPressureRecord(
+        Instant.ofEpochSecond(at), null, Metadata.manualEntry("p$at", 1), Pressure.millimetersOfMercury(systolic), Pressure.millimetersOfMercury(diastolic),
+    )
+
+    private fun weight(at: Long, kg: Double) = WeightRecord(Instant.ofEpochSecond(at), null, Mass.kilograms(kg), Metadata.manualEntry("w$at", 1))
+
+    /** What other apps wrote comes in, as when the app is opened again. */
+    private fun fetch() = runBlocking { app.features.health.readOthers(background = false, minGapSeconds = 0L) }
+
+    /** The app reads it, and nothing stands in the way. */
+    private fun reads(device: PretendOmron) = assertNull(read(device))
+
+    // --- Hoje ---
+
+    @Test
+    fun `the pressure of the own monitor comes to an open Hoje, with Health Connect off`() {
+        paired(monitor)
+        open(height = 6_000)
+        assertGone("Pressão arterial")
+        monitor.press(0, today("00:01"), 121, 78, 62)
+        reads(monitor)
+        assertSees("Pressão arterial")
+        assertSees("121/78 mmHg")
+        assertSees("Medidor de pressão Omron")
+        tap("Pressão arterial")
+        assertEquals(Route.OtherAppMetric("pressure"), pages().last())
+        assertSees("121/78 mmHg")
+    }
+
+    @Test
+    fun `a pressure that the monitor warned about says so wherever it is shown`() {
+        monitor.press(0, today("00:01"), 141, 90, 71, irregular = true)
+        paired(monitor)
+        open(height = 6_000)
+        assertSees("141/90 mmHg")
+        assertSees("com aviso do medidor")
+        tap("Pressão arterial")
+        assertEquals("beside the number at the top, and in its row", 2, written().count { "com aviso do medidor" in it })
+        back()
+        monitor.press(0, today("00:02"), 118, 76, 64)
+        reads(monitor)
+        assertSees("118/76 mmHg")
+        assertGone("com aviso do medidor")
+        tap("Pressão arterial")
+        assertSees("118/76 mmHg")
+        assertEquals("only in the row of the first", 1, written().count { "com aviso do medidor" in it })
+    }
+
+    @Test
+    fun `the weight of the own scale comes to an open Hoje, with Health Connect off`() {
+        paired(scale)
+        open(height = 6_000)
+        assertGone("Último peso")
+        scale.weigh(0, today("00:01"), 80.4)
+        reads(scale)
+        assertSees("Último peso")
+        assertSees("80,4 kg")
+        assertSees("Balança Omron")
+        tap("Último peso")
+        assertEquals(Route.OtherAppMetric("weight"), pages().last())
+        assertSees("80,4 kg")
+    }
+
+    @Test
+    fun `of two monitors the last measurement is the one on Hoje`() {
+        TourHealthConnect.turnOn(app)
+        monitor.press(0, today("00:01"), 121, 78, 62)
+        wrote("com.cuff", cuff(at("23:50", back = 1), 134.0, 86.0))
+        paired(monitor)
+        open(height = 6_000)
+        // The page reads the first of them by itself. Google's pretend Health Connect tells of what changed since only once.
+        assertTrue("nothing of other apps was read", await { app.features.health.others.state.value.version > 0 })
+        assertSees("121/78 mmHg")
+        assertGone("134/86 mmHg")
+        wrote("com.cuff", cuff(at("00:10"), 129.0, 81.0))
+        fetch()
+        assertSees("129/81 mmHg")
+        assertSees("com.cuff")
+        assertGone("121/78 mmHg")
+    }
+
+    /** Without Health Connect the app shows nothing that other apps wrote, and what it had copied before is no news. */
+    @Test
+    fun `with Health Connect off another app's later one doesn't hide the own one`() {
+        TourHealthConnect.turnOn(app)
+        monitor.press(0, today("00:01"), 121, 78, 62)
+        wrote("com.cuff", cuff(at("00:10"), 129.0, 81.0))
+        paired(monitor)
+        open(height = 6_000)
+        fetch()
+        assertSees("129/81 mmHg")
+        app.features.health.setAutomaticHealthConnect(false)
+        dropScreen()
+        open(height = 6_000)
+        assertSees("121/78 mmHg")
+        assertGone("129/81 mmHg")
+    }
+
+    @Test
+    fun `a pressure of long ago isn't on Hoje`() {
+        monitor.press(0, today("00:01").minusDays(40), 121, 78, 62)
+        paired(monitor)
+        open(height = 6_000)
+        settle(2_000)
+        assertGone("Pressão arterial")
+        monitor.press(0, today("00:01").minusDays(29), 118, 76, 64)
+        reads(monitor)
+        assertSees("118/76 mmHg")
+    }
+
+    // --- the page of a measure ---
+
+    @Test
+    fun `the page of a measure tells who measured it, and the user picks one of them`() {
+        TourHealthConnect.turnOn(app)
+        for (back in 1L..3L) scale.weigh(0, today("00:01").minusDays(back), 80.0 + back)
+        wrote("com.scale", weight(at("00:10"), 79.2))
+        paired(scale)
+        open(height = 6_000)
+        fetch()
+        go(Route.OtherAppMetric("weight"))
+        // The one that measured on more days comes first.
+        assertSees("81,0 kg")
+        assertGone("79,2 kg")
+        tap("Como é calculado")
+        assertSees("O que os seus aparelhos mediram fica separado aqui.")
+        assertGone("O que outros apps gravaram fica separado aqui.")
+        tap("com.scale")
+        assertSees("79,2 kg")
+        assertGone("81,0 kg")
+        assertSees("O que outros apps gravaram fica separado aqui.")
+        assertGone("O que os seus aparelhos mediram fica separado aqui.")
+        tap("Balança Omron")
+        assertSees("81,0 kg")
+    }
+
+    @Test
+    fun `a measurement that is read shows on the open page of its measure`() {
+        scale.weigh(0, today("00:01").minusDays(1), 81.0)
+        paired(scale)
+        open(height = 6_000)
+        go(Route.OtherAppMetric("weight"))
+        assertSees("81,0 kg")
+        scale.weigh(0, today("00:01"), 80.4)
+        reads(scale)
+        assertSees("80,4 kg")
+    }
+
+    @Test
+    fun `a measurement of long before the page shows is told by its day, once it is read`() {
+        paired(scale)
+        open(height = 6_000)
+        go(Route.OtherAppMetric("weight"))
+        assertSees("Nada gravado neste período.")
+        assertGone("O registro mais recente é de")
+        scale.weigh(0, today("00:01").minusDays(40), 81.0)
+        reads(scale)
+        assertSees("O registro mais recente é de")
+    }
+
+    @Test
+    fun `the fat and the resting burn that the scale worked out have their pages too`() {
+        scale.weigh(0, today("00:01"), 80.4, fat = 24.3, bmr = 1_712)
+        // One that knows nothing but the weight.
+        scale.weigh(0, today("00:02"), 80.5, fat = null, muscle = null, visceral = null, bmr = null)
+        paired(scale)
+        open(height = 6_000)
+        go(Route.OtherAppMetric("body_fat"))
+        assertSees("24,3%")
+        assertSees("Balança Omron")
+        back()
+        go(Route.OtherAppMetric("bmr"))
+        assertSees("1.712 kcal")
+    }
+
+    @Test
+    fun `what came from other apps doesn't list what this phone read itself`() {
+        scale.weigh(0, today("00:01"), 80.4)
+        paired(scale)
+        open(height = 6_000)
+        go(Route.SettingsSub(SettingsPage.OTHER_APPS))
+        assertSees("Ligue a Conexão Saúde para ver isto")
+        assertGone("Balança Omron")
+    }
+
+    // --- the page of each device ---
+
+    @Test
+    fun `the page of each device leads to its measures over time, once there are some`() {
+        paired(scale)
+        paired(monitor)
+        open(height = 9_000)
+        go(Route.Omron(scale.model))
+        assertSees("Ler agora")
+        assertGone("Ao longo do tempo")
+        scale.weigh(0, today("00:01"), 80.4)
+        reads(scale)
+        assertSees("Ao longo do tempo")
+        for ((name, kind) in listOf("Peso" to "weight", "Gordura corporal" to "body_fat", "Metabolismo basal" to "bmr")) {
+            tap(name)
+            assertEquals(Route.OtherAppMetric(kind), pages().last())
+            back()
+        }
+        back()
+        monitor.press(0, today("00:01"), 121, 78, 62)
+        reads(monitor)
+        go(Route.Omron(monitor.model))
+        assertSees("Ao longo do tempo")
+        tap("Pressão arterial")
+        assertEquals(Route.OtherAppMetric("pressure"), pages().last())
+    }
+
+    @Test
+    fun `what the official app sends shows on the page while it is open`() {
+        TourHealthConnect.turnOn(app)
+        open(height = 9_000)
+        go(Route.Omron(monitor.model))
+        assertSees("Ou continue com o OMRON connect")
+        assertGone("Já chegam medidas pelo OMRON connect")
+        wrote(OFFICIAL, cuff(at("00:10"), 129.0, 81.0))
+        fetch()
+        assertSees("Já chegam medidas pelo OMRON connect")
+    }
+
+    companion object {
+        /** One for each test, however many times its app is closed and opened. */
+        private var connect: FakeHealthConnect? = null
+
+        @BeforeClass
+        @JvmStatic
+        fun ownHealthConnect() {
+            HealthConnectAccess.replacement = { connect ?: FakeHealthConnect().also { connect = it } }
+        }
+    }
+}
