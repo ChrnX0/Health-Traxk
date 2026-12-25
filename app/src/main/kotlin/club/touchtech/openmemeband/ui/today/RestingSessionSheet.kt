@@ -26,6 +26,7 @@ import club.touchtech.openmemeband.protocol.activity.RestingMeasurement
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -93,7 +94,7 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
             val summary = RestingMeasurement.summarize(startedWall / 1000, startedWall / 1000 + 60, samples)
             if (summary == null) Text(stringResource(R.string.phase9_rest_no_data), style = Omb.text.body, color = Omb.colors.textSecondary)
             else {
-                Text(stringResource(R.string.phase9_rest_result, summary.medianBpm, summary.minimumBpm, summary.maximumBpm), style = Omb.text.body, color = Omb.colors.text)
+                WholeText(stringResource(R.string.phase9_rest_result, summary.medianBpm, summary.minimumBpm, summary.maximumBpm), style = Omb.text.body, color = Omb.colors.text)
                 Text(stringResource(R.string.phase9_rest_span, summary.observedSeconds), style = Omb.text.body, color = Omb.colors.textSecondary)
                 PillButton(stringResource(R.string.phase9_rest_save), {
                     prefs.edit().putLong("started", startedWall).putInt("posture", posture)
@@ -112,7 +113,7 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
                 context, savedAt,
                 DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH,
             )
-            Text(stringResource(R.string.phase9_rest_last, whenText, position, prefs.getInt("count", 0), prefs.getInt("median", 0), prefs.getInt("min", 0), prefs.getInt("max", 0)), style = Omb.text.body, color = Omb.colors.textSecondary)
+            WholeText(stringResource(R.string.phase9_rest_last, whenText, position, prefs.getInt("count", 0), prefs.getInt("median", 0), prefs.getInt("min", 0), prefs.getInt("max", 0)), style = Omb.text.body, color = Omb.colors.textSecondary)
             Text(stringResource(R.string.phase9_rest_span, prefs.getLong("span", 0L)), style = Omb.text.body, color = Omb.colors.textSecondary)
             PillButton(stringResource(R.string.phase9_rest_delete), { prefs.edit().clear().apply(); savedAt = 0L }, style = PillStyle.OUTLINED)
         }

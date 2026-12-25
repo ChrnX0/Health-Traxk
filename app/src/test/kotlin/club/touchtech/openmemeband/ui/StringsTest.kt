@@ -130,6 +130,18 @@ class StringsTest {
         assertEquals("write \\uFEFF after the dots in", "", found.joinToString("\n"))
     }
 
+    /**
+     * "168 passos/" at the end of a line and "min" on the next: Android may begin a line after a slash. "km/h" goes without the mark, because the voice of
+     * a screen reader may know it only as it is always written; the check at the end of each test sees it if it is ever parted.
+     */
+    @Test
+    fun `a unit stays whole at its slash`() {
+        val loose = Regex("(?:kcal|m[lL]|L|mg|kg|[Pp]assos|[Ss]teps)/(?:min|h|kg|dL)\\b")
+        val texts = listOf("values", "values-pt-rBR").flatMap { f -> strings(f).filterValues(loose::containsMatchIn).map { "$f ${it.key}: ${it.value}" } }
+        val found = texts + code().filter { (_, line) -> written.findAll(line.substringBefore(" // ")).any { loose.containsMatchIn(it.value) } }.map { (file, line) -> "$file: $line" }
+        assertEquals("write \\uFEFF after the slash in", "", found.joinToString("\n"))
+    }
+
     /** "28:00" at the end of a line and "· 140 bpm" on the next: the mark between two facts, or between the ends of a range, belongs to the words before it. */
     @Test
     fun `a mark between two facts stays with the first`() {
@@ -141,6 +153,19 @@ class StringsTest {
         }
         val found = texts + code().filter { (_, line) -> inCode.containsMatchIn(line.substringBefore(" // ")) }.map { (file, line) -> "$file: $line" }
         assertEquals("write \\u00A0 before the mark in", "", found.joinToString("\n"))
+    }
+
+    /** "de 241" at the end of a line and "a 844 pontos" on the next: a range is read in one breath. */
+    @Test
+    fun `a range of numbers is held whole`() {
+        val number = "(?:%\\d\\$[\\d.,]*[df]|\\d[\\d.,]*)(?:%%?)?"
+        val loose = Regex("(?<![\\d:.,/\$])$number(?: (?:a|to|–)(?: |\\\\u00A0)|\\\\u00A0(?:a|to|–) )(?=$number)")
+        val found = listOf("values", "values-pt-rBR").flatMap { folder ->
+            File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
+                file.readLines().filter { ("<string " in it || "<item " in it) && loose.containsMatchIn(it) }.map { "$folder/${file.name}: ${it.trim()}" }
+            }
+        }
+        assertEquals("write \\u00A0 at both sides of what joins the two in", "", found.joinToString("\n"))
     }
 
     /** "Resting 54 · average" at the end of a line and "81" alone on the next: a word stays with the number that it speaks of. */
@@ -245,14 +270,14 @@ class StringsTest {
     /** What no screen shows any more would go on being translated, checked and shipped. */
     @Test
     fun `every text is shown somewhere`() {
-        // Material's own, said in the words of the app.
-        val material = setOf("close_sheet", "m3c_bottom_sheet_dismiss_description")
         val used = Regex("(?:\\bR\\.(?:string|plurals)\\.|@(?:string|plurals)/)(\\w+)")
         val shown = listOf("main", "debug", "published").map { File(res.parentFile.parentFile, it) }.flatMap { it.walk() }
             .filter { it.extension in setOf("kt", "java", "xml") }.flatMapTo(mutableSetOf()) { file -> used.findAll(file.readText()).map { it.groupValues[1] } }
         val texts = File(res, "values").listFiles { f -> f.name.startsWith("strings") }!!
             .flatMap { file -> Regex("<(?:string|plurals) name=\"(\\w+)\"").findAll(file.readText()).map { it.groupValues[1] } }
-        assertEquals("take out, in both languages,", "", (texts - shown - material).sorted().joinToString("\n"))
+        // Material's own, said in the words of the app.
+        val material = { name: String -> name == "close_sheet" || name.startsWith("m3c_") }
+        assertEquals("take out, in both languages,", "", (texts - shown).filterNot(material).sorted().joinToString("\n"))
     }
 
     /** Every date goes through Format.kt, which keeps the day and the month on one line, and puts the month first where the language does. */

@@ -47,6 +47,7 @@ import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.today.Track
+import club.touchtech.openmemeband.ui.today.word
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
@@ -92,7 +93,7 @@ internal fun DiscoveriesScreen(model: DiscoveriesViewModel = viewModel()) {
 // ------------------------------------------------------------------ Words and numbers
 
 @Composable
-internal fun metricName(metric: NightMetric): String = stringResource(
+internal fun metricName(metric: NightMetric, inside: Boolean = false): String = word(
     when (metric) {
         NightMetric.RESTING_HR -> R.string.disc_metric_resting
         NightMetric.HRV -> R.string.disc_metric_hrv
@@ -100,13 +101,17 @@ internal fun metricName(metric: NightMetric): String = stringResource(
         NightMetric.BREATHING -> R.string.disc_metric_breathing
         NightMetric.SLEEP_MINUTES -> R.string.disc_metric_sleep
     },
+    inside,
 )
 
 /** A value with its unit. [fine] adds a decimal, for averages and differences. */
 @Composable
 internal fun amount(metric: NightMetric, value: Double, fine: Boolean = false): String {
-    val decimals = if (fine || metric == NightMetric.BREATHING) 1 else 0
-    val number = NumberFormat.getNumberInstance(uiLocale()).apply { maximumFractionDigits = decimals }.format(value)
+    val breaths = metric == NightMetric.BREATHING
+    val number = NumberFormat.getNumberInstance(uiLocale()).apply {
+        minimumFractionDigits = if (breaths) 1 else 0
+        maximumFractionDigits = if (fine || breaths) 1 else 0
+    }.format(value)
     return when (metric) {
         NightMetric.RESTING_HR -> stringResource(R.string.disc_unit_bpm, number)
         NightMetric.HRV -> stringResource(R.string.disc_unit_ms, number)
@@ -124,10 +129,10 @@ internal fun difference(metric: NightMetric, value: Double): String = (if (value
 internal fun dayText(day: Long): String =
     fullDate(uiLocale()).format(LocalDate.ofEpochDay(day))
 
-/** A diary tag's name, or the user's own words. */
+/** A diary tag's name, or the user's own words, which stay as they were written [inside] a text too. */
 @Composable
-internal fun factorName(key: String): String =
-    SleepDiaryStore.Factor.entries.firstOrNull { it.key == key }?.let { stringResource(diaryFactorLabel(it)) } ?: key
+internal fun factorName(key: String, inside: Boolean = false): String =
+    SleepDiaryStore.Factor.entries.firstOrNull { it.key == key }?.let { word(diaryFactorLabel(it), inside) } ?: key
 
 @Composable
 internal fun Finding(title: String, sub: String? = null) {

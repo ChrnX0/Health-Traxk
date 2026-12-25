@@ -10,7 +10,7 @@
     <string name="weeks_empty">Nenhum treino nestas %1$d\u00A0semanas</string>
     <string name="weeks_no_heart">Sem batimento</string>
     <!-- O normal de uma semana, no fim das frases abaixo. -->
-    <string name="weeks_range">de %1$s a %2$s</string>
+    <string name="weeks_range">de %1$s\u00A0a\u00A0%2$s</string>
     <string name="weeks_range_to">de até %1$s</string>
     <string name="weeks_usual">Seu normal é %1$s por semana</string>
     <string name="weeks_within">Dentro do seu normal, %1$s</string>

@@ -12,7 +12,7 @@
     <string name="truth_sleep_averages_only">Esta noite veio só com as médias, sem as leituras ao longo da noite.</string>
     <string name="truth_live_paused">Em pausa</string>
     <string name="truth_energy">Energia do dia</string>
-    <string name="truth_energy_sub">de 1 a 100, pela pulseira</string>
+    <string name="truth_energy_sub">de 1\u00A0a\u00A0100, pela pulseira</string>
     <string name="truth_energy_meta">Às\u00A0%1$s\u00A0· maior\u00A0%2$d, menor\u00A0%3$d</string>
     <string name="truth_energy_at">às %1$s</string>
     <string name="truth_energy_wake">Ao acordar</string>
@@ -32,9 +32,9 @@
     <string name="truth_energy_per_day">Energia por dia</string>
     <string name="truth_breathing">Respiração no sono</string>
     <string name="truth_breathing_value">%1$.1f\u00A0por minuto</string>
-    <string name="truth_breathing_within">No seu normal das últimas 6\u00A0semanas, de %1$.1f a %2$.1f.</string>
-    <string name="truth_breathing_above">Acima do seu normal das últimas 6\u00A0semanas, de %1$.1f a %2$.1f.</string>
-    <string name="truth_breathing_below">Abaixo do seu normal das últimas 6\u00A0semanas, de %1$.1f a %2$.1f.</string>
+    <string name="truth_breathing_within">No seu normal das últimas 6\u00A0semanas, de %1$.1f\u00A0a\u00A0%2$.1f.</string>
+    <string name="truth_breathing_above">Acima do seu normal das últimas 6\u00A0semanas, de %1$.1f\u00A0a\u00A0%2$.1f.</string>
+    <string name="truth_breathing_below">Abaixo do seu normal das últimas 6\u00A0semanas, de %1$.1f\u00A0a\u00A0%2$.1f.</string>
     <string name="truth_breathing_range">De %1$d no trecho mais lento a %2$d no mais rápido.</string>
     <string name="truth_breathing_old">Não deu para refazer esta noite pelo arquivo da pulseira. Este é o número do jeito antigo, que contava também trechos de poucos segundos, pouco confiáveis.</string>
     <string name="truth_breathing_series">Respirações por minuto</string>

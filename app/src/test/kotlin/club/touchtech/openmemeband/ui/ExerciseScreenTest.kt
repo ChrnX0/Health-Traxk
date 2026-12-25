@@ -53,13 +53,13 @@ class ExerciseScreenTest : RealApp() {
             "Volume na sessão … melhor de 4 sessões 960 kg",
         )
         assertSees("Última sessão: 60 kg")
-        assertSees("A linha vai de 60 kg a 72,5 kg")
+        assertSees("A linha vai de 60 a 72,5 kg")
         assertEquals(listOf("8 × 60 kg", "3 × 70 kg", "5 × 72,5 kg", "8 × 60 kg"), tips("Maior carga").map { it.substringAfter(" · ") })
         // 3 × 70 is out: more than that was lifted five times.
         assertEquals(listOf("5 repetições 72,5 kg", "8 repetições 60 kg", "10 repetições 55 kg"), texts().mapNotNull { REPS.find(it)?.value })
         assertEquals("from the last to the first", listOf(false, true, true, false), texts().dropWhile { it != "Sessões" }.filter { " × " in it }.map { "Recorde" in it })
         tap("Volume na sessão")
-        assertSees("A linha vai de 480 kg a 960 kg")
+        assertSees("A linha vai de 480 a 960 kg")
         assertEquals(listOf("960 kg", "760 kg", "842,5 kg", "480 kg"), tips("Volume na sessão").map { it.substringAfter(" · ") })
         explain("Maior carga por repetições")
         assertSees("conta de Brzycki")

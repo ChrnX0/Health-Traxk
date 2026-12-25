@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Defaults for the Compose accessibility strings overridden in Brazilian Portuguese. -->
+    <!-- What a screen reader says of Material's own sheets and calendar, in the words of the app. The names are Material's: no code of the app has them. -->
     <string name="close_sheet">Close sheet</string>
-    <string name="m3c_bottom_sheet_dismiss_description">Dismiss bottom sheet</string>
+    <string name="m3c_bottom_sheet_dismiss_description">Close sheet</string>
+    <string name="m3c_bottom_sheet_pane_title">Sheet</string>
+    <string name="m3c_date_picker_switch_to_input_mode">Type the date</string>
+    <string name="m3c_date_picker_switch_to_calendar_mode">Pick on the calendar</string>
+    <string name="m3c_date_picker_switch_to_year_selection">Pick another year</string>
+    <string name="m3c_date_picker_switch_to_day_selection">Back to the days of the month</string>
+    <string name="m3c_date_picker_year_picker_pane_title">Pick the year</string>
+    <string name="m3c_date_input_invalid_for_pattern">Write the date like this: %1$s</string>
+    <string name="m3c_date_input_invalid_year_range">The year has to be between %1$s and %2$s</string>
 </resources>

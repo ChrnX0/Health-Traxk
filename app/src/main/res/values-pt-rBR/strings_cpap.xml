@@ -129,7 +129,7 @@
     <string name="cpap_apnea_time">Tempo em apneia</string>
     <string name="cpap_minutes">%1$d\u00A0min %2$d\u00A0s</string>
     <string name="cpap_leak">Vazamento da máscara</string>
-    <string name="cpap_leak_rate">%1$s\u00A0L/min</string>
+    <string name="cpap_leak_rate">%1$s\u00A0L/\uFEFFmin</string>
     <string name="cpap_mask_times">Máscara colocada</string>
     <string name="cpap_mask_from">A partir das %1$s</string>
     <string name="cpap_score">Nota do myAir</string>

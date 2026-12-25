@@ -74,7 +74,7 @@ class NewTodayRenderTest {
             } else {
                 LivingRibbon(shown, p.sports, if (now != null) p.ahead else emptyList(), now, "agora, 72 bpm") {}
             }
-            p.vitals.forEach { VitalRow(it) }
+            VitalGrid(p.vitals)
         }
     }
 

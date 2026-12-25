@@ -79,6 +79,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.fitSideBySide
@@ -186,7 +187,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         }
         if (tzContext.differsFromCurrent) {
             item(key = "timezone") {
-                TimelineZoneToggleCard(tzContext, zoneMode) { zoneMode = it }
+                TimelineZoneToggleCard(tzContext, zoneMode, workout = true) { zoneMode = it }
             }
         }
         val route = extras?.route.orEmpty()
@@ -460,7 +461,7 @@ private fun ZoneName(method: ZoneMethod, zone: HeartZone, modifier: Modifier) {
         // The points of the effort, and the weeks of training, go by its number.
         val name = zoneName(method, zone.index).let { if (method == ZoneMethod.CUSTOM) it else stringResource(R.string.today_sub, "${zone.index + 1}", it) }
         Text(name, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.text)
-        if (range != null) Text(range, style = Omb.text.meta, color = Omb.colors.textSecondary)
+        if (range != null) WholeText(range, style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
 }
 
@@ -499,7 +500,7 @@ private fun SplitsCard(splits: List<Split>, sport: Sports.Sport) {
                 else -> stringResource(R.string.workouts_split_pace, split.paceS / 60, split.paceS % 60)
             },
             split.avgHr?.let { stringResource(R.string.workouts_value_bpm, it) },
-            split.cadence?.takeIf { more }?.let { cadence(sport, it) },
+            split.cadence?.takeIf { more }?.let { if (sport.gpxType == "cycling") cadence(sport, it) else stringResource(R.string.workouts_split_cadence, it) },
             split.ascentM?.takeIf { more && it > 0 }?.let { stringResource(R.string.workouts_split_climb, it) },
         ).joinToString(", "),
     )

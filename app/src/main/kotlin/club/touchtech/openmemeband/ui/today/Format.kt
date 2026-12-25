@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
 import android.content.Context
+import android.content.res.Resources
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
@@ -9,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
@@ -180,7 +182,24 @@ fun dayName(day: LocalDate, inside: Boolean = false): String {
 
 /** A word that has a capital where it begins a text, and none [inside] one. */
 @Composable
-internal fun word(@StringRes id: Int, inside: Boolean): String = stringResource(id).let { if (inside) it.replaceFirstChar(Char::lowercase) else it }
+internal fun word(@StringRes id: Int, inside: Boolean): String = stringResource(id).let { if (inside) it.insideText() else it }
+
+/** "Cafeína tarde" as it stands after other words: "cafeína tarde". A name with capitals of its own, such as "VFC" or "SpO₂", keeps them. */
+internal fun String.insideText(): String = if (substringBefore(' ').drop(1).any(Char::isUpperCase)) this else replaceFirstChar(Char::lowercase)
+
+/** The first end of a range, without its unit where the last says the same one after it: "53 a 61 bpm", but "94% a 97%" and "1h 26m a 2h 05m". */
+internal fun startOfRange(first: String, last: String): String {
+    val (number, unit) = ONE_AMOUNT.matchEntire(first)?.destructured ?: return first
+    return if (ONE_AMOUNT.matchEntire(last)?.groupValues?.get(2) == unit) number else first
+}
+
+/** A number and, after a fixed space, its unit. */
+private val ONE_AMOUNT = Regex("([−+-]?[\\d.,]+)(\u00A0\\D+)")
+
+/** From where to where an amount goes, on one line: "53 a 61 bpm", "6h 40m a 7h 20m". One amount where both ends are written alike. */
+@Composable
+internal fun rangeText(first: String, last: String): String =
+    if (first == last) last else stringResource(R.string.disc_amount_span, startOfRange(first, last), last)
 
 /** "Today, 08:40" for a reading's time. */
 @Composable
@@ -193,16 +212,21 @@ fun readingTime(epochSeconds: Long, clock: Clock): String {
 @Composable
 fun weekdayLetter(day: LocalDate): String = day.dayOfWeek.getDisplayName(TextStyle.NARROW, LocalConfiguration.current.locales[0])
 
-/** "24–30 Nov", or "29 Sep – 5 Oct" across months, in the phone's language. */
+/** "24 – 30 nov.", or "29 set. – 5 out." across months, in the phone's language. The year is told where it isn't this one: "14 – 20 dez. 2025". */
 @Composable
-fun dateRange(first: LocalDate, last: LocalDate): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val dayMonth = ShortDate.DAY.format(locale)
-    return if (first.month == last.month) {
-        if (ShortDate.monthFirst(locale)) stringResource(R.string.today_day_range, dayMonth.format(first), last.dayOfMonth.toString())
-        else stringResource(R.string.today_day_range, first.dayOfMonth.toString(), dayMonth.format(last))
-    } else {
-        stringResource(R.string.today_date_range, dayMonth.format(first), dayMonth.format(last))
+fun dateRange(first: LocalDate, last: LocalDate): String =
+    LocalResources.current.dateRange(first, last, currentDate(), LocalConfiguration.current.locales[0])
+
+internal fun Resources.dateRange(first: LocalDate, last: LocalDate, today: LocalDate, locale: Locale): String {
+    val withYear = first.year != last.year || last.year != today.year
+    val day = ShortDate.DAY.format(locale)
+    val end = if (withYear) ShortDate.YEAR.format(locale) else day
+    return when {
+        first.year != last.year -> getString(R.string.today_date_range, end.format(first), end.format(last))
+        first.month != last.month -> getString(R.string.today_date_range, day.format(first), end.format(last))
+        // Where the month comes first it is said once, at the start: "Dec 14–20, 2025".
+        ShortDate.monthFirst(locale) -> getString(R.string.today_day_range, day.format(first), if (withYear) "${last.dayOfMonth}, ${last.year}" else "${last.dayOfMonth}")
+        else -> getString(R.string.today_day_range, "${first.dayOfMonth}", end.format(last))
     }
 }
 
