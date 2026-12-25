@@ -134,11 +134,9 @@ class BuiltInFacesTest : RealApp() {
         leather.hidden = true
         edition.hidden = false
         show()
-        // What is proven is kept for the band in use: before one is connected this would be lost.
         app.features.settingMemory.proved(BandListKeys.FACE_BACK)
-        settle(600)
         unfold()
-        assertFalse(sees("em teste"))
+        assertGone("em teste")
         tap("Trazer de volta")
         assertFalse(sees("Instalar o primeiro?"))
         assertTrue("${job()}", await { job() is FileJob.Done })
