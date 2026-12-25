@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.today
 
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.inLine
-import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.health.WellbeingStore
@@ -269,9 +268,8 @@ internal fun NewTodayTab(
             )
         }
         item(key = "cards") {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle(stringResource(R.string.ux_details_section), Modifier.weight(1f))
-                TextButton(onClick = { sheet = TodaySheet.CARDS }, Modifier.onPage().inLine()) { Text(stringResource(R.string.ux_goals_edit)) }
+            SectionTitle(stringResource(R.string.ux_details_section)) {
+                TextButton(onClick = { sheet = TodaySheet.CARDS }, Modifier.inLine()) { Text(stringResource(R.string.ux_goals_edit)) }
             }
         }
         // Each row by itself, made as it comes into sight: all of them at once held the list up while it scrolled.

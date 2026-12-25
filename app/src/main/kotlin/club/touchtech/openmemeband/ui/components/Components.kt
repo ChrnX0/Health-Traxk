@@ -591,15 +591,12 @@ private class CardKeys : LazyListScope {
 
 // ------------------------------------------------------------------ Grouped lists
 
-/** A section eyebrow above a group ("WHEN TO BUZZ"). */
+/** The title of what follows on the page, with what counts all of that, or changes it, [beside] it at the end of its line. */
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    WholeText(
-        text,
-        style = Omb.text.cardTitle,
-        color = Omb.colors.text,
-        modifier = modifier.onPage().padding(top = 8.dp).semantics { heading() },
-    )
+fun SectionTitle(text: String, modifier: Modifier = Modifier, beside: (@Composable () -> Unit)? = null) {
+    val line = modifier.onPage().padding(top = 8.dp)
+    val title = @Composable { place: Modifier -> WholeText(text, style = Omb.text.cardTitle, color = Omb.colors.text, modifier = place.semantics { heading() }) }
+    if (beside == null) title(line) else BothEnds(line, start = { title(Modifier) }, end = beside)
 }
 
 /** What stands on the page itself, and not on a card, begins and ends with the titles of the sections: a little inside the edge of the cards. */

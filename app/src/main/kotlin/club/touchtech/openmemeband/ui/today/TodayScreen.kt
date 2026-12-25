@@ -536,10 +536,10 @@ internal fun TodaySyncCard(
     val iconColor = if (connected) c.onMintContainer else c.textSecondary
     val action: @Composable () -> Unit = {
         when {
-            onSetup != null -> TextButton(onClick = onSetup) { Text(stringResource(R.string.bn_set_up)) }
-            connected && !sync.running -> TextButton(onClick = onSync) { Text(stringResource(R.string.traxk_sync_now)) }
-            retrying -> TextButton(onClick = onRetry) { Text(stringResource(R.string.conn_retry_now)) }
-            !sync.running && onDetails != null -> TextButton(onClick = onDetails) { Text(stringResource(R.string.traxk_sync_details)) }
+            onSetup != null -> TextButton(onSetup, Modifier.inLine()) { Text(stringResource(R.string.bn_set_up)) }
+            connected && !sync.running -> TextButton(onSync, Modifier.inLine()) { Text(stringResource(R.string.traxk_sync_now)) }
+            retrying -> TextButton(onRetry, Modifier.inLine()) { Text(stringResource(R.string.conn_retry_now)) }
+            !sync.running && onDetails != null -> TextButton(onDetails, Modifier.inLine()) { Text(stringResource(R.string.traxk_sync_details)) }
         }
     }
     Column(
@@ -547,17 +547,17 @@ internal fun TodaySyncCard(
     ) {
         val details = if (onDetails != null) Modifier.clickable(role = Role.Button, onClick = onSetup ?: onDetails) else Modifier
         Row(
-            Modifier.fillMaxWidth().then(details).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().then(details).padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(34.dp).clip(CircleShape).background(if (connected) c.mintContainer else c.surface),
+                Modifier.size(40.dp).clip(CircleShape).background(if (connected) c.mintContainer else c.surface),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.ic_sync), null, Modifier.size(18.dp), tint = iconColor)
+                Icon(painterResource(R.drawable.ic_sync), null, Modifier.size(20.dp), tint = iconColor)
             }
-            TextWithSide(Modifier.weight(1f), gap = 4.dp, below = 0.dp, oneLine = largeText, side = action) {
+            TextWithSide(Modifier.weight(1f), below = 0.dp, oneLine = largeText, side = action) {
                 Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(stringResource(headline), style = Omb.text.rowTitle, color = c.text)
                     Text(

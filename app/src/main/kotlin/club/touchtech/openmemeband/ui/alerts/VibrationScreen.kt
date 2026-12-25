@@ -43,7 +43,6 @@ import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.band.ExtendedFab
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
-import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -115,10 +114,9 @@ fun VibrationScreen() {
                     }
                 }
                 item(key = "yours") {
-                    BothEnds(
-                        start = { SectionTitle(stringResource(R.string.vib_yours)) },
-                        end = { s.maxPatterns?.let { CapacityChip(stringResource(R.string.band_capacity, s.customIds.size, it)) } },
-                    )
+                    SectionTitle(stringResource(R.string.vib_yours)) {
+                        s.maxPatterns?.let { CapacityChip(stringResource(R.string.band_capacity, s.customIds.size, it)) }
+                    }
                 }
                 item(key = "list") {
                     if (listed.isEmpty()) {
