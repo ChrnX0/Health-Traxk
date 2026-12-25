@@ -125,6 +125,26 @@ class CoveredByThePhoneTest : RealApp() {
         assertTrue("it ends at ${bottom(note())}", bottom(note()) <= LONG - KEYBOARD)
     }
 
+    /** Two fields, one under the other, and the keyboard is up before the second one is touched. */
+    @Test
+    fun `an account is typed in above the keyboard, with the largest text too`() {
+        for (fontScale in listOf(1f, 2f)) {
+            stand(fontScale)
+            go(Route.Cpap)
+            while (nodes().none { words(it) == "Entrar na conta do myAir" && whole(it) }) move(STEP * dp)
+            tap("Entrar na conta do myAir")
+            assertSees("Entrar no myAir")
+            write(true)
+            for (label in listOf("E-mail", "Senha")) {
+                fun field() = inFront().first { label in words(it) && it.config.getOrNull(SemanticsActions.SetText) != null }
+                field().config[SemanticsActions.RequestFocus].action?.invoke()
+                settle(600)
+                assertTrue("$label ends at ${bottom(field())} at $fontScale", whole(field()) && bottom(field()) <= LONG - KEYBOARD)
+            }
+            dropScreen()
+        }
+    }
+
     /** The bar of the tabs stays where it is, under the keyboard: over it, it would take room from the page. */
     @Test
     fun `all of a page can be read while something is written in it`() {

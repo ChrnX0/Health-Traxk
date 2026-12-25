@@ -15,7 +15,7 @@ class EveryScreenTest : RealApp() {
         Route.LifeModes, Route.MarkDays(LocalDate.of(2025, 12, 28), LocalDate.of(2026, 1, 3)), Route.Alarms, Route.DaysOff, Route.PhoneAlarm, Route.Tasks, Route.WorldClocks, Route.FacesApps, Route.Navigation, Route.QrCodes, Route.TraxkBand,
         Route.DisplayLock, Route.BandLayout, Route.BandWidgets, Route.WeatherMusic, Route.Cycle, Route.Alerts, Route.AppPicker, Route.AppRulesList,
         Route.AppRules("com.example.chat"), Route.Automations, Route.QuickReplies, Route.Vibrations, Route.VibrationEditor(), Route.FavouriteContacts, Route.SosContacts,
-        Route.GoalPauses, Route.WristQuestions, Route.Setup, Route.ControlHistory, Route.NightRecordings,
+        Route.GoalPauses, Route.WristQuestions, Route.Setup, Route.ControlHistory, Route.NightRecordings, Route.Cpap,
     ) + SettingsPage.entries.map(Route::SettingsSub)
 
     /** Of these, those that have more to show with a band that takes what a Band 10 doesn't. */

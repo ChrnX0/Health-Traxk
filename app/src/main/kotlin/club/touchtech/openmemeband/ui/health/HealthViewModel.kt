@@ -15,12 +15,14 @@ import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthDataExport
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.SleepPdfReport
 import club.touchtech.openmemeband.health.SleepReportExport
 import club.touchtech.openmemeband.health.alerts
+import club.touchtech.openmemeband.health.deleteCpapRange
 import club.touchtech.openmemeband.health.deleteSleepRange
 import club.touchtech.openmemeband.health.deleteWorkoutsRange
 import club.touchtech.openmemeband.health.external
@@ -139,6 +141,9 @@ data class SleepNight(val session: HealthStore.Sleep, val stages: List<HealthSto
 class HealthViewModel(application: Application) : AndroidViewModel(application) {
     private val hub = application.features.health
     val store = hub.store
+
+    /** The account of the CPAP's maker: whether somebody is signed in, and how the readings go. */
+    internal val cpap: StateFlow<MyAirSyncer.State> = hub.cpap.state
     val sync = hub.syncer.status
     val liveUpdates = hub.liveUpdates
     val healthConnect = hub.healthConnect.status
@@ -422,7 +427,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun deleteSleepData(fromSeconds: Long, toSeconds: Long) {
         viewModelScope.launch(Dispatchers.IO) {
-            val count = store.deleteSleepRange(fromSeconds, toSeconds) + RecordingStore.deleteRange(getApplication(), fromSeconds, toSeconds)
+            val count = store.deleteSleepRange(fromSeconds, toSeconds) + RecordingStore.deleteRange(getApplication(), fromSeconds, toSeconds) +
+                store.deleteCpapRange(fromSeconds, toSeconds)
             tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, count))
         }
     }
