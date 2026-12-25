@@ -51,8 +51,8 @@
     <!-- Strength: which exercise. -->
     <scroll if="{{ state === 'pick' }}" class="list" scroll-y="true">
       <text class="listTitle">{{ t.pick }}</text>
-      <div for="{{ (n, e) in exercises }}" class="row" onclick="pickExercise(n)">
-        <text class="rowText">{{ e.n }}</text>
+      <div for="{{ (n, e) in exercises }}" class="{{ e.row }}" onclick="pickExercise(n)">
+        <text class="{{ e.cls }}">{{ e.n }}</text>
       </div>
       <div class="rowQuiet" onclick="cycleRest"><text class="rowTextQuiet">{{ restText }}</text></div>
       <div class="rowQuiet" onclick="leavePick"><text class="rowTextQuiet">{{ t.back }}</text></div>
@@ -60,14 +60,14 @@
 
     <!-- The set being done. -->
     <div if="{{ state === 'set' }}" class="full">
-      <text class="exercise">{{ exercise }}</text>
+      <text class="{{ exerciseClass }}">{{ exercise }}</text>
       <text class="setNo">{{ setTitle }}</text>
       <div class="minusA" onclick="lessReps"><text class="sign">−</text></div>
       <text class="valueA">{{ reps }}</text>
       <div class="plusA" onclick="moreReps"><text class="sign">+</text></div>
       <text class="unitA">{{ t.reps }}</text>
       <div class="minusB" onclick="lessKg"><text class="sign">−</text></div>
-      <text class="valueB">{{ load }}</text>
+      <text class="{{ loadClass }}">{{ load }}</text>
       <div class="plusB" onclick="moreKg"><text class="sign">+</text></div>
       <div class="unitB" onclick="cycleStep"><text class="unitText">{{ stepText }}</text></div>
       <div class="close" onclick="closeSet"><text class="bigTextDark">{{ t.close }}</text></div>
@@ -429,6 +429,7 @@
   color: #8c8c8c;
   text-align: center;
 }
+/* An exercise in the list: ROW_STEPS in the script picks the height and the letters. */
 .row {
   width: 184px;
   height: 56px;
@@ -438,11 +439,59 @@
   align-items: center;
 }
 .rowText {
-  width: 152px;
-  margin-left: 16px;
+  width: 156px;
+  margin-left: 14px;
   font-size: 18px;
   color: #ffffff;
   lines: 2;
+  text-overflow: ellipsis;
+}
+.rowTall {
+  width: 184px;
+  height: 80px;
+  margin-top: 8px;
+  border-radius: 16px;
+  background-color: #1a1a1a;
+  align-items: center;
+}
+.rowTextTall {
+  width: 156px;
+  margin-left: 14px;
+  font-size: 16px;
+  color: #ffffff;
+  lines: 3;
+  text-overflow: ellipsis;
+}
+.rowTaller {
+  width: 184px;
+  height: 112px;
+  margin-top: 8px;
+  border-radius: 16px;
+  background-color: #1a1a1a;
+  align-items: center;
+}
+.rowTextTaller {
+  width: 156px;
+  margin-left: 14px;
+  font-size: 14px;
+  color: #ffffff;
+  lines: 5;
+  text-overflow: ellipsis;
+}
+.rowTallest {
+  width: 184px;
+  height: 168px;
+  margin-top: 8px;
+  border-radius: 16px;
+  background-color: #1a1a1a;
+  align-items: center;
+}
+.rowTextTallest {
+  width: 156px;
+  margin-left: 14px;
+  font-size: 14px;
+  color: #ffffff;
+  lines: 8;
   text-overflow: ellipsis;
 }
 .rowQuiet {
@@ -459,12 +508,13 @@
   color: #d6d6d6;
   text-align: center;
 }
+/* The exercise of the set, as wide as the round end of the screen lets its first line be: NAME_STEPS picks one. */
 .exercise {
   position: absolute;
-  left: 14px;
+  left: 22px;
   top: 38px;
-  width: 184px;
-  height: 52px;
+  width: 168px;
+  height: 58px;
   font-size: 20px;
   font-weight: bold;
   color: #ffffff;
@@ -472,10 +522,36 @@
   lines: 2;
   text-overflow: ellipsis;
 }
+.exerciseLong {
+  position: absolute;
+  left: 22px;
+  top: 38px;
+  width: 168px;
+  height: 58px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.exerciseLonger {
+  position: absolute;
+  left: 22px;
+  top: 38px;
+  width: 168px;
+  height: 58px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 3;
+  text-overflow: ellipsis;
+}
 .setNo {
   position: absolute;
   left: 14px;
-  top: 92px;
+  top: 94px;
   width: 184px;
   height: 22px;
   font-size: 16px;
@@ -555,6 +631,17 @@
   width: 76px;
   height: 36px;
   font-size: 26px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.valueBLong {
+  position: absolute;
+  left: 68px;
+  top: 221px;
+  width: 76px;
+  height: 30px;
+  font-size: 22px;
   font-weight: bold;
   color: #ffffff;
   text-align: center;
@@ -704,6 +791,7 @@
 
 <script>
 import { createLink } from '../../../../shared/link.js'
+import { firstFit } from '../../../../shared/letters.js'
 import {
   textsFor, duration, countdown, local, clock, nightLabel, cleanNight, against, nightBlocks,
   RESTS, STEPS, nextOf, kgText, stepKg, stepReps, cleanExercises, setsOf, totals, resumable, restLeft,
@@ -722,6 +810,26 @@ try { vibrator = require('@system.vibrator') } catch (e) {}
 try { storage = require('@system.storage') } catch (e) {}
 
 const MOOD_COLOURS = ['#ff6b6b', '#ff9f5a', '#ffd25a', '#8fdc7a', '#3ee08f']
+// The letters an exercise shows whole in, the largest first: in the list and on the page of a set,
+// which has room for about 60 letters. And a load: "102,25" is wider than its place at full size.
+const ROW_ROOM = 156
+const ROW_STEPS = [
+  { row: 'row', name: 'rowText', size: 18, lines: 2 },
+  { row: 'rowTall', name: 'rowTextTall', size: 16, lines: 3 },
+  { row: 'rowTaller', name: 'rowTextTaller', size: 14, lines: 5 },
+  { row: 'rowTallest', name: 'rowTextTallest', size: 14, lines: 8 }
+]
+const NAME_ROOM = 168
+const NAME_STEPS = [
+  { name: 'exercise', size: 20, lines: 2 },
+  { name: 'exerciseLong', size: 16, lines: 2 },
+  { name: 'exerciseLonger', size: 14, lines: 3 }
+]
+const LOAD_ROOM = 76
+const LOAD_STEPS = [
+  { name: 'valueB', size: 26, lines: 1 },
+  { name: 'valueBLong', size: 22, lines: 1 }
+]
 const STRIP_W = 184
 const STRIP_ROW = 14
 const TRACK_W = 184
@@ -820,9 +928,11 @@ export default {
     restText: '',
     hasSession: false,
     exercise: '',
+    exerciseClass: 'exercise',
     setTitle: '',
     reps: 10,
     load: '',
+    loadClass: 'valueB',
     stepText: '',
     left: '',
     fill: 0,
@@ -1119,7 +1229,11 @@ export default {
     const free = this.t.free
     // What this workout already used comes first, then what the phone knows.
     const rows = []
-    const add = (e) => { if (!rows.some((r) => r.n === e.n)) rows.push(e) }
+    const add = (e) => {
+      if (rows.some((r) => r.n === e.n)) return
+      const step = firstFit(e.n, ROW_ROOM, ROW_STEPS)
+      rows.push({ n: e.n, r: e.r, w: e.w, row: step.row, cls: step.name })
+    }
     if (session) session.sets.slice().reverse().forEach((s) => add({ n: s.x, r: s.r, w: s.w }))
     cfg.x.forEach(add)
     add({ n: free, r: 10, w: null })
@@ -1154,9 +1268,11 @@ export default {
     const t = this.t
     this.hasSession = session !== null
     this.exercise = choice.x
+    this.exerciseClass = firstFit(choice.x, NAME_ROOM, NAME_STEPS).name
     this.setTitle = t.set + ((session ? setsOf(session, choice.x) : 0) + 1)
     this.reps = choice.r
     this.load = choice.w === null ? t.body : kgText(choice.w, cfg.l)
+    this.loadClass = firstFit(this.load, LOAD_ROOM, LOAD_STEPS).name
     this.stepText = t.step + kgText(step, cfg.l)
   },
 
