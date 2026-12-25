@@ -8,7 +8,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.font.FontWeight
 import club.touchtech.openmemeband.data.ShadowPdf
-import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.putAlerts
@@ -106,6 +105,19 @@ class ExportsTest : InTheMorning() {
         choices.forEach(::tap)
         tap("Revisar relatório")
         return reviewedReport()
+    }
+
+    /** "distância" and "calorias" are words of the sentence that says what is in a file. By itself on a button each is a name. */
+    @Test
+    fun `what the report can tell is offered by its name`() {
+        open()
+        tap("Todas")
+        tap("Relatório de saúde em PDF")
+        tap("Leituras diárias")
+        tap("Ocorrências notadas pela pulseira")
+        val offered = nodes().filter { SemanticsProperties.ToggleableState in it.config }.map(::words)
+        assertTrue("$offered", offered.size > 12 && offered.any { it.equals("distância", ignoreCase = true) })
+        assertEquals(emptyList<String>(), offered.filter { it.first().isLowerCase() })
     }
 
     @Test

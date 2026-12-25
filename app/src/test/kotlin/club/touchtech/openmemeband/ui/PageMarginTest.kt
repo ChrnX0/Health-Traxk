@@ -28,12 +28,10 @@ import org.junit.Test
  * And what lies on a page or a sheet shows there, though both have the colour of what lies on a card.
  */
 class PageMarginTest : WholeTexts() {
-    private var loose = 0
-    private var buttons = 0
-    private var wrapped = 0
-    private var figures = 0
-    private var periods = 0
-    private var fields = 0
+    /** How many of each kind were looked at: a rule that found none of its kind proves nothing. */
+    private val seen = mutableMapOf<String, Int>()
+
+    private fun count(kind: String, more: Int) = seen.merge(kind, more, Int::plus)
 
     private val SemanticsNode.dp get() = layoutInfo.density.density
     private val SemanticsNode.left get() = boundsInRoot.left / dp
@@ -58,13 +56,10 @@ class PageMarginTest : WholeTexts() {
     /** The title of a section, on one line. */
     private fun SemanticsNode.isTitle() = SemanticsProperties.Heading in config && laid().let { it.layoutInput.style.fontSize == 16.sp && it.lineCount == 1 }
 
-    /** The figure of a cell that has its name over it. */
-    private fun SemanticsNode.figure(): SemanticsNode? = all(this).filter { SemanticsActions.GetTextLayoutResult in it.config }.takeIf { it.size > 1 }?.let { (name, figure) ->
-        figure.takeIf { it.letters > name.letters && it.boundsInRoot.top >= name.boundsInRoot.bottom - 1 }
+    /** The name and the figure of a cell that has the one over the other. */
+    private fun SemanticsNode.named(): Pair<SemanticsNode, SemanticsNode>? = all(this).filter { SemanticsActions.GetTextLayoutResult in it.config }.takeIf { it.size > 1 }?.let { (name, figure) ->
+        (name to figure).takeIf { figure.letters > name.letters && figure.boundsInRoot.top >= name.boundsInRoot.bottom - 1 }
     }
-
-    /** The edge of a shape in the colour of its ground is a shade off, which no eye sees. */
-    private fun near(one: Int, other: Int) = listOf(16, 8, 0).all { abs((one shr it and 0xFF) - (other shr it and 0xFF)) < 2 }
 
     /** Whether one colour lies on the line of [y] from [from] to [to]. */
     private fun Bitmap.plain(from: Float, to: Float, y: Float): Boolean {
@@ -97,6 +92,15 @@ class PageMarginTest : WholeTexts() {
         val x = box.center.x.toInt()
         val ground = getPixel(x, over.toInt())
         return (over.toInt() until (box.top + 2 * option.dp).toInt()).all { y -> near(getPixel(x, y), ground) }
+    }
+
+    /** Whether [button] lies on the page itself with a ground of its own, and is no card: one is higher. */
+    private fun Bitmap.isPill(button: SemanticsNode): Boolean {
+        val box = button.boundsInRoot
+        val (y, dp) = box.center.y to button.dp
+        val ground = getPixel(2, y.toInt().coerceIn(0, height - 1))
+        fun isGround(x: Float) = near(getPixel(x.toInt().coerceIn(0, width - 1), y.toInt().coerceIn(0, height - 1)), ground)
+        return box.height in 30 * dp..60 * dp && box.width > 60 * dp && isGround(box.left - 3 * dp) && isGround(box.right + 3 * dp) && !isGround(box.left + 4 * dp)
     }
 
     /** The places with nothing between two cards of the page, by where they begin and how high they are, in pixels. */
@@ -162,13 +166,20 @@ class PageMarginTest : WholeTexts() {
             "$where: '${words(text).take(60)}' ends $end dp before the edge, and not $least".takeIf { end < least - 0.5f }
         }
         // A name over its figure, beside another: the names may take one line and two, and the figures still stand on one.
-        val cells = parts().filter { it.config.isMergingSemanticsOfDescendants && inWindow(it) }.mapNotNull { cell -> cell.figure()?.let { cell.boundsInRoot to it } }
-        val steps = cells.flatMap { (box, figure) ->
+        val cells = parts().filter { it.config.isMergingSemanticsOfDescendants && inWindow(it) }.mapNotNull { cell -> cell.named()?.let { cell.boundsInRoot to it } }
+        val steps = cells.flatMap { (box, named) ->
+            val figure = named.second
             cells.filter { (other, _) -> abs(other.top - box.top) < 1 && other.left - box.right in 0f..24 * figure.dp }
-                .map { (_, next) -> next to (next.boundsInRoot.top - figure.boundsInRoot.top) / figure.dp }.filter { (_, far) -> abs(far) > 1 }
+                .map { (_, next) -> next.second to (next.second.boundsInRoot.top - figure.boundsInRoot.top) / figure.dp }.filter { (_, far) -> abs(far) > 1 }
                 .map { (next, far) -> "$where: '${words(next)}' stands $far dp lower than '${words(figure)}' beside it" }
         }
-        figures += cells.size
+        count("figures", cells.size)
+        // Without an icon the name begins where its figure does.
+        val low = cells.map { it.second }.filter { (name, figure) -> name.laid().lineCount > 1 && name.left - figure.left in 20f..30f }.mapNotNull { (name) ->
+            val far = (page.iconBeside(name).run { (first + last) / 2f } - name.boundsInRoot.top - name.laid().run { getLineTop(0) + getLineBottom(0) } / 2) / name.dp
+            count("icons", 1)
+            "$where: the icon of '${words(name)}' stands $far dp lower than the first line".takeIf { abs(far) > 3 }
+        }
         val hidden = parts().filter { it.isButton() && inWindow(it) }.mapNotNull { page.lost(it) }
         // A day, a week or a month between the arrows to the one before and the one after.
         val arrows = parts().filter { it.isButton() && inWindow(it) && it.boundsInRoot.width < 60 * it.dp }
@@ -178,7 +189,7 @@ class PageMarginTest : WholeTexts() {
             val name = texts.filter { isAfter(it) && it.left < after.left }.minByOrNull { it.left } ?: return@mapNotNull null
             val (start, end) = name.firstLine()
             val far = ((start - before.boundsInRoot.right) - (after.boundsInRoot.left - end)) / 2 / name.dp
-            periods++
+            count("periods", 1)
             "$where: '${words(name)}' stands ${abs(far)} dp aside of the middle of its arrows".takeIf { abs(far) > 2 }
         }
         val (onBar, options) = parts().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab && inWindow(it) }.partition { it.boundsInRoot.bottom > page.height - 100 * it.dp }
@@ -196,44 +207,81 @@ class PageMarginTest : WholeTexts() {
             val (out, inside) = listOf(-3, 5).map { maxOf(0f, field.boundsInRoot.left + it * field.dp) }
             !page.plain(out, inside, y) && near(page.getPixel(out.toInt(), y.toInt()), page.getPixel(inside.toInt(), y.toInt()))
         }.map { (_, said) -> "$where: the field '$said' has an outline and no card" }
-        fields += held.size
+        count("fields", held.size)
         // Its words stand as near to the rest of the card as any text: what the finger needs besides goes on into the gaps. The title of a section stands the farthest off, 27 dp.
         val pictures = parts().filter { SemanticsProperties.ContentDescription in it.config && inWindow(it) && it.boundsInRoot.height > 40 * it.dp }.map { it.boundsInRoot }
         val apart = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words -> page.nothingAround(words, pictures).filter { it > 28 }.map { "$where: $it dp of nothing over or under the button '${words(words)}'" } }
+        // A button with a ground of its own that stands on the page is as wide as the cards over and under it, or two are together. Names to pick from go on in the next line.
+        val pills = parts().filter { it.isButton() && inWindow(it) && page.isPill(it) }
+        val short = pills.filter { abs(it.left - 16) < 1 }.mapNotNull { first ->
+            fun over(other: SemanticsNode) = first.boundsInRoot.run { maxOf(top - other.boundsInRoot.bottom, other.boundsInRoot.top - bottom) } / first.dp
+            val line = pills.filter { over(it) < 0 }
+            val end = (page.width - line.maxOf { it.boundsInRoot.right }) / first.dp
+            "$where: the button '${words(line.last()).ifEmpty { all(line.last()).map(::words).firstOrNull(String::isNotEmpty) }}' ends $end dp before the edge, and the cards 16".takeIf { end > 17 && line.size < 3 && pills.none { over(it) in 0f..16f } }
+        }
         val trackless = options.filter { page.trackless(it, options) }
-        loose += bare.size
-        buttons += starts.size
-        wrapped += long.size
+        count("on the page", bare.size)
+        count("text buttons", starts.size)
+        count("in several lines", long.size)
+        count("wide buttons", pills.count { it.boundsInRoot.width > page.width * 0.9f })
         return bare.filter { it.left != 20f }.map { "$where: '${words(it).take(60)}' at ${it.left}" } +
             starts.filter { b -> !(b.left == 20f && page.plain(2f, b.boundsInRoot.left, b.boundsInRoot.center.y)) && lines.none { abs(it - b.left) < 1 } }.map { "$where: the button '${words(it)}' at ${it.left}" } +
-            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + uneven + over + steps + aside + holes + close + hollow + apart
+            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + short + uneven + over + steps + low + aside + holes + close + hollow + apart
     }
 
-    @Test
-    fun `the texts of a page begin where the titles of the sections do, and the words of a text button with the texts around it`() {
+    /** A day with something of everything, and the app open on it. */
+    private fun used() {
         aDay()
         lit()
         app.putSession(at(12, 0), "Supino" to "8x60 5x72.5 12")
         show()
-        val data = listOf(
-            Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH), Route.Records, Route.Discoveries, Route.Explorer, Route.StrengthLog, Route.StrengthExercises, Route.MuscleSets,
-            Route.StrengthExercise("Supino"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.LightMovement(today),
-            Route.ActiveMinutes(today), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.CpapNight(LocalDate.of(2025, 12, 28)),
-        ) + Metric.entries.flatMap { m -> listOf(Period.DAY, Period.WEEK, Period.MONTH).map { Route.MetricDetail(m, period = it) } }
-        val wrong = Tab.entries.flatMap { tab ->
-            go(tab)
-            settle(1000)
-            astray("$tab")
-        } + (data + CONTROL_PAGES).flatMap { route ->
+    }
+
+    /** Opens each of [routes] and looks at it. [atLeast] says how many of what there must be on them. */
+    private fun lookAt(routes: List<Route>, vararg atLeast: Pair<String, Int>, before: List<String> = emptyList()) {
+        val wrong = before + routes.flatMap { route ->
             go(route)
             settle(300)
             astray("$route").also { back() }
         }
         assertEquals("", wrong.joinToString("\n"))
-        assertTrue(
-            "only $loose texts on a page, $buttons text buttons, $wrapped texts of several lines, $figures figures with a name over them, $periods names between two arrows and $fields fields",
-            loose > 100 && buttons > 5 && wrapped > 100 && figures > 50 && periods > 3 && fields > 3,
+        assertTrue("only $seen", atLeast.all { (kind, least) -> (seen[kind] ?: 0) >= least })
+    }
+
+    @Test
+    fun `the texts of a page begin where the titles of the sections do, and the words of a text button with the texts around it`() {
+        used()
+        val tabs = Tab.entries.flatMap { tab ->
+            go(tab)
+            settle(1000)
+            astray("$tab")
+        }
+        lookAt(
+            listOf(
+                Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH), Route.Records, Route.Discoveries, Route.Explorer, Route.StrengthLog, Route.StrengthExercises, Route.MuscleSets,
+                Route.StrengthExercise("Supino"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.LightMovement(today),
+                Route.ActiveMinutes(today), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.CpapNight(LocalDate.of(2025, 12, 28)),
+            ),
+            "on the page" to 20, "text buttons" to 20, "in several lines" to 50, "wide buttons" to 6, "figures" to 40, "icons" to 5, "periods" to 3, before = tabs,
         )
+    }
+
+    @Test
+    fun `so do those of a measurement of a day`() {
+        used()
+        lookAt(Metric.entries.map { Route.MetricDetail(it, period = Period.DAY) }, "figures" to 10, "text buttons" to 4, "wide buttons" to 3)
+    }
+
+    @Test
+    fun `so do those of a measurement of a week or a month`() {
+        used()
+        lookAt(Metric.entries.flatMap { m -> listOf(Period.WEEK, Period.MONTH).map { Route.MetricDetail(m, period = it) } }, "figures" to 14, "icons" to 5, "wide buttons" to 6)
+    }
+
+    @Test
+    fun `so do those of Controle and of the settings`() {
+        used()
+        lookAt(CONTROL_PAGES, "on the page" to 70, "text buttons" to 12, "in several lines" to 140, "wide buttons" to 12, "fields" to 3)
     }
 
     /** The rest, what the last time was and the marks to beat began 4 dp before the titles of the exercises under them. */
@@ -249,7 +297,7 @@ class PageMarginTest : WholeTexts() {
         tap("Quanto descansar")
         listOf("O tempo escolhido vale para Agachamento.", "Da última vez: 12 × 60 kg", "Recorde: ", "Dá para subir a carga: ").forEach { assertSees(it) }
         assertEquals("", astray("the session").joinToString("\n"))
-        assertTrue("only $loose texts on the page", loose > 8)
+        assertTrue("only $seen", seen.getValue("on the page") > 8)
     }
 
     /** The rows of "Todas" lay on no card, and the hour of the reminder and what a wrong record can be were just words. */
@@ -319,7 +367,7 @@ class PageMarginTest : WholeTexts() {
             settle(600)
             astray("$tab")
         }.joinToString("\n"))
-        assertTrue("only $wrapped texts of several lines", wrapped > 10)
+        assertTrue("only $seen", seen.getValue("in several lines") > 10)
     }
 
     /** "27 dez. 2026 – 2 jan. 2027" takes two lines with large text, and the first of them stood 20 dp aside of the middle. */
@@ -339,6 +387,6 @@ class PageMarginTest : WholeTexts() {
         }
         assertEquals("the years in '${dates()}'", 2, years())
         assertEquals("", astray(dates()).joinToString("\n"))
-        assertTrue("no dates between two arrows", periods > 0)
+        assertTrue("no dates between two arrows", seen.getValue("periods") > 0)
     }
 }

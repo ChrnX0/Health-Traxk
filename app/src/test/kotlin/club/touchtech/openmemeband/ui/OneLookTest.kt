@@ -32,6 +32,20 @@ class OneLookTest {
         assertEquals("", outlined.filterNot { (_, call) -> INK.containsMatchIn(call) }.joinToString("\n") { (file, call) -> "$file: PillButton(${call.replace(Regex("\\s+"), " ")}" })
     }
 
+    /** An icon in the middle of two lines stands beside neither. What has a height of its own, as a button or a chip, keeps it in the middle. */
+    @Test
+    fun `an icon beside a text stands on its first line`() {
+        val loose = code.walk().filter { it.extension == "kt" }.flatMap { file ->
+            file.readText().split(" Row(").drop(1).mapNotNull { rest ->
+                val row = rest.call()
+                val first = ICON.find(rest.drop(row.length))
+                val beside = first?.let { found -> rest.drop(row.length + found.range.last + 1).let { it.drop(it.call().length + 1).trimStart() } }
+                file.name to beside?.lineSequence()?.first() to row
+            }.filter { (at, row) -> at.second?.let(TEXT::containsMatchIn) == true && "height" !in row }.map { (at, _) -> "${at.first}: ${at.second}" }
+        }.toList()
+        assertEquals("take TextWithIcon", "", loose.joinToString("\n"))
+    }
+
     /** Up to the bracket that closes the one before. */
     private fun String.call(): String {
         var depth = 1
@@ -43,6 +57,8 @@ class OneLookTest {
     }
 
     private companion object {
+        val ICON = Regex("""^\) \{\s*(?:if \(.*?\) )?Icon\(""")
+        val TEXT = Regex("""^(?:Whole)?Text\(""")
         val INK = Regex("""content = (?:fg|c\.on\w+)""")
         val MATERIAL = Regex("""import androidx\.compose\.(?:material3|foundation\.text)\.(\w+)""")
 

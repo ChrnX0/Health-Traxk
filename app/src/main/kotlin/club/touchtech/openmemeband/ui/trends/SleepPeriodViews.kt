@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.health.naps
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.components.FigureText
+import club.touchtech.openmemeband.ui.components.OnFirstLine
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -29,7 +30,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -85,7 +85,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.util.Locale
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -406,10 +405,11 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages, usual: Map<Slee
             entries.forEach { (stage, min) ->
                 val look = looks.getValue(stage)
                 val pct = percents.getValue(stage)
-                Row(Modifier.saidAsOne(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Swatch(look.color, size = 14.dp)
+                val name = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold)
+                Row(Modifier.saidAsOne(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OnFirstLine(name) { Swatch(look.color, size = 14.dp) }
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(look.label), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text)
+                        Text(stringResource(look.label), style = name, color = c.text)
                         Text("${hm(min)}\u00A0· $pct%", style = Omb.text.meta, color = c.textSecondary)
                         usual[stage]?.let { StagePlace(min, it) }
                     }

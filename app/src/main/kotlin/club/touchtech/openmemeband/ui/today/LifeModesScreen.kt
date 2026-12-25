@@ -261,7 +261,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                             }
                         }
                     }
-                    if (!all && over.size > SHOWN) PillButton(stringResource(R.string.mode_marked_all, over.size), { all = true }, style = PillStyle.TONAL)
+                    if (!all && over.size > SHOWN) PillButton(stringResource(R.string.mode_marked_all, over.size), { all = true }, Modifier.fillMaxWidth(), style = PillStyle.TONAL)
                 }
             }
         }

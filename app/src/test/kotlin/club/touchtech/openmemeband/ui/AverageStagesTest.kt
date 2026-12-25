@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.putSleep
@@ -84,6 +85,23 @@ class AverageStagesTest : InTheMorning() {
         explain("Médias por estágio")
         assertSees("Uma noite curta tem menos REM, porque a maior parte dele vem perto da manhã.")
         assertSees("Ele é mais estreito que o de uma noite só, porque a média muda menos.")
+    }
+
+    /** The square with a stage's colour stood beside its time, and with the usual under that still lower. */
+    @Test
+    fun `the colour of a stage stands beside its name`() {
+        sixWeeksBefore(week)
+        eachOf(week) { night(it) }
+        open()
+        asleep()
+        assertTold("Profundo" to listOf("1h 15m · 20%", "No seu normal: 1h 02m a 1h 22m"))
+        val page = screen()
+        val card = parts().filter { inWindow(it) && SemanticsActions.GetTextLayoutResult in it.config }.dropWhile { words(it) != "Médias por estágio" }
+        STAGES.forEach { stage ->
+            val name = card.first { words(it) == stage }
+            val mark = page.iconBeside(name, wide = 14f)
+            assertEquals(stage, name.size.height / 2f, (mark.first + mark.last) / 2f - name.boundsInRoot.top, 4f)
+        }
     }
 
     @Test

@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.NO_FIGURE
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.forTheEye
@@ -318,10 +319,7 @@ internal fun AlarmsTile(book: AlarmBook?, readAt: () -> LocalDateTime?, daysOff:
         modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(Modifier.nameOfCell(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(R.drawable.ic_alarm), null, Modifier.size(18.dp), tint = c.primary)
-            Text(stringResource(R.string.band_alarms), style = Omb.text.chip, color = c.text)
-        }
+        TextWithIcon(R.drawable.ic_alarm, c.primary, stringResource(R.string.band_alarms), Omb.text.chip, c.text, Modifier.nameOfCell())
         when {
             book == null -> Unit
             nextClock == null -> FitText(stringResource(R.string.band_off), Omb.text.figureL.copy(letterSpacing = 0.sp), c.text)
@@ -382,17 +380,7 @@ internal fun FacesTile(
         modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth().nameOfCell(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_nav_band), null, Modifier.size(18.dp), tint = c.primary)
-            Text(
-                stringResource(R.string.band_row_faces), Modifier.weight(1f, fill = false),
-                style = Omb.text.chip, color = c.text,
-            )
-        }
+        TextWithIcon(R.drawable.ic_nav_band, c.primary, stringResource(R.string.band_row_faces), Omb.text.chip, c.text, Modifier.nameOfCell())
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

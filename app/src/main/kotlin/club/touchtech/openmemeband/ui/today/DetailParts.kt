@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.FigureText
+import club.touchtech.openmemeband.ui.components.OnFirstLine
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ChartScrub
@@ -111,10 +113,7 @@ fun StatCard(@DrawableRes icon: Int, label: String, value: String?, modifier: Mo
         modifier.clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(Modifier.nameOfCell(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(icon), null, Modifier.size(16.dp), tint = tint)
-            Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.text)
-        }
+        TextWithIcon(icon, tint, label, Omb.text.chip.copy(fontWeight = FontWeight.Bold), c.text, Modifier.nameOfCell(), size = 16.dp)
         FigureText(value, OmbType.figureM.copy(fontSize = OmbType.figureL.fontSize * 0.75f), c.text)
         under()
     }
@@ -180,8 +179,8 @@ fun NoDataCard(title: String = stringResource(R.string.h_no_data_title), explain
 /** A legend entry: swatch and label. */
 @Composable
 fun LegendItem(color: Color, label: String, line: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Swatch(color, line = line)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        OnFirstLine(noteStyle()) { Swatch(color, line = line) }
         Text(label, style = noteStyle(), color = Omb.colors.textSecondary)
     }
 }

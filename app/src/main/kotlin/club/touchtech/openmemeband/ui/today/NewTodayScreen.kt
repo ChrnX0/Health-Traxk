@@ -538,7 +538,7 @@ private fun whyText(h: TodayStory.Headline, page: TodayPage, extras: DayExtras?,
         h.kind == TodayStory.Kind.IN_BED -> stringResource(R.string.day_in_bed_why)
         h.kind == TodayStory.Kind.NOTHING -> page.ribbon.awayText()
         !night -> null
-        else -> stoodOut(page.vitals, page.stages)?.first() ?: steps?.let { stringResource(R.string.day_steps, formatInt(it)) }
+        else -> stoodOut(page.vitals, page.stages)?.first ?: steps?.let { stringResource(R.string.day_steps, formatInt(it)) }
     }
 }
 
