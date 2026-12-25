@@ -23,7 +23,7 @@
     <string name="omron_step_search">Tap Search.</string>
     <string name="omron_step_hold_scale">Hold its Bluetooth button for 2\u00A0seconds, just once, until “P” blinks on the display. Holding it again opens the option to delete its pairings.</string>
     <string name="omron_step_hold_monitor">Hold its Bluetooth button until “P” blinks on the display.</string>
-    <string name="omron_step_accept">If Android asks, accept the pairing. The question may come as a notification.</string>
+    <string name="omron_step_accept">If Android asks, accept the pairing. The question may come as a notification, and it may come twice.</string>
     <string name="omron_step_press_scale">Press its Bluetooth button once.</string>
     <string name="omron_step_press_monitor">Press its Bluetooth button once.</string>
     <string name="omron_search">Search</string>
@@ -60,7 +60,7 @@
     <string name="omron_not_waiting">The device is near, but it isn’t pairing</string>
     <string name="omron_not_waiting_sub">“P” has to be blinking on the display. Hold its Bluetooth button until it appears.</string>
     <string name="omron_not_paired">Android didn’t pair with the device</string>
-    <string name="omron_not_paired_sub">Try again and accept the pairing when Android asks. The question may come as a notification.</string>
+    <string name="omron_not_paired_sub">Try again and accept the pairing when Android asks. The question may come as a notification, and it may come twice.</string>
     <string name="omron_bond_lost">Android keeps an old pairing</string>
     <string name="omron_bond_lost_sub">Forget the device in the phone’s Bluetooth settings and pair it again here.</string>
     <string name="omron_bond_open">Open Bluetooth settings</string>
