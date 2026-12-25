@@ -81,6 +81,12 @@ private fun HealthStore.queueHealthExport(key: String, time: Long) =
  */
 internal fun HealthStore.queueWorkoutExport(start: Long) = queueHealthExport("workout-$start", start)
 
+/**
+ * What was recorded at [time] changed here, or couldn't be taken back there, so the export comes back to the days around it: they can be of any time,
+ * and the export may be off, refused or cut just then.
+ */
+internal fun HealthStore.queueDayExport(time: Long) = queueHealthExport("day-$time", time)
+
 /** As [queueWorkoutExport], every workout stored as one of [files], or only those that share time with [from]..[to]. */
 internal fun HealthStore.queueWorkoutsExport(vararg files: String, from: Long = Long.MIN_VALUE, to: Long = Long.MAX_VALUE) = writableDatabase.execSQL(
     "INSERT OR REPLACE INTO health_export_pending (file_key, file_time) SELECT 'workout-' || start, start FROM workouts " +
@@ -96,7 +102,7 @@ internal fun HealthStore.workoutsTakenBack(sequence: Long): List<Long> = readabl
 
 /** How many of the band's files wait. */
 internal fun HealthStore.pendingHealthFileCount(): Int = readableDatabase.rawQuery(
-    "SELECT COUNT(*) FROM health_export_pending WHERE file_key NOT LIKE 'workout-%'", null,
+    "SELECT COUNT(*) FROM health_export_pending WHERE file_key NOT LIKE 'workout-%' AND file_key NOT LIKE 'day-%'", null,
 ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
 
 internal fun HealthStore.pendingHealthExport(): PendingHealthExport = readableDatabase.rawQuery(

@@ -143,7 +143,7 @@
     <string name="traxk_sync_queue_title">Sync queue</string>
     <string name="traxk_sync_queue_band_idle">Nothing coming from the band\u00A0· %1$s to read</string>
     <string name="traxk_sync_queue_local">Files kept on this phone: %1$,d</string>
-    <string name="traxk_sync_queue_hc">Files waiting to go to Health Connect: %1$,d</string>
+    <string name="traxk_sync_queue_hc">Waiting to go to Health Connect: %1$,d</string>
 
     <string name="traxk_diag_title">Connection diagnostic</string>
     <string name="traxk_diag_connected">Connected and ready to sync.</string>

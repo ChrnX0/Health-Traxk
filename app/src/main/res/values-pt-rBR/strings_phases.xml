@@ -144,7 +144,7 @@
     <string name="traxk_sync_queue_title">Fila de sincronização</string>
     <string name="traxk_sync_queue_band_idle">Nada chegando da pulseira\u00A0· %1$s por ler</string>
     <string name="traxk_sync_queue_local">Arquivos guardados neste celular: %1$,d</string>
-    <string name="traxk_sync_queue_hc">Arquivos à espera de ir para a Conexão Saúde: %1$,d</string>
+    <string name="traxk_sync_queue_hc">À espera de ir para a Conexão Saúde: %1$,d</string>
 
     <string name="traxk_diag_title">Diagnóstico da conexão</string>
     <string name="traxk_diag_connected">Conectada e pronta para sincronizar.</string>
