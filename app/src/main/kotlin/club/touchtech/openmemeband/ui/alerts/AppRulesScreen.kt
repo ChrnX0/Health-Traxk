@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.appLabel
 import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.protocol.rules.NotificationRules
 import club.touchtech.openmemeband.ui.components.AdaptiveCards

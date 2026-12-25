@@ -233,7 +233,7 @@ class NotificationForwarder(
         val note = BandNotification(
             id = id,
             packageName = pkg,
-            appName = wrist.name(appLabel(pkg)),
+            appName = wrist.name(context.appLabel(pkg)),
             title = if (n.category in NAMED_BY_EMOJIS) wrist.message(content.title, names = s.emojiNames) else wrist.title(content.title),
             body = if (rule.titleOnly) "" else wrist.message(body, content.from, s.emojiNames),
             postedAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(sbn.postTime), ZoneId.systemDefault()),
@@ -297,7 +297,7 @@ class NotificationForwarder(
         val key = "$QUESTION$id"
         val wrist = context.wristText
         val note = BandNotification(
-            id = nextId.getAndIncrement(), packageName = context.packageName, appName = appLabel(context.packageName), title = wrist.title(title), body = wrist.message(body),
+            id = nextId.getAndIncrement(), packageName = context.packageName, appName = context.appLabel(context.packageName), title = wrist.title(title), body = wrist.message(body),
             postedAt = LocalDateTime.now(), key = key, openOnPhone = true,
         )
         put(Question(Sent(note.id, key, note.packageName, note.hashCode(), note = note, day = day), note, clock()))
@@ -569,7 +569,7 @@ class NotificationForwarder(
         // Android writes over the text of a locked app but leaves behind what it said at length, without the style that would show it.
         val long = says(Notification.EXTRA_BIG_TEXT)?.takeIf { extras.containsKey(Notification.EXTRA_TEMPLATE) }
         val short = says(Notification.EXTRA_TEXT)
-        fun without(text: String, why: Hidden) = Content(says(Notification.EXTRA_TITLE)?.ifBlank { null } ?: appLabel(sbn.packageName), text).apply {
+        fun without(text: String, why: Hidden) = Content(says(Notification.EXTRA_TITLE)?.ifBlank { null } ?: context.appLabel(sbn.packageName), text).apply {
             hidden = why
             cameAt = sbn.cameAt
         }
@@ -602,11 +602,6 @@ class NotificationForwarder(
         if (title.isBlank() && body.isBlank()) return null
         return Content(title, body)
     }
-
-    private fun appLabel(pkg: String): String = runCatching {
-        val pm = context.packageManager
-        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-    }.getOrDefault(pkg)
 
     companion object {
         private const val MAX_TRACKED = 128

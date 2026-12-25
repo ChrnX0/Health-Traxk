@@ -14,6 +14,9 @@
     <string name="alerts_access_missing">Toque para permitir o acesso às notificações</string>
     <string name="alerts_access_ok">Acesso às notificações concedido</string>
     <string name="alerts_answer">Atender pela pulseira</string>
+    <string name="alerts_app_calls">Chamadas de outros apps</string>
+    <string name="alerts_app_calls_answer">Sem registrar a pulseira no Android, “Atender” pode não aparecer nas chamadas de outros apps.</string>
+    <string name="alerts_app_calls_sub">WhatsApp, Telegram e outros que tocam como o telefone</string>
     <string name="alerts_answer_sub">Usa os fones de ouvido, se estiverem conectados</string>
     <string name="alerts_app_rules">Regras por app</string>
     <plurals name="alerts_apps_count">
@@ -86,8 +89,9 @@
     <string name="alerts_perm_na_privacy">O conteúdo das mensagens nunca vai para os registros</string>
     <string name="alerts_perm_na_restricted">A chave está cinza? Abra Informações do app, toque em ⋮ e escolha Permitir configurações restritas.</string>
     <string name="alerts_perm_na_title">Permitir acesso às notificações</string>
-    <string name="alerts_perm_na_why1">Só os apps que você escolher são enviados</string>
+    <string name="alerts_perm_na_why1">Só são enviadas notificações dos apps que você escolher</string>
     <string name="alerts_perm_na_why2">Também lê as rotas do Google Maps</string>
+    <string name="alerts_perm_na_why3">Mostra quem está ligando pelo WhatsApp e por outros apps</string>
     <string name="alerts_perm_open_settings">Abrir configurações</string>
     <string name="alerts_perm_pn_body">Mostra o botão Encontrei enquanto a pulseira faz o celular tocar, além do estado da conexão.</string>
     <string name="alerts_perm_pn_eyebrow">Necessário para encontrar o celular</string>
@@ -131,6 +135,7 @@
     <string name="alerts_register_codes_privacy">Quem olhar a pulseira também vê o código</string>
     <string name="alerts_register_eyebrow">Para as notificações no pulso</string>
     <string name="alerts_register_title">Registrar a pulseira no Android</string>
+    <string name="alerts_register_why_answer">“Atender” aparece também nas chamadas de outros apps</string>
     <string name="alerts_register_why_codes">O código aparece inteiro no pulso</string>
     <string name="alerts_register_why_open">“Abrir no celular” aparece nas notificações da pulseira</string>
     <string name="alerts_register_why_reconnect">O app reconecta sozinho quando a pulseira está por perto</string>

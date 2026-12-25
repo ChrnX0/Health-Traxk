@@ -181,11 +181,6 @@ fun Context.openListenerSettings() {
 fun clockText(minuteOfDay: Int): String =
     LocalTime.of(minuteOfDay / 60 % 24, minuteOfDay % 60).format(timeFormat())
 
-/** The app's label, or the package name if it's gone. */
-fun Context.appLabel(packageName: String): String = runCatching {
-    packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
-}.getOrDefault(packageName)
-
 // ------------------------------------------------------------------ App icons
 
 private object AppIconCache {
@@ -456,7 +451,7 @@ private fun NotificationAccessSheet(onOpen: () -> Unit, onAppInfo: () -> Unit, o
             Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            listOf(R.string.alerts_perm_na_why1, R.string.alerts_perm_na_why2).forEach { reason ->
+            listOf(R.string.alerts_perm_na_why1, R.string.alerts_perm_na_why3, R.string.alerts_perm_na_why2).forEach { reason ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = c.primary)
                     Text(

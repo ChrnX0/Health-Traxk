@@ -191,13 +191,13 @@ class AutomationsTest {
         var pass = false
         val calls = CallAlerts(context, link, { FeatureState(callsOn = true) }, { _, _ -> pass })
         calls.start()
-        ring(TelephonyManager.EXTRA_STATE_RINGING)
+        ring(TelephonyManager.EXTRA_STATE_RINGING, number = "11 91111-1111")
         calls.onReady() // the band came back into reach meanwhile
         ring(TelephonyManager.EXTRA_STATE_IDLE)
         assertEquals("only its quick replies were read", listOf("7/9"), link.commands)
         link.sent.clear()
         pass = true
-        ring(TelephonyManager.EXTRA_STATE_RINGING)
+        ring(TelephonyManager.EXTRA_STATE_RINGING, number = "11 91111-1111")
         ring(TelephonyManager.EXTRA_STATE_IDLE)
         assertEquals(2, link.sent.size)
     }

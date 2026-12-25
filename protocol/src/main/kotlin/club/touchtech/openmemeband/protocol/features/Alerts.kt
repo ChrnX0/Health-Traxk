@@ -53,7 +53,10 @@ public object Alerts {
         return notificationCommand(SUB_SEND) { message(F_NOTIFICATION2, ProtoWriter().message(1, inner)) }
     }
 
-    /** 7/0 with the call flag: the band shows its call screen with reject and mute. */
+    /**
+     * 7/0 with the call flag: the band shows its call screen with reject and mute. For a call of another app, such as WhatsApp, the
+     * app's name stands where the [number] would.
+     */
     public fun incomingCall(callerName: String?, number: String?, postedAt: LocalDateTime, repliesAllowed: Boolean): ByteArray {
         val inner = ProtoWriter()
             .string(1, CALL_PACKAGE)

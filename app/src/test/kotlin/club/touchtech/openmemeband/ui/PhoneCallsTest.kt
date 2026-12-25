@@ -106,6 +106,17 @@ class PhoneCallsTest : RealUse() {
         assertEquals(BIA, phone.onTheLine)
     }
 
+    /** Android tells of each one twice, and only the second time with the number. */
+    @Test
+    fun `a call buzzes on the wrist once`() {
+        ready()
+        ring(ANA)
+        thingsSettle()
+        assertEquals("it buzzes once", 1, buzzes)
+        phone.turnDown()
+        quiet()
+    }
+
     @Test
     fun `a call turned down on the wrist stops ringing`() {
         ready()
@@ -124,6 +135,21 @@ class PhoneCallsTest : RealUse() {
         assertTrue(await { phone.onTheLine == ANA })
         thingsSettle()
         assertEquals("the band turns down what it has just answered", ANA, phone.onTheLine)
+        quiet()
+    }
+
+    /** Whatever the reply, the band turns the call down right after it. */
+    @Test
+    fun `a call that can no longer be answered from the wrist isn't turned down instead`() {
+        phoneAppShowsWhoCalls()
+        ready()
+        ring(ANA)
+        shadowOf(app).denyPermissions(Manifest.permission.ANSWER_PHONE_CALLS)
+        band.replyToCall(ANSWER)
+        assertTrue("the wrist never hears that nobody answered", await { band.replyWent == false })
+        thingsSettle()
+        assertEquals("who rings", ANA, phone.ringing)
+        phone.turnDown()
         quiet()
     }
 

@@ -222,15 +222,24 @@ Status: incoming call, reject and mute are confirmed on a Band 10.
 |---|---|
 | 1 package | `"phone"` (literal string, not a real package) |
 | 2 appName | `"phone"` |
-| 3 title | contact name, or the number, or `"?"`; must not be empty |
+| 3 title | contact name, or the number, or `"?"`; for a call of another app, who calls there; must not be empty |
 | 4 unknown4 | `""` |
-| 5 body | phone number, or `"?"`; must not be empty |
+| 5 body | phone number, or `"?"`; for a call of another app, the name of the app; must not be empty |
 | 6 timestamp | now, in the same format as §1.3 |
 | 7 id | `0` (fixed) |
 | 8 isCall | `true`, which switches the band to its call screen (reject / mute and the call vibration pattern) |
 | 11 repliesAllowed | `true` only if there is something to pick: a text, for a known number and with `SEND_SMS`, or the "Answer call" entry (§2.3) |
 
 No key and no openOnPhone. Outgoing calls are not sent to the band at all.
+
+**A call of another app.** Android tells the app only of the phone's own calls. That WhatsApp or Telegram rings is known from the notice they put up (`features/AppCall.kt`).
+- It rings when the notice has the style of a call (`CallStyle`) with the type *incoming* or, without that style, the category `call` and a full-screen intent. WhatsApp's also has the flag of a group's summary ([seen on a Galaxy S24 Ultra](https://github.com/ThoreKoritzius/fitbit-air/pull/79)), so that flag says nothing here.
+- Who calls is in the title: in the style of a call Android itself writes the caller's name there (`CallStyle.fixTitleAndTextExtras`, read in Android 14, 15 and 17).
+- *Reject* and the "Answer call" entry press the notice's own buttons. Without the style nobody can tell which button is which: *reject* then only mutes, and no answer is offered. One that opens a page of the app is offered only with the band registered with Android (§1.6).
+- An app may also hand its call to Android's Telecom. Then the phone's state is RINGING too, without a number, and `endCall()` and `acceptRingingCall()` do nothing for it (seen on the Android 17 emulator). It is the same call, told twice.
+- The band has room for one call (id 0), and buzzes with each new screen. `protocol/rules/RingingCalls.kt` says which call it shows: the phone's own first, then the app's that began last. When that one is over, the other comes back if it still rings. A call without a number waits 1 s for its number, or for the app that it belongs to.
+
+How the real band shows an app's name in the place of the number is **not known**.
 
 ### 2.2 Call answered, ended or missed (phone → band)
 
