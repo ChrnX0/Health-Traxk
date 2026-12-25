@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import club.touchtech.openmemeband.BuildConfig
+import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -31,6 +33,7 @@ internal object PreferencesTransfer {
     /** Settings only: nothing here records what was synced or exported, so it can't make data be skipped. */
     internal val PATHS = listOf(
         "files/datastore/features.preferences_pb",
+        AppBackup.BAND_CHOICES,
         "files/days_off.json",
         "files/guidance.json",
         "files/readiness_feedback.json",
@@ -42,11 +45,11 @@ internal object PreferencesTransfer {
         "shared_prefs/sleep_briefing.xml",
     )
 
-    data class Summary(val createdAt: Long, val versionName: String, val files: Int)
-
     fun export(context: Context, uri: Uri): Int {
         val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't write")
-        val files = PATHS.mapNotNull { path -> readWhole(File(context.dataDir, path))?.let { path to it } }
+        val files = PATHS.mapNotNull { path ->
+            (if (path == AppBackup.BAND_CHOICES) SettingMemory.choices(context) else readWhole(File(context.dataDir, path)))?.let { path to it }
+        }
         ZipOutputStream(out.buffered()).use { zip ->
             val checksums = JSONObject()
             for ((path, bytes) in files) {
@@ -70,41 +73,46 @@ internal object PreferencesTransfer {
         return files.size
     }
 
-    fun stage(context: Context, uri: Uri): Summary? = stage(context) { context.contentResolver.openInputStream(uri) }
+    fun stage(context: Context, uri: Uri): RestoreResult = stage(context) { context.contentResolver.openInputStream(uri) }
 
-    /** Checks the archive and unpacks it; null if it isn't one of these. Nothing changes until [confirmAndRestart]. */
+    /** Checks the archive and unpacks it. Nothing changes until [confirmAndRestart]. */
     @Synchronized
-    internal fun stage(context: Context, open: () -> InputStream?): Summary? {
+    internal fun stage(context: Context, open: () -> InputStream?): RestoreResult {
         val staging = staging(context)
-        if (File(staging, READY).exists() || (staging.exists() && !staging.deleteRecursively())) return null
+        if (File(staging, READY).exists() || (staging.exists() && !staging.deleteRecursively())) return RestoreResult.NotABackup
         try {
             val files = linkedMapOf<String, ByteArray>()
             var manifest: JSONObject? = null
-            ZipInputStream((open() ?: return null).buffered()).use { zip ->
+            var others = false
+            ZipInputStream((open() ?: return RestoreResult.NotABackup).buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
+                    val bytes = readBounded(zip)
                     // Only the known names, once each, so a crafted file can't write anywhere else.
-                    if (entry.name == MANIFEST && manifest == null) manifest = JSONObject(readBounded(zip).decodeToString())
-                    else if (entry.name in PATHS && entry.name !in files) files[entry.name] = readBounded(zip)
-                    else return null
+                    when {
+                        entry.name == MANIFEST && manifest == null -> manifest = JSONObject(bytes.decodeToString())
+                        entry.name in PATHS && entry.name !in files -> files[entry.name] = bytes
+                        else -> others = true
+                    }
                     zip.closeEntry()
                 }
             }
-            val m = manifest ?: return null
-            val checksums = m.optJSONObject("sha256") ?: return null
-            if (m.optInt("format") != FORMAT || files.isEmpty() || checksums.length() != files.size) return null
-            if (files.any { (path, bytes) -> checksums.optString(path) != sha256(bytes) }) return null
+            val m = manifest ?: return RestoreResult.NotABackup
+            val checksums = m.optJSONObject("sha256") ?: return RestoreResult.NotABackup
+            if (m.optInt("format") > FORMAT || checksums.keys().asSequence().any { it !in PATHS }) return RestoreResult.TooNew
+            if (others || m.optInt("format") != FORMAT || files.isEmpty() || checksums.length() != files.size) return RestoreResult.NotABackup
+            if (files.any { (path, bytes) -> checksums.optString(path) != sha256(bytes) }) return RestoreResult.NotABackup
             files.forEach { (path, bytes) ->
                 File(staging, path).apply { parentFile?.mkdirs() }.writeBytes(bytes)
             }
-            return Summary(m.optLong("createdAt"), m.optString("versionName"), files.size)
+            return RestoreResult.Staged(AppBackup.Summary(m.optLong("createdAt"), m.optString("versionName"), files.size))
         } catch (e: IOException) {
             LogBook.w("Preferences: unreadable file", e)
         } catch (_: JSONException) {
             LogBook.w("Preferences: unreadable manifest")
         }
         staging.deleteRecursively()
-        return null
+        return RestoreResult.NotABackup
     }
 
     fun cancel(context: Context) {
@@ -126,8 +134,7 @@ internal object PreferencesTransfer {
         val rollback = File(context.noBackupFilesDir, "restore-preferences-rollback")
         if (!staging.exists() && !rollback.exists()) return
         // Only what the archive holds: a setting it lacks stays as it is on this phone.
-        val held = PATHS.filter { File(staging, it).isFile || File(rollback, it).isFile }
-        val paths = held + held.filter { it.startsWith("shared_prefs/") }.map { "$it.bak" }
+        val paths = AppBackup.withCopies(PATHS.filter { File(staging, it).isFile || File(rollback, it).isFile })
         when (RestoreFiles(context.dataDir, staging, rollback, paths).applyPending()) {
             RestoreFiles.Result.INSTALLED -> LogBook.i("Preferences restored")
             RestoreFiles.Result.ROLLED_BACK -> LogBook.w("Preferences rolled back")
