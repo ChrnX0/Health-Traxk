@@ -1,4 +1,4 @@
-# Only on this branch: the short walk of a check, six times over, to see that it never fails by itself, and the long one with the APK of a pull request.
+# Only on this branch: the long walk of each day with the phone set in the three other ways, with the APK of a pull request.
 name: Phone trial
 
 on:
@@ -10,21 +10,16 @@ permissions:
   actions: read
 
 concurrency:
-  group: phone-trial
-  cancel-in-progress: true
+  group: phone-trial-${{ github.run_number }}
 
 jobs:
   long:
-    uses: ./.github/workflows/phone.yml
-    with:
-      round: long
-      from: '51818991281'
-  short:
     strategy:
       fail-fast: false
-      max-parallel: 3
       matrix:
-        round: [1, 2, 3, 4, 5, 6]
+        look: [largest, turned, tablet]
     uses: ./.github/workflows/phone.yml
     with:
-      round: ${{ format('{0}', matrix.round) }}
+      round: ${{ matrix.look }}
+      from: '51819784958'
+      look: ${{ matrix.look }}

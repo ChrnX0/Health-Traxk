@@ -1,11 +1,11 @@
 # Abrir o app num Android de verdade
 
-Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui é o APK que todos instalam, num emulador do Android 17: ele entra por cima da versão anterior, com dias inventados, e tudo o que se pode apertar em cada página é apertado uma vez. Se o app fecha sozinho, para de responder, não abre ou perde noites, a conferência falha.
+Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui é o APK que todos instalam, num emulador do Android 17: ele entra por cima da versão anterior, com dias inventados, e tudo o que se pode apertar em cada página é apertado uma vez. No fim o relógio anda 26 horas, e o app faz o que tinha deixado para o dia seguinte. Se ele fecha sozinho, para de responder, não abre, perde noites ou tem um trabalho em segundo plano que quebra, a conferência falha.
 
 O GitHub faz isso em dois momentos (`.github/workflows/phone.yml`):
 
 - **Em cada pull request**, por 150 segundos, com o APK daquela conferência por cima da versão publicada. O tempo é dividido entre as quatro abas. O emulador é preparado enquanto o APK é compilado, para a conferência não ficar mais longa.
-- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela com o que estava aberto e escrito.
+- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela com o que estava aberto e escrito. Cada dia o celular está de um jeito (`LOOKS` no `walk.py`): como vem; com a letra e o tamanho da tela no máximo e em negrito; deitado e escuro; ou um tablet. `workflow_dispatch` escolhe um deles.
 
 O que ele viu fica 14 dias no artefato `phone`: `001.webp` em diante são as fotos das páginas, `trees.txt` os textos e botões de cada uma, `pressed.txt` tudo o que foi apertado, `works.txt` como terminou cada trabalho em segundo plano e `log.txt` o registro do Android.
 
@@ -15,7 +15,7 @@ A imagem precisa permitir `adb root` (sem Google Play), e o programa só aceita 
 
 ```bash
 python3 tools/phone/walk.py emulator-5554 days antes.apk --days 120                       # instala a versão de antes e inventa os dias
-python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills --out /tmp/passeio
+python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills --look largest --out /tmp/passeio
 ```
 
 `git rev-list --first-parent -n 50 origin/main | tools/phone/published.sh antes.apk` baixa a versão publicada mais nova. No artefato `health-traxk-debug` de qualquer conferência, o APK certo é `published/app-published.apk`: o de `debug` não é o que as pessoas instalam.
@@ -28,7 +28,7 @@ python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills
 - `NOT KEPT … | is …`: o app voltou em outra página, ou sem o que foi escrito num campo. Faz a passagem diária falhar, menos no que é de propósito, que está em `FORGETS` no `walk.py`.
 - `OUTSIDE …`: o toque abriu outro app. Ele volta sozinho.
 - `NOT found again`: o botão que levava a uma página mudou de nome ou sumiu depois de outros toques.
-- `works: 9 asked for`: os trabalhos que o app tinha deixado para depois, todos pedidos ao Android no fim.
+- `the next day, …: 3 works asked for, 2 begun`: já no dia seguinte, quantos trabalhos o app tinha deixado para depois e quantos rodaram. As linhas de baixo dizem como cada um terminou.
 
 O número de uma página, uma data ou um valor não a tornam outra: `kind()` em `Walk.java` tira isso do nome.
 

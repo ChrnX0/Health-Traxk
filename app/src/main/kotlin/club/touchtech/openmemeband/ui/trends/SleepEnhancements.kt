@@ -48,6 +48,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.inLine
@@ -72,7 +73,7 @@ internal fun MorningSummaryCard(observations: List<MorningSummary.Observation>) 
     ) {
         Text(stringResource(R.string.traxk_morning_title), style = Omb.text.cardTitle, color = c.text)
         observations.forEach { obs ->
-            Text("• ${obs.words(LocalResources.current)}", style = Omb.text.body, color = c.text)
+            WholeText("• ${obs.words(LocalResources.current)}", style = Omb.text.body, color = c.text)
             if (showEvidence) {
                 morningEvidenceText(obs)?.let { Text(it, style = Omb.text.meta, color = c.textSecondary) }
             }
