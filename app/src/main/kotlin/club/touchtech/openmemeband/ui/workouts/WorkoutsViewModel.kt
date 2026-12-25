@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
+import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RecordsStore
 import club.touchtech.openmemeband.health.SportCodes
@@ -35,6 +36,7 @@ import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.health.wristRecords
 import club.touchtech.openmemeband.protocol.activity.BestTimes
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
+import club.touchtech.openmemeband.protocol.activity.FeltEffort
 import club.touchtech.openmemeband.protocol.activity.HeartAtPace
 import club.touchtech.openmemeband.protocol.activity.HeartByMonth
 import club.touchtech.openmemeband.protocol.activity.HeartDrift
@@ -53,6 +55,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.ui.today.Period
 import java.time.Instant
@@ -266,6 +269,24 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch(Dispatchers.IO) { RecordsStore.setCounted(getApplication(), start, counted) }
     }
 
+    // --- how hard it was to the user ---
+
+    /** The number given to [w] and those of the [workouts] of its sport, and again as any of them changes. */
+    internal fun felt(w: HealthStore.Workout, workouts: List<HealthStore.Workout>): Flow<Felt> = FeltEffortStore.changes.map {
+        val sport = Sports.of(w).name
+        val alike = (workouts.filter { Sports.of(it).name == sport } + w).distinctBy { it.start }
+        val given = FeltEffort.of(alike.map { it.span }, FeltEffortStore.given(getApplication())).map { (start, rating) -> FeltEffort.Rated(start, rating) }
+        val mine = given.firstOrNull { it.start == w.start }
+        Felt(mine?.rating, mine?.let { FeltEffort.against(it, given) }, asking = FeltEffort.canAsk(w.end, now = System.currentTimeMillis() / 1000))
+    }.flowOn(Dispatchers.IO)
+
+    /** Gives [w] a number, or takes back the one it has when [rating] is null. */
+    fun rate(w: HealthStore.Workout, rating: Int?) {
+        viewModelScope.launch(Dispatchers.IO) { FeltEffortStore.rate(getApplication(), w.span, rating) }
+    }
+
+    private val HealthStore.Workout.span get() = Span(start, end)
+
     // --- suggested workouts (idea 055) ---
 
     /** Stretches of the last [SUGGEST_DAYS] days that look like a workout nobody recorded. */
@@ -321,8 +342,9 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun removeConfirmed(start: Long) {
-        viewModelScope.launch(Dispatchers.IO) { health.store.removeConfirmedWorkout(start) }
+    /** Takes away [w], which the user had confirmed, and what they said of it. */
+    fun removeConfirmed(w: HealthStore.Workout) {
+        viewModelScope.launch(Dispatchers.IO) { if (health.store.removeConfirmedWorkout(w.start)) FeltEffortStore.rate(getApplication(), w.span, null) }
     }
 
     // --- zones per sport (idea 056) ---
