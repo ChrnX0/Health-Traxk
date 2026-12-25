@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
 import club.touchtech.openmemeband.protocol.activity.TimeInBed
 import club.touchtech.openmemeband.protocol.activity.boundedSleepStages
 import club.touchtech.openmemeband.protocol.activity.clockMinutes
@@ -72,6 +73,10 @@ internal val SleepDays.Day<HealthStore.Sleep>.asOne: HealthStore.Sleep
             awakeMin = sum { it.awakeMin }?.plus(parts.breaks().sumOf { (from, to) -> to - from }.div(60).toInt()),
         )
     }
+
+/** The minutes of each stage of the night as [asOne]; null on a day with only naps. */
+internal val SleepDays.Day<HealthStore.Sleep>.stageMinutes: SleepStageMinutes?
+    get() = if (main.nap) null else asOne.run { SleepStageMinutes(deepMin, lightMin, remMin, awakeMin) }
 
 /** [asOne] with its stages, which [stages] reads for each stretch. None when the longest has none: its length isn't known either. */
 internal fun SleepDays.Day<HealthStore.Sleep>.whole(stages: (HealthStore.Sleep) -> List<HealthStore.Stage>): SleepNight {

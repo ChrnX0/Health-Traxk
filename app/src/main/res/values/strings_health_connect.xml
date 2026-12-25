@@ -136,7 +136,7 @@
     <string name="hc_privacy_title">How Health-Traxk uses health data</string>
     <string name="hc_privacy_sub">What stays here, what leaves and how to delete it</string>
     <string name="hc_privacy_here_title">Stays on this phone and the band</string>
-    <string name="hc_privacy_here_band">What the band measures: steps, distance, calories, heart rate, blood oxygen, stress, sleep, workouts and routes. The rest is worked out right here, such as overnight heart rate variability.</string>
+    <string name="hc_privacy_here_band">What the band measures: steps, distance, calories, heart rate, blood oxygen, stress, sleep, workouts and routes, and the light received and the movement of the arm if you turn that on. The rest is worked out right here, such as overnight heart rate variability.</string>
     <string name="hc_privacy_here_use">What the band notes about itself: when you put it on and took it off, its charges and when its screen lit up.</string>
     <string name="hc_privacy_here_written">What you write: weight, diary, symptoms, cycle, workouts and notes.</string>
     <string name="hc_privacy_here_sent">The band gets your profile and goals from here, and last night for its Traxk app. The cycle goes only if you turn tracking on.</string>

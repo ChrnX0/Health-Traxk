@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A página de uma corrida: o batimento contra o que aquele ritmo costuma pedir, e quanto ele sobe da primeira para a segunda metade. -->
+    <string name="hpace_title">Ritmo e batimento</string>
+    <string name="hpace_less">%1$d\u00A0bpm a menos que o seu normal</string>
+    <string name="hpace_more">%1$d\u00A0bpm a mais que o seu normal</string>
+    <string name="hpace_usual">Dentro do seu normal</string>
+    <!-- %1$s: "5:20 /km". -->
+    <string name="hpace_to_run">Para correr a %1$s</string>
+    <string name="hpace_alike">Treinos parecidos, levados a este ritmo</string>
+    <string name="hpace_band">Faixa clara: até %1$d\u00A0bpm, a variação de um dia para o outro</string>
+    <string name="hpace_halves">Da primeira à segunda metade</string>
+    <string name="hpace_rises">Na segunda metade o batimento ficou %1$d\u00A0bpm acima do que o ritmo pedia</string>
+    <string name="hpace_keeps">O batimento acompanhou o ritmo do começo ao fim</string>
+    <string name="hpace_falls">Na segunda metade o batimento ficou %1$d\u00A0bpm abaixo do que o ritmo pedia</string>
+    <string name="hpace_first">Primeira metade</string>
+    <string name="hpace_second">Segunda metade</string>
+    <string name="hpace_how_line">Correr mais rápido pede mais batimento, e os dois sobem juntos em linha reta. A linha começa no batimento de quem só está em pé: o seu de repouso mais 26\u00A0bpm. O app leva cada corrida por ela até o ritmo desta.</string>
+    <string name="hpace_how_alike" formatted="false">Entram até 10\u00A0corridas anteriores do mesmo esporte, de tamanho parecido e com ritmo até 20% diferente. O seu normal é o valor do meio entre elas.</string>
+    <string name="hpace_how_day">No mesmo ritmo o batimento muda de 3 a 5\u00A0bpm de um dia para o outro até em testes controlados, e sobe mais com calor e com subida. Por isso o app só fala em mudança a partir de %1$d\u00A0bpm.</string>
+    <string name="hpace_how_halves">Os primeiros 10\u00A0minutos ficam de fora. O resto é dividido ao meio, sem contar as paradas. Em treinos longos é comum o batimento subir sem o ritmo mudar: o corpo esquenta e perde água.</string>
+    <string name="hpace_how_treadmill">Na esteira a distância é uma estimativa da pulseira, e por isso o ritmo também.</string>
+    <string name="hpace_how_limits">Uma corrida sozinha não prova nada: veja para onde vão os pontos ao longo de várias. O número não é um exame e não diz nada sobre a saúde do coração.</string>
+</resources>

@@ -78,6 +78,15 @@ class LongListsTest : RealApp() {
         }
     }
 
+    /** Goes through the page: its rows come in the order of [all], with no more than a few [made] at once. */
+    private fun <T> assertMadeAFewAtATime(all: List<T>, made: () -> List<T>) {
+        val seen = LinkedHashSet<T>()
+        var most = 0
+        down { made().let { seen += it; most = maxOf(most, it.size) } }
+        assertEquals(all, seen.toList())
+        assertTrue("$most rows made at once", most <= 24)
+    }
+
     /** The lengths of the runs that the page has made: those in sight, the next, and a few of the last ones, kept to be used again. */
     private fun runsMade() = texts().filter { it.startsWith("Corrida ao ar livre") }.map { it.substringAfterLast(" bpm ").removeSuffix(" Recorde") }
 
@@ -103,11 +112,7 @@ class LongListsTest : RealApp() {
     fun `a month of workouts`() {
         go(Tab.WORKOUTS)
         assertSees("Corrida ao ar livre")
-        val seen = LinkedHashSet<String>()
-        var most = 0
-        down { runsMade().let { seen += it; most = maxOf(most, it.size) } }
-        assertEquals((runs - 1 downTo 0).map(::lengthOf), seen.toList())
-        assertTrue("$most rows made at once", most <= 24)
+        assertMadeAFewAtATime((runs - 1 downTo 0).map(::lengthOf), ::runsMade)
     }
 
     @Test
@@ -128,12 +133,9 @@ class LongListsTest : RealApp() {
         val nights = fourMonthsOfTheCpap()
         go(Route.Cpap)
         assertSees("Últimos 30 dias")
-        fun nightsMade() = texts().filter { it.startsWith("Noite de ") && it.endsWith(" por hora") }.map { Regex("\\dh \\d\\dm").find(it)!!.value }
-        val seen = LinkedHashSet<String>()
-        var most = 0
-        down { nightsMade().let { seen += it; most = maxOf(most, it.size) } }
-        assertEquals((300 until 300 + nights).map { "${it / 60}h ${"%02d".format(it % 60)}m" }, seen.toList())
-        assertTrue("$most rows made at once", most <= 24)
+        assertMadeAFewAtATime((300 until 300 + nights).map { "${it / 60}h ${"%02d".format(it % 60)}m" }) {
+            texts().filter { it.startsWith("Noite de ") && it.endsWith(" por hora") }.map { Regex("\\dh \\d\\dm").find(it)!!.value }
+        }
     }
 
     @Test
@@ -143,6 +145,28 @@ class LongListsTest : RealApp() {
         assertSees("Últimos 30 dias")
         scroll(3_000)
         assertSamePlaceAfter(Route.CpapNight(nightOf(30)))
+    }
+
+    private fun sessionOf(place: Int) = LocalDate.now().minusDays(place + 1L).atTime(18, 0).atZone(zone).toEpochSecond()
+
+    /** Each with a kilogram more than the one after it, which tells them apart. */
+    private fun fourMonthsOfStrength() = 120.also { sessions -> repeat(sessions) { app.putSession(sessionOf(it), "Supino" to "1x${40 + it}") } }
+
+    @Test
+    fun `four months of strength sessions`() {
+        val sessions = fourMonthsOfStrength()
+        go(Route.StrengthLog)
+        assertSees("Evolução e recordes")
+        assertMadeAFewAtATime((40 until 40 + sessions).map { "$it kg no total" }) { texts().mapNotNull { Regex("\\d+ kg no total$").find(it)?.value } }
+    }
+
+    @Test
+    fun `four months of strength sessions, after a look at one of them`() {
+        fourMonthsOfStrength()
+        go(Route.StrengthLog)
+        assertSees("Evolução e recordes")
+        scroll(3_000)
+        assertSamePlaceAfter(Route.StrengthSession(sessionOf(40)))
     }
 
     @Test

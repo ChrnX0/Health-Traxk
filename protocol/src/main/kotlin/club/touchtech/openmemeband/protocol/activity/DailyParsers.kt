@@ -21,7 +21,9 @@ public data class MinuteSample(
     val sportType: Int? = null,
     val abnormalHr: Boolean? = null,
     val hrBeforeAbnormal: Int? = null,
+    /** Lux, the average of the minute. Also 0 while the band doesn't measure it: docs/protocol/spec-light-movement.md. */
     val light: Int? = null,
+    /** How much the wrist moved, in counts on the scale of an ActiGraph. Also 0 while the band doesn't measure it. */
     val bodyMomentum: Int? = null,
 )
 
@@ -94,6 +96,9 @@ public object DailyDetailsParser {
     private val MIN_VERSION = intArrayOf(2, 2, 2, 2, 2, 2, 2, 3, 3, 4, 4)
     private const val MAX_RECORDS = 1440
 
+    /** What the official app takes for no light and no movement. */
+    private const val NOT_TAKEN = 0xFFFF
+
     public fun supports(version: Int): Boolean = version in 1..4
 
     public fun parse(file: ActivityFile): Parsed<List<MinuteSample>>? {
@@ -147,8 +152,8 @@ public object DailyDetailsParser {
                     )
                     7 -> s.copy(spo2 = raw.takeIf { a && it in 1..100 })
                     8 -> s.copy(stress = raw.takeIf { a && it in 1..100 })
-                    9 -> s.copy(light = raw.takeIf { a })
-                    else -> s.copy(bodyMomentum = raw.takeIf { a })
+                    9 -> s.copy(light = raw.takeIf { a && it != NOT_TAKEN })
+                    else -> s.copy(bodyMomentum = raw.takeIf { a && it != NOT_TAKEN })
                 }
             }
             if (g == 8 && abnormal) s = s.copy(hrBeforeAbnormal = r.u8().takeIf { it != 0 })

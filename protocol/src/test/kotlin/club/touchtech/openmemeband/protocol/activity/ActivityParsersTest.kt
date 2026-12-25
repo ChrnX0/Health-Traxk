@@ -89,6 +89,18 @@ class ActivityParsersTest {
     }
 
     @Test
+    fun `the light and the movement of a minute are read as the band wrote them, and 65535 is none`() {
+        // Every group is there and valid, as in the header a Band 10 always writes: light, then movement, end each record of 16 bytes.
+        fun minute(light: String, movement: String) = "00 00 00 00 00 00 00 00 00 00 00 00 $light $movement"
+        val body = "00 FE FF 6A 04 04 00 00 FF FF F8 CF FF FF " +
+            minute("D2 04", "7C 15") + " " + minute("00 00", "00 00") + " " + minute("FF FF", "FF FF") + " " + minute("FE FF", "01 00")
+        val (records, notes) = DailyDetailsParser.parse(ActivityFile.parse(withCrc(hex(body))))!!
+        assertEquals(emptyList(), notes)
+        assertEquals(listOf<Int?>(1234, 0, null, 65534), records.map { it.light })
+        assertEquals(listOf<Int?>(5500, 0, null, 1), records.map { it.bodyMomentum })
+    }
+
+    @Test
     fun `manual samples v2 and v1`() {
         val v2 = ActivityFile.parse(manualV2)
         assertTrue(v2.crcOk)

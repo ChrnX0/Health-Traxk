@@ -46,6 +46,11 @@
     <string name="day_why_above">What stood out: %1$s above your normal, %2$s.</string>
     <string name="day_why_below">What stood out: %1$s below your normal, %2$s.</string>
     <string name="day_why_calm">The night\'s other numbers were within your normal.</string>
+    <string name="day_why_near">The night\'s other numbers were close to your normal.</string>
+    <string name="day_stage_deep">Deep sleep</string>
+    <string name="day_stage_rem">REM sleep</string>
+    <string name="day_stage_light">Light sleep</string>
+    <string name="day_stage_awake">Time awake</string>
     <string name="day_metric_sleep">Sleep</string>
     <string name="day_metric_resting">Resting heart rate</string>
     <string name="day_metric_hrv">Heart rate variability</string>
