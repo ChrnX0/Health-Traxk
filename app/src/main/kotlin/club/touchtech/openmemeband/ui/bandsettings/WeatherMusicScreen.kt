@@ -352,7 +352,7 @@ private fun WeatherHero(s: FeatureState, snapshots: Map<WeatherPlace, WeatherSna
     val c = Omb.colors
     val snap = s.weatherNow(snapshots, rememberNow().toInstant())
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.primary).padding(20.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primary).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -444,7 +444,7 @@ private fun MusicCard(
 ) {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.roseContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.roseContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(
@@ -459,7 +459,7 @@ private fun MusicCard(
             CardSwitch(null, on, onSwitch, on = c.onRoseContainer, off = c.roseContainer)
         }
         if (on) {
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.surface)) {
+            Box(Modifier.fillMaxWidth().clip(OmbShapes.inner).background(c.surface)) {
                 when {
                     !hasAccess -> HintRow(stringResource(R.string.bandsettings_music_needs_access), stringResource(R.string.alerts_allow), onAccess)
                     now == null -> Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -598,7 +598,7 @@ private fun PlaceSheet(
                 Text(stringResource(R.string.bandsettings_place_locating), style = Omb.text.rowSub, color = c.textSecondary)
             }
             Locate.NO_FIX -> Text(stringResource(R.string.bandsettings_place_no_fix), style = Omb.text.rowSub, color = c.error)
-            Locate.NO_PERMISSION -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.surfaceContainer)) {
+            Locate.NO_PERMISSION -> Box(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer)) {
                 HintRow(stringResource(R.string.bandsettings_place_blocked), stringResource(R.string.alerts_perm_app_info), onAppInfo)
             }
             Locate.IDLE, Locate.DONE -> Unit

@@ -92,7 +92,8 @@ class StressPageTest : InTheMorning() {
         val empty = chart.at(15.5f / 24, 80)
         assertNotEquals("usual in the afternoon, still to come", empty, chart.at(15.5f / 24, 41))
         assertEquals("above it", empty, chart.at(15.5f / 24, 62))
-        assertEquals("and under the line, where the colour of the chart would hide it", empty, chart.at(8.2f / 24, 20))
+        // Away from the guide, which stands at the reading that is touched.
+        assertEquals("and under the line, where the colour of the chart would hide it", empty, chart.at(7.5f / 24, 20))
         explain("Ao longo do dia")
         assertSees("Atrás da linha está o seu normal em cada hora")
     }

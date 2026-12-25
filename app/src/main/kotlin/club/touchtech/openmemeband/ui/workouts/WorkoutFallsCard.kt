@@ -64,7 +64,7 @@ internal fun WorkoutFallsCard(falls: WorkoutFalls, begin: Long, alike: DropsAlik
     @Composable
     fun told(r: PulseFalls.Rest) = stringResource(R.string.workouts_value_level, at(r), stringResource(R.string.wfall_rest, r.drop, r.fromBpm, r.toBpm))
     Column(
-        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SealedTitle(R.drawable.ic_favorite, title, c.heart, falls.rests?.quality?.takeIf { inRests != null })

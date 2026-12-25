@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.control.hexBytes
@@ -424,7 +425,7 @@ private fun Hero(
 ) {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(36.dp)).background(c.primary).padding(20.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primary).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         TextWithSide(

@@ -50,7 +50,7 @@ internal fun SuggestionCard(s: WorkoutSuggestions.Suggestion, recentSports: List
         else -> null
     }
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.traxk_suggest_title), style = Omb.text.cardTitle, color = c.text)

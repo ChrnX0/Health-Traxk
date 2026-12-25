@@ -81,9 +81,9 @@ private fun dayOf(epoch: Long): Long = Instant.ofEpochSecond(epoch).atZone(ZoneI
 
 /** Pills numbered 1 to 5; [labels] name the two ends for people who can't see the order. */
 @Composable
-internal fun ScalePills(title: String, low: String, high: String, value: Int?, onPick: (Int) -> Unit) {
+internal fun ScalePills(title: String, low: String, high: String, value: Int?, ofTitle: Modifier = Modifier, onPick: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = Omb.text.rowTitle, color = Omb.colors.text)
+        Text(title, ofTitle, style = Omb.text.rowTitle, color = Omb.colors.text)
         ChoicePills((1..5).map { it to if (it == 1) "1\u00A0· $low" else if (it == 5) "5\u00A0· $high" else "$it" }, value ?: 0, onSelect = onPick)
     }
 }
@@ -333,7 +333,7 @@ private fun Wellbeing.Outcome.label(): Int = when (this) {
 internal fun TipReviewCard(tip: Wellbeing.Tip) {
     val context = LocalContext.current
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(14.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.traxk_tip_ask), style = Omb.text.cardTitle, color = Omb.colors.text)

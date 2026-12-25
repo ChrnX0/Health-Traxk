@@ -39,6 +39,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.Route
@@ -94,7 +95,7 @@ internal fun NightRecordingScreen(key: String, vm: NightRecordingsViewModel = vi
             }
         }
         item(key = "notes") {
-            Explain(stringResource(R.string.rec_note_lights), stringResource(R.string.rec_note_file), stringResource(R.string.rec_note_doctor))
+            Explain(stringResource(R.string.rec_note_lights), stringResource(R.string.rec_note_file), stringResource(R.string.rec_note_doctor), modifier = Modifier.onPage())
         }
     }
 

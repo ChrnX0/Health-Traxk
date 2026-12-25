@@ -334,7 +334,7 @@ private fun PeriodRow(range: TrendRange, window: TrendWindow, today: LocalDate, 
 @Composable
 private fun EmptyCard() {
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(20.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.trends_empty_title), style = Omb.text.cardTitle, color = Omb.colors.text)
@@ -413,7 +413,7 @@ private fun goalSentence(rows: List<GoalDays>, range: TrendRange): String {
 private fun GoalsCard(rows: List<GoalDays>, range: TrendRange) {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(20.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(
@@ -519,7 +519,7 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, usual: Personal
     // The nights in the average, or those read without a sleep time when there is no average.
     val nights = t.days.count { it.sleepMin != null }.takeIf { it > 0 } ?: t.days.count { it.nightRead }
     Column(
-        Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(onClick = onClick).padding(18.dp),
+        Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TileTitle(R.drawable.ic_bedtime, stringResource(R.string.trends_sleep_avg), c.sleep, c.text)

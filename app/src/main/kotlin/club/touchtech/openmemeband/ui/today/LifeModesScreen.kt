@@ -50,6 +50,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.TextButton
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.features.tellsEndOf
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
@@ -224,7 +225,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                     )
                     if (!connected) BodyNote(stringResource(R.string.band_not_connected))
                     if (elsewhere) BodyNote(stringResource(R.string.mode_other_band))
-                    TextButton(onClick = { features.changeMode { forget(owed) } }, enabled = !busy) { Text(stringResource(R.string.mode_forget)) }
+                    TextButton(onClick = { features.changeMode { forget(owed) } }, Modifier.inLine(), enabled = !busy) { Text(stringResource(R.string.mode_forget)) }
                 }
             }
         }

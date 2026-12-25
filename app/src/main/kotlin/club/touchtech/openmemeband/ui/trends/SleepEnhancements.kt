@@ -53,6 +53,7 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeLines
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.health.SleepNight
@@ -85,7 +86,7 @@ internal fun MorningSummaryCard(observations: List<MorningSummary.Observation>) 
             }
         }
         Text(stringResource(R.string.traxk_morning_local_note), style = Omb.text.meta, color = c.textSecondary)
-        TextButton(onClick = { showEvidence = !showEvidence }) {
+        TextButton(onClick = { showEvidence = !showEvidence }, Modifier.inLine()) {
             Text(stringResource(if (showEvidence) R.string.traxk_morning_hide_evidence else R.string.traxk_morning_evidence))
         }
     }
@@ -398,7 +399,7 @@ internal fun SleepPeriodComparisonCard(
             Text(stringResource(R.string.traxk_sleep_cmp_need_more), style = Omb.text.rowSub, color = c.textSecondary)
         }
         if (onToggleExcludeAtypical != null) {
-            TextButton(onClick = onToggleExcludeAtypical) {
+            TextButton(onClick = onToggleExcludeAtypical, Modifier.inLine()) {
                 Text(
                     stringResource(
                         if (excludeAtypical) R.string.traxk_sleep_cmp_include_atypical
@@ -557,7 +558,7 @@ internal fun FactorComparisonCard(nights: List<RoutineExperiment.NightRow>) {
         }
         if (automatic) Text(stringResource(R.string.traxk_exp_automatic), style = Omb.text.meta, color = c.textSecondary)
         if (experiment.withDays.isNotEmpty() || experiment.withoutDays.isNotEmpty()) {
-            TextButton(onClick = { showNights = !showNights }) {
+            TextButton(onClick = { showNights = !showNights }, Modifier.inLine()) {
                 Text(stringResource(if (showNights) R.string.traxk_evidence_hide_nights else R.string.traxk_evidence_show_nights))
             }
             if (showNights) {

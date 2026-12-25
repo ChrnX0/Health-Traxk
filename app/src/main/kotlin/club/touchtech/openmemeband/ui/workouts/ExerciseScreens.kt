@@ -50,6 +50,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.standingOut
 import club.touchtech.openmemeband.ui.nav.Route
@@ -135,6 +136,7 @@ internal fun ExerciseScreen(name: String) {
                     if (e.has(Kind.SET_REPS)) stringResource(R.string.lift_how_body) else null,
                     stringResource(R.string.lift_how_names),
                 ).toTypedArray(),
+                modifier = Modifier.onPage(),
             )
         }
         item(key = "sessions-title") { SectionTitle(stringResource(R.string.lift_sessions_title)) }
@@ -155,7 +157,7 @@ private fun Progress(e: Exercise, onOpen: (Long) -> Unit) {
     val each = remember(e, kind) { e.days.mapNotNull { d -> StrengthRecords.best(d.sets, kind)?.let { d.session to it } } }
     val last = each.last()
     Column(
-        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         CardHead(stringResource(R.string.lift_progress), null, R.drawable.ic_nav_trends, c.move)

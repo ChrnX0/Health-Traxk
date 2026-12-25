@@ -29,6 +29,8 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.inLine
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -72,7 +74,7 @@ internal fun ControlHistoryScreen(features: FeaturesViewModel = viewModel(), ban
                     }
                 }
             }
-            item { PillButton(stringResource(R.string.control_history_clear), { clearing = true }, style = PillStyle.TEXT) }
+            item { PillButton(stringResource(R.string.control_history_clear), { clearing = true }, Modifier.onPage().inLine(), style = PillStyle.TEXT) }
         }
     }
     if (clearing) {

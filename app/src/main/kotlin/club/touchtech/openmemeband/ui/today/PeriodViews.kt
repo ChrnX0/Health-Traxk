@@ -120,7 +120,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
         val c = Omb.colors
         val tally = x.reached(x.vm.target(GoalKind.STEPS)) { it.steps }
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.waterContainer).padding(20.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.waterContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             FigureOf(formatInt(x.total { it.steps } ?: 0), stringResource(R.string.today_steps_lower), c.onWaterContainer)
@@ -178,7 +178,7 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
         val lo = counted.mapNotNull { it.minHr }.minOrNull()
         val hi = counted.mapNotNull { it.maxHr }.maxOrNull()
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.roseContainer).padding(20.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.roseContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             FigureOf(
@@ -451,7 +451,7 @@ internal fun LazyListScope.caloriesPeriod(x: PeriodContext) {
         val c = Omb.colors
         val tally = x.reached(x.vm.target(GoalKind.CALORIES)) { it.activeKcal }
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.mintContainer).padding(20.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.mintContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             TextWithSide(

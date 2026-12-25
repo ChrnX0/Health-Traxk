@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +21,7 @@ import club.touchtech.openmemeband.protocol.features.AodSettings
 import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.ui.alerts.TimeFields
 import club.touchtech.openmemeband.ui.alerts.TimePickerDialog
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.theme.Omb
 
@@ -34,7 +34,7 @@ internal fun AodCard(aod: AodSettings, onChange: ((AodSettings) -> AodSettings) 
     val c = Omb.colors
     var picking by rememberSaveable { mutableStateOf<Boolean?>(null) }
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.primaryContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primaryContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column {

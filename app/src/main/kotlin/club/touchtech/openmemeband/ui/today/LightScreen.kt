@@ -51,6 +51,7 @@ import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -281,7 +282,7 @@ internal fun NightLightCard(day: LightDay, night: LightMovement.Night, clock: Cl
             StretchColumn(stringResource(R.string.stand_key_asleep), night.asleep, LightMovement.ASLEEP_LUX, clock)
         }
         Explain(stringResource(R.string.light_how_median), stringResource(R.string.light_how_recommended))
-        if (onDay != null) TextButton(onClick = onDay) { Text(stringResource(R.string.light_whole_day)) }
+        if (onDay != null) TextButton(onClick = onDay, Modifier.inLine()) { Text(stringResource(R.string.light_whole_day)) }
     }
 }
 

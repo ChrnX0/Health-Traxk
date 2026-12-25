@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,12 +34,15 @@ import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.band.shortDate
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.inLine
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.CycleImportButton
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -77,7 +79,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
         }
         if (!d.enabled) {
             item { Footnote(stringResource(R.string.cycle_off_note)) }
-            if (d != CycleData()) item { PillButton(stringResource(R.string.cycle_clear), { clearing = true }, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer) }
+            if (d != CycleData()) item { PillButton(stringResource(R.string.cycle_clear), { clearing = true }, Modifier.onPage().inLine(), style = PillStyle.TEXT, content = Omb.colors.onRoseContainer) }
             return@PushedScreen
         }
 
@@ -175,7 +177,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
         }
         item { CycleImportButton { found -> vm.import(found) } }
         item { Footnote(stringResource(R.string.cycle_privacy_note)) }
-        item { PillButton(stringResource(R.string.cycle_clear), { clearing = true }, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer) }
+        item { PillButton(stringResource(R.string.cycle_clear), { clearing = true }, Modifier.onPage().inLine(), style = PillStyle.TEXT, content = Omb.colors.onRoseContainer) }
     }
 
     when (picking) {
@@ -227,7 +229,7 @@ private fun TodayCard(f: CycleForecast, d: CycleData, today: LocalDate) {
         t to s
     }
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.roseContainer).padding(20.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.roseContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(stringResource(R.string.cycle_today).uppercase(), style = Omb.text.eyebrow, color = c.onRoseContainer)

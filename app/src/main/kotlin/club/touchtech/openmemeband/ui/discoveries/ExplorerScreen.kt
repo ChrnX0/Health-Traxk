@@ -201,7 +201,7 @@ internal fun ExplorerScreen(model: ExplorerViewModel = viewModel()) {
 private fun MeasureField(label: String, m: Measure, onClick: () -> Unit) {
     val c = Omb.colors
     Row(
-        Modifier.heightIn(min = 72.dp).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        Modifier.heightIn(min = 72.dp).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(painterResource(measureIcon(m)), null, Modifier.size(22.dp), tint = measureInk(m))

@@ -52,7 +52,7 @@ fun ReadinessCard(r: ReadinessDay) {
     val title = stringResource(R.string.readiness_title)
     var showInfo by rememberSaveable { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TopWithLevel(title, { score?.let { ReadinessLevelChip(it.level) } }, { showInfo = true }) {

@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -252,7 +251,7 @@ fun SetupFlowScreen(
 @Composable
 internal fun SetupIntro(stepLabel: String, title: String, body: String) {
     Column(
-        Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 20.dp),
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stepLabel, style = Omb.text.meta, color = Omb.colors.primary)
@@ -304,7 +303,7 @@ private fun StepOne(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
     )
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.primaryContainer).padding(18.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primaryContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             StepHead("1", stringResource(R.string.settings_setup_pick_title), stringResource(R.string.settings_setup_pick_sub))
@@ -395,7 +394,7 @@ private fun DeviceGroup(title: String, devices: List<PairedDevice>, current: Str
             color = c.onPrimaryContainer,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface)) {
+        Column(Modifier.fillMaxWidth().clip(OmbShapes.inner).background(c.surface)) {
             devices.forEachIndexed { i, device ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.primaryContainer))
                 Row(
@@ -440,7 +439,7 @@ private fun StepTwo(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // The paired band.
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surfaceContainer).padding(16.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -525,7 +524,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
     val bad = validation is KeyValidation.NotHex || validation is KeyValidation.WrongLength
 
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.primaryContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primaryContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         StepHead("2", stringResource(R.string.settings_setup_add_key), stringResource(R.string.settings_setup_key_format))
@@ -685,7 +684,7 @@ private fun HelpCard(title: String, body: String, actionHint: String? = null, on
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .clip(OmbShapes.group)
             .background(c.sunContainer)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(16.dp),
@@ -752,7 +751,7 @@ private fun ImportChoiceSheet(options: List<FoundKey>, onPick: (FoundKey) -> Uni
             Text(stringResource(R.string.import_choose_title), style = Omb.text.sheetTitle, color = c.text)
             Text(stringResource(R.string.import_choose_text), style = Omb.text.body, color = c.textSecondary)
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer)) {
+        Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer)) {
             options.forEachIndexed { i, option ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.surface))
                 Column(

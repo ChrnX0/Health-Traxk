@@ -42,7 +42,7 @@ import kotlin.math.abs
 internal fun PatternsCard(p: MonthlyPatterns.Result, days: Int) {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.traxk_patterns_title), style = Omb.text.cardTitle, color = c.text, modifier = Modifier.semantics { heading() })

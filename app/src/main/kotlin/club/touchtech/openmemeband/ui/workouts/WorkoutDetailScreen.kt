@@ -84,6 +84,7 @@ import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
@@ -265,7 +266,7 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
     val wash = c.surface.copy(alpha = if (c.isDark) 0.4f else 0.7f)
     val distance = w.shownDistance()
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.mintContainer).padding(20.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.mintContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // With no distance the time stands alone, and only its place says what it is.
@@ -304,7 +305,7 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     cells.forEach { (label, value) ->
                         Column(
-                            Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(wash).saidAsOne().padding(horizontal = 12.dp, vertical = 10.dp),
+                            Modifier.weight(1f).fillMaxHeight().clip(OmbShapes.inner).background(wash).saidAsOne().padding(horizontal = 12.dp, vertical = 10.dp),
                         ) {
                             Text(label, style = Omb.text.meta, color = fg)
                             Text(value, style = heroStatFigure, color = fg, maxLines = 1)
@@ -322,7 +323,7 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
 @Composable
 internal fun Card(content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) { content() }
 }
@@ -374,7 +375,7 @@ private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: 
     val label = stringResource(R.string.h_heart_rate)
     val colors = zoneColors()
     Column(
-        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         CardHead(label, if (w.avgHr != null && w.maxHr != null) stringResource(R.string.workouts_hr_avg_max, w.avgHr, w.maxHr) else null, R.drawable.ic_favorite, c.heart)
@@ -551,7 +552,7 @@ private fun SplitsCard(splits: List<Split>, sport: Sports.Sport) {
             }
         }
         if (splits.any { it.cadence != null || (it.ascentM ?: 0) > 0 }) {
-            PillButton(stringResource(if (more) R.string.ux_day_close else R.string.ux_workout_splits_more), { more = !more }, style = PillStyle.TEXT)
+            PillButton(stringResource(if (more) R.string.ux_day_close else R.string.ux_workout_splits_more), { more = !more }, Modifier.inLine(), style = PillStyle.TEXT)
             if (more) Text(stringResource(R.string.traxk_splits_note), style = Omb.text.meta, color = c.textSecondary)
         }
     }
@@ -677,7 +678,7 @@ private fun ExportCard(
 ) {
     val c = Omb.colors
     val context = LocalContext.current
-    val shape = RoundedCornerShape(24.dp)
+    val shape = OmbShapes.group
     val hasRoute = route.size > 1
     val privacyVersion by RoutePrivacyStore.changes.collectAsStateWithLifecycle()
     val config = remember(privacyVersion) { RoutePrivacyStore.load(context) }
@@ -739,7 +740,7 @@ private fun ExportCard(
                                 style = Omb.text.meta,
                                 color = c.textSecondary,
                             )
-                            TextButton(onClick = { RoutePrivacyStore.removeZone(context, zone.id) }) {
+                            TextButton(onClick = { RoutePrivacyStore.removeZone(context, zone.id) }, Modifier.inLine()) {
                                 Text(stringResource(R.string.traxk_route_zone_remove))
                             }
                         }
@@ -748,7 +749,7 @@ private fun ExportCard(
                 val startLabel = stringResource(R.string.traxk_route_zone_start_label)
                 val endLabel = stringResource(R.string.traxk_route_zone_end_label)
                 val newRadius = trimMeters.takeIf { it > 0.0 } ?: 300.0
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.inLine(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = {
                         val first = route.first()
                         RoutePrivacyStore.addZone(context, startLabel, first.lat, first.lon, newRadius)

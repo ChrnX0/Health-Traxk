@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.control.TestingSeal
@@ -147,7 +148,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
         }
         item(key = "notes") {
             val notes = listOfNotNull(R.string.rec_note_needs, R.string.rec_note_unseen.takeIf { !proven }, R.string.rec_note_room, R.string.rec_note_file, R.string.rec_note_doctor)
-            Explain(*notes.map { stringResource(it) }.toTypedArray())
+            Explain(*notes.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
         }
     }
 }

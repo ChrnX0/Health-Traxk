@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
@@ -249,7 +250,7 @@ private fun SessionSheet(
                 )
             },
         )
-        if (at != null) PillButton(stringResource(R.string.traxk_plan_clear_time), { s = s.copy(minuteOfDay = null) }, style = PillStyle.TEXT)
+        if (at != null) PillButton(stringResource(R.string.traxk_plan_clear_time), { s = s.copy(minuteOfDay = null) }, Modifier.inLine(), style = PillStyle.TEXT)
         RowGroup {
             row {
                 ListRow(stringResource(R.string.traxk_plan_target_time), trailing = {

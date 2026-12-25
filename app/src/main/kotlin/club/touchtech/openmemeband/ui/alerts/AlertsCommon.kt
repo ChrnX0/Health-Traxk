@@ -61,6 +61,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandNotificationListener
 import club.touchtech.openmemeband.features.NotificationForwarder
 import club.touchtech.openmemeband.ui.components.AdaptiveFields
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.PermissionSheet
@@ -247,7 +248,7 @@ fun TimeField(label: String, time: String, modifier: Modifier = Modifier, enable
     Row(
         modifier
             .heightIn(min = 60.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(OmbShapes.inner)
             .background(c.surface)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 6.dp),
@@ -441,7 +442,7 @@ private fun NotificationAccessSheet(onOpen: () -> Unit, onAppInfo: () -> Unit, o
             Text(stringResource(R.string.alerts_perm_na_body), style = Omb.text.body, color = c.textSecondary)
         }
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).padding(14.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             listOf(R.string.alerts_perm_na_why1, R.string.alerts_perm_na_why2).forEach { reason ->
@@ -461,7 +462,7 @@ private fun NotificationAccessSheet(onOpen: () -> Unit, onAppInfo: () -> Unit, o
             Text(stringResource(R.string.alerts_perm_na_privacy), style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
         }
         TextWithAction(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.sunContainer).padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.sunContainer).padding(horizontal = 16.dp, vertical = 12.dp),
             action = { PillButton(stringResource(R.string.alerts_perm_app_info), onAppInfo, container = c.onSunContainer, content = c.sunContainer) },
         ) {
             Text(

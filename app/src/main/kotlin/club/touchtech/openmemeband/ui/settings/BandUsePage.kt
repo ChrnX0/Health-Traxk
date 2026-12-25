@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.countForm
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.titledRows
 import club.touchtech.openmemeband.ui.control.TestingSeal
@@ -127,7 +128,7 @@ internal fun BandUsePage(features: FeaturesViewModel = viewModel()) {
         item(key = "how") {
             Explain(
                 stringResource(R.string.band_use_how_who), stringResource(R.string.band_use_how_day),
-                stringResource(R.string.band_use_how_whole), stringResource(R.string.band_use_how_kept),
+                stringResource(R.string.band_use_how_whole), stringResource(R.string.band_use_how_kept), modifier = Modifier.onPage(),
             )
         }
     }

@@ -205,6 +205,9 @@ internal fun InnerGroup(content: @Composable InnerRows.() -> Unit) {
 /** The hairline colour between inner rows; null means the container colour. */
 internal val LocalInnerDivider = staticCompositionLocalOf<Color?> { null }
 
+/** How far in the inner rows begin: less than those of a card, whose own margin comes before it. */
+internal val LocalInnerMargin = staticCompositionLocalOf { 14.dp }
+
 @Composable
 internal fun InnerRows.InnerDivider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(LocalInnerDivider.current ?: Omb.colors.surfaceContainer))
@@ -213,7 +216,7 @@ internal fun InnerRows.InnerDivider() {
 /** [texts] in the middle of a row of an [InnerGroup], which [modifier] makes as tall as it has to be, and [side] at their right or under them. */
 @Composable
 internal fun InnerRow(modifier: Modifier, side: @Composable () -> Unit, texts: @Composable () -> Unit) =
-    Box(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+    Box(modifier.fillMaxWidth().padding(horizontal = LocalInnerMargin.current, vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
         TextWithSide(Modifier.fillMaxWidth(), side = side, texts = texts)
     }
 

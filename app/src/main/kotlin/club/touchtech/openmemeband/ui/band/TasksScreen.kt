@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -193,7 +192,7 @@ private class Editing(val task: BandTask?) : java.io.Serializable
 private fun DuplicatesCard(count: Int, working: Boolean, onRemove: () -> Unit) {
     val c = Omb.colors
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.primaryContainer).padding(12.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.primaryContainer).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -223,7 +222,7 @@ private fun DuplicatesDialog(groups: List<List<BandTask>>, onConfirm: () -> Unit
         dismissButton = { PillButton(stringResource(R.string.cancel), onDismiss, style = PillStyle.TEXT) },
     ) {
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.inner).background(c.surfaceContainer).padding(horizontal = 14.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             groups.take(shown).forEach { group ->
@@ -248,7 +247,7 @@ private fun NextUpCard(t: BandTask, onTick: ((Boolean) -> Unit)?, onClick: () ->
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(32.dp))
+            .clip(OmbShapes.hero)
             .background(c.sunContainer)
             .clickable(onClick = onClick)
             .padding(start = 20.dp, end = if (onTick != null) 8.dp else 20.dp, top = 20.dp, bottom = 20.dp),

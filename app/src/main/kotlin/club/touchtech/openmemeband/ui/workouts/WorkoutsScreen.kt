@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -238,7 +237,7 @@ private fun FilterChip(label: String, onClick: () -> Unit) {
     Row(
         Modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(OmbShapes.button)
             .background(Omb.colors.surfaceContainer)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 12.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
@@ -482,7 +481,7 @@ private fun WorkoutRow(w: HealthStore.Workout, holds: Boolean, onClick: () -> Un
 private fun EmptyCard() {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(20.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IconTile(R.drawable.ic_nav_workouts, size = 48.dp)

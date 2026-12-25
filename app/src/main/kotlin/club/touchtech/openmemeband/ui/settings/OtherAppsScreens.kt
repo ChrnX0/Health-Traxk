@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.fitSideBySide
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -146,7 +147,7 @@ internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
                 }
             }
         }
-        item { Explain(stringResource(R.string.hcx_why_apart), stringResource(R.string.hcx_why_kept)) }
+        item { Explain(stringResource(R.string.hcx_why_apart), stringResource(R.string.hcx_why_kept), modifier = Modifier.onPage()) }
     }
     if (erasing) {
         ConfirmDialog(
@@ -246,6 +247,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
                     },
                 ),
                 stringResource(R.string.hcx_week_rule), stringResource(R.string.hcx_one_app), stringResource(R.string.hcx_why_apart), stringResource(R.string.hcx_why_kept),
+                modifier = Modifier.onPage(),
             )
         }
     }

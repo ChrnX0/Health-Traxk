@@ -79,11 +79,11 @@ private fun ArrowButton(@DrawableRes icon: Int, description: String, enabled: Bo
     }
 }
 
-/** A detail card: container colour, 28 dp corners, 18 dp padding. */
+/** A card of a detail page. */
 @Composable
 fun DetailCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(18.dp),
+        modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         content = content,
     )
@@ -106,7 +106,7 @@ fun noteStyle() = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold)
 fun StatCard(@DrawableRes icon: Int, label: String, value: String, modifier: Modifier = Modifier, tint: Color = Omb.colors.primary, under: @Composable () -> Unit = {}) {
     val c = Omb.colors
     Column(
-        modifier.clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).saidAsOne().padding(16.dp),
+        modifier.clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -126,8 +126,8 @@ fun SettingsLink(@DrawableRes icon: Int, title: String, subtitle: String, onClic
         Modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .border(1.dp, c.textSecondary.copy(alpha = 0.3f), RoundedCornerShape(24.dp))
+            .clip(OmbShapes.group)
+            .border(1.dp, c.textSecondary.copy(alpha = 0.3f), OmbShapes.group)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -148,7 +148,7 @@ fun SettingsLink(@DrawableRes icon: Int, title: String, subtitle: String, onClic
 fun SpotCard(title: String, time: String, value: String) {
     val c = Omb.colors
     TextWithSide(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).saidAsOne().padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).saidAsOne().padding(horizontal = 16.dp, vertical = 14.dp),
         side = { Text(value, style = OmbType.figureS.copy(fontSize = OmbType.figureM.fontSize * 0.9f), color = c.text) },
     ) {
         Column {

@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.ui.alerts.TimePickerDialog
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.Instant
@@ -74,8 +75,8 @@ internal fun BedtimeRoutineSheet(health: HealthViewModel, onDismiss: () -> Unit)
         TextButton(onClick = {
             if (Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             else { BedtimeReminder.set(context, true, minute); enabled = true }
-        }) { Text(stringResource(if (enabled) R.string.phase9_routine_update else R.string.phase9_routine_enable)) }
-        if (enabled) TextButton(onClick = { BedtimeReminder.set(context, false, minute); enabled = false }) { Text(stringResource(R.string.phase9_routine_disable)) }
+        }, Modifier.inLine()) { Text(stringResource(if (enabled) R.string.phase9_routine_update else R.string.phase9_routine_enable)) }
+        if (enabled) TextButton(onClick = { BedtimeReminder.set(context, false, minute); enabled = false }, Modifier.inLine()) { Text(stringResource(R.string.phase9_routine_disable)) }
         if (comparison == null) Text(stringResource(R.string.phase9_routine_insufficient), color = Omb.colors.textSecondary)
         else {
             Text(stringResource(R.string.phase9_routine_comparison, time(comparison.recentMinute), counted(R.plurals.count_nights, comparison.recentNights), time(comparison.earlierMinute), counted(R.plurals.count_nights, comparison.earlierNights)), color = Omb.colors.text)

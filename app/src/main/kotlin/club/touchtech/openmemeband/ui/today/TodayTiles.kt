@@ -166,7 +166,7 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
             .clip(OmbShapes.tile)
             .background(c.surfaceContainer)
             .clickable(role = Role.Button) { navigator.push(Route.MetricDetail(Metric.STEPS)) }
-            .padding(18.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -353,7 +353,7 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score:
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.hero)
             .background(c.sleepContainer)
-            .clickable(role = Role.Button) { navigator.push(Route.Sleep(day)) }.padding(18.dp),
+            .clickable(role = Role.Button) { navigator.push(Route.Sleep(day)) }.padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -240,7 +240,7 @@ private fun StatusChip(mode: CardMode) {
         is CardMode.Error -> stringResource(errorTitle(mode.error))
         CardMode.Busy -> return
     }
-    Box(Modifier.heightIn(min = 24.dp).clip(OmbShapes.inner).background(bg).padding(horizontal = 10.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.heightIn(min = 24.dp).clip(OmbShapes.label).background(bg).padding(horizontal = 10.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
         Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
     }
 }

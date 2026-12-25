@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +44,7 @@ import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.NavRow
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.nav.Route
@@ -176,10 +177,10 @@ private fun AlarmCard(alarm: BandAlarm, daysOff: List<HolidayYear>, onEdit: () -
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .clip(OmbShapes.group)
             .background(if (on) c.primaryContainer else c.surfaceContainer)
             .clickable(onClickLabel = stringResource(R.string.alarms_edit), onClick = onEdit)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -315,10 +316,10 @@ private fun AlarmEditorSheet(
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(OmbShapes.group)
                 .background(Omb.colors.surfaceContainer)
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.set_pick_time)) { pickingTime = true }
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
@@ -354,13 +355,13 @@ private fun AlarmEditorSheet(
                         },
                     ),
                 )
-                PillButton(stringResource(R.string.daysoff_see), onSeeDaysOff, style = PillStyle.TEXT)
+                PillButton(stringResource(R.string.daysoff_see), onSeeDaysOff, Modifier.inLine(), style = PillStyle.TEXT)
             }
         }
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(OmbShapes.group)
                 .background(Omb.colors.surfaceContainer)
                 .switched(smart)
                 .clickable { smart = !smart }

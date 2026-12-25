@@ -47,6 +47,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.card
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.control.TestingSeal
@@ -124,7 +125,7 @@ internal fun CpapScreen(vm: CpapViewModel = viewModel()) {
                 R.string.cpap_note_password, R.string.cpap_note_reads, R.string.cpap_note_kept, R.string.cpap_note_mean.takeIf { nights.isNotEmpty() },
                 R.string.cpap_note_unseen.takeIf { !proven }, R.string.cpap_note_doctor,
             )
-            Explain(*notes.map { stringResource(it) }.toTypedArray(), label = stringResource(R.string.ux_how_it_works))
+            Explain(*notes.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage(), label = stringResource(R.string.ux_how_it_works))
         }
         everyNight(months) { navigator.push(Route.CpapNight(it.evening)) }
     }

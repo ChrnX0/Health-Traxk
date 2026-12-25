@@ -118,32 +118,30 @@ fun corners(topStart: Dp, topEnd: Dp, bottomEnd: Dp, bottomStart: Dp): Shape =
 
 private val GROUP_CORNER = 16.dp
 
+/** The corners that all share. A card's shape also says how far in its words begin, so that those of two cards under each other are on one line. */
 object OmbShapes {
-    /** Big hero cards (goal card, live workout): 36. */
+    /** The one big card of a page, in colour: 20 dp inside. */
     val hero = RoundedCornerShape(20.dp)
 
-    /** Health tiles: 32. */
+    /** Cards with a chart or a number: 16 dp inside. */
     val tile = RoundedCornerShape(16.dp)
 
-    /** Grouped list sections and state cards: 28. */
+    /** Groups of rows, and what stands among them, as a notice or a card of a sheet: 16 dp inside, where the rows begin too. */
     val group = RoundedCornerShape(GROUP_CORNER)
 
-    /** Banners: 24. */
-    val banner = RoundedCornerShape(14.dp)
+    /** What has a ground of its own inside a card, with a margin of its own. It lies within the card's corner, so it is less round. */
+    val inner = RoundedCornerShape(12.dp)
 
-    /** Inner state rows: 20. */
-    val inner = RoundedCornerShape(20.dp)
-
-    /** Snackbars and square icon buttons: 16. */
+    /** Snackbars and square icon buttons. */
     val small = RoundedCornerShape(16.dp)
 
     /** Labels: round ends, as a pill's. Those of a circle would cut the first and the last letters of a label with two lines. */
     val label = RoundedCornerShape(16.dp)
 
-    /** Buttons: a pill while the label has one line, at any text size. Half circles would cut the letters of a taller one, as in [label]. */
+    /** Buttons and choices: a pill while the label has one line, at any text size. Half circles would cut the letters of a taller one, as in [label]. */
     val button = RoundedCornerShape(28.dp)
 
-    /** Bottom sheets: 32 on top. */
+    /** Bottom sheets, round only on top. */
     val sheet = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
 }
 
@@ -351,7 +349,7 @@ fun TabHeader(title: String, subtitle: String? = null, subtitleIcon: Int? = R.dr
     }
 }
 
-/** A 64 dp top bar with a back arrow, or an X that [closes], then an [icon], the title (and optional subtitle) and trailing actions. */
+/** A top bar, 64 dp or as high as large text asks, with a back arrow, or an X that [closes], then an [icon], the title (and optional subtitle) and trailing actions. */
 @Composable
 fun OmbTopBar(
     title: String,
@@ -600,9 +598,12 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         text,
         style = Omb.text.cardTitle,
         color = Omb.colors.text,
-        modifier = modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp).semantics { heading() },
+        modifier = modifier.onPage().padding(top = 8.dp).semantics { heading() },
     )
 }
+
+/** What stands on the page itself, and not on a card, begins and ends with the titles of the sections: a little inside the edge of the cards. */
+fun Modifier.onPage() = padding(horizontal = 4.dp)
 
 class RowGroupScope internal constructor() {
     internal val rows = mutableListOf<@Composable () -> Unit>()
@@ -857,7 +858,7 @@ fun PillButton(
             .then(if (style == PillStyle.OUTLINED) Modifier.border(BorderStroke(1.5.dp, if (enabled) fg else fg.copy(alpha = 0.3f)), OmbShapes.button) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             // An icon already gives the label air: narrower sides keep two large buttons on one line each.
-            .padding(horizontal = if (!large) 14.dp else if (icon != null) 16.dp else 24.dp, vertical = 6.dp),
+            .padding(horizontal = if (!large) (if (style == PillStyle.TEXT) 12.dp else 14.dp) else if (icon != null) 16.dp else 24.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
@@ -929,7 +930,7 @@ internal fun <T> WideSegmented(options: List<Pair<T, String>>, selected: T, trac
             Box(
                 Modifier
                     .heightIn(min = 36.dp)
-                    .clip(OmbShapes.inner)
+                    .clip(OmbShapes.label)
                     .background(if (on) c.primary else Color.Transparent)
                     .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(value) }
                     // Keeps a label as wide as its option clear of the round corners, also at the ends of its first and last lines.
@@ -1019,10 +1020,10 @@ fun StatusBanner(
     Row(
         modifier
             .fillMaxWidth()
-            .clip(OmbShapes.banner)
+            .clip(OmbShapes.group)
             .background(bg)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(12.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -1114,12 +1115,12 @@ fun FoldGroup(
     }
 }
 
-/** How a number was reached and where it can fail: one line, [label], that opens the explanation, so the result comes first. */
+/** How a number was reached and where it can fail: one line, [label], that opens the explanation, so the result comes first. Outside a card it takes [onPage]. */
 @Composable
-fun Explain(vararg notes: String, label: String = stringResource(R.string.ux_explain)) {
+fun Explain(vararg notes: String, modifier: Modifier = Modifier, label: String = stringResource(R.string.ux_explain)) {
     var open by rememberSaveable { mutableStateOf(false) }
     val state = stringResource(if (open) R.string.ux_fold_open else R.string.ux_fold_closed)
-    Column {
+    Column(modifier) {
         Row(
             Modifier.heightIn(min = 48.dp).clip(OmbShapes.tile).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1134,5 +1135,5 @@ fun Explain(vararg notes: String, label: String = stringResource(R.string.ux_exp
 /** Plain secondary text, e.g. a footnote under a group. */
 @Composable
 fun Footnote(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = Omb.colors.textSecondary, modifier = modifier.padding(horizontal = 4.dp))
+    Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = Omb.colors.textSecondary, modifier = modifier.onPage())
 }

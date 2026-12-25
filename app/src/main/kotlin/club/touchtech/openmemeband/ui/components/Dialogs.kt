@@ -145,7 +145,7 @@ fun OmbInfoDialog(
     ) {
         sections.forEach { section ->
             Column(
-                Modifier.fillMaxWidth().clip(OmbShapes.inner).background(c.surfaceContainer).padding(14.dp),
+                Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(section.heading.uppercase(), style = Omb.text.eyebrow, color = c.primary)

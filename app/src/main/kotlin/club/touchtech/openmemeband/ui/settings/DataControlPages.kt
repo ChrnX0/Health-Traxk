@@ -73,7 +73,9 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.onDays
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -316,6 +318,7 @@ internal fun DiagnosticsPage() {
                         PillButton(
                             stringResource(if (open == part) R.string.traxk_report_hide else R.string.traxk_report_show),
                             { open = if (open == part) null else part },
+                            Modifier.inLine(),
                             style = PillStyle.TEXT,
                         )
                         if (open == part) {
@@ -467,7 +470,7 @@ internal fun GuidancePage() {
                     )
                 }
                 if (choices.isNotEmpty()) {
-                    PillButton(stringResource(R.string.traxk_guide_forget), { GuidancePrefs.forgetChoices(context) }, style = PillStyle.TEXT)
+                    PillButton(stringResource(R.string.traxk_guide_forget), { GuidancePrefs.forgetChoices(context) }, Modifier.inLine(), style = PillStyle.TEXT)
                 }
             }
         }
@@ -507,7 +510,7 @@ internal fun GuidancePage() {
             row { SettingsNavRow(stringResource(R.string.traxk_learned_tips), stringResource(R.string.traxk_learned_tips_sub)) { navigator.push(Route.Tips()) } }
         }
         item { Footnote(stringResource(R.string.traxk_learned_note)) }
-        item { PillButton(stringResource(R.string.traxk_guide_reset), { resetting = true }, style = PillStyle.TEXT) }
+        item { PillButton(stringResource(R.string.traxk_guide_reset), { resetting = true }, Modifier.onPage().inLine(), style = PillStyle.TEXT) }
     }
     if (resetting) {
         ConfirmDialog(
@@ -554,7 +557,7 @@ private fun ReadinessChoiceCard() {
             PillButton(stringResource(R.string.ready_original), {
                 ReadinessFeedbackStore.setWeights(context, null, LocalDate.now().toEpochDay())
                 HealthStore.get(context).notifyChanged()
-            }, style = PillStyle.TEXT)
+            }, Modifier.inLine(), style = PillStyle.TEXT)
         }
     }
 }

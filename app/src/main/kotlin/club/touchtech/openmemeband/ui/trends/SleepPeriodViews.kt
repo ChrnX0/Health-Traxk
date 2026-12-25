@@ -122,7 +122,7 @@ internal fun LazyListScope.sleepPeriod(
         val avgScore = data.average { it.score?.value }
         val met = counted.count { (it.asleepMin ?: 0) >= goalMin }
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.sleepContainer).padding(20.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.sleepContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {

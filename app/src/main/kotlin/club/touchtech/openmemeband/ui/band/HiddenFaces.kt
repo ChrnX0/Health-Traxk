@@ -27,6 +27,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.theme.Omb
 
@@ -37,7 +38,7 @@ internal fun HiddenFaces(faces: List<WatchFace>, proven: Boolean, enabled: Boole
     FoldGroup(stringResource(R.string.own_faces_hidden), faces.map { faceName(it) }.joinToString(), R.drawable.ic_visibility_off, open, { open = !open }) {
         if (!proven) TestingSeal()
         RowGroup { faces.forEach { face -> row { HiddenFace(face, enabled) { onBack(face) } } } }
-        Explain(stringResource(R.string.own_faces_how), label = stringResource(R.string.ux_how_it_works))
+        Explain(stringResource(R.string.own_faces_how), modifier = Modifier.onPage(), label = stringResource(R.string.ux_how_it_works))
     }
 }
 
