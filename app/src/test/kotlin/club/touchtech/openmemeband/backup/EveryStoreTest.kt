@@ -37,6 +37,8 @@ class EveryStoreTest {
         "shared_prefs/assistant_vault.xml" to "a secret",
         "shared_prefs/myair_vault.xml" to "the e-mail and the password of a myAir account, sealed by this phone",
         "shared_prefs/myair.xml" to "whose account it is, and when it was last read from this phone",
+        "shared_prefs/omron_vault.xml" to "the keys that the scale and the blood pressure monitor know this phone by, sealed by it",
+        "shared_prefs/omron.xml" to "which scale and monitor this phone is paired with, and whose measurements it takes",
         "shared_prefs/drive_backup.xml" to "secrets",
         "shared_prefs/sync_integrations.xml" to "a sealed address, and a switch for an app of this phone",
         "shared_prefs/home_widgets.xml" to "about this phone's home screen",

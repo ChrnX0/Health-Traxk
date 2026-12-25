@@ -46,7 +46,7 @@ fun FeatureState.withProfile(new: UserProfile, now: Long = System.currentTimeMil
     return saved.copy(dailyGoals = dailyGoals.mapIndexed { i, g -> if (old != null && old.goal(g.kind) == new.goal(g.kind)) g else synced[i] })
 }
 
-/** The [last] weight another app measured, or null when none is left. The profile's follows, unless one was typed since. */
+/** The [last] weight that a scale measured, or null when none is left. The profile's follows, unless one was typed since. */
 fun FeatureState.withMeasuredWeight(last: Weighing?): FeatureState {
     val new = weights.copy(measured = last)
     return copy(weights = new, profile = profile?.let { it.copy(weightKg = new.now?.kg ?: it.weightKg) })

@@ -39,7 +39,6 @@ class HealthStoreDaysTest {
             deleteDatabase("health.db")
             filesDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
         }
-        SleepAdjustmentsStore.forgetCache()
         store = HealthStore(RuntimeEnvironment.getApplication())
     }
 

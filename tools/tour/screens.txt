@@ -82,6 +82,17 @@ cpap-noite-grande|tall big|cpap>route:CpapNight:1>wait:3000
 sono-cpap|tall|cpap>route:Sleep>wait:3000>scroll:3000
 sono-cpap-escuro|tall night|cpap>route:Sleep>wait:3000>scroll:3000
 sono-cpap-grande|tall big|cpap>route:Sleep>wait:3000>scroll:3000
+omron-fora|tall|route:Omron:SCALE>Como funciona
+omron-parear|tall|route:Omron:SCALE>Parear com este celular>wait:1500
+omron-procurar|tall night|route:Omron:PRESSURE>Parear com este celular>Procurar>wait:1500
+balanca|tall|omron>route:Omron:SCALE>wait:2000
+balanca-escuro|tall night|omron>route:Omron:SCALE>wait:2000
+balanca-grande|tall big|omron>route:Omron:SCALE>wait:2000
+balanca-medida|tall|omron>route:Omron:SCALE>wait:2000>Gordura corporal:
+pressao|tall|omron>route:Omron:PRESSURE>wait:2000
+pressao-escuro|tall night|omron>route:Omron:PRESSURE>wait:2000
+pressao-grande|tall big|omron>route:Omron:PRESSURE>wait:2000
+pressao-medida|tall night|omron>route:Omron:PRESSURE>wait:2000>com aviso
 musculos|tall|routine>route:MuscleSets>Semana anterior
 musculos-escuro|tall night|routine>route:MuscleSets>Semana anterior>Semana anterior>Como é calculado
 musculos-grande|tall big|routine>route:MuscleSets>Semana anterior

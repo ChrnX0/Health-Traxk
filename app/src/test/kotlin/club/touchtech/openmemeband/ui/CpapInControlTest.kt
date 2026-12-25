@@ -2,9 +2,14 @@ package club.touchtech.openmemeband.ui
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.SettingMemory
+import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.cpapSummaries
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -79,6 +84,8 @@ class CpapInControlTest : RealCpap() {
         readAgain()
         val gone = await { row().isNotEmpty() && "em teste" !in row() }
         assertTrue(row(), gone)
+        val another = SettingMemory(app, CoroutineScope(Dispatchers.Unconfined), flowOf("AA:BB:CC:DD:EE:01"))
+        assertTrue("and stays away with another band", MyAirSyncer.PROOF in another.records.value.proven)
     }
 
     @Test
