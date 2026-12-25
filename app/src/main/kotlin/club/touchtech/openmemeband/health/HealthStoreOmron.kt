@@ -119,13 +119,13 @@ internal val OmronModel.source: String get() = if (this == OmronModel.SCALE) "om
 /** The own device that [source] stands for, or null when that is another app. */
 internal fun omronSource(source: String?): OmronModel? = OmronModel.entries.firstOrNull { it.source == source }
 
-/** Where a measure that other apps tell too is kept: its column and, of a pair, that of the second number. */
-private class OwnKind(val model: OmronModel, val value: String, val second: String = "NULL")
+/** Where a measure that other apps tell too is kept: its column, of a pair that of the second number, and when the device warned about it. */
+private class OwnKind(val model: OmronModel, val value: String, val second: String = "NULL", val warned: String = "0")
 
 /** By the keys of [ExternalKinds]. */
 private val OWN_KINDS = mapOf(
     "weight" to OwnKind(OmronModel.SCALE, "kg"), "body_fat" to OwnKind(OmronModel.SCALE, "fat"), "bmr" to OwnKind(OmronModel.SCALE, "bmr"),
-    "pressure" to OwnKind(OmronModel.PRESSURE, "systolic", "diastolic"),
+    "pressure" to OwnKind(OmronModel.PRESSURE, "systolic", "diastolic", "moved OR irregular OR NOT cuff_well OR NOT wrist_well"),
 )
 
 /** What it measures that other apps tell too, by the keys of [ExternalKinds]. The first is what it is bought for. */
@@ -134,8 +134,8 @@ internal val OmronModel.kinds: List<String> get() = OWN_KINDS.filterValues { it.
 /** What the own devices measured of [kind] from [from] until [to], newest first, in the form of other apps' records and without what they couldn't tell. */
 internal fun HealthStore.ownRows(kind: String, from: Long, to: Long, limit: Int = Int.MAX_VALUE): List<ExternalRow> {
     val own = OWN_KINDS[kind] ?: return emptyList()
-    return readings(own.model, "${own.value}, ${own.second}", from, to, limit, and = "AND ${own.value} IS NOT NULL").use { c ->
-        c.map { ExternalRow(it.getString(0), kind, it.getLong(1), it.getLong(1), it.getInt(2), it.getDouble(3), it.dbl(4), null, null, own.model.source) }
+    return readings(own.model, "${own.value}, ${own.second}, ${own.warned}", from, to, limit, and = "AND ${own.value} IS NOT NULL").use { c ->
+        c.map { ExternalRow(it.getString(0), kind, it.getLong(1), it.getLong(1), it.getInt(2), it.getDouble(3), it.dbl(4), null, null, own.model.source, it.getInt(5) == 1) }
     }
 }
 

@@ -269,7 +269,8 @@ private fun HistoryCard(
             if (showNewest) {
                 Text(if (value != null) externalText(kind.key, value.value, value.second) else externalText(kind.key, newest.value, newest.value2), style = Omb.text.figureM, color = c.text)
                 val at = if (value != null) dayText(value.to) else dateText(newest.start, zone)
-                Text(stringResource(R.string.today_sub, otherAppName(newest.app), at), style = Omb.text.rowSub, color = c.textSecondary)
+                val source = stringResource(R.string.today_sub, otherAppName(newest.app), at)
+                Text(if (value == null) newest.warnedAfter(source) else source, style = Omb.text.rowSub, color = c.textSecondary)
             } else {
                 Text(otherAppName(newest.app), style = Omb.text.cardTitle, color = c.text)
             }
@@ -413,6 +414,10 @@ internal fun sourceText(app: String, at: Long): String {
     return stringResource(R.string.today_sub, otherAppName(app), day.replace(' ', '\u00A0'))
 }
 
+/** [source] and, when the device itself warned about the number, that it did: "Omron blood pressure monitor · Dec 24, 2026 · with a warning from the monitor". */
+@Composable
+internal fun ExternalRow.warnedAfter(source: String): String = if (warned) stringResource(R.string.today_sub, source, stringResource(R.string.omron_flagged)) else source
+
 /** A weight as every page writes it, without its unit: always with its tenth, and half of one goes up, as in the field where it is typed. */
 @Composable
 internal fun weightText(kg: Float): String {
@@ -448,6 +453,7 @@ private fun sportName(key: String, row: ExternalRow): String? {
 /** What else a record says: the range of a series, the deep and REM sleep, what the food had. */
 @Composable
 private fun rowNote(key: String, row: ExternalRow): String? {
+    if (row.warned) return stringResource(R.string.omron_flagged)
     val low = row.value2 ?: return null
     val high = row.value3
     return when (key) {

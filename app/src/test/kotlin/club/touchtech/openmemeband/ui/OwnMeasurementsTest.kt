@@ -65,6 +65,25 @@ class OwnMeasurementsTest : RealOmron() {
     }
 
     @Test
+    fun `a pressure that the monitor warned about says so wherever it is shown`() {
+        monitor.press(0, today("00:01"), 141, 90, 71, irregular = true)
+        paired(monitor)
+        open(height = 6_000)
+        assertSees("141/90 mmHg")
+        assertSees("com aviso do medidor")
+        tap("Pressão arterial")
+        assertEquals("beside the number at the top, and in its row", 2, written().count { "com aviso do medidor" in it })
+        back()
+        monitor.press(0, today("00:02"), 118, 76, 64)
+        reads(monitor)
+        assertSees("118/76 mmHg")
+        assertGone("com aviso do medidor")
+        tap("Pressão arterial")
+        assertSees("118/76 mmHg")
+        assertEquals("only in the row of the first", 1, written().count { "com aviso do medidor" in it })
+    }
+
+    @Test
     fun `the weight of the own scale comes to an open Hoje, with Health Connect off`() {
         paired(scale)
         open(height = 6_000)

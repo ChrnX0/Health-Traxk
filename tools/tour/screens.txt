@@ -88,7 +88,7 @@ omron-procurar|tall night|route:Omron:PRESSURE>Parear com este celular>Procurar>
 balanca|tall|omron>route:Omron:SCALE>wait:2000
 balanca-escuro|tall night|omron>route:Omron:SCALE>wait:2000
 balanca-grande|tall big|omron>route:Omron:SCALE>wait:2000
-balanca-medida|tall|omron>route:Omron:SCALE>wait:2000>Gordura corporal
+balanca-medida|tall|omron>route:Omron:SCALE>wait:2000>Gordura corporal:
 pressao|tall|omron>route:Omron:PRESSURE>wait:2000
 pressao-escuro|tall night|omron>route:Omron:PRESSURE>wait:2000
 pressao-grande|tall big|omron>route:Omron:PRESSURE>wait:2000

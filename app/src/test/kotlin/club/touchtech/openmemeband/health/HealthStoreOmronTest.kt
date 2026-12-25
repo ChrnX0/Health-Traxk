@@ -117,6 +117,16 @@ class HealthStoreOmronTest {
     }
 
     @Test
+    fun `any warning of the monitor goes with the pressure, and a weighing never has one`() {
+        fun press(minute: Int, moved: Boolean = false, irregular: Boolean = false, cuffWell: Boolean = true, wristWell: Boolean = true) =
+            PressureReading(LocalDateTime.of(2026, 12, 24, 7, minute), 121, 78, 62, moved, irregular, cuffWell, wristWell)
+        put(press(1), press(2, moved = true), press(3, irregular = true), press(4, cuffWell = false), press(5, wristWell = false), weighing("24T07:06", 7))
+        assertEquals(listOf(true, true, true, true, false), store.ownRows("pressure", 0, Long.MAX_VALUE).map { it.warned })
+        assertEquals(listOf(false), store.ownRows("weight", 0, Long.MAX_VALUE).map { it.warned })
+        assertEquals("beside those of other apps too", listOf(true), store.measured("pressure", 0, Long.MAX_VALUE, limit = 1).map { it.warned })
+    }
+
+    @Test
     fun `they and those of other apps are one list, and of two from the same moment the own one comes first`() {
         put(weighing("22T07:05", 6, kg = 81.0), weighing("24T07:05", 7))
         store.putExternal(listOf(theirs("21T07:05", 82.0), theirs("23T07:05", 80.5), theirs("24T07:05", 80.0)), 1)

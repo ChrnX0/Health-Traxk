@@ -93,6 +93,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.externalText
 import club.touchtech.openmemeband.ui.settings.sourceText
+import club.touchtech.openmemeband.ui.settings.warnedAfter
 import club.touchtech.openmemeband.ui.settings.weightText
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
@@ -263,7 +264,7 @@ internal fun OtherAppsAndTip(health: HealthViewModel, weights: Weights, today: L
         ExternalVitalCard(
             stringResource(R.string.traxk_pressure),
             externalText("pressure", it.value, it.value2),
-            sourceText(it.app, it.start),
+            it.warnedAfter(sourceText(it.app, it.start)),
         ) { navigator.push(Route.OtherAppMetric("pressure")) }
     }
     val context = LocalContext.current

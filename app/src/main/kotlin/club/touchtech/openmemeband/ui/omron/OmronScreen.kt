@@ -159,6 +159,7 @@ private fun Newest(newest: OwnReading<OmronReading>) {
         Text(newest.moment(), Modifier.semantics { heading() }, style = Omb.text.cardTitle, color = on)
         HeroStats(on, *figures.take(2).toTypedArray())
         if (figures.size > 2) StatGrid(figures.drop(2), 2, on, on, 12.dp)
+        (newest.reading as? PressureReading)?.warnings?.forEach { Text(stringResource(it), style = Omb.text.body, color = on) }
     }
 }
 

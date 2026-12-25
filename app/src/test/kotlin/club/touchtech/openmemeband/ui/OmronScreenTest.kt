@@ -279,6 +279,20 @@ class OmronScreenTest : RealOmron() {
     }
 
     @Test
+    fun `the last pressure says right on the page what the monitor noticed`() {
+        monitor.press(0, today("00:01"), 141, 90, 71, moved = true)
+        paired(monitor)
+        page(monitor)
+        assertSees("Houve movimento durante a medida, e isso muda o resultado.")
+        assertGone("batimentos irregulares")
+        monitor.press(0, today("00:02"), 118, 76, 64)
+        tap("Ler agora")
+        press(monitor)
+        assertSees("118/76 mmHg")
+        assertGone("Houve movimento")
+    }
+
+    @Test
     fun `a measurement that isn't the person's is deleted, and the next reading doesn't bring it back`() {
         scale.weigh(0, today("00:01"), 82.4)
         scale.weigh(0, today("00:02"), 61.3)
