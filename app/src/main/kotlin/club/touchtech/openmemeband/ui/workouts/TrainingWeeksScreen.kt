@@ -153,7 +153,7 @@ internal fun WeekCard(log: List<WorkoutLog.Entry>, unusual: Set<Long>?, onOpen: 
             Text(totalsLine(now.totals, withTime = false), style = Omb.text.rowSub, color = c.textSecondary)
         }
         // The line keeps its place until it is known.
-        Text(usual?.let { verdict(now, running = true, MINUTES, it) } ?: " ", style = Omb.text.body, color = c.text)
+        WholeText(usual?.let { verdict(now, running = true, MINUTES, it) } ?: " ", style = Omb.text.body, color = c.text)
         DayBars(
             values = weeks.map { w -> w.totals.seconds.takeIf { it > 0 } },
             name = stringResource(R.string.ux_workouts_weeks, WEEKS),
@@ -273,7 +273,7 @@ private fun AgainstOthers(page: TrainingPage, running: Boolean, measure: Trainin
     val c = Omb.colors
     val week = page.week
     val usual = remember(page, measure) { page.usual(measure) }
-    Text(verdict(week, running, measure, usual), style = Omb.text.body, color = c.text)
+    WholeText(verdict(week, running, measure, usual), style = Omb.text.body, color = c.text)
     if (measure != MINUTES && week.effort != null && !week.whole) {
         Text(stringResource(R.string.weeks_partial, week.readPercent), style = Omb.text.rowSub, color = c.textSecondary)
     }

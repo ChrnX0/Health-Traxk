@@ -47,6 +47,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -174,7 +175,7 @@ private fun Progress(e: Exercise, onOpen: (Long) -> Unit) {
             val values = each.map { it.second.value }
             if (values.min() < values.max()) {
                 val high = told(kind, values.max())
-                Text(stringResource(R.string.lift_chart, startOfRange(told(kind, values.min()), high), high), style = Omb.text.rowSub, color = c.textSecondary)
+                WholeText(stringResource(R.string.lift_chart, startOfRange(told(kind, values.min()), high), high), style = Omb.text.rowSub, color = c.textSecondary)
             }
         }
     }

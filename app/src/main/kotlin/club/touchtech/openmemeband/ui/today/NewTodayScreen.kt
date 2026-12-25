@@ -470,7 +470,7 @@ internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCo
     ) {
         Text(headlineText(headline, now != null, bedtime?.of), style = Omb.text.sheetTitle, color = ink)
         if (figure != null) Text(figure, style = Omb.text.figureL, color = ink)
-        normalText(headline, page, now)?.let { Text(it, style = Omb.text.body, color = ink) }
+        normalText(headline, page, now)?.let { WholeText(it, style = Omb.text.body, color = ink) }
         whyText(headline, page, extras, steps)?.let { Text(it, style = Omb.text.body, color = ink) }
     }
 }

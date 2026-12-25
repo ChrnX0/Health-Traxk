@@ -79,6 +79,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.fitSideBySide
@@ -460,7 +461,7 @@ private fun ZoneName(method: ZoneMethod, zone: HeartZone, modifier: Modifier) {
         // The points of the effort, and the weeks of training, go by its number.
         val name = zoneName(method, zone.index).let { if (method == ZoneMethod.CUSTOM) it else stringResource(R.string.today_sub, "${zone.index + 1}", it) }
         Text(name, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.text)
-        if (range != null) Text(range, style = Omb.text.meta, color = Omb.colors.textSecondary)
+        if (range != null) WholeText(range, style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
 }
 

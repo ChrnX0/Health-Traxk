@@ -1,14 +1,14 @@
 package club.touchtech.openmemeband.ui.today
 
 import android.content.res.Resources
+import java.time.LocalDate
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.time.LocalDate
-import java.util.Locale
 
 /** Which week it is, in the title of a page that goes back for years. */
 @RunWith(RobolectricTestRunner::class)

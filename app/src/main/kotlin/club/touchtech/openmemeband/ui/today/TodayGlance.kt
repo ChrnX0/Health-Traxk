@@ -226,7 +226,7 @@ internal fun AveragePlace(usual: PersonalRange?, average: Double?, style: TextSt
         PersonalRange.Position.ABOVE -> R.string.usual_average_above
         PersonalRange.Position.BELOW -> R.string.usual_average_below
     }
-    Text(stringResource(words, usual.ends()), style = style, color = ink ?: if (position.out) Omb.colors.energy else Omb.colors.textSecondary)
+    WholeText(stringResource(words, usual.ends()), style = style, color = ink ?: if (position.out) Omb.colors.energy else Omb.colors.textSecondary)
 }
 
 @Composable

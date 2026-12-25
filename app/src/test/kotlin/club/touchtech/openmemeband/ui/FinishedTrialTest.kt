@@ -7,9 +7,9 @@ import club.touchtech.openmemeband.health.DiscoveryStore
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.SelfTrial
 import club.touchtech.openmemeband.ui.nav.Route
+import java.time.LocalDate
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 /** What a trial on oneself says: while it goes on, what tonight is to be, and at the end what it did, how sure that is and which nights went another way. */
 class FinishedTrialTest : WholeTexts() {

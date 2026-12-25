@@ -900,7 +900,7 @@ private fun SleepPatternCard(sleep: HealthStore.Sleep, measured: Int?, usual: Pe
     ) {
         Text(stringResource(R.string.traxk_sleep_pattern), style = Omb.text.cardTitle, color = c.text)
         if (usual != null) {
-            Text(
+            WholeText(
                 stringResource(
                     R.string.traxk_pattern_sleep_reference, hm(usual.low.roundToInt()), onDays(hm(usual.high.roundToInt()), usual.of),
                     counted(R.plurals.count_nights, usual.typical.nights),
@@ -1621,7 +1621,7 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, usua
         } else {
             val place = usual.position(minutes)
             RangeBar(minutes.toDouble(), usual.first.toDouble(), usual.last.toDouble(), look.color.copy(alpha = 1f))
-            Text(
+            WholeText(
                 stringResource(
                     when (place) {
                         PersonalRange.Position.ABOVE -> R.string.ux_disc_above

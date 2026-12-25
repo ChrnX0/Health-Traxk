@@ -27,6 +27,7 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.onDays
@@ -123,7 +124,7 @@ private fun SignalLine(u: DiscoveryReport.Usual, readings: List<Reading>, apart:
             Text(name, seen, style = Omb.text.rowTitle, color = c.text)
         }
         if (drawn) NightDots(u.metric, byDay, apart, u.newest, range, "$name: $value. $said", if (outside) c.energy else u.metric.tint())
-        Text(said, seen, style = Omb.text.rowSub, color = if (outside) c.energy else c.textSecondary)
+        WholeText(said, style = Omb.text.rowSub, color = if (outside) c.energy else c.textSecondary, modifier = seen)
     }
 }
 
