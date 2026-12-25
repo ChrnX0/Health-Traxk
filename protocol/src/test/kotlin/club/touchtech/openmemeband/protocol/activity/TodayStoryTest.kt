@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.protocol.activity.TodayStory.Normal
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.HolidayYear
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -64,10 +65,10 @@ class TodayStoryTest {
             }
         }
         val pace = DayPace.of(readings, zone)
-        assertEquals(0.0, pace.usual(9 * 60)?.typical)
-        assertEquals(1000.0, pace.usual(12 * 60)?.typical)
-        assertEquals(7500.0, pace.usual(1440)?.typical)
-        assertNull(DayPace.of(readings.take(10), zone).usual(1440))
+        assertEquals(0.0, pace.usual(9 * 60, day)?.typical)
+        assertEquals(1000.0, pace.usual(12 * 60, day)?.typical)
+        assertEquals(7500.0, pace.usual(1440, day)?.typical)
+        assertNull(DayPace.of(readings.take(10), zone).usual(1440, day))
     }
 
     @Test
@@ -77,12 +78,12 @@ class TodayStoryTest {
         val whole = (0L until 10).map { walked(it, 8_000) }
         val totals = (0L until 30).associate { day.minusDays(it) to 8_000 }
         val pace = DayPace.of(whole + (10L until 30).map { walked(it, 2_000) }, zone, totals)
-        assertEquals(Normal(8_000.0, 8_000.0, 8_000.0), pace.usual(20 * 60))
-        assertEquals(Normal(8_000.0, 8_000.0, 8_000.0), pace.usual(1440))
+        assertEquals(Normal(8_000.0, 8_000.0, 8_000.0), pace.usual(20 * 60, day))
+        assertEquals(Normal(8_000.0, 8_000.0, 8_000.0), pace.usual(1440, day))
         // Of too few days are the hours known: only the whole day can be told.
         val few = DayPace.of(whole.drop(1) + walked(12, 2_000), zone, totals)
-        assertNull(few.usual(20 * 60))
-        assertEquals(8_000.0, few.usual(1440)?.typical)
+        assertNull(few.usual(20 * 60, day))
+        assertEquals(8_000.0, few.usual(1440, day)?.typical)
     }
 
     @Test
@@ -91,10 +92,48 @@ class TodayStoryTest {
         val back = 1L..30
         val walked = back.map { DayRibbon.Reading(day.minusDays(it).atTime(17, 0).atZone(zone).toEpochSecond(), null, if (it <= 12) 1_000 else 8_000, null) }
         fun usual(marked: LongRange?) = DayPace.of(walked, zone, unusual = (marked ?: LongRange.EMPTY).map { day.minusDays(it).toEpochDay() }.toSet())
-            .let { pace -> listOf(20 * 60, 1440).map { pace.usual(it)?.low } }
+            .let { pace -> listOf(20 * 60, 1440).map { pace.usual(it, day)?.low } }
         assertEquals(listOf(1_000.0, 1_000.0), usual(null))
         assertEquals(listOf(8_000.0, 8_000.0), usual(1L..12))
         assertEquals(listOf(1_000.0, 1_000.0), usual(back))
+    }
+
+    @Test
+    fun `a day off is held against the other days off, and a day of work against those of work`() {
+        val christmas = LocalDate.parse("2026-12-25")
+        val friday = LocalDate.parse("2027-01-08")
+        val calendar = WorkCalendar(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), setOf(BrazilHoliday.CHRISTMAS, BrazilHoliday.NEW_YEAR))
+        // Slightly more every day, so that one day taken for the other kind moves the middle.
+        val walked = (1L..42).map { back ->
+            val day = friday.minusDays(back)
+            DayRibbon.Reading(day.atTime(17, 0).atZone(zone).toEpochSecond(), null, (if (calendar.works(day)) 9_000 else 5_000) + back.toInt(), null)
+        }
+        val pace = DayPace.of(walked, zone, calendar = calendar)
+        fun told(date: LocalDate) = listOf(20 * 60, 1440).map { minute -> pace.usual(minute, date)?.let { it.typical to it.of } }.distinct()
+        assertEquals(listOf(9_022.5 to DayKind.WORK), told(friday))
+        assertEquals(listOf(5_019.5 to DayKind.OFF), told(friday.plusDays(1)))
+        assertEquals(told(friday.plusDays(1)), told(christmas), "a holiday is a day off, whatever its weekday")
+    }
+
+    @Test
+    fun `with too few days of a kind, all of them say what is usual`() {
+        val sunday = LocalDate.parse("2026-12-20")
+        val weekend = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
+        fun told(days: Int, free: Set<DayOfWeek>, date: LocalDate): Pair<Double, DayKind?>? {
+            val calendar = WorkCalendar(free)
+            val walked = (1L..days).map(sunday::minusDays)
+                .map { DayRibbon.Reading(it.atTime(17, 0).atZone(zone).toEpochSecond(), null, if (calendar.works(it)) 9_000 else 5_000, null) }
+            return DayPace.of(walked, zone, calendar = calendar).usual(1440, date)?.let { it.typical to it.of }
+        }
+        // Three weeks back are three Saturdays and three Sundays; the Saturday before them is the seventh day off.
+        assertEquals(9_000.0 to null, told(21, weekend, sunday))
+        assertEquals(5_000.0 to DayKind.OFF, told(22, weekend, sunday))
+        // Six days of work among ten.
+        assertEquals(9_000.0 to null, told(10, setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY, DayOfWeek.MONDAY), sunday.plusDays(2)))
+        assertNull(told(9, weekend, sunday.plusDays(1)), "of nine days in all nothing is told")
+        // Who works every day, or none, has only one kind of day.
+        assertEquals(9_000.0 to null, told(42, emptySet(), sunday))
+        assertEquals(5_000.0 to null, told(42, DayOfWeek.entries.toSet(), sunday))
     }
 
     private fun alarm(repeat: AlarmRepeat, days: Int = 0, on: Boolean = true) = BandAlarm(1, 6, 0, repeat, days, on, false)
@@ -136,6 +175,18 @@ class TodayStoryTest {
         assertEquals(midnight, DayAhead.end(now, sec("2026-12-23T18:00")))
         assertEquals(sec("2026-12-23T06:30"), DayAhead.end(now, sec("2026-12-23T06:00")))
         assertEquals(sec("2026-12-23T21:00"), DayAhead.nextAt(21 * 60, now))
+    }
+
+    @Test
+    fun `the next bedtime is the one before the day it leads to`() {
+        // At 23:00 before a day of work and at half past midnight before the weekend; the 25th is a Friday.
+        fun next(now: String) = DayAhead.nextBedtime(at(now)) { if (it.dayOfWeek.value > 5) 30 else 23 * 60 }
+        assertEquals(sec("2026-12-24T23:00"), next("2026-12-24T09:00"))
+        assertEquals(sec("2026-12-26T00:30"), next("2026-12-25T09:00"), "the evening before a Saturday")
+        assertEquals(sec("2026-12-26T00:30"), next("2026-12-26T00:10"), "still up past midnight")
+        assertEquals(sec("2026-12-27T00:30"), next("2026-12-26T00:30"))
+        assertEquals(sec("2026-12-27T23:00"), next("2026-12-27T09:00"), "Sunday evening, before work")
+        assertNull(DayAhead.nextBedtime(at("2026-12-24T09:00")) { null })
     }
 
     @Test

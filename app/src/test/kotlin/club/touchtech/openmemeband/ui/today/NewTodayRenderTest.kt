@@ -52,7 +52,7 @@ class NewTodayRenderTest {
         fun vital(metric: NightMetric, value: Double, usual: Double) =
             Vital(metric, value, PersonalRange.of(metric, (0L until 30).map { Reading(it, usual + it % 5 - 2, "band") }))
         return TodayPage(
-            date, TodayStory.Facts(sleptMinutes = 384, sleepNormal = TodayStory.Normal(370.0, 412.0, 455.0), alarmAt = at(date.plusDays(1), 6), usualSleepMinutes = 412),
+            date, TodayStory.Facts(sleptMinutes = 384, sleepNormal = TodayStory.Normal(370.0, 412.0, 455.0), alarmAt = at(date.plusDays(1), 6)),
             listOf(vital(NightMetric.SLEEP_MINUTES, 384.0, 412.0), vital(NightMetric.RESTING_HR, 61.0, 54.0), vital(NightMetric.HRV, 41.0, 44.0), vital(NightMetric.SPO2, 97.0, 97.0)),
             30, ribbon, mapOf(workout.start to 1),
             listOf(

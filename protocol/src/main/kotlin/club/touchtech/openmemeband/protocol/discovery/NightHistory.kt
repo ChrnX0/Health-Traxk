@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.discovery
 
 import club.touchtech.openmemeband.protocol.activity.SleepDays
+import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.data.Span
 import java.time.ZoneId
 
@@ -13,6 +14,8 @@ public data class NightHistory(
     val markers: List<ChangeDay.Marker>,
     /** Days the user said weren't ordinary (ill, away, on another shift). They say nothing of what is usual. */
     val unusual: Set<Long> = emptySet(),
+    /** Which days are worked, for what the time to get up decides. Without it every day is alike. */
+    val calendar: WorkCalendar? = null,
 ) {
     /** The newest day with something measured during the sleep itself. */
     val lastNight: Long? get() = readings.filterKeys { it != NightMetric.RESTING_HR }.values.flatten().maxOfOrNull { it.day }
@@ -24,18 +27,18 @@ public data class NightHistory(
         tags.filterKeys { it >= day },
         markers.filter { it.day >= day },
         unusual.filterTo(HashSet()) { it >= day },
+        calendar,
     )
 
     public fun reading(metric: NightMetric, day: Long): Reading? = readings[metric]?.lastOrNull { it.day == day }
 
     /** What was usual on the morning of [day], with or without a reading on it; null with too few nights. The same for every screen, score and notice. */
-    public fun usual(metric: NightMetric, day: Long): PersonalRange? = PersonalRange.of(metric, counted(metric, day))
+    public fun usual(metric: NightMetric, day: Long): PersonalRange? = PersonalRange.before(metric, readings[metric].orEmpty(), day, source(metric, day), unusual, calendar)
 
     /** The nights behind [usual], from the source that measured last. */
-    public fun counted(metric: NightMetric, day: Long): List<Reading> {
-        val nights = readings[metric].orEmpty()
-        return PersonalRange.counted(metric, nights, day, nights.filter { it.day <= day }.maxByOrNull { it.day }?.source, unusual)
-    }
+    public fun counted(metric: NightMetric, day: Long): List<Reading> = PersonalRange.counted(metric, readings[metric].orEmpty(), day, source(metric, day), unusual, calendar)
+
+    private fun source(metric: NightMetric, day: Long): String? = readings[metric].orEmpty().filter { it.day <= day }.maxByOrNull { it.day }?.source
 
     /** The signals of one waking day, only from the same source as [like] has for each signal. */
     internal fun night(day: Long, like: Map<NightMetric, String?>): NightSignature.Night = NightSignature.Night(

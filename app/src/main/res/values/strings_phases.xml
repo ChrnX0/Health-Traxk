@@ -757,7 +757,7 @@
     <string name="traxk_patterns_against">Compared with the %1$d\u00A0days before</string>
     <string name="traxk_patterns_steady">No clear change from the %1$d\u00A0days before.</string>
     <string name="traxk_patterns_thin">Too few recorded days here or in the %1$d\u00A0days before to compare.</string>
-    <string name="traxk_patterns_weekend">Weekends against weekdays</string>
+    <string name="traxk_patterns_off">Days off against working days</string>
     <string name="traxk_patterns_coverage">How much was recorded</string>
     <string name="traxk_patterns_days">%1$s: %2$d of %3$s</string>
     <string name="traxk_patterns_note">Averages of the days with data. A change here doesn’t say what caused it.</string>
@@ -994,15 +994,15 @@
     <string name="traxk_evidence_hide_nights">Hide the nights</string>
     <string name="traxk_evidence_before">Period before</string>
     <string name="traxk_evidence_now">This period</string>
-    <string name="traxk_evidence_weekdays">Weekdays</string>
-    <string name="traxk_evidence_weekends">Weekends</string>
+    <string name="traxk_evidence_work">Working days</string>
+    <string name="traxk_evidence_off">Days off</string>
     <string name="traxk_interruptions_worn">The band reported being off the wrist: %1$s. Only known while it was connected to the phone.</string>
     <string name="traxk_interruptions_noted">The band noted that it was off the wrist: %1$s.</string>
     <string name="traxk_exp_spread">Half of the nights fall within a range of %1$s (with) and %2$s (without).</string>
     <string name="traxk_exp_within">The difference is within what your nights already vary by themselves.</string>
     <string name="traxk_exp_confounders">These also differ between the two groups and could explain the result:</string>
     <string name="traxk_exp_confounder">%1$s: %2$d%% of the nights with, %3$d%% without</string>
-    <string name="traxk_exp_weekend">Weekend</string>
+    <string name="traxk_exp_off">Day off</string>
     <string name="traxk_exp_trained">Worked out that day</string>
     <string name="traxk_exp_walked">Recorded a walk that day</string>
     <string name="traxk_exp_automatic">Taken from the recorded workouts. A walk nobody recorded counts as a day without one.</string>

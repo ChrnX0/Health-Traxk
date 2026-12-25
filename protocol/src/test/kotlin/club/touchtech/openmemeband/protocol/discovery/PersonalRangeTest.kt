@@ -1,5 +1,11 @@
 package club.touchtech.openmemeband.protocol.discovery
 
+import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
+import club.touchtech.openmemeband.protocol.activity.DayKind
+import club.touchtech.openmemeband.protocol.activity.WorkCalendar
+import java.time.DayOfWeek
+import java.time.LocalDate
+import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -95,6 +101,41 @@ class PersonalRangeTest {
         val nights = List(10) { Reading(it.toLong(), 430.0 + it, "import") } + List(3) { Reading(10L + it, 430.0, "band") }
         assertEquals(13, assertNotNull(before(nights, day = 13, source = "band", metric = NightMetric.SLEEP_MINUTES)).typical.nights)
         assertNull(before(nights, day = 13, source = "band", metric = NightMetric.SPO2))
+    }
+
+    /** Longer before a day off, and a little longer every night, so that one night taken for the other kind moves the middle. */
+    private val weekend = WorkCalendar(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), setOf(BrazilHoliday.CHRISTMAS))
+
+    private fun nights(before: LocalDate, count: Int = 42) = (count downTo 1).map { back ->
+        val day = before.minusDays(back.toLong())
+        Reading(day.toEpochDay(), (if (weekend.works(day)) 400.0 else 480.0) + (count - back))
+    }
+
+    private fun told(nights: List<Reading>, day: LocalDate, calendar: WorkCalendar? = weekend, metric: NightMetric = NightMetric.SLEEP_MINUTES) =
+        PersonalRange.before(metric, nights, day.toEpochDay(), calendar = calendar)?.let { Triple((it.typical.value * 10).roundToInt() / 10.0, it.typical.nights, it.of) }
+
+    @Test
+    fun `a night before a day off is held against the others like it, and one before work against those before work`() {
+        val monday = LocalDate.parse("2026-12-21")
+        val nights = nights(monday)
+        assertEquals(Triple(419.5, 30, DayKind.WORK), told(nights, monday))
+        // A Friday, and a day off all the same.
+        assertEquals(Triple(503.0, 12, DayKind.OFF), told(nights, LocalDate.parse("2026-12-25")))
+        assertEquals(Triple(434.9, 42, null), told(nights, monday, calendar = null))
+        assertEquals(told(nights, monday, calendar = null, NightMetric.RESTING_HR), told(nights, monday, weekend, NightMetric.RESTING_HR), "only how long the sleep is goes by the day it ends on")
+    }
+
+    @Test
+    fun `with under seven nights before the same kind of day, all of them say what is usual`() {
+        val sunday = LocalDate.parse("2026-12-20")
+        // Three weeks back are three Saturdays and three Sundays; the Saturday before them is the seventh day off.
+        assertEquals(21 to null, told(nights(sunday, 21), sunday)?.let { it.second to it.third })
+        assertEquals(7 to DayKind.OFF, told(nights(sunday, 22), sunday)?.let { it.second to it.third })
+        assertNull(told(nights(sunday, 6), sunday), "of six nights in all nothing is told")
+        // Who works every day, or none, has only one kind of day.
+        for (calendar in listOf(WorkCalendar(emptySet()), WorkCalendar(DayOfWeek.entries.toSet()))) {
+            assertEquals(42 to null, told(nights(sunday), sunday, calendar)?.let { it.second to it.third })
+        }
     }
 
     @Test

@@ -111,7 +111,8 @@ internal object PersonalAlertNotifier {
             val nights = store.sleeps(from, to).byDay(zone)
             val slept = nights.filter { !it.main.nap }.associate { it.date to it.sleptMinutes }
             val unusual = unusualDays(context)
-            result[Kind.SHORT_SLEEP] = days.map { day -> if (day == today && !over) null else PersonalAlerts.shortSleep(slept[day], nights.usualSleep(day, unusual)) }
+            val calendar = DaysOffStore.calendar(context)
+            result[Kind.SHORT_SLEEP] = days.map { day -> if (day == today && !over) null else PersonalAlerts.shortSleep(slept[day], nights.usualSleep(day, unusual, calendar)) }
         }
         return result
     }

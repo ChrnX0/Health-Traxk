@@ -21,6 +21,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlin.math.roundToInt
 
@@ -62,7 +63,7 @@ internal fun PersonalPatternsCard(day: DayExtras) {
                 observed = sleep?.let { formatMinutes(it) },
                 reference = usualSleep?.let {
                     stringResource(
-                        R.string.traxk_pattern_sleep_reference, formatMinutes(it.low.roundToInt()), formatMinutes(it.high.roundToInt()),
+                        R.string.traxk_pattern_sleep_reference, formatMinutes(it.low.roundToInt()), onDays(formatMinutes(it.high.roundToInt()), it.of),
                         counted(R.plurals.count_nights, it.typical.nights),
                     )
                 },
@@ -82,6 +83,7 @@ internal fun PersonalPatternsCard(day: DayExtras) {
                 },
             )
             Text(stringResource(R.string.traxk_pattern_method), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            if (usualSleep?.of != null) Text(stringResource(R.string.day_usual_kinds), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
         }
     }
 }

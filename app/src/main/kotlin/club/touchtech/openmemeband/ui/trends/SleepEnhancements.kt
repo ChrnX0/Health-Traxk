@@ -50,7 +50,9 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
@@ -90,9 +92,9 @@ internal fun MorningSummaryCard(observations: List<MorningSummary.Observation>) 
 
 @Composable
 private fun morningObservationText(obs: MorningSummary.Observation): String = when (obs.kind) {
-    MorningSummary.Kind.SLEEP_SHORT -> stringResource(R.string.traxk_morning_sleep_short, hm(obs.primaryMinutes), hm(obs.referenceMinutes))
-    MorningSummary.Kind.SLEEP_LONG -> stringResource(R.string.traxk_morning_sleep_long, hm(obs.primaryMinutes), hm(obs.referenceMinutes))
-    MorningSummary.Kind.SLEEP_ON_TARGET -> stringResource(R.string.traxk_morning_sleep_on_target, hm(obs.usualRange.first), hm(obs.usualRange.last))
+    MorningSummary.Kind.SLEEP_SHORT -> stringResource(R.string.traxk_morning_sleep_short, hm(obs.primaryMinutes), onDays(hm(obs.referenceMinutes), obs.usualOf))
+    MorningSummary.Kind.SLEEP_LONG -> stringResource(R.string.traxk_morning_sleep_long, hm(obs.primaryMinutes), onDays(hm(obs.referenceMinutes), obs.usualOf))
+    MorningSummary.Kind.SLEEP_ON_TARGET -> stringResource(R.string.traxk_morning_sleep_on_target, hm(obs.usualRange.first), onDays(hm(obs.usualRange.last), obs.usualOf))
     MorningSummary.Kind.SLEEP_MISSING -> stringResource(R.string.traxk_morning_sleep_missing)
     MorningSummary.Kind.BEDTIME_LATE -> stringResource(R.string.traxk_morning_bedtime_late, hm(obs.primaryMinutes))
     MorningSummary.Kind.BEDTIME_EARLY -> stringResource(R.string.traxk_morning_bedtime_early, hm(obs.primaryMinutes))
@@ -105,11 +107,11 @@ private fun morningObservationText(obs: MorningSummary.Observation): String = wh
 @Composable
 private fun morningEvidenceText(obs: MorningSummary.Observation): String? = when (obs.kind) {
     MorningSummary.Kind.SLEEP_SHORT, MorningSummary.Kind.SLEEP_LONG, MorningSummary.Kind.SLEEP_ON_TARGET ->
-        stringResource(R.string.traxk_morning_evidence_sleep, hm(obs.measuredMinutes), hm(obs.referenceMinutes), obs.sampleCount)
+        stringResource(R.string.traxk_morning_evidence_sleep, hm(obs.measuredMinutes), onDays(hm(obs.referenceMinutes), obs.usualOf), obs.sampleCount)
     MorningSummary.Kind.BEDTIME_LATE, MorningSummary.Kind.BEDTIME_EARLY, MorningSummary.Kind.BEDTIME_CLOSE -> {
         val clock = timeFormat()
         fun time(minute: Int) = clock.format(LocalTime.ofSecondOfDay(minute * 60L))
-        stringResource(R.string.traxk_morning_evidence_bedtime, time(obs.measuredMinutes), time(obs.referenceMinutes), obs.sampleCount)
+        stringResource(R.string.traxk_morning_evidence_bedtime, time(obs.measuredMinutes), beforeDays(time(obs.referenceMinutes), obs.usualOf), obs.sampleCount)
     }
     MorningSummary.Kind.COVERAGE_LOW, MorningSummary.Kind.COVERAGE_GOOD ->
         stringResource(R.string.traxk_morning_evidence_coverage, obs.coveragePercent, obs.missingMinutes)
@@ -572,10 +574,10 @@ internal const val FACTOR_TRAINED = "auto_workout"
 internal const val FACTOR_WALKED = "auto_walk"
 private val AUTOMATIC_FACTORS = listOf(FACTOR_TRAINED, FACTOR_WALKED)
 
-/** [key] null stands for weekends, as in [RoutineExperiment.Confounder]. */
+/** [key] null stands for the days off, as in [RoutineExperiment.Confounder]. */
 @Composable
 private fun factorName(key: String?): String = when (key) {
-    null -> stringResource(R.string.traxk_exp_weekend)
+    null -> stringResource(R.string.traxk_exp_off)
     FACTOR_TRAINED -> stringResource(R.string.traxk_exp_trained)
     FACTOR_WALKED -> stringResource(R.string.traxk_exp_walked)
     else -> SleepDiaryStore.Factor.entries.firstOrNull { it.key == key }?.let { stringResource(diaryFactorLabel(it)) } ?: key
