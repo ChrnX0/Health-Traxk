@@ -50,7 +50,7 @@ internal class Scales(kind: String, weights: List<ExternalRow>, fats: List<Exter
 }
 
 /** The [weights] and [fats] of whoever is chosen, newest first, and what can be said of those of one [kind], of which there is at least one. */
-internal class ScaleReadings(private val kind: String, weights: List<ExternalRow>, private val fats: List<ExternalRow>, today: LocalDate, phone: ZoneId) {
+internal class ScaleReadings(val kind: String, weights: List<ExternalRow>, private val fats: List<ExternalRow>, today: LocalDate, phone: ZoneId) {
     /** What the page is of. */
     val rows: List<ExternalRow> = if (kind == WEIGHT) weights else fats
 
@@ -66,6 +66,9 @@ internal class ScaleReadings(private val kind: String, weights: List<ExternalRow
     private val weightDays: List<ScaleTrend.Day> = ScaleTrend.days(weights.filterIndexed { place, _ -> place !in oddWeights }.map { it.figure(phone) })
     private val fatDays: List<ScaleTrend.Day> = ScaleTrend.days(fats.filterIndexed { place, _ -> place !in oddFats }.map { it.figure(phone) })
     private val days: List<ScaleTrend.Day> = if (kind == WEIGHT) weightDays else fatDays
+
+    /** Whether there is a second day to hold the first against, in the period shown or before it. */
+    val hasTrend: Boolean = days.size > 1
 
     private val places = rows.map { it.day(phone) }
 
@@ -118,6 +121,19 @@ internal class ScaleReadings(private val kind: String, weights: List<ExternalRow
         )
     }
 }
+
+/** Up to this many days a change is told by the week. */
+private const val BY_THE_WEEK = 120
+
+/** How many [kilos] in a week or, over most of a year, in a month: there a week would round to next to nothing. */
+internal class Pace(val kilos: Double, val monthly: Boolean)
+
+/** How fast the weight changed, or null where that rounds to nothing at all. */
+internal val ScaleTrend.Change.pace: Pace?
+    get() {
+        val monthly = days > BY_THE_WEEK
+        return ScaleTrend.tenths(abs(by) / days * (if (monthly) 365.25 / 12 else 7.0)).takeIf { it > 0 }?.let { Pace(it, monthly) }
+    }
 
 /** Some [rows] by when they were measured, to find those of one moment: another app may leave out the seconds. */
 private class Moments(private val rows: List<ExternalRow>) {

@@ -207,6 +207,30 @@ class ScaleReadingsTest {
         assertFalse(seen.changed)
     }
 
+    /** How fast, from a change of [kilos] in that many [days]. */
+    private fun pace(kilos: Double, days: Int): Pair<Double, Boolean>? {
+        fun day(back: Int, trend: Double) = ScaleTrend.Day(today.minusDays(back.toLong()), trend, trend, firm = true)
+        return ScaleTrend.Change(day(days, 80.0), day(0, 80.0 + kilos)).pace?.let { it.kilos to it.monthly }
+    }
+
+    @Test
+    fun `the pace is told by the week and, over more than four months, by the month`() {
+        assertEquals(0.6 to false, pace(-2.6, 29))
+        assertEquals("up or down, the sign is with the change", 0.6 to false, pace(2.6, 29))
+        assertEquals(0.2 to false, pace(-3.0, 120))
+        assertEquals(0.8 to true, pace(-3.0, 121))
+        assertEquals(0.6 to true, pace(-7.3, 364))
+        assertNull("less than fifty grams a week", pace(-0.8, 120))
+    }
+
+    @Test
+    fun `there is a trend from the second day on, whatever the period`() {
+        assertFalse(scale(WEIGHT, listOf(kg(0, 80.0))).hasTrend)
+        assertFalse("twice on the same day", scale(WEIGHT, listOf(kg(0, 80.0), kg(0, 80.6, hour = 19))).hasTrend)
+        assertTrue(scale(WEIGHT, listOf(kg(0, 80.0), kg(1, 80.2))).hasTrend)
+        assertTrue("of long before the period", scale(WEIGHT, listOf(kg(0, 80.0), kg(80, 83.0))).hasTrend)
+    }
+
     @Test
     fun `the chart of a year has weeks and that of a month days`() {
         val scale = falling.let { (weights, fats) -> scale(WEIGHT, weights, fats) }

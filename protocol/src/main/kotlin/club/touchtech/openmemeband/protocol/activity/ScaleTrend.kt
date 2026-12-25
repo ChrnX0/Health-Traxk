@@ -33,6 +33,12 @@ public object ScaleTrend {
     /** The fewest days between the two ends of a change. */
     public const val APART: Int = 14
 
+    /** What water alone can change, as a part of the weight, and what a scale gets wrong of the fat, in points of the percentage. With few weighings both are more. */
+    public const val WATER: Double = 0.02
+    private const val WATER_OF_FEW = 0.03
+    public const val FAT_POINTS: Double = 2.6
+    private const val FAT_POINTS_OF_FEW = 4.0
+
     /** Whoever steps on the scale again wants to be sure of the same weighing. */
     private val AGAIN = Duration.ofMinutes(10)
 
@@ -162,7 +168,7 @@ public object ScaleTrend {
      */
     public fun weightMargin(change: Change): Double = tenths(change.from.trend * waterShare(change.few))
 
-    private fun waterShare(few: Boolean): Double = if (few) 0.03 else 0.02
+    private fun waterShare(few: Boolean): Double = if (few) WATER_OF_FEW else WATER
 
     /**
      * What a change of the fat has to pass to be more than the scale's own error, in points of the percentage. Over some months the change that a scale for the home
@@ -170,7 +176,7 @@ public object ScaleTrend {
      */
     public fun fatMargin(change: Change): Double = fatPoints(change.few)
 
-    private fun fatPoints(few: Boolean): Double = if (few) 4.0 else 2.6
+    private fun fatPoints(few: Boolean): Double = if (few) FAT_POINTS_OF_FEW else FAT_POINTS
 
     public fun weightChanged(change: Change): Boolean = abs(change.by) > weightMargin(change)
 

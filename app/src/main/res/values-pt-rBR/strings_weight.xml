@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A página do peso e a da gordura: a tendência, quanto ela mudou, do que o peso é feito e como se pesar. De onde vêm os números está em ScaleTrend. -->
+<resources>
+    <!-- A tendência e quanto ela mudou -->
+    <string name="wt_trend">Tendência</string>
+    <string name="wt_down">Caiu</string>
+    <string name="wt_up">Subiu</string>
+    <string name="wt_same">Sem mudança clara</string>
+    <string name="wt_only_one">Ainda não há tendência: para isso falta uma pesagem em outro dia.</string>
+    <string name="wt_a_week">cerca de %1$s por semana</string>
+    <string name="wt_a_month">cerca de %1$s por mês</string>
+    <string name="wt_no_difference">Sem diferença desde %1$s</string>
+    <string name="wt_from_to">De %1$s para %2$s desde %3$s</string>
+    <string name="wt_may_be_water">Uma diferença de até %1$s pode ser só água do corpo.</string>
+    <string name="wt_more_than_water">Passa de %1$s, o quanto a água do corpo pode mudar sozinha.</string>
+    <string name="wt_may_be_error">Uma diferença de até %1$s pode ser só erro da balança.</string>
+    <string name="wt_more_than_error">Passa de %1$s, o quanto uma balança de casa pode errar.</string>
+    <plurals name="wt_points">
+        <item quantity="one">%1$s\u00A0ponto percentual</item>
+        <item quantity="many">%1$s\u00A0pontos percentuais</item>
+        <item quantity="other">%1$s\u00A0pontos percentuais</item>
+    </plurals>
+    <string name="wt_no_change_yet">A primeira pesagem deste período foi %1$s, e a mudança aparece com outra pelo menos duas semanas depois.</string>
+    <plurals name="wt_left_out">
+        <item quantity="one">%1$,d\u00A0pesagem ficou de fora: está longe das outras e deve ser de outra pessoa.</item>
+        <item quantity="many">%1$,d\u00A0pesagens ficaram de fora: estão longe das outras e devem ser de outra pessoa.</item>
+        <item quantity="other">%1$,d\u00A0pesagens ficaram de fora: estão longe das outras e devem ser de outra pessoa.</item>
+    </plurals>
+
+    <!-- O gráfico e a lista -->
+    <string name="wt_each_day">Cada dia</string>
+    <string name="wt_each_week">Cada semana</string>
+    <string name="wt_tip_trend">tendência\u00A0%1$s</string>
+    <string name="wt_with_fat">gordura\u00A0%1$s</string>
+    <string name="wt_out">fora da tendência</string>
+
+    <!-- Do que o peso é feito -->
+    <string name="wt_parts">Gordura e massa magra</string>
+    <string name="wt_fat">Gordura</string>
+    <string name="wt_share">%1$s do peso</string>
+    <string name="wt_same_since">sem mudança clara desde %1$s</string>
+    <string name="wt_lean_is">Massa magra é todo o resto: músculos, ossos, órgãos e água.</string>
+    <string name="wt_parts_margin">Por erro da balança, a gordura pode variar até %1$s e a massa magra até %2$s.</string>
+
+    <!-- Como se pesar -->
+    <string name="wt_how">Como se pesar</string>
+    <string name="wt_how_same">Pese-se sempre na mesma hora e do mesmo jeito. O mais fácil é de manhã, depois de ir ao banheiro e antes de comer.</string>
+    <string name="wt_how_wait">Depois de comer, espere 2\u00A0horas. Não se pese logo depois de banho, sauna, exercício forte, álcool ou muita água: a água do corpo muda, e a gordura calculada erra mais.</string>
+    <string name="wt_how_often">Um dia sozinho diz pouco. Para a tendência, uma vez por semana já basta.</string>
+    <string name="wt_how_implant">Com marca-passo ou outro aparelho implantado, não use uma balança que mede gordura: ela passa uma corrente elétrica fraca pelo corpo.</string>
+
+    <!-- Como a tendência é calculada -->
+    <string name="wt_calc_first">De cada dia conta a primeira pesagem e, se você a repete em até 10\u00A0minutos, a do meio. Antes das %1$s ainda é o dia anterior.</string>
+    <string name="wt_calc_trend" formatted="false">A tendência é uma média em que cada dia pesa 10% menos que o dia seguinte. Quando você se pesa todo dia, a última semana faz metade dela.</string>
+    <string name="wt_calc_water" formatted="false">A água do corpo sozinha pode mudar o peso em cerca de 1\u00A0kg de um dia para o outro. Por isso, uma mudança só é dada como certa quando passa de 2% do peso, ou de 3% com menos de três dias de pesagem em quatro semanas. Mesmo assim, com o peso parado, até 5 em cada 100\u00A0dias mostram uma mudança que não houve.</string>
+    <string name="wt_calc_fat">Uma balança de casa não mede a gordura: calcula, a partir de uma corrente fraca que passa pelos pés, e pode ficar vários pontos longe de um laboratório. O que vale é a mudança ao longo de meses, quando passa de 2,6\u00A0pontos percentuais, ou de 4 com poucas pesagens.</string>
+    <string name="wt_calc_out" formatted="false">Fica de fora a pesagem que está a mais de 5% das outras das duas semanas em volta: deve ser de outra pessoa.</string>
+</resources>
