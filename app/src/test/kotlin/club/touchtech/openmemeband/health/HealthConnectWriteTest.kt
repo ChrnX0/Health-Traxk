@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ActivityIntensityRecord
@@ -65,6 +66,7 @@ class HealthConnectWriteTest {
         StrengthLogStore.sessions(app).forEach { StrengthLogStore.delete(app, it.id) }
         TrainingPlanStore.sessions(app).forEach { TrainingPlanStore.delete(app, it.id) }
         WellbeingStore.breathing(app).forEach { WellbeingStore.deleteBreathing(app, it.start) }
+        FeltEffortStore.deleteRange(app, 0, Long.MAX_VALUE)
         store = HealthStore(app)
         export = HealthConnectExport(app, store, connect) { 180 }.apply { enabled = true }
     }
@@ -262,6 +264,77 @@ class HealthConnectWriteTest {
             ExerciseSegment.EXERCISE_SEGMENT_TYPE_BENCH_PRESS, connect.there<ExerciseSessionRecord>().single().exerciseType,
         )
         assertEquals(if (fits) listOf(10, 8) else emptyList(), segments.map { it.repetitions })
+    }
+
+    /** How hard Health Connect has it that the only workout there was. */
+    private suspend fun effortThere() = connect.onlyWorkout().rateOfPerceivedExertion
+
+    /** The loads that Health Connect has of the sets of the only workout there. */
+    private suspend fun loadsThere() = connect.onlyWorkout().segments.map { it.weight?.inKilograms }
+
+    @Test
+    fun `the number a workout was given goes inside it, even in one the export no longer goes back to`() = runBlocking {
+        val old = hour - 20 * 86_400L
+        store.putWorkout(workout(old), null)
+        export.export()
+        assertNull(effortThere())
+        // Given, changed to that of a rest, which is a number too, and taken back.
+        listOf(7, 0, null).forEach { rating ->
+            FeltEffortStore.rate(app, workout(old).span, rating)
+            export.export()
+            assertEquals(rating?.toFloat(), effortThere())
+        }
+    }
+
+    @Test
+    fun `an older Health Connect gets the number once it takes one`() = runBlocking {
+        connect.missing = setOf(HealthConnectFeatures.FEATURE_EXERCISE_SESSION_IMPROVEMENTS)
+        val old = hour - 20 * 86_400L
+        store.putWorkout(workout(old), null)
+        FeltEffortStore.rate(app, workout(old).span, 7)
+        export.export()
+        // It lets the number go without a word: the app must not have it as sent.
+        assertNull(effortThere())
+        connect.missing = emptySet()
+        export.export()
+        assertEquals(7f, effortThere())
+    }
+
+    /** Sends what there is while this phone's Health Connect takes no load of a set, and again once it does. */
+    private suspend fun loadsLater() {
+        connect.missing = setOf(HealthConnectFeatures.FEATURE_EXERCISE_SESSION_IMPROVEMENTS)
+        export.export()
+        assertEquals(listOf(null, null), loadsThere())
+        connect.missing = emptySet()
+        export.export()
+        assertEquals(listOf(60.0, 65.0), loadsThere())
+    }
+
+    @Test
+    fun `an older Health Connect gets the loads inside a workout once it takes them`() = runBlocking {
+        val old = hour - 20 * 86_400L
+        store.putWorkout(workout(old, sport = 308, distance = null), null)
+        lift(old)
+        loadsLater()
+    }
+
+    @Test
+    fun `an older Health Connect gets the loads of a session only the phone knows once it takes them`() = runBlocking {
+        lift(hour)
+        loadsLater()
+    }
+
+    @Test
+    fun `the number goes along when the band's own record takes the place of the phone's`() = runBlocking {
+        store.putPhoneWorkout(workout(hour))
+        FeltEffortStore.rate(app, workout(hour).span, 8)
+        export.export()
+        val file = ActivityFileId(hour + 40, -12, 4, 1, 1, 1)
+        store.putBandWorkout(workout(hour + 40), file.key())
+        store.markParsed(file, ok = true, note = null)
+        export.export()
+        assertEquals(setOf("workout-${hour + 40}"), workoutsThere())
+        assertEquals(8f, effortThere())
     }
 
     @Test

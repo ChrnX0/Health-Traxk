@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseRouteResult
@@ -45,6 +46,19 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
     /** The places of routes that came back in all. */
     var places = 0
 
+    private val handed = HashMap<String?, ExerciseSessionRecord>()
+
+    /**
+     * The only workout there, with how hard it was and the loads of its sets too. Google's fake client loses both without a word, and so does the
+     * Health Connect of a phone without this feature.
+     */
+    suspend fun onlyWorkout(): ExerciseSessionRecord = there<ExerciseSessionRecord>().single().let { handed[it.metadata.clientRecordId] ?: it }
+
+    private fun keep(records: List<Record>) = records.filterIsInstance<ExerciseSessionRecord>().forEach {
+        val name = it.metadata.clientRecordId
+        if (has(HealthConnectFeatures.FEATURE_EXERCISE_SESSION_IMPROVEMENTS)) handed[name] = it else handed -= name
+    }
+
     private fun note(records: List<Record>) {
         val came = records.sumOf { ((it as? ExerciseSessionRecord)?.exerciseRouteResult as? ExerciseRouteResult.Data)?.exerciseRoute?.route?.size ?: 0 }
         mostPlaces = maxOf(mostPlaces, came)
@@ -59,7 +73,7 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
 
         override suspend fun insertRecords(records: List<Record>): InsertRecordsResponse {
             onCall(Call(writes = true, sends = records.mapNotNull { it.metadata.clientRecordId }))
-            return answered(fake.insertRecords(records))
+            return answered(fake.insertRecords(records).also { keep(records) })
         }
 
         override suspend fun deleteRecords(recordType: KClass<out Record>, recordIdsList: List<String>, clientRecordIdsList: List<String>) {

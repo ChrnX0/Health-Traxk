@@ -115,6 +115,9 @@ internal object HealthConnectExtras {
         session.exercises.flatMap { e -> e.sets.mapIndexed { i, s -> NotedSet(e.name, i, s) } }
     }
 
+    fun withoutLoads(session: StrengthLog.Session): StrengthLog.Session =
+        session.copy(exercises = session.exercises.map { e -> e.copy(sets = e.sets.map { it.copy(kg = null) }) })
+
     /**
      * Sets as segments of a session from [start] to [end]. The phone only knows when a set was noted, so a segment
      * is the time since the set before, rest included, and at most [LONGEST_SET_S].
@@ -152,13 +155,13 @@ internal object HealthConnectExtras {
         val end = Instant.ofEpochSecond(session.end)
         val segments = segments(session.start, session.end, type, sets)
         return Made(
-            id, session.start, noted(sets, null),
+            id, session.start, noted(sets),
             ExerciseSessionRecord(start, zone.rules.getOffset(start), end, zone.rules.getOffset(end), meta(id), type, segments = segments),
         )
     }
 
-    /** What the user's notes add to a workout, as one number to tell whether they changed. */
-    fun noted(sets: List<NotedSet>, plan: String?): Int = listOf(sets, plan).hashCode()
+    /** What the user's notes add to a workout, as one number to tell whether they changed. Without a [rating] it is the one of the versions that had none. */
+    fun noted(sets: List<NotedSet>, plan: String? = null, rating: Int? = null): Int = (if (rating == null) listOf(sets, plan) else listOf(sets, plan, rating)).hashCode()
 
     /**
      * Health Connect's name for an exercise the user typed in Portuguese or English; weight lifting when none fits.
