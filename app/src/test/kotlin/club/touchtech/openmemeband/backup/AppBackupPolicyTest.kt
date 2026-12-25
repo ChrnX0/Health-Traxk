@@ -18,6 +18,9 @@ class AppBackupPolicyTest {
         assertTrue(AppBackup.covered("files/irregular_rhythm.json"))
         // Nor does it send the days off back.
         assertTrue(AppBackup.covered("files/days_off.json"))
+        // Nor what it was asked to check. The history of changes stays on this phone, as its page says.
+        assertTrue(AppBackup.covered("files/band_choices.json"))
+        assertFalse(AppBackup.covered("shared_prefs/setting_memory.xml"))
         // Nobody else knows which workouts the user took out of the records.
         assertTrue(AppBackup.covered("files/records.json"))
         assertTrue(AppBackup.covered("files/face-previews/face1.png"))

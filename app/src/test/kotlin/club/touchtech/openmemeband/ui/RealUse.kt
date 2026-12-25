@@ -142,9 +142,10 @@ abstract class RealUse : RealApp() {
 
     /**
      * Android closes the app to have its memory back, as it also does to install an update, and starts it again [away] seconds
-     * later. Nobody is told: what was only in memory is gone, and the band finds the link cut. The files and the settings stay.
+     * later. Nobody is told: what was only in memory is gone, and the band finds the link cut. The files and the settings stay, but for
+     * what is done to them [meanwhile], with nothing of the app running.
      */
-    protected fun closedByAndroid(away: Long = 20) {
+    protected fun closedByAndroid(away: Long = 20, meanwhile: () -> Unit = {}) {
         leave()
         app.features.scope.cancel()
         assertTrue("part of the old app still runs", await { app.features.scope.coroutineContext.job.isCompleted })
@@ -155,6 +156,7 @@ abstract class RealUse : RealApp() {
         shadowOf(locations).requestLocationUpdateListeners.forEach(locations::removeUpdates)
         WorkoutGps.users.value = emptySet()
         ShadowSystemClock.advanceBy(Duration.ofSeconds(away))
+        meanwhile()
         // The same Application object stands for the new process, with nothing in it.
         for (name in listOf("manager", "features", "lastSeen", "starNudge", "updater")) {
             val field = OpenMemeBandApp::class.java.getDeclaredField("$name\$delegate").apply { isAccessible = true }

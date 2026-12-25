@@ -163,12 +163,12 @@ fun Disc(@DrawableRes icon: Int, container: Color, content: Color, size: Dp = 36
     }
 }
 
-/** The "nothing recorded" card on a detail screen. */
+/** The "nothing recorded" card on a detail screen. When it is [explained], what follows says why, and no sync would bring it. */
 @Composable
-fun NoDataCard(title: String = stringResource(R.string.h_no_data_title)) {
+fun NoDataCard(title: String = stringResource(R.string.h_no_data_title), explained: Boolean = false) {
     DetailCard {
         Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
-        Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = Omb.colors.textSecondary)
+        if (!explained) Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = Omb.colors.textSecondary)
     }
 }
 

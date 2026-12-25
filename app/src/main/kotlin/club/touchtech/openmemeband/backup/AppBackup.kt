@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteException
 import android.net.Uri
 import club.touchtech.openmemeband.BuildConfig
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import club.touchtech.openmemeband.protocol.backup.BackupFormat
@@ -34,7 +35,8 @@ import net.lingala.zip4j.model.enums.EncryptionMethod
 /**
  * Backs up the app's own data to one zip file, and restores it into this or another install (for
  * example from a test build into the release app). A backup holds the health database, QR codes,
- * cycle data, watch-face previews, the photos of the person's own watch face and the app's settings.
+ * cycle data, watch-face previews, the photos of the person's own watch face, the app's settings and what only the app knows of
+ * each band.
  *
  * Left out on purpose: the band and its auth key (sealed by this phone's Keystore, so unreadable
  * anywhere else; set the band up again after restoring), update settings, and logs.
@@ -47,8 +49,11 @@ import net.lingala.zip4j.model.enums.EncryptionMethod
 object AppBackup {
     private const val MANIFEST = "openmemeband-backup.json"
 
+    /** Written for the backup alone. A restore replaces what it covers, and what this phone told its bands since has to stand. */
+    internal const val BAND_CHOICES = "files/${SettingMemory.CHOICES}"
+
     /** Paths under the app's data folder that a backup covers; entries ending in "/" are folders. */
-    private val PATHS = listOf(
+    internal val PATHS = listOf(
         "databases/health.db",
         "databases/health.db-wal",
         "files/datastore/features.preferences_pb",
@@ -81,6 +86,7 @@ object AppBackup {
         "files/traxk_band.json",
         "files/vibrations.json",
         "files/firmware_answers.json",
+        BAND_CHOICES,
         "files/face-previews/",
         "files/photo_face.json",
         "files/photo-face/",
@@ -139,6 +145,7 @@ object AppBackup {
         try {
             // A consistent copy of the database (and its write-ahead log) while nothing writes to it.
             HealthStore.get(context).snapshotTo(File(tmp, "databases"))
+            SettingMemory.choices(context)?.let { File(tmp, BAND_CHOICES).apply { parentFile?.mkdirs() }.writeBytes(it) }
             val checksums = JSONObject()
             ZipOutputStream(openOutput().buffered()).use { zip ->
                 fun put(path: String, content: InputStream) {
@@ -148,10 +155,9 @@ object AppBackup {
                     zip.closeEntry()
                     checksums.put(path, digest.hex())
                 }
-                PATHS.filterNot { it.startsWith("databases/") }.flatMap { expand(base, it) }.forEach { path ->
-                    readWhole(File(base, path))?.let { put(path, it.inputStream()) }
-                }
-                for (path in listOf("databases/health.db", "databases/health.db-wal")) File(tmp, path).takeIf { it.isFile }?.let { put(path, it.inputStream()) }
+                val (made, kept) = PATHS.partition { it.startsWith("databases/") || it == BAND_CHOICES }
+                kept.flatMap { expand(base, it) }.forEach { path -> readWhole(File(base, path))?.let { put(path, it.inputStream()) } }
+                made.forEach { path -> File(tmp, path).takeIf { it.isFile }?.let { put(path, it.inputStream()) } }
                 zip.putNextEntry(ZipEntry(MANIFEST))
                 zip.write(manifest(checksums).toString(2).toByteArray())
                 zip.closeEntry()
@@ -247,7 +253,9 @@ object AppBackup {
             val format = m.optInt("format")
             val dbVersion = m.optInt("databaseVersion")
             if (m.optString("app") != "OpenMemeBand") return RestoreResult.NotABackup
-            if (format > BackupFormat.CURRENT || dbVersion > HealthStore.SCHEMA_VERSION) return RestoreResult.TooNew
+            // A newer version may keep more files than this one knows of, in the same format.
+            val more = m.optJSONObject("sha256")?.keys()?.asSequence().orEmpty().any { !covered(it) }
+            if (format > BackupFormat.CURRENT || dbVersion > HealthStore.SCHEMA_VERSION || more) return RestoreResult.TooNew
             if (!BackupFormat.supports(format) || dbVersion < 1 || m.optInt("files") != checksums.size) {
                 return RestoreResult.NotABackup
             }
@@ -294,8 +302,7 @@ object AppBackup {
     fun applyPending(context: Context) {
         val restore = RestoreFiles(
             context.dataDir, staging(context), File(context.noBackupFilesDir, "restore-rollback"),
-            PATHS + PATHS.filter { it.startsWith("shared_prefs/") }.map { "$it.bak" } +
-                listOf("databases/health.db-shm", "databases/health.db-journal"),
+            withCopies(PATHS) + listOf("databases/health.db-shm", "databases/health.db-journal"),
         )
         when (restore.applyPending()) {
             RestoreFiles.Result.INSTALLED -> LogBook.i("Restore applied")
@@ -342,6 +349,10 @@ object AppBackup {
     private fun expand(base: File, path: String): List<String> =
         if (!path.endsWith("/")) listOf(path)
         else File(base, path).walkTopDown().filter { it.isFile }.map { it.relativeTo(base).invariantSeparatorsPath }.toList()
+
+    /** With the .bak that each may have: left there, it would come back over what was restored. */
+    internal fun withCopies(paths: List<String>): List<String> =
+        paths + paths.filterNot { it.endsWith("/") || it.startsWith("databases/") }.map { "$it.bak" }
 
     private fun MessageDigest.hex(): String = digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
 

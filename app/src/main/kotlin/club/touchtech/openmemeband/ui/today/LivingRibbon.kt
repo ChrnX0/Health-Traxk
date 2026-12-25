@@ -342,8 +342,8 @@ private fun labelsOf(
                 MomentKind.WORKOUT -> add(Label(DayItem.Past(m), sportName(sports[m.start] ?: 0), lasted, 1, R.drawable.ic_directions_run, c.move))
                 MomentKind.WALK -> add(Label(DayItem.Past(m), stringResource(R.string.day_steps, formatInt(m.steps)), lasted, 6, R.drawable.ic_directions_walk, c.water))
                 MomentKind.PULSE_HIGH -> add(Label(DayItem.Past(m), stringResource(R.string.day_label_pulse), lasted, 4, R.drawable.ic_favorite, c.heart))
-                // The ribbon breaking says it already; the list spells it out.
-                MomentKind.NO_READING -> Unit
+                // The ribbon breaking says it already, and the list spells it out. Only what is known of it has a name here.
+                MomentKind.NO_READING -> m.missing?.why?.let { add(Label(DayItem.Past(m), stringResource(it.title), lasted, 7, it.icon, c.textSecondary)) }
             }
         }
         if (now != null) add(Label(DayItem.Now(now), nowText.capital(), nowNote, 0, R.drawable.ic_schedule, c.primary))
@@ -402,7 +402,7 @@ internal fun LivingList(
         if (day.moments.isEmpty()) Text(stringResource(R.string.ribbon_list_empty), style = Omb.text.body, color = c.textSecondary)
         lines.forEach { (item, text) ->
             val isNow = item is DayItem.Now
-            val opens = !isNow && (item as? DayItem.Past)?.moment?.kind != MomentKind.NO_READING
+            val opens = !isNow && (item as? DayItem.Past)?.moment?.let { it.kind == MomentKind.NO_READING && it.missing == null } != true
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     .then(if (opens) Modifier.clickable(role = Role.Button) { onOpen(item) } else Modifier).padding(vertical = 8.dp),

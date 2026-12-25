@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.putUsage
+import club.touchtech.openmemeband.protocol.activity.BandUse
 import club.touchtech.openmemeband.protocol.features.BandCapabilities
 import club.touchtech.openmemeband.protocol.features.BulkFile
 import club.touchtech.openmemeband.protocol.features.BulkFileAssembler
@@ -129,7 +130,10 @@ class BandUsage(
         LogBook.i("Usage record: ${read.lines.size} lines, ${read.unread.size} unread, $new new")
         told = true
         if (read.lines.isNotEmpty()) proved()
-        if (new > 0) _version.update { it + 1 }
+        if (new == 0) return
+        _version.update { it + 1 }
+        // When it wasn't worn explains what the days and the nights lack, on every page of them.
+        if (read.lines.any(BandUse::isChange)) store.notifyChanged()
     }
 
     fun onDisconnected() {

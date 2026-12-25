@@ -31,6 +31,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.protocol.activity.RecordMark
 import club.touchtech.openmemeband.protocol.activity.RecordProgress
+import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.StrengthLog.Entry
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords.Exercise
@@ -59,13 +60,20 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The exercises written down, found again as sets come and go; null until they are known. */
+/**
+ * What [read] makes of all the sessions written down, made again only as sets come and go; null until it is known. With years of sessions the file
+ * takes a while to read, so both are done in one go, off the main thread.
+ */
 @Composable
-internal fun rememberExercises(): List<Exercise>? {
+internal fun <T : Any> rememberStrengthLog(read: (List<StrengthLog.Session>) -> T): T? {
     val context = LocalContext.current
     val changes by StrengthLogStore.changes.collectAsStateWithLifecycle()
-    return produceState<List<Exercise>?>(null, changes) { value = withContext(Dispatchers.IO) { StrengthRecords.of(StrengthLogStore.sessions(context)) } }.value
+    return produceState<T?>(null, changes) { value = withContext(Dispatchers.IO) { read(StrengthLogStore.sessions(context)) } }.value
 }
+
+/** The exercises written down; null until they are known. */
+@Composable
+internal fun rememberExercises(): List<Exercise>? = rememberStrengthLog(StrengthRecords::of)
 
 /** All the exercises, from the one done last to the one done longest ago. */
 @Composable

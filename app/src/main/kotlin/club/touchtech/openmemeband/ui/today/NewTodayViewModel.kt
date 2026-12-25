@@ -28,11 +28,13 @@ import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepReferences
 import club.touchtech.openmemeband.health.TrainingPlanStore
 import club.touchtech.openmemeband.health.UsualChanges
+import club.touchtech.openmemeband.health.whyNoNight
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.activity.DayAhead
 import club.touchtech.openmemeband.protocol.activity.DayPace
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
+import club.touchtech.openmemeband.protocol.activity.MissingReadings
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
@@ -84,6 +86,8 @@ internal data class TodayPage(
     val usual: SleepReferences? = null,
     /** Null without a night on this day. */
     val stages: NightStages? = null,
+    /** Why there is no night, when the band says so. */
+    val noNight: MissingReadings.Stretch? = null,
 )
 
 internal class NewTodayViewModel(application: Application) : AndroidViewModel(application) {
@@ -188,11 +192,12 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
                 alarmAt?.takeIf { it <= end }?.let { add(DayAhead.Item(DayAhead.Kind.ALARM, it, onPhone = it != band?.second)) }
             }.sortedBy { it.start }
         }
+        val night = store.sleeps(from, dayEnd).byDay(zone).firstOrNull { it.date == date }
         return TodayPage(
             date = date,
             facts = TodayStory.Facts(
                 sleptMinutes = slept?.value?.toInt(),
-                inBedMinutes = store.sleeps(from, dayEnd).byDay(zone).firstOrNull { it.date == date }?.inBedOnly,
+                inBedMinutes = night?.inBedOnly,
                 sleepNormal = slept?.range?.let { TodayStory.Normal(it.low, it.typical.value, it.high, it.of) },
                 workoutAt = planned.firstOrNull()?.second,
                 alarmAt = alarmAt,
@@ -208,6 +213,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             rhythm = Occurrences.RHYTHM.of(store.alerts(dayStart, dayEnd)),
             usual = usual,
             stages = nightHistory.stagesOf(day),
+            noNight = if (night == null) store.whyNoNight(date, zone) else null,
         )
     }
 }
