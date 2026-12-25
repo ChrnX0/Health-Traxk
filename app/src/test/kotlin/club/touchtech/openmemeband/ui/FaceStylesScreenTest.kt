@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -212,6 +213,27 @@ class FaceStylesScreenTest : RealApp() {
         tap("Blue")
         assertPicked("Blue")
         assertSees("Voltar ao estilo Red")
+    }
+
+    /** The band keeps what came before the link fell, and won't take that file from the start again. */
+    @Test
+    fun `a face whose sending was cut goes on from there`() {
+        show(face("101", "Clássico", emptyList()))
+        band.looks.atPart = { if (it == 6) band.disconnect() }
+        choose(handsFile)
+        assertEquals("O envio parou antes do fim. Tente de novo.", (job() as FileJob.Failed).message)
+        val seen = CopyOnWriteArrayList<FileJob>()
+        band.looks.atPart = { seen += job() }
+        band.connect()
+        choose(handsFile)
+        assertEquals("Mostrador instalado: Hands", (job() as? FileJob.Done)?.message ?: "${job()}")
+        val from = band.looks.starts.last()
+        assertEquals(listOf(0, from), band.looks.starts)
+        assertTrue("it began again", from > 20_000)
+        val first = seen.first() as FileJob.Working
+        assertEquals("Continuando de onde parou", first.step)
+        assertEquals("the bar shows what is there already", 0.98f * from / handsFile.size, first.progress!!, 0.001f)
+        assertTrue("the bar went back", seen.zipWithNext().all { (before, now) -> (now as FileJob.Working).progress!! >= (before as FileJob.Working).progress!! })
     }
 
     @Test

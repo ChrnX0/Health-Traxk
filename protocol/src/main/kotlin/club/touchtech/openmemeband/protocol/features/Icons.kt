@@ -112,24 +112,25 @@ public object DataUpload {
      * CRC-32 of all that, split into numbered parts that each fit [chunkSize] with their 4-byte header.
      */
     public fun parts(uploadType: Int, data: ByteArray, resumePosition: Int, chunkSize: Int): List<ByteArray> {
+        val from = resumePosition.coerceIn(0, data.size)
         val inner = ByteArrayOutputStream()
         inner.write(0)
         inner.write(uploadType)
         inner.write(md5(data))
         inner.writeLe32(data.size.toLong())
-        inner.write(data, resumePosition.coerceIn(0, data.size), data.size - resumePosition.coerceIn(0, data.size))
+        inner.write(data, from, data.size - from)
         val body = inner.toByteArray()
         val crc = CRC32().apply { update(body) }.value
         val blob = ByteArrayOutputStream().apply { write(body); writeLe32(crc) }.toByteArray()
 
-        val room = chunkSize - 4
-        val count = (blob.size + room - 1) / room
-        return (0 until count).map { i ->
-            val part = blob.copyOfRange(i * room, minOf(blob.size, (i + 1) * room))
+        // Of a file that goes on from the middle, the last part has the whole sum: the band only joins one split in two when it took the file from the start.
+        val lastStart = if (from > 0) body.size else blob.size
+        val starts = (0 until blob.size step chunkSize - 4).map { minOf(it, lastStart) }
+        return starts.mapIndexed { i, start ->
             ByteArrayOutputStream().apply {
-                write(count and 0xFF); write(count ushr 8 and 0xFF)
+                write(starts.size and 0xFF); write(starts.size ushr 8 and 0xFF)
                 write((i + 1) and 0xFF); write((i + 1) ushr 8 and 0xFF)
-                write(part)
+                write(blob, start, starts.getOrElse(i + 1) { blob.size } - start)
             }.toByteArray()
         }
     }

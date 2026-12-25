@@ -381,13 +381,14 @@ Rules for large files:
 | Chunk size | Ack field 5. When it is missing, use **2048**. Some bands send 4096. The Band 10's value is not yet confirmed: log it |
 | Request field 4 (u32) | Optional. Leave it out |
 | Bands without the 22/0 handshake | Send the parts at `FacePrepareReply.4`, or 4096. The Band 10 supports the handshake, so treat a "not supported" answer as an error |
-| Resume (ack field 4 > 0) | Send `data[resume..]`. It is not settled whether the length field in the blob header must then be the full size or the size minus the offset; the CRC covers header + data from the offset. Not yet confirmed on hardware. Start from 0. If the band asks for a resume offset > 0, log it, abort and retry once later |
+| Resume (ack field 4 > 0) | The band still has that many bytes of this file (same MD5) from an upload that was cut, and goes on from there; nothing makes it begin again. Send the same header, `data[resume..]` and the CRC of those two, with the parts numbered from 1. The length in the header can stay the full size: the band goes by the size in the request. **All four bytes of the CRC must be in the last part**: the band only puts a CRC together from two parts in a file that it takes from the first byte. Read in the program of firmware 3.2.7 |
 | Part numbering | 1..N across the whole blob. The header goes in the first part and the CRC in the last |
 | Flow control | The band acknowledges each part at the transport level. Send with a small window (a few frames in flight). Fail if **40 s** pass between two part ACKs |
 | Progress | Parts acknowledged out of the total. Show 100 % only when the type-specific result arrives (4/5 or 20/2) |
 | Completion | There is none at the type-22 level: the upload ends when the last part is acknowledged. The type-specific message (4/5 for faces, 20/2 for apps) reports success |
 | Ack timeout | 8 s for the 22/0 ack |
-| Disconnect | The upload fails. There is no automatic resume. Tell the user and let them retry |
+| Disconnect | The upload fails. The band keeps what arrived, and an upload of the same file later goes on from there. An upload of another file of the same kind makes it drop those bytes. Read in the program of firmware 3.2.7 |
+| Errno (ack field 2) | 0 go on, 1 busy, 2 the same file is being sent already, 3 no space, 4 low battery, 5 anything else. Read in the program of firmware 3.2.7 |
 
 **Upload control, 22/1.** Not yet confirmed on hardware. `DataUpload.3` is `{1: i32 control, 2: u32, 3: bytes}`.
 - B→P: control **3** means the band cancelled the transfer. Stop sending at once and report "the band cancelled".
@@ -457,7 +458,7 @@ General rules:
 3. **Handshake.**
    - Send 22/0 `{1: {1: 16, 2: md5, 3: size}}`. Wait 8 s for the 22/0 ack.
    - Stop if errno ≠ 0, or if the ack's md5 is present and different.
-   - If resume > 0, abort (§3).
+   - If resume > 0, send from that byte on (§3), and count what is there already in the progress.
    - Chunk size: the ack's field 5, or 2048 if it's missing.
 4. **Send the parts.**
    - Build them as in §3.
@@ -509,7 +510,7 @@ General rules:
 
 1. Does the Band 10 send 4/5 after a face upload, and 20/2 after an RPK upload? With what timing? By the program of firmware 3.2.7 the 4/5 always comes (§1.5).
 2. Does a real band give the 4/4 codes of §1.6? They were read in the program of firmware 3.2.7, except 0 and 2.
-3. What chunk size does the Band 10 put in the 22/0 ack for large files? Does it ever ask for a resume offset, and if so which length field (full or remaining) is right?
+3. What chunk size does the Band 10 put in the 22/0 ack for large files? Does an upload that was cut go on from its offset as §3 says?
 4. What are the RPK prepare failure codes? Does 20/3 get a reply?
 5. What exactly is the RPK fingerprint (a digest of the signing certificate)?
 6. What do 22/1 control 3, 20/10 and the unknown fields (ack field 3, `FacePrepareReply.3`, `Rpk.3.2`) mean?

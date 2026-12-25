@@ -252,7 +252,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
 
     /** Says in its list which version of each face it has. */
     @Volatile var tellsVersions = true
-    private val looks = BandFaces(this)
+    val looks = BandFaces(this)
 
     class QuickApp(val id: String, val name: String, val removable: Boolean = true)
 

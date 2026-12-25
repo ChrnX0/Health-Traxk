@@ -60,27 +60,52 @@ class BandFaces(private val band: SimulatedBand) {
         }
     }
 
-    private var parts = arrayOfNulls<ByteArray>(0)
+    /** The file that is on its way: the sum that names it, what is already kept of it, and the parts that came since it was announced. */
+    private var named = ByteArray(0)
+    private var kept = ByteArray(0)
+    private var parts = emptyList<ByteArray>()
 
-    /** The answer to 22/0: it takes any file, from its first byte. */
+    /** From which byte each file was asked for, in the order that they were announced. */
+    val starts = mutableListOf<Int>()
+
+    /** Called with the number of each part that arrives, before it is taken. */
+    @Volatile var atPart: (Int) -> Unit = {}
+
+    /**
+     * The answer to 22/0. A file that was cut goes on from what is there of it, and can't be had to begin again. Any other file makes
+     * it forget that one, and begins with its first byte.
+     */
     fun announced(file: Message?): Fields {
-        parts = arrayOfNulls(0)
-        return Fields().message(2, Fields().bytes(1, file?.bytes(2) ?: ByteArray(0)).int(2, 0).int(4, 0).int(5, PART))
+        val name = file?.bytes(2) ?: ByteArray(0)
+        kept = if (name.contentEquals(named)) kept + parts.joined().drop(HEAD) else ByteArray(0)
+        named = name
+        parts = emptyList()
+        starts += kept.size
+        return Fields().message(2, Fields().bytes(1, name).int(2, 0).int(4, kept.size).int(5, PART))
     }
 
     /** One part of the file that was announced. With the last it tells what became of the face, which it has put on by itself. */
     fun part(bytes: ByteArray) {
         val head = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         val count = head.getShort().toInt()
-        if (parts.size != count) parts = arrayOfNulls(count)
-        parts[head.getShort() - 1] = bytes.drop(4).toByteArray()
-        if (parts.any { it == null }) return
-        val whole = parts.fold(ByteArray(0)) { all, part -> all + part!! }
-        parts = arrayOfNulls(0)
-        val sum = ByteBuffer.wrap(whole).order(ByteOrder.LITTLE_ENDIAN).getInt(whole.size - 4)
-        check(sum == CRC32().apply { update(whole, 0, whole.size - 4) }.value.toInt()) { "the file arrived with a wrong sum" }
-        if (whole[1].toInt() == DataUpload.TYPE_WATCHFACE) install(whole.copyOfRange(22, whole.size - 4))
+        val number = head.getShort().toInt()
+        atPart(number)
+        check(number == parts.size + 1) { "part $number came after part ${parts.size}" }
+        parts += bytes.copyOfRange(4, bytes.size)
+        if (number < count) return
+        // It only puts the sum together from two parts when the file began with its first byte.
+        check(kept.isEmpty() || parts.last().size >= SUM) { "the sum of a file that went on from byte ${kept.size} came in two parts" }
+        val came = parts.joined()
+        val type = came[1].toInt()
+        check(ByteBuffer.wrap(came).order(ByteOrder.LITTLE_ENDIAN).getInt(came.size - SUM) == CRC32().apply { update(came, 0, came.size - SUM) }.value.toInt()) { "the file arrived with a wrong sum" }
+        val whole = kept + came.copyOfRange(HEAD, came.size - SUM)
+        check(DataUpload.md5(whole).contentEquals(named)) { "what arrived isn't the file that was announced" }
+        named = ByteArray(0)
+        parts = emptyList()
+        if (type == DataUpload.TYPE_WATCHFACE) install(whole)
     }
+
+    private fun List<ByteArray>.joined() = fold(ByteArray(0)) { all, part -> all + part }
 
     private fun install(data: ByteArray) {
         val file = checkNotNull(BandFilesFormat.face(data))
@@ -110,7 +135,11 @@ class BandFaces(private val band: SimulatedBand) {
         /** What 4/5 says of a face that is installed and in use. */
         const val PUT_ON = 3
 
-        /** How much of a file it takes at a time. */
+        /** How much of a file it takes at a time, with the numbers of the part. */
         private const val PART = 4_096
+
+        /** What comes before the file in its first part, and after it in its last. */
+        private const val HEAD = 22
+        private const val SUM = 4
     }
 }

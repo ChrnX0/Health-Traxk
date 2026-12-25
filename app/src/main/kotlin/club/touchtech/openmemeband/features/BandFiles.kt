@@ -358,17 +358,18 @@ class BandFiles(
         LogBook.i("Band answered the $what upload: errno ${ack.errno}, resume ${ack.resumePosition}, chunk ${ack.chunkSize}")
         if (ack.errno != 0) throw Stop(text(R.string.traxk_file_upload_refused, ack.errno))
         if (ack.md5 != null && !ack.md5.contentEquals(md5)) throw Stop(text(R.string.traxk_file_upload_other))
-        if (ack.resumePosition > 0) throw Stop(text(R.string.traxk_file_upload_resume))
 
-        val parts = DataUpload.parts(type, data, 0, ack.chunkSize)
+        // It goes on by itself from what it has of this very file, when an earlier upload was cut.
+        val parts = DataUpload.parts(type, data, ack.resumePosition, ack.chunkSize)
         val done = CompletableDeferred<String?>()
-        val sending = text(R.string.traxk_file_sending)
-        _job.value = FileJob.Working(sending, 0f)
+        val sending = text(if (ack.resumePosition > 0) R.string.traxk_file_going_on else R.string.traxk_file_sending)
+        val there = (ack.resumePosition.toFloat() / data.size).coerceIn(0f, 1f)
+        _job.value = FileJob.Working(sending, there * 0.98f)
         val started = connection.sendBulkPaced(
             parts,
             what,
             cancelled = { bandCancelled },
-            onProgress = { sent, total -> _job.value = FileJob.Working(sending, sent.toFloat() / total * 0.98f) },
+            onProgress = { sent, total -> _job.value = FileJob.Working(sending, (there + (1 - there) * sent / total) * 0.98f) },
             onDone = { done.complete(it) },
         )
         if (!started) throw Stop(text(R.string.band_not_connected))
