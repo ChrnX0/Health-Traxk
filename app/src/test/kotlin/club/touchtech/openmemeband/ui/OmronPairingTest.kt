@@ -127,6 +127,7 @@ class OmronPairingTest : RealOmron() {
             // The first two wait the whole minute that the person has to press the button.
             if (happens === ways[0].third || happens === ways[1].third) pass(Duration.ofSeconds(62))
             assertOnSheet(says)
+            if (happens === ways[0].third) assertOnSheet("com o “P” piscando")
             assertFalse("'$says' is told while it still searches", inFront().any { "Procurando" in words(it) })
             assertFalse("on with '$says'", reader(monitor).state.value.on)
             happens(false)

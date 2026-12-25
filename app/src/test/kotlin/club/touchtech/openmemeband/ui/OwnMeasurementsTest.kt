@@ -133,6 +133,18 @@ class OwnMeasurementsTest : RealOmron() {
         assertGone("129/81 mmHg")
     }
 
+    @Test
+    fun `a pressure of long ago isn't on Hoje`() {
+        monitor.press(0, today("00:01").minusDays(40), 121, 78, 62)
+        paired(monitor)
+        open(height = 6_000)
+        settle(2_000)
+        assertGone("Pressão arterial")
+        monitor.press(0, today("00:01").minusDays(29), 118, 76, 64)
+        reads(monitor)
+        assertSees("118/76 mmHg")
+    }
+
     // --- the page of a measure ---
 
     @Test
@@ -169,6 +181,18 @@ class OwnMeasurementsTest : RealOmron() {
         scale.weigh(0, today("00:01"), 80.4)
         reads(scale)
         assertSees("80,4 kg")
+    }
+
+    @Test
+    fun `a measurement of long before the page shows is told by its day, once it is read`() {
+        paired(scale)
+        open(height = 6_000)
+        go(Route.OtherAppMetric("weight"))
+        assertSees("Nada gravado neste período.")
+        assertGone("O registro mais recente é de")
+        scale.weigh(0, today("00:01").minusDays(40), 81.0)
+        reads(scale)
+        assertSees("O registro mais recente é de")
     }
 
     @Test

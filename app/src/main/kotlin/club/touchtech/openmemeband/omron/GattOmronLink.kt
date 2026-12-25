@@ -30,7 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * something for want of it, and here it is only waited for: the device refuses whatever it is asked meanwhile.
  */
 @SuppressLint("MissingPermission") // A refusal is caught where Android is asked for something.
-internal class GattOmronLink private constructor(private val context: Context, private val device: BluetoothDevice) : OmronLink {
+internal class GattOmronLink private constructor(private val context: Context, private val device: BluetoothDevice, private val asking: (Boolean) -> Unit) : OmronLink {
     private enum class Kind { SEARCH, SWITCH, WRITE, READ }
 
     private class Answer(val status: Int, val bytes: ByteArray? = null)
@@ -65,6 +65,9 @@ internal class GattOmronLink private constructor(private val context: Context, p
 
     /** Android began to pair with it during this link. */
     @Volatile private var pairing = false
+
+    /** What [asking] was told last. */
+    private var asks = false
 
     /** The device took something that it takes only from a phone that is paired. */
     @Volatile private var trusted = false
@@ -160,7 +163,14 @@ internal class GattOmronLink private constructor(private val context: Context, p
 
     private fun bond(): Int = allowed { device.bondState }
 
-    private fun isPairing(): Boolean = (bond() == BluetoothDevice.BOND_BONDING).also { if (it) pairing = true }
+    /** Android asks the person as soon as it begins to pair. */
+    private fun isPairing(): Boolean = (bond() == BluetoothDevice.BOND_BONDING).also {
+        if (it) pairing = true
+        if (it != asks) {
+            asks = it
+            asking(it)
+        }
+    }
 
     private suspend fun untilPaired() {
         if (!isPairing()) return
@@ -324,12 +334,12 @@ internal class GattOmronLink private constructor(private val context: Context, p
     private fun BluetoothGattCharacteristic.has(property: Int) = properties and property != 0
 
     companion object {
-        /** Throws an [OmronError] when the [device] can't be reached. */
-        suspend fun to(device: BluetoothDevice, context: Context): OmronLink {
+        /** Throws an [OmronError] when the [device] can't be reached. [asking] is told when Android begins to ask the person whether to pair, and when that is over. */
+        suspend fun to(device: BluetoothDevice, context: Context, asking: (Boolean) -> Unit = {}): OmronLink {
             if (!PairedDevices.isBluetoothOn(context)) throw OmronError(OmronTrouble.BLUETOOTH_OFF, "Bluetooth is off")
             repeat(CONNECT_TRIES) { attempt ->
                 if (attempt > 0) delay(CONNECT_AGAIN_MS)
-                val link = GattOmronLink(context.applicationContext ?: context, device)
+                val link = GattOmronLink(context.applicationContext ?: context, device, asking)
                 try {
                     link.open()
                     return link

@@ -33,6 +33,8 @@
     <string name="omron_blink_monitor">Hold its Bluetooth button until “P” blinks.</string>
     <string name="omron_reading">Reading the measurements: %1$d%%</string>
     <string name="omron_keep_near">Keep the device near the phone.</string>
+    <string name="omron_asking">Accept the pairing on Android</string>
+    <string name="omron_asking_sub">If no window opened, pull down the notifications and touch the question. It can come twice, and waits for 30\u00A0seconds each time.</string>
     <string name="omron_who">Which one is you?</string>
     <string name="omron_who_sub">The device keeps each person’s measurements apart. Only yours stay in the app.</string>
     <string name="omron_user">User %1$d</string>

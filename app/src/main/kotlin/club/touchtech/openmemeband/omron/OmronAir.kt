@@ -20,6 +20,6 @@ internal interface OmronAir {
      */
     fun calls(): Flow<OmronNear>
 
-    /** Throws an [OmronError] when it can't be reached. */
-    suspend fun connect(address: String): OmronLink
+    /** Throws an [OmronError] when it can't be reached. [asking] is told when Android begins to ask the person whether to pair, and when that is over. */
+    suspend fun connect(address: String, asking: (Boolean) -> Unit = {}): OmronLink
 }

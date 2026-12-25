@@ -303,6 +303,7 @@ class OmronScreenTest : RealOmron() {
         val all = listOf("Peso" to "82,4 kg", "Gordura corporal" to "28,1%", "Músculo esquelético" to "31,9%", "Gordura visceral" to "nível 11", "Metabolismo basal" to "1.712 kcal", "IMC" to "26,0")
         fun assertAll() = all.forEach { said -> assertTrue("$said in ${inFront().map(::words)}", await { inFront().map(::words).any { said.first in it && said.second in it } }) }
         assertAll()
+        assertTrue("${rows()}", rows().single().let { "82,4 kg" in it && "Gordura corporal: 28,1%" in it })
         tap(rows().single())
         assertAll()
     }

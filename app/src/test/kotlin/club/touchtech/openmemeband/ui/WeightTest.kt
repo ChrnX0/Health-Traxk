@@ -9,12 +9,14 @@ import androidx.health.connect.client.units.Pressure
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.FakeHealthConnect
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.bodyReadings
 import club.touchtech.openmemeband.health.deleteOmron
+import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
@@ -33,6 +35,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -177,7 +180,33 @@ class WeightTest : RealUse() {
         assertWeight(80.4, "80,4 kg")
     }
 
+    /** Switched off, the app shows nothing that other apps wrote. It was still the last weight known, and the user's. */
+    @Test
+    fun `with Health Connect off the weight of another app leaves Hoje and stays the user's`() {
+        weighs(80.4)
+        useAtRest()
+        assertWeight(80.4, "80,4 kg")
+        withoutHealthConnect()
+        dropScreen()
+        open()
+        assertSees("Passos")
+        settle(2_000)
+        assertGone("Último peso")
+        assertEquals(80.4f, band.fromPhone.weight)
+    }
+
     // --- the scale that this phone reads itself ---
+
+    /** The first reading of all comes page by page, and Android may end the app in the middle of it. */
+    @Test
+    fun `a weight of another app doesn't count while only part of them was read`() {
+        withoutHealthConnect()
+        useAtRest()
+        val now = Instant.now().epochSecond
+        app.features.health.store.putExternal(listOf(ExternalRow("w", "weight", now - 60, now - 60, null, 82.0, app = "com.scale")), pass = 1)
+        stepsOn(80.4, Instant.now().minusSeconds(3_600))
+        assertWeight(80.4, "80,4 kg", by = "Balança Omron")
+    }
 
     @Test
     fun `the weight of the own scale is the weight everywhere, with Health Connect off too`() {
@@ -222,6 +251,18 @@ class WeightTest : RealUse() {
     }
 
     @Test
+    fun `with Health Connect off an own weighing deleted here gives way to the one before too`() {
+        val store = app.features.health.store
+        withoutHealthConnect()
+        useAtRest()
+        stepsOn(82.0, Instant.now().minusSeconds(120))
+        stepsOn(60.0)
+        assertTrue("the band was told ${band.fromPhone.weight}", await { band.fromPhone.weight == 60.0f })
+        store.deleteOmron(OmronModel.SCALE, store.bodyReadings(0, Long.MAX_VALUE).single { it.reading.kg == 60.0 }.id)
+        assertWeight(82.0, "82,0 kg", by = "Balança Omron")
+    }
+
+    @Test
     fun `without the permission for other apps the own scale still says that it measured the weight`() {
         weighs(82.0, Instant.now().minusSeconds(3_600))
         useAtRest()
@@ -256,6 +297,19 @@ class WeightTest : RealUse() {
         go(Route.MetricDetail(Metric.CALORIES, yesterday))
         assertSees(kcal(rest(90.0, yesterday)))
         assertSees(kcal(450 + rest(90.0, yesterday)))
+    }
+
+    /** The last weight is the same as before, and only that day has another one. */
+    @Test
+    fun `an open day follows an older weighing that is read later`() {
+        withoutHealthConnect()
+        burned(yesterday, 450)
+        stepsOn(80.0)
+        useAtRest()
+        go(Route.MetricDetail(Metric.CALORIES, yesterday))
+        assertSees(kcal(rest(80.0, yesterday)))
+        stepsOn(90.0, yesterday.minusDays(2).atTime(8, 0).atZone(zone).toInstant())
+        assertSees(kcal(rest(90.0, yesterday)))
     }
 
     // --- however it came ---

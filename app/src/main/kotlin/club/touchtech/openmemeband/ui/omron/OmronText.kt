@@ -82,6 +82,7 @@ internal fun OwnReading<*>.moment(): String {
 internal fun OmronStep.title(model: OmronModel): String = when (this) {
     OmronStep.Looking -> stringResource(model.pick(R.string.omron_looking_scale, R.string.omron_looking_monitor))
     OmronStep.Connecting -> stringResource(R.string.bn_connecting)
+    OmronStep.Asking -> stringResource(R.string.omron_asking)
     is OmronStep.Reading -> stringResource(R.string.omron_reading, if (of == 0) 0 else done * 10 / of * 10)
 }
 
@@ -91,7 +92,7 @@ internal fun OmronStep.todo(model: OmronModel, pairing: Boolean): String = strin
     when (this) {
         OmronStep.Looking if pairing -> model.pick(R.string.omron_blink_scale, R.string.omron_blink_monitor)
         OmronStep.Looking -> model.pick(R.string.omron_step_press_scale, R.string.omron_step_press_monitor)
-        OmronStep.Connecting if pairing -> R.string.omron_step_accept
+        OmronStep.Asking -> R.string.omron_asking_sub
         OmronStep.Connecting, is OmronStep.Reading -> R.string.omron_keep_near
     },
 )

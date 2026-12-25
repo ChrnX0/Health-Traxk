@@ -43,8 +43,11 @@ internal sealed interface OmronStep {
     /** Waiting for it to call: somebody has to press its button. */
     data object Looking : OmronStep
 
-    /** It answered. On the first visit Android may ask here whether to pair with it. */
+    /** It answered. */
     data object Connecting : OmronStep
+
+    /** Android asks the person whether to pair with it. It does on the first visit, and again if either of the two loses the pairing. */
+    data object Asking : OmronStep
 
     data class Reading(val done: Int, val of: Int) : OmronStep
 }
@@ -177,7 +180,10 @@ internal class OmronReader(
     }
 
     private suspend fun pair(near: OmronNear, told: (OmronStep) -> Unit, taken: () -> Unit): OmronEntry =
-        air.connect(near.address).use { link -> pair(near, OmronSession(link, model, ::here), told, taken) }
+        connect(near.address, told).use { link -> pair(near, OmronSession(link, model, ::here), told, taken) }
+
+    private suspend fun connect(address: String, told: (OmronStep) -> Unit): OmronLink =
+        air.connect(address) { asking -> told(if (asking) OmronStep.Asking else OmronStep.Connecting) }
 
     private suspend fun pair(near: OmronNear, session: OmronSession, told: (OmronStep) -> Unit, taken: () -> Unit): OmronEntry {
         val name = session.model()
@@ -342,7 +348,7 @@ internal class OmronReader(
         told(OmronStep.Looking)
         val near = listening { it.address == paired.address } ?: throw notFound()
         told(OmronStep.Connecting)
-        val read = air.connect(paired.address).use { link -> OmronSession(link, model, ::here).read(paired.key, people, told) }
+        val read = connect(paired.address, told).use { link -> OmronSession(link, model, ::here).read(paired.key, people, told) }
         return OmronEntry.Who(read, mark(paired.address), near.call?.clockSet != false)
     }
 

@@ -148,15 +148,16 @@ class OmronReaderTest {
     fun `while Android asks the person whether to pair, that is what is told`() = runTest {
         start()
         air.asks = true
+        scale.weigh(1, here.minusHours(1), 82.1)
         hold()
         val asked = listOf(OmronStep.Looking, OmronStep.Connecting, OmronStep.Asking, OmronStep.Connecting)
         val steps = mutableListOf<OmronStep>()
         assertTrue(reader.pair(steps::add) is OmronEntry.Who)
-        assertEquals(asked + OmronStep.Reading(0, 60), steps.take(5))
+        assertEquals(asked + OmronStep.Reading(0, 30), steps.take(5))
         // The phone may lose its half of the pairing later, and then it asks in the middle of any reading.
         steps.clear()
         val who = reader.look(steps::add) as OmronEntry.Who
-        assertEquals(asked + OmronStep.Reading(0, 60), steps.take(5))
+        assertEquals(asked + OmronStep.Reading(0, 30), steps.take(5))
         assertNull(reader.choose(who, 1))
         steps.clear()
         val watch = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { reader.state.collect { state -> state.step?.let(steps::add) } }
