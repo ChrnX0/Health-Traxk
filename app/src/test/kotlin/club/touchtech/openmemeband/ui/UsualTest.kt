@@ -231,7 +231,7 @@ class UsualTest : InTheMorning() {
         go(Route.MetricDetail(Metric.HEART_RATE))
         assertEquals("the page of the pulse", "49–55", ends(said("Coração em repouso: ", "seu normal")))
         go(Tab.TRENDS)
-        assertSees("Seu normal das últimas 6 semanas é 43–60 ms")
+        assertSees("Seu normal das últimas 6 semanas vai de 43 a 60 ms")
         go(Route.SportZones)
         tap("Todos os esportes")
         tap("Reserva")
@@ -269,9 +269,9 @@ class UsualTest : InTheMorning() {
         backFromAnIllness(marked = false)
         open()
         go(Tab.TRENDS)
-        assertSees("é 18–87 ms")
+        assertSees("vai de 18 a 87 ms")
         markTheIllness()
-        assertSees("é 43–60 ms")
+        assertSees("vai de 43 a 60 ms")
     }
 
     /** Four weeks, 23:00 to 06:30 before a work day and 00:30 to 09:00 before a free one, but for the nights [away]: those are all [hours]. */
@@ -325,9 +325,9 @@ class UsualTest : InTheMorning() {
         backFromAnIllness(marked = false)
         open()
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        assertEquals("41 bpm a 72 bpm, a partir de 19 dias", under("Frequência em repouso normal"))
+        assertEquals("41 a 72 bpm, a partir de 19 dias", under("Frequência em repouso normal"))
         markTheIllness()
-        assertSees("49 bpm a 55 bpm, a partir de 12 dias")
+        assertSees("49 a 55 bpm, a partir de 12 dias")
     }
 
     @Test

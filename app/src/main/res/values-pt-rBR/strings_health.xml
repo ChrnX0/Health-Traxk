@@ -300,7 +300,7 @@
     <string name="trends_hrv_below">Abaixo do habitual</string>
     <string name="trends_hrv_above">Acima do habitual</string>
     <string name="trends_hrv_week">Média de 7\u00A0dias: %1$d\u00A0ms</string>
-    <string name="trends_hrv_range">Seu normal das últimas 6\u00A0semanas é %1$d–%2$d\u00A0ms</string>
+    <string name="trends_hrv_range">Seu normal das últimas 6\u00A0semanas vai de %1$d a %2$d\u00A0ms</string>
     <string name="info_about">Sobre %1$s</string>
     <string name="info_heading_what">O que é</string>
     <string name="info_heading_how">Como interpretar</string>
@@ -358,6 +358,7 @@
     <string name="workouts_split_rest">Últimos %1$s\u00A0km: %2$s</string>
     <string name="workouts_split_pace">%1$d\u00A0min %2$d\u00A0s por km</string>
     <string name="workouts_split_pace_minutes">%1$d\u00A0min por km</string>
+    <string name="workouts_split_cadence">%1$d\u00A0passos por minuto</string>
     <string name="workouts_split_climb">subida de %1$d\u00A0m</string>
     <string name="today_avg_full_days">Média, dias completos</string>
 </resources>

@@ -180,7 +180,19 @@ fun dayName(day: LocalDate, inside: Boolean = false): String {
 
 /** A word that has a capital where it begins a text, and none [inside] one. */
 @Composable
-internal fun word(@StringRes id: Int, inside: Boolean): String = stringResource(id).let { if (inside) it.replaceFirstChar(Char::lowercase) else it }
+internal fun word(@StringRes id: Int, inside: Boolean): String = stringResource(id).let { if (inside) it.insideText() else it }
+
+/** "Cafeína tarde" as it stands after other words: "cafeína tarde". A name with capitals of its own, such as "VFC" or "SpO₂", keeps them. */
+internal fun String.insideText(): String = if (substringBefore(' ').drop(1).any(Char::isUpperCase)) this else replaceFirstChar(Char::lowercase)
+
+/** The first end of a range, without its unit where the last says the same one after it: "53 a 61 bpm", but "94% a 97%" and "1h 26m a 2h 05m". */
+internal fun startOfRange(first: String, last: String): String {
+    val (number, unit) = ONE_AMOUNT.matchEntire(first)?.destructured ?: return first
+    return if (ONE_AMOUNT.matchEntire(last)?.groupValues?.get(2) == unit) number else first
+}
+
+/** A number and, after a fixed space, its unit. */
+private val ONE_AMOUNT = Regex("([−+-]?[\\d.,]+)(\u00A0\\D+)")
 
 /** "Today, 08:40" for a reading's time. */
 @Composable

@@ -138,8 +138,8 @@
     <!-- "Monday night" -->
     <string name="trends_hrv_night">%1$s\u00A0night</string>
     <string name="trends_hrv_week">7-day average %1$d\u00A0ms</string>
-    <!-- "Your usual of the last 6 weeks is 38–55 ms" -->
-    <string name="trends_hrv_range">Your usual of the last 6\u00A0weeks is %1$d–%2$d\u00A0ms</string>
+    <!-- "Your usual of the last 6 weeks is 38 to 55 ms" -->
+    <string name="trends_hrv_range">Your usual of the last 6\u00A0weeks is %1$d to %2$d\u00A0ms</string>
     <!-- Shown until there are enough nights to know the usual: "4 nights so far · your usual shows after 8" -->
     <plurals name="trends_hrv_range_pending">
         <item quantity="one">%1$d\u00A0night so far\u00A0· your usual shows after %2$d</item>

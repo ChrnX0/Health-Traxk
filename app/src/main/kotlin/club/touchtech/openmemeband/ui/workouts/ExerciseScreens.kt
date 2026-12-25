@@ -55,6 +55,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.startOfRange
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -172,7 +173,8 @@ private fun Progress(e: Exercise, onOpen: (Long) -> Unit) {
             LabelsAlong(listOf(dayName(each.first().first), dayName(last.first)), Omb.text.meta, c.textSecondary)
             val values = each.map { it.second.value }
             if (values.min() < values.max()) {
-                Text(stringResource(R.string.lift_chart, told(kind, values.min()), told(kind, values.max())), style = Omb.text.rowSub, color = c.textSecondary)
+                val high = told(kind, values.max())
+                Text(stringResource(R.string.lift_chart, startOfRange(told(kind, values.min()), high), high), style = Omb.text.rowSub, color = c.textSecondary)
             }
         }
     }

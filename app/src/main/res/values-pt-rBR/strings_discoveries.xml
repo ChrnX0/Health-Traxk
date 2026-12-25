@@ -17,7 +17,11 @@
     <string name="disc_unit_ms">%1$s\u00A0ms</string>
     <string name="disc_unit_percent">%1$s%%</string>
     <string name="disc_unit_breaths">%1$s\u00A0por minuto</string>
-    <string name="disc_coverage_title">Dias com leitura: %1$,d</string>
+    <plurals name="disc_coverage_title">
+        <item quantity="one">%1$,d\u00A0dia com leitura</item>
+        <item quantity="many">%1$,d\u00A0dias com leitura</item>
+        <item quantity="other">%1$,d\u00A0dias com leitura</item>
+    </plurals>
     <string name="disc_coverage_empty">Ainda não há noites. Durma com a pulseira e sincronize.</string>
     <string name="disc_coverage_part">%1$s:\u00A0%2$,d</string>
     <string name="disc_usual_title">Seu normal</string>
@@ -103,11 +107,15 @@
     <string name="disc_trial_delete_body">O sorteio e suas marcações são apagados. Suas noites ficam.</string>
     <string name="disc_trial_pair">%1$s e %2$s</string>
     <string name="disc_trial_not_enough">Não sei: são precisos %2$d\u00A0blocos com leitura dos dois lados, e este teste tem %1$d.</string>
-    <string name="disc_trial_raises">Aumenta: %1$s nas noites com (margem de %2$s a %3$s, em %4$s).</string>
-    <string name="disc_trial_lowers">Diminui: %1$s nas noites com (margem de %2$s a %3$s, em %4$s).</string>
+    <string name="disc_trial_raises">Aumenta: %1$s nas noites com %5$s (margem de %2$s a %3$s, em %4$s).</string>
+    <string name="disc_trial_lowers">Diminui: %1$s nas noites com %5$s (margem de %2$s a %3$s, em %4$s).</string>
     <string name="disc_trial_no_difference">Sem diferença que importe: %1$s (margem de %2$s a %3$s, em %4$s).</string>
-    <string name="disc_trial_unknown">Não sei: mediu %1$s em %4$s, mas a margem, de %2$s a %3$s, cabe tanto nada quanto algo que importa.</string>
-    <string name="disc_trial_skipped">Noites fora do plano: %1$d. Elas contam mesmo assim, porque tirá-las estragaria o sorteio.</string>
+    <string name="disc_trial_unknown">Não sei: mediu %1$s em %4$s, mas a margem vai de %2$s a %3$s: pode ser nada ou algo que importa.</string>
+    <plurals name="disc_trial_skipped">
+        <item quantity="one">%1$d\u00A0noite ficou fora do plano. Ela conta mesmo assim, porque tirá-la estragaria o sorteio.</item>
+        <item quantity="many">%1$d\u00A0noites ficaram fora do plano. Elas contam mesmo assim, porque tirá-las estragaria o sorteio.</item>
+        <item quantity="other">%1$d\u00A0noites ficaram fora do plano. Elas contam mesmo assim, porque tirá-las estragaria o sorteio.</item>
+    </plurals>
     <string name="disc_trial_pick_factor">O que testar</string>
     <string name="disc_trial_other">Outra coisa</string>
     <string name="disc_trial_own">O que é?</string>

@@ -70,6 +70,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.Track
+import club.touchtech.openmemeband.ui.today.startOfRange
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.LocalDate
 import java.time.ZoneId
@@ -369,8 +370,10 @@ private fun LineTitle(measure: Measure, values: List<Double?>) {
     val range = if (known.isEmpty()) {
         stringResource(R.string.trends_no_data)
     } else {
+        val low = measureText(measure, known.min())
+        val high = measureText(measure, known.max())
         // Two readings that round to the same are one value to whoever reads them.
-        listOf(measureText(measure, known.min()), measureText(measure, known.max())).distinct().joinToString("\u00A0– ")
+        if (low == high) high else "${startOfRange(low, high)}\u00A0– $high"
     }
     LegendItem(measureInk(measure), "${measureName(measure)}: $range", line = true)
 }

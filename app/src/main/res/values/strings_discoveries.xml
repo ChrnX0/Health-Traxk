@@ -17,7 +17,10 @@
     <string name="disc_unit_ms">%1$s\u00A0ms</string>
     <string name="disc_unit_percent">%1$s%%</string>
     <string name="disc_unit_breaths">%1$s\u00A0a minute</string>
-    <string name="disc_coverage_title">Days with readings: %1$,d</string>
+    <plurals name="disc_coverage_title">
+        <item quantity="one">%1$,d\u00A0day with readings</item>
+        <item quantity="other">%1$,d\u00A0days with readings</item>
+    </plurals>
     <string name="disc_coverage_empty">There are no nights yet. Sleep with the band on and sync.</string>
     <string name="disc_coverage_part">%1$s:\u00A0%2$,d</string>
     <string name="disc_usual_title">Your usual</string>
@@ -103,11 +106,14 @@
     <string name="disc_trial_delete_body">The draw and your marks are deleted. Your nights stay.</string>
     <string name="disc_trial_pair">%1$s and %2$s</string>
     <string name="disc_trial_not_enough">I don\'t know: it takes %2$d\u00A0blocks with readings on both sides, and this test has %1$d.</string>
-    <string name="disc_trial_raises">It raises it: %1$s on nights with (margin %2$s to %3$s, over %4$s).</string>
-    <string name="disc_trial_lowers">It lowers it: %1$s on nights with (margin %2$s to %3$s, over %4$s).</string>
+    <string name="disc_trial_raises">It raises it: %1$s on nights with %5$s (margin %2$s to %3$s, over %4$s).</string>
+    <string name="disc_trial_lowers">It lowers it: %1$s on nights with %5$s (margin %2$s to %3$s, over %4$s).</string>
     <string name="disc_trial_no_difference">No difference that matters: %1$s (margin %2$s to %3$s, over %4$s).</string>
-    <string name="disc_trial_unknown">I don\'t know: it measured %1$s over %4$s, but the margin, %2$s to %3$s, holds both nothing and something that matters.</string>
-    <string name="disc_trial_skipped">Nights off the plan: %1$d. They still count, because leaving them out would bias the draw.</string>
+    <string name="disc_trial_unknown">I don\'t know: it measured %1$s over %4$s, but the margin runs from %2$s to %3$s: it may be nothing or something that matters.</string>
+    <plurals name="disc_trial_skipped">
+        <item quantity="one">%1$d\u00A0night went off the plan. It still counts, because leaving it out would bias the draw.</item>
+        <item quantity="other">%1$d\u00A0nights went off the plan. They still count, because leaving them out would bias the draw.</item>
+    </plurals>
     <string name="disc_trial_pick_factor">What to test</string>
     <string name="disc_trial_other">Something else</string>
     <string name="disc_trial_own">What is it?</string>

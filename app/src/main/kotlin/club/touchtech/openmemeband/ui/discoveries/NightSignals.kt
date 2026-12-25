@@ -35,6 +35,7 @@ import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.DetailCard
+import club.touchtech.openmemeband.ui.today.startOfRange
 import club.touchtech.openmemeband.ui.today.tint
 
 /** Nights drawn for each signal: the ones its usual range is made of. */
@@ -100,13 +101,14 @@ private fun SignalLine(u: DiscoveryReport.Usual, readings: List<Reading>, apart:
     val state = if (range == null) {
         counted(R.plurals.day_nights_missing, PersonalRange.MIN_NIGHTS - u.nightsBefore)
     } else {
+        val high = amount(u.metric, range.high)
         stringResource(
             when (range.position(u.newest.value)) {
                 PersonalRange.Position.BELOW -> R.string.ux_disc_below
                 PersonalRange.Position.WITHIN -> R.string.ux_disc_within
                 PersonalRange.Position.ABOVE -> R.string.ux_disc_above
             },
-            amount(u.metric, range.low), onDays(amount(u.metric, range.high), range.of),
+            startOfRange(amount(u.metric, range.low), high), onDays(high, range.of),
         )
     }
     // A signal the newest night lacks shows an older one, so it carries its own date.
@@ -168,7 +170,7 @@ private fun NightDots(metric: NightMetric, byDay: Map<Long, Double>, apart: Set<
 
 /** What the screen rests on. Last, because it only matters to whoever doubts a result above. */
 @Composable
-internal fun CoverageNote(report: DiscoveryReport) = SettingsCard(stringResource(R.string.disc_coverage_title, report.nights)) {
+internal fun CoverageNote(report: DiscoveryReport) = SettingsCard(counted(R.plurals.disc_coverage_title, report.nights)) {
     if (report.nights == 0) {
         BodyNote(stringResource(R.string.disc_coverage_empty))
         return@SettingsCard

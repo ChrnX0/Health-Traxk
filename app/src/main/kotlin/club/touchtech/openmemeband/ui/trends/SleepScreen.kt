@@ -145,6 +145,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.startOfRange
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.whole
@@ -1627,7 +1628,7 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, usua
                         PersonalRange.Position.BELOW -> R.string.ux_disc_below
                         PersonalRange.Position.WITHIN -> R.string.ux_disc_within
                     },
-                    hm(usual.first), hm(usual.last),
+                    startOfRange(hm(usual.first), hm(usual.last)), hm(usual.last),
                 ),
                 style = Omb.text.meta, color = if (place.out) c.energy else c.textSecondary,
             )
