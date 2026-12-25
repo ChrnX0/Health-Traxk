@@ -124,6 +124,11 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
 
     fun cached(date: LocalDate): TodayPage? = pages.cached(date)
 
+    /** Begins to read [date] before a page asks for it. */
+    fun warm(date: LocalDate) {
+        viewModelScope.launch { pages.warm(date) }
+    }
+
     /** Read apart from [page]: it goes through a month of heart rates, and the page shouldn't wait for that. */
     fun effort(date: LocalDate): Flow<EffortDay> = efforts.flow(date)
 

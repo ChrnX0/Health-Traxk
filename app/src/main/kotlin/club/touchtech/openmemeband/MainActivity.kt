@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
@@ -14,9 +15,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.settings.SetupSkip
 import club.touchtech.openmemeband.ui.AppShell
+import club.touchtech.openmemeband.ui.FirstFrame
+import club.touchtech.openmemeband.ui.LocalFirstFrame
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.theme.isAppDark
+import club.touchtech.openmemeband.ui.today.readTodayAhead
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.data.PermissionHistory
 import club.touchtech.openmemeband.data.SharedAccess
@@ -53,6 +57,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Optional lock of sensitive data (085): a cold start with it on opens locked.
         SensitiveLock.onCreate(this)
+        readTodayAhead(this)
         // "Add to band QR codes" from another app's share sheet, or what a notification or widget asks for. Only once: not again after
         // rotation, nor days later, when Android's list of recent apps opens the app with the same intent.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
@@ -64,6 +69,7 @@ class MainActivity : ComponentActivity() {
         val needsSetup = runCatching {
             runBlocking { bandManager.settings.settings.first().let { it.band == null || it.authKey == null } }
         }.getOrDefault(true) && !SetupSkip.skipped(this)
+        val firstFrame = FirstFrame()
         setContent {
             val features: FeaturesViewModel = viewModel()
             val settings by features.settings.collectAsStateWithLifecycle()
@@ -76,9 +82,13 @@ class MainActivity : ComponentActivity() {
                 )
             }
             OpenMemeBandTheme(dark, settings.highContrast, settings.reduceMotion) {
-                SensitiveLockGate { AppShell(startOnSetup = needsSetup) }
+                CompositionLocalProvider(LocalFirstFrame provides firstFrame) {
+                    SensitiveLockGate { AppShell(startOnSetup = needsSetup) }
+                }
             }
         }
+        // Behind the lock there is nothing worth the wait.
+        if (!SensitiveLock.locked.value) firstFrame.hold(window.decorView)
     }
 
     override fun onNewIntent(intent: Intent) {

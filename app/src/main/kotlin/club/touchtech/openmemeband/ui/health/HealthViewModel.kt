@@ -237,6 +237,11 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     /** One day's data for a pager page, reloaded when the store changes. */
     fun dayData(date: LocalDate): Flow<DayData> = combine(days.flow(date), counted) { day, counted -> day.heard(counted) }.distinctUntilChanged()
 
+    /** Begins to read [date] before a page asks for it. */
+    fun warm(date: LocalDate) {
+        viewModelScope.launch { days.warm(date) }
+    }
+
     /** Reads the days next to [date] ahead of time, so stepping to one shows it without a wait. */
     fun warmAround(date: LocalDate) {
         val today = LocalDate.now()

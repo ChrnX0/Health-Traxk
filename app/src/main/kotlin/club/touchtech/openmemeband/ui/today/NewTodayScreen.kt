@@ -12,6 +12,7 @@ import android.content.ContentUris
 import android.content.Intent
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -68,6 +69,7 @@ import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
+import club.touchtech.openmemeband.ui.FirstFrame
 import club.touchtech.openmemeband.ui.band.AlarmsViewModel
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
@@ -141,6 +143,10 @@ internal fun NewTodayTab(
     val data = if (page == null) null else dayDataState(health, day)
     val empty by remember(data, extras, isToday) { derivedStateOf { data?.value?.hasData == false && extras?.night == null && dayLive() == null } }
     val light = if (page == null) null else lightDayOf(day)?.takeIf { it.light != null }
+    // A page over this one, or one that was asked for from outside, is shown at once.
+    FirstFrame.Awaits(ready = page != null && extras != null || navigator.top != null)
+    val filled by rememberUpdatedState(page != null && extras != null && data?.value != null)
+    ReportDrawnWhen { filled }
     val tiles by remember(data, settings, light != null) {
         derivedStateOf {
             data?.value?.let { tileRows(settings.todayCardOrder, settings.hiddenTodayCards, BodyEnergy.of(it.energy) != null, light != null) }.orEmpty()
