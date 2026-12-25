@@ -105,9 +105,11 @@ class PhoneWorkout(
     private var unconfirmed = false
     private var repeats = 0
 
-    /** When the band last counted aloud, and when this one was over. */
+    /** When the band last counted aloud. */
     private var countedAt = 0L
-    private var overAt: Long? = null
+
+    /** When the last one was over, and its sport. */
+    private var over: Pair<Long, Int>? = null
     private var pulse: Pair<Long, Int>? = null
     private var fixes = 0
     private var lastFix = 0L
@@ -406,7 +408,7 @@ class PhoneWorkout(
     private fun onStats(m: WorkoutMessage.Stats): Boolean {
         val now = clock()
         // What it counts before its yes, or was still counting at the end, belongs to no workout.
-        val r = record ?: return ending != null || _state.value.starting != null || overAt.let { it != null && now - it <= WorkoutPulse.SAME_MOMENT_MS }
+        val r = record ?: return ending != null || _state.value.starting != null || justOver() != null
         // Still in the queue when the link dropped: it says nothing about now.
         if (!connection.isReady) return true
         countedAt = now
@@ -441,12 +443,22 @@ class PhoneWorkout(
         return true
     }
 
+    /**
+     * The page of this one asks for the phone's location every few seconds, for as long as it can be seen: that isn't another one that
+     * begins. Nor is a question for another sport, whose page is only open. One that begins on the wrist is told of by a status.
+     */
     private fun onOpen(m: WorkoutMessage.Open): Boolean {
-        if (!ours(m.sport)) return begunThere()
+        if (m.sport != (record?.sport ?: _state.value.starting ?: ending ?: justOver())) return false
         count("8/30")
-        connection.send(LiveWorkout.openReply(LiveWorkout.CODE_OK, LiveWorkout.pickVersion(m.versions), LiveWorkout.ACCURACY_HIGH), "workout GPS ok")
+        val again = tally.getValue("8/30") > 1
+        // The bars on the wrist go only by this answer: the places themselves are the phone's business.
+        val signal = if (measures(m.sport).byGps) location.signal() else LiveWorkout.ACCURACY_LOW
+        connection.send(LiveWorkout.openReply(LiveWorkout.CODE_OK, LiveWorkout.pickVersion(m.versions), signal), "workout GPS ok", quiet = again)
         return true
     }
+
+    /** The sport of one that was over a moment ago. What the band says before it hears so may still come. */
+    private fun justOver() = over?.takeIf { (at) -> clock() - at <= WorkoutPulse.SAME_MOMENT_MS }?.second
 
     /**
      * Whether a start that the band tells of is the one it was just told to make. By its program it says nothing of those, but
@@ -591,7 +603,7 @@ class PhoneWorkout(
         val r = record ?: return
         keep(now = true)
         record = null
-        overAt = clock()
+        over = clock() to r.sport
         val totals = r.totals(at).takeIf { r.worthKeeping(at) }
         // Before the pulse is let go of, so that it goes on without a break.
         if (totals != null && news == News.SAVED) onOver()

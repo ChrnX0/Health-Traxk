@@ -6,6 +6,7 @@
     <string name="hcx_on">Up to date with your other apps</string>
     <string name="hcx_waiting">Waiting for the first exchange</string>
     <string name="hcx_failed">The last exchange didn\'t finish</string>
+    <string name="hcx_no_answer">Health Connect didn’t answer. What you allowed still counts.</string>
     <string name="hcx_read_last">Last read: %1$s</string>
     <string name="hcx_read_never">Nothing read yet</string>
     <string name="hcx_read_failed">Couldn\'t be read this time: %1$s. The app tries again on its own.</string>
@@ -17,7 +18,10 @@
     </plurals>
     <string name="hcx_others_title">Data from other apps</string>
     <string name="hcx_others_none">Scale, blood pressure, food and what else they record</string>
-    <string name="hcx_others_some">%1$d kinds with records</string>
+    <plurals name="hcx_others_some">
+        <item quantity="one">%1$d\u00A0kind with records</item>
+        <item quantity="other">%1$d\u00A0kinds with records</item>
+    </plurals>
     <string name="hcx_this_phone">This phone</string>
     <string name="hcx_writes_title">What this app sends</string>
     <string name="hcx_reads_title">What this app reads</string>
@@ -109,14 +113,14 @@
     <string name="hcx_u_pressure">%1$s/%2$s\u00A0mmHg</string>
     <string name="hcx_u_bpm">%1$s\u00A0bpm</string>
     <string name="hcx_u_ms">%1$s\u00A0ms</string>
-    <string name="hcx_u_vo2">%1$s\u00A0ml/kg/min</string>
+    <string name="hcx_u_vo2">%1$s\u00A0mL/\uFEFFkg/\uFEFFmin</string>
     <string name="hcx_u_breaths">%1$s\u00A0a minute</string>
-    <string name="hcx_u_glucose">%1$s\u00A0mg/dL</string>
+    <string name="hcx_u_glucose">%1$s\u00A0mg/\uFEFFdL</string>
     <string name="hcx_u_celsius">%1$s\u00A0°C</string>
     <string name="hcx_u_km">%1$s\u00A0km</string>
     <string name="hcx_u_m">%1$s\u00A0m</string>
     <string name="hcx_u_kmh">%1$s\u00A0km/h</string>
-    <string name="hcx_u_spm">%1$s\u00A0steps/min</string>
+    <string name="hcx_u_spm">%1$s\u00A0steps/\uFEFFmin</string>
     <string name="hcx_u_rpm">%1$s\u00A0rpm</string>
     <string name="hcx_u_watts">%1$s\u00A0W</string>
     <string name="hcx_u_ml">%1$s\u00A0ml</string>
@@ -139,7 +143,7 @@
     <string name="hc_privacy_here_band">What the band measures: steps, distance, calories, heart rate, blood oxygen, stress, sleep, workouts and routes, and the light received and the movement of the arm if you turn that on. The rest is worked out right here, such as overnight heart rate variability.</string>
     <string name="hc_privacy_here_use">What the band notes about itself: when you put it on and took it off, its charges and when its screen lit up.</string>
     <string name="hc_privacy_here_written">What you write: weight, diary, symptoms, cycle, workouts and notes.</string>
-    <string name="hc_privacy_here_sent">The band gets your profile and goals from here, and last night for its Traxk app. The cycle goes only if you turn tracking on.</string>
+    <string name="hc_privacy_here_sent">The band gets your profile and goals from here, and last night for its Traxk app. The cycle and the records of your workouts go only if you turn each one on.</string>
     <string name="hc_privacy_here_night">The recording of the night, if you turn it on. It stays out of backups and of a move to another phone.</string>
     <string name="hc_privacy_here_nobody">The app has no server, no sign-up and no ads. Whoever makes it gets none of this.</string>
     <string name="hc_privacy_in_title">Comes from other apps</string>

@@ -11,8 +11,8 @@ class TimelineZoneTest {
         val ctx = TimelineZone.resolve(originOffsetSeconds = -10_800, currentOffsetSeconds = -10_800)
         assertTrue(ctx.hasValidOrigin)
         assertFalse(ctx.differsFromCurrent)
-        assertEquals("UTC-3", ctx.originLabel)
-        assertEquals("UTC-3", ctx.currentLabel)
+        assertEquals("UTC−3", ctx.originLabel)
+        assertEquals("UTC−3", ctx.currentLabel)
         assertEquals(-10_800, ctx.effectiveOffsetSeconds(TimelineZone.Mode.ORIGIN))
         assertEquals(-10_800, ctx.effectiveOffsetSeconds(TimelineZone.Mode.CURRENT_LOCAL))
     }
@@ -23,11 +23,11 @@ class TimelineZoneTest {
         assertTrue(ctx.hasValidOrigin)
         assertTrue(ctx.differsFromCurrent)
         assertEquals("UTC+2", ctx.originLabel)
-        assertEquals("UTC-3", ctx.currentLabel)
+        assertEquals("UTC−3", ctx.currentLabel)
         assertEquals(7_200, ctx.effectiveOffsetSeconds(TimelineZone.Mode.ORIGIN))
         assertEquals(-10_800, ctx.effectiveOffsetSeconds(TimelineZone.Mode.CURRENT_LOCAL))
         assertEquals("UTC+2", ctx.activeLabel(TimelineZone.Mode.ORIGIN))
-        assertEquals("UTC-3", ctx.activeLabel(TimelineZone.Mode.CURRENT_LOCAL))
+        assertEquals("UTC−3", ctx.activeLabel(TimelineZone.Mode.CURRENT_LOCAL))
     }
 
     @Test
@@ -35,7 +35,7 @@ class TimelineZoneTest {
         assertEquals("UTC", TimelineZone.formatOffset(0))
         assertEquals("UTC+5:30", TimelineZone.formatOffset(19_800))
         assertEquals("UTC+5:45", TimelineZone.formatOffset(20_700))
-        assertEquals("UTC-3:30", TimelineZone.formatOffset(-12_600))
+        assertEquals("UTC−3:30", TimelineZone.formatOffset(-12_600))
     }
 
     @Test
@@ -44,7 +44,7 @@ class TimelineZoneTest {
         assertFalse(nullOrigin.hasValidOrigin)
         assertFalse(nullOrigin.differsFromCurrent)
         assertEquals(-10_800, nullOrigin.effectiveOffsetSeconds(TimelineZone.Mode.ORIGIN))
-        assertEquals("UTC-3", nullOrigin.originLabel)
+        assertEquals("UTC−3", nullOrigin.originLabel)
 
         val outOfRange = TimelineZone.resolve(originOffsetSeconds = 999_999, currentOffsetSeconds = 3_600)
         assertFalse(outOfRange.hasValidOrigin)

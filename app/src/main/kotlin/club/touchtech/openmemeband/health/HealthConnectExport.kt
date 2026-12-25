@@ -201,7 +201,7 @@ class HealthConnectExport internal constructor(
 
     fun availability(): Availability = access.availability()
 
-    private fun client() = access.client()
+    private fun client() = access.clientInTurn()
 
     suspend fun granted(): Set<String> = grantedOrNull().orEmpty()
 
@@ -532,7 +532,8 @@ class HealthConnectExport internal constructor(
         val alignedFrom = from - Math.floorMod(from, 3600L)
         // What came from another app's file isn't the band's to report.
         val workouts = store.workoutsIn(from, to).filter { !it.fromFile }
-        val shared = if (can(ExerciseSessionRecord::class)) heldBack(from, to).let { held -> workouts.filter { it.start in held } } else emptyList()
+        val held = if (can(ExerciseSessionRecord::class)) heldBack(from, to) else leftOut
+        val shared = workouts.filter { it.start in held }
         val there = amountsThere(granted, alignedFrom, to)
         // What was sent whole can't be taken back unseen, and what is cut would count twice beside it.
         val hours = HealthConnectHours(store, alignedFrom, to, leftOut.takeIf { there != null })
@@ -843,11 +844,16 @@ class HealthConnectExport internal constructor(
         }
     }
 
-    /** Takes back everything that was sent of the workouts begun at [starts], or only these [parts]. */
+    /**
+     * Takes back everything that was sent of the workouts begun at [starts], or only these [parts]. A workout some part of which stays there stays too:
+     * by it the next export finds what is left.
+     */
     private suspend fun withdrawWorkouts(writes: Set<String>, starts: List<Long>, parts: Map<KClass<out Record>, String> = WORKOUT_PARTS) {
-        if (starts.isEmpty()) return
         val client = client()
-        parts.filterKeys { can(writes, it) }.forEach { (type, part) -> withdraw(client, type, starts.map { "health-traxk-$part-$it" }) }
+        parts.filterKeys { can(writes, it) }.entries.fold(starts) { left, (type, part) ->
+            val gone = withdraw(client, type, left.map { "health-traxk-$part-$it" }).toSet()
+            left.filter { "health-traxk-$part-$it" in gone }
+        }
     }
 
     /**
@@ -864,16 +870,20 @@ class HealthConnectExport internal constructor(
         }
     }
 
-    /** One by one: a record that was never sent must not keep the others. Returns the ones that went without an error. */
-    private suspend fun withdraw(client: HealthConnectClient, type: KClass<out Record>, ids: List<String>): List<String> = ids.filter { id ->
+    /**
+     * All together, for each call counts and what isn't there is no error; only when that is refused one by one, so that one Health Connect won't let go
+     * doesn't keep the others. Returns the ones that went without an error.
+     */
+    private suspend fun withdraw(client: HealthConnectClient, type: KClass<out Record>, ids: List<String>): List<String> = ids.chunked(CHUNK).flatMap { some ->
         try {
-            client.deleteRecords(type, recordIdsList = emptyList(), clientRecordIdsList = listOf(id))
-            true
+            client.deleteRecords(type, recordIdsList = emptyList(), clientRecordIdsList = some)
+            some
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
+            if (some.size > 1) return@flatMap some.flatMap { withdraw(client, type, listOf(it)) }
             LogBook.w("Health Connect: a record wasn't withdrawn (${failure.javaClass.simpleName})")
-            false
+            emptyList()
         }
     }
 
@@ -935,14 +945,14 @@ class HealthConnectExport internal constructor(
         /** What the last export left in the settings, true only of the Health Connect it was sent to. */
         private val LAST_EXPORT = setOf("last", "result", "last_writes", "last_install", "last_skip_shared", "skipped_starts")
 
-        /** What goes of each workout under a name made of its start, by the word in that name. */
+        /** What goes of each workout under a name made of its start, by the word in that name. The workout itself comes last, for [withdrawWorkouts]. */
         private val WORKOUT_PARTS: Map<KClass<out Record>, String> = mapOf(
-            ExerciseSessionRecord::class to "workout",
             SpeedRecord::class to "speed",
             StepsCadenceRecord::class to "cadence",
             CyclingPedalingCadenceRecord::class to "pedals",
             ElevationGainedRecord::class to "climb",
             Vo2MaxRecord::class to "vo2",
+            ExerciseSessionRecord::class to "workout",
         )
         private val DEVICE = Device(Device.TYPE_FITNESS_BAND, "Xiaomi", "Smart Band 10")
         private val PHONE = Device(Device.TYPE_PHONE, Build.MANUFACTURER, Build.MODEL)

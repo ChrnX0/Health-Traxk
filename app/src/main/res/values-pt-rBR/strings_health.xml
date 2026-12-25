@@ -151,8 +151,12 @@
     <string name="workouts_live_lost">SEM CONTATO</string>
     <string name="workouts_live_on_band">%1$s na pulseira</string>
     <string name="workouts_live_workout">Treino</string>
-    <string name="workouts_live_locations">localizações enviadas</string>
+    <plurals name="workouts_live_sent">
+        <item quantity="one">%1$s\u00A0localização enviada</item>
+        <item quantity="other">%1$s\u00A0localizações enviadas</item>
+    </plurals>
     <string name="workouts_live_waiting">Aguardando sinal do GPS</string>
+    <string name="workouts_live_ready">Localização pronta. Comece o treino na pulseira.</string>
     <string name="workouts_unit_time">tempo</string>
     <string name="band_firmware">Firmware %1$s</string>
     <string name="band_charging">Carregando</string>
@@ -266,9 +270,9 @@
     <string name="readiness_reason_resting_hr">A frequência em repouso ficou mais alta que na maioria dos seus dias.</string>
     <string name="readiness_reason_load">A carga de treino recente aumentou.</string>
     <string name="readiness_reason_none">Nada baixou muito a sua pontuação.</string>
-    <string name="readiness_chip_hrv">VFC %1$d\u00A0ms\u00A0· seu normal %2$d a %3$d</string>
+    <string name="readiness_chip_hrv">VFC %1$d\u00A0ms\u00A0· seu normal %2$d\u00A0a\u00A0%3$d</string>
     <string name="readiness_chip_sleep">Pontuação do sono %1$d</string>
-    <string name="readiness_chip_resting_hr">Frequência em repouso %1$d\u00A0· seu normal %2$d a %3$d</string>
+    <string name="readiness_chip_resting_hr">Frequência em repouso %1$d\u00A0· seu normal %2$d\u00A0a\u00A0%3$d</string>
     <string name="readiness_chip_form">Forma física na véspera: %1$s</string>
     <string name="readiness_chip_recovery">Faltam %1$d\u00A0h de recuperação</string>
     <string name="trends_all_on_track">Metas em dia</string>
@@ -300,7 +304,7 @@
     <string name="trends_hrv_below">Abaixo do habitual</string>
     <string name="trends_hrv_above">Acima do habitual</string>
     <string name="trends_hrv_week">Média de 7\u00A0dias: %1$d\u00A0ms</string>
-    <string name="trends_hrv_range">Seu normal das últimas 6\u00A0semanas é %1$d–%2$d\u00A0ms</string>
+    <string name="trends_hrv_range">Seu normal das últimas 6\u00A0semanas vai de %1$d\u00A0a\u00A0%2$d\u00A0ms</string>
     <string name="info_about">Sobre %1$s</string>
     <string name="info_heading_what">O que é</string>
     <string name="info_heading_how">Como interpretar</string>
@@ -358,6 +362,7 @@
     <string name="workouts_split_rest">Últimos %1$s\u00A0km: %2$s</string>
     <string name="workouts_split_pace">%1$d\u00A0min %2$d\u00A0s por km</string>
     <string name="workouts_split_pace_minutes">%1$d\u00A0min por km</string>
+    <string name="workouts_split_cadence">%1$d\u00A0passos por minuto</string>
     <string name="workouts_split_climb">subida de %1$d\u00A0m</string>
     <string name="today_avg_full_days">Média, dias completos</string>
 </resources>

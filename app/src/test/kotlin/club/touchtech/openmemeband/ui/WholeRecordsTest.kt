@@ -4,8 +4,10 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.RecordsStore
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -60,10 +62,32 @@ class WholeRecordsTest : WholeTexts() {
         }
     }
 
+    @Test
+    fun `what the wrist gets of them, with some that wait`() {
+        val store = app.features.health.store
+        val lately = Instant.now().epochSecond - 85_000
+        store.putDone(noon(20), WALK, seconds = 80_000, metres = 100_200)
+        store.putDone(lately, WALK, seconds = 84_000, metres = 123_400)
+        store.putDone(noon(30), RIDE, seconds = 40_000, metres = 212_300)
+        app.features.update { it.copy(sendRecordsToBand = true) }
+        atEverySize {
+            go(Route.Records)
+            assertSees(told(R.string.wrist_records_sub))
+            val records = still().map { "records: $it" }
+            go(Route.SettingsSub(SettingsPage.WRIST_RECORDS))
+            assertSees(told(R.string.wrist_records_waits).substringBefore('%'))
+            assertSees(told(R.string.control_not_confirmed).substringAfter('$').drop(1))
+            tap(told(R.string.ux_how_it_works))
+            assertSees(told(R.string.wrist_records_how_off))
+            records + still().map { "on the wrist: $it" }
+        }
+    }
+
     private companion object {
         /** "Fortalecimento do tronco" has the longest word of all sports, and "Patinação no gelo em pista coberta" is the longest name. */
         const val CORE = 303
         const val ICE_SKATING = 707
         const val WALK = 2
+        const val RIDE = 6
     }
 }

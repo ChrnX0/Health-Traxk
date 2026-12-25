@@ -49,7 +49,7 @@ class TrainingWeeksScreenTest : RealApp() {
         go(Tab.WORKOUTS)
         val card = row("Esta semana")
         assertTrue(card, card.startsWith("Esta semana 1h 00m 1 treino"))
-        assertTrue(card, "Já acima do seu normal, de 20 min a 55 min" in card)
+        assertTrue(card, "Já acima do seu normal, de 20 a 55 min" in card)
         tap("Esta semana")
         assertExactly("Semanas de treino")
         assertExactly("Todos os treinos")
@@ -65,10 +65,10 @@ class TrainingWeeksScreenTest : RealApp() {
         assertExactly("40 pontos")
         assertExactly("Seu normal é de 79 a 218 pontos por semana")
         tap("Duração")
-        assertExactly("Seu normal é de 20 min a 55 min por semana")
+        assertExactly("Seu normal é de 20 a 55 min por semana")
         tap("Zonas 4 e 5")
         assertExactly("10 min")
-        assertExactly("Seu normal é de 20 min a 55 min por semana")
+        assertExactly("Seu normal é de 20 a 55 min por semana")
     }
 
     @Test
