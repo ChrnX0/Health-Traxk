@@ -23,7 +23,6 @@ import club.touchtech.openmemeband.ui.components.labelWidth
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
-import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.DataTableSheet
@@ -102,7 +101,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.GoalKind
-import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.NightHabits
 import club.touchtech.openmemeband.health.WearLogStore
 import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.health.HealthStore
@@ -138,10 +137,8 @@ import club.touchtech.openmemeband.health.last
 import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.MotionStretch
-import club.touchtech.openmemeband.protocol.activity.RoutineExperiment
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
 import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
-import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
@@ -168,6 +165,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
+import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
@@ -191,6 +189,7 @@ import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.PeriodArrows
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.NightLightCard
+import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.today.lightDayOf
 import club.touchtech.openmemeband.ui.today.monthName
@@ -254,7 +253,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     val saidVersion by UsualChanges.flow.collectAsStateWithLifecycle(UsualChanges.now)
     var compareOpen by rememberSaveable { mutableStateOf(false) }
     var readingsOpen by rememberSaveable { mutableStateOf(false) }
-    var excludeAtypical by rememberSaveable { mutableStateOf(false) }
+    var everyNight by rememberSaveable { mutableStateOf(false) }
     var timelineZoneMode by rememberSaveable { mutableStateOf(TimelineZone.Mode.ORIGIN) }
     val noBeatsHiddenThrough by sleepVm.noBeatsHiddenThrough.collectAsStateWithLifecycle()
     val today by health.today.collectAsStateWithLifecycle()
@@ -412,71 +411,24 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         stages = night.stages.map { SleepInterruptions.StageSpan(it.start, it.end, it.stage) },
                     )
                 }
-                val allDiary = remember(context, diaryVersion) { SleepDiaryStore.all(context) }
                 val wearChanges by WearLogStore.changes.collectAsStateWithLifecycle()
                 val notes by context.features.usage.version.collectAsStateWithLifecycle()
                 val offWrist by produceState(OffWrist(), night, wearChanges, notes) {
                     value = withContext(Dispatchers.IO) { timesOffWrist(context, health.store, day.main.recordedStart, night) }
                 }
-                // Local start dates of the recorded workouts, and of the walks among them.
-                val workoutDays by produceState(emptySet<LocalDate>() to emptySet<LocalDate>(), allDays, version) {
-                    value = withContext(Dispatchers.IO) {
-                        val all = health.store.workouts()
-                        fun dates(list: List<HealthStore.Workout>) =
-                            list.mapTo(mutableSetOf()) { Instant.ofEpochSecond(it.start).atOffset(ZoneOffset.ofTotalSeconds(it.tz)).toLocalDate() }
-                        dates(all) to dates(all.filter { Sports.of(it).gpxType == "walking" })
-                    }
+                // A year of nights is much to go through: only once it is asked for.
+                val here = currentZone()
+                val habits by produceState<Map<String, Habits.Found>?>(null, day.date, here, compareOpen, version, saidVersion) {
+                    if (compareOpen) value = withContext(Dispatchers.IO) { NightHabits.upTo(context, health.store, day.date, here) }
                 }
-                val factorRows = remember(allDays, page, allDiary, workoutDays, calendar) {
-                    allDays.take(page + 1)
-                        .filter { !it.main.nap }
-                        .map {
-                            val entry = allDiary[it.date.toEpochDay()]
-                            RoutineExperiment.NightRow(
-                                recordedMinutes = it.sleptMinutes,
-                                quality = entry?.quality,
-                                factors = buildSet {
-                                    addAll(entry?.factors.orEmpty())
-                                    // The day that ended with this night.
-                                    if (it.date.minusDays(1) in workoutDays.first) add(FACTOR_TRAINED)
-                                    if (it.date.minusDays(1) in workoutDays.second) add(FACTOR_WALKED)
-                                },
-                                day = it.date.toEpochDay(),
-                                off = calendar?.works(it.date) == false,
-                                logged = entry != null,
-                            )
-                        }
+                val lastWeeks by produceState<Habits.Found?>(null, day.date, here, compareOpen, everyNight, version, saidVersion) {
+                    if (compareOpen) value = withContext(Dispatchers.IO) { NightHabits.lately(context, health.store, day.date, here, everyNight) }
                 }
                 val hasAtypicalInWindow = remember(allDays, page, unusual) {
-                    val prevStart = day.date.minusDays(55)
+                    val prevStart = day.date.minusDays(2L * Habits.PERIOD_DAYS - 1)
                     allDays.take(page + 1)
                         .filter { !it.main.nap && !it.date.isBefore(prevStart) && !it.date.isAfter(day.date) }
                         .any { it.date.toEpochDay() in unusual.orEmpty() }
-                }
-                val periodComparison = remember(allDays, page, allDiary, unusual, excludeAtypical) {
-                    val curStart = day.date.minusDays(27)
-                    val prevStart = day.date.minusDays(55)
-                    fun keep(date: LocalDate): Boolean =
-                        !excludeAtypical || date.toEpochDay() !in unusual.orEmpty()
-                    val currentNights = allDays.take(page + 1)
-                        .filter { !it.main.nap && !it.date.isBefore(curStart) && !it.date.isAfter(day.date) && keep(it.date) }
-                        .map {
-                            SleepPeriodComparison.NightEntry(
-                                recordedMinutes = it.sleptMinutes,
-                                bedtimeLocalMinute = SleepTiming.localMinute(it.first.start, it.first.tz),
-                                perceivedQuality = allDiary[it.date.toEpochDay()]?.quality,
-                            )
-                        }
-                    val previousNights = allDays.take(page + 1)
-                        .filter { !it.main.nap && !it.date.isBefore(prevStart) && it.date.isBefore(curStart) && keep(it.date) }
-                        .map {
-                            SleepPeriodComparison.NightEntry(
-                                recordedMinutes = it.sleptMinutes,
-                                bedtimeLocalMinute = SleepTiming.localMinute(it.first.start, it.first.tz),
-                                perceivedQuality = allDiary[it.date.toEpochDay()]?.quality,
-                            )
-                        }
-                    SleepPeriodComparison.compare(currentNights, previousNights)
                 }
                 val tzContext = remember(night.session.start, night.session.tz, currentZone()) {
                     night.session.timelineZoneContext()
@@ -560,14 +512,13 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         ) {
                             if (morningObservations.isNotEmpty()) MorningSummaryCard(morningObservations)
                             SleepPatternCard(night.session, slept, usual, timing, weekPattern)
-                            if (hasAtypicalInWindow || (periodComparison.current.nights >= 3 && periodComparison.previous.nights >= 3)) {
-                                SleepPeriodComparisonCard(
-                                    comparison = periodComparison,
-                                    excludeAtypical = excludeAtypical,
-                                    onToggleExcludeAtypical = if (hasAtypicalInWindow) ({ excludeAtypical = !excludeAtypical }) else null,
-                                )
+                            lastWeeks?.takeIf { hasAtypicalInWindow || minOf(it.with.size, it.without.size) >= 3 }?.let { found ->
+                                FourWeeksCard(found, everyNight, if (hasAtypicalInWindow) ({ everyNight = !everyNight }) else null)
                             }
-                            if (allDiary.isNotEmpty() || workoutDays.first.isNotEmpty()) FactorComparisonCard(factorRows)
+                            habits?.let { found ->
+                                val slept = remember(allDays) { allDays.associate { it.date.toEpochDay() to it.sleptMinutes } }
+                                HabitsCard(found, slept) { navigator.push(Route.Discoveries) }
+                            }
                         }
                     }
                     loaded?.let { details ->
@@ -722,7 +673,6 @@ private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, ma
             vm.comparison(current.past) to vm.comparison(window.past.take(current.past.size))
         }
     }
-    val dates = fullDate(uiLocale())
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -738,7 +688,7 @@ private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, ma
         }
         comparison?.let { (latest, prior) ->
             listOf(current.start to latest, otherStart to prior).forEach { (date, stats) ->
-                Text(stringResource(R.string.traxk_sleep_compare_since, dates.format(date)), style = Omb.text.rowTitle, color = c.text)
+                Text(stringResource(R.string.traxk_sleep_compare_since, dayName(date, inside = true)), style = Omb.text.rowTitle, color = c.text)
                 val duration = stats.duration
                 Text(
                     if (duration == null) stringResource(R.string.traxk_sleep_compare_missing)

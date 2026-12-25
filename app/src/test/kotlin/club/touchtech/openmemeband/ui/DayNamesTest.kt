@@ -113,4 +113,21 @@ class DayNamesTest : WholeTexts() {
             assertSees(if (day == today) "Hoje " else if (day == today.minusDays(1)) "Ontem " else "${name(day)} ")
         }
     }
+
+    /** "A partir de 13 de dez. de 2026" stood on a page whose weeks are "13 – 19 dez." and whose nights are of "Dom. 13 dez.". */
+    @Test
+    fun `the weeks that Sono holds against each other are named by their first day`() {
+        atHour(12)
+        for (back in 0L..13) {
+            put(
+                "sleep", "start" to at(23, day = today.minusDays(back + 1)), "end_ts" to at(6, day = today.minusDays(back)),
+                "deep_min" to 90, "light_min" to 240, "rem_min" to 90,
+            )
+        }
+        show()
+        go(Route.Sleep(period = Period.WEEK))
+        val first = Period.WEEK.startOf(today)
+        val near = mapOf(today to "hoje", today.minusDays(1) to "ontem")
+        for (day in listOf(first, first.minusWeeks(1))) assertExactly("A partir de ${near[day] ?: name(day).replaceFirstChar(Char::lowercase)}")
+    }
 }

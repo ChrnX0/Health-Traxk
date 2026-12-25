@@ -19,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,9 +36,7 @@ import club.touchtech.openmemeband.health.words
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
-import club.touchtech.openmemeband.protocol.activity.RoutineExperiment
 import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
-import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.ui.band.is24Hour
@@ -50,7 +47,6 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithSide
-import club.touchtech.openmemeband.ui.components.WholeLines
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.inLine
@@ -59,15 +55,10 @@ import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.ShortDate
-import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /** Ideas 037 & 045: Local deterministic morning summary with expandable numeric evidence. */
 @Composable
@@ -362,73 +353,6 @@ private fun AdjustTimeRow(label: String, value: String, time: LocalTime, onPick:
     if (picking) PickTimeDialog(time, is24Hour(), onPick) { picking = false }
 }
 
-/** Idea 027: 4-week vs previous 4-week comparison across duration, regularity, and diary quality. */
-@Composable
-internal fun SleepPeriodComparisonCard(
-    comparison: SleepPeriodComparison,
-    excludeAtypical: Boolean = false,
-    onToggleExcludeAtypical: (() -> Unit)? = null,
-) {
-    val c = Omb.colors
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(R.string.traxk_sleep_cmp_title), style = Omb.text.cardTitle, color = c.text)
-        PeriodLine(comparison.current, R.string.traxk_sleep_cmp_now, R.string.traxk_sleep_cmp_now_few)
-        PeriodLine(comparison.previous, R.string.traxk_sleep_cmp_before, R.string.traxk_sleep_cmp_before_few)
-        val durDelta = comparison.durationDeltaMinutes
-        if (durDelta != null) {
-            val phrase = phraseOf(durDelta.compareTo(0), R.string.traxk_patterns_more, R.string.traxk_patterns_less, R.string.traxk_patterns_same)
-            Text(stringResource(phrase, stringResource(R.string.traxk_guide_duration), hm(abs(durDelta))), style = Omb.text.body, color = c.text)
-        }
-        val curDev = comparison.current.bedtimeDeviationMinutes
-        val prevDev = comparison.previous.bedtimeDeviationMinutes
-        if (curDev != null && prevDev != null) {
-            Text(
-                stringResource(R.string.traxk_sleep_cmp_regularity, hm(curDev), hm(prevDev)),
-                style = Omb.text.body,
-                color = c.text,
-            )
-        }
-        val qualDelta = comparison.qualityDelta
-        if (qualDelta != null) {
-            val phrase = phraseOf(tenths(qualDelta), R.string.traxk_patterns_more, R.string.traxk_patterns_less, R.string.traxk_patterns_same)
-            Text(stringResource(phrase, stringResource(R.string.traxk_sleep_rating), points(qualDelta)), style = Omb.text.body, color = c.text)
-        }
-        if (durDelta == null && qualDelta == null) {
-            Text(stringResource(R.string.traxk_sleep_cmp_need_more), style = Omb.text.rowSub, color = c.textSecondary)
-        }
-        if (onToggleExcludeAtypical != null) {
-            TextButton(onClick = onToggleExcludeAtypical, Modifier.inLine()) {
-                Text(
-                    stringResource(
-                        if (excludeAtypical) R.string.traxk_sleep_cmp_include_atypical
-                        else R.string.traxk_sleep_cmp_exclude_atypical,
-                    ),
-                )
-            }
-        }
-    }
-}
-
-/** How long the nights of [period] usually were, or how [few] there are to tell. */
-@Composable
-private fun PeriodLine(period: SleepPeriodComparison.Stats, usual: Int, few: Int) {
-    val nights = counted(R.plurals.count_nights, period.nights)
-    val said = period.medianMinutes?.let { stringResource(usual, hm(it), nights) } ?: stringResource(few, nights)
-    Text(said, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-}
-
-/** The phrase for a difference of which only the sign counts here. */
-private fun phraseOf(difference: Int, more: Int, less: Int, same: Int) = if (difference > 0) more else if (difference < 0) less else same
-
-/** A difference between two ratings as it is shown, so that 0.04 is "the same" and not "0.0 more". */
-private fun tenths(difference: Double) = (difference * 10).roundToInt()
-
-@Composable
-private fun points(difference: Double) = String.format(uiLocale(), "%.1f", abs(tenths(difference)) / 10.0)
-
 /** The [times] off the wrist in a night: the ones that the band [noted] by itself, or those that it told while the phone was near. */
 internal class OffWrist(val times: List<WearLog.Span> = emptyList(), val noted: Boolean = false)
 
@@ -479,117 +403,4 @@ internal fun SleepInterruptionsCard(interruptions: SleepInterruptions, offWrist:
         }
         Text(stringResource(R.string.traxk_interruptions_note), style = Omb.text.meta, color = c.textSecondary)
     }
-}
-
-/** Ideas 038, 039 & 040: Local factor comparison (with vs without) with evidence strength. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun FactorComparisonCard(nights: List<RoutineExperiment.NightRow>) {
-    val c = Omb.colors
-    var selectedKey by rememberSaveable { mutableStateOf(SleepDiaryStore.Factor.CAFFEINE.key) }
-    val automatic = selectedKey in AUTOMATIC_FACTORS
-    // A night with an empty diary doesn't say there was no coffee; workouts are recorded either way.
-    val used = remember(selectedKey, nights) { nights.filter { it.logged || automatic } }
-    val experiment = remember(selectedKey, used) { RoutineExperiment.evaluate(selectedKey, used) }
-    var showNights by rememberSaveable(selectedKey) { mutableStateOf(false) }
-    val strengthLabel = stringResource(
-        when (experiment.strength) {
-            RoutineExperiment.Strength.INSUFFICIENT -> R.string.traxk_exp_strength_low
-            RoutineExperiment.Strength.PRELIMINARY -> R.string.traxk_exp_strength_prelim
-            RoutineExperiment.Strength.MODERATE -> R.string.traxk_exp_strength_mod
-        },
-    )
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(stringResource(R.string.traxk_exp_title), style = Omb.text.cardTitle, color = c.text)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            (SleepDiaryStore.Factor.entries.map { it.key } + AUTOMATIC_FACTORS).forEach { key ->
-                FilterChip(selected = selectedKey == key, onClick = { selectedKey = key }, label = { Text(factorName(key)) })
-            }
-        }
-        Text(
-            stringResource(
-                R.string.traxk_exp_counts, counted(R.plurals.count_nights, experiment.withCount), counted(R.plurals.count_nights, experiment.withoutCount), strengthLabel,
-            ),
-            style = Omb.text.rowSub,
-            color = c.textSecondary,
-        )
-        val withDur = experiment.withMedianMinutes
-        val withoutDur = experiment.withoutMedianMinutes
-        val durDelta = experiment.durationDeltaMinutes
-        if (withDur != null && withoutDur != null && durDelta != null) {
-            val phrase = phraseOf(durDelta.compareTo(0), R.string.traxk_exp_more, R.string.traxk_exp_less, R.string.traxk_exp_same)
-            Text(
-                stringResource(R.string.traxk_exp_duration, hm(withDur), hm(withoutDur), stringResource(phrase, hm(abs(durDelta)))),
-                style = Omb.text.body,
-                color = c.text,
-            )
-        }
-        experiment.qualityDelta?.let { delta ->
-            val by = tenths(delta)
-            val said = if (by == 0) stringResource(R.string.traxk_exp_quality_same) else {
-                stringResource(R.string.traxk_exp_quality, stringResource(phraseOf(by, R.string.traxk_exp_more, R.string.traxk_exp_less, R.string.traxk_exp_same), points(delta)))
-            }
-            Text(said, style = Omb.text.body, color = c.text)
-        }
-        if (experiment.strength == RoutineExperiment.Strength.INSUFFICIENT) {
-            Text(stringResource(R.string.traxk_exp_need_more), style = Omb.text.meta, color = c.textSecondary)
-        }
-        val withSpread = experiment.withSpreadMinutes
-        val withoutSpread = experiment.withoutSpreadMinutes
-        if (withSpread != null && withoutSpread != null) {
-            Text(stringResource(R.string.traxk_exp_spread, hm(withSpread), hm(withoutSpread)), style = Omb.text.rowSub, color = c.textSecondary)
-        }
-        if (experiment.withinVariation) {
-            Text(stringResource(R.string.traxk_exp_within), style = Omb.text.rowSub, color = c.text)
-        }
-        // A walk is itself a workout, so one always "explains" the other.
-        val confounders = experiment.confounders.filter { !(automatic && it.key in AUTOMATIC_FACTORS) }
-        if (confounders.isNotEmpty()) {
-            Text(stringResource(R.string.traxk_exp_confounders), style = Omb.text.rowSub, color = c.text)
-            confounders.take(4).forEach { other ->
-                Text(
-                    stringResource(R.string.traxk_exp_confounder, factorName(other.key), (other.withShare * 100).roundToInt(), (other.withoutShare * 100).roundToInt()),
-                    style = Omb.text.meta,
-                    color = c.textSecondary,
-                )
-            }
-        }
-        if (automatic) Text(stringResource(R.string.traxk_exp_automatic), style = Omb.text.meta, color = c.textSecondary)
-        if (experiment.withDays.isNotEmpty() || experiment.withoutDays.isNotEmpty()) {
-            TextButton(onClick = { showNights = !showNights }, Modifier.inLine()) {
-                Text(stringResource(if (showNights) R.string.traxk_evidence_hide_nights else R.string.traxk_evidence_show_nights))
-            }
-            if (showNights) {
-                val minutes = used.associate { it.day to it.recordedMinutes }
-                ExperimentNights(stringResource(R.string.traxk_exp_nights_with), experiment.withDays, minutes)
-                ExperimentNights(stringResource(R.string.traxk_exp_nights_without), experiment.withoutDays, minutes)
-            }
-        }
-    }
-}
-
-/** What the workouts already say, with no diary needed (idea 038). */
-internal const val FACTOR_TRAINED = "auto_workout"
-internal const val FACTOR_WALKED = "auto_walk"
-private val AUTOMATIC_FACTORS = listOf(FACTOR_TRAINED, FACTOR_WALKED)
-
-/** [key] null stands for the days off, as in [RoutineExperiment.Confounder]. */
-@Composable
-private fun factorName(key: String?): String = when (key) {
-    null -> stringResource(R.string.traxk_exp_off)
-    FACTOR_TRAINED -> stringResource(R.string.traxk_exp_trained)
-    FACTOR_WALKED -> stringResource(R.string.traxk_exp_walked)
-    else -> SleepDiaryStore.Factor.entries.firstOrNull { it.key == key }?.let { stringResource(diaryFactorLabel(it)) } ?: key
-}
-
-@Composable
-private fun ExperimentNights(title: String, days: List<Long>, minutes: Map<Long?, Int?>) {
-    val date = ShortDate.WEEKDAY.format(uiLocale())
-    val none = stringResource(R.string.no_data)
-    val lines = days.map { day -> "${date.format(LocalDate.ofEpochDay(day)).firstInText()}: ${minutes[day]?.let { hm(it) } ?: none}" }
-    Text("$title (${days.size})", style = Omb.text.meta, color = Omb.colors.text)
-    if (lines.isNotEmpty()) WholeLines(lines.joinToString("\n"), Omb.text.meta, Omb.colors.textSecondary)
 }
