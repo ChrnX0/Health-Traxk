@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -222,13 +221,13 @@ private fun LastNights(nights: List<CpapSummary>, ending: LocalDate) = Card {
     Text(name, Modifier.padding(top = 6.dp), style = Omb.text.rowSub, color = c.textSecondary)
     DayBars(
         values = evenings.map { of[it]?.usageMinutes },
+        name = name,
         height = 72.dp,
         gap = 2.dp,
         corner = 3.dp,
         scale = { it / most },
         color = { c.sleep },
         stub = c.sleep.copy(alpha = 0.18f),
-        modifier = Modifier.semantics { contentDescription = name },
     ) { i ->
         evenings.getOrNull(i)?.let { evening ->
             val said = if (evening in of) of[evening]?.usageMinutes?.let { hm(it) } ?: "—" else none

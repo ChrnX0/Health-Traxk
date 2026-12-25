@@ -25,10 +25,7 @@ import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.EvenColumns
-import club.touchtech.openmemeband.ui.components.KeepFirst
-import club.touchtech.openmemeband.ui.components.NoLineBreaks
 import club.touchtech.openmemeband.ui.components.TextButton
-import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import androidx.compose.animation.core.spring
@@ -60,10 +57,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FilterChip
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.then
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,7 +85,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -158,19 +150,23 @@ import club.touchtech.openmemeband.ui.today.headlineText
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageCards
+import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
-import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.OmbDialog
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.cpap.CpapSleepCard
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.health.SleepNight
+import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
@@ -245,16 +241,16 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     val today by health.today.collectAsStateWithLifecycle()
     val firstDay = remember { Period.firstDayOfWeek() }
 
-    Column(Modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+    PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         val allDays = days
         if (allDays.isNullOrEmpty()) {
             OmbTopBar(title, onBack = { navigator.back() }, subtitle = syncSubtitle)
-            if (allDays != null) PageCards {
+            if (allDays != null) PageCards(Modifier.page()) {
                 item(key = "empty") { EmptySleep() }
                 if (hidden.isNotEmpty()) item(key = "hidden") { HiddenButton(hidden.size) { showHidden = true } }
             }
             if (showHidden && hidden.isNotEmpty()) HiddenSleepsSheet(hidden, { sessionText(it, hour) }, { sleepVm.mark(it, null) }) { showHidden = false }
-            return@Column
+            return@PageColumn
         }
 
         val selectedDate = shownDay?.let(LocalDate::ofEpochDay) ?: allDays.last().date
@@ -284,6 +280,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
             }
             val subtitle = sleepDaySubtitle(currentDay.asOne, endedToday = currentDay.date == today, zone = topZone)
 
+            Shows(currentDay.date)
             OmbTopBar(
                 title = title,
                 onBack = { navigator.back() },
@@ -301,7 +298,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
             SleepPeriodSwitcher(period) { period = it }
             HorizontalPager(
                 state = pager,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.page(),
                 key = { allDays[it].date.toEpochDay() },
                 verticalAlignment = Alignment.Top,
             ) { page ->
@@ -594,6 +591,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val shownStart = period.startAt(pager.currentPage, today, firstDay)
                 val subtitle = sleepPeriodSubtitle(period, shownStart, today)
 
+                Shows(period to shownStart)
                 OmbTopBar(
                     title = title,
                     onBack = { navigator.back() },
@@ -611,7 +609,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 }
                 HorizontalPager(
                     state = pager,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.page(),
                     key = { it },
                     verticalAlignment = Alignment.Top,
                 ) { page ->
@@ -844,26 +842,14 @@ private fun SleepDiaryCard(
             Text(stringResource(R.string.traxk_sleep_diary_building), style = Omb.text.rowSub, color = c.textSecondary)
         }
     }
-    if (editTag) OwnWindow({ editTag = false }) {
+    if (editTag) {
         var label by rememberSaveable(date.toEpochDay()) { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { editTag = false },
-            title = { Text(stringResource(R.string.traxk_diary_add_tag)) },
-            text = {
-                OutlinedTextField(
-                    rememberHoistedTextFieldState(label) { label = it },
-                    label = { Text(stringResource(R.string.traxk_diary_tag_label)) },
-                    inputTransformation = NoLineBreaks.then(KeepFirst(32)),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { vm.toggleNightTag(date, label); editTag = false }, enabled = label.isNotBlank()) {
-                    Text(stringResource(R.string.alarms_save))
-                }
-            },
-            dismissButton = { TextButton(onClick = { editTag = false }) { Text(stringResource(R.string.perm_not_now)) } },
-        )
+        OmbDialog(
+            onDismiss = { editTag = false },
+            title = { Text(stringResource(R.string.traxk_diary_add_tag), style = Omb.text.cardTitle) },
+            confirmButton = { PillButton(stringResource(R.string.alarms_save), { vm.toggleNightTag(date, label); editTag = false }, enabled = label.isNotBlank()) },
+            dismissButton = { PillButton(stringResource(R.string.perm_not_now), { editTag = false }, style = PillStyle.TEXT) },
+        ) { FilledField(stringResource(R.string.traxk_diary_tag_label), label, { label = it }, max = 32) }
     }
 }
 
@@ -1415,6 +1401,7 @@ private fun SleepStagesPlot(
 
         ChartScrub(
             slots = spans.size,
+            name = stringResource(R.string.sleep_stages_title),
             tip = { i ->
                 spans.getOrNull(i)?.let { st ->
                     val name = st.stage?.let { looks.getValue(it).label } ?: R.string.traxk_sleep_stage_missing
@@ -1475,6 +1462,7 @@ private fun SleepReadingPlot(
     val names = stageLaneStart()
     ChartScrub(
         slots = samples.size,
+        name = title,
         tip = { i ->
             val reading = samples[i]
             stringResource(R.string.traxk_sleep_sample_at, title, reading.value, clockFormat.format(Instant.ofEpochSecond(reading.time)))

@@ -455,6 +455,7 @@ private fun WeekCard(log: List<WorkoutLog.Entry>) {
         }
         DayBars(
             values = weeks.map { w -> w.totals.seconds.takeIf { it > 0 } },
+            name = stringResource(R.string.ux_workouts_weeks, WEEKS),
             height = 56.dp,
             gap = 6.dp,
             corner = 6.dp,

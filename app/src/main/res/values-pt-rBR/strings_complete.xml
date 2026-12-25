@@ -525,7 +525,7 @@
     </plurals>
     <string name="cycle_nothing">Nenhum registro ainda</string>
     <string name="cycle_nothing_sub">Registre o dia em que a menstruação começou.</string>
-    <string name="cycle_off_note">Desativado por padrão. Quando ativado, seus registros ficam neste celular e são enviados apenas à pulseira. Nada é enviado enquanto estiver desativado.</string>
+    <string name="cycle_off_note">Desativado por padrão. Quando ativado, seus registros ficam neste celular e nos seus backups, e são enviados à pulseira. Nada é enviado enquanto estiver desativado.</string>
     <string name="cycle_ongoing">Em curso\u00A0· dia\u00A0%d</string>
     <string name="cycle_overlaps">Essa data faz parte de uma menstruação já registrada.</string>
     <string name="cycle_ovulation">Ovulação</string>
@@ -550,7 +550,6 @@
     <string name="fa_remove_app_q">Remover “%1$s” da pulseira?</string>
     <string name="fa_use">Usar</string>
     <string name="feat_choose_apps">Escolher apps</string>
-    <string name="feat_done">Concluir</string>
     <string name="feat_find_band">Encontrar pulseira</string>
     <string name="feat_wearing_clip">Clipe</string>
     <string name="feat_wearing_necklace">Colar</string>
@@ -573,7 +572,6 @@
         <item quantity="many">%1$d registros até agora</item>
         <item quantity="other">%1$d registros até agora</item>
     </plurals>
-    <string name="hc_privacy_title">Como o Health-Traxk usa dados de saúde</string>
     <string name="import_device">%1$s\u00A0· %2$s</string>
     <string name="info_form_how">Um número negativo não é ruim. Ele indica que esta semana foi mais intensa do que sua média de 6\u00A0semanas, o que é normal quando você aumenta o ritmo. Um número positivo indica um período mais leve ou de descanso. Use como contexto, junto com o que você sente, e não como nota.</string>
     <string name="info_form_what">A forma física compara duas médias móveis da carga de treino: o condicionamento (cerca de 6\u00A0semanas) menos a fadiga (cerca de 1\u00A0semana).</string>
@@ -694,6 +692,8 @@
     <string name="set_lock">Bloquear ao tirar do pulso</string>
     <string name="set_minutes">%1$d\u00A0min</string>
     <string name="set_percent">%1$d%%</string>
+    <string name="set_pick_hours">Horas</string>
+    <string name="set_pick_minutes">Minutos</string>
     <string name="set_pick_time">Escolha um horário</string>
     <string name="set_raise_always">Sempre</string>
     <string name="set_raise_scheduled">Programado</string>

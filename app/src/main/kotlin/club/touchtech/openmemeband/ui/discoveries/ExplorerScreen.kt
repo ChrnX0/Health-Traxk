@@ -33,8 +33,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -311,7 +309,6 @@ internal fun PairChart(pair: MeasurePair) {
     val format = remember(language, pair.a.size) { DateTimeFormatter.ofPattern(if (pair.a.size > 300) "d MMM yy" else "d MMM", language) }
     val name1 = measureName(pair.first)
     val name2 = measureName(pair.second)
-    val about = stringResource(R.string.explore_chart_about, name1, name2)
     if (!pair.hasLine) {
         LineTitle(pair.first, pair.a)
         LineTitle(pair.second, pair.b)
@@ -320,12 +317,13 @@ internal fun PairChart(pair: MeasurePair) {
     }
     ChartScrub(
         slots = pair.a.size,
+        name = stringResource(R.string.explore_chart_about, name1, name2),
         tip = { i ->
             val parts = listOfNotNull(pair.a[i]?.let { measureText(pair.first, it) }, pair.b[i]?.let { measureText(pair.second, it) })
             if (parts.isEmpty()) null else "${pair.day(i).format(format)}\u00A0· ${parts.joinToString("\u00A0· ")}"
         },
         // Room for the words over the finger, or they would hide the choice of days. Of the card's own 12 dp they take 8, and 4 stay free.
-        modifier = Modifier.fillMaxWidth().padding(top = bubbleReach() - 8.dp).semantics { contentDescription = about },
+        modifier = Modifier.fillMaxWidth().padding(top = bubbleReach() - 8.dp),
     ) { picked ->
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Line(pair.first, pair.a, picked)

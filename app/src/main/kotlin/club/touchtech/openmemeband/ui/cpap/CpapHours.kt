@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -93,7 +92,6 @@ private fun CpapChart(both: CpapWithSleep, zone: ZoneId) {
     )
     val lane = stageLaneHeight()
     val names = labelWidth(lanes, Omb.text.meta).coerceIn(64.dp, 140.dp)
-    val description = stringResource(R.string.cpap_chart)
     val maskName = stringResource(R.string.cpap_mask)
     val looks = everyStageLook()
     val ground = c.textSecondary.copy(alpha = 0.3f)
@@ -111,6 +109,7 @@ private fun CpapChart(both: CpapWithSleep, zone: ZoneId) {
             }
             ChartScrub(
                 slots = if (events.isEmpty()) mask.size else events.size,
+                name = stringResource(R.string.cpap_chart),
                 tip = { i ->
                     if (events.isEmpty()) mask.getOrNull(i)?.let { "$maskName\u00A0· ${it.text(zone)}" } else events.getOrNull(i)?.let { "${it.title()}\u00A0· ${it.facts(both.stages, zone)}" }
                 },
@@ -120,7 +119,7 @@ private fun CpapChart(both: CpapWithSleep, zone: ZoneId) {
                 guide = if (events.isEmpty()) null else c.text.copy(alpha = 0.5f),
                 lead = names + 4.dp,
             ) { picked ->
-                Canvas(Modifier.fillMaxWidth().height(lane * lanes.size).semantics { contentDescription = description }) {
+                Canvas(Modifier.fillMaxWidth().height(lane * lanes.size)) {
                     // Each lane is 26 of these tall, as those of the sleep page.
                     val unit = size.height / (26 * lanes.size)
                     fun band(row: Int, from: Long, to: Long, tall: Int, color: Color, corner: Float) {

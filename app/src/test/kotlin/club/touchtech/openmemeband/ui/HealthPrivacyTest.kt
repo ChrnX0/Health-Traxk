@@ -1,0 +1,119 @@
+package club.touchtech.openmemeband.ui
+
+import android.content.Intent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.luminance
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowCompat
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.ThemeMode
+import club.touchtech.openmemeband.health.ExternalKind
+import club.touchtech.openmemeband.ui.health.HealthPrivacyActivity
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+
+/** What Android shows to who asks, in Health Connect, what this app does with health data. It is a window of its own: the rest of the app may not be open. */
+class HealthPrivacyTest : WholeTexts() {
+    private var asked: ActivityController<HealthPrivacyActivity>? = null
+    private val page get() = asked!!.get()
+
+    private fun ask(language: String = "pt-rBR", size: Size = sizes.first(), height: Int = 7000) {
+        endPage()
+        open(language, height, size.fontScale, width = size.width, bold = size.bold)
+        dropScreen()
+        asked = Robolectric.buildActivity(HealthPrivacyActivity::class.java, Intent("androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE")).setup()
+        settle(600)
+    }
+
+    @After
+    fun endPage() {
+        asked?.pause()?.stop()?.destroy()
+        asked = null
+    }
+
+    @Test
+    fun `each text is whole at every letter size`() {
+        val found = mutableListOf<String>()
+        for (language in listOf("pt-rBR", "en-rUS")) for (size in sizes) {
+            ask(language, size)
+            assertSees("Health-Traxk")
+            still().forEach { found += "$language $size $it" }
+        }
+        assertEquals("", found.joinToString("\n"))
+    }
+
+    /** The phone can be in light and the app in dark, and this page is the app's. */
+    @Test
+    fun `it has the look chosen in the app`() {
+        fun lightLetters() = colour(app.getString(R.string.hc_privacy_title)).luminance() > 0.5f
+        fun lightBar() = !WindowCompat.getInsetsController(page.window, page.window.decorView).isAppearanceLightStatusBars
+        ask()
+        assertFalse("light letters on a light page", lightLetters())
+        assertFalse("a light clock on a light page", lightBar())
+        app.features.update { it.copy(themeMode = ThemeMode.DARK) }
+        await { app.features.state.value.themeMode == ThemeMode.DARK }
+        settle(600)
+        assertTrue("dark letters: it follows the phone", lightLetters())
+        assertTrue("a dark clock on a dark page", lightBar())
+    }
+
+    /** The app keeps a copy of what it reads there, of each of these groups. */
+    @Test
+    fun `it tells every group that is read from other apps, and that a copy is kept`() {
+        ask()
+        for (group in ExternalKind.Group.entries) {
+            val name = app.getString(app.resources.getIdentifier("hcx_group_${group.name.lowercase()}", "string", app.packageName))
+            assertSees(name.lowercase())
+        }
+        assertSees("guarda uma cópia neste celular")
+        assertSees(app.getString(R.string.hcx_forget))
+    }
+
+    /** The password of another company's account is kept here, and it is deleted on another page than the rest. */
+    @Test
+    fun `it tells of the myAir account, and where that and the nights of the CPAP are deleted`() {
+        ask()
+        assertSees("lê dela as noites do seu CPAP")
+        assertSees("só para a ResMed")
+        for (button in listOf(R.string.cpap_sign_out, R.string.cpap_erase)) assertSees(app.getString(button))
+    }
+
+    @Test
+    fun `lying down, nothing is under the camera or under the buttons`() {
+        ask(size = Size(1f, width = 832), height = 384)
+        cover(Insets.of(0, 24, 48, 0), Insets.of(36, 0, 0, 0))
+        val dp = page.resources.displayMetrics.density
+        val written = nodes().filter { words(it).isNotEmpty() && it.layoutInfo.isPlaced }
+        assertTrue("nothing is on screen", written.size > 3)
+        for (text in written) {
+            val at: Offset = text.positionInWindow / dp
+            assertTrue("'${words(text)}' starts at ${at.x}", at.x >= 36f)
+            assertTrue("'${words(text)}' ends at ${at.x + text.size.width / dp}", at.x + text.size.width / dp <= 832f - 48f)
+        }
+        assertTrue("the title is under the clock", written.minOf { it.positionInWindow.y / dp } >= 24f)
+    }
+
+    /** Who looks for it in the app finds it where the exchange with other apps is set. */
+    @Test
+    fun `the app opens it too`() {
+        open()
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        tap(app.getString(R.string.hc_privacy_title))
+        assertEquals(HealthPrivacyActivity::class.java.name, shadowOf(activity).nextStartedActivity?.component?.className)
+    }
+
+    @Test
+    fun `the arrow closes it`() {
+        ask()
+        tap("Voltar")
+        assertTrue("still there", page.isFinishing)
+    }
+}

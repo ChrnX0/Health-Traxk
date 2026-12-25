@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.health.HealthPrivacyActivity
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -163,6 +164,11 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
                 row {
                     SettingsNavRow(stringResource(R.string.h_hc_open), stringResource(R.string.settings_hc_open_sub), icon = R.drawable.ic_open_in_new) {
                         context.openSafely(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
+                    }
+                }
+                row {
+                    SettingsNavRow(stringResource(R.string.hc_privacy_title), stringResource(R.string.hc_privacy_sub), icon = R.drawable.ic_lock) {
+                        context.startActivity(Intent(context, HealthPrivacyActivity::class.java))
                     }
                 }
             }
