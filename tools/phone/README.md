@@ -1,6 +1,6 @@
 # Abrir o app num Android de verdade
 
-Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui é o APK que todos instalam, num emulador do Android 17: ele entra por cima da versão anterior, com dias inventados, e tudo o que se pode apertar em cada página é apertado uma vez. Se o app fecha sozinho, para de responder, não abre ou perde noites, a conferência falha.
+Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui é o APK que todos instalam, num emulador do Android 17: ele entra por cima da versão anterior, com dias inventados, e tudo o que se pode apertar em cada página é apertado uma vez. No fim o relógio anda 26 horas, e o app faz o que tinha deixado para o dia seguinte. Se ele fecha sozinho, para de responder, não abre, perde noites ou tem um trabalho em segundo plano que quebra, a conferência falha.
 
 O GitHub faz isso em dois momentos (`.github/workflows/phone.yml`):
 
@@ -28,7 +28,7 @@ python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills
 - `NOT KEPT … | is …`: o app voltou em outra página, ou sem o que foi escrito num campo. Faz a passagem diária falhar, menos no que é de propósito, que está em `FORGETS` no `walk.py`.
 - `OUTSIDE …`: o toque abriu outro app. Ele volta sozinho.
 - `NOT found again`: o botão que levava a uma página mudou de nome ou sumiu depois de outros toques.
-- `works: 9 asked for`: os trabalhos que o app tinha deixado para depois, todos pedidos ao Android no fim.
+- `the next day, …: 3 works asked for, 2 begun`: já no dia seguinte, quantos trabalhos o app tinha deixado para depois e quantos rodaram. As linhas de baixo dizem como cada um terminou.
 
 O número de uma página, uma data ou um valor não a tornam outra: `kind()` em `Walk.java` tira isso do nome.
 
