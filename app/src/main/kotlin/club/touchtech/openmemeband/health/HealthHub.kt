@@ -174,30 +174,35 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         gps.start()
         phone.takeUp()
         scope.launch { syncer.completedWithData.collect { gps.onSynced() } }
-        scope.launch {
-            connection.state.map { it is LinkState.Connected }.distinctUntilChanged().collectLatest { connected ->
-                loginSynced = false
-                if (!connected) return@collectLatest
-                club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
-                wasReady = true
-                phone.onConnected()
-                delay(SYNC_AFTER_LOGIN_MS)
-                syncer.awaitInterruptedSync()
-                if (connection.isReady) {
-                    syncAutomatically()
-                    if (liveWatchers > 0 || pulseFor.isNotEmpty()) askLive("live stats on")
-                    syncer.awaitSync()
-                    gps.onSynced(reconnected = true)
-                }
-                loginSynced = true
-            }
-        }
+        scope.launch { followLogins() }
         scope.launch {
             while (true) {
                 delayWithSleep(BACKGROUND_SYNC_MS)
                 syncAutomatically(minGapMillis = BACKGROUND_SYNC_MS / 2)
                 cpap.readIfDue()
             }
+        }
+    }
+
+    /** Notes each login of the band and, a few seconds later, reads what it has. */
+    internal suspend fun followLogins() {
+        connection.state.map { (it as? LinkState.Connected)?.login }.distinctUntilChanged().collectLatest { login ->
+            loginSynced = false
+            if (login == null) return@collectLatest
+            // Lost and back before this looked: what was going on with the band before ends first.
+            if (wasReady) onDisconnected()
+            club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
+            wasReady = true
+            phone.onConnected()
+            delay(SYNC_AFTER_LOGIN_MS)
+            syncer.awaitInterruptedSync()
+            if (connection.isReady) {
+                syncAutomatically()
+                if (liveWatchers > 0 || pulseFor.isNotEmpty()) askLive("live stats on")
+                syncer.awaitSync()
+                gps.onSynced(reconnected = true)
+            }
+            loginSynced = true
         }
     }
 

@@ -17,7 +17,7 @@
     <string name="hpace_second">Second half</string>
     <string name="hpace_how_line">Running faster takes a higher heart rate, and the two rise together in a straight line. The line begins at the heart rate of someone just standing: your resting one plus 26\u00A0bpm. The app takes each run along it to the pace of this one.</string>
     <string name="hpace_how_alike" formatted="false">It takes up to 10\u00A0earlier runs in the same sport, about as long and at a pace up to 20% different. Your usual is the middle value among them.</string>
-    <string name="hpace_how_day">At the same pace the heart rate changes by 3 to 5\u00A0bpm from one day to the next even in controlled tests, and it rises more with heat and uphill. That is why the app only speaks of a change from %1$d\u00A0bpm on.</string>
+    <string name="hpace_how_day">At the same pace the heart rate changes by 3\u00A0to\u00A05\u00A0bpm from one day to the next even in controlled tests, and it rises more with heat and uphill. That is why the app only speaks of a change from %1$d\u00A0bpm on.</string>
     <string name="hpace_how_halves">The first 10\u00A0minutes are left out. The rest is cut in half, without the stops. In long workouts the heart rate often rises while the pace stays the same: the body warms up and loses water.</string>
     <string name="hpace_how_treadmill">On a treadmill the distance is the band’s estimate, and so is the pace.</string>
     <string name="hpace_how_limits">One run alone proves nothing: look at where the dots go over several. The number is not an exam and says nothing about the health of the heart.</string>

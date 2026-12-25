@@ -70,12 +70,10 @@ import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.ui.band.AlarmsViewModel
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
-import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.TextButton
@@ -472,7 +470,7 @@ internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCo
     ) {
         Text(headlineText(headline, now != null, bedtime?.of), style = Omb.text.sheetTitle, color = ink)
         if (figure != null) Text(figure, style = Omb.text.figureL, color = ink)
-        normalText(headline, page, now)?.let { Text(it, style = Omb.text.body, color = ink) }
+        normalText(headline, page, now)?.let { WholeText(it, style = Omb.text.body, color = ink) }
         whyText(headline, page, extras, steps)?.let { Text(it, style = Omb.text.body, color = ink) }
     }
 }
@@ -519,9 +517,9 @@ private fun normalText(h: TodayStory.Headline, page: TodayPage, now: Long?): Str
     }
 }
 
-/** "6h 40m – 7h 20m em dias de trabalho". */
+/** "6h 40m a 7h 20m em dias de trabalho". */
 @Composable
-internal fun sleepRange(usual: TodayStory.Normal): String = onDays("${formatMinutes(usual.low.roundToInt())}\u00A0– ${formatMinutes(usual.high.roundToInt())}", usual.of)
+internal fun sleepRange(usual: TodayStory.Normal): String = onDays(rangeText(formatMinutes(usual.low.roundToInt()), formatMinutes(usual.high.roundToInt())), usual.of)
 
 /** On half of the days [of] work or off, or of all of them. */
 private fun halfSteps(of: DayKind?, today: Boolean): Int = when (of) {
@@ -552,56 +550,7 @@ internal val NightMetric.title: Int
         NightMetric.SLEEP_MINUTES -> R.string.day_metric_sleep
     }
 
-@Composable
-internal fun NightMetric.text(value: Double): String = when (this) {
-    NightMetric.RESTING_HR -> stringResource(R.string.day_unit_bpm, value.roundToInt())
-    NightMetric.HRV -> stringResource(R.string.day_unit_ms, value.roundToInt())
-    NightMetric.SPO2 -> stringResource(R.string.day_unit_percent, value.roundToInt())
-    NightMetric.BREATHING -> stringResource(R.string.day_unit_breaths, "%.1f".format(locale(), value))
-    NightMetric.SLEEP_MINUTES -> formatMinutes(value.roundToInt())
-}
-
-/** [text] without its unit. */
-@Composable
-internal fun NightMetric.number(value: Double): String = when (this) {
-    NightMetric.BREATHING -> "%.1f".format(locale(), value)
-    NightMetric.SLEEP_MINUTES -> formatMinutes(value.roundToInt())
-    else -> value.roundToInt().toString()
-}
-
 internal val NIGHT_ORDER = listOf(NightMetric.SLEEP_MINUTES, NightMetric.RESTING_HR, NightMetric.HRV, NightMetric.BREATHING, NightMetric.SPO2)
-
-@Composable
-internal fun VitalRow(v: Vital, onClick: (() -> Unit)? = null) {
-    val range = v.range
-    RangeRow(
-        stringResource(v.metric.title), v.metric.text(v.value), v.value, range?.low, range?.high,
-        range?.let { onDays("${v.metric.text(it.low)}\u00A0– ${v.metric.text(it.high)}", it.of) },
-        inside = v.position == PersonalRange.Position.WITHIN, onClick = onClick,
-    )
-}
-
-/** A number, its usual range in words, and where in that range it falls. */
-@Composable
-internal fun RangeRow(title: String, figure: String, value: Double, low: Double?, high: Double?, usual: String?, inside: Boolean = low != null && high != null && value in low..high, onClick: (() -> Unit)? = null) {
-    val c = Omb.colors
-    Column(
-        Modifier.fillMaxWidth().heightIn(min = 68.dp)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, Modifier.weight(1f), style = Omb.text.rowTitle, color = c.text)
-            Text(figure, style = Omb.text.figureS, color = c.text)
-        }
-        if (low != null && high != null && high > low) RangeBar(value, low, high, c.primary, inside)
-        Text(
-            if (usual != null) stringResource(R.string.day_normal, usual) else stringResource(R.string.low_learning, PersonalRange.MIN_NIGHTS),
-            style = Omb.text.rowSub, color = c.textSecondary,
-        )
-    }
-}
 
 @Composable
 internal fun RangeBar(value: Double, low: Double, high: Double, color: Color, inside: Boolean = value in low..high) {

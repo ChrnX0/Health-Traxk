@@ -34,6 +34,18 @@ class TripTest : InTheMorning() {
         assertSees("Na cama das 12:00")
         TimeZone.setDefault(TimeZone.getTimeZone("America/Manaus"))
         app.features.onClockChanged()
-        assertSees("Seu celular agora está no fuso UTC-4")
+        assertSees("Seu celular agora está no fuso UTC−4")
+    }
+
+    @Test
+    fun `a workout recorded elsewhere says so as a workout, not as a night`() {
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Manaus"))
+        val at = LocalDate.now().minusDays(1).atTime(9, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+        app.features.health.store.putDone(at, sport = 1, seconds = 2_400, metres = 8_000)
+        open()
+        go(Route.Workout(at))
+        assertUnder("Fuso horário deste treino", "O registro foi feito no fuso UTC−3. Seu celular agora está no fuso UTC−4.")
+        assertSees("Fuso daquele treino (UTC−3)")
+        assertGone("noite")
     }
 }

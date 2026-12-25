@@ -662,6 +662,8 @@ fun ListRow(
     margin: Dp = 16.dp,
     // Beside the title, or under it when there is no room.
     mark: (@Composable () -> Unit)? = null,
+    // The mark stands at the end of the title's line, as a figure does.
+    markAtEnd: Boolean = false,
     // The subtitle says what went wrong.
     problem: Boolean = false,
 ) {
@@ -682,17 +684,21 @@ fun ListRow(
             Column {
                 val alpha = if (enabled) 1f else 0.5f
                 val name = @Composable { WholeText(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha)) }
-                if (mark == null) name() else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    name()
-                    mark()
+                when {
+                    mark == null -> name()
+                    markAtEnd -> BothEnds(start = name, end = mark)
+                    else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                        name()
+                        mark()
+                    }
                 }
-                if (!subtitle.isNullOrEmpty()) WholeText(subtitle, style = Omb.text.rowSub, color = (if (problem) Omb.colors.error else Omb.colors.textSecondary).copy(alpha = alpha))
+                if (!subtitle.isNullOrEmpty()) WholeLines(subtitle, style = Omb.text.rowSub, color = (if (problem) Omb.colors.error else Omb.colors.textSecondary).copy(alpha = alpha))
             }
         }
     }
 }
 
-/** A [ListRow] with [figure] at its end; with large text beside the title or under it, or the words would be left with no room. */
+/** A [ListRow] with [figure] at its end; with large text at the end of the title's line or under it, or the words would be left with no room. */
 @Composable
 fun FigureRow(
     title: String,
@@ -704,7 +710,7 @@ fun FigureRow(
     leading: (@Composable () -> Unit)? = null,
 ) {
     val value = @Composable { Text(figure, style = style, color = color) }
-    ListRow(title, subtitle, onClick = onClick, leading = leading, mark = value.takeIf { largeText }, trailing = if (largeText) null else ({ value() }))
+    ListRow(title, subtitle, onClick = onClick, leading = leading, mark = value.takeIf { largeText }, markAtEnd = true, trailing = if (largeText) null else ({ value() }))
 }
 
 /** For a row that is ticked as a whole: a screen reader says it is a checkbox, and whether it is on. */

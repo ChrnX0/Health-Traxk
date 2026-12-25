@@ -270,7 +270,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun healthConnectAvailability() = hub.healthConnect.availability()
 
-    suspend fun healthConnectGranted() = hub.healthConnect.granted()
+    /** What the user allowed, or null when Health Connect gives no answer, which isn't the same as nothing. */
+    suspend fun healthConnectGranted(): Set<String>? = hub.healthConnect.grantedOrNull()
 
     fun healthConnectTypeStatuses() = hub.healthConnect.typeStatuses()
 
@@ -287,7 +288,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /** Whether what other apps record comes in now. Otherwise what was copied before stays as it is, until the user erases it. */
-    suspend fun readsOthers(): Boolean = healthConnectEnabled && healthConnectGranted().let { granted -> ExternalKinds.ALL.any { it.permission in granted } }
+    suspend fun readsOthers(): Boolean = healthConnectEnabled && healthConnectGranted().orEmpty().let { granted -> ExternalKinds.ALL.any { it.permission in granted } }
 
     /** Erases what was copied from other apps, only here. */
     fun forgetOthers() {

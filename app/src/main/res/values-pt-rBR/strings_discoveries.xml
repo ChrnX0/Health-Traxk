@@ -8,6 +8,7 @@
     <string name="disc_dont_know">Ainda não sei</string>
     <string name="disc_dated">%1$s: %2$s</string>
     <string name="disc_span">%1$s a %2$s</string>
+    <string name="disc_amount_span">%1$s\u00A0a\u00A0%2$s</string>
     <string name="disc_metric_resting">Repouso</string>
     <string name="disc_metric_hrv">VFC</string>
     <string name="disc_metric_spo2">SpO₂</string>
@@ -17,7 +18,11 @@
     <string name="disc_unit_ms">%1$s\u00A0ms</string>
     <string name="disc_unit_percent">%1$s%%</string>
     <string name="disc_unit_breaths">%1$s\u00A0por minuto</string>
-    <string name="disc_coverage_title">Dias com leitura: %1$,d</string>
+    <plurals name="disc_coverage_title">
+        <item quantity="one">%1$,d\u00A0dia com leitura</item>
+        <item quantity="many">%1$,d\u00A0dias com leitura</item>
+        <item quantity="other">%1$,d\u00A0dias com leitura</item>
+    </plurals>
     <string name="disc_coverage_empty">Ainda não há noites. Durma com a pulseira e sincronize.</string>
     <string name="disc_coverage_part">%1$s:\u00A0%2$,d</string>
     <string name="disc_usual_title">Seu normal</string>
@@ -45,7 +50,7 @@
     <string name="disc_usual_hours_below">Abaixo do seu normal para as horas medidas</string>
     <string name="disc_usual_hours_legend">Seu normal em cada hora</string>
     <!-- Uma hora tocada no gráfico: "08:07 · 41 · leve · seu normal: 39 a 43" -->
-    <string name="disc_usual_hours_tip">%1$s\u00A0· seu normal: %2$d a %3$d</string>
+    <string name="disc_usual_hours_tip">%1$s\u00A0· seu normal: %2$d\u00A0a\u00A0%3$d</string>
     <string name="disc_usual_hours_how">A média de um dia muda com as horas em que foi medida, então ele é comparado só com as mesmas horas dos outros dias.</string>
     <string name="disc_usual_hours_behind">Atrás da linha está o seu normal em cada hora. Cerca de nove em cada dez pontos da linha dos outros dias caem ali.</string>
     <string name="disc_sentinel_title">Noites em que o corpo estava sob esforço</string>
@@ -60,7 +65,7 @@
     <string name="disc_sentinel_marked">Você marcou dias deste aviso como fora do comum, então ele teve motivo.</string>
     <string name="disc_sentinel_mark">Marcar como doença, viagem ou plantão</string>
     <string name="disc_sentinel_all">Mostrar todos os %1$d</string>
-    <string name="disc_sentinel_justified">Dos avisos que você respondeu, %1$d%% tiveram motivo (%2$s, margem de %3$d%% a %4$d%%).</string>
+    <string name="disc_sentinel_justified">Dos avisos que você respondeu, %1$d%% tiveram motivo (%2$s, margem de %3$d%%\u00A0a\u00A0%4$d%%).</string>
     <string name="disc_sentinel_limits" formatted="false">Foi ajustada para avisar pouco e perde mudanças moderadas: em noites simuladas com dois sinais, achou 80% das fortes e 11% das moderadas. Sem aviso não quer dizer que está tudo bem.</string>
     <string name="disc_change_title">O dia em que o número mudou</string>
     <string name="disc_change_loading">Procurando mudanças…</string>
@@ -76,7 +81,7 @@
     <string name="disc_constancy_intro">A chance de você estar no mesmo estado, dormindo ou acordado, na mesma hora do dia seguinte. Últimos 30\u00A0dias.</string>
     <string name="disc_constancy_missing">São precisos %1$d pares de noites seguidas.</string>
     <string name="disc_constancy_value">%1$d%% do tempo igual</string>
-    <string name="disc_constancy_margin">Margem de %1$d%% a %2$d%%, em %3$s. Na escala usada em estudos: %4$d.</string>
+    <string name="disc_constancy_margin">Margem de %1$d%%\u00A0a\u00A0%2$d%%, em %3$s. Na escala usada em estudos: %4$d.</string>
     <string name="disc_constancy_same">Nos 30\u00A0dias anteriores foi %1$d%%. A diferença pode ser acaso.</string>
     <string name="disc_constancy_up">Mais constante que nos 30\u00A0dias anteriores (%1$d%%).</string>
     <string name="disc_constancy_down">Menos constante que nos 30\u00A0dias anteriores (%1$d%%).</string>
@@ -102,12 +107,16 @@
     <string name="disc_trial_delete_title">Apagar este teste?</string>
     <string name="disc_trial_delete_body">O sorteio e suas marcações são apagados. Suas noites ficam.</string>
     <string name="disc_trial_pair">%1$s e %2$s</string>
-    <string name="disc_trial_not_enough">Não sei: só %1$d blocos têm leitura dos dois lados, e são precisos %2$d.</string>
-    <string name="disc_trial_raises">Aumenta: %1$s nas noites com (margem de %2$s a %3$s, em %4$s).</string>
-    <string name="disc_trial_lowers">Diminui: %1$s nas noites com (margem de %2$s a %3$s, em %4$s).</string>
-    <string name="disc_trial_no_difference">Sem diferença que importe: %1$s (margem de %2$s a %3$s, em %4$s).</string>
-    <string name="disc_trial_unknown">Não sei: mediu %1$s em %4$s, mas a margem, de %2$s a %3$s, cabe tanto nada quanto algo que importa.</string>
-    <string name="disc_trial_skipped">Noites fora do plano: %1$d. Elas contam mesmo assim, porque tirá-las estragaria o sorteio.</string>
+    <string name="disc_trial_not_enough">Não sei: são precisos %2$d\u00A0blocos com leitura dos dois lados, e este teste tem %1$d.</string>
+    <string name="disc_trial_raises">Aumenta: %1$s nas noites com %5$s (margem de %2$s\u00A0a\u00A0%3$s, em %4$s).</string>
+    <string name="disc_trial_lowers">Diminui: %1$s nas noites com %5$s (margem de %2$s\u00A0a\u00A0%3$s, em %4$s).</string>
+    <string name="disc_trial_no_difference">Sem diferença que importe: %1$s (margem de %2$s\u00A0a\u00A0%3$s, em %4$s).</string>
+    <string name="disc_trial_unknown">Não sei: mediu %1$s em %4$s, mas a margem vai de %2$s\u00A0a\u00A0%3$s: pode ser nada ou algo que importa.</string>
+    <plurals name="disc_trial_skipped">
+        <item quantity="one">%1$d\u00A0noite ficou fora do plano. Ela conta mesmo assim, porque tirá-la estragaria o sorteio.</item>
+        <item quantity="many">%1$d\u00A0noites ficaram fora do plano. Elas contam mesmo assim, porque tirá-las estragaria o sorteio.</item>
+        <item quantity="other">%1$d\u00A0noites ficaram fora do plano. Elas contam mesmo assim, porque tirá-las estragaria o sorteio.</item>
+    </plurals>
     <string name="disc_trial_pick_factor">O que testar</string>
     <string name="disc_trial_other">Outra coisa</string>
     <string name="disc_trial_own">O que é?</string>

@@ -12,7 +12,7 @@
     <string name="truth_sleep_averages_only">This night came with averages only, without the readings through the night.</string>
     <string name="truth_live_paused">Paused</string>
     <string name="truth_energy">Body energy</string>
-    <string name="truth_energy_sub">1 to 100, by the band</string>
+    <string name="truth_energy_sub">1\u00A0to\u00A0100, by the band</string>
     <string name="truth_energy_meta">At\u00A0%1$s\u00A0· highest\u00A0%2$d, lowest\u00A0%3$d</string>
     <string name="truth_energy_at">at %1$s</string>
     <string name="truth_energy_wake">On waking</string>
@@ -32,9 +32,9 @@
     <string name="truth_energy_per_day">Body energy per day</string>
     <string name="truth_breathing">Breathing during sleep</string>
     <string name="truth_breathing_value">%1$.1f\u00A0a minute</string>
-    <string name="truth_breathing_within">Within your usual of the last 6\u00A0weeks, %1$.1f to %2$.1f.</string>
-    <string name="truth_breathing_above">Above your usual of the last 6\u00A0weeks, %1$.1f to %2$.1f.</string>
-    <string name="truth_breathing_below">Below your usual of the last 6\u00A0weeks, %1$.1f to %2$.1f.</string>
+    <string name="truth_breathing_within">Within your usual of the last 6\u00A0weeks, %1$.1f\u00A0to\u00A0%2$.1f.</string>
+    <string name="truth_breathing_above">Above your usual of the last 6\u00A0weeks, %1$.1f\u00A0to\u00A0%2$.1f.</string>
+    <string name="truth_breathing_below">Below your usual of the last 6\u00A0weeks, %1$.1f\u00A0to\u00A0%2$.1f.</string>
     <string name="truth_breathing_range">From %1$d in the slowest stretch to %2$d in the fastest.</string>
     <string name="truth_breathing_old">This night couldn’t be measured again from the band’s file. This is the old number, which also counted stretches of a few seconds, too short to rely on.</string>
     <string name="truth_breathing_series">Breaths a minute</string>

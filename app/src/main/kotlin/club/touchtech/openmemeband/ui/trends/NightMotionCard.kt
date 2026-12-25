@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.protocol.activity.motionBars
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -58,7 +59,7 @@ internal fun NightMotionCard(found: NightMoves, lane: Boolean, zone: ZoneId) {
         SealedTitle(R.drawable.ic_vibration, stringResource(R.string.move_title), c.sleep, found.quality)
         Column(Modifier.saidAsOne()) {
             Text(timesAnHour(found.night.anHour), style = Omb.text.figureL, color = c.text)
-            Text(
+            WholeText(
                 when (found.position) {
                     null -> stringResource(R.string.low_learning, PersonalRange.MIN_NIGHTS)
                     PersonalRange.Position.WITHIN -> stringResource(R.string.move_within, usual!!.first, usual.last)

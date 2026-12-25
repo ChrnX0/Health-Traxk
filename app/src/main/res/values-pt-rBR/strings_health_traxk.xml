@@ -126,7 +126,7 @@
     <string name="traxk_band_morning_days_hint">Escolha os dias em que o app deve tentar sincronizar no horário de despertar.</string>
     <string name="traxk_sleep_briefing_days">Dias do resumo matinal</string>
     <string name="traxk_sleep_briefing_days_hint">Escolha os dias em que deseja receber o resumo quando houver sono sincronizado.</string>
-    <string name="traxk_sleep_briefing_reference">Seu normal: %1$s a %2$s (%3$s).</string>
+    <string name="traxk_sleep_briefing_reference">Seu normal: %1$s\u00A0a\u00A0%2$s (%3$s).</string>
     <string name="traxk_sleep_complete_stages">Médias calculadas em %1$s com todos os estágios registrados.</string>
     <string name="traxk_sleep_missing_dates">Dias sem registro de sono</string>
     <string name="traxk_sleep_missing_dates_note">A pulseira pode não ter sido usada, não ter detectado o sono ou ainda não ter sincronizado esses dados.</string>
@@ -159,9 +159,9 @@
     <string name="traxk_pattern_review">Compare as leituras de hoje com seu histórico recente.</string>
     <string name="traxk_pattern_learning">As comparações aparecem à medida que novas leituras são sincronizadas.</string>
     <string name="traxk_pattern_evidence">Ver medições e referências</string>
-    <string name="traxk_pattern_sleep_reference">Seu normal: %1$s a %2$s\u00A0· %3$s nas 6\u00A0semanas anteriores</string>
-    <string name="traxk_pattern_rest_reference">Seu normal: %1$d a %2$d\u00A0bpm\u00A0· %3$s nas 6\u00A0semanas anteriores</string>
-    <string name="traxk_pattern_hrv_reference">Seu normal: %1$d a %2$d\u00A0ms\u00A0· %3$s nas 6\u00A0semanas anteriores</string>
+    <string name="traxk_pattern_sleep_reference">Seu normal: %1$s\u00A0a\u00A0%2$s\u00A0· %3$s nas 6\u00A0semanas anteriores</string>
+    <string name="traxk_pattern_rest_reference">Seu normal: %1$d\u00A0a\u00A0%2$d\u00A0bpm\u00A0· %3$s nas 6\u00A0semanas anteriores</string>
+    <string name="traxk_pattern_hrv_reference">Seu normal: %1$d\u00A0a\u00A0%2$d\u00A0ms\u00A0· %3$s nas 6\u00A0semanas anteriores</string>
     <string name="traxk_pattern_missing">Sem leitura aproveitável nesta data</string>
     <string name="traxk_pattern_no_reference">Ainda faltam noites para saber o seu normal</string>
     <string name="traxk_pattern_method">Seu normal é onde caem cerca de nove em cada dez noites suas das 6\u00A0semanas anteriores, sem as que você marcou como atípicas. A duração do sono usa os totais por estágio. A frequência em repouso vem do resumo. A VFC é calculada a partir dos intervalos entre batimentos. As comparações são atualizadas no celular após sincronizar.</string>

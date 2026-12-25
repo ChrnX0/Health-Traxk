@@ -22,6 +22,7 @@ import club.touchtech.openmemeband.ui.components.Columns
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.standingOut
@@ -117,7 +118,7 @@ private fun Figure(drop: String, time: String) =
     Text(stringResource(R.string.wfall_down, drop, time).replaceFirstChar(Char::uppercase), style = Omb.text.figureS, color = Omb.colors.text)
 
 @Composable
-internal fun Note(text: String) = Text(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+internal fun Note(text: String) = WholeText(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
 
 /** One bar for each of [drops], as shares of [top]. The [strong] one stands out. */
 @Composable

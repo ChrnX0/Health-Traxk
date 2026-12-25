@@ -25,6 +25,8 @@ import club.touchtech.openmemeband.protocol.activity.MonthlyPatterns
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TableRow
+import club.touchtech.openmemeband.ui.components.WholeLines
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -62,7 +64,7 @@ internal fun PatternsCard(p: MonthlyPatterns.Result, days: Int) {
         Text(stringResource(R.string.traxk_patterns_coverage), style = Omb.text.tileLabel, color = c.text)
         val parts = p.coverage.filter { it.kind != MonthlyPatterns.Kind.WAKE && it.kind != MonthlyPatterns.Kind.BEDTIME }
             .map { stringResource(R.string.traxk_patterns_days, stringResource(it.kind.label()), it.days, counted(R.plurals.count_days, it.of)) }
-        Text(parts.joinToString("\n"), style = Omb.text.rowSub, color = c.textSecondary)
+        WholeLines(parts.joinToString("\n"), Omb.text.rowSub, c.textSecondary)
         Text(stringResource(R.string.traxk_patterns_note), style = Omb.text.meta, color = c.textSecondary)
         Explain(stringResource(R.string.traxk_patterns_how), stringResource(R.string.stand_how_kinds))
     }
@@ -85,7 +87,7 @@ private fun ChangeLine(change: MonthlyPatterns.Change, before: Int = R.string.tr
     val action = stringResource(if (open) R.string.traxk_evidence_hide else R.string.traxk_evidence_show)
     Column(Modifier.fillMaxWidth().clickable(onClickLabel = action, role = Role.Button) { open = !open }.saidAsOne()) {
         Text(stringResource(phrase, stringResource(kind.label()), by), style = Omb.text.body, color = Omb.colors.text)
-        Text(
+        WholeText(
             stringResource(R.string.traxk_patterns_from_to, written(kind, change.before), written(kind, change.now)),
             style = Omb.text.meta,
             color = Omb.colors.textSecondary,
@@ -104,7 +106,7 @@ private fun SampleDays(title: String, kind: MonthlyPatterns.Kind, days: List<Mon
     val date = ShortDate.WEEKDAY.format(uiLocale())
     val lines = days.sortedByDescending { it.date }.map { "${date.format(LocalDate.ofEpochDay(it.date))}: ${written(kind, it.value)}" }
     Text("$title (${days.size})", style = Omb.text.meta, color = Omb.colors.text)
-    Text(lines.joinToString("\n"), style = Omb.text.meta, color = Omb.colors.textSecondary)
+    WholeLines(lines.joinToString("\n"), Omb.text.meta, Omb.colors.textSecondary)
 }
 
 private fun MonthlyPatterns.Kind.label(): Int = when (this) {

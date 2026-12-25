@@ -69,7 +69,7 @@
         <item quantity="one">%1$s\u00A0day</item>
         <item quantity="other">%1$s\u00A0days</item>
     </plurals>
-    <string name="band_use_charge">From %1$d%% to %2$d%% in %3$s</string>
+    <string name="band_use_charge">From %1$d%%\u00A0to\u00A0%2$d%% in %3$s</string>
     <string name="band_use_power">Power-offs</string>
     <string name="band_use_power_off">Turned off</string>
     <string name="band_use_power_empty">Ran out of battery</string>
