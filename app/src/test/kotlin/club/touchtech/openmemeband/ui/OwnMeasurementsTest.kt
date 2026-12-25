@@ -21,7 +21,9 @@ import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
 
+/** Omron's app, which isn't installed here: the page knows its name all the same. */
 private const val OFFICIAL = "jp.co.omron.healthcare.omron_connect"
+private const val OFFICIAL_NAME = "OMRON connect"
 
 /**
  * What the user's own scale and blood pressure monitor measured, in the rest of the app: with Health Connect off too, beside what other apps wrote
@@ -139,7 +141,7 @@ class OwnMeasurementsTest : RealOmron() {
         assertSees("com aviso do medidor")
         assertSees("80,5 kg")
         assertSees("Balança Omron")
-        assertGone(OFFICIAL)
+        assertGone(OFFICIAL_NAME)
         assertEquals("omron:scale", app.features.state.value.weights.measured?.app)
     }
 
@@ -213,11 +215,11 @@ class OwnMeasurementsTest : RealOmron() {
         assertSees("Todos juntos")
         fun list(vararg said: String) = records().let { all -> all.filter { it.endsWith(" kg") } to said.map { name -> all.count { it == name } } }
         fun kilos(back: IntRange) = back.map { "8$it,0 kg" }
-        assertEquals("each says who measured it", kilos(1..6) to listOf(3, 3), list("Balança Omron", OFFICIAL))
+        assertEquals("each says who measured it", kilos(1..6) to listOf(3, 3), list("Balança Omron", OFFICIAL_NAME))
         tap("Como é calculado")
         assertSees("cada medida uma vez só")
-        tap(OFFICIAL)
-        assertEquals("all that it has, and its name is over them already", kilos(2..6) to listOf(0), list(OFFICIAL))
+        tap(OFFICIAL_NAME)
+        assertEquals("all that it has, and its name is over them already", kilos(2..6) to listOf(0), list(OFFICIAL_NAME))
         tap("Balança Omron")
         assertEquals(kilos(1..3) to listOf(0), list("Balança Omron"))
         tap("Todos juntos")

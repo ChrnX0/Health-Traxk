@@ -73,20 +73,21 @@ class WholeNamesTest : WholeTexts() {
         }
     }
 
+    /** An app that isn't installed, and whose name nobody here knows, goes by its package. */
     @Test
     fun `what the own monitor and another app measured is whole, together and each by itself`() {
-        val official = "jp.co.omron.healthcare.omron_connect"
+        val other = "br.com.clinica.saude.pressao_arterial"
         fun morning(back: Long) = today.minusDays(back).atTime(7, 10)
         val pressed = (1L..5L).map { PressureReading(morning(it), 159, 114, 118, moved = true, irregular = true, cuffWell = false, wristWell = false) }
         app.features.health.store.apply {
             putOmron(pressed.mapIndexed { place, it -> OmronRecord(place, byteArrayOf(place.toByte()), it) }, OmronOwner("5f1c09aa", 0))
-            putExternal((4L..20L).map { back -> at(7, 10, today.minusDays(back)).let { ExternalRow("p$back", "pressure", it, it, null, 159.0, 114.0, app = official) } }, 1)
+            putExternal((4L..20L).map { back -> at(7, 10, today.minusDays(back)).let { ExternalRow("p$back", "pressure", it, it, null, 159.0, 114.0, app = other) } }, 1)
         }
         atEverySize {
             val (together, monitor) = listOf(R.string.omron_together, R.string.omron_monitor).map(::told)
             go(Route.OtherAppMetric("pressure"))
             assertSees(together)
-            still().map { "together: $it" } + listOf(monitor, official).flatMap { who ->
+            still().map { "together: $it" } + listOf(monitor, other).flatMap { who ->
                 tap(who)
                 still().map { "$who: $it" }
             }
