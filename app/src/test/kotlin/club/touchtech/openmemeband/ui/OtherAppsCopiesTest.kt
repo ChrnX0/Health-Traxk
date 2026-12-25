@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
 
@@ -35,7 +36,7 @@ class OtherAppsCopiesTest : WholeTexts() {
         put("sleep", "start" to at(23, 28, today.minusDays(1)), "end_ts" to at(6, 16), "light_min" to 408, "is_nap" to 0)
         open(width = 384)
         go(PAGE)
-        await { sees("Pressão arterial") && weight?.app != null }
+        assertTrue("nothing was read", await { sees("Pressão arterial") && weight?.app != null })
         val copies = store.externalCounts()
         val measured = weight!!.kg
         assertGone(erase)

@@ -17,10 +17,14 @@ import club.touchtech.openmemeband.ui.cutTexts
 import club.touchtech.openmemeband.ui.shown
 import java.io.File
 import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.TimeZone
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -50,6 +54,14 @@ class Android17Runner(test: Class<*>) : Runner() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class PostedWorkout {
     protected val context: Application get() = RuntimeEnvironment.getApplication()
+    private val usual = TimeZone.getDefault()
+
+    /** Eleven in the morning, wherever and whenever the tests run: no time of day is wider than one with two digits and AM. */
+    @Before
+    fun lateInTheMorning() = TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofHours(11 - Instant.now().atOffset(ZoneOffset.UTC).hour)))
+
+    @After
+    fun home() = TimeZone.setDefault(usual)
 
     @Before
     fun allow() {
