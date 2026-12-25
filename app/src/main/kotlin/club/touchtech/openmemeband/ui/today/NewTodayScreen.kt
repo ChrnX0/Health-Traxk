@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.today
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.health.WellbeingStore
+import club.touchtech.openmemeband.health.morningAfter
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import android.Manifest
 import android.content.ContentUris
@@ -59,6 +60,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.protocol.activity.AlarmDrag
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import club.touchtech.openmemeband.protocol.activity.DayAhead
+import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.DayRibbon.MomentKind
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
@@ -76,6 +78,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.TextButton
+import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
@@ -316,20 +319,31 @@ internal fun NewTodayTab(
 }
 
 /**
- * "6 h 40 in bed, 50 min less than you usually sleep", going to bed at the usual time. [short] keeps only the
- * difference: beside the ribbon there is one line for it, and the question asked on release has the whole sentence.
+ * "6 h 40 in bed, 50 min less than you usually sleep on days off", going to bed at the usual time and up on the day it rings. [short] keeps
+ * only the difference: beside the ribbon there is one line for it, and the question asked on release has the whole sentence.
  */
 @Composable
 private fun sleepLeft(page: TodayPage, ring: Long, now: Long, short: Boolean = false): String? {
-    val minutes = AlarmDrag.sleep(ring, page.facts.bedtimeMinute, now, ZoneId.systemDefault()) ?: return null
+    val zone = ZoneId.systemDefault()
+    val day = Instant.ofEpochSecond(ring).atZone(zone).toLocalDate()
+    val minutes = AlarmDrag.sleep(ring, page.usual?.bedtimeBefore(day)?.typicalMinute, now, zone) ?: return null
     val length = formatMinutes(minutes)
-    val apart = page.facts.usualSleepMinutes?.let { minutes - it } ?: return stringResource(R.string.day_alarm_sleep, length)
+    val usual = page.usual?.usualBefore(day) ?: return stringResource(R.string.day_alarm_sleep, length)
+    val apart = minutes - usual.typical.value.roundToInt()
     val gap = formatMinutes(abs(apart))
-    return when {
-        abs(apart) < SAME_MINUTES -> if (short) stringResource(R.string.day_alarm_short_usual) else stringResource(R.string.day_alarm_sleep_usual, length)
-        apart < 0 -> if (short) stringResource(R.string.day_alarm_short_less, gap) else stringResource(R.string.day_alarm_sleep_less, length, gap)
-        else -> if (short) stringResource(R.string.day_alarm_short_more, gap) else stringResource(R.string.day_alarm_sleep_more, length, gap)
+    if (short) return when {
+        abs(apart) < SAME_MINUTES -> stringResource(R.string.day_alarm_short_usual)
+        apart < 0 -> stringResource(R.string.day_alarm_short_less, gap)
+        else -> stringResource(R.string.day_alarm_short_more, gap)
     }
+    return onDays(
+        when {
+            abs(apart) < SAME_MINUTES -> stringResource(R.string.day_alarm_sleep_usual, length)
+            apart < 0 -> stringResource(R.string.day_alarm_sleep_less, length, gap)
+            else -> stringResource(R.string.day_alarm_sleep_more, length, gap)
+        },
+        usual.of,
+    )
 }
 
 private const val SAME_MINUTES = 10
@@ -428,7 +442,11 @@ internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCo
     val zone = ZoneId.systemDefault()
     // Steps are only as recent as the last reading, so they are held against the same time on other days.
     val minute = stepsMinute(page, now, stepsCounted)
-    val facts = page.facts.copy(steps = steps?.takeIf { minute != null }, stepsNormal = minute?.let { page.pace.usual(it) })
+    // The night to come can be before another kind of day than when the page was read.
+    val bedtime = now?.let { page.usual?.bedtimeBefore(morningAfter(Instant.ofEpochSecond(it).atZone(zone))) }
+    val facts = page.facts.copy(
+        steps = steps?.takeIf { minute != null }, stepsNormal = minute?.let { page.pace.usual(it, page.date) }, bedtimeMinute = bedtime?.typicalMinute,
+    )
     val headline = if (now != null) TodayStory.now(facts, now, zone) else TodayStory.past(facts)
     val phase = now?.takeIf { followHour }?.let { TodayStory.phase(Instant.ofEpochSecond(it).atZone(zone).hour) }
     val (container, ink) = toneOf(phase)
@@ -446,15 +464,16 @@ internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCo
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(container).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(headlineText(headline, now != null), style = Omb.text.sheetTitle, color = ink)
+        Text(headlineText(headline, now != null, bedtime?.of), style = Omb.text.sheetTitle, color = ink)
         if (figure != null) Text(figure, style = Omb.text.figureL, color = ink)
-        normalText(headline, page, now != null)?.let { Text(it, style = Omb.text.body, color = ink) }
+        normalText(headline, page, now)?.let { Text(it, style = Omb.text.body, color = ink) }
         whyText(headline, page, extras, steps)?.let { Text(it, style = Omb.text.body, color = ink) }
     }
 }
 
+/** [before] is the kind of day that the usual bedtime told is of, when only of one. */
 @Composable
-internal fun headlineText(h: TodayStory.Headline, today: Boolean): String = stringResource(
+internal fun headlineText(h: TodayStory.Headline, today: Boolean, before: DayKind? = null): String = stringResource(
     when (h.kind) {
         TodayStory.Kind.SLEPT_LESS -> R.string.day_slept_less
         TodayStory.Kind.SLEPT_USUAL -> R.string.day_slept_usual
@@ -468,23 +487,41 @@ internal fun headlineText(h: TodayStory.Headline, today: Boolean): String = stri
         TodayStory.Kind.MOVED -> if (today) R.string.day_moved else R.string.day_moved_past
         TodayStory.Kind.WORKOUT_NEXT -> R.string.day_workout_next
         TodayStory.Kind.SLEEP_LEFT -> R.string.day_sleep_left
-        TodayStory.Kind.BEDTIME -> R.string.day_bedtime_usual
+        TodayStory.Kind.BEDTIME -> when (before) {
+            null -> R.string.day_bedtime_usual
+            DayKind.WORK -> R.string.day_bedtime_usual_work
+            DayKind.OFF -> R.string.day_bedtime_usual_off
+        }
         TodayStory.Kind.NOTHING -> if (today) R.string.day_nothing else R.string.day_nothing_past
     },
 )
 
 @Composable
-private fun normalText(h: TodayStory.Headline, page: TodayPage, today: Boolean): String? {
+private fun normalText(h: TodayStory.Headline, page: TodayPage, now: Long?): String? {
     val n = h.normal
     return when (h.kind) {
         TodayStory.Kind.SLEPT_LESS, TodayStory.Kind.SLEPT_USUAL, TodayStory.Kind.SLEPT_MORE ->
-            n?.let { stringResource(R.string.day_normal, "${formatMinutes(it.low.roundToInt())}\u00A0– ${formatMinutes(it.high.roundToInt())}") }
-        TodayStory.Kind.SLEEP_LEFT, TodayStory.Kind.BEDTIME -> page.facts.usualSleepMinutes?.let { stringResource(R.string.day_normal_sleep, formatMinutes(it)) }
+            n?.let { stringResource(R.string.day_normal, sleepRange(it)) }
+        TodayStory.Kind.SLEEP_LEFT, TodayStory.Kind.BEDTIME -> {
+            val morning = now?.let { morningAfter(Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault())) }
+            morning?.let { page.usual?.usualBefore(it) }?.let { stringResource(R.string.day_normal_sleep, onDays(formatMinutes(it.typical.value.roundToInt()), it.of)) }
+        }
         TodayStory.Kind.MOVED_LESS, TodayStory.Kind.MOVED_USUAL, TodayStory.Kind.MOVED_MORE ->
-            n?.let { stringResource(if (today) R.string.day_half_steps else R.string.day_half_steps_past, formatInt(it.low.roundToInt()), formatInt(it.high.roundToInt())) }
+            n?.let { stringResource(halfSteps(it.of, today = now != null), formatInt(it.low.roundToInt()), formatInt(it.high.roundToInt())) }
         TodayStory.Kind.SLEPT -> (PersonalRange.MIN_NIGHTS - page.nights).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_nights_missing, it, it) }
         else -> null
     }
+}
+
+/** "6h 40m – 7h 20m em dias de trabalho". */
+@Composable
+internal fun sleepRange(usual: TodayStory.Normal): String = onDays("${formatMinutes(usual.low.roundToInt())}\u00A0– ${formatMinutes(usual.high.roundToInt())}", usual.of)
+
+/** On half of the days [of] work or off, or of all of them. */
+private fun halfSteps(of: DayKind?, today: Boolean): Int = when (of) {
+    null -> if (today) R.string.day_half_steps else R.string.day_half_steps_past
+    DayKind.WORK -> if (today) R.string.day_half_steps_work else R.string.day_half_steps_work_past
+    DayKind.OFF -> if (today) R.string.day_half_steps_off else R.string.day_half_steps_off_past
 }
 
 @Composable
@@ -531,7 +568,7 @@ internal fun VitalRow(v: Vital, onClick: (() -> Unit)? = null) {
     val high = range?.high?.let { if (v.metric == NightMetric.SPO2) minOf(it, 100.0) else it }
     RangeRow(
         stringResource(v.metric.title), v.metric.text(v.value), v.value, range?.low, high,
-        if (range != null && high != null) "${v.metric.text(range.low)}\u00A0– ${v.metric.text(high)}" else null,
+        if (range != null && high != null) onDays("${v.metric.text(range.low)}\u00A0– ${v.metric.text(high)}", range.of) else null,
         inside = v.position == PersonalRange.Position.WITHIN, onClick = onClick,
     )
 }

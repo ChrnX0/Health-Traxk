@@ -21,11 +21,13 @@ import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.nextPhoneAlarm
 import club.touchtech.openmemeband.features.nextPhoneAlarmChanges
+import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepReferences
 import club.touchtech.openmemeband.health.TrainingPlanStore
+import club.touchtech.openmemeband.health.UsualChanges
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.activity.DayAhead
 import club.touchtech.openmemeband.protocol.activity.DayPace
@@ -43,7 +45,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
@@ -79,6 +80,8 @@ internal data class TodayPage(
     val calendar: Boolean,
     /** When the band noticed an irregular rhythm. */
     val rhythm: List<AlertEpisode>,
+    /** Of today only: how long the user usually sleeps and from when, for what is said of the night to come. */
+    val usual: SleepReferences? = null,
 ) {
     /** The night's number furthest from its usual, if one is outside it. */
     val odd: Vital? get() = vitals
@@ -99,8 +102,8 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
         viewModelScope.launch {
             merge(
                 store.changes.drop(1), hub.alarms.last.drop(1), hub.daysOff.held.drop(1), TrainingPlanStore.changes.drop(1),
-                // A night marked as unusual changes what is usual, and when the user usually goes to bed.
-                SleepDiaryStore.changes.drop(1), LifeModeStore.changes.drop(1),
+                // A night marked as unusual changes when the user usually goes to bed; and a day off is held against the other days off.
+                UsualChanges.flow.drop(1),
                 application.nextPhoneAlarmChanges(),
             ).collect { refresh() }
         }
@@ -157,11 +160,11 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
         val slept = vitals.firstOrNull { it.metric == NightMetric.SLEEP_MINUTES }
         // For the night to come, the same usual hours as on the Sleep page.
         val usual = if (isToday) SleepReferences.latest(context, store, now.toEpochSecond()) else null
-        val bedtime = usual?.timing?.typicalMinute
+        val bedtime = usual?.let { known -> DayAhead.nextBedtime(now) { known.bedtimeBefore(it)?.typicalMinute } }
 
         val (dayStart, dayEnd) = LocalDayWindow.bounds(date, zone)
         val from = dayStart - 86_400
-        val history = RibbonSource.history(store, RibbonSource.anchor(date), zone, nightHistory.unusual)
+        val history = RibbonSource.history(store, RibbonSource.anchor(date), zone, nightHistory.unusual, DaysOffStore.calendar(context))
         val workouts = store.workoutsIn(from, dayEnd)
         val whole = RibbonSource.day(store, date, zone, history.normal)
 
@@ -184,7 +187,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             buildList {
                 hub.calendar.timed(now.toEpochSecond(), end).forEach { add(DayAhead.Item(DayAhead.Kind.MEETING, it.start, it.end, it.title)) }
                 planned.forEach { (s, at) -> add(DayAhead.Item(DayAhead.Kind.WORKOUT, at, s.minutes?.let { at + it * 60L }, sport = s.sport)) }
-                bedtime?.let { DayAhead.nextAt(it, now) }?.takeIf { it < end && (alarmAt == null || it < alarmAt) }?.let { add(DayAhead.Item(DayAhead.Kind.BEDTIME, it)) }
+                bedtime?.takeIf { it < end && (alarmAt == null || it < alarmAt) }?.let { add(DayAhead.Item(DayAhead.Kind.BEDTIME, it)) }
                 alarmAt?.takeIf { it <= end }?.let { add(DayAhead.Item(DayAhead.Kind.ALARM, it, onPhone = it != band?.second)) }
             }.sortedBy { it.start }
         }
@@ -193,11 +196,9 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             facts = TodayStory.Facts(
                 sleptMinutes = slept?.value?.toInt(),
                 inBedMinutes = store.sleeps(from, dayEnd).byDay(zone).firstOrNull { it.date == date }?.inBedOnly,
-                sleepNormal = slept?.range?.let { TodayStory.Normal(it.low, it.typical.value, it.high) },
+                sleepNormal = slept?.range?.let { TodayStory.Normal(it.low, it.typical.value, it.high, it.of) },
                 workoutAt = planned.firstOrNull()?.second,
                 alarmAt = alarmAt,
-                bedtimeMinute = bedtime,
-                usualSleepMinutes = usual?.usual?.typical?.value?.roundToInt(),
             ),
             vitals = vitals,
             nights = nightHistory.counted(NightMetric.SLEEP_MINUTES, day).size,
@@ -208,6 +209,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             bandAlarm = band?.takeIf { it.second == alarmAt }?.first,
             calendar = hub.calendar.canRead(),
             rhythm = Occurrences.RHYTHM.of(store.alerts(dayStart, dayEnd)),
+            usual = usual,
         )
     }
 }

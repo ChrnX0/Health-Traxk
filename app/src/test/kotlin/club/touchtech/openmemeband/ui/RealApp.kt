@@ -672,6 +672,15 @@ abstract class RealApp {
         settle(600)
     }
 
+    /** The name of the chart with all these [words] in it. While a chart is being read, its bubble is among its [texts] too. */
+    protected fun chartNamed(vararg words: String): String {
+        fun found() = nodes().filter { SemanticsActions.CustomActions in it.config }
+            .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            .map { it.replace('\u00a0', ' ') }.firstOrNull { name -> words.all { it in name } }
+        await { found() != null }
+        return found() ?: throw AssertionError("no chart named with ${words.toList()}: ${texts().distinct().take(80)}")
+    }
+
     /** The chart called [name]: the part of the page that answers to a finger. */
     protected fun chart(name: String): SemanticsNode {
         assertSees(name)

@@ -1,6 +1,10 @@
 package club.touchtech.openmemeband.protocol.discovery
 
+import club.touchtech.openmemeband.protocol.activity.DayKind
+import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.data.Span
+import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
 import kotlin.test.Test
@@ -67,6 +71,20 @@ class DiscoveryReportTest {
         assertEquals(setOf(9L), h.tags.keys)
         assertEquals(setOf(9L), h.unusual)
         assertEquals(emptyList(), h.markers)
+    }
+
+    @Test
+    fun `how long the sleep is goes by the kind of day it ends on, in the report too`() {
+        val calendar = WorkCalendar(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
+        val nights = (100L..142L).map { day -> sleep(day, minutes = if (calendar.works(LocalDate.ofEpochDay(day))) 400 else 480) }
+        fun usual(last: Long, calendar: WorkCalendar?) = history(nights.filter { it.end < (last + 1) * 86_400 }).copy(calendar = calendar)
+            .let { h -> DiscoveryReport.of(h).usual.single { it.metric == NightMetric.SLEEP_MINUTES } }
+            .let { Triple(it.range?.typical?.value, it.range?.of, it.nightsBefore) }
+        // The last two are a Friday and a Saturday.
+        assertEquals(Triple(400.0, DayKind.WORK, 29), usual(141, calendar))
+        assertEquals(Triple(480.0, DayKind.OFF, 12), usual(142, calendar))
+        assertEquals(null to 42, usual(142, null).let { it.second to it.third })
+        assertEquals(calendar, history(nights).copy(calendar = calendar).since(120).calendar)
     }
 
     @Test

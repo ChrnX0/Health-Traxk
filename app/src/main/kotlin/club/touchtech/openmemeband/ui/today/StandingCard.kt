@@ -12,9 +12,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.ActiveDay
+import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.protocol.activity.StandingDay
 import club.touchtech.openmemeband.protocol.activity.StandingDay.Hour
+import club.touchtech.openmemeband.protocol.activity.Usual
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -25,7 +27,7 @@ import club.touchtech.openmemeband.ui.trends.SealedTitle
  * [synced] what it had at the last sync, whose hours are [day], null when nobody knows which they were.
  */
 @Composable
-internal fun StandingCard(count: Int, synced: Int?, day: StandingDay?, usual: Int?, goal: Int) {
+internal fun StandingCard(count: Int, synced: Int?, day: StandingDay?, usual: Usual?, goal: Int) {
     val c = Omb.colors
     val clock = rememberClock()
     val waiting = count - (day?.standing ?: synced ?: 0)
@@ -39,7 +41,7 @@ internal fun StandingCard(count: Int, synced: Int?, day: StandingDay?, usual: In
             } else {
                 FigureOf(count.toString(), stringResource(R.string.today_of_hours, goal), c.text, size = 40)
             }
-            if (usual != null) Text(stringResource(R.string.stand_usual, usual), style = noteStyle(), color = c.textSecondary)
+            if (usual != null) Text(stringResource(usual.of.usualText, usual.value), style = noteStyle(), color = c.textSecondary)
         }
         if (hours != null) StandingStrip(hours, clock)
         hours?.longestStill?.let {
@@ -56,10 +58,18 @@ internal fun StandingCard(count: Int, synced: Int?, day: StandingDay?, usual: In
                 stringResource(R.string.stand_how_mark),
                 if (hours != null) stringResource(R.string.stand_how_hours) else null,
                 if (usual != null) stringResource(R.string.stand_how_usual) else null,
+                if (usual?.of != null) stringResource(R.string.stand_how_kinds) else null,
             ).toTypedArray(),
         )
     }
 }
+
+private val DayKind?.usualText: Int
+    get() = when (this) {
+        null -> R.string.stand_usual
+        DayKind.WORK -> R.string.stand_usual_work
+        DayKind.OFF -> R.string.stand_usual_off
+    }
 
 /** The 24 hours: a full bar for one with its mark, a low one for a waking hour without, the sleep shaded behind. */
 @Composable

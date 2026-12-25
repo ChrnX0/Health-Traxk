@@ -57,7 +57,7 @@
     <string name="jetlag_free_days">Free days: %1$s</string>
     <string name="jetlag_free_none">none</string>
     <string name="jetlag_free_title">Your free days</string>
-    <string name="jetlag_free_body">The days you wake up without work or school. The night counts for the day it ends on.</string>
+    <string name="jetlag_free_body">The days you wake up without work or school. The night counts for the day it ends on. The steps, the standing hours, the time asleep and the bedtime of a day off are compared with those of the others.</string>
     <string name="jetlag_how">It compares when sleep begins, so that sleeping in to catch up doesn’t count as another clock (Jankowski, 2017). By the middle of the sleep alone the difference is %1$s.</string>
     <string name="jetlag_how_chronotype">The middle of the night is the one of free days without the part slept in to recover (Roenneberg et al., 2004).</string>
     <string name="jetlag_how_limits">It describes your schedule and is not a diagnosis. Nights in another time zone and the ones you marked as unusual are left out.</string>

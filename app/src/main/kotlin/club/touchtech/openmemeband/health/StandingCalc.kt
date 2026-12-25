@@ -2,6 +2,8 @@ package club.touchtech.openmemeband.health
 
 import club.touchtech.openmemeband.protocol.activity.ActiveDay
 import club.touchtech.openmemeband.protocol.activity.StandingDay
+import club.touchtech.openmemeband.protocol.activity.Usual
+import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.activity.usualOf
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span
@@ -50,10 +52,14 @@ internal object StandingCalc {
         }
     }
 
-    /** How many hours are usual before [date]: the middle of the days that [PersonalRange] counts, of those with the band on for long enough. */
-    fun usual(store: HealthStore, date: LocalDate, zone: ZoneId, unusual: Set<Long>): Int? {
-        val hours = byDay(store, date.minusDays(PersonalRange.WINDOW_DAYS.toLong()), date.minusDays(1), zone).mapKeys { it.key.toEpochDay() }
-        return usualOf(PersonalRange.ordinaryDays(hours.keys, unusual).map(hours::getValue))
+    /**
+     * How many hours are usual on a day like [date], of work or off: the middle of the days that [PersonalRange] counts, of those with
+     * the band on for long enough.
+     */
+    fun usual(store: HealthStore, date: LocalDate, zone: ZoneId, unusual: Set<Long>, calendar: WorkCalendar): Usual? {
+        val hours = byDay(store, date.minusDays(PersonalRange.WINDOW_DAYS.toLong()), date.minusDays(1), zone)
+        val ordinary = PersonalRange.ordinaryDays(hours.keys.mapTo(HashSet()) { it.toEpochDay() }, unusual)
+        return usualOf(hours.filterKeys { it.toEpochDay() in ordinary }, calendar.kind(date), calendar)
     }
 
     /** The hours of each day from [first] to [last] with the band on for long enough. */

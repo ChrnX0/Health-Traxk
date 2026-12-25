@@ -14,10 +14,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.discovery.DiscoveryReport
+import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.Reading
@@ -25,6 +27,7 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -43,7 +46,7 @@ private fun PersonalRange.top(metric: NightMetric): Double = if (metric == Night
 
 /** The answer first (what last night had out of the ordinary), then every signal with its last six weeks drawn. */
 @Composable
-internal fun UsualCard(report: DiscoveryReport, readings: Map<NightMetric, List<Reading>>) {
+internal fun UsualCard(report: DiscoveryReport, history: NightHistory) {
     val lastNight = report.usual.filter { it.newest.day == report.lastNight && it.range != null }
     val out = lastNight.filter { it.position() != PersonalRange.Position.WITHIN }
     val title = when {
@@ -51,14 +54,27 @@ internal fun UsualCard(report: DiscoveryReport, readings: Map<NightMetric, List<
         out.isEmpty() -> stringResource(R.string.ux_disc_all_usual)
         else -> stringResource(R.string.ux_disc_some_out, out.size, lastNight.size)
     }
+    // Drawn and not counted: nights marked as unusual, of another device or, for the time asleep, before another kind of day.
+    val apart = remember(report, history) {
+        report.usual.associate { u ->
+            val counted = history.counted(u.metric, u.newest.day).mapTo(HashSet()) { it.day }
+            u.metric to history.readings[u.metric].orEmpty().map { it.day }.filterTo(HashSet()) { it in u.newest.day - NIGHTS_DRAWN + 1 until u.newest.day && it !in counted }
+        }
+    }
     SettingsCard(title) {
-        report.usual.forEach { SignalLine(it, readings[it.metric].orEmpty(), old = it.newest.day != report.lastNight) }
-        Explain(stringResource(R.string.disc_usual_intro, PersonalRange.WINDOW_DAYS / 7))
+        report.usual.forEach { SignalLine(it, history.readings[it.metric].orEmpty(), apart[it.metric].orEmpty(), old = it.newest.day != report.lastNight) }
+        Explain(
+            *listOfNotNull(
+                stringResource(R.string.disc_usual_intro, PersonalRange.WINDOW_DAYS / 7),
+                if (report.usual.any { it.range?.of != null }) stringResource(R.string.day_usual_kinds) else null,
+                if (apart.values.any { it.isNotEmpty() }) stringResource(R.string.disc_usual_apart) else null,
+            ).toTypedArray(),
+        )
     }
 }
 
 @Composable
-private fun SignalLine(u: DiscoveryReport.Usual, readings: List<Reading>, old: Boolean) {
+private fun SignalLine(u: DiscoveryReport.Usual, readings: List<Reading>, apart: Set<Long>, old: Boolean) {
     val c = Omb.colors
     val range = u.range
     val name = metricName(u.metric)
@@ -72,7 +88,7 @@ private fun SignalLine(u: DiscoveryReport.Usual, readings: List<Reading>, old: B
                 PersonalRange.Position.WITHIN -> R.string.ux_disc_within
                 PersonalRange.Position.ABOVE -> R.string.ux_disc_above
             },
-            amount(u.metric, range.low), amount(u.metric, range.top(u.metric)),
+            amount(u.metric, range.low), onDays(amount(u.metric, range.top(u.metric)), range.of),
         )
     }
     // A signal the newest night lacks shows an older one, so it carries its own date.
@@ -82,14 +98,14 @@ private fun SignalLine(u: DiscoveryReport.Usual, readings: List<Reading>, old: B
         TextWithSide(Modifier.fillMaxWidth(), side = { Text(value, style = Omb.text.figureS, color = c.text) }) {
             Text(name, style = Omb.text.rowTitle, color = c.text)
         }
-        NightDots(u.metric, readings, u.newest, range, "$name: $value. $said", if (outside) c.energy else u.metric.tint())
+        NightDots(u.metric, readings, apart, u.newest, range, "$name: $value. $said", if (outside) c.energy else u.metric.tint())
         Text(said, style = Omb.text.rowSub, color = if (outside) c.energy else c.textSecondary)
     }
 }
 
-/** One dot a night, the usual range as a band behind them and the newest night filled in. */
+/** One dot a night, hollow on the nights [apart] that the range isn't made of. Behind them the usual range as a band, and in full the newest night. */
 @Composable
-private fun NightDots(metric: NightMetric, readings: List<Reading>, newest: Reading, range: PersonalRange?, about: String, ink: Color) {
+private fun NightDots(metric: NightMetric, readings: List<Reading>, apart: Set<Long>, newest: Reading, range: PersonalRange?, about: String, ink: Color) {
     val c = Omb.colors
     val byDay = remember(readings, newest) { readings.filter { it.day in newest.day - NIGHTS_DRAWN + 1..newest.day }.associate { it.day to it.value } }
     if (byDay.size < 2) return
@@ -102,7 +118,10 @@ private fun NightDots(metric: NightMetric, readings: List<Reading>, newest: Read
     ChartScrub(
         slots = nights,
         name = about,
-        tip = { i -> byDay[first + i]?.let { "${dayText(first + i)}\u00A0· ${amount(metric, it)}" } },
+        tip = { i ->
+            byDay[first + i]?.let { "${dayText(first + i)}\u00A0· ${amount(metric, it)}" }
+                ?.let { if (first + i in apart) stringResource(R.string.disc_usual_not_counted, it) else it }
+        },
         modifier = Modifier.fillMaxWidth().height(56.dp),
         guide = c.text,
     ) {
@@ -116,8 +135,11 @@ private fun NightDots(metric: NightMetric, readings: List<Reading>, newest: Read
             drawLine(c.textSecondary.copy(alpha = 0.3f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
             byDay.forEach { (day, v) ->
                 val at = Offset(size.width * (day - first + 0.5f) / nights, y(v))
-                val last = day == newest.day
-                drawCircle(if (last) ink else ink.copy(alpha = 0.45f), (if (last) 5.dp else 2.dp).toPx(), at)
+                when (day) {
+                    newest.day -> drawCircle(ink, 5.dp.toPx(), at)
+                    in apart -> drawCircle(ink.copy(alpha = 0.45f), 2.dp.toPx(), at, style = Stroke(1.dp.toPx()))
+                    else -> drawCircle(ink.copy(alpha = 0.45f), 2.dp.toPx(), at)
+                }
             }
         }
     }
