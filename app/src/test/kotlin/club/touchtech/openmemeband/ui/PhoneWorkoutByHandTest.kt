@@ -17,6 +17,7 @@ import club.touchtech.openmemeband.data.BandTraining
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.KeptRecord
 import club.touchtech.openmemeband.health.PhoneWorkout
 import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.workoutsIn
@@ -273,8 +274,8 @@ class PhoneWorkoutByHandTest : RealUse() {
         begin("Ioga")
         aMinuteLater()
         ShadowSystemClock.advanceBy(Duration.ofSeconds(31))
-        assertTrue("never written down", await { app.getSharedPreferences("phone_workout", 0).all.isNotEmpty() })
-        settle(2_000)
+        // It is written down every half minute, as of the band's last count. After such a leap of the clock that can still be the first one.
+        assertTrue("never written down", await { KeptRecord.read(app)?.record?.let { it.seen - it.startedAt >= 60_000 } == true })
         closedByAndroid(away = 15 * 60)
         open()
         tap("Treinos")

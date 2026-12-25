@@ -46,7 +46,7 @@ internal object PreferencesTransfer {
 
     fun export(context: Context, uri: Uri): Int {
         val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't write")
-        val files = PATHS.map { it to File(context.dataDir, it) }.filter { (_, f) -> f.isFile }.map { (path, f) -> path to f.readBytes() }
+        val files = PATHS.mapNotNull { path -> readWhole(File(context.dataDir, path))?.let { path to it } }
         ZipOutputStream(out.buffered()).use { zip ->
             val checksums = JSONObject()
             for ((path, bytes) in files) {
