@@ -17,7 +17,7 @@ O passo `photos:<arquivo>;<arquivo>` começa um mostrador com as imagens desses 
 
 O passo `used` põe no celular o que uma pulseira inventada anotou do próprio uso: a tela de cada dia, a hora em que foi tirada e posta, as cargas e os desligamentos.
 
-O passo `history:5` deixa o envio de todo o histórico à Conexão Saúde pela metade, com cinco pedaços enviados; em `history:5!`, o seguinte foi recusado.
+O passo `history:5` deixa o envio de todo o histórico à Conexão Saúde pela metade, com cinco pedaços enviados; em `history:5!`, o seguinte foi recusado. Com `history:steps=5`, é só o dos passos (os nomes dos tipos estão em `METRIC_SPECS`).
 
 ## Notificação do treino
 

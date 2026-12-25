@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -332,7 +331,7 @@ class HealthConnectWorkoutTest {
     @Test
     fun `one kind sent alone is cut just the same`() = runBlocking {
         ran()
-        export.exportCategory(HealthPermission.getWritePermission(DistanceRecord::class))
+        assertTrue(export.exportOnly("distance"))
         assertEquals(3_012.0, metres().inside(start, end), 0.5)
         assertEquals(0, steps().size + kcal().size + connect.there<HeartRateRecord>().size)
     }
@@ -496,7 +495,7 @@ class HealthConnectWorkoutTest {
                     if (fails == 2) connect.fake.overrides.insertRecords = Stub { if (calls-- == 0) throw IllegalStateException("busy") else null }
                     when (random.nextInt(4)) {
                         0 -> export.export()
-                        1 -> export.exportCategory(HealthPermission.getWritePermission(listOf(StepsRecord::class, DistanceRecord::class, HeartRateRecord::class).random(random)))
+                        1 -> export.exportOnly(listOf("steps", "distance", "heart rate").random(random))
                         else -> export.export(full = true)
                     }
                     connect.fake.overrides.deleteRecords = null

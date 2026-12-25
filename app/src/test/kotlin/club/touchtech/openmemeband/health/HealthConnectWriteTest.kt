@@ -704,7 +704,7 @@ class HealthConnectWriteTest {
         ranWithAnotherApp(shared)
         export.exportAll()
         assertEquals(setOf("climb-$hour"), ids(connect.there<ElevationGainedRecord>()))
-        export.exportCategory(HealthPermission.getWritePermission(ElevationGainedRecord::class))
+        assertTrue(export.exportOnly("climb"))
         assertEquals(setOf("climb-$hour"), ids(connect.there<ElevationGainedRecord>()))
     }
 
@@ -820,7 +820,7 @@ class HealthConnectWriteTest {
         export.export()
         assertEquals(sent, told())
         store.deleteWorkoutsRange(0, hour)
-        export.exportCategory(sent.permission)
+        assertTrue(export.exportOnly(sent.key))
         assertEquals("sent again, with none there", sent, told())
     }
 
