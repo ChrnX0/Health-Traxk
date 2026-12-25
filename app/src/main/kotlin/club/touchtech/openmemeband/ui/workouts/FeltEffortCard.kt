@@ -26,11 +26,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.protocol.activity.FeltEffort
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Columns
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
+import club.touchtech.openmemeband.ui.components.NudgeCard
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -40,6 +43,7 @@ import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.standingOut
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.ZoneId
 import kotlinx.coroutines.flow.emptyFlow
@@ -53,6 +57,19 @@ internal fun WorkoutsViewModel.rememberFelt(w: HealthStore.Workout, workouts: Li
     val felt = remember(this, w, workouts) { workouts?.let { felt(w, it) } ?: emptyFlow() }
     return felt.collectAsStateWithLifecycle(null).value
 }
+
+/** Null until it is read, and when there is none to ask about. */
+@Composable
+internal fun WorkoutsViewModel.rememberQuestion(workouts: List<HealthStore.Workout>?): FeltEffort.Question? {
+    val question = remember(this, workouts) { workouts?.let(::question) ?: emptyFlow() }
+    return question.collectAsStateWithLifecycle(null).value
+}
+
+/** Asks about [w] where the workouts are listed, for whoever doesn't open its page. */
+@Composable
+internal fun FeltEffortQuestion(w: HealthStore.Workout, onRate: () -> Unit, onLater: () -> Unit) = NudgeCard(
+    R.drawable.ic_mood, stringResource(R.string.felt_ask), named(w), stringResource(R.string.felt_give), onRate, stringResource(R.string.perm_not_now), onLater,
+)
 
 /** How hard the workout begun at [start], of so many [seconds], was to the user, or the question. */
 @Composable
@@ -104,11 +121,12 @@ private fun Bars(each: List<FeltEffort.Rated>, zone: ZoneId, onOpen: (Long) -> U
     LabelsAlong(listOf(dayName(each.first().start, zone), stringResource(R.string.wfall_this)), Omb.text.meta, Omb.colors.textSecondary)
 }
 
-/** The scale, to pick a number from; [onPick] with none takes the one it has back. */
+/** The scale, to pick a number from; [onPick] with none takes the one it has back. Away from its page it says which workout it is [about]. */
 @Composable
-internal fun FeltEffortSheet(rating: Int?, onDismiss: () -> Unit, onPick: (Int?) -> Unit) = OmbSheet(onDismiss) {
+internal fun FeltEffortSheet(rating: Int?, onDismiss: () -> Unit, about: HealthStore.Workout? = null, onPick: (Int?) -> Unit) = OmbSheet(onDismiss) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.felt_ask), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        if (about != null) Text(named(about), style = Omb.text.rowTitle, color = Omb.colors.text)
         Text(stringResource(R.string.felt_whole), style = Omb.text.body, color = Omb.colors.textSecondary)
     }
     val wide = labelWidth(FeltEffort.SCALE.map(::count), Omb.text.figureS)
@@ -129,6 +147,10 @@ private fun Choice(n: Int, wide: Dp, chosen: Boolean, onPick: () -> Unit) = Row(
 }
 
 // ---------------------------------------------------------------- Words
+
+/** "Strength training · Yesterday · 45 min" */
+@Composable
+private fun named(w: HealthStore.Workout): String = listOf(stringResource(Sports.of(w).nameRes), dayName(w.start), hm(w.seconds() / 60)).joinToString("\u00A0· ")
 
 @Composable
 private fun ofTen(rating: Int): String = stringResource(R.string.felt_of_ten, rating)

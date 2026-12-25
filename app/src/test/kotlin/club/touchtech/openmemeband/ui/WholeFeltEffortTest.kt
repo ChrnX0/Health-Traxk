@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.Tab
 import org.junit.Test
 
 /** The number that a workout is given is read whole at any text size, with its longest words: the question, the sheet to answer on and the card. */
@@ -52,6 +53,30 @@ class WholeFeltEffortTest : WholeTexts() {
             FeltEffortStore.rate(app, before, null)
             assertGone(told(R.string.felt_only).substringBefore("%"))
             one + still().map { "none: $it" }
+        }
+    }
+
+    @Test
+    fun `the question on the tab, the numbers there and what is said after`() {
+        for (day in 1..3) FeltEffortStore.rate(app, done(day), null)
+        FeltEffortStore.rate(app, done(4), 5)
+        val mine = done()
+        atEverySize {
+            FeltEffortStore.forget(app, mine)
+            go(Tab.WORKOUTS)
+            assertSees(told(R.string.felt_ask))
+            val asked = still().map { "asked: $it" }
+            tap(told(R.string.felt_give))
+            assertSees(told(R.string.felt_whole))
+            val numbers = still().map { "numbers: $it" }
+            tap(told(R.string.felt_past_very_hard))
+            assertSees(told(R.string.felt_kept).substringBefore(":"))
+            val kept = still().map { "kept: $it" }
+            FeltEffortStore.forget(app, mine)
+            assertSees(told(R.string.felt_ask))
+            tap(told(R.string.perm_not_now))
+            assertGone(told(R.string.felt_ask))
+            asked + numbers + kept + still().map { "left: $it" }
         }
     }
 
