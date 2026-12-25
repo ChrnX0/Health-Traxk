@@ -236,7 +236,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     val tasks = mutableListOf(1 to task("Pagar a conta de luz"))
     val clocks = mutableListOf("C173")
 
-    /** The look of one that has [styles] can be chosen. One that is [builtIn] came with the band, which also says that it can be removed. */
+    /** The look of an [editable] one can be chosen among its [styles]. One that is [builtIn] came with the band, which also says that it can be removed. */
     class Face(
         val id: String,
         val name: String,
@@ -248,6 +248,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         /** Place → what is in it. */
         val slots: MutableMap<String, String> = mutableMapOf(),
         val positions: Int = 1,
+        val editable: Boolean = styles.isNotEmpty(),
     ) {
         /** Which of [styles] is in use. */
         @Volatile var style = 0
@@ -258,8 +259,13 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         @Volatile var hidden = false
     }
 
+    @Volatile var firmware = "3.2.7"
+
     val faces = CopyOnWriteArrayList(listOf(Face("101", "Clássico", current = true, removable = false), Face("903", "Montanha azul", current = false, removable = true)))
-    private val looks = BandFaces(this)
+
+    /** Says in its list which version of each face it has. */
+    @Volatile var tellsVersions = true
+    val looks = BandFaces(this)
 
     class QuickApp(val id: String, val name: String, val removable: Boolean = true)
 
@@ -466,7 +472,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         field(session, "stage").set(session, Stage.READY)
         field(connection, "session").set(connection, session)
         field(connection, "addressInUse").set(connection, address)
-        state().value = LinkState.Connected(DeviceInfo(model, "3.2.7", serial), battery)
+        state().value = LinkState.Connected(DeviceInfo(model, firmware, serial), battery)
         (field(connection, "_batteryReadAt").get(connection) as MutableStateFlow<Long?>).value = System.currentTimeMillis() - batteryAge
         (field(connection, "_capabilities").get(connection) as MutableStateFlow<BandCapabilities?>).value = BandCapabilities(capabilities)
         (field(connection, "_ready").get(connection) as MutableSharedFlow<Unit>).tryEmit(Unit)
@@ -657,7 +663,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         (fromPhone.take("$type/$subtype", r) ?: weather.take("$type/$subtype", r))?.let { return write(type, subtype, change = it) }
         when ("$type/$subtype") {
             "2/1" -> send(type, subtype) { it.message(4, Fields().message(2, Fields().message(1, Fields().int(1, battery.levelPercent).int(2, if (battery.charging == true) 1 else 2)))) }
-            "2/2" -> send(type, subtype) { it.message(4, Fields().message(3, Fields().text(1, serial).text(2, "3.2.7").text(3, "").text(4, model))) }
+            "2/2" -> send(type, subtype) { it.message(4, Fields().message(3, Fields().text(1, serial).text(2, firmware).text(3, "").text(4, model))) }
             // A Band 10 never answers this one.
             "2/78" -> read(type, subtype) { it.message(4, Fields().message(48, Fields().bool(1, battery.charging == true).int(2, battery.levelPercent).bool(3, worn).bool(4, asleep))) }
             // The answer is the files themselves.

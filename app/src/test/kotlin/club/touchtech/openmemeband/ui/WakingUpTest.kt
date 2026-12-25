@@ -77,14 +77,18 @@ class WakingUpTest : RealUse() {
         get() = HealthHub::class.java.getDeclaredField("loginSynced").apply { isAccessible = true }.getBoolean(app.features.health)
 
     /** The app is closed, the phone awake, and nothing is due: it synced a moment ago. */
-    private fun fallAsleep() {
+    private fun lieDown() {
         atHour(7)
         use()
         assertTrue("no sync after the login: ${syncer.status.value}", await { syncer.status.value.lastSyncMillis != null })
         leave()
         band.sleep(true)
         assertTrue("the band wasn't heard: ${app.features.bandState.state.value}", await { app.features.bandState.state.value?.asleep == false })
-        // All it has said is that it wants to know about the phone. That can be someone who lies still, until it has gone on for a while.
+    }
+
+    /** All the band has said is that it wants to know about the phone. That can be someone who lies still, until it has gone on for a while. */
+    private fun fallAsleep() {
+        lieDown()
         ShadowSystemClock.advanceBy(Duration.ofMinutes(15))
     }
 
@@ -120,15 +124,17 @@ class WakingUpTest : RealUse() {
     /** Kept to compare it with the night that the band wrote down. The phone slept too, so nothing on it noticed the time go by. */
     @Test
     fun `when they fell asleep is kept as it was, not as the phone found out`() {
-        fallAsleep()
+        lieDown()
         val key = app.lastSeen.value.value.bandKey!!
         fun said() = SleepSignalStore.list(app, key)
-        // The real clock can't be moved, so this night begins before what was noted until now.
+        // The real clock can't be moved, so this night begins before what was noted until now. There is only that they were up, and
+        // no more to come: the quarter of an hour that makes it sleep goes by with the phone asleep.
         assertTrue("nothing was noted", await { said().isNotEmpty() })
         File(app.filesDir, "sleep_signal_log.json").delete()
-        asleep(hours = 3)
+        asleep(hours = 3, minutes = 15)
         band.sleep(false)
-        assertTrue("${said()}", await { said().map { it.event } == listOf(WearLog.Event.ON, WearLog.Event.OFF) })
+        val told = await { said().map { it.event } == listOf(WearLog.Event.ON, WearLog.Event.OFF) }
+        assertTrue("${said()}", told)
         assertEquals(3 * 3_600.0, said().let { (on, off) -> off.at - on.at }.toDouble(), 60.0)
     }
 

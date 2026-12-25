@@ -81,6 +81,7 @@ sealed interface Route : Serializable {
     data object TrainingCalendar : Route
     data object StrengthLog : Route
     data class StrengthSession(val start: Long) : Route
+    data object Records : Route
     data object Symptoms : Route
     data object Discoveries : Route
     data object RibbonField : Route
@@ -101,6 +102,7 @@ sealed interface Route : Serializable {
     data object Tasks : Route
     data object WorldClocks : Route
     data object FacesApps : Route
+    data object PhotoFace : Route
     data object Navigation : Route
     data object QrCodes : Route
     data object TraxkBand : Route

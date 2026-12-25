@@ -34,7 +34,7 @@ import net.lingala.zip4j.model.enums.EncryptionMethod
 /**
  * Backs up the app's own data to one zip file, and restores it into this or another install (for
  * example from a test build into the release app). A backup holds the health database, QR codes,
- * cycle data, watch-face previews and the app's settings.
+ * cycle data, watch-face previews, the photos of the person's own watch face and the app's settings.
  *
  * Left out on purpose: the band and its auth key (sealed by this phone's Keystore, so unreadable
  * anywhere else; set the band up again after restoring), update settings, and logs.
@@ -62,6 +62,7 @@ object AppBackup {
         "files/sport_zones.json",
         "files/work_week.json",
         "files/days_off.json",
+        "files/records.json",
         "files/workout_suggestions.json",
         "files/training_plan.json",
         "files/strength_log.json",
@@ -81,6 +82,8 @@ object AppBackup {
         "files/vibrations.json",
         "files/firmware_answers.json",
         "files/face-previews/",
+        "files/photo_face.json",
+        "files/photo-face/",
         "shared_prefs/activity_sync.xml",
         "shared_prefs/band_sync_plan.xml",
         "shared_prefs/band_card.xml",

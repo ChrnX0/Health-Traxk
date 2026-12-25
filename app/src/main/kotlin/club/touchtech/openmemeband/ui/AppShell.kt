@@ -102,6 +102,7 @@ import club.touchtech.openmemeband.ui.alerts.VibrationScreen
 import club.touchtech.openmemeband.ui.band.AlarmsScreen
 import club.touchtech.openmemeband.ui.band.DaysOffScreen
 import club.touchtech.openmemeband.ui.band.PhoneAlarmScreen
+import club.touchtech.openmemeband.ui.band.PhotoFaceScreen
 import club.touchtech.openmemeband.ui.band.FacesAppsScreen
 import club.touchtech.openmemeband.ui.band.QrCodesScreen
 import club.touchtech.openmemeband.ui.band.TasksScreen
@@ -157,6 +158,7 @@ import club.touchtech.openmemeband.ui.trends.SleepScreen
 import club.touchtech.openmemeband.ui.trends.TrendsTab
 import club.touchtech.openmemeband.ui.update.UpdateHost
 import club.touchtech.openmemeband.ui.workouts.SportZonesScreen
+import club.touchtech.openmemeband.ui.workouts.RecordsScreen
 import club.touchtech.openmemeband.ui.workouts.StrengthLogScreen
 import club.touchtech.openmemeband.ui.workouts.StrengthSessionScreen
 import club.touchtech.openmemeband.ui.workouts.TrainingCalendarScreen
@@ -546,6 +548,7 @@ private fun RouteScreen(route: Route) {
         Route.TrainingCalendar -> TrainingCalendarScreen()
         Route.StrengthLog -> StrengthLogScreen()
         is Route.StrengthSession -> StrengthSessionScreen(route.start)
+        Route.Records -> RecordsScreen()
         Route.Symptoms -> SymptomsScreen()
         Route.Discoveries -> DiscoveriesScreen()
         Route.RibbonField -> RibbonFieldScreen()
@@ -562,6 +565,7 @@ private fun RouteScreen(route: Route) {
         Route.Tasks -> TasksScreen()
         Route.WorldClocks -> WorldClocksScreen()
         Route.FacesApps -> FacesAppsScreen()
+        Route.PhotoFace -> PhotoFaceScreen()
         Route.Navigation -> NavigationScreen()
         Route.QrCodes -> QrCodesScreen()
         Route.TraxkBand -> TraxkBandScreen()

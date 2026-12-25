@@ -18,7 +18,12 @@ class AppBackupPolicyTest {
         assertTrue(AppBackup.covered("files/irregular_rhythm.json"))
         // Nor does it send the days off back.
         assertTrue(AppBackup.covered("files/days_off.json"))
+        // Nobody else knows which workouts the user took out of the records.
+        assertTrue(AppBackup.covered("files/records.json"))
         assertTrue(AppBackup.covered("files/face-previews/face1.png"))
+        // The band doesn't send a face back either, and the photos may have left the gallery.
+        assertTrue(AppBackup.covered("files/photo_face.json"))
+        assertTrue(AppBackup.covered("files/photo-face/1.jpg"))
         assertTrue(AppBackup.covered("shared_prefs/activity_sync.xml"))
         assertTrue(AppBackup.covered("shared_prefs/health_connect.xml"))
     }
