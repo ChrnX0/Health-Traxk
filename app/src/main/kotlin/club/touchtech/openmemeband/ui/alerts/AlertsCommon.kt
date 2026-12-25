@@ -91,6 +91,17 @@ fun rememberResumeTick(): Int {
 
 fun Context.granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
+/**
+ * Those of these apps that are on this phone and turned on, looked up again when the page comes back. One that was chosen for the band may have been
+ * uninstalled, or may never have been here if the choice came with a backup of another phone. The choice itself is kept, for when the app is back.
+ */
+@Composable
+internal fun Set<String>.onThisPhone(): Set<String> {
+    val packages = LocalContext.current.packageManager
+    val resume = rememberResumeTick()
+    return remember(this, resume) { filterTo(mutableSetOf()) { runCatching { packages.getApplicationInfo(it, 0).enabled }.getOrDefault(false) } }
+}
+
 /** What Android has to allow before some of the settings do anything, whatever their switch says. */
 internal enum class Access(private val permission: String?) {
     /** Reading the notifications of the other apps, which the music and the routes of Maps come from too. */

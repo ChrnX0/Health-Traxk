@@ -1,11 +1,9 @@
 package club.touchtech.openmemeband.ui
 
-import android.content.ComponentName
 import android.content.pm.PackageInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
-import android.provider.Settings
 import android.view.View
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -13,7 +11,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
-import club.touchtech.openmemeband.features.BandNotificationListener
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.WristRing
 import club.touchtech.openmemeband.health.WristRingStore
@@ -44,16 +41,11 @@ class PhoneAlarmScreenTest : InTheMorning() {
     @Before
     fun noAlarmsOfItsOwn() = band.alarms.clear()
 
-    private fun allow(yes: Boolean) {
-        val listener = ComponentName(app, BandNotificationListener::class.java).flattenToString()
-        Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", if (yes) listener else "")
-    }
-
     /** The clock that comes with Samsung's phones is on this one. */
     private fun samsungs() = shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = "com.sec.android.app.clockpackage" })
 
     private fun openPage(on: Boolean = false, access: Boolean = true, connected: Boolean = true, fontScale: Float = 1f, width: Int = 411) {
-        allow(access)
+        app.letReadNotifications(access)
         open(fontScale = fontScale, width = width)
         if (on) app.features.update { it.copy(phoneAlarm = true) }
         if (connected) {
@@ -136,7 +128,7 @@ class PhoneAlarmScreenTest : InTheMorning() {
         assertSees("Permitir acesso às notificações")
         tap("Fechar painel")
         leave()
-        allow(true)
+        app.letReadNotifications()
         comeBack()
         assertGone("Sem acesso às notificações")
         flip(0)
