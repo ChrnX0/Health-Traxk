@@ -228,11 +228,11 @@ class OmronSessionTest {
     @Test
     fun `a device that leaves in the middle is lost at once`() = runTest {
         monitor.press(0, now, 120, 80, 60)
-        monitor.mishap = { word -> Mishap.GONE.takeIf { word == "read 033c 42" } }
+        monitor.mishap = { word -> Mishap.GONE.takeIf { word == "read 02e8 14" } }
         val began = currentTime
         assertEquals(OmronTrouble.LOST, trouble { visit(monitor).read(ourKey, listOf(0)) { _, _ -> } })
         assertTrue("it took ${currentTime - began} ms", currentTime - began < 5_000)
-        assertEquals("read 033c 42", monitor.asked.last())
+        assertEquals("read 02e8 14", monitor.asked.last())
     }
 
     @Test
