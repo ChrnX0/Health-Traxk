@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.protocol.features
 
+import club.touchtech.openmemeband.protocol.hex
+import club.touchtech.openmemeband.protocol.toHex
 import club.touchtech.openmemeband.protocol.wire.ProtoMessage
 import club.touchtech.openmemeband.protocol.wire.ProtoPatch
 import club.touchtech.openmemeband.protocol.wire.ProtoWriter
@@ -449,6 +451,28 @@ class DeviceSettingsTest {
         assertEquals(setOf(1, 2, 3, 4), off.fieldNumbers, "an off that is left out would be refused")
         assertEquals(0, off.int(3))
         assertEquals(Incoming.Ack(8, 76, 3), Incoming.parse(8, 76, ProtoWriter().uint(1, 8).uint(2, 76).uint(100, 3).toByteArray()))
+    }
+
+    @Test
+    fun `light and movement are switched on with the number beside them as the band sent it`() {
+        val kind = SettingKind.LIGHT_AND_MOVEMENT
+        assertEquals("0808103d", DeviceSettings.request(kind).toHex())
+        // Read in the band's program, not seen from a band.
+        val told = Incoming.parse(8, 61, hex("08 08 10 3d 52 07 d2 03 04 08 00 10 07")) as Incoming.Setting
+        assertEquals(kind, told.kind)
+        assertEquals(LightMovementSettings(false), LightMovementSettings.read(told.raw))
+
+        val on = LightMovementSettings(true).applyTo(told.raw)
+        assertEquals("0808103e5207d2030408011007", DeviceSettings.write(kind, on).toHex())
+        assertEquals("0808103e5207d2030408001007", DeviceSettings.write(kind, LightMovementSettings(false).applyTo(on)).toHex())
+        assertEquals(Incoming.Ack(8, 62, 0), Incoming.parse(8, 62, hex("08 08 10 3e a0 06 00")))
+        assertEquals(Incoming.Ack(8, 62, 3), Incoming.parse(8, 62, hex("08 08 10 3e a0 06 03")), "it couldn't keep it")
+    }
+
+    @Test
+    fun `light and movement never go out without both fields, which the band needs`() {
+        assertEquals("08011000", LightMovementSettings(true).applyTo(ByteArray(0)).toHex())
+        assertEquals("08001000", LightMovementSettings(false).applyTo(ByteArray(0)).toHex())
     }
 
     @Test

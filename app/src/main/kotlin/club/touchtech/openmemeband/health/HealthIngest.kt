@@ -11,12 +11,19 @@ import club.touchtech.openmemeband.protocol.activity.Parsed
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 
 /** Turns a stored raw file into table rows. Failures are recorded on the raw file, never thrown. */
-class HealthIngest(private val store: HealthStore) {
+class HealthIngest(
+    private val store: HealthStore,
+    /** Told the number of a band that measured light or movement in some minute: one that wasn't asked to never does. */
+    private val onLight: (band: Int) -> Unit = {},
+) {
     fun ingest(file: ActivityFile) {
         val id = file.id
         val result: Parsed<*>? = runCatching {
             when (id.kind) {
-                ActivityKind.DAILY_DETAILS -> DailyDetailsParser.parse(file)?.also { store.putMinutes(id.zoneOffsetSeconds, it.value) }
+                ActivityKind.DAILY_DETAILS -> DailyDetailsParser.parse(file)?.also {
+                    store.putMinutes(id.zoneOffsetSeconds, it.value)
+                    if (it.value.any { minute -> (minute.light ?: 0) > 0 || (minute.bodyMomentum ?: 0) > 0 }) onLight(file.band)
+                }
                 ActivityKind.DAILY_SUMMARY -> DailySummaryParser.parse(file)?.also {
                     store.putSummary(it.value, store.receivedAt(id, file.band) ?: System.currentTimeMillis() / 1000, file.band)
                 }

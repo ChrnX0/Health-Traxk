@@ -140,8 +140,11 @@ internal fun NewTodayTab(
     // The cards of the detail wait for the story. Theirs also changes with each count of the band.
     val data = if (page == null) null else dayDataState(health, day)
     val empty by remember(data, extras, isToday) { derivedStateOf { data?.value?.hasData == false && extras?.night == null && dayLive() == null } }
-    val tiles by remember(data, settings) {
-        derivedStateOf { data?.value?.let { tileRows(settings.todayCardOrder, settings.hiddenTodayCards, BodyEnergy.of(it.energy) != null) }.orEmpty() }
+    val light = if (page == null) null else lightDayOf(day)?.takeIf { it.light != null }
+    val tiles by remember(data, settings, light != null) {
+        derivedStateOf {
+            data?.value?.let { tileRows(settings.todayCardOrder, settings.hiddenTodayCards, BodyEnergy.of(it.energy) != null, light != null) }.orEmpty()
+        }
     }
 
     val ring = page?.takeIf { it.bandAlarm != null }?.ahead?.firstOrNull { it.kind == DayAhead.Kind.ALARM }?.start
@@ -273,7 +276,7 @@ internal fun NewTodayTab(
         // Each row by itself, made as it comes into sight: all of them at once held the list up while it scrolled.
         if (empty) item(key = "empty") { EmptyDay() } else tiles.forEach { row ->
             item(key = "cards ${row.first()}") {
-                data?.value?.let { TileRow(row, TileData(it, extras, dayLive(), counted.value, isToday, vm.target(GoalKind.STANDING))) }
+                data?.value?.let { TileRow(row, TileData(it, extras, dayLive(), counted.value, isToday, vm.target(GoalKind.STANDING), light)) }
             }
         }
         if (isToday) item(key = "notes") {

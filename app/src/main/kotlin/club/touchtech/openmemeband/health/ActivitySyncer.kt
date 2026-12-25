@@ -96,7 +96,11 @@ class ActivitySyncer(
     @Volatile
     private var again = false
     private var lastAuto = 0L
-    private val ingest = HealthIngest(store)
+
+    /** Told the number of a band whose file has light or movement. Given by the feature hub, which remembers what each band has shown to work. */
+    @Volatile
+    var onLight: (band: Int) -> Unit = {}
+    private val ingest = HealthIngest(store) { onLight(it) }
     private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) {
         val recovered = store.pendingRawFiles().onEach(ingest::ingest).count()
         if (recovered > 0) {

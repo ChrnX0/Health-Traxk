@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.content.Context
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.protocol.activity.KeptRecording
@@ -27,6 +28,8 @@ class NightRecordingInUseTest : RealUse() {
         assertTrue("the band didn't say whether it records", await { SettingKind.NIGHT_RECORDING in app.features.bandSettings.values.value })
         app.features.bandSettings.write(SettingKind.NIGHT_RECORDING, NightRecordingSettings(on).applyTo(ByteArray(0)))
         assertTrue("the band wasn't told", await { band.recordings.study?.on == on })
+        // Whoever brings the nights hears of the switch a little later, and not at all of one that was turned off again by then.
+        if (on) assertTrue("no night is expected", await { app.getSharedPreferences("night_recordings", Context.MODE_PRIVATE).all.isNotEmpty() })
     }
 
     /** A whole sync, after the one going on if there is one. Its status says that the day is here before the nights begin to come. */
