@@ -432,8 +432,10 @@ class PhoneCallsTest : RealUse() {
         ring(ANA)
         muteOnTheWrist()
         val before = buzzes
+        val logins = count("7/9")
         appRestarts()
         connected()
+        assertTrue("the app never went through all that comes after a login", await { count("7/9") > logins })
         thingsSettle()
         assertTrue("it rings aloud again before the call is over", !rings)
         assertEquals("the wrist buzzes again", before, buzzes)
