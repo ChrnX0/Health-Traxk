@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -115,12 +116,13 @@ class PageMarginTest : WholeTexts() {
         return (edge.toInt() - 3 downTo (edge - 20 * text.dp).toInt()).firstOrNull { !near(getPixel(it, y), ground) }?.let { (edge - 1 - it) / text.dp }
     }
 
-    /** How much of nothing lies over and under [words], in dp: up to what comes next on their card, or to its edge. The page may end first. */
-    private fun Bitmap.nothingAround(words: SemanticsNode): List<Float> {
+    /** How much of nothing lies over and under [words], in dp: up to what comes next on their card, or to its edge. The page may end first. A chart or a ring is there also where it is empty. */
+    private fun Bitmap.nothingAround(words: SemanticsNode, pictures: List<Rect>): List<Float> {
         val box = words.boundsInRoot
         val ground = getPixel(maxOf(0f, box.left - 3 * words.dp).toInt(), box.center.y.toInt())
         val line = (32 * words.dp).toInt() until width - (32 * words.dp).toInt()
-        fun far(rows: IntProgression) = rows.indexOfFirst { y -> line.any { !near(getPixel(it, y), ground) } }.takeIf { it > 0 }?.let { it / words.dp }
+        fun isDrawn(y: Int) = pictures.any { y.toFloat() in it.top..it.bottom && !it.contains(box.center) } || line.any { !near(getPixel(it, y), ground) }
+        fun far(rows: IntProgression) = rows.indexOfFirst(::isDrawn).takeIf { it > 0 }?.let { it / words.dp }
         return listOfNotNull(far(box.top.toInt() - 1 downTo 0), far(box.bottom.toInt() + 1 until height))
     }
 
@@ -185,7 +187,8 @@ class PageMarginTest : WholeTexts() {
         }.map { (_, said) -> "$where: the field '$said' has an outline and no card" }
         fields += held.size
         // Its words stand as near to the rest of the card as any text: what the finger needs besides goes on into the gaps. The title of a section stands the farthest off, 27 dp.
-        val apart = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words -> page.nothingAround(words).filter { it > 28 }.map { "$where: $it dp of nothing over or under the button '${words(words)}'" } }
+        val pictures = parts().filter { SemanticsProperties.ContentDescription in it.config && inWindow(it) && it.boundsInRoot.height > 40 * it.dp }.map { it.boundsInRoot }
+        val apart = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words -> page.nothingAround(words, pictures).filter { it > 28 }.map { "$where: $it dp of nothing over or under the button '${words(words)}'" } }
         val trackless = options.filter { page.trackless(it, options) }
         loose += bare.size
         buttons += starts.size
