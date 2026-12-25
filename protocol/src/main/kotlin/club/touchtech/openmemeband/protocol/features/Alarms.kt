@@ -191,6 +191,6 @@ public object Alarms {
     public const val SUB_TOGGLE: Int = 5
     private const val F_LIST = 1
     private const val F_DETAILS = 2
-    private const val F_INFO = 3
+    internal const val F_INFO: Int = 3
     private const val F_DELETE = 5
 }

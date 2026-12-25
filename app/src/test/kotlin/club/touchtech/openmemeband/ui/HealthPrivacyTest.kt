@@ -101,6 +101,16 @@ class HealthPrivacyTest : WholeTexts() {
         for (button in listOf(R.string.cpap_sign_out, R.string.cpap_erase)) assertSees(app.getString(button))
     }
 
+    /** They hold the measurements of everybody at home, and what opens them is a key that only this phone has. */
+    @Test
+    fun `it tells of the scale and the blood pressure monitor, of the others who use them, and where their key is deleted`() {
+        ask()
+        assertSees("da sua balança e do seu medidor de pressão")
+        assertSees("As medidas de outras pessoas")
+        assertSees("A chave que abre o aparelho")
+        assertSees(app.getString(R.string.omron_forget))
+    }
+
     @Test
     fun `lying down, nothing is under the camera or under the buttons`() {
         ask(size = Size(1f, width = 832), height = 384)

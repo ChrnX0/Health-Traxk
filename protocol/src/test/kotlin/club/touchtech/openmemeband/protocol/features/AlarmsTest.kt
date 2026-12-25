@@ -133,6 +133,14 @@ class AlarmsTest {
     }
 
     @Test
+    fun `switching an alarm that the band no longer has is a no`() {
+        fun answer(schedule: ProtoWriter) = Incoming.parse(17, 5, ProtoWriter().uint(1, 17).uint(2, 5).message(19, schedule).toByteArray())
+        assertEquals(Incoming.AlarmsChanged(5, null), answer(ProtoWriter()))
+        val zeros = ProtoWriter().uint(1, 0).message(2, ProtoWriter().message(2, ProtoWriter().uint(1, 0).uint(2, 0)).uint(3, 0).bool(5, false))
+        assertEquals(Incoming.AlarmsChanged(5, Incoming.NOT_TAKEN), answer(ProtoWriter().message(3, zeros)), "an alarm of zeros")
+    }
+
+    @Test
     fun `the list says whether the band takes working days and days off`() {
         fun reply(calendar: Boolean?) = ProtoWriter().uint(1, 17).uint(2, 0)
             .message(19, ProtoWriter().message(1, ProtoWriter().uint(2, 10).apply { if (calendar != null) bool(3, calendar) })).toByteArray()

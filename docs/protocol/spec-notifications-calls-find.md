@@ -200,11 +200,12 @@ How to implement:
 - Read the list on every connect, to learn `min` and `max`. `max = 0` means the feature is unsupported.
 - Write between `min` and `max` replies. Pad up to `min` with a placeholder such as `"-"`, and drop anything beyond `max`. Up to 16 slots is plenty.
 - These replies are offered on the call screen only (§1.6).
+- The band answers a write with 7/12 and a code in Notification field 11: 0 when it stored them all *(seen)*, 1 when some of them didn't go in, 2 when none did. There is no status. 1 and 2 were read in the program of firmware 3.2.7. With 1 the app goes by the list it reads back, and 2 is a no.
 
 ### 1.8 Screen on for notifications (same service)
 
 - 7/6 with an empty Notification field: the band answers 7/6 with field 7 (bool).
-- 7/7 with field 7 sets it.
+- 7/7 with field 7 sets it. The answer is an empty Notification field. By the program of firmware 3.2.7 the band never says no.
 - In the app: `SettingKind.SCREEN_ON_NOTIFICATIONS`, a switch in Alerts that shows once the band has answered 7/6. **Not yet confirmed on hardware.**
 
 Related misc settings are in §5.
@@ -225,7 +226,7 @@ Status: incoming call, reject and mute are confirmed on a Band 10.
 | 6 timestamp | now, in the same format as §1.3 |
 | 7 id | `0` (fixed) |
 | 8 isCall | `true`, which switches the band to its call screen (reject / mute and the call vibration pattern) |
-| 11 repliesAllowed | `true` only if the phone holds `SEND_SMS` and canned replies are configured |
+| 11 repliesAllowed | `true` only if there is something to pick: a text, for a known number and with `SEND_SMS`, or the "Answer call" entry (§2.3) |
 
 No key and no openOnPhone. Outgoing calls are not sent to the band at all.
 
@@ -240,12 +241,21 @@ How to implement: listen to `TelephonyCallback` (API 31+) or `PhoneStateListener
 - OFFHOOK or IDLE after RINGING: send 2.2.
 - Make sending 2.2 idempotent.
 
+In the app (`features/CallAlerts.kt`) the states come from the `PHONE_STATE` broadcast. Android sends it twice for every state: once without the number and, to an app that may read the call log, once with it. For a hidden number that is `""`.
+
+**A band out of reach, or the app closed, while the phone rings.** Nobody repeats what was missed, and the band keeps its call screen until 2.2 comes. So:
+- after every login, before anything else, the app tells the band what the phone is doing by then: 2.1 for a call that rings, 2.2 for one that is over;
+- `shared_prefs/calls.xml`, which stays out of the backup, says which bands have a call screen of ours. 2.2 goes only to them, also after the app was closed;
+- when the app starts, it asks Android. Whoever registers a `PhoneStateListener` is told at once the state and, with `READ_CALL_LOG`, the number (`TelephonyCallback` never tells the number). With two SIM cards that is the state of the main one, so the app takes the state from `TelephonyManager.callState`. A call on the other card shows "?".
+
+What a real band does with its call screen when the link falls is **not known**.
+
 ### 2.3 What the band sends when the user acts
 
 | Band button | Command | Payload | Expected phone reaction |
 |---|---|---|---|
-| Reject | 7/2 | none | Turn down the ringing call and no other: see "Turning down only the call that rings" below. Then send 2.2. |
-| Mute / ignore | 7/5 | none | Silence only the ringer and keep the call ringing: `TelecomManager.silenceRinger()` if permitted, otherwise mute the ring stream until the call state changes and then restore it. |
+| Reject | 7/2 | field 2, with id 0: it names no call | Turn down the ringing call and no other: see "Turning down only the call that rings" below. Then send 2.2. |
+| Mute / ignore | 7/5 | the same as 7/2 | Silence only the ringer and keep the call ringing: see "Muting the ringer" below. |
 | Quick reply (SMS) | 7/13 | `notificationReply` (field 12) = `NotificationReply`, see below | Send the SMS, reject the call, then answer with 7/14. |
 | Accept | none | The band has no accept command. The Band 10 has no mic or speaker. | See "Answer from the band" below. |
 
@@ -260,7 +270,7 @@ After a 7/13 reply:
 2. Turn down the ringing call.
 3. Send 7/14 with `notificationReplyStatus` (field 13) = 0 on success or 1 on failure.
 
-Ack after the `SmsManager` sent-intent fires. How long the band waits for 7/14, and what it shows on timeout, is not known. If `number` or `message` is missing, ack 1 at once.
+Ack after the `SmsManager` sent-intent fires. How long the band waits for 7/14, and what it shows on timeout, is not known. If `number` or `message` is missing, ack 1 at once. The band sends back the body of 2.1, so the number of a hidden caller comes as "?", which counts as missing.
 
 **Answer from the band.** OpenMemeBand adds an "Answer call" entry to the canned replies (7/12). A 7/13 with that text answers the call with `TelecomManager.acceptRingingCall()`. Seen on a Band 10: after any quick reply the band itself sends 7/2 (reject) about 60 ms later, so the phone ignores the one 7/2 that comes within 5 s of a quick reply it could act on. Moving the answered call to the speaker from a companion app doesn't work on Android 17 (`setCommunicationDevice` returns true but the call stays on the earpiece, because the dialer owns the route). It would need an `InCallService` bound through `MANAGE_ONGOING_CALLS`, i.e. the companion-device watch profile.
 
@@ -269,6 +279,14 @@ Ack after the `SmsManager` sent-intent fires. How long the band waits for 7/14, 
 - in the middle of another call, presses "Decline" on the phone app's own incoming-call notification (`Notification.EXTRA_DECLINE_INTENT`, needs notification access). Without that button the second call is left ringing. Whether Samsung's phone app has it is **not confirmed**; the log says `The phone app offers no way to decline` when it doesn't.
 
 Rejecting any call by itself also needs the `InCallService` above (`Call.reject`).
+
+**Muting the ringer.** `TelecomManager.silenceRinger()` is for the dialer and for system apps, so the app mutes `STREAM_RING` and gives the sound back once the call is over (`features/Ringer.kt`, the only place that touches the ringer). What Android 17 does was measured on its emulator and is **not confirmed on a phone**:
+- `ADJUST_UNMUTE` on a phone on vibrate or on silent puts it on normal: from then on it rings aloud. So the app gives the sound back only on a phone that is on normal. When the phone goes from vibrate or silent back to normal, Android lifts the mute by itself;
+- on vibrate or on silent the ring stream is at 0 and a mute changes nothing, so the app mutes only a ringer that has a sound;
+- with Do Not Disturb on, `AudioManager.ringerMode` says "silent" to every app, whatever the phone is on. `Settings.Global.MODE_RINGER` still has the real mode;
+- the mute outlives the app that asked for it. The app writes it down in `calls.xml` before it mutes, and undoes it at its next start if the call is over by then.
+
+A phone that vibrates for a call goes on vibrating: only `setRingerMode(SILENT)` stops that, and it switches Do Not Disturb on.
 
 ## 3. Find band (phone makes the band vibrate): 2/18
 
@@ -375,10 +393,11 @@ Answers to the phone's own requests (7/6, 7/9, any `status`-only acks) should ju
 
 ## 7. Connect-time sequence for these services (after login)
 
-1. 7/6: read screen-on-for-notifications.
-2. 7/9 with field 8 = 1: read the canned replies and their min/max.
-3. Optional: 7/12 to push the user's canned replies if they differ.
-4. Keep the id → package/key maps across short reconnects. Don't clear them on reconnect, so dismisses and opens for notifications sent before a drop still resolve.
+1. What the phone's calls are doing by now (§2.2). A phone rings for about half a minute, so this goes before anything else.
+2. 7/6: read screen-on-for-notifications.
+3. 7/9 with field 8 = 1: read the canned replies and their min/max.
+4. Optional: 7/12 to push the user's canned replies if they differ.
+5. Keep the id → package/key maps across short reconnects. Don't clear them on reconnect, so dismisses and opens for notifications sent before a drop still resolve.
 
 ## 8. Open questions to settle on hardware
 
@@ -386,4 +405,5 @@ Answers to the phone's own requests (7/6, 7/9, any `status`-only acks) should ju
 - The `pixelFormat` and `size` the Band 10 uses in 7/15, and whether it confirms the upload (§1.4).
 - Whether the band acks 7/0, and the band's own timeouts for find band and find phone (§1.3, §3, §4).
 - The DND subtype, 2/23 or 2/34, and its direction (§5.2).
+- Whether the band keeps its call screen when the link falls, and whether the ringer of a Samsung phone behaves as the emulator's (§2.2, §2.3).
 - Navigation notifications use a separate path and are out of scope here.

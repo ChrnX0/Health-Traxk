@@ -38,8 +38,10 @@ import club.touchtech.openmemeband.health.bandKey
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.externalRead
 import club.touchtech.openmemeband.health.noticed
+import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.lastSeen
+import club.touchtech.openmemeband.omron.proof
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.Alarms
@@ -276,13 +278,18 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }
     }
 
-    /** Android lets the app see the phone's notifications, the ones in [shade]. Before the settings are read no app seems to be picked. */
+    /** Until they are read, [state] tells what nobody chose: no app picked, no call to show. */
+    private suspend fun settingsRead() {
+        val saved = store.current()
+        withTimeoutOrNull(SETTINGS_MS) { state.first { it == saved } }
+    }
+
+    /** Android lets the app see the phone's notifications, the ones in [shade]. */
     fun onShade(shade: () -> List<StatusBarNotification>?) {
         val since = notifications.sawUntil() // now: the next one may come before the settings do
         scope.launch {
             runCatching { phoneAlarm.onShade() }.onFailure { LogBook.w("The phone's alarm went unseen", it) }
-            val saved = store.current()
-            withTimeoutOrNull(SETTINGS_MS) { state.first { it == saved } }
+            settingsRead()
             runCatching { shade()?.let(navigation::onShade) }.onFailure { LogBook.w("Navigation update failed", it) }
             notifications.catchUp(since, shade)
         }
@@ -385,6 +392,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     fun start() {
         calls.start()
+        scope.launch {
+            settingsRead()
+            calls.askPhone()
+        }
         find.start()
         music.start()
         ContextCompat.registerReceiver(
@@ -428,7 +439,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         health.recordings.onRead = { band -> settingMemory.proved(RecordingSyncer.PROOF, band) }
         // A file kept from another band may be read again meanwhile.
         health.syncer.onLight = { number -> connection.readyAddress?.takeIf { health.store.bandNumber(it) == number }?.let { settingMemory.proved(LightCalc.PROOF, it) } }
-        health.cpap.onProof = { settingMemory.proved(MyAirSyncer.PROOF) }
+        health.cpap.onProof = { settingMemory.provedApart(MyAirSyncer.PROOF) }
+        health.omron.forEach { (model, reader) -> reader.onProof = { settingMemory.provedApart(model.proof) } }
         scope.launch {
             // Null while out of reach: the band is heard again each time it comes back.
             bandSettings.values.map { all -> all[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled } }
@@ -453,6 +465,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             connection.ready.collect {
                 // Give the band a moment after login; it sends its own burst of requests first.
                 delay(POST_LOGIN_DELAY_MS)
+                runCatching { calls.onReady() }.onFailure { LogBook.w("Calls went unseen", it) } // first: a phone rings for half a minute
                 runCatching { weather.onReady() }.onFailure { LogBook.w("Weather setup failed", it) }
                 runCatching { find.sendSilentMode() }
                 runCatching { alarms.refresh() }
@@ -468,7 +481,6 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     }
                 }
                 runCatching { notifications.onReady() }
-                runCatching { calls.onReady() }
                 runCatching { sendProfile() }
                 runCatching { syncLanguage() }
                 runCatching { calendar.onReady() }.onFailure { LogBook.w("Calendar sync failed", it) }
@@ -540,11 +552,14 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             merge(health.syncer.completedWithData, RecordsStore.changes.drop(1), state.distinctUntilChangedBy { it.sendRecordsToBand }.drop(1)).collect { sendRecords() }
         }
         scope.launch(Dispatchers.IO) {
-            // Someone stepped on a scale whose app writes to Health Connect: that is their weight now, in the profile and so on the band.
-            health.others.state.map { it.version }.distinctUntilChanged().collect {
+            // Someone stepped on a scale that this phone reads, or whose app writes to Health Connect: that is their weight now, in the profile and so on the band.
+            combine(health.others.state.map { it.version }.distinctUntilChanged(), health.store.changes) { _, _ -> }.collect {
                 val allowed = health.store.externalRead("weight") != null
-                val last = if (allowed) health.store.weighings(limit = 20).firstOrNull() else null
-                if (last != store.current().weights.measured) store.update { if (allowed) it.withMeasuredWeight(last) else it.copy(weights = it.weights.own()) }
+                val last = health.store.weighings(limit = 20, others = allowed).firstOrNull()
+                if (last != store.current().weights.measured) store.update {
+                    val known = allowed || omronSource(it.weights.measured?.app) != null
+                    (if (known) it else it.copy(weights = it.weights.own())).withMeasuredWeight(last)
+                }
             }
         }
         scope.launch {

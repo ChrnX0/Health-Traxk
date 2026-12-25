@@ -34,6 +34,8 @@ class StringsTest {
             "wstory_too_few_why", "effort_bars_spoken", "light_evening", "light_rhythm_hours", "light_rhythm_few", "light_how_names", "cpap_points",
             // A number with decimals: "1.0 days".
             "traxk_band_state_rate_sub", "traxk_band_state_left_sub",
+            // The most that a goal can be.
+            "prof_invalid",
         )
         val nouns = "noites|dias|horas|leituras|treinos|medições|registros|minutos|sessões|pontos|nights|days|hours|readings|workouts|records|minutes|sessions|points"
         val found = listOf("values", "values-pt-rBR").flatMap { f ->

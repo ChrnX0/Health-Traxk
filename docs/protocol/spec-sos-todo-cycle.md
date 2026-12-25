@@ -75,8 +75,8 @@ Reminders and to-dos are **one list on the band** ([spec-worldclock-reminders.md
 |---|---|---|---|
 | 17/14 | P→B | none | List. The reply `Schedule.10` holds every entry and the maximum count |
 | 17/15 | P→B | `Schedule.14` ReminderDetails | Create. The reply carries the new ID in `Schedule.4`, or an error in `Schedule.8` |
-| 17/17 | P→B | `Schedule.15` {1 id, 2 ReminderDetails} | Edit (whole details) |
-| 17/18 | P→B | `Schedule.17` {1 repeated id} | Delete |
+| 17/17 | P→B | `Schedule.15` {1 id, 2 ReminderDetails} | Edit (whole details). The reply carries the ID in `Schedule.4`, or 1 in `Schedule.8` |
+| 17/18 | P→B | `Schedule.17` {1 repeated id} | Delete. The reply is 0 in `Schedule.8`, or 3 when some of them weren't there |
 | 17/20 | P→B | `Schedule.18` ReminderMark | Tick or untick. No answer is expected |
 | 17/20 | B→P | `Schedule.18` ReminderMark | The user ticked or unticked on the band |
 | 17/19, 17/21 | | | Notes to-do sync, see [spec-worldclock-reminders.md](spec-worldclock-reminders.md) §4. Consume 17/21 silently |

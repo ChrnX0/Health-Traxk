@@ -4,7 +4,6 @@ import android.app.AlarmManager
 import android.app.Application
 import android.app.Notification
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -16,6 +15,7 @@ import android.os.Process
 import android.provider.AlarmClock
 import android.service.notification.StatusBarNotification
 import androidx.core.content.ContextCompat
+import club.touchtech.openmemeband.data.OtherApp
 import club.touchtech.openmemeband.features.BandNotificationListener
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
@@ -59,7 +59,7 @@ class PhoneClockApp(private val app: Application, private val kind: Kind = Kind.
         shadowOf(app.packageManager).addActivityIfNotPresent(screen)
         shadowOf(app.packageManager).addIntentFilterForActivity(screen, IntentFilter(AlarmClock.ACTION_SET_ALARM).apply { addCategory(Intent.CATEGORY_DEFAULT) })
         Button.entries.forEach { button ->
-            val receiver = object : BroadcastReceiver() {
+            val receiver = object : OtherApp() {
                 override fun onReceive(context: Context, intent: Intent) {
                     if (kind == Kind.SAMSUNG && !pageOpen) return
                     pressed += button

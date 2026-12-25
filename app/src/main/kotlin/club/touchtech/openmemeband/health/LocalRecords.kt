@@ -4,8 +4,8 @@ import android.content.Context
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import java.time.LocalDate
 
-/** A kind of record that can be deleted from this phone. */
-internal enum class RecordKind { SLEEP, WORKOUTS, DIARY, CONNECTIONS }
+/** A kind of record that can be deleted from this phone. [OMRON] is what the person's own scale and blood pressure monitor measured. */
+internal enum class RecordKind { SLEEP, WORKOUTS, OMRON, DIARY, CONNECTIONS }
 
 /** The time whose records are deleted. The [RecordKind.CONNECTIONS] go all at once. */
 internal enum class RecordTime {
@@ -43,6 +43,7 @@ internal class LocalRecords(private val context: Context, private val store: Hea
             RecordCount(store.countSleepRange(it.first, it.last) + RecordingStore.countRange(context, it.first, it.last) + cpap, cpap)
         }
         RecordKind.WORKOUTS -> time.now().let { RecordCount(store.countWorkoutsRange(it.first, it.last)) }
+        RecordKind.OMRON -> time.now().let { RecordCount(store.countOmronRange(it.first, it.last)) }
         RecordKind.DIARY -> time.today().let { RecordCount(SleepDiaryStore.countRange(context, it.first, it.last) + DiscoveryStore.countReasons(context, it.first, it.last)) }
         RecordKind.CONNECTIONS -> RecordCount(ConnectionHistoryStore.list(context).size)
     }
@@ -53,6 +54,7 @@ internal class LocalRecords(private val context: Context, private val store: Hea
             store.deleteSleepRange(it.first, it.last) + RecordingStore.deleteRange(context, it.first, it.last) + store.deleteCpapRange(it.first, it.last)
         }
         RecordKind.WORKOUTS -> time.now().let { store.deleteWorkoutsRange(it.first, it.last) }
+        RecordKind.OMRON -> time.now().let { store.deleteOmronRange(it.first, it.last) }
         RecordKind.DIARY -> time.today().let { SleepDiaryStore.deleteRange(context, it.first, it.last) + DiscoveryStore.deleteReasons(context, it.first, it.last) }
         RecordKind.CONNECTIONS -> ConnectionHistoryStore.list(context).size.also { ConnectionHistoryStore.clear(context) }
     }

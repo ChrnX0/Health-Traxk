@@ -104,6 +104,9 @@ class SettingMemory(
     val answers: SharedFlow<SettingAnswer> = _answers.asSharedFlow()
 
     private var band: String? = null
+
+    /** What something else than the band has shown to work. It is kept with what is the phone's, for it has nothing to do with the band in use. */
+    private var apart: Set<String> = emptySet()
     private val timers = mutableMapOf<String, Job>()
 
     /** How many of one thing went out and have no answer yet, and the last answer that came while others were still on their way. */
@@ -113,6 +116,7 @@ class SettingMemory(
 
     init {
         takeIn(context)
+        apart = load(prefs, PHONE).proven
         scope.launch { address.distinctUntilChanged().collect(::open) }
     }
 
@@ -158,7 +162,7 @@ class SettingMemory(
         // The app closed with a change in the air: nobody heard the answer.
         val changes = (own.changes + load(prefs, PHONE).changes).sortedByDescending { it.id }.map(::unheard)
         val deliveries = own.deliveries.mapValues { (_, d) -> if (d.outcome == SettingOutcome.WAITING) d.copy(outcome = SettingOutcome.NO_REPLY) else d }
-        _records.value = own.copy(changes = changes, deliveries = deliveries)
+        _records.value = own.copy(changes = changes, deliveries = deliveries, proven = own.proven + apart)
     }
 
     private fun unheard(change: SettingChange) =
@@ -234,6 +238,15 @@ class SettingMemory(
     @Synchronized
     fun proved(key: String, band: String? = null) {
         if (band == null || band == this.band) change { r -> r.copy(proven = r.proven + key) }
+    }
+
+    /** What [key] is for was done, and not by the band but by a device or an account of its own: it stays so with another band, and with none. */
+    @Synchronized
+    fun provedApart(key: String) {
+        if (key in apart) return
+        apart = apart + key
+        prefs.edit { putString(PHONE, encode(load(prefs, PHONE).copy(proven = apart)).toString()) }
+        _records.value = _records.value.let { it.copy(proven = it.proven + key) }
     }
 
     /** The choice for [key] that the band took, and which band that is: only what that one does can prove that it works. */
@@ -382,8 +395,8 @@ class SettingMemory(
 
     private fun save(r: SettingRecords) = prefs.edit {
         val (phone, own) = r.changes.partition { it.outcome == SettingOutcome.ON_PHONE }
-        putString(PHONE, encode(SettingRecords(changes = phone)).toString())
-        band?.let { putString(it, encode(r.copy(changes = own)).toString()) }
+        putString(PHONE, encode(SettingRecords(changes = phone, proven = apart)).toString())
+        band?.let { putString(it, encode(r.copy(changes = own, proven = r.proven - apart)).toString()) }
     }
 
     companion object {
@@ -402,12 +415,12 @@ class SettingMemory(
 
         /**
          * What only the app remembers of its bands, for a backup: the choices they take and never tell, and what was proven to work on
-         * them. The history of changes stays on this phone, as its page says. Null when there is nothing.
+         * them and apart from them. The history of changes stays on this phone, as its page says. Null when there is nothing.
          */
         fun choices(context: Context): ByteArray? {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val bands = JSONObject()
-            (prefs.all.keys - PHONE).forEach { band ->
+            prefs.all.keys.forEach { band ->
                 val r = load(prefs, band)
                 val chosen = r.deliveries.filterValues { it.what != null }
                 if (chosen.isEmpty() && r.proven.isEmpty()) return@forEach

@@ -22,6 +22,7 @@ import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SleepTrackingSettings
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
+import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Indicator
@@ -29,13 +30,14 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
-import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
+import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
+import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.control.hexBytes
 import club.touchtech.openmemeband.ui.control.momentText
@@ -81,26 +83,26 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
     val since = records.turnedOnAt()?.takeIf { on != false }
     val late = !proven && since != null && now - since >= LATE_MS && missing.isEmpty() && nights?.none { it.id.timestamp * 1000 >= since } == true
 
-    PushedScreen(stringResource(R.string.rec_title), onBack = { navigator.back() }, actions = { if (!proven) TestingSeal() }) {
+    PushedScreen(stringResource(R.string.rec_title), onBack = { navigator.back() }, actions = { if (!proven) TestingSeal() }, gap = 0.dp) {
         if (coming.receiving != null) {
-            item(key = "receiving") {
+            card("receiving") {
                 StatusBanner(Tone.INFO, Indicator.SPINNER, stringResource(R.string.rec_receiving), stringResource(R.string.rec_receiving_sub, coming.percent), null, {})
             }
         }
         when (coming.problem) {
-            RecordingSyncer.Problem.NO_SPACE -> item(key = "space") {
+            RecordingSyncer.Problem.NO_SPACE -> card("space") {
                 StatusBanner(
                     Tone.ERROR, Indicator.DIAMOND, stringResource(R.string.rec_no_space), stringResource(R.string.rec_no_space_sub),
                     stringResource(R.string.traxk_sync_now), onAction = vm::syncNow,
                 )
             }
-            RecordingSyncer.Problem.NO_ANSWER -> item(key = "silent") {
+            RecordingSyncer.Problem.NO_ANSWER -> card("silent") {
                 StatusBanner(Tone.WARN, Indicator.DOT, stringResource(R.string.rec_no_answer), stringResource(R.string.rec_no_answer_sub), null, {})
             }
             null -> Unit
         }
         missing.forEach { need ->
-            item(key = need.name) {
+            card(need.name) {
                 StatusBanner(
                     Tone.WARN, Indicator.DOT, stringResource(need.title), stringResource(R.string.rec_needs_sub),
                     stringResource(R.string.settings_perms_open), onAction = { navigator.push(Route.SettingsSub(need.page)) }, under = true,
@@ -108,11 +110,11 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
             }
         }
         if (late) {
-            item(key = "late") {
+            card("late") {
                 StatusBanner(Tone.WARN, Indicator.DOT, stringResource(R.string.rec_late), stringResource(R.string.rec_late_sub, momentText(since)), null, {})
             }
         }
-        item(key = "switch") {
+        card("switch") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BandSettingCard(stringResource(R.string.rec_title), SettingKind.NIGHT_RECORDING, features) { raw ->
                     InnerGroup {
@@ -124,31 +126,28 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
                 Footnote(stringResource(R.string.rec_intro))
             }
         }
+        card("notes") {
+            val notes = listOfNotNull(R.string.rec_note_needs, R.string.rec_note_unseen.takeIf { !proven }, R.string.rec_note_room, R.string.rec_note_file, R.string.rec_note_doctor)
+            Explain(*notes.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
+        }
+        // Last, as after years of them nobody would get to what comes after.
         nights?.let { all ->
-            item(key = "nights") { SectionTitle(stringResource(R.string.rec_nights)) }
+            card("nights") { SectionTitle(stringResource(R.string.rec_nights)) }
             if (all.isEmpty()) {
-                item(key = "none") { Footnote(stringResource(R.string.rec_none)) }
+                card("none") { Footnote(stringResource(R.string.rec_none)) }
             } else {
-                // Before the nights: after years of them nobody would get to it.
-                item(key = "export") {
+                card("export") {
                     PillButton(
                         stringResource(if (exporting) R.string.settings_hc_status_exporting else R.string.rec_export_all), { protect { vm.export(all) } },
                         Modifier.fillMaxWidth(), PillStyle.OUTLINED, enabled = !exporting, icon = R.drawable.ic_ios_share,
                     )
                 }
             }
-            // A month at a time, so that only those in sight are drawn.
             val months = all.groupBy { YearMonth.from(it.woke) }
             months.forEach { (month, ofMonth) ->
-                if (months.size > 1) item(key = "$month") { SectionTitle(monthName(month.atDay(1))) }
-                item(key = "$month-nights") {
-                    RowGroup { ofMonth.forEach { night -> row { NightRow(night) { navigator.push(Route.NightRecording(night.key)) } } } }
-                }
+                if (months.size > 1) card("$month") { SectionTitle(monthName(month.atDay(1))) }
+                rowItems(ofMonth, key = { it.key }, gap = CARD_GAP) { night -> NightRow(night) { navigator.push(Route.NightRecording(night.key)) } }
             }
-        }
-        item(key = "notes") {
-            val notes = listOfNotNull(R.string.rec_note_needs, R.string.rec_note_unseen.takeIf { !proven }, R.string.rec_note_room, R.string.rec_note_file, R.string.rec_note_doctor)
-            Explain(*notes.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
         }
     }
 }

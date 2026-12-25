@@ -187,6 +187,7 @@
     <string name="traxk_delete_body">Choose what to delete from this phone, and from when.</string>
     <string name="traxk_delete_cat_sleep">Sleep</string>
     <string name="traxk_delete_cat_workouts">Workouts</string>
+    <string name="traxk_delete_cat_omron">Scale and blood pressure</string>
     <string name="traxk_delete_cat_diary">Morning check-in</string>
     <string name="traxk_delete_cat_conn">Connection history</string>
     <string name="traxk_delete_range_7d">Last 7\u00A0days</string>

@@ -602,7 +602,7 @@
     <string name="prof_female">Feminino</string>
     <string name="prof_goal_alert">Vibrar ao atingir uma meta</string>
     <string name="prof_height">Altura (cm)</string>
-    <string name="prof_invalid">Confira os valores: altura de 100\u00A0a\u00A0250\u00A0cm, peso de 20\u00A0a\u00A0300\u00A0kg e metas acima de 0.</string>
+    <string name="prof_invalid">Confira os valores: altura de 100\u00A0a\u00A0250\u00A0cm, peso de 20\u00A0a\u00A0300\u00A0kg e metas acima de 0, com no máximo %1$s\u00A0passos, %2$s\u00A0kcal e %3$s\u00A0horas em pé.</string>
     <string name="prof_male">Masculino</string>
     <string name="prof_moving">Minutos em movimento</string>
     <string name="prof_none">Não definido aqui. A pulseira mantém o que o Mi Fitness enviou por último até você salvar um perfil.</string>

@@ -52,7 +52,6 @@ import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.SleepStageAverages
 import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
-import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.EvenColumns
@@ -89,16 +88,17 @@ import java.util.Locale
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Week and Month sections for [SleepScreen], matching the metric detail screens' period views. Its averages are held against what was [usual] for them. */
+/** Week and Month sections for [SleepScreen], matching the metric detail screens' period views. Its averages are held against what was usual for them. */
 internal fun LazyListScope.sleepPeriod(
     data: SleepPeriodData,
-    usual: Map<NightMetric, PersonalRange>,
+    averages: UsualAverages,
     goalHours: Int,
     today: LocalDate,
     selected: LocalDate?,
     onOpenDay: (LocalDate) -> Unit,
 ) {
     val month = data.period == Period.MONTH
+    val usual = averages.numbers
     val counted = data.past.filter { it.asleepMin != null }
     // Every night, with or without stages; the ones without have times but no length.
     val nights = data.past.filter { it.main?.nap == false }
@@ -155,7 +155,8 @@ internal fun LazyListScope.sleepPeriod(
         .map { SleepStageMinutes(it.deepMin, it.lightMin, it.remMin, it.awakeMin) })
     if (stageAverages != null) {
         item(key = "stages") {
-            SleepStageAveragesCard(stageAverages)
+            // It is worked out apart, so it can be of other nights: of those before the last change, or without one whose stages are only drawn.
+            SleepStageAveragesCard(stageAverages, averages.stages?.takeIf { it.minutes == stageAverages }?.usual.orEmpty())
         }
     }
 
@@ -388,7 +389,7 @@ internal fun NightBars(
 }
 
 @Composable
-private fun SleepStageAveragesCard(averages: SleepStageAverages) {
+private fun SleepStageAveragesCard(averages: SleepStageAverages, usual: Map<SleepStage, IntRange>) {
     val c = Omb.colors
     val looks = sleepStageLooks().associateBy { it.stage }
     val entries = listOf(
@@ -411,9 +412,14 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(look.label), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text)
                         Text("${hm(min)}\u00A0· $pct%", style = Omb.text.meta, color = c.textSecondary)
+                        usual[stage]?.let { StagePlace(min, it) }
                     }
                 }
             }
+        }
+        if (usual.isNotEmpty()) Column {
+            Text(stringResource(R.string.stage_average_usual), style = Omb.text.rowSub, color = c.textSecondary)
+            Explain(stringResource(R.string.stage_how_length), stringResource(R.string.usual_average_how), stringResource(R.string.stage_how_limits))
         }
     }
 }
