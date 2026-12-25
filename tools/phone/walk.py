@@ -120,8 +120,11 @@ def readable(crash, mapping):
 
 def works(phone, out):
     """On the next day, has Android run every work that the app left for later, and opens the app. Gives back the works that broke."""
-    # WorkManager sends back a work whose time has not come, whatever Android says.
-    phone.sh(f"settings put global auto_time 0; cmd alarm set-time $(( ($(date +%s) + {26 * 3600}) * 1000 ))")
+    # WorkManager sends back a work whose time has not come, whatever Android says. The hour is worked out here: Android's shell counts in 32 bits.
+    tomorrow = int(phone.sh("date +%s")) + 26 * 3600
+    phone.sh(f"settings put global auto_time 0; cmd alarm set-time {tomorrow * 1000}")
+    if int(phone.sh("date +%s")) < tomorrow:
+        raise SystemExit("the emulator's clock did not move to the next day")
     since = phone.sh("date '+%m-%d %H:%M:%S.000'").strip()
     time.sleep(5)
     waiting = phone.sh("dumpsys jobscheduler")

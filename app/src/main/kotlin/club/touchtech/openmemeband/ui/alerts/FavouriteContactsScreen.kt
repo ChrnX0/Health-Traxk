@@ -3,12 +3,14 @@ package club.touchtech.openmemeband.ui.alerts
 import android.Manifest
 import android.content.Intent
 import android.provider.ContactsContract
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -72,6 +74,7 @@ fun FavouriteContactsScreen() {
             PillButton(
                 stringResource(R.string.alerts_fav_open_contacts),
                 onClick = { context.openSafely(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)) },
+                modifier = Modifier.fillMaxWidth(),
                 style = PillStyle.TONAL,
             )
         }
