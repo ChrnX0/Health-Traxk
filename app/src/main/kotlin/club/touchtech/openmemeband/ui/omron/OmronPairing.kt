@@ -297,7 +297,7 @@ private fun WhoStep(pairing: OmronPairing, who: OmronEntry.Who) {
 private fun PersonRow(person: Int, newest: OmronReading?, me: Boolean, onPick: () -> Unit) {
     val facts = listOfNotNull(
         stringResource(R.string.omron_user_you).takeIf { me },
-        newest?.let { whenText(it.at.atZone(currentZone()).toEpochSecond()) } ?: stringResource(R.string.omron_user_none),
+        newest?.let { whenText(it.at.atZone(currentZone()).toEpochSecond(), inside = me) } ?: stringResource(R.string.omron_user_none),
         when (newest) {
             is BodyReading -> newest.height?.let { stringResource(R.string.omron_height, externalText("height", it * 100, null)) }
             is PressureReading -> stringResource(R.string.today_bpm_value, newest.pulse)
