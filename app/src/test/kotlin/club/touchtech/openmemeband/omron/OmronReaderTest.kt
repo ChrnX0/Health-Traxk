@@ -167,6 +167,15 @@ class OmronReaderTest {
     }
 
     @Test
+    fun `a pairing is told to the phone as one, and a reading isn't`() = runTest {
+        scale.weigh(1, here.minusHours(1), 82.1)
+        start()
+        pair()
+        assertNull(read())
+        assertEquals("the phone brings Android's question to the front only where somebody waits for it", listOf(true, false), air.pairings)
+    }
+
+    @Test
     fun `a monitor is paired the same way, and says how far its clock is off`() = runTest {
         monitor.press(0, here.minusDays(1), 121, 78, 61)
         monitor.press(1, here.minusDays(1), 140, 90, 70)
