@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.OwnReading
 import club.touchtech.openmemeband.health.kinds
 import club.touchtech.openmemeband.omron.OmronReader
@@ -56,10 +57,13 @@ import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.control.momentText
+import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.externalName
+import club.touchtech.openmemeband.ui.settings.healthConnectAllowed
+import club.touchtech.openmemeband.ui.settings.rememberSettingsResumeTick
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.HeroStats
 import club.touchtech.openmemeband.ui.today.monthName
@@ -93,6 +97,7 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
     val readings = read.orEmpty()
     val none = read?.isEmpty() == true
     val months = remember(read) { readings.groupBy { YearMonth.from(it.reading.at) } }
+    val unsent = notAllowed(model)
 
     PushedScreen(stringResource(model.title), onBack = { navigator.back() }, actions = { if (model !in proven) TestingSeal() }, gap = 0.dp) {
         readings.firstOrNull()?.let { newest -> card("newest") { Newest(newest) } }
@@ -109,10 +114,10 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
                 }
             }
             clock(state)
-            if (readings.isNotEmpty()) card("over-time") { OverTime(model) { navigator.push(Route.OtherAppMetric(it)) } }
+            if (readings.isNotEmpty()) overTime(model, unsent, navigator::push)
             card("device") { Device(model, state, onPerson = { pairing.open() }, onForget = { forgetting = true }) }
         } else {
-            if (readings.isNotEmpty()) card("over-time") { OverTime(model) { navigator.push(Route.OtherAppMetric(it)) } }
+            if (readings.isNotEmpty()) overTime(model, unsent, navigator::push)
             if (none) card("intro") { Text(stringResource(model.pick(R.string.omron_scale_intro, R.string.omron_monitor_intro)), Modifier.onPage(), style = Omb.text.body, color = Omb.colors.text) }
             card("risk") { StatusBanner(Tone.WARN, Indicator.DOT, stringResource(R.string.omron_risk), stringResource(R.string.omron_risk_sub), null, {}) }
             card("pair") { PillButton(stringResource(R.string.omron_pair), { pairing.open() }, Modifier.fillMaxWidth(), large = true) }
@@ -204,11 +209,36 @@ private fun LazyListScope.clock(state: OmronReader.State) {
     }
 }
 
-/** The way to the chart of each measure, where other apps' measurements of the same are too. */
+/**
+ * The kinds of [model] that the user hasn't allowed Health Connect to get, though it is on: the app learned to send them after the others were allowed.
+ * None while it is off, and until Health Connect answers: no answer isn't the same as nothing allowed.
+ */
 @Composable
-private fun OverTime(model: OmronModel, onOpen: (kind: String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-    SectionTitle(stringResource(R.string.omron_over_time))
-    RowGroup { model.kinds.forEach { kind -> row { NavRow(externalName(kind)) { onOpen(kind) } } } }
+private fun notAllowed(model: OmronModel, health: HealthViewModel = viewModel()): List<String> {
+    val tick = rememberSettingsResumeTick()
+    val on by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
+    val available = remember(tick) { health.healthConnectAvailability() } == HealthConnectExport.Availability.AVAILABLE
+    val granted = healthConnectAllowed(health, on && available, tick)?.granted ?: return emptyList()
+    return remember(model, granted) { health.healthConnectTypeStatuses().filter { it.key in model.kinds && it.permission !in granted }.map { it.key } }
+}
+
+/** The way to the chart of each measure, where other apps' measurements of the same are too, and to Health Connect while it can't get the ones [unsent]. */
+private fun LazyListScope.overTime(model: OmronModel, unsent: List<String>, onOpen: (Route) -> Unit) {
+    card("over-time") {
+        Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+            SectionTitle(stringResource(R.string.omron_over_time))
+            RowGroup { model.kinds.forEach { kind -> row { NavRow(externalName(kind)) { onOpen(Route.OtherAppMetric(kind)) } } } }
+        }
+    }
+    if (unsent.isNotEmpty()) card("send") {
+        RowGroup {
+            row {
+                NavRow(stringResource(R.string.omron_send), stringResource(R.string.omron_send_missing, unsent.map { externalName(it) }.joinToString())) {
+                    onOpen(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+                }
+            }
+        }
+    }
 }
 
 @Composable

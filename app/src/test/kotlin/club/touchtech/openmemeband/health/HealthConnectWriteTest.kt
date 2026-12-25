@@ -37,6 +37,7 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -479,6 +480,19 @@ class HealthConnectWriteTest {
         connect.fake.overrides.readRecords = null
         assertEquals(setOf("strength-$old"), lifts())
         export.export()
+        assertEquals(emptySet<String>(), lifts())
+    }
+
+    @Test
+    fun `a strength session another app has stays out with the app closed too, and the whole history waits for it to open`() = runBlocking {
+        lift(hour)
+        othersLift(hour)
+        export.export()
+        connect.closed = true
+        export.export()
+        assertEquals(emptySet<String>(), lifts())
+        export.askForHistory()
+        assertFalse(export.sendHistory())
         assertEquals(emptySet<String>(), lifts())
     }
 

@@ -37,6 +37,7 @@ import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.omronSource
+import club.touchtech.openmemeband.health.once
 import club.touchtech.openmemeband.protocol.data.ExternalDays
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.BothEnds
@@ -172,7 +173,10 @@ private enum class Reach(val label: Int, val count: Int, val step: Int) {
     val days: Int get() = count * step
 }
 
-/** One kind from other apps and the own devices: the newest value, its history, then the records themselves. */
+/** In the choice of who measured something, all of them. No app has such a name. */
+private const val TOGETHER = "*"
+
+/** One kind from other apps and the own devices, together or one of them at a time: the newest value, its history, then the records themselves. */
 @Composable
 internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewModel()) {
     val navigator = nav
@@ -191,15 +195,17 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
     val rows by produceState<List<ExternalRow>?>(null, others.version, stored, reach, until) {
         // A night began the day before the one it counts for.
         val from = until.minusDays(reach.days.toLong()).atStartOfDay(zone).toEpochSecond()
-        value = health.measured(key, from, until.plusDays(1).atStartOfDay(zone).toEpochSecond())
+        value = health.recorded(key, from, until.plusDays(1).atStartOfDay(zone).toEpochSecond())
     }
     LaunchedEffect(Unit) { health.readOthers() }
     PushedScreen(externalName(key), onBack = { navigator.back() }) {
         val all = rows ?: return@PushedScreen
         val readings = all.associateWith { it.reading(key, zone) }
-        val apps = ExternalDays.apps(readings.values.toList())
+        val sources = ExternalDays.apps(readings.values.toList())
+        // Nothing that an own device measures adds up over a day, so what an app had before makes one history with it.
+        val apps = if (sources.size > 1 && sources.any { omronSource(it) != null }) listOf(TOGETHER) + sources else sources
         val app = chosen?.takeIf { it in apps } ?: apps.firstOrNull()
-        val mine = all.filter { it.app == app }
+        val mine = if (app == TOGETHER) all.once(key) else all.filter { it.app == app }
         val open = today.toEpochDay().takeIf { kind.allDay }
         val days = ExternalDays.points(mine.map(readings::getValue), until.toEpochDay(), reach.days, 1, kind.day)
         val points = ExternalDays.points(mine.map(readings::getValue), until.toEpochDay(), reach.count, reach.step, kind.day, open)
@@ -233,8 +239,9 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
                 if (byDay == null) mine.take(shown).forEach { r ->
                     row {
                         val name = r.detail ?: sportName(key, r)
+                        val who = if (app == TOGETHER) otherAppName(r.app) else null
                         FigureRow(
-                            name ?: dateText(r.start, zone), listOfNotNull(if (name != null) dateText(r.start, zone) else null, rowNote(key, r)).joinToString("\u00A0· ").ifEmpty { null },
+                            name ?: dateText(r.start, zone), listOfNotNull(if (name != null) dateText(r.start, zone) else null, who, rowNote(key, r)).joinToString("\u00A0· ").ifEmpty { null },
                             externalText(key, r.value, r.value2), Omb.text.rowTitle,
                         )
                     }
@@ -248,7 +255,11 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
                 ExternalDays.Rule.AVERAGE -> R.string.hcx_day_rule_average
                 ExternalDays.Rule.TOTAL -> R.string.hcx_day_rule_total
             }
-            val apart = if (omronSource(app) != null) listOf(R.string.omron_why_apart) else listOf(R.string.hcx_one_app, R.string.hcx_why_apart, R.string.hcx_why_kept)
+            val apart = when {
+                app == TOGETHER -> listOf(R.string.omron_why_together, R.string.hcx_why_kept)
+                omronSource(app) != null -> listOf(R.string.omron_why_apart)
+                else -> listOf(R.string.hcx_one_app, R.string.hcx_why_apart, R.string.hcx_why_kept)
+            }
             Explain(*(listOf(rule, R.string.hcx_week_rule) + apart).map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
         }
     }
@@ -256,7 +267,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
 
 @Composable
 private fun AppChoice(apps: List<String>, app: String, onPick: (String) -> Unit) = SettingsCard(null) {
-    ChoicePills(apps.map { it to otherAppName(it) }, app, onSelect = onPick)
+    ChoicePills(apps.map { it to if (it == TOGETHER) stringResource(R.string.omron_together) else otherAppName(it) }, app, onSelect = onPick)
 }
 
 /** In a year the chart has a point a week; the figures under it always go by the [days], or a year would hide its highest one. */
@@ -437,7 +448,8 @@ internal fun weightText(kg: Float): String {
             minimumFractionDigits = 1
             maximumFractionDigits = 1
             roundingMode = RoundingMode.HALF_UP
-        }.format(kg)
+            // As it is written: the Float itself is a hair less than 80.45.
+        }.format(kg.toBigDecimal())
     }
 }
 

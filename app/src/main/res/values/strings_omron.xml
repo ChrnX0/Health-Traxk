@@ -119,14 +119,19 @@
     <string name="omron_bmi">BMI</string>
     <string name="omron_measured">Measurements</string>
     <string name="omron_over_time">Over time</string>
-    <string name="omron_why_apart">What your own devices measured stays in its own place here. It never enters the band’s numbers, scores or trends. Only the weight leaves here: the last one measured goes to your profile and the band, until you type another.</string>
+    <string name="omron_send">Send to Health Connect</string>
+    <string name="omron_send_missing">Still to allow: %1$s</string>
+    <string name="omron_together">All together</string>
+    <string name="omron_why_together">Together are what your own devices measured and what other apps recorded, each measurement only once. None of it enters the band’s numbers, scores or trends. Only the weight is used elsewhere in the app: the last one measured goes to your profile and the band, until you type another.</string>
+    <string name="omron_why_apart">What your own devices measured stays in its own place here. It never enters the band’s numbers, scores or trends. Only the weight is used elsewhere in the app: the last one measured goes to your profile and the band, until you type another.</string>
     <string name="omron_flagged">with a warning from the monitor</string>
     <string name="omron_irregular">The monitor noticed an irregular heartbeat during this measurement. If it happens again, tell your doctor.</string>
     <string name="omron_moved">There was movement during the measurement, which changes the result.</string>
     <string name="omron_cuff">The cuff was loose or badly placed.</string>
     <string name="omron_wrist">The wrist wasn’t level with the heart, which changes the result.</string>
     <string name="omron_delete">Delete this measurement</string>
-    <string name="omron_delete_question">Delete the measurement of %1$s from this phone? It doesn’t come back with the next readings.</string>
+    <string name="omron_delete_question">Delete the measurement of %1$s from this phone? It doesn’t come back with the next readings and, with Health Connect on, it leaves there too.</string>
+    <string name="omron_delete_warning">The measurements leave this phone, and it can’t be undone. With Health Connect on, the ones this app sent leave there too. What already went to the Google Drive backup must be deleted there.</string>
     <string name="omron_deleted">Measurement deleted.</string>
     <string name="omron_not_deleted">Couldn’t delete the measurement.</string>
 
@@ -140,7 +145,7 @@
     <!-- How it works -->
     <string name="omron_note_weight">The last weight goes to your profile and to the band, until you type another.</string>
     <string name="omron_note_reads">The app only reads: it changes nothing on the device. That is why its memory symbol may go on blinking, as if the measurements hadn’t been sent.</string>
-    <string name="omron_note_kept">The measurements stay on this phone and are part of your backups and exports. The key that opens the device is protected and left out of them.</string>
+    <string name="omron_note_kept">The measurements stay on this phone and are part of your backups and exports. The key that opens the device is protected and left out of them. With Health Connect on, what it takes of the measurements goes there too.</string>
     <string name="omron_note_scale">The scale keeps the last 30 measurements of each person. A guest’s measurement, or one that shows only the weight, isn’t kept in its memory and so doesn’t come here.</string>
     <string name="omron_note_monitor">The monitor keeps the last 100 measurements of each user. Read it before the oldest ones leave its memory.</string>
     <string name="omron_note_clock">The hour of each measurement is the one on the device’s clock. If that is wrong, the hour here is wrong too.</string>

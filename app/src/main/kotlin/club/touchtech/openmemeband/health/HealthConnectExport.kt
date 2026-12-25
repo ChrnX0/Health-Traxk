@@ -10,6 +10,9 @@ import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ActivityIntensityRecord
+import androidx.health.connect.client.records.BasalMetabolicRateRecord
+import androidx.health.connect.client.records.BloodPressureRecord
+import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.CyclingPedalingCadenceRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ElevationGainedRecord
@@ -29,6 +32,7 @@ import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
+import androidx.health.connect.client.records.WeightRecord
 import club.touchtech.openmemeband.protocol.activity.FeltEffort
 import club.touchtech.openmemeband.protocol.activity.HealthExportWindow
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
@@ -47,6 +51,7 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import kotlin.reflect.KClass
 import java.time.Instant
 import java.time.LocalDate
@@ -62,8 +67,9 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Writes synced band data and what the user noted to Health Connect ([HealthConnectMirror] reads). Every
- * record has a stable client ID, so exporting the same period again replaces rather than duplicates.
+ * Writes synced band data, what the person's own scale and monitor measured and what the user noted to Health
+ * Connect ([HealthConnectMirror] reads). Every record has a stable client ID, so exporting the same period again
+ * replaces rather than duplicates.
  * Steps, distance and active calories go in as quarters of an hour cut where a workout begins and ends
  * ([HealthConnectHours]), none over another, so Health Connect never counts anything twice.
  */
@@ -127,6 +133,8 @@ class HealthConnectExport internal constructor(
         val permission: String,
         val lastExportMillis: Long?,
         val lastCount: Int?,
+        /** How many of them stayed here because another app has them. */
+        val held: Int = 0,
     )
 
     private val prefs = context.getSharedPreferences("health_connect", Context.MODE_PRIVATE)
@@ -144,7 +152,7 @@ class HealthConnectExport internal constructor(
 
     /** What the last export left. A backup carries it to another phone, whose Health Connect has nothing yet: there it goes. */
     private fun lastStatus(): Status {
-        val left = prefs.all.keys.filter { it in LAST_EXPORT || it.startsWith("type_at_") || it.startsWith("type_count_") }
+        val left = prefs.all.keys.filter { it in LAST_EXPORT || it.startsWith("type_at_") || it.startsWith("type_count_") || it.startsWith("type_held_") }
         if (left.isNotEmpty() && prefs.getString("last_install", null) != access.installation) {
             prefs.edit().apply { left.forEach(::remove) }.apply()
             return Status()
@@ -165,7 +173,7 @@ class HealthConnectExport internal constructor(
     fun typeStatuses(): List<MetricStatus> = METRIC_SPECS.filter { access.has(it.feature) }.map { spec ->
         val at = prefs.getLong("type_at_${spec.key}", 0L).takeIf { it > 0L }
         val count = if (prefs.contains("type_count_${spec.key}")) prefs.getInt("type_count_${spec.key}", 0) else null
-        MetricStatus(spec.key, spec.permission, at, count)
+        MetricStatus(spec.key, spec.permission, at, count, prefs.getInt("type_held_${spec.key}", 0))
     }
 
     /** The newest blood pressure of these days: by the own monitor or, while this is on, by another app, from the copy [HealthConnectMirror] keeps. */
@@ -179,8 +187,8 @@ class HealthConnectExport internal constructor(
         set(value) = prefs.edit().putBoolean("enabled", value).apply()
 
     /**
-     * Leave out a workout or a night another app already wrote to Health Connect (item 067). On unless the user
-     * turned it off, though it takes the permission to read those to have any effect.
+     * Leave out a workout, a night or a measurement of an own device that another app already wrote to Health Connect
+     * (item 067). On unless the user turned it off, though it takes the permission to read those to have any effect.
      */
     var skipShared: Boolean
         get() = prefs.getBoolean("skip_shared_workouts", true)
@@ -193,23 +201,25 @@ class HealthConnectExport internal constructor(
     private suspend fun looksAtOthers(type: KClass<out Record>) = skipShared && HealthPermission.getReadPermission(type) in granted()
 
     /**
-     * Workouts other apps wrote around [from]..[to]. Null when that can't be read, as with the app closed, the band's service off and no permission for
-     * it. What nobody could ask about goes, because a missing workout is worse than a repeated one, unless it can wait: then [sure] has this fail.
+     * What [keep] takes from each record of [type] that other apps wrote around [from]..[to]. Null when that can't be read, as with the app closed, the
+     * band's service off and no permission for it. What nobody could ask about goes, because a missing record is worse than a repeated one, unless it can
+     * wait: then [sure] has this fail.
      */
-    private suspend fun othersWorkouts(from: Long, to: Long, sure: Boolean = false): List<Span>? {
-        if (!looksAtOthers(ExerciseSessionRecord::class)) return null
+    private suspend fun <T : Record, K : Any> others(type: KClass<T>, from: Long, to: Long, sure: Boolean, keep: (T) -> K?): List<K>? {
+        if (!looksAtOthers(type)) return null
         return try {
-            HealthConnectSources.readAll(client(), ExerciseSessionRecord::class, from - 86_400, to + 86_400) { r ->
-                Span(r.startTime.epochSecond, r.endTime.epochSecond).takeIf { r.metadata.dataOrigin.packageName != context.packageName }
-            }
+            HealthConnectSources.readAll(client(), type, from - 86_400, to + 86_400) { if (it.metadata.dataOrigin.packageName == context.packageName) null else keep(it) }
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
-            LogBook.w("Health Connect: other apps' workouts couldn't be read (${failure.javaClass.simpleName})")
+            LogBook.w("Health Connect: what other apps have of ${type.simpleName} couldn't be read (${failure.javaClass.simpleName})")
             if (sure) throw failure
             null
         }
     }
+
+    private suspend fun othersWorkouts(from: Long, to: Long, sure: Boolean): List<Span>? =
+        others(ExerciseSessionRecord::class, from, to, sure) { Span(it.startTime.epochSecond, it.endTime.epochSecond) }
 
     /**
      * Nights another app has and this one never sent. Whoever was there first stays: two apps holding back for
@@ -381,7 +391,7 @@ class HealthConnectExport internal constructor(
             correctBreathingOnce(writes)
             if (before.next == null) {
                 // The plans are among them, and a workout can only point at one that is there.
-                moveHistory(before, before.after(before.from, writeUserNotes(writes, force = true, since = 0L)))
+                moveHistory(before, before.after(before.from, writeUserNotes(writes, force = true, since = 0L, sure = true)))
                 return@withLock true
             }
             val now = System.currentTimeMillis()
@@ -421,7 +431,8 @@ class HealthConnectExport internal constructor(
         _status.value = _status.value.copy(running = true)
         try {
             val now = System.currentTimeMillis() / 1000
-            val (message, counts) = writeRanges(writes, HealthExportWindow.ranges(store.earliest() ?: now, now, emptyList()), sequence = 0L, force = true)
+            val ranges = if (METRIC_SPECS.any { it.whole && it.permission == permission }) emptyList() else HealthExportWindow.ranges(store.earliest() ?: now, now, emptyList())
+            val (message, counts) = writeRanges(writes, ranges, sequence = 0L, force = true)
             prefs.edit().putReceipts(writes, counts, now * 1000).apply()
             message
         } catch (failure: CancellationException) {
@@ -538,8 +549,11 @@ class HealthConnectExport internal constructor(
         store.putSent(WORKOUT_NOTES, notes.hashes.map { (start, hash) -> SentRecord("workout-$start", start, hash, null, access.installation) }, gone)
     }
 
-    /** Guided breathing, planned workouts and strength sessions the band didn't record: small lists, always looked at whole. */
-    private suspend fun writeUserNotes(writes: Set<String>, force: Boolean, since: Long): Map<String, Int> {
+    /**
+     * Guided breathing, planned workouts, strength sessions the band didn't record, and what the person's own scale and monitor measured: short lists,
+     * always looked at whole. With [sure], what another app may have too only goes once Health Connect says what they have.
+     */
+    private suspend fun writeUserNotes(writes: Set<String>, force: Boolean, since: Long, sure: Boolean = false): Map<String, Int> {
         val version = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
         fun live(id: String) = Metadata.activelyRecorded(PHONE, "health-traxk-$id", version)
@@ -556,30 +570,63 @@ class HealthConnectExport internal constructor(
         if (can(writes, ExerciseSessionRecord::class)) {
             val workouts = store.workouts().filter { !it.fromFile }
             val alone = lifts().filter { s -> workouts.none { it.start <= s.end && it.end >= s.start } }
-                .mapNotNull { s -> HealthConnectExtras.strength(s, zone, ::live)?.let { Span(s.start, s.end) to it } }
-            val held = heldStrength(alone, since)
-            counts["workout"] = reconcile(STRENGTH, ExerciseSessionRecord::class, 0, alone.map { it.second }.filter { it.id !in held }, force)
+                .mapNotNull { HealthConnectExtras.strength(it, zone, ::live) }
+            val held = held(STRENGTH, ExerciseSessionRecord::class, alone, since) { from, to ->
+                othersWorkouts(from, to, sure)?.let { others -> { made -> others.any { SessionOverlap.same(Span(made.start, made.end), it) } } }
+            }
+            counts["workout"] = reconcile(STRENGTH, ExerciseSessionRecord::class, 0, alone.filter { it.id !in held }, force)
+        }
+        OmronModel.entries.forEach { model ->
+            model.kinds.mapNotNull(ExternalKinds::byKey).filter { can(writes, it.type) }.forEach { kind ->
+                counts[kind.key] = writeMeasured(kind, device(model), version, force, since, sure)
+            }
         }
         return counts.filterValues { it > 0 }
     }
 
     /**
-     * Which of the strength sessions [alone] another app has. The question brings back every workout from the first to the last of them, this app's own
-     * too. So it is asked of what is new, corrected or as recent as the export goes back, [since]; for the others, as for the band's workouts, the last
-     * answer stands until everything is sent again.
+     * What a [device] of the person measured of [kind], but for what another app had there first, as the one that comes with the device. What went when nobody
+     * else had it stays, though others bring the same later: two apps holding back for each other would leave none.
      */
-    private suspend fun heldStrength(alone: List<Pair<Span, HealthConnectExtras.Made>>, since: Long): Set<String> {
-        if (!skipShared) return emptySet()
-        val answers = store.sent(STRENGTH_ASKED, 0, Long.MAX_VALUE).filter { it.install == access.installation }.associateBy { it.id }
-        val (known, open) = alone.partition { (span, made) -> span.end < since - 86_400 && answers[made.id]?.hash == made.hash }
-        val held = known.map { it.second.id }.filterTo(HashSet()) { answers[it]?.uid == THEIRS }
-        if (open.isEmpty()) return held
-        val others = othersWorkouts(open.minOf { it.first.start }, open.maxOf { it.first.end }) ?: return held
-        val now = open.map { (span, made) ->
-            SentRecord(made.id, made.start, made.hash, THEIRS.takeIf { others.any { SessionOverlap.same(span, it) } }, access.installation)
+    private suspend fun writeMeasured(kind: ExternalKind, device: Device, version: Long, force: Boolean, since: Long, sure: Boolean): Int {
+        val rows = store.ownRows(kind.key, 0, Long.MAX_VALUE).associateBy(HealthConnectExtras::id)
+        val made = HealthConnectExtras.measured(rows.values.toList(), version / 1000) { Metadata.activelyRecorded(device, "health-traxk-$it", version) }
+        val (sent, onlyHere) = listOf(kind.key, kind.key + ASKED).map { list ->
+            store.sent(list, 0, Long.MAX_VALUE).filter { it.install == access.installation && it.uid != THEIRS }.mapTo(HashSet()) { it.id }
         }
-        store.putSent(STRENGTH_ASKED, now, emptyList())
-        return now.filter { it.uid == THEIRS }.mapTo(held) { it.id }
+        val held = held(kind.key, kind.type, made.filterNot { it.id in sent && it.id in onlyHere }, since) { from, to ->
+            others(kind.type, from, to, sure, kind::row)?.let { Measurements(kind.key, it) }?.let { theirs -> { made -> rows.getValue(made.id) in theirs } }
+        }
+        prefs.edit().putInt("type_held_${kind.key}", held.size).apply()
+        return reconcile(kind.key, kind.type, 0, made.filter { it.id !in held }, force)
+    }
+
+    /** One of the person's own devices. An Android that doesn't know of medical ones yet is told of one that it doesn't know: the library sees to that. */
+    private fun device(model: OmronModel) =
+        Device(if (model == OmronModel.SCALE) Device.TYPE_SCALE else Device.TYPE_CONSUMER_MEDICAL_DEVICE, "Omron", model.code)
+
+    /**
+     * Which of [made], all of one [kind], another app has. [ask] looks at what others wrote from the first to the last of them and tells how to know one of
+     * theirs; null, and there was no answer. The question brings back every record of that time, this app's own too. So it is asked of what is new, corrected
+     * or as recent as the export goes back, [since]; for the others, as for the band's workouts, the last answer stands until everything is sent again.
+     */
+    private suspend fun held(
+        kind: String,
+        type: KClass<out Record>,
+        made: List<HealthConnectExtras.Made>,
+        since: Long,
+        ask: suspend (from: Long, to: Long) -> ((HealthConnectExtras.Made) -> Boolean)?,
+    ): Set<String> {
+        if (!skipShared) return emptySet()
+        val answers = store.sent(kind + ASKED, 0, Long.MAX_VALUE).filter { it.install == access.installation }.associateBy { it.id }
+        fun wereTheirs(some: List<HealthConnectExtras.Made>) = some.map { it.id }.filterTo(HashSet()) { answers[it]?.uid == THEIRS }
+        val (known, open) = made.partition { it.end < since - 86_400 && answers[it.id]?.hash == it.hash }
+        if (open.isEmpty() || !looksAtOthers(type)) return wereTheirs(known)
+        // Not getting an answer isn't the same as nobody having them: then the last one holds.
+        val isTheirs = ask(open.minOf { it.start }, open.maxOf { it.end }) ?: return wereTheirs(made)
+        val now = open.map { SentRecord(it.id, it.start, it.hash, if (isTheirs(it)) THEIRS else null, access.installation) }
+        store.putSent(kind + ASKED, now, emptyList())
+        return now.filter { it.uid == THEIRS }.mapTo(wereTheirs(known)) { it.id }
     }
 
     /**
@@ -603,11 +650,25 @@ class HealthConnectExport internal constructor(
             store.putSent(kind, emptyList(), gone.filter { it in taken })
         }
         val due = wanted.values.filter { m -> force || sent[m.id]?.let { it.hash == m.hash && it.install == access.installation } != true }
+        var went = 0
+        var refused = 0
         for (some in due.chunked(CHUNK)) {
-            val uids = client.insertRecords(some.map { it.record }).recordIdsList
-            store.putSent(kind, some.mapIndexed { i, m -> SentRecord(m.id, m.start, m.hash, uids.getOrNull(i), access.installation) })
+            // Health Connect's records refuse impossible values as they are made. One of them must not keep the others from going.
+            val going = some.mapNotNull { m ->
+                try {
+                    m.record()?.let { m to it }
+                } catch (_: IllegalArgumentException) {
+                    refused++
+                    null
+                }
+            }
+            if (going.isEmpty()) continue
+            val uids = client.insertRecords(going.map { it.second }).recordIdsList
+            store.putSent(kind, going.mapIndexed { i, (m, _) -> SentRecord(m.id, m.start, m.hash, uids.getOrNull(i), access.installation) })
+            went += going.size
         }
-        return due.size
+        if (refused > 0) LogBook.w("Health Connect: left out $refused of $kind, which this phone doesn't take")
+        return went
     }
 
     /** The profile's, or the last one known: it isn't loaded yet when the export wakes the app. */
@@ -1094,8 +1155,8 @@ class HealthConnectExport internal constructor(
         private const val PLANNED = "planned"
         private const val STRENGTH = "strength"
 
-        /** What Health Connect said of each strength session: another app has it ([THEIRS]), or none does. */
-        private const val STRENGTH_ASKED = "strength_asked"
+        /** After the name of a kind: what Health Connect said of each one, that another app has it ([THEIRS]) or that none does. */
+        private const val ASKED = "_asked"
         private const val THEIRS = "theirs"
         private const val WORKOUT_NOTES = "workout_notes"
 
@@ -1114,7 +1175,8 @@ class HealthConnectExport internal constructor(
         private val DEVICE = Device(Device.TYPE_FITNESS_BAND, "Xiaomi", "Smart Band 10")
         private val PHONE = Device(Device.TYPE_PHONE, Build.MANUFACTURER, Build.MODEL)
 
-        internal data class MetricSpec(val key: String, val permission: String, val feature: Int? = null)
+        /** [whole]: it isn't sent by periods. What there is of it is a short list, which [writeUserNotes] always goes through from the first to the last. */
+        internal data class MetricSpec(val key: String, val permission: String, val feature: Int? = null, val whole: Boolean = false)
 
         internal val METRIC_SPECS: List<MetricSpec> = listOf(
             MetricSpec("steps", HealthPermission.getWritePermission(StepsRecord::class)),
@@ -1133,8 +1195,13 @@ class HealthConnectExport internal constructor(
             MetricSpec("climb", HealthPermission.getWritePermission(ElevationGainedRecord::class)),
             MetricSpec("breathing", HealthPermission.getWritePermission(RespiratoryRateRecord::class)),
             MetricSpec(INTENSITY, HealthPermission.getWritePermission(ActivityIntensityRecord::class), HealthConnectFeatures.FEATURE_ACTIVITY_INTENSITY),
-            MetricSpec(PLANNED, HealthPermission.getWritePermission(PlannedExerciseSessionRecord::class), HealthConnectFeatures.FEATURE_PLANNED_EXERCISE),
-            MetricSpec(MINDFULNESS, HealthPermission.getWritePermission(MindfulnessSessionRecord::class), HealthConnectFeatures.FEATURE_MINDFULNESS_SESSION),
+            MetricSpec(PLANNED, HealthPermission.getWritePermission(PlannedExerciseSessionRecord::class), HealthConnectFeatures.FEATURE_PLANNED_EXERCISE, whole = true),
+            MetricSpec(MINDFULNESS, HealthPermission.getWritePermission(MindfulnessSessionRecord::class), HealthConnectFeatures.FEATURE_MINDFULNESS_SESSION, whole = true),
+            // What the person's own scale and monitor measured, by the keys of [ExternalKinds].
+            MetricSpec("weight", HealthPermission.getWritePermission(WeightRecord::class), whole = true),
+            MetricSpec("body_fat", HealthPermission.getWritePermission(BodyFatRecord::class), whole = true),
+            MetricSpec("bmr", HealthPermission.getWritePermission(BasalMetabolicRateRecord::class), whole = true),
+            MetricSpec("pressure", HealthPermission.getWritePermission(BloodPressureRecord::class), whole = true),
         )
 
         val WRITE_PERMISSIONS: Set<String> = METRIC_SPECS.mapTo(linkedSetOf()) { it.permission }

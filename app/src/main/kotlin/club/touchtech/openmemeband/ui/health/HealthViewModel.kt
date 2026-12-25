@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.health.missing
 import club.touchtech.openmemeband.health.newestExternal
 import club.touchtech.openmemeband.health.pendingHealthExportCount
 import club.touchtech.openmemeband.health.pendingHealthFileCount
+import club.touchtech.openmemeband.health.recorded
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.summary
@@ -323,8 +324,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     internal suspend fun otherAppsCounts(): Map<String, Int> = withContext(Dispatchers.IO) { hub.store.externalCounts() }
 
-    /** What the own devices and other apps measured of [kind] from [from] until [to], newest first. */
-    internal suspend fun measured(kind: String, from: Long, to: Long): List<ExternalRow> = withContext(Dispatchers.IO) { hub.store.measured(kind, from, to) }
+    /** All that the own devices and other apps have of [kind] from [from] until [to], newest first. A measurement that both have is there twice. */
+    internal suspend fun recorded(kind: String, from: Long, to: Long): List<ExternalRow> = withContext(Dispatchers.IO) { hub.store.recorded(kind, from, to) }
 
     /** The last of them up to now, however long ago. */
     internal suspend fun lastMeasured(kind: String): ExternalRow? = withContext(Dispatchers.IO) {

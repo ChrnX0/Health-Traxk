@@ -4,12 +4,21 @@ import android.Manifest
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.testing.FakeHealthConnectClient
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.OmronOwner
+import club.touchtech.openmemeband.health.putOmron
+import club.touchtech.openmemeband.protocol.omron.BodyReading
+import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -75,6 +84,19 @@ class HealthConnectAnswersLaterTest : RealUse() {
         assertFalse(sees("toque para configurar"))
         answers()
         assertSees("Ativado · Nenhum envio ainda")
+    }
+
+    @Test
+    fun `the page of an own device doesn't say that it can't send before it knows`() {
+        val weighing = BodyReading(LocalDate.now().minusDays(1).atTime(7, 5), 80.4, fat = null, muscle = null, visceral = null, bmr = null, bmi = null, number = 1)
+        app.features.health.store.putOmron(listOf(OmronRecord(0, byteArrayOf(0), weighing)), OmronOwner("5f1c09aa", 0), ZoneId.systemDefault())
+        open(width = 384, height = 6_000)
+        go(Route.Omron(OmronModel.SCALE))
+        assertSees("Ao longo do tempo")
+        settle(500)
+        assertFalse(sees("Enviar à Conexão Saúde"))
+        Later.answer.complete(HealthConnectExport.PERMISSIONS.filterNotTo(HashSet()) { it == HealthPermission.getWritePermission(WeightRecord::class) })
+        assertSees("Falta permitir: Peso")
     }
 
     @Test

@@ -362,16 +362,19 @@ class WeightTest : RealUse() {
         assertSees(kcal(450 + rest(90.0, yesterday)))
     }
 
-    /** Halfway between two tenths, one page rounded up and the other to the even one. */
+    /**
+     * Halfway between two tenths, one page rounded up and the other to the even one. A scale that counts in twentieths tells one like this every other
+     * time, and the phone keeps this one as a hair less than half.
+     */
     @Test
     fun `a weight is rounded the same way on every page`() {
-        weighs(80.25)
+        weighs(80.45)
         useAtRest()
-        assertWeight(80.25, "80,3 kg")
+        assertWeight(80.45, "80,5 kg")
         go(Route.OtherAppMetric("weight"))
         assertSees("Registros")
-        assertSees("80,3 kg")
-        assertGone("80,2 kg")
+        assertSees("80,5 kg")
+        assertGone("80,4 kg")
     }
 
     /** Its neighbour on Hoje, from a cuff whose app keeps halves. */
