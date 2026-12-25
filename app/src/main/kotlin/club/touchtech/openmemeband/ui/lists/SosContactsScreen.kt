@@ -45,6 +45,7 @@ import club.touchtech.openmemeband.ui.band.rememberListPhase
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -210,8 +211,8 @@ private fun TypeContactSheet(onAdd: (BandContact) -> Unit, onDismiss: () -> Unit
     val clean = EmergencySos.cleanNumber(number)
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.sos_type_title), style = BandType.sheetTitle, color = Omb.colors.text)
-        FilledField(stringResource(R.string.sos_name), name, { name = it }, max = NAME_MAX, capitalization = KeyboardCapitalization.Words)
-        FilledField(stringResource(R.string.sos_number), number, { number = it }, max = NUMBER_MAX, keyboardType = KeyboardType.Phone, capitalization = KeyboardCapitalization.None)
+        OmbField(stringResource(R.string.sos_name), name, { name = it }, max = NAME_MAX, capitalization = KeyboardCapitalization.Words)
+        OmbField(stringResource(R.string.sos_number), number, { number = it }, max = NUMBER_MAX, keyboardType = KeyboardType.Phone, capitalization = KeyboardCapitalization.None)
         SheetButtons {
             PillButton(stringResource(R.string.cancel), onDismiss, large = true, style = PillStyle.TEXT)
             PillButton(stringResource(R.string.sos_add), { onAdd(BandContact(name.trim(), clean)) }, large = true, enabled = clean.count { it.isDigit() } >= 3)

@@ -5,8 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,40 +14,27 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,7 +42,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.appLabel
 import club.touchtech.openmemeband.protocol.rules.AppRule
-import club.touchtech.openmemeband.protocol.rules.NotificationRules
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
@@ -66,13 +50,11 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SwitchListRow
-import club.touchtech.openmemeband.ui.components.asksFor
-import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.WordsField
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
-import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
@@ -284,93 +266,5 @@ private fun Stepper(label: String, value: String, dimmed: Boolean, onDown: () ->
 private fun StepButton(icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) {
     Box(Modifier.size(36.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(painterResource(icon), description, Modifier.size(18.dp), tint = Omb.colors.primary.copy(alpha = if (enabled) 1f else 0.4f))
-    }
-}
-
-/** Words as removable chips, then a field: a comma or Done turns what's typed into chips. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun WordsField(
-    label: String,
-    words: List<String>,
-    onAdd: (List<String>) -> Unit,
-    onRemove: (String) -> Unit,
-    placeholder: String = stringResource(R.string.alerts_rules_add_word),
-    container: Color = Omb.colors.surface,
-) {
-    val c = Omb.colors
-    val text = rememberTextFieldState()
-    val add by rememberUpdatedState(onAdd)
-    fun commit(raw: String) {
-        val found = NotificationRules.words(raw)
-        // "promo" and "PROMO" match the same notifications.
-        val new = found.filter { w -> words.none { it.equals(w, ignoreCase = true) } }.distinctBy { it.lowercase() }
-        if (new.isNotEmpty()) add(new)
-    }
-
-    /** Turns what's typed into chips and empties the field. */
-    fun commitTyped() {
-        val typed = text.text.toString()
-        text.clearText()
-        if (typed.isNotBlank()) commit(typed)
-    }
-    // A comma or a pasted line break ends a word.
-    LaunchedEffect(text) {
-        snapshotFlow { text.text.toString() }.collect { if (it.contains(',') || it.contains('\n')) commitTyped() }
-    }
-    // Leaving the screen with a word still typed keeps it, as if Done was pressed.
-    DisposableEffect(text) { onDispose { text.text.toString().let { if (it.isNotBlank()) commit(it) } } }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, style = Omb.text.chip, color = c.text)
-        FlowRow(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(OmbShapes.inner).background(container).padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            words.forEach { word ->
-                val remove = stringResource(R.string.alerts_rules_remove_word, word)
-                Row(
-                    Modifier
-                        .heightIn(min = 36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(c.primaryContainer)
-                        .clickable(role = Role.Button, onClickLabel = remove) { onRemove(word) }
-                        .padding(start = 12.dp, end = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    // The mark to take it out keeps its place beside a word of several lines.
-                    Text(word, Modifier.weight(1f, fill = false), style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = c.onPrimaryContainer)
-                    Icon(
-                        painterResource(R.drawable.ic_close),
-                        remove,
-                        Modifier.size(20.dp).padding(3.dp),
-                        tint = c.onPrimaryContainer,
-                    )
-                }
-            }
-            BasicTextField(
-                state = text,
-                textStyle = Omb.text.chip.copy(fontWeight = Omb.text.rowSub.fontWeight, color = c.text).typed(),
-                cursorBrush = SolidColor(c.primary),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                onKeyboardAction = { commitTyped() },
-                modifier = Modifier
-                    .widthIn(min = 160.dp)
-                    .padding(vertical = 6.dp)
-                    // The page has two of them, and both ask for words.
-                    .asksFor("$label, $placeholder")
-                    .onFocusChanged { if (!it.isFocused) commitTyped() },
-                decorator = { inner ->
-                    Box {
-                        if (text.text.isEmpty()) {
-                            Text(placeholder, Modifier.forTheEye(), style = Omb.text.chip.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
-                        }
-                        inner()
-                    }
-                },
-            )
-        }
     }
 }

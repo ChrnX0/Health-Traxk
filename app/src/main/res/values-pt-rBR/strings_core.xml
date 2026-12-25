@@ -58,8 +58,6 @@
     <string name="key_error_length">A chave precisa de 32 caracteres. Você digitou %1$d.</string>
     <string name="key_paste">Colar</string>
     <string name="key_paste_empty">Não há texto para colar. Copie a chave primeiro.</string>
-    <string name="key_show">Mostrar chave</string>
-    <string name="key_hide">Ocultar chave</string>
     <string name="companion_title">Reconectar automaticamente</string>
     <string name="companion_failed">O Android não registrou a pulseira (%1$s).</string>
     <string name="notif_channel_connection">Conexão com a pulseira</string>

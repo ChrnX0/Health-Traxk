@@ -6,9 +6,7 @@ import android.view.inputmethod.EditorInfo
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -21,8 +19,7 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
-import club.touchtech.openmemeband.ui.band.CodeField
-import club.touchtech.openmemeband.ui.lists.FilledField
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import org.junit.Assert.assertEquals
@@ -34,25 +31,17 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
 class TypedTextsTest : WholeTexts() {
     private var kept = ""
 
-    private val fields: List<@Composable (String, (String) -> Unit) -> Unit> = listOf(
-        { value, onValue -> FilledField(LABEL, value, onValue) },
-        { value, onValue -> CodeField(LABEL, value, onValue) },
-    )
-
-    /** [field] alone in the window; [kept] is what its owner has of it. */
-    private fun alone(start: String, field: @Composable (String, (String) -> Unit) -> Unit) {
+    /** A field alone in the window; [kept] is what its owner has of it. */
+    private fun alone(start: String) {
         kept = start
         activity.setContent {
             OpenMemeBandTheme(reduceMotion = true) {
-                // Or the next one would start with what was typed in this one.
-                key(field) {
-                    var value by remember { mutableStateOf(start) }
-                    Box(Modifier.padding(24.dp)) {
-                        field(value) {
-                            value = it
-                            kept = it
-                        }
-                    }
+                var value by remember { mutableStateOf(start) }
+                Box(Modifier.padding(24.dp)) {
+                    OmbField(LABEL, value, {
+                        value = it
+                        kept = it
+                    })
                 }
             }
         }
@@ -74,45 +63,37 @@ class TypedTextsTest : WholeTexts() {
 
     @Test
     fun `a long note is whole in its field`() = atEverySize {
-        fields.flatMap {
-            alone(NOTE, it)
-            assertSees(NOTE)
-            still()
-        }
+        alone(NOTE)
+        assertSees(NOTE)
+        still()
     }
 
     @Test
     fun `a pasted text goes on in one line`() {
         show()
-        for (field in fields) {
-            alone("", field)
-            type(LABEL, "Dor de cabeça\r\nDepois do almoço\nCom muita luz")
-            assertEquals("Dor de cabeça Depois do almoço Com muita luz", kept)
-        }
+        alone("")
+        type(LABEL, "Dor de cabeça\r\nDepois do almoço\nCom muita luz")
+        assertEquals("Dor de cabeça Depois do almoço Com muita luz", kept)
     }
 
     /** Only a real keyboard has it: the one on screen shows its key to finish. */
     @Test
     fun `the Enter key adds nothing`() {
         show()
-        for (field in fields) {
-            alone("Dor de cabeça", field)
-            val view = focused()
-            for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) view.dispatchKeyEvent(KeyEvent(action, KeyEvent.KEYCODE_ENTER))
-            settle(300)
-            assertEquals("Dor de cabeça", kept)
-        }
+        alone("Dor de cabeça")
+        val view = focused()
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) view.dispatchKeyEvent(KeyEvent(action, KeyEvent.KEYCODE_ENTER))
+        settle(300)
+        assertEquals("Dor de cabeça", kept)
     }
 
     @Test
     fun `the keyboard on screen shows its key to finish`() {
         show()
-        for (field in fields) {
-            alone("Dor de cabeça", field)
-            val asked = EditorInfo()
-            focused().onCreateInputConnection(asked)
-            assertEquals(EditorInfo.IME_ACTION_DONE, asked.imeOptions and (EditorInfo.IME_MASK_ACTION or EditorInfo.IME_FLAG_NO_ENTER_ACTION))
-        }
+        alone("Dor de cabeça")
+        val asked = EditorInfo()
+        focused().onCreateInputConnection(asked)
+        assertEquals(EditorInfo.IME_ACTION_DONE, asked.imeOptions and (EditorInfo.IME_MASK_ACTION or EditorInfo.IME_FLAG_NO_ENTER_ACTION))
     }
 
     @Test
@@ -231,12 +212,10 @@ class TypedTextsTest : WholeTexts() {
     @Test
     fun `no field adds a hyphen to what is typed`() {
         show()
-        for (field in fields) {
-            alone("Otorrinolaringologista ".repeat(4), field)
-            val laid = mutableListOf<TextLayoutResult>()
-            field().config[SemanticsActions.GetTextLayoutResult].action?.invoke(laid)
-            assertEquals(Hyphens.None, laid.single().layoutInput.style.hyphens)
-        }
+        alone("Otorrinolaringologista ".repeat(4))
+        val laid = mutableListOf<TextLayoutResult>()
+        field().config[SemanticsActions.GetTextLayoutResult].action?.invoke(laid)
+        assertEquals(Hyphens.None, laid.single().layoutInput.style.hyphens)
     }
 
     private fun assertInSight(where: String) {

@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepDebt
 import club.touchtech.openmemeband.protocol.activity.SleepNeed
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.ui.components.FigureText
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OptionPill
 import club.touchtech.openmemeband.ui.components.Options
@@ -186,7 +187,6 @@ import club.touchtech.openmemeband.ui.cpap.CpapSleepCard
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.health.SleepNight
-import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
@@ -197,7 +197,6 @@ import club.touchtech.openmemeband.ui.today.PeriodArrows
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.NightLightCard
 import club.touchtech.openmemeband.ui.today.dayName
-import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.today.lightDayOf
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.today.rememberClock
@@ -821,7 +820,7 @@ private fun SleepDiaryCard(
             title = { Text(stringResource(R.string.traxk_diary_add_tag), style = Omb.text.cardTitle) },
             confirmButton = { PillButton(stringResource(R.string.alarms_save), { vm.toggleNightTag(date, label); editTag = false }, enabled = label.isNotBlank()) },
             dismissButton = { PillButton(stringResource(R.string.perm_not_now), { editTag = false }, style = PillStyle.TEXT) },
-        ) { FilledField(stringResource(R.string.traxk_diary_tag_label), label, { label = it }, max = 32) }
+        ) { OmbField(stringResource(R.string.traxk_diary_tag_label), label, { label = it }, max = 32) }
     }
 }
 

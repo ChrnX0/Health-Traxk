@@ -139,7 +139,7 @@ class CoveredByThePhoneTest : RealApp() {
         go(Route.Symptoms)
         tap("Palpitação")
         write(false)
-        fun note() = fields().first { words(it) == "Anotação" }
+        fun note() = fields().first { it.config.getOrNull(SemanticsProperties.HintText) == "Anotação" }
         note().config[SemanticsActions.RequestFocus].action?.invoke()
         write(true)
         assertTrue("it ends at ${bottom(note())}", bottom(note()) <= LONG - KEYBOARD)

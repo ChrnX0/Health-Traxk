@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,7 +38,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.ui.band.is24Hour
-import club.touchtech.openmemeband.ui.components.KeepFirst
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OptionPill
@@ -53,7 +52,6 @@ import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.onDays
-import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -141,12 +139,7 @@ internal fun SleepDiarySheet(
                     OptionPill(stringResource(diaryFactorLabel(factor)), on, Pick.ANY) { factors = if (on) factors - factor.key else factors + factor.key }
                 }
             }
-            OutlinedTextField(
-                rememberHoistedTextFieldState(note) { note = it },
-                label = { Text(stringResource(R.string.traxk_diary_note)) },
-                inputTransformation = KeepFirst(280),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            OmbField(stringResource(R.string.traxk_diary_note), note, { note = it }, max = 280, breaks = true)
             PillButton(
                 text = stringResource(R.string.traxk_diary_save),
                 onClick = {

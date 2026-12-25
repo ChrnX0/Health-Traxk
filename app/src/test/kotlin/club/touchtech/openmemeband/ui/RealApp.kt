@@ -641,10 +641,11 @@ abstract class RealApp {
         } else {
             within
         }
-        val told = own ?: words(n)
-        if (!hidden && told.isNotBlank()) {
+        // What is wrong with a field is said after what is in it.
+        val told = listOfNotNull(own ?: words(n), c.getOrNull(SemanticsProperties.Error)).filter { it.isNotBlank() }
+        if (!hidden && told.isNotEmpty()) {
             if (stop.says.isEmpty()) all += stop
-            stop.says += told.trim()
+            stop.says += told.map { it.trim() }
         }
         if (!c.isClearingSemantics) n.children.forEach { stops(it, all, stop.takeIf { within != null || gathers }) }
     }

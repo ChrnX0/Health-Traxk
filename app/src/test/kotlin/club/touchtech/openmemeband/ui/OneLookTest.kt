@@ -22,12 +22,14 @@ class OneLookTest {
     }
 
     private companion object {
-        val MATERIAL = Regex("""import androidx\.compose\.material3\.(\w+)""")
+        val MATERIAL = Regex("""import androidx\.compose\.(?:material3|foundation\.text)\.(\w+)""")
 
         /** Material's part, and the only file that may draw it: around it stands the app's own. */
         val OWN = mapOf(
             "FilterChip" to null, "ElevatedFilterChip" to null, "InputChip" to null, "AssistChip" to null, "SuggestionChip" to null,
             "Switch" to "Components.kt",
+            "TextField" to null, "OutlinedTextField" to null, "SecureTextField" to null, "OutlinedSecureTextField" to null,
+            "BasicTextField" to "Fields.kt", "BasicSecureTextField" to "Fields.kt",
         )
     }
 }

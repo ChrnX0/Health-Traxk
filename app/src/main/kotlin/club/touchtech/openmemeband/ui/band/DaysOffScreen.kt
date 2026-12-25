@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -38,7 +39,6 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.control.TestingSeal
-import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
@@ -243,7 +243,7 @@ private fun OwnDaysSheet(own: DaysOffStore.Own?, today: LocalDate, onSave: (Days
     OmbSheet(onDismiss) {
         Text(stringResource(if (own == null) R.string.daysoff_new else R.string.daysoff_edit), style = BandType.sheetTitle, color = Omb.colors.text)
         ChoicePills(listOf(false, true).map { it to kindOf(works = it) }, works) { works = it }
-        FilledField(stringResource(R.string.daysoff_name), name, { name = it }, max = NAME_MAX)
+        OmbField(stringResource(R.string.daysoff_name), name, { name = it }, max = NAME_MAX)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PickerField(stringResource(R.string.daysoff_from), dayName(from), R.drawable.ic_calendar_today, { pickingFrom = true }, Modifier.fillMaxWidth())
             PickerField(stringResource(R.string.daysoff_to), dayName(to), R.drawable.ic_calendar_today, { pickingTo = true }, Modifier.fillMaxWidth())

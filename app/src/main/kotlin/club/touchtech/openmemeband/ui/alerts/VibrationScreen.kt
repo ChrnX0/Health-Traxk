@@ -47,6 +47,7 @@ import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbDialog
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -54,7 +55,6 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.largeText
-import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -344,8 +344,7 @@ private fun RenameDialog(old: String, vm: VibrationsViewModel, onDismiss: () -> 
         confirmButton = { PillButton(stringResource(R.string.band_save_to_band), { onRename(wanted) }, enabled = wanted.isNotEmpty() && wanted != old && !taken) },
         dismissButton = { PillButton(stringResource(R.string.cancel), onDismiss, style = PillStyle.TEXT) },
     ) {
-        FilledField(stringResource(R.string.sos_name), name, { name = it }, max = VIBRATION_NAME_MAX)
-        if (taken) Text(stringResource(R.string.vib_name_taken), style = Omb.text.rowSub, color = Omb.colors.error)
+        OmbField(stringResource(R.string.sos_name), name, { name = it }, error = if (taken) stringResource(R.string.vib_name_taken) else null, max = VIBRATION_NAME_MAX)
     }
 }
 

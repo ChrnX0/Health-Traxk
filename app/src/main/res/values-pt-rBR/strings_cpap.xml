@@ -14,8 +14,6 @@
     <!-- A entrada na conta -->
     <string name="cpap_enter">Entrar no myAir</string>
     <string name="cpap_enter_sub">Use o e-mail e a senha do app myAir. Eles ficam só neste celular, protegidos, e vão apenas para a ResMed.</string>
-    <string name="cpap_show_password">Mostrar a senha</string>
-    <string name="cpap_hide_password">Ocultar a senha</string>
     <string name="cpap_enter_do">Entrar</string>
     <string name="cpap_entering">Entrando…</string>
     <string name="cpap_code_coming">Pedindo o código ao myAir…</string>

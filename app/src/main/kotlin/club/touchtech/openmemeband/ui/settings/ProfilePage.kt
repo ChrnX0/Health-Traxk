@@ -2,18 +2,12 @@ package club.touchtech.openmemeband.ui.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -38,6 +31,8 @@ import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.features.VitalitySettings
 import club.touchtech.openmemeband.ui.components.AdaptiveFields
 import club.touchtech.openmemeband.ui.components.BothEnds
+import club.touchtech.openmemeband.ui.components.FieldName
+import club.touchtech.openmemeband.ui.components.NumberField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -46,12 +41,12 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
-import club.touchtech.openmemeband.ui.components.FitText
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.control.GoalConflict
 import club.touchtech.openmemeband.ui.control.goalsDiffer
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -227,20 +222,18 @@ internal fun ProfileEditorSheet(
 
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.prof_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-        TwoFields(R.string.prof_height, R.string.prof_weight, { label, room -> NumberField(label, height, room) { height = it } }) { label, room ->
-            NumberField(label, weight, room, decimal = true) { weight = it }
+        TwoFields(R.string.prof_height, R.string.prof_weight, { label, room -> NumberField(label, height, { height = it }, room, max = 7) }) { label, room ->
+            NumberField(label, weight, { weight = it }, room, max = 7, decimal = true)
         }
-        InnerGroupOnContainer {
-            TimeLikeRow(stringResource(R.string.prof_birthday), birthday.format(fullDate(uiLocale()))) { pickingDate = true }
-        }
+        PickerField(stringResource(R.string.prof_birthday), birthday.format(fullDate(uiLocale())), R.drawable.ic_calendar_today, { pickingDate = true }, Modifier.fillMaxWidth())
         ChoiceLabel(stringResource(R.string.prof_sex))
         ChoicePills(listOf(1 to stringResource(R.string.prof_male), 2 to stringResource(R.string.prof_female)), sex) { sex = it }
         SectionTitle(stringResource(R.string.settings_profile_band_goals), Modifier.padding(start = 0.dp))
-        TwoFields(R.string.prof_steps, R.string.prof_calories, { label, room -> NumberField(label, steps, room) { steps = it } }) { label, room ->
-            NumberField(label, calories, room) { calories = it }
+        TwoFields(R.string.prof_steps, R.string.prof_calories, { label, room -> NumberField(label, steps, { steps = it }, room, max = 7) }) { label, room ->
+            NumberField(label, calories, { calories = it }, room, max = 7)
         }
-        TwoFields(R.string.prof_standing, R.string.prof_moving, { label, room -> NumberField(label, standing, room) { standing = it } }) { label, room ->
-            NumberField(label, moving, room) { moving = it }
+        TwoFields(R.string.prof_standing, R.string.prof_moving, { label, room -> NumberField(label, standing, { standing = it }, room, max = 7) }) { label, room ->
+            NumberField(label, moving, { moving = it }, room, max = 7)
         }
         // Only complain once something's been typed; a fresh editor just has Save disabled.
         if (parsed == null && (height.isNotBlank() || weight.isNotBlank())) {
@@ -259,38 +252,9 @@ internal fun ProfileEditorSheet(
     }
 }
 
-@Composable
-private fun InnerGroupOnContainer(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer)) { content() }
-}
-
-@Composable
-private fun TimeLikeRow(label: String, value: String, onClick: () -> Unit) {
-    TextWithSide(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
-        side = { Text(value, style = Omb.text.chip, color = Omb.colors.primary) },
-    ) { Text(label, style = Omb.text.rowTitle, color = Omb.colors.text) }
-}
-
 /** Two fields with their names whole. */
 @Composable
 private fun TwoFields(@StringRes one: Int, @StringRes other: Int, first: @Composable (String, Modifier) -> Unit, second: @Composable (String, Modifier) -> Unit) {
     val names = listOf(stringResource(one), stringResource(other))
-    // Material writes the name of a filled field in this style, 16 dp from each side.
-    AdaptiveFields(names, MaterialTheme.typography.bodySmall, gap = 12.dp, inset = 32.dp, { first(names[0], it) }) { second(names[1], it) }
-}
-
-@Composable
-private fun NumberField(label: String, value: String, modifier: Modifier = Modifier, decimal: Boolean = false, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { v -> onChange(v.filter { it.isDigit() || (decimal && (it == '.' || it == ',')) }.take(7)) },
-        singleLine = true,
-        // A second line of the name would be under the number.
-        label = { FitText(label, LocalTextStyle.current, LocalContentColor.current) },
-        textStyle = Omb.text.rowTitle.copy(color = Omb.colors.text),
-        shape = OmbShapes.small,
-        keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
-        modifier = modifier,
-    )
+    AdaptiveFields(names, FieldName, gap = 12.dp, inset = 32.dp, { first(names[0], it) }) { second(names[1], it) }
 }
