@@ -152,7 +152,7 @@ abstract class RealUse : RealApp() {
     private fun fresh(name: String): Any = when (name) {
         "manager" -> BandManager(app)
         "features" -> FeatureHub(app, app.manager)
-        "lastSeen" -> LastSeenStore(app, app.manager.link, app.manager.connection.batteryReadAt)
+        "lastSeen" -> LastSeenStore(app, app.manager.link, app.manager.connection.batteryReadAt) { app.manager.connection.readyAddress }
         "starNudge" -> StarNudge(app, app.manager.link)
         else -> AppUpdater(app)
     }

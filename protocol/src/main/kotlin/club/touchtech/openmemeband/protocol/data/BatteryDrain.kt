@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.protocol.data
 
+import club.touchtech.openmemeband.protocol.activity.BandUse
+
 /**
  * The band's battery log and how fast it drains. A sample is kept when the level or the charging
  * state changes, tagged with the sensor profile in use, so days on each profile can be compared.
@@ -30,9 +32,22 @@ public object BatteryDrain {
     }
 
     /**
+     * [log] with the [charges] that the band noted: the phone hears of one only while in contact. A charge that both know of stays one.
+     * Nobody notes when a band that got full was taken off the charger, so it lies there until the phone hears of it again.
+     */
+    public fun withCharges(log: List<Sample>, charges: List<BandUse.Charge>): List<Sample> {
+        val noted = charges.flatMap { charge ->
+            val start = charge.start * 1_000
+            val before = log.lastOrNull { it.at <= start } ?: return@flatMap emptyList()
+            listOf(Sample(start, charge.from, charging = true, before.profile), Sample(charge.end * 1_000, charge.to, charge.full, before.profile))
+        }
+        return (noted + log).sortedBy { it.at }
+    }
+
+    /**
      * The average drain in [log] from [since] on, or null with less than a day of use or fewer than
      * 5 points dropped. Stretches that start on the charger or end higher than they began don't count.
-     * A charge nobody saw that ended below the earlier level can't be told apart, and makes the rate look slower.
+     * A charge that ended below the earlier level makes the rate look slower, unless the band noted it ([withCharges]).
      */
     public fun rate(log: List<Sample>, since: Long = Long.MIN_VALUE, only: ((Sample) -> Boolean)? = null): Rate? {
         var hours = 0.0

@@ -159,6 +159,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val vibrations = VibrationPatterns(context, connection, scope) { edit, outcome -> settingMemory.noted(BandListKeys.VIBRATIONS, edit, outcome) }
     val widgets = WidgetsFeed(connection, scope)
     val screenshots = BandScreenshots(context, connection, scope, state, support)
+    val usage = BandUsage(connection, health.store, scope, { connection.capabilities.value }, uploading = { files.busy || icons.busy }, proved = { settingMemory.proved(BandListKeys.USAGE) })
 
     internal val lifeModes = LifeModeSwitch(context, scope, alarms, sensorProfiles) { context.lastSeen.value.value.bandKey }
 
@@ -359,6 +360,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         health.start()
         scope.launch(Dispatchers.IO) { health.store.changes.collect { runCatching { proveRhythmCheck() }.onFailure { LogBook.w("Looking for a noticed rhythm failed", it) } } }
         screenshots.start()
+        usage.start()
         calendar.start()
         contacts.start()
         automations.start()
@@ -453,6 +455,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     vibrations.onDisconnected()
                     widgets.onDisconnected()
                     screenshots.onDisconnected()
+                    usage.onDisconnected()
                     settingMemory.onDisconnected()
                 }
             }
@@ -504,6 +507,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             merge(SleepAdjustmentsStore.changes.drop(1), SleepMarksStore.changes.drop(1)).collect { sendNight() }
         }
         scope.launch { health.syncer.completedWithData.collect { screenshots.request() } }
+        scope.launch { health.syncer.completedWithData.collect { usage.onSynced() } }
         scope.launch {
             state.distinctUntilChangedBy { it.sendSleepToBand }.drop(1).collect { sendNight() }
         }
@@ -606,7 +610,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     private fun report(): List<String> =
         notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + health.report() +
-            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + support.report() + automations.report() +
+            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + usage.report() + support.report() + automations.report() +
             listOf("Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}")
 
     companion object {

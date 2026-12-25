@@ -123,8 +123,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
 
     private val _bulk = MutableSharedFlow<ByteArray>(extraBufferCapacity = 1024)
 
-    /** Segments the band pushed on the bulk channel. */
-    val bulk: SharedFlow<ByteArray> = _bulk.asSharedFlow()
+    override val bulk: SharedFlow<ByteArray> = _bulk.asSharedFlow()
 
     /** Whether the login tells the band that this phone takes its screenshots. */
     @Volatile

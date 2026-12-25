@@ -28,12 +28,15 @@ import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.RecordingStore
+import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.fillMotion
+import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Navigator
@@ -60,6 +63,7 @@ import java.io.File
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.random.Random
 
 /**
  * Walks the real app, with a database made by tools/tour/seed.py, and keeps a picture of every stop. It only runs
@@ -157,6 +161,7 @@ class ScreenTour {
                 step == "live" -> run(app)
                 step == "lost" -> app.features.health.gps.onDisconnected()
                 step == "nights" -> nights(app)
+                step == "used" -> used(app)
                 step.startsWith("wrist:") -> band!!.startWorkout(step.drop(6).toInt(), SimulatedBand.Telling.NUMBERS)
                 step == "away" -> band!!.disconnect()
                 step.startsWith("cities:") -> cities(app, step.drop(7))
@@ -222,6 +227,23 @@ class ScreenTour {
         val start = LocalDate.now().minusDays(ago + 1L).atTime(23, 5 + ago).atZone(ZoneId.systemDefault()).toEpochSecond()
         val night = recording(start, finished = ago > 1, blocks = 48, seen = listOf(571, 520, 473), cut = if (ago == 3) 300_000 else null)
         RecordingStore.keep(app, night, now = System.currentTimeMillis() / 1000)
+    }
+
+    /** Ten days of what the band notes of its own use: what lit its screen, a shower each morning, one night off the wrist, and three charges. */
+    private fun used(app: OpenMemeBandApp) {
+        fun at(ago: Long, hour: Int, minute: Int, second: Int = 0) = LocalDate.now().minusDays(ago).atTime(hour, minute, second).atZone(ZoneId.systemDefault()).toEpochSecond()
+        fun once(why: Int, at: Long, seconds: Long = 0) = Line(1, "$why", at, seconds, "")
+        fun charge(at: Long, minutes: Long, from: Int, to: Int) = Line(3, "3", at, minutes * 60, "$from,${if (to == 100) 2 else 1},$to,4,0,0")
+        // Why, how often in a day at least, and for how many seconds at most.
+        val why = listOf(Triple(5, 70, 16), Triple(7, 40, 12), Triple(1, 14, 40), Triple(3, 8, 90), Triple(9, 1, 30), Triple(20, 5, 10), Triple(11, 1, 40), Triple(23, 1, 900))
+        val lines = (0L..9L).flatMap { ago ->
+            val day = Random(ago)
+            val lit = why.flatMap { (code, least, longest) -> List(least + day.nextInt(least / 2 + 1)) { once(code, at(ago, 7 + day.nextInt(16), day.nextInt(60), day.nextInt(60)), 1L + day.nextInt(longest)) } }
+            val shower = 5 + day.nextInt(15)
+            lit + listOf(once(18, at(ago, 7, shower)), once(17, at(ago, 7, shower + 20 + day.nextInt(15))))
+        } + listOf(once(18, at(4, 22, 48)), once(17, at(3, 6, 31))) +
+            listOf(charge(at(27, 19, 40), 52, 18, 100), charge(at(15, 21, 5), 47, 24, 100), charge(at(4, 7, 8), 21, 31, 66), Line(3, "15", at(15, 21, 55), 0, "2,0,0,0,0,0"))
+        app.features.health.store.let { it.putUsage(lines.filter { line -> line.at < System.currentTimeMillis() / 1000 }, it.bandNumber(SimulatedBand.ADDRESS)) }
     }
 
     /**

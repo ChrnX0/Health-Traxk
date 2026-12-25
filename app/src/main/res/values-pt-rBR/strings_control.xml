@@ -171,6 +171,7 @@
     <string name="control_words_drive">Google Drive backup nuvem cópia</string>
     <string name="control_words_import">Mi Fitness Xiaomi Strava Samsung histórico dados antigos</string>
     <string name="control_words_condition">bateria carregando pulso estado</string>
+    <string name="control_words_band_use">tempo de tela acesa ligada pulso usou tirou fora carga recarga desligou reiniciou estatísticas uso</string>
     <string name="control_words_answers">firmware compatibilidade diagnóstico suporte versão</string>
     <string name="control_words_theme">escuro claro cores aparência</string>
     <string name="control_words_contrast">acessibilidade leitura visão</string>

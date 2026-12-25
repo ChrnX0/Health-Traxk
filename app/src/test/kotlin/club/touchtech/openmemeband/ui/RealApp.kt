@@ -653,8 +653,12 @@ abstract class RealApp {
     /** The chart called [name]: the part of the page that answers to a finger. */
     protected fun chart(name: String): SemanticsNode {
         assertSees(name)
-        return nodes().last { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() && all(it).any { inside -> words(inside) == name } }
+        return nodes().last { isChart(it, name) }
     }
+
+    /** Whether [n] can be stepped through and is called [name], alone or with the names of its days beside it. */
+    private fun isChart(n: SemanticsNode, name: String) = n.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() &&
+        all(n).any { inside -> words(inside) == name || inside.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.replace('\u00a0', ' ') == name } }
 
     /** What the chart called [name] says when it is touched [part] of the way across. */
     protected fun touched(name: String, part: Float): String? {
@@ -685,7 +689,7 @@ abstract class RealApp {
 
     /** What the chart called [name] says at each of its values, as a screen reader steps through them; the empty places it passes over. */
     protected fun tips(name: String): List<String> {
-        fun chart() = nodes().firstOrNull { n -> n.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() && all(n).any { words(it) == name } }
+        fun chart() = nodes().firstOrNull { isChart(it, name) }
             ?: throw AssertionError("no chart called '$name': ${texts().distinct().take(80)}")
         await { sees(name) }
         val said = mutableListOf<String>()
