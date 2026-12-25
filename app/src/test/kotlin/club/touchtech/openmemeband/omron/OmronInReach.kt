@@ -84,6 +84,9 @@ internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope)
     /** It takes what it is asked only without an answer to each. */
     @Volatile var takesUnanswered = false
 
+    /** What Android gives to whoever searches: it knows from the call which of the two kinds of address the device has. */
+    var heardAs: BluetoothDevice = android
+
     /** Every link that was opened with it. */
     val links = CopyOnWriteArrayList<ShadowOmronGatt>()
 
@@ -104,7 +107,7 @@ internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope)
     fun call(parts: List<ByteArray>) {
         val bytes = parts.fold(byteArrayOf()) { all, part -> all + part.size.toByte() + part }
         val record = ReflectionHelpers.callStaticMethod<ScanRecord>(ScanRecord::class.java, "parseFromBytes", ReflectionHelpers.ClassParameter.from(ByteArray::class.java, bytes))
-        val result = ScanResult(android, 0b11011, BluetoothDevice.PHY_LE_1M, 0, ScanResult.SID_NOT_PRESENT, ScanResult.TX_POWER_NOT_PRESENT, -60, ScanResult.PERIODIC_INTERVAL_NOT_PRESENT, record, 0)
+        val result = ScanResult(heardAs, 0b11011, BluetoothDevice.PHY_LE_1M, 0, ScanResult.SID_NOT_PRESENT, ScanResult.TX_POWER_NOT_PRESENT, -60, ScanResult.PERIODIC_INTERVAL_NOT_PRESENT, record, 0)
         searches().forEach { it.onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, result) }
     }
 
@@ -182,6 +185,9 @@ internal class ShadowOmronGatt : ShadowBluetoothGatt() {
 
     /** Android has the app on its list of those that use this link. It leaves the list when it closes the link, and when the link ends. */
     private var listed = false
+
+    /** The one that the app asked for. */
+    val of: BluetoothDevice get() = real.device
 
     var linked = false
         private set

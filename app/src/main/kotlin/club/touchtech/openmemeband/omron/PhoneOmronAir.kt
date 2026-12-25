@@ -36,6 +36,7 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
 
     override fun calls(): Flow<OmronNear> = callbackFlow {
         ready()
+        // Android has none while Bluetooth is off.
         val scanner = adapter?.bluetoothLeScanner ?: throw off()
         val search = object : ScanCallback() {
             override fun onScanResult(type: Int, result: ScanResult) {
@@ -73,7 +74,6 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
 
     private fun ready() {
         if (!isAllowed(context)) throw refused()
-        if (!PairedDevices.isBluetoothOn(context)) throw off()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && context.getSystemService(LocationManager::class.java)?.isLocationEnabled != true) {
             throw OmronError(OmronTrouble.LOCATION_OFF, "this Android searches only with the location on")
         }

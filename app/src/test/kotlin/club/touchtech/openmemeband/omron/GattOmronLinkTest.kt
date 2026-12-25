@@ -466,12 +466,13 @@ class GattOmronLinkTest {
     }
 
     @Test
-    fun `two who ask at once each get their own answer`() = runTest {
+    fun `some who ask at once each get their own answer`() = runTest {
         val reach = reach { know() }
         link(reach).use { link ->
             val model = async { link.model() }
             val battery = async { link.battery() }
-            assertEquals("HEM-6232T_LA" to 80, model.await() to battery.await())
+            val again = async { link.model() }
+            assertEquals(Triple("HEM-6232T_LA", 80, "HEM-6232T_LA"), Triple(model.await(), battery.await(), again.await()))
         }
     }
 

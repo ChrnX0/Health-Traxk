@@ -3,9 +3,11 @@ package club.touchtech.openmemeband.omron
 import android.Manifest
 import android.app.Application
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
 import android.location.LocationManager
+import android.os.Parcel
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.bodyReadings
@@ -27,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -139,6 +142,20 @@ class PhoneOmronAirTest {
         assertEquals("another maker's monitor", 0, heard { near.call(listOf(pressure)) }.size)
     }
 
+    /** By the address alone Android would have to guess which of the two kinds of address it is. */
+    @Test
+    fun `it connects to the device as it was heard`() = runTest {
+        val near = OmronInReach(monitor, backgroundScope).appear()
+        near.heardAs = Parcel.obtain().run {
+            near.android.writeToParcel(this, 0)
+            setDataPosition(0)
+            BluetoothDevice.CREATOR.createFromParcel(this)
+        }
+        heard { near.call() }
+        air.connect(monitor.mac).close()
+        assertSame(near.heardAs, near.links.single().of)
+    }
+
     // --- what stands in the way ---
 
     @Test
@@ -149,6 +166,7 @@ class PhoneOmronAirTest {
             shadowOf(application).grantPermissions(denied)
         }
         shadowOf(application).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        shadowOf(application.getSystemService(LocationManager::class.java)).setLocationEnabled(false)
         assertNull("where the phone is doesn't matter", trouble(test = this))
         assertEquals(setOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT), PhoneOmronAir.permissions.toSet())
         assertTrue(PhoneOmronAir.isAllowed(application))
