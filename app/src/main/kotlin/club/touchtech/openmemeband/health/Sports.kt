@@ -75,3 +75,6 @@ object Sports {
  * The workout's distance, only for sports where distance means something (not strength): on its page, and in every file it leaves in.
  */
 internal fun HealthStore.Workout.shownDistance(): Int? = distanceM?.takeIf { it > 0 && Sports.of(this).distance }
+
+/** How long the workout took: as the band tells it, or from its start to its end. */
+internal fun HealthStore.Workout.seconds(): Int = durationS ?: (end - start).toInt()

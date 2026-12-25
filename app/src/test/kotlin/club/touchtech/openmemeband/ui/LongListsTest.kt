@@ -79,7 +79,7 @@ class LongListsTest : RealApp() {
     }
 
     /** The lengths of the runs that the page has made: those in sight, the next, and a few of the last ones, kept to be used again. */
-    private fun runsMade() = texts().filter { it.startsWith("Corrida ao ar livre") }.map { it.substringAfterLast(" bpm ") }
+    private fun runsMade() = texts().filter { it.startsWith("Corrida ao ar livre") }.map { it.substringAfterLast(" bpm ").removeSuffix(" Recorde") }
 
     private fun showYesterday() {
         ViewModelProvider(activity)[HealthViewModel::class.java].showDay(yesterday)
