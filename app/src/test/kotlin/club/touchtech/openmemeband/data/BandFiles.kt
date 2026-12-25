@@ -141,9 +141,16 @@ object BandFiles {
      * All-day sleep v5, one 0x10/0x11 pair for each of [sleeps]. The band still says "not finished" long after the person got up, so
      * this does too. [pulse] is one reading every [PULSE_EVERY_S] seconds from the first sleep on. Without a [motion] it is the file of a
      * band that keeps no record of movement, and without [breaths], how many a minute the person took at each second, of one that keeps no
-     * beats: 0 is a night whose beats don't tell.
+     * beats: 0 is a night whose beats don't tell. [pauses] says, for each second too, how many seconds there were from one pause in the
+     * breathing to the next, or 0 for none.
      */
-    fun sleep(sleeps: List<BandSleep>, pulse: Int = 54, motion: BandMotion? = null, breaths: ((Long) -> Double)? = null): ActivityFile {
+    fun sleep(
+        sleeps: List<BandSleep>,
+        pulse: Int = 54,
+        motion: BandMotion? = null,
+        pauses: ((Long) -> Double)? = null,
+        breaths: ((Long) -> Double)? = null,
+    ): ActivityFile {
         val first = sleeps.first()
         val last = sleeps.last()
         val readings = ((last.end - first.start) / PULSE_EVERY_S).toInt()
@@ -152,7 +159,7 @@ object BandFiles {
             .float(0f).le(0, 1).le(last.end - first.start, 4).le(first.start, 4).le(last.end, 4)
             .le(PULSE_EVERY_S, 2).le(readings.toLong(), 2).le(first.start, 4).all(ByteArray(readings) { pulse.toByte() })
         motion?.let { motion(body, first.start, last.end, it) }
-        breaths?.takeIf { pulse > 0 }?.let { beats(body, first.start, last.end, pulse, it) }
+        if (pulse > 0 && (breaths != null || pauses != null)) beats(body, first.start, last.end, pulse, breaths ?: { 0.0 }, pauses)
         sleeps.forEachIndexed { i, s ->
             fun minutes(stage: Int) = s.stages.filter { it.first == stage }.sumOf { it.second }.toLong()
             packet(body, 0x10, s.start) {
@@ -165,21 +172,29 @@ object BandFiles {
 
     /**
      * The time between the beats (0x01), in tens of milliseconds: a packet for every ten minutes, with the time they begin, in nanoseconds.
-     * The heart quickens as the person breathes in and slows as they breathe out, and sways by itself too. A sensor on the wrist places each
-     * beat some 10 ms early or late.
+     * The heart quickens as the person breathes in and slows as they breathe out, and sways by itself too, unless the file tells of [pauses]:
+     * then it slows down through each and hurries once the air is back. A sensor on the wrist places each beat some 10 ms early or late.
      */
-    private fun beats(body: Body, from: Long, to: Long, pulse: Int, breaths: (Long) -> Double) {
+    private fun beats(body: Body, from: Long, to: Long, pulse: Int, breaths: (Long) -> Double, pauses: ((Long) -> Double)?) {
         val error = Random(from)
         val packets = TreeMap<Long, ArrayList<Long>>()
         var at = 0.0
         var air = 0.0
+        var pause = 0.0
         var told = 0L
         while (from + at < to) {
             val rate = breaths(from + at.toLong())
+            val apart = pauses?.invoke(from + at.toLong())
             val packet = from + at.toLong() / MOTION_S * MOTION_S
-            val interval = 60.0 / pulse + (if (rate > 0) 0.025 * sin(2 * PI * air) else 0.0) + 0.02 * sin(2 * PI * at / 25)
+            val sway = when {
+                apart == null -> 0.02 * sin(2 * PI * at / 25)
+                apart > 0 -> 0.08 * (if (pause < 0.6) pause / 0.6 else if (pause < 0.75) 1 - 2 * (pause - 0.6) / 0.15 else -1 + (pause - 0.75) / 0.25)
+                else -> 0.0
+            }
+            val interval = 60.0 / pulse + (if (rate > 0) 0.025 * sin(2 * PI * air) else 0.0) + sway
             at += interval
             air += rate / 60 * interval
+            pause = if (apart != null && apart > 0) (pause + interval / apart) % 1.0 else 0.0
             val next = ((at + 0.01 * error.nextGaussian()) * 100).roundToLong()
             packets.getOrPut(packet) { ArrayList() } += next - told
             told = next

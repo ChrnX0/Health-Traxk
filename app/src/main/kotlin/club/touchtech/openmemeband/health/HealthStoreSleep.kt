@@ -14,10 +14,14 @@ import club.touchtech.openmemeband.protocol.activity.BreathingStretch
 import club.touchtech.openmemeband.protocol.activity.MotionStretch
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightMotion
+import club.touchtech.openmemeband.protocol.activity.NightPauses
+import club.touchtech.openmemeband.protocol.activity.PauseNight
+import club.touchtech.openmemeband.protocol.activity.RrIntervals
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepOverlap
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SleepReading
+import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.between
@@ -381,6 +385,23 @@ fun HealthStore.hrvRawFile(start: Long, end: Long): ActivityFile? = readableData
     arrayOf(end.toString(), start.toString()),
 ).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), runCatching { it.activityFile(2) }.getOrNull()) } }
     .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }?.third
+
+/**
+ * Where in the night slept in [parts] the beats carry the sign of pauses in the breathing ([NightPauses]), in the hours that the user gave it. Nothing
+ * for a night without beats. It is much work, so ask only for a night whose signs are to be seen. What came out is kept until something new is stored.
+ */
+internal fun HealthStore.pauses(parts: List<Sleep>): PauseNight = kept(listOf("pauses", parts)) {
+    val beats = parts.map { beats(it) }
+    if (beats.all { it.size == 0 }) return@kept PauseNight(emptyList(), 0)
+    val read = parts.zip(beats) { part, rr -> NightPauses.compute(rr, part.start, part.end, stages(part).map { SleepSegment(it.start, it.end, it.stage) }) }
+    PauseNight(read.flatMap { it.stretches }, read.sumOf { it.due })
+}
+
+/** The beats that the band kept of [sleep]; none for one that came from another app. */
+private fun HealthStore.beats(sleep: Sleep): RrIntervals {
+    val file = if (sleep.imported) null else hrvRawFile(sleep.start, sleep.end) ?: sleepRawFile(sleep.recordedStart)
+    return file?.let { runCatching { SleepParsers.rrIntervals(it) }.getOrNull() } ?: RrIntervals(LongArray(0), IntArray(0))
+}
 
 internal fun rank(source: Int) = when (source) {
     3 -> 3
