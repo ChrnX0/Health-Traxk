@@ -96,6 +96,9 @@ class BandSupport(
         /** Taking pictures of its own screen, for the phone to fetch. */
         const val SCREENSHOTS = "screenshots"
 
+        /** Having the Settings menu that the app knows, line by line (docs/protocol/spec-band-menu.md). */
+        const val OWN_MENU = "own_menu"
+
         fun setting(kind: SettingKind): String = "setting_" + kind.name.lowercase()
 
         /**
@@ -121,8 +124,8 @@ class BandSupport(
             ),
         )
 
-        /** Per model, what the band takes from the phone and never tells. By the program of a Band 10, fw 3.2.7: not yet tried on one. */
-        private val UNTOLD: Map<String, Set<String>> = mapOf("M2459" to setOf(BandSettingsSync.IRREGULAR_RHYTHM))
+        /** Per model, what the band has and no answer of its will ever tell. By the program of a Band 10, fw 3.2.7: not yet seen on one. */
+        private val UNTOLD: Map<String, Set<String>> = mapOf("M2459" to setOf(BandSettingsSync.IRREGULAR_RHYTHM, OWN_MENU))
 
         /** A Band 10 is "Xiaomi Smart Band 10 1A2B"; Pro and other names say nothing we know. */
         private val BAND_10 = Regex("Xiaomi Smart Band 10( [0-9A-Fa-f]{4})?")

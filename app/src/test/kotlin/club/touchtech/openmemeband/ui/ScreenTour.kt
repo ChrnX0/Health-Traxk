@@ -58,6 +58,7 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.ui.control.WristMenu
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
@@ -499,6 +500,7 @@ class ScreenTour {
             // By how many days ago it ended.
             "CpapNight" -> Route.CpapNight(LocalDate.now().minusDays(arg.toLong() + 1))
             "Omron" -> Route.Omron(OmronModel.valueOf(arg))
+            "OnlyOnBand" -> Route.OnlyOnBand(arg.ifEmpty { null }?.let(WristMenu::valueOf))
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }
     }

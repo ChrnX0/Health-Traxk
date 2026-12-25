@@ -623,7 +623,7 @@ class WholeTextsTest : WholeTexts() {
         wholeAtEverySize(Tab.BAND, "Buscar qualquer ajuste") {
             for ((word, why) in listOf(
                 "preferidos" to "não tem lista de contatos favoritos", "esportes" to "não deixa o celular mudar a lista de treinos", "print" to "não faz capturas da própria tela",
-                "emergência" to "não respondeu sobre contatos de emergência", "noturno" to "não aceita o modo noturno pelo celular",
+                "emergência" to "não respondeu sobre contatos de emergência", "noturno" to "não tem modo noturno",
             )) {
                 type("Buscar qualquer ajuste", word)
                 assertSees(why)

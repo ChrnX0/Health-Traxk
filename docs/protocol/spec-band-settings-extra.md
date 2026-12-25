@@ -11,7 +11,7 @@ OpenMemeBand's code: `protocol/.../features/DeviceSettings.kt` (`SettingKind.NIG
 | Wrist (left/right) | No command known | — |
 | Restart | No command known | — |
 | Factory reset = unpair | 2/0, System.1 = 1 ("erase all") | Not yet confirmed on hardware |
-| Heart-rate broadcast | No command known; a switch on the band | — |
+| Heart-rate broadcast | No command known; a switch on the band (§5) | — |
 | Sleep diary question | 8/63 read, 8/69 write, Health.59 `{1 on, 2 repeated {1 hour, 2 minute}}` | Read in its program (§12). Not yet confirmed on hardware |
 | Records of the workouts | 8/52 write, Health.44 `{1 repeated {1 sport, 2 seconds, 3 metres}}` | Read in its program (§13): taken without an answer, and never lowered. Not yet confirmed on hardware |
 
@@ -59,14 +59,14 @@ System.23:
 - How the band learns sunset times is not known. A client that sends no location should offer Off and Scheduled, and show "Sunset" only when the band is already set to it.
 - Writes patch fields 1–3 into the band's own bytes.
 
-**On the Band 10:** the band refuses 2/10. Night mode is not supported. OpenMemeBand removed the card in 0.0.21-alpha2. `SettingKind.NIGHT_MODE(2, 10, 11, 4, 23)` and its encoder stay.
+**On the Band 10:** the band refuses 2/10. Night mode is not supported, and no text of its own menu names one ([spec-band-menu.md](spec-band-menu.md) §3). OpenMemeBand removed the card in 0.0.21-alpha2. `SettingKind.NIGHT_MODE(2, 10, 11, 4, 23)` and its encoder stay.
 
 ## 3. Wrist (left or right)
 
 No command is known for the wrist side on these bands.
 
 - The wearing-mode message System.35 has fields 1–9. Fields 1–3 are known: notification options, DND sync and wearing mode ("Worn as"). Fields 4–9 are unknown, and none of them is known to be the wrist side. Don't guess.
-- The Band 10's wrist is set on the band, if it has the option at all.
+- No line of a Band 10's own menu has the wrist side either ([spec-band-menu.md](spec-band-menu.md) §3).
 
 ## 4. Restart, factory reset, unpair
 
@@ -90,7 +90,7 @@ Health-Traxk: Control tab → Connection and data → last row "Erase and unpair
 ## 5. Heart-rate broadcast
 
 - No phone command is known for it.
-- Xiaomi's Band 10 product page and FAQ say the band can broadcast real-time heart rate over BLE to devices that support the standard heart-rate profile, and that it must be turned on manually on the band. Where the switch sits in the band's menus isn't documented there.
+- Xiaomi's Band 10 product page and FAQ say the band can broadcast real-time heart rate over BLE to devices that support the standard heart-rate profile, and that it must be turned on manually on the band. By the program of firmware 3.2.7, the switch is in the band's Settings → Share HR → Turn on, and only that page writes it ([spec-band-menu.md](spec-band-menu.md)).
 
 ## 6. Vitality score alerts (Health.14, 8/35 and 8/36)
 

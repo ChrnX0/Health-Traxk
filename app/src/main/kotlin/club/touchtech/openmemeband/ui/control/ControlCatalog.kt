@@ -52,6 +52,7 @@ import club.touchtech.openmemeband.ui.settings.profileSummary
 import club.touchtech.openmemeband.ui.settings.sleepTrackingSummary
 import club.touchtech.openmemeband.ui.settings.spo2Summary
 import club.touchtech.openmemeband.ui.settings.stressSummary
+import java.util.Locale
 
 /** The sections of the Control tab, in order. */
 internal enum class ControlGroup(@StringRes val title: Int, @StringRes val hint: Int, @DrawableRes val icon: Int) {
@@ -99,6 +100,7 @@ internal sealed interface Opens {
     data object Standing : Opens
     data object SleepMode : Opens
     data object SendLanguage : Opens
+    data object EraseBand : Opens
 
     /** Nothing to open: the row flips its switch. */
     data object Nothing : Opens
@@ -128,6 +130,8 @@ internal class ControlItem(
     /** Why it is missing, for the search. */
     @StringRes val missing: Int = R.string.control_missing,
     val flip: Flip? = null,
+    /** Where a band whose menu the app knows has it: such a band takes it only there. */
+    val wrist: OnlyOnBand? = null,
     /** On, and still nothing comes of it: Android doesn't allow what it needs. The row says so instead of its value. */
     val blocked: (ControlFacts) -> Boolean = { false },
     val value: (@Composable (ControlFacts) -> String?)? = null,
@@ -136,9 +140,15 @@ internal class ControlItem(
 
     fun testing(f: ControlFacts): Boolean = proof != null && proof !in f.records.proven
 
+    /** [wrist] on this band. */
+    fun onWrist(f: ControlFacts): OnlyOnBand? = wrist?.takeIf { knowsMenu(f) }
+
     /** The last change that touched this row. */
     fun lastChange(f: ControlFacts): SettingChange? = f.records.changes.firstOrNull { it.key == key && (part == null || it.touches(part)) }
 }
+
+/** Whether this band's own menu is the one that the app knows line by line. */
+private fun knowsMenu(f: ControlFacts): Boolean = f.support[BandSupport.OWN_MENU] == true
 
 /** Whether this change was to what [part] reads. Several settings share one message, and a change to one isn't news about the others. */
 internal fun SettingChange.touches(part: (ByteArray) -> Any?): Boolean = before == null || pieceOf(before, part) != pieceOf(after, part)
@@ -225,10 +235,8 @@ internal object ControlCatalog {
     const val DATA = "data"
     const val DEVELOPER = "developer"
 
-    /** Kept off the lists on purpose, so nobody taps on something the phone can't change. */
-    private val hidden: (ControlFacts) -> Boolean = { false }
-
-    val items: List<ControlItem> = listOf(
+    /** What the app changes, on this band or on others. */
+    private val ours: List<ControlItem> = listOf(
         // ---------------------------------------------------------------- Screen
         ControlItem("faces", R.string.band_row_faces, ControlGroup.SCREEN, R.drawable.ic_nav_band, R.string.control_words_faces, Opens.Screen(Route.FacesApps), listed = false),
         ControlItem("photo_face", R.string.photo_face_title, ControlGroup.SCREEN, R.drawable.ic_image, R.string.control_words_photo_face, Opens.Screen(Route.PhotoFace), proof = BandListKeys.PHOTO_FACE),
@@ -272,15 +280,21 @@ internal object ControlCatalog {
         ),
         ControlItem(
             "raise", R.string.set_raise_title, ControlGroup.SCREEN, R.drawable.ic_brightness_high, R.string.control_words_raise, Opens.Screen(Route.DisplayLock),
-            kind = SettingKind.RAISE_TO_WAKE, visible = offers(SettingKind.RAISE_TO_WAKE), missing = R.string.control_no_raise,
-            value = oneValue(SettingKind.RAISE_TO_WAKE),
+            kind = SettingKind.RAISE_TO_WAKE, visible = offers(SettingKind.RAISE_TO_WAKE), wrist = OnlyOnBand.RAISE, value = oneValue(SettingKind.RAISE_TO_WAKE),
         ),
         ControlItem(
             "aod", R.string.bandsettings_aod_title, ControlGroup.SCREEN, R.drawable.ic_brightness_high, R.string.control_words_aod, Opens.Screen(Route.DisplayLock),
-            kind = SettingKind.ALWAYS_ON_DISPLAY, visible = offers(SettingKind.ALWAYS_ON_DISPLAY), missing = R.string.control_no_aod,
-            value = oneValue(SettingKind.ALWAYS_ON_DISPLAY),
+            kind = SettingKind.ALWAYS_ON_DISPLAY, visible = offers(SettingKind.ALWAYS_ON_DISPLAY), wrist = OnlyOnBand.ALWAYS_ON, value = oneValue(SettingKind.ALWAYS_ON_DISPLAY),
         ),
-        ControlItem("night", R.string.control_night_title, ControlGroup.SCREEN, R.drawable.ic_dark_mode, R.string.control_words_night, visible = hidden, missing = R.string.control_no_night),
+        // A Band 10 has none, on the wrist either: whoever looks for one is told of what comes closest.
+        ControlItem(
+            "night", R.string.control_night_title, ControlGroup.SCREEN, R.drawable.ic_dark_mode, R.string.control_words_night, listed = false,
+            visible = ::knowsMenu, wrist = OnlyOnBand.DND, value = { stringResource(R.string.control_no_night) },
+        ),
+        ControlItem(
+            "only_on_band", R.string.only_band_title, ControlGroup.SCREEN, R.drawable.ic_settings, R.string.control_words_only_on_band, Opens.Screen(Route.OnlyOnBand()),
+            visible = ::knowsMenu, missing = R.string.only_band_unknown, value = { stringResource(R.string.only_band_sub) },
+        ),
 
         // ---------------------------------------------------------------- Alerts and touch
         ControlItem(AUTOMATIONS, R.string.rules_title, ControlGroup.ALERTS, R.drawable.ic_bolt, R.string.control_words_automations, Opens.Screen(Route.Automations)),
@@ -423,7 +437,7 @@ internal object ControlCatalog {
         ),
         ControlItem(
             "sleep_mode", R.string.set_sleep_on, ControlGroup.MEASURES, R.drawable.ic_dark_mode, R.string.control_words_sleep_mode, Opens.SleepMode,
-            kind = SettingKind.SLEEP_MODE, visible = offers(SettingKind.SLEEP_MODE), missing = R.string.control_no_sleep_mode, value = oneValue(SettingKind.SLEEP_MODE),
+            kind = SettingKind.SLEEP_MODE, visible = offers(SettingKind.SLEEP_MODE), wrist = OnlyOnBand.SLEEP_MODE, value = oneValue(SettingKind.SLEEP_MODE),
         ),
         phoneSwitch("send_sleep", R.string.sleep_to_band_title, ControlGroup.MEASURES, R.drawable.ic_bedtime, R.string.control_words_send_sleep, PhoneSettings.SEND_SLEEP, Route.SettingsSub(SettingsPage.SLEEP_TRACKING), proof = "send_sleep",
             visible = unlessMissing(BandSupport.SLEEP_BACK), missing = R.string.control_no_sleep_back),
@@ -517,6 +531,11 @@ internal object ControlCatalog {
             proof = BandListKeys.USAGE, value = { stringResource(R.string.band_use_row_sub) },
         ),
         ControlItem("answers", R.string.traxk_fwmap_title, ControlGroup.CONNECTION, R.drawable.ic_check_circle, R.string.control_words_answers, page(SettingsPage.FIRMWARE_MAP), value = { stringResource(R.string.traxk_fwmap_row_sub) }),
+        // Its row in the group is a card of its own, below the others.
+        ControlItem(
+            "erase", R.string.band_erase_row, ControlGroup.CONNECTION, R.drawable.ic_delete_outline, R.string.control_words_erase, Opens.EraseBand, listed = false,
+            value = { stringResource(if (it.connected) R.string.band_erase_row_sub else R.string.band_connect_to_erase) },
+        ),
 
         // ---------------------------------------------------------------- The app
         ControlItem(THEME, R.string.settings_theme, ControlGroup.APP, R.drawable.ic_dark_mode, R.string.control_words_theme),
@@ -533,6 +552,16 @@ internal object ControlCatalog {
         ControlItem(UPDATES, R.string.upd_section, ControlGroup.APP, R.drawable.ic_download, R.string.control_words_updates, page(SettingsPage.UPDATES)),
         ControlItem(DEVELOPER, R.string.settings_developer_hub_title, ControlGroup.APP, R.drawable.ic_tune, R.string.control_words_developer, page(SettingsPage.DEVELOPER)),
     )
+
+    /** What only the band changes, for the search: after all of [ours], for among equals what can be done here comes first. */
+    private val theirs: List<ControlItem> = OnlyOnBand.entries.filter { thing -> ours.none { it.kind != null && it.wrist == thing } }.map { thing ->
+        ControlItem(
+            "only_" + thing.name.lowercase(Locale.ROOT), thing.row, thing.group, thing.icon, thing.words, listed = false,
+            visible = ::knowsMenu, missing = R.string.only_band_unknown, wrist = thing, value = { stringResource(thing.what) },
+        )
+    }
+
+    val items: List<ControlItem> = ours + theirs
 
     /** What the search goes through: everything, once per name. */
     fun searchable(f: ControlFacts, updates: Boolean): List<ControlItem> = items
