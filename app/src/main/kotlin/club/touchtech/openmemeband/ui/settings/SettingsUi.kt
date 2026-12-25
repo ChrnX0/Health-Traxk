@@ -102,6 +102,12 @@ internal fun Context.openSafely(intent: Intent) {
 internal fun Context.openAppDetails() =
     openSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
 
+/**
+ * Sooner than this nobody reads and answers a question. A permission refused for good before comes back as a no at once, with nothing asked:
+ * only Android's settings can change that.
+ */
+internal const val NOBODY_ANSWERS_MS = 500L
+
 internal fun Context.findActivity(): ComponentActivity? {
     var c: Context? = this
     while (c is ContextWrapper) {

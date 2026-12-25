@@ -243,7 +243,15 @@ internal class OmronReader(
     private fun notFound() = OmronError(OmronTrouble.NOT_FOUND, "nobody called")
 
     /** Reads what the paired device keeps of everybody, for the person to say which one they are, or that they are another one. */
-    suspend fun look(told: (OmronStep) -> Unit): OmronEntry = visiting { visit((0 until model.people).toList(), told) }
+    suspend fun look(told: (OmronStep) -> Unit): OmronEntry = visiting {
+        try {
+            visit((0 until model.people).toList(), told)
+        } catch (e: OmronError) {
+            // The page has to know that reading it leads nowhere until it is paired again.
+            if (e.trouble.unpaired) fail(currentCoroutineContext().job, e.trouble)
+            throw e
+        }
+    }
 
     /** How many measurements that are here now go if [person] is picked: those of whoever was picked before on the same device. */
     suspend fun ofOthers(who: OmronEntry.Who, person: Int): Int = withContext(io) {

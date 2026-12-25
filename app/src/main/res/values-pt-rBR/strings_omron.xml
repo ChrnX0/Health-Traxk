@@ -14,4 +14,75 @@
     <string name="omron_risk">O OMRON connect deixa de ler este aparelho</string>
     <string name="omron_risk_sub">Ele só abre para um app por vez. Depois de parear aqui, as medidas novas não chegam mais ao OMRON connect. Para voltar, pareie de novo por lá.</string>
     <string name="omron_pair">Parear com este celular</string>
+
+    <!-- Parear, e dizer quem é a pessoa entre as do aparelho -->
+    <string name="omron_pair_scale">Parear a balança</string>
+    <string name="omron_pair_monitor">Parear o medidor</string>
+    <string name="omron_person">Escolher quem é você</string>
+    <string name="omron_step_near">Feche o OMRON connect e deixe o aparelho perto do celular.</string>
+    <string name="omron_step_search">Toque em Procurar.</string>
+    <string name="omron_step_hold_scale">Segure o botão de Bluetooth dela por 2\u00A0segundos, uma vez só, até o “P” piscar no visor. Segurar de novo abre a opção de apagar os pareamentos dela.</string>
+    <string name="omron_step_hold_monitor">Segure o botão de Bluetooth dele até o “P” piscar no visor.</string>
+    <string name="omron_step_accept">Se o Android perguntar, aceite o pareamento. A pergunta pode vir como notificação.</string>
+    <string name="omron_step_press_scale">Aperte o botão de Bluetooth dela uma vez.</string>
+    <string name="omron_step_press_monitor">Aperte o botão de Bluetooth dele uma vez.</string>
+    <string name="omron_search">Procurar</string>
+    <string name="omron_looking_scale">Procurando a balança</string>
+    <string name="omron_looking_monitor">Procurando o medidor</string>
+    <string name="omron_blink_scale">Segure o botão de Bluetooth dela até o “P” piscar.</string>
+    <string name="omron_blink_monitor">Segure o botão de Bluetooth dele até o “P” piscar.</string>
+    <string name="omron_reading">Lendo as medidas: %1$d%%</string>
+    <string name="omron_keep_near">Deixe o aparelho perto do celular.</string>
+    <string name="omron_who">Qual deles é você?</string>
+    <string name="omron_who_sub">O aparelho guarda as medidas de cada um separadas. Só as suas ficam no app.</string>
+    <string name="omron_user">Usuário %1$d</string>
+    <string name="omron_user_you">É você</string>
+    <string name="omron_user_none">Nenhuma medida ainda</string>
+    <string name="omron_height">altura\u00A0%1$s</string>
+    <plurals name="omron_change">
+        <item quantity="one">%1$d\u00A0medida que já veio é de outro usuário do aparelho e sai deste celular. O aparelho guarda só as últimas %2$d de cada um, e as mais antigas não voltam.</item>
+        <item quantity="many">As %1$d\u00A0medidas que já vieram são de outro usuário do aparelho e saem deste celular. O aparelho guarda só as últimas %2$d de cada um, e as mais antigas não voltam.</item>
+        <item quantity="other">As %1$d\u00A0medidas que já vieram são de outro usuário do aparelho e saem deste celular. O aparelho guarda só as últimas %2$d de cada um, e as mais antigas não voltam.</item>
+    </plurals>
+    <string name="omron_change_do">Trocar</string>
+
+    <!-- O que impediu uma leitura -->
+    <string name="omron_not_allowed">O app não pode usar o Bluetooth</string>
+    <string name="omron_not_allowed_sub">Permita os dispositivos próximos para o app achar o aparelho. Esta permissão não é usada para obter sua localização.</string>
+    <string name="omron_not_allowed_place">Nesta versão do Android, procurar aparelhos por Bluetooth depende da permissão de localização. Esta busca não guarda onde você está.</string>
+    <string name="omron_location_off">A localização do celular está desligada</string>
+    <string name="omron_location_off_sub">Nesta versão do Android, procurar aparelhos por Bluetooth depende dela. Esta busca não guarda onde você está.</string>
+    <string name="omron_location_open">Abrir os ajustes de localização</string>
+    <string name="omron_no_search">O celular não conseguiu procurar</string>
+    <string name="omron_no_search_sub">Espere um minuto e tente de novo. Se continuar, desligue e ligue o Bluetooth.</string>
+    <string name="omron_not_found">O aparelho não respondeu</string>
+    <string name="omron_not_found_pairing">Deixe-o perto do celular, com o “P” piscando. Se o OMRON connect estiver aberto, feche-o.</string>
+    <string name="omron_not_found_sub">Deixe-o perto do celular e aperte o botão de Bluetooth dele uma vez. Se o OMRON connect estiver aberto, feche-o.</string>
+    <string name="omron_not_waiting">O aparelho está por perto, mas não está pareando</string>
+    <string name="omron_not_waiting_sub">O “P” precisa estar piscando no visor. Segure o botão de Bluetooth dele até ele aparecer.</string>
+    <string name="omron_not_paired">O Android não pareou com o aparelho</string>
+    <string name="omron_not_paired_sub">Tente de novo e aceite o pareamento quando o Android perguntar. A pergunta pode vir como notificação.</string>
+    <string name="omron_bond_lost">O Android guarda um pareamento antigo</string>
+    <string name="omron_bond_lost_sub">Esqueça o aparelho nos ajustes de Bluetooth do celular e pareie de novo aqui.</string>
+    <string name="omron_bond_open">Abrir os ajustes de Bluetooth</string>
+    <string name="omron_another_key">O aparelho está pareado com outro app</string>
+    <string name="omron_another_key_sub">Ele só abre para um app por vez. Para ler por aqui, pareie de novo.</string>
+    <string name="omron_lost">A ligação caiu no meio</string>
+    <string name="omron_lost_sub">Deixe o aparelho perto do celular e tente de novo. Se cair sempre, esqueça-o nos ajustes de Bluetooth do celular e pareie de novo.</string>
+    <string name="omron_silent">O app não entendeu o aparelho</string>
+    <string name="omron_silent_sub">Tente de novo. Se continuar, o relatório de diagnóstico diz em que passo o app parou, sem as suas medidas.</string>
+    <string name="omron_other_model">Este é outro modelo</string>
+    <string name="omron_other_model_named">Quem respondeu foi um %1$s, e este app lê só o %2$s.</string>
+    <string name="omron_other_model_sub">Este app lê só o modelo %1$s.</string>
+    <string name="omron_not_kept">O celular não conseguiu guardar a chave do aparelho</string>
+    <string name="omron_not_kept_sub">Ela é protegida por uma chave do Android, e essa chave falhou. É preciso parear de novo.</string>
+    <string name="omron_not_stored">Não foi possível guardar as medidas</string>
+
+    <!-- A página de um aparelho pareado -->
+    <string name="omron_no_person_sub">O aparelho está pareado e guarda as medidas de cada um separadas. Enquanto você não disser qual é você, nada entra no app.</string>
+    <string name="omron_choose">Escolher</string>
+    <string name="omron_none">Ainda não há medidas suas na memória do aparelho.</string>
+    <string name="omron_device">Aparelho</string>
+    <string name="omron_you">Quem é você no aparelho</string>
+    <string name="omron_pulse">Pulso</string>
 </resources>

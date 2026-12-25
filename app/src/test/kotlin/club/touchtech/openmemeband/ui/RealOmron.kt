@@ -31,10 +31,11 @@ import org.robolectric.Shadows.shadowOf
 
 /**
  * The real app in a house that has a scale and a blood pressure monitor of Omron's. Both exist only here, and the app reaches them by the phone's
- * own Bluetooth, from the search to the last byte. All that they measured is made up.
+ * own Bluetooth, from the search to the last byte. All that they measured is made up. It is nine in the morning, so that what was measured at
+ * seven is over.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-abstract class RealOmron : RealApp() {
+abstract class RealOmron : InTheMorning() {
     /** What the devices and Android do by themselves, one thing after the other. */
     private val air = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
     internal val scale = PretendOmron(OmronModel.SCALE)
@@ -98,6 +99,14 @@ abstract class RealOmron : RealApp() {
         assertTrue("still reading", await { reader(device).state.value.step == null })
         return reader(device).state.value.trouble
     }
+
+    protected fun assertOnSheet(text: String) {
+        val there = await { inFront().any { text in words(it) } }
+        assertTrue("'$text' is not on the sheet: ${inFront().map(::words).filter { it.isNotEmpty() }.distinct()}", there)
+    }
+
+    /** No sheet is over the page any more. */
+    protected fun assertClosed() = assertGone("Alça do painel")
 
     protected fun pages(): List<Route> = ViewModelProvider(activity)[Navigator::class.java].stack.toList()
 }

@@ -455,6 +455,19 @@ class OmronReaderTest {
     }
 
     @Test
+    fun `somebody who wants to say again who they are finds that the device opens to another app by now`() = runTest {
+        start()
+        pair()
+        air.calling.clear()
+        assertEquals(OmronTrouble.NOT_FOUND, (reader.look {} as OmronEntry.No).trouble)
+        assertNull("one that only didn't call is paired as before", reader.state.value.trouble)
+        scale.key = theirs
+        press()
+        assertEquals(OmronTrouble.ANOTHER_KEY, (reader.look {} as OmronEntry.No).trouble)
+        assertEquals("the page doesn't know that it has to be paired again", OmronTrouble.ANOTHER_KEY, reader.state.value.trouble)
+    }
+
+    @Test
     fun `a device that leaves in the middle leaves nothing half read`() = runTest {
         repeat(5) { scale.weigh(1, here.minusDays(5L - it), 82.0 + it) }
         start()
