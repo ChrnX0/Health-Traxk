@@ -21,6 +21,14 @@ class SettingValuesTest {
     }
 
     @Test
+    fun `light and movement on and off aren't the same, whatever number comes beside them`() {
+        fun raw(on: Boolean, number: Int) = ProtoWriter().bool(1, on).uint(2, number).toByteArray()
+        val kind = SettingKind.LIGHT_AND_MOVEMENT
+        assertFalse(SettingValues.same(kind, raw(true, 7), raw(false, 7)))
+        assertTrue(SettingValues.same(kind, raw(true, 7), raw(true, 0)))
+    }
+
+    @Test
     fun `field order and unknown fields don't matter`() {
         val a = ProtoWriter().bool(1, true).bool(2, false).toByteArray()
         val b = ProtoWriter().uint(9, 7).bool(2, false).bool(1, true).toByteArray()

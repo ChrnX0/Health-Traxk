@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
+import club.touchtech.openmemeband.protocol.activity.HeartAtPace
+import club.touchtech.openmemeband.protocol.activity.HeartDrift
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.UsualCalories
@@ -54,6 +56,14 @@ internal data class WorkoutStoryPage(
     val usualCalories: UsualCalories? = null,
     /** How far the heart rate falls in this workout and in the ones like it; null with too few of them. */
     val drops: DropsAlike? = null,
+    /** What the pace of a run usually asks for of the heart; null for other sports, without a resting heart rate, or with too few runs to tell. */
+    val heart: HeartAtPace? = null,
+    /** How far the heart rate rose from one half of a run to the other; null where that can't be told. */
+    val drift: HeartDrift? = null,
+)
+
+private val PACES = setOf(
+    WorkoutStory.Kind.FASTER_SAME_HEART, WorkoutStory.Kind.SLOWER_SAME_HEART, WorkoutStory.Kind.FASTER_HEART_FOLLOWS, WorkoutStory.Kind.SLOWER_HEART_FOLLOWS,
 )
 
 @Composable
@@ -61,7 +71,7 @@ internal fun WorkoutConclusion(page: WorkoutStoryPage, zone: ZoneId) {
     val c = Omb.colors
     val ink = c.text
     val s = page.story
-    val inPace = s.kind == WorkoutStory.Kind.FASTER_SAME_HEART || s.kind == WorkoutStory.Kind.SLOWER_SAME_HEART
+    val inPace = s.kind in PACES
     val inDrop = s.kind == WorkoutStory.Kind.RECOVERED_FASTER || s.kind == WorkoutStory.Kind.RECOVERED_SLOWER
 
     @Composable
@@ -79,6 +89,10 @@ internal fun WorkoutConclusion(page: WorkoutStoryPage, zone: ZoneId) {
                     WorkoutStory.Kind.SLOWER_SAME_HEART -> R.string.wstory_slower
                     WorkoutStory.Kind.CALMER_SAME_PACE -> R.string.wstory_calmer
                     WorkoutStory.Kind.HARDER_SAME_PACE -> R.string.wstory_harder
+                    WorkoutStory.Kind.CALMER_FOR_PACE -> R.string.wstory_calmer_for_pace
+                    WorkoutStory.Kind.HARDER_FOR_PACE -> R.string.wstory_harder_for_pace
+                    WorkoutStory.Kind.FASTER_HEART_FOLLOWS -> R.string.wstory_faster_follows
+                    WorkoutStory.Kind.SLOWER_HEART_FOLLOWS -> R.string.wstory_slower_follows
                     WorkoutStory.Kind.HEART_HIGHER -> R.string.wstory_heart_higher
                     WorkoutStory.Kind.HEART_LOWER -> R.string.wstory_heart_lower
                     WorkoutStory.Kind.USUAL -> R.string.wstory_usual
@@ -91,7 +105,9 @@ internal fun WorkoutConclusion(page: WorkoutStoryPage, zone: ZoneId) {
         val usual = s.usual
         if (value != null && usual != null) {
             Text(if (inDrop) stringResource(R.string.wstory_drop, value) else figure(value), style = Omb.text.figureS, color = ink)
-            Text(stringResource(R.string.wstory_usual_is, figure(usual), s.others), style = Omb.text.rowSub, color = c.textSecondary)
+            // Next to a pace of its own, the usual heart rate is the one at that pace.
+            val about = if (page.heart != null && !inPace && !inDrop) R.string.wstory_usual_at_pace else R.string.wstory_usual_is
+            Text(stringResource(about, figure(usual), s.others), style = Omb.text.rowSub, color = c.textSecondary)
         } else if (s.kind == WorkoutStory.Kind.TOO_FEW) {
             Text(stringResource(R.string.wstory_too_few_why, WorkoutStory.MIN_OTHERS, s.others), style = Omb.text.rowSub, color = c.textSecondary)
         }

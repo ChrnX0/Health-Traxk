@@ -239,6 +239,20 @@ class RouteWayTest {
     }
 
     @Test
+    fun `it tells how far along it was at any moment, and whether that was seen`() {
+        // 100 s at 4 m/s, two minutes with no fix in which 360 m were gone, and 100 s more.
+        val route = going(100 to 4.0, 120 to 3.0, 100 to 4.0).filter { it.time <= begin + 100 || it.time >= begin + 220 }
+        val way = way(route)
+        assertEquals(begin.toDouble() to begin + 320.0, way.from to way.to)
+        fun gone(after: Double) = way.gone(begin + after).roundToInt()
+        assertEquals(listOf(0, 0, 10, 400, 580, 760, 1_160, 1_160), listOf(-5.0, 0.0, 2.5, 100.0, 160.0, 220.0, 320.0, 400.0).map(::gone))
+        fun seen(from: Int, to: Int) = way.seen(begin + from.toDouble(), begin + to.toDouble())
+        assertTrue(seen(0, 100) && seen(220, 320))
+        assertFalse(seen(90, 101) || seen(130, 150) || seen(0, 320) || seen(219, 280))
+        assertFalse(seen(-60, 20) || seen(300, 360), "nothing is known of what was outside it")
+    }
+
+    @Test
     fun `with less than two fixes there is no way`() {
         assertNull(RouteWay.of(emptyList(), 1_000, begin, begin + 60, onFoot = true))
         assertNull(RouteWay.of(listOf(fix(0, 0.0)), 1_000, begin, begin + 60, onFoot = true))

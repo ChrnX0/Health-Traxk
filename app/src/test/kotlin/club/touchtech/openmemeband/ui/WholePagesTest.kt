@@ -118,6 +118,7 @@ class WholePagesTest : WholeTexts() {
     /** Every tab and every page with numbers of the band's: nothing cut, torn, or left without its unit. */
     private fun everyNumber(language: String, fontScale: Float, twelve: Boolean = false, bold: Boolean = false, width: Int = 384) {
         aDay()
+        lit()
         noticed()
         show(language, fontScale, twelve, bold, width)
         val found = mutableListOf<String>()
@@ -133,7 +134,8 @@ class WholePagesTest : WholeTexts() {
             note(range)
         }
         val details = Metric.entries.flatMap { listOf(Route.MetricDetail(it), Route.MetricDetail(it, period = Period.WEEK)) }
-        for (route in listOf(Route.Sleep(), Route.Sleep(period = Period.MONTH), Route.Workout(at(18, 10)), Route.ActiveMinutes(), Route.Tasks, Route.RibbonField) + details) {
+        val others = listOf(Route.ActiveMinutes(), Route.LightMovement(), Route.Tasks, Route.RibbonField)
+        for (route in listOf(Route.Sleep(), Route.Sleep(period = Period.MONTH), Route.Workout(at(18, 10))) + others + details) {
             go(route)
             note(route)
             back()
@@ -236,6 +238,56 @@ class WholePagesTest : WholeTexts() {
             explain(app.getString(R.string.wfall_title), app.getString(R.string.ux_explain))
             assertSees(app.getString(R.string.wfall_alike))
             wrong()
+        }
+    }
+
+    /** Of a day and of its two weeks, and of the night on its own page, with each chart held and the account of each number open. */
+    @Test
+    fun `the light and the movement are whole with all they have to say`() {
+        aDay()
+        lit()
+        atEverySize {
+            go(Route.LightMovement())
+            for (title in listOf(
+                R.string.light_got, R.string.today_through_day, R.string.light_levels, R.string.light_night, R.string.light_movement, R.string.light_each_day, R.string.light_rhythm,
+            )) explain(app.getString(title), app.getString(R.string.ux_explain))
+            assertSees(app.getString(R.string.light_how_routine))
+            tap(app.getString(R.string.traxk_table_open))
+            assertSees(app.getString(R.string.today_by_hour))
+            val table = still().map { "in words $it" }
+            tap(app.getString(R.string.sheet_handle))
+            table + wrong() + run {
+                go(Route.Sleep())
+                explain(app.getString(R.string.light_night), app.getString(R.string.ux_explain))
+                wrong().map { "the night $it" }
+            }
+        }
+    }
+
+    /** What there is to choose from, then the four of them two by two, with the account of each pair. */
+    @Test
+    fun `the light and the movement are whole in the Explorer`() {
+        aDay()
+        lit(days = 40)
+        fun name(id: Int) = app.getString(id)
+        fun field(label: Int, now: Int) = "${name(label)} ${name(now)}"
+        atEverySize {
+            go(Route.Explorer)
+            tap(field(R.string.ux_explore_first, R.string.h_steps))
+            assertSees(name(R.string.light_before_sleep))
+            val found = still().map { "to choose from: $it" }.toMutableList()
+            tap(name(R.string.light_level_bright))
+            tap(field(R.string.ux_explore_second, R.string.disc_metric_sleep))
+            tap(name(R.string.light_while_asleep))
+            assertSees(app.getString(R.string.ux_explore_high, name(R.string.light_level_bright)))
+            tap(name(R.string.ux_explain))
+            found += wrong()
+            tap(field(R.string.ux_explore_first, R.string.light_level_bright))
+            tap(name(R.string.light_movement))
+            tap(field(R.string.ux_explore_second, R.string.light_while_asleep))
+            tap(name(R.string.light_before_sleep))
+            assertSees(app.getString(R.string.ux_explore_high, name(R.string.light_movement)))
+            found + wrong()
         }
     }
 

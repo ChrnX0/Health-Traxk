@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.protocol.activity.ActivityIntensity.MODERATE_
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.HeartRates
+import club.touchtech.openmemeband.protocol.activity.LightMovement
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
@@ -33,12 +34,36 @@ import kotlinx.coroutines.flow.update
 // Minutes, daily summaries and spot readings.
 // One subject of [HealthStore], which holds the database itself.
 
-/** The minute columns no screen reads yet, in the order [extras] gives their values. */
-internal val EXTRA_COLUMNS = listOf("light", "body_momentum", "activity_type", "sport_type", "energy_state", "energy_change", "hr_before_abnormal")
+/** The minute columns that schema 9 added, in the order [extras] gives their values. Of them the screens read [LIGHT] and [MOVEMENT]. */
+internal val EXTRA_COLUMNS = listOf(LIGHT, MOVEMENT, "activity_type", "sport_type", "energy_state", "energy_change", "hr_before_abnormal")
+internal const val LIGHT = "light"
+internal const val MOVEMENT = "body_momentum"
 
 private fun MinuteSample.extras(): List<Int?> = listOf(light, bodyMomentum, activityType, sportType, energyState, energyChange, hrBeforeAbnormal)
 
-private fun setExtras(first: Int) = EXTRA_COLUMNS.withIndex().joinToString { (i, column) -> "$column = COALESCE(?${first + i}, $column)" }
+/** Sets them from the values bound at [first] on, for a minute with the steps and the heart rate bound at [steps] and [hr]. */
+private fun setExtras(first: Int, steps: Int, hr: Int): String {
+    val bound = EXTRA_COLUMNS.withIndex().associate { (i, column) -> column to "?${first + i}" } + mapOf("steps" to "?$steps", "hr" to "?$hr")
+    val together = lightAndMovement(new = bound::getValue, old = { it })
+    return EXTRA_COLUMNS.joinToString { "$it = ${together[it] ?: "COALESCE(${bound[it]}, $it)"}" }
+}
+
+/**
+ * The light and the movement of a minute stay together, as one band told them. Of two bands it is the one that saw somebody, by steps or
+ * by a pulse, and if both did, or neither, the one that moved more: one left by the window would light up the night of who sleeps with
+ * the other. [new] and [old] say how to name a column of each side.
+ */
+internal fun lightAndMovement(new: (String) -> String, old: (String) -> String): Map<String, String> {
+    // Any movement fits below this.
+    fun weight(of: (String) -> String) = "(${of(MOVEMENT)} + 65536 * (COALESCE(${of("steps")}, 0) > 0 OR ${of("hr")} IS NOT NULL))"
+    val none = "${old(MOVEMENT)} IS NULL"
+    val better = "${weight(new)} > ${weight(old)}"
+    return mapOf(
+        LIGHT to "CASE WHEN $none THEN COALESCE(${new(LIGHT)}, ${old(LIGHT)}) WHEN $better THEN ${new(LIGHT)} " +
+            "WHEN ${weight(new)} = ${weight(old)} THEN COALESCE(MAX(${new(LIGHT)}, ${old(LIGHT)}), ${new(LIGHT)}, ${old(LIGHT)}) ELSE ${old(LIGHT)} END",
+        MOVEMENT to "CASE WHEN $none OR $better THEN ${new(MOVEMENT)} ELSE ${old(MOVEMENT)} END",
+    )
+}
 
 private fun SQLiteStatement.bindOrNull(index: Int, value: Int?) = if (value == null) bindNull(index) else bindLong(index, value.toLong())
 
@@ -54,7 +79,7 @@ private const val SAW_NOBODY = "?7 IS NULL AND COALESCE(?3, 0) = 0 AND (steps > 
 private val MINUTE_UPDATE = "UPDATE minutes SET tz = ?2, ${MINUTE_COUNTS.withIndex().joinToString { (i, column) -> setLarger(column, 3 + i) }}, " +
     "hr = COALESCE(?7, hr), spo2 = COALESCE(?8, spo2), stress = COALESCE(?9, stress), " +
     "energy = COALESCE(?10, energy), intensity = CASE WHEN intensity IS NOT NULL AND $SAW_NOBODY THEN intensity ELSE COALESCE(?11, intensity) END, " +
-    "abnormal = COALESCE(?12, abnormal), ${setExtras(13)}, " +
+    "abnormal = COALESCE(?12, abnormal), ${setExtras(13, steps = 3, hr = 7)}, " +
     "hr_origin = CASE WHEN ?7 IS NULL AND hr IS NOT NULL THEN hr_origin ELSE $ORIGIN_BAND END, " +
     "spo2_origin = CASE WHEN ?8 IS NULL AND spo2 IS NOT NULL THEN spo2_origin ELSE $ORIGIN_BAND END, " +
     "stress_origin = CASE WHEN ?9 IS NULL AND stress IS NOT NULL THEN stress_origin ELSE $ORIGIN_BAND END WHERE ts = ?1"
@@ -119,12 +144,12 @@ internal fun HealthStore.recoverMinutes(tz: Int, samples: List<MinuteSample>): I
 fun HealthStore.backfillMinuteExtras(samples: List<MinuteSample>): Int {
     var filled = 0
     tx { db ->
-        db.compileStatement("UPDATE minutes SET ${setExtras(2)} WHERE ts = ?1").use { update ->
+        db.compileStatement("UPDATE minutes SET ${setExtras(2, steps = 2 + EXTRA_COLUMNS.size, hr = 3 + EXTRA_COLUMNS.size)} WHERE ts = ?1").use { update ->
             samples.forEach { s ->
                 val extras = s.extras()
                 if (extras.all { it == null }) return@forEach
                 update.bindLong(1, s.time)
-                extras.forEachIndexed { i, v -> update.bindOrNull(i + 2, v) }
+                (extras + s.steps + s.heartRate).forEachIndexed { i, v -> update.bindOrNull(i + 2, v) }
                 filled += update.executeUpdateDelete()
             }
         }
@@ -595,6 +620,17 @@ fun HealthStore.minuteHeartRates(from: Long, to: Long): HeartRates = minutesWith
 
 /** Only when and how much the user walked in [from, to), oldest first. */
 fun HealthStore.minuteSteps(from: Long, to: Long): List<Pair<Long, Int>> = minutesWith("steps", from, to).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
+
+/** The light and the movement of every minute in [from, to), oldest first, also of one that has neither: [LightMovement.measured] tells which of them count. */
+fun HealthStore.lightMinutes(from: Long, to: Long): List<LightMovement.Minute> = readableDatabase.rawQuery(
+    "SELECT ts, $LIGHT, $MOVEMENT, hr > 0, steps > 0 FROM minutes WHERE ts >= ? AND ts < ? ORDER BY ts",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { LightMovement.Minute(it.getLong(0), it.getInt(1), it.getInt(2), it.getInt(3) != 0, it.getInt(4) != 0) } }
+
+/** Whether any minute in [from, to) has light or movement: with the option off the band writes zeros in both. */
+fun HealthStore.hasLightOrMovement(from: Long, to: Long): Boolean = readableDatabase.rawQuery(
+    "SELECT 1 FROM minutes WHERE ts >= ? AND ts < ? AND ($LIGHT > 0 OR $MOVEMENT > 0) LIMIT 1", arrayOf(from.toString(), to.toString()),
+).use { it.moveToFirst() }
 
 private fun HealthStore.minutesWith(column: String, from: Long, to: Long) = readableDatabase.rawQuery(
     "SELECT ts, $column FROM minutes WHERE ts >= ? AND ts < ? AND $column > 0 ORDER BY ts",

@@ -141,6 +141,7 @@
     <string name="control_words_spo2">SpO2 oxigênio saturação sangue</string>
     <string name="control_words_spo2_frequency">SpO2 intervalo minutos saturação</string>
     <string name="control_words_stress">relaxar tensão calma nervoso</string>
+    <string name="control_words_light">luz claridade sol luminosidade lux ritmo circadiano atividade movimento sensor</string>
     <string name="control_words_standing">levantar sedentário sentado mexer lembrete em pé</string>
     <string name="control_words_standing_pause">levantar almoço intervalo cochilo descanso</string>
     <string name="control_words_sleep_mode">dormir hora de dormir horário</string>
