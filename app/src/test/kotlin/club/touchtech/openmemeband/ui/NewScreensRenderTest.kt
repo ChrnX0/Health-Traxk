@@ -77,7 +77,7 @@ class NewScreensRenderTest {
         val days = generateSequence(window.start) { it.plusDays(1) }.takeWhile { it <= window.endInclusive }.toList()
         val read = days.flatMapIndexed { i, d -> if (i % 40 == 17) emptyList() else readings(d, 30, odd = i % 6 == 2) }
         val nights = days.map(::night)
-        return RibbonField.build(window.start, window.endInclusive, read, nights, read, nights, emptyList(), zone)
+        return RibbonField.build(window.start, window.endInclusive, read, nights, emptyList(), zone)
     }
 
     @Test

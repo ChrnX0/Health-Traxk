@@ -102,15 +102,29 @@ class DayRibbonTest {
         assertEquals(1.0, DayRibbon.normal(rows, emptyList(), workouts, zone).compare(140.0, 18, false)!!)
     }
 
+    @Test
+    fun `the days of a fever don't become the normal, nor does the evening its first night began on`() {
+        val rows = (1..20L).flatMap { d -> readings(date.minusDays(d), 10, hr = { m -> (if (m in 420 until 1380) 72 else 55) + if (d <= 12 || d == 13L && m >= 1380) 20 else 0 }) }
+        val nights = (1..20L).map { d -> date.minusDays(d).atStartOfDay(zone).toEpochSecond().let { DayRibbon.Night(it - 3600, it + 7 * 3600, false, emptyList()) } }
+        fun usual(marked: LongRange?) = DayRibbon.normal(rows, nights, emptyList(), zone, (marked ?: LongRange.EMPTY).map { date.minusDays(it).toEpochDay() }.toSet())
+        assertEquals(listOf(-1.0, -1.0), listOf(usual(null).compare(72.0, 15, false), usual(null).compare(55.0, 3, true)))
+        assertEquals(listOf(0.0, 0.0), listOf(usual(1L..12).compare(72.0, 15, false), usual(1L..12).compare(55.0, 3, true)))
+    }
+
     /** The normal said the plain way: every reading looked up among the workouts and naps, and every ten minutes with a list of their own. */
-    private fun plainly(history: List<DayRibbon.Reading>, nights: List<DayRibbon.Night>, workouts: List<DayRibbon.Span>, zone: ZoneId): (Int, Boolean) -> Pair<Double, Double>? {
+    private fun plainly(
+        history: List<DayRibbon.Reading>, nights: List<DayRibbon.Night>, workouts: List<DayRibbon.Span>, zone: ZoneId, unusual: Set<LocalDate>,
+    ): (Int, Boolean) -> Pair<Double, Double>? {
         class Sample(val hour: Int, val day: LocalDate, val hr: Double, val asleep: Boolean)
         val left = workouts + nights.filter { it.nap }.map { DayRibbon.Span(it.start, it.end) }
-        val samples = history.filter { r -> (r.hr ?: 0) > 0 && left.none { r.time in it.start..it.end } }.groupBy { it.time / 600 }.map { (slot, rows) ->
+        fun local(time: Long) = java.time.Instant.ofEpochSecond(time).atZone(zone)
+        val all = history.filter { r -> (r.hr ?: 0) > 0 && left.none { r.time in it.start..it.end } }.groupBy { it.time / 600 }.map { (slot, rows) ->
             val time = slot * 600 + 300
-            val local = java.time.Instant.ofEpochSecond(time).atZone(zone)
-            Sample(local.hour, local.toLocalDate(), DayRibbon.median(rows.map { it.hr!!.toDouble() }), nights.any { !it.nap && it.start <= time && it.end > time })
+            val night = nights.firstOrNull { !it.nap && it.start <= time && it.end > time }
+            Sample(local(time).hour, local(night?.end ?: time).toLocalDate(), DayRibbon.median(rows.map { it.hr!!.toDouble() }), night != null)
         }
+        val days = all.map { it.day }.toSet()
+        val samples = if (days.size >= 28 && (days - unusual).size < 7) all else all.filter { it.day !in unusual }
         fun stat(rows: List<Sample>): Pair<Double, Double>? {
             if (rows.map { it.day }.toSet().size < 5 || rows.size < 20) return null
             val median = DayRibbon.median(rows.map { it.hr })
@@ -141,9 +155,11 @@ class DayRibbonTest {
                 days.filter { r.nextInt(4) == 0 }.map { d -> of(d, r.nextInt(780, 900)).let { DayRibbon.Night(it, it + r.nextInt(20, 90) * 60, true, emptyList()) } }
             // Two at once, and one inside another, as a phone and a band recording the same.
             val workouts = days.flatMap { d -> List(r.nextInt(3)) { of(d, r.nextInt(500, 1300)).let { DayRibbon.Span(it, it + r.nextInt(5, 120) * 60) } } }
-            val expected = plainly(rows, nights, workouts, zone)
+            // None, some or nearly all of the days marked as unusual.
+            val unusual = days.filter { r.nextInt(12) < listOf(0, 3, 11)[seed % 3] }.toSet()
+            val expected = plainly(rows, nights, workouts, zone, unusual)
             for (given in listOf(rows, rows.shuffled(r))) {
-                val normal = DayRibbon.normal(given, nights.shuffled(r), workouts, zone)
+                val normal = DayRibbon.normal(given, nights.shuffled(r), workouts, zone, unusual.map { it.toEpochDay() }.toSet())
                 for (hour in 0..23) for (asleep in listOf(true, false)) {
                     val usual = expected(hour, asleep)
                     for (hr in listOf(50.0, 71.5, 90.0)) {

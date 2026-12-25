@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.DiscoveryStore
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.ReadinessFeedbackStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.StrengthLogStore
@@ -16,6 +17,7 @@ import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.WorkoutSuggestionStore
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.workoutsIn
+import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -359,17 +361,19 @@ class RareButtonsTest : RealApp() {
         assertEquals(250.0, club.touchtech.openmemeband.health.RoutePrivacyStore.load(app).defaultTrimMeters, 0.0)
     }
 
+    /** Eighty nights ending this morning, all much alike but those whose number, from the last one back, is [strained]. */
+    private fun nightsBut(strained: (Int) -> Boolean) = repeat(80) { i ->
+        val start = at(today.minusDays(i + 1L), 23, 10)
+        sleep(start, 420 + i % 3 * 10)
+        put("hrv", "start" to start, "end_ts" to start + 25_200, "tz" to offset(start), "rmssd" to if (strained(i)) 12.0 else 40.0 + i % 5, "windows" to 60, "used" to 60)
+        val midnight = at(today.minusDays(i.toLong()), 0)
+        put("summaries", "ts" to midnight, "tz" to offset(midnight), "steps" to 6000, "resting_hr" to if (strained(i)) 85 else 55 + i % 3, "active_kcal" to 300)
+    }
+
     @Test
     fun `every strained night can be listed and explained`() {
         // Six nights far from the usual, a week apart, after a quiet month.
-        repeat(80) { i ->
-            val start = at(today.minusDays(i + 1L), 23, 10)
-            val strained = i % 7 == 3 && i < 42
-            sleep(start, 420 + i % 3 * 10)
-            put("hrv", "start" to start, "end_ts" to start + 25_200, "tz" to offset(start), "rmssd" to if (strained) 12.0 else 40.0 + i % 5, "windows" to 60, "used" to 60)
-            val midnight = at(today.minusDays(i.toLong()), 0)
-            put("summaries", "ts" to midnight, "tz" to offset(midnight), "steps" to 6000, "resting_hr" to if (strained) 85 else 55 + i % 3, "active_kcal" to 300)
-        }
+        nightsBut { it % 7 == 3 && it < 42 }
         open()
         go(Route.Discoveries)
         val reason = s(R.string.disc_sentinel_yes)
@@ -378,6 +382,36 @@ class RareButtonsTest : RealApp() {
         assertTrue(await { texts().count { it == reason } == 6 })
         tap(reason)
         assertTrue(await { DiscoveryStore.read(app).reasons.values.singleOrNull() == true })
+    }
+
+    /** The same thing had to be said twice: here that there was a reason, and night by night in the diary that they weren't usual ones. */
+    @Test
+    fun `the days of an alert with a reason are marked from there, and it isn't asked again`() {
+        nightsBut { it in 10..12 }
+        open()
+        go(Route.Discoveries)
+        assertSees(s(R.string.disc_sentinel_yes))
+        assertFalse("${texts()}", sees(s(R.string.disc_sentinel_mark)))
+        tap(s(R.string.disc_sentinel_yes))
+        tap(s(R.string.disc_sentinel_mark))
+        tap("Doente")
+        tap("Marcar ")
+        assertSees(s(R.string.disc_sentinel_marked))
+        assertEquals(LifeMode.SICK to today.toEpochDay().let { it - 12..it - 10 }, LifeModeStore.periods(app).single().let { it.mode to it.from..it.to })
+        assertFalse("${texts()}", sees(s(R.string.disc_sentinel_mark)) || s(R.string.disc_sentinel_yes) in texts())
+    }
+
+    @Test
+    fun `an alert on days that were marked before isn't asked about at all`() {
+        nightsBut { it in 10..12 }
+        SleepDiaryStore.save(app, today.toEpochDay() - 11, SleepDiaryStore.Entry(factors = setOf(SleepDiaryStore.Factor.ILLNESS.key)))
+        open()
+        go(Route.Discoveries)
+        assertSees(s(R.string.disc_sentinel_marked))
+        assertFalse("${texts()}", s(R.string.disc_sentinel_yes) in texts())
+        // The rest of the days can still be marked, and the morning warning has its answer.
+        assertSees(s(R.string.disc_sentinel_mark))
+        assertSees(s(R.string.sentinel_morning_title))
     }
 
     @Test

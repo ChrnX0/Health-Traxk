@@ -73,11 +73,13 @@ public class PersonalRange internal constructor(
             )
         }
 
-        /** The range [before] tells, for a number that isn't a [NightMetric], can be zero but not less, and is shown whole. */
-        public fun wholeBefore(nights: List<Reading>, day: Long, unusual: Set<Long> = emptySet()): IntRange? {
-            val (centre, spread) = middle(counted(nights, day, unusual).map { it.value }, step = 1.0) ?: return null
-            return (centre - WIDTH * spread).roundToInt().coerceAtLeast(0)..(centre + WIDTH * spread).roundToInt()
-        }
+        /** The range [before] tells, for a number that isn't a [NightMetric]. Less than [step] between two days says nothing. */
+        public fun rangeBefore(days: List<Reading>, day: Long, unusual: Set<Long>, step: Double): ClosedRange<Double>? =
+            middle(counted(days, day, unusual).map { it.value }, step)?.let { (centre, spread) -> centre - WIDTH * spread..centre + WIDTH * spread }
+
+        /** [rangeBefore] for a number that can be zero but not less, and is shown whole. */
+        public fun wholeBefore(nights: List<Reading>, day: Long, unusual: Set<Long> = emptySet()): IntRange? =
+            rangeBefore(nights, day, unusual, step = 1.0)?.let { it.start.roundToInt().coerceAtLeast(0)..it.endInclusive.roundToInt() }
 
         /** The middle of [values] and how far from it a night usually is, [step] at least. */
         private fun middle(values: List<Double>, step: Double): Pair<Double, Double>? {
@@ -105,15 +107,18 @@ public class PersonalRange internal constructor(
 
         /** [counted] for a number that isn't a [NightMetric]: every value is one, zero too. */
         public fun counted(nights: List<Reading>, day: Long, unusual: Set<Long>): List<Reading> =
-            ordinary(nights.filter { it.day in day - WINDOW_DAYS until day }, unusual)
+            ordinary(nights.filter { it.day in day - WINDOW_DAYS until day }, unusual) { it.day }
+
+        /** The [days] that say what is usual of something counted by day, such as the steps: by the same rule as the nights. */
+        public fun ordinaryDays(days: Set<Long>, unusual: Set<Long>): Set<Long> = ordinary(days, unusual) { it }.toSet()
 
         /** [counted] over [window] days. Only for what no screen calls usual. */
         internal fun within(window: Int, metric: NightMetric, nights: List<Reading>, day: Long, source: String?, unusual: Set<Long>): List<Reading> =
-            ordinary(nights.filter { it.day in day - window until day && (it.source == source || metric == NightMetric.SLEEP_MINUTES) }.usable(), unusual)
+            ordinary(nights.filter { it.day in day - window until day && (it.source == source || metric == NightMetric.SLEEP_MINUTES) }.usable(), unusual) { it.day }
 
-        private fun ordinary(recent: List<Reading>, unusual: Set<Long>): List<Reading> {
-            val ordinary = recent.filter { it.day !in unusual }
-            return if (ordinary.size < MIN_NIGHTS && recent.size >= ALWAYS_UNUSUAL) recent else ordinary
+        private fun <T> ordinary(recent: Collection<T>, unusual: Set<Long>, day: (T) -> Long): List<T> {
+            val ordinary = recent.filter { day(it) !in unusual }
+            return if (ordinary.size < MIN_NIGHTS && recent.size >= ALWAYS_UNUSUAL) recent.toList() else ordinary
         }
     }
 }

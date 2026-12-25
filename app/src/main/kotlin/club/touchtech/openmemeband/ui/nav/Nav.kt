@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.ViewModel
+import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.ui.today.Period
 import java.time.LocalDate
 
@@ -89,6 +90,9 @@ sealed interface Route : Serializable {
     data object GoalPauses : Route
     data object WristQuestions : Route
     data object LifeModes : Route
+
+    /** Marks days that went by, those of an alert or of a night in the diary, as [mode] when it is known. */
+    data class MarkDays(val from: LocalDate, val to: LocalDate, val mode: LifeMode? = null) : Route
 
     // Band
     data object Alarms : Route
