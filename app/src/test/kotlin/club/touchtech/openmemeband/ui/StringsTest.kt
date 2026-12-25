@@ -255,16 +255,27 @@ class StringsTest {
                 "\\blocal (record|history|summary|comparison|file|send|request|sleep|night|category|data|health)|keystore|\\bcache\\b|\\bcoverage\\b|\\bsparse|\\bHR\\b|\\bsleep sessions?\\b|" +
                 "\\bdefer|OAuth|evidence|awakening|\\bspm\\b|HRV \\(RMSSD\\)",
         )
+        assertEquals("say it as you would to a friend in", "", found(hard).joinToString("\n"))
+    }
+
+    /** The app compares a person with their own days. With two names for that, one of them reads as something else. */
+    @Test
+    fun `what is usual for a person has one name`() {
+        val other = mapOf("values-pt-rBR" to "\\bhabitua(l|is)\\b", "values" to "\\byour normal\\b")
+        assertEquals("say \"seu normal\" and \"your usual\" in", "", found(other).joinToString("\n"))
+    }
+
+    /** The lines of each folder's texts that hold one of its [words]. */
+    private fun found(words: Map<String, String>): List<String> {
         // What stands for a number, "%2$02d", is no word.
         val filled = Regex("%\\d\\$[\\d.]*[a-z]")
-        val found = hard.flatMap { (folder, words) ->
-            val one = Regex(words, RegexOption.IGNORE_CASE)
+        return words.flatMap { (folder, those) ->
+            val one = Regex(those, RegexOption.IGNORE_CASE)
             File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
                 file.readLines().filter { ("<string " in it || "<item " in it) && "name=\"control_words" !in it && "name=\"traxk_ai_told" !in it }
                     .mapNotNull { line -> one.find(line.substringAfter('>').replace(filled, ""))?.let { "$folder/${file.name} [${it.value.trim()}]: ${line.trim()}" } }
             }
         }
-        assertEquals("say it as you would to a friend in", "", found.joinToString("\n"))
     }
 
     /** What no screen shows any more would go on being translated, checked and shipped. */

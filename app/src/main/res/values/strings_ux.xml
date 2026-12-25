@@ -10,10 +10,10 @@
     <string name="ux_dial_of">of %1$s</string>
     <string name="ux_dial_estimate">about %1$d</string>
     <string name="ux_vital_section">The night\'s numbers</string>
-    <string name="ux_vital_within">Your normal</string>
-    <string name="ux_vital_above">Above your normal</string>
-    <string name="ux_vital_below">Below your normal</string>
-    <string name="ux_vital_learning">Learning your normal</string>
+    <string name="ux_vital_within">In your usual</string>
+    <string name="ux_vital_above">Above your usual</string>
+    <string name="ux_vital_below">Below your usual</string>
+    <string name="ux_vital_learning">Learning your usual</string>
     <string name="ux_vital_resting">Resting heart</string>
     <string name="ux_vital_hrv">Variability</string>
     <string name="ux_vital_breathing">Breathing</string>

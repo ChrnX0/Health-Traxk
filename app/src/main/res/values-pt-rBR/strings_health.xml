@@ -300,9 +300,9 @@
     <string name="trends_form_fitness">Condicionamento %1$d</string>
     <string name="trends_form_fatigue">Fadiga %1$d</string>
     <string name="trends_hrv_title">VFC noturna</string>
-    <string name="trends_hrv_within">Dentro do habitual</string>
-    <string name="trends_hrv_below">Abaixo do habitual</string>
-    <string name="trends_hrv_above">Acima do habitual</string>
+    <string name="trends_hrv_within">No seu normal</string>
+    <string name="trends_hrv_below">Abaixo do seu normal</string>
+    <string name="trends_hrv_above">Acima do seu normal</string>
     <string name="trends_hrv_week">Média de 7\u00A0dias: %1$d\u00A0ms</string>
     <string name="trends_hrv_range">Seu normal das últimas 6\u00A0semanas vai de %1$d\u00A0a\u00A0%2$d\u00A0ms</string>
     <string name="info_about">Sobre %1$s</string>

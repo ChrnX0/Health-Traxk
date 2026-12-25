@@ -96,7 +96,7 @@ class BrokenNightTest : InTheMorning() {
         assertSees("Hora de dormir 21:30")
         go(Route.Sleep())
         tap("Comparar")
-        assertSees("Início habitual do sono às 21:30")
+        assertSees("Seu sono costuma começar às 21:30")
         tap("Semana")
         assertSees("21:30 → 06:15")
     }

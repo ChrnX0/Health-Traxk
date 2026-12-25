@@ -93,7 +93,7 @@ class TrainingWeeksScreenTest : RealApp() {
         assertExactly("Abaixo do seu normal, de 69 a 228 pontos")
         tap("Semana anterior")
         assertExactly("120 pontos")
-        assertSees("Dentro do seu normal, ")
+        assertSees("No seu normal, ")
         assertFalse("no week in this one's past is this week", sees("Esta semana"))
     }
 

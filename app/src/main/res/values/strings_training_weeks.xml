@@ -13,7 +13,7 @@
     <string name="weeks_range">%1$s\u00A0to\u00A0%2$s</string>
     <string name="weeks_range_to">up to %1$s</string>
     <string name="weeks_usual">Your usual is %1$s a week</string>
-    <string name="weeks_within">Within your usual, %1$s</string>
+    <string name="weeks_within">In your usual, %1$s</string>
     <string name="weeks_above">Above your usual, %1$s</string>
     <string name="weeks_already_above">Already above your usual, %1$s</string>
     <string name="weeks_below">Below your usual, %1$s</string>

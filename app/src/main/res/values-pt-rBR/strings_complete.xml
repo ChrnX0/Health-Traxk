@@ -575,7 +575,7 @@
     <string name="import_device">%1$s\u00A0· %2$s</string>
     <string name="info_form_how">Um número negativo não é ruim. Ele indica que esta semana foi mais intensa do que sua média de 6\u00A0semanas, o que é normal quando você aumenta o ritmo. Um número positivo indica um período mais leve ou de descanso. Use como contexto, junto com o que você sente, e não como nota.</string>
     <string name="info_form_what">A forma física compara duas médias móveis da carga de treino: o condicionamento (cerca de 6\u00A0semanas) menos a fadiga (cerca de 1\u00A0semana).</string>
-    <string name="info_hrv_how">Não existe um número “bom” universal. A VFC normal varia muito entre pessoas (cerca de 20 a mais de 100\u00A0ms) e muda com a idade. Compare apenas com sua faixa habitual e observe a tendência de vários dias, não uma única noite. É comum ela cair depois de uma refeição tardia, sono ruim, viagem, álcool ou treino pesado, e ela costuma voltar sozinha.</string>
+    <string name="info_hrv_how">Não existe um número “bom” universal. A VFC normal varia muito entre pessoas (cerca de 20 a mais de 100\u00A0ms) e muda com a idade. Compare só com o seu normal e observe a tendência de vários dias, não uma única noite. É comum ela cair depois de uma refeição tardia, sono ruim, viagem, álcool ou treino pesado, e ela costuma voltar sozinha.</string>
     <string name="info_hrv_what">A VFC noturna (RMSSD, em milissegundos) mede as pequenas variações naturais no tempo entre os batimentos durante o sono, estimadas pelo sensor de pulso da pulseira.</string>
     <string name="info_load_how">A pulseira classifica o total em relação às suas últimas semanas. Mais alto não é sempre melhor: uma carga constante, com dias de recuperação, costuma ser mais sustentável do que grandes picos.</string>
     <string name="info_load_what">O total da carga de treino dos últimos 7\u00A0dias, estimado pela pulseira com a frequência cardíaca e a duração dos treinos registrados.</string>
@@ -902,7 +902,7 @@
     <string name="trends_form_building_about">A carga recente é maior do que a média de 6\u00A0semanas.</string>
     <string name="trends_form_fresh">Descansado</string>
     <string name="trends_form_fresh_about">A carga recente é mais leve do que sua média de 6\u00A0semanas.</string>
-    <string name="trends_form_neutral">Carga habitual</string>
+    <string name="trends_form_neutral">Carga na média</string>
     <string name="trends_form_neutral_about">A carga recente corresponde à sua média de 6\u00A0semanas.</string>
     <string name="trends_form_note">Diferença entre as médias de carga de 6\u00A0semanas e 1\u00A0semana</string>
     <string name="trends_form_overreaching">Carga muito elevada</string>

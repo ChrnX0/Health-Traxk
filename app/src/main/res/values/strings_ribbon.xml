@@ -2,9 +2,9 @@
 <resources>
     <!-- How the day is told: the ribbon, its legend and the list. -->
     <string name="ribbon_legend_title">How to read the ribbon</string>
-    <string name="ribbon_legend_low">Heart rate below your normal at that hour</string>
-    <string name="ribbon_legend_normal">Heart rate at your normal</string>
-    <string name="ribbon_legend_high">Heart rate above your normal</string>
+    <string name="ribbon_legend_low">Heart rate below your usual at that hour</string>
+    <string name="ribbon_legend_normal">Heart rate in your usual</string>
+    <string name="ribbon_legend_high">Heart rate above your usual</string>
     <string name="ribbon_legend_unknown">Movement without heart rate, or too little history</string>
     <string name="ribbon_legend_shape">Wider means more movement. Asleep, it leans left in deep sleep and right near waking. Where it breaks, nothing was read.</string>
     <string name="ribbon_asleep_at">asleep %1$s</string>
@@ -13,7 +13,7 @@
     <string name="ribbon_line_nap">Nap, %1$s</string>
     <string name="ribbon_line_workout">%1$s, %2$s</string>
     <string name="ribbon_line_walk">Walk, %1$s steps in %2$s</string>
-    <string name="ribbon_line_pulse">Heart rate above your normal, %1$s</string>
+    <string name="ribbon_line_pulse">Heart rate above your usual, %1$s</string>
     <string name="ribbon_line_gap">No reading, %1$s</string>
     <!-- "On the charger, 55 min": why nothing was read. -->
     <string name="ribbon_line_missing">%1$s, %2$s</string>

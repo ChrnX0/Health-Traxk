@@ -10,11 +10,11 @@
     <string name="field_empty">Nothing was read in this period.</string>
     <string name="field_hint">Each column is a day, from midnight at the top to midnight at the bottom. Touch one to read it, and touch it again to open that day.</string>
     <string name="field_about">One ribbon per day, side by side</string>
-    <string name="field_legend_shape">Paler is asleep. In 7 and 30\u00A0days, wider means more movement. Empty means nothing was read. Every day shown is held against the same normal.</string>
-    <string name="field_tip_above">%1$s\u00A0h well above your normal</string>
-    <string name="field_tip_below">%1$s\u00A0h well below your normal</string>
+    <string name="field_legend_shape">Paler is asleep. In 7 and 30\u00A0days, wider means more movement. Empty means nothing was read. Every day shown is held against the same usual.</string>
+    <string name="field_tip_above">%1$s\u00A0h well above your usual</string>
+    <string name="field_tip_below">%1$s\u00A0h well below your usual</string>
     <string name="field_tip_hours">%1$s\u00A0h read</string>
-    <string name="field_tip_read">%1$s\u00A0h read, within your normal</string>
+    <string name="field_tip_read">%1$s\u00A0h read, within your usual</string>
     <string name="explore_title">Explorer</string>
     <string name="explore_row_sub">Put two of your numbers together</string>
     <string name="explore_same_day">On the same day</string>

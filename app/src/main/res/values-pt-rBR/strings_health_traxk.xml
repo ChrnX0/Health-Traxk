@@ -7,7 +7,7 @@
     <string name="traxk_sleep_compare_periods">Comparar períodos de sono</string>
     <string name="traxk_sleep_compare_since">A partir de %1$s</string>
     <string name="traxk_sleep_compare_missing">Faltam noites: são precisas 3 com a duração medida, sem contar as atípicas.</string>
-    <string name="traxk_sleep_compare_regularity">Variação habitual do horário de dormir\u00A0· %1$d\u00A0min (%2$s)</string>
+    <string name="traxk_sleep_compare_regularity">Seu horário de dormir costuma variar %1$d\u00A0min (%2$s)</string>
     <plurals name="traxk_sleep_compare_rested">
         <item quantity="one">Com disposição em %1$d de %2$d manhã avaliada</item>
         <item quantity="many">Com disposição em %1$d de %2$d manhãs avaliadas</item>
@@ -85,10 +85,10 @@
     <string name="traxk_sleep_briefing_permission">Permita as notificações do Health-Traxk nas configurações do Android.</string>
     <string name="traxk_sleep_briefing_ready">Seu resumo do sono</string>
     <string name="traxk_sleep_briefing_duration">Sono registrado\u00A0· %1$s</string>
-    <string name="traxk_sleep_bedtime">Início habitual do sono às %1$s\u00A0· %2$s</string>
-    <string name="traxk_sleep_bedtime_close">Seu sono começou perto do horário habitual.</string>
-    <string name="traxk_sleep_bedtime_later">Seu sono começou %1$s depois do horário habitual.</string>
-    <string name="traxk_sleep_bedtime_earlier">Seu sono começou %1$s antes do horário habitual.</string>
+    <string name="traxk_sleep_bedtime">Seu sono costuma começar às %1$s\u00A0· %2$s</string>
+    <string name="traxk_sleep_bedtime_close">Seu sono começou perto do horário normal.</string>
+    <string name="traxk_sleep_bedtime_later">Seu sono começou %1$s depois do horário normal.</string>
+    <string name="traxk_sleep_bedtime_earlier">Seu sono começou %1$s antes do horário normal.</string>
     <string name="traxk_import_opening">Abrindo arquivos…</string>
     <string name="traxk_import_vitals">Lendo frequência cardíaca, passos e sono…</string>
     <string name="traxk_import_daily">Lendo totais diários…</string>
@@ -153,7 +153,7 @@
     <string name="traxk_google_system">Backup da Conexão Saúde</string>
     <string name="traxk_google_system_sub">Abra a Conexão Saúde para conferir se o celular oferece exportação agendada e destino na nuvem.</string>
     <string name="traxk_personal_patterns">Seu padrão</string>
-    <string name="traxk_pattern_sleep_short">Você registrou %1$s de sono a menos que o habitual. Se isso se repetir, veja se consegue reservar mais tempo para dormir.</string>
+    <string name="traxk_pattern_sleep_short">Você registrou %1$s de sono a menos que o seu normal. Se isso se repetir, veja se consegue reservar mais tempo para dormir.</string>
     <string name="traxk_pattern_rest_high">Sua frequência cardíaca em repouso ficou acima do seu normal. Compare alguns dias e observe mudanças no sono, nos treinos ou na rotina.</string>
     <string name="traxk_pattern_hrv_low">A VFC noturna ficou abaixo do seu normal. Observe várias noites antes de tirar uma conclusão.</string>
     <string name="traxk_pattern_review">Compare as leituras de hoje com seu histórico recente.</string>
@@ -194,8 +194,8 @@
     <string name="traxk_sleep_pattern_history">Referência de %1$s em %2$s com estágios registrados.</string>
     <string name="traxk_sleep_pattern_building">São necessárias pelo menos %1$d\u00A0noites anteriores com estágios registrados para comparar seu padrão.</string>
     <string name="traxk_sleep_pattern_unknown">Faltam totais por estágio nesta noite. Confira o monitoramento de sono na pulseira e veja se aparecem após a próxima sincronização.</string>
-    <string name="traxk_sleep_pattern_short">Você registrou %1$s a menos que o habitual. Se isso se repetir, reveja o horário de dormir e reserve mais tempo para o sono.</string>
-    <string name="traxk_sleep_pattern_long">Você registrou %1$s a mais que o habitual. Observe várias noites antes de tirar uma conclusão.</string>
+    <string name="traxk_sleep_pattern_short">Você registrou %1$s a menos que o seu normal. Se isso se repetir, reveja o horário de dormir e reserve mais tempo para o sono.</string>
+    <string name="traxk_sleep_pattern_long">Você registrou %1$s a mais que o seu normal. Observe várias noites antes de tirar uma conclusão.</string>
     <string name="traxk_sleep_pattern_similar">Esta noite ficou no seu normal. Continue acompanhando para ver se o padrão se mantém.</string>
     <plurals name="traxk_workouts_count">
         <item quantity="one">%,d\u00A0treino</item>

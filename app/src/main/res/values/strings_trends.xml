@@ -131,9 +131,9 @@
     <string name="trends_readiness_note">HRV and resting heart rate against what is usual for you, with sleep and recent load</string>
     <string name="trends_hrv_title">Overnight HRV</string>
     <string name="trends_hrv_unit">ms</string>
-    <string name="trends_hrv_within">Typical</string>
-    <string name="trends_hrv_below">Lower than usual</string>
-    <string name="trends_hrv_above">Higher than usual</string>
+    <string name="trends_hrv_within">In your usual</string>
+    <string name="trends_hrv_below">Below your usual</string>
+    <string name="trends_hrv_above">Above your usual</string>
     <!-- "Monday night" -->
     <string name="trends_hrv_night">%1$s\u00A0night</string>
     <string name="trends_hrv_week">7-day average %1$d\u00A0ms</string>

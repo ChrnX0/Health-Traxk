@@ -68,7 +68,7 @@
 
     <string name="traxk_morning_title">Morning summary</string>
     <string name="traxk_morning_evidence">Show the numbers</string>
-    <string name="traxk_morning_evidence_sleep">Asleep\u00A0%1$s\u00A0· usual\u00A0%2$s\u00A0· compared with %3$s</string>
+    <string name="traxk_morning_evidence_sleep">Asleep\u00A0%1$s\u00A0· your usual\u00A0%2$s\u00A0· compared with %3$s</string>
     <string name="traxk_morning_evidence_bedtime">Fell asleep at %1$s\u00A0· usual time %2$s\u00A0· compared with %3$s</string>
     <string name="traxk_morning_evidence_coverage">Night recorded: %1$d%%\u00A0· without data: %2$d\u00A0min</string>
     <string name="traxk_morning_hide_evidence">Hide the numbers</string>
@@ -815,7 +815,7 @@
     <string name="traxk_alert_quiet_from">From</string>
     <string name="traxk_alert_quiet_until">Until</string>
     <string name="traxk_alert_need_perm">Allow notifications to receive these alerts.</string>
-    <string name="traxk_alert_notification">Different from usual</string>
+    <string name="traxk_alert_notification">Outside your usual</string>
     <string name="traxk_alert_resting_body">Resting heart rate high for you for %1$d\u00A0days.</string>
     <string name="traxk_alert_hrv_body">Night HRV low for you for %1$d\u00A0days.</string>
     <string name="traxk_alert_sleep_body">Sleep at least 1\u00A0h shorter for %1$d\u00A0nights.</string>

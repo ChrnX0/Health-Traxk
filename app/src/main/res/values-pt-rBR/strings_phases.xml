@@ -69,19 +69,19 @@
 
     <string name="traxk_morning_title">Resumo matinal</string>
     <string name="traxk_morning_evidence">Ver os números</string>
-    <string name="traxk_morning_evidence_sleep">Dormindo\u00A0%1$s\u00A0· habitual\u00A0%2$s\u00A0· comparado com %3$s</string>
-    <string name="traxk_morning_evidence_bedtime">Dormiu às %1$s\u00A0· horário habitual %2$s\u00A0· comparado com %3$s</string>
+    <string name="traxk_morning_evidence_sleep">Dormindo\u00A0%1$s\u00A0· seu normal\u00A0%2$s\u00A0· comparado com %3$s</string>
+    <string name="traxk_morning_evidence_bedtime">Dormiu às %1$s\u00A0· horário normal %2$s\u00A0· comparado com %3$s</string>
     <string name="traxk_morning_evidence_coverage">Noite registrada: %1$d%%\u00A0· sem registro: %2$d\u00A0min</string>
     <string name="traxk_morning_hide_evidence">Ocultar os números</string>
     <string name="traxk_morning_local_note">Feito neste celular, com o que a pulseira mediu. Nada é enviado.</string>
-    <string name="traxk_morning_sleep_short">Você dormiu %1$s, %2$s a menos que o habitual (%3$s).</string>
-    <string name="traxk_morning_sleep_long">Você dormiu %1$s, %2$s a mais que o habitual (%3$s).</string>
+    <string name="traxk_morning_sleep_short">Você dormiu %1$s, %2$s a menos que o seu normal (%3$s).</string>
+    <string name="traxk_morning_sleep_long">Você dormiu %1$s, %2$s a mais que o seu normal (%3$s).</string>
     <string name="traxk_morning_sleep_on_target">Você dormiu %1$s, dentro do seu normal (%2$s\u00A0a\u00A0%3$s).</string>
     <string name="traxk_morning_sleep">Você dormiu %1$s.</string>
     <string name="traxk_morning_sleep_missing">Faltam os estágios desta noite, então não dá para comparar quanto você dormiu.</string>
-    <string name="traxk_morning_bedtime_late">O sono começou %1$s depois do seu horário habitual.</string>
-    <string name="traxk_morning_bedtime_early">O sono começou %1$s antes do seu horário habitual.</string>
-    <string name="traxk_morning_bedtime_close">O sono começou perto do seu horário habitual.</string>
+    <string name="traxk_morning_bedtime_late">O sono começou %1$s depois do seu horário normal.</string>
+    <string name="traxk_morning_bedtime_early">O sono começou %1$s antes do seu horário normal.</string>
+    <string name="traxk_morning_bedtime_close">O sono começou perto do seu horário normal.</string>
     <string name="traxk_morning_coverage">A pulseira registrou %1$d%% da noite.</string>
     <plurals name="traxk_morning_coverage_gaps">
         <item quantity="one">A pulseira registrou %2$d%% da noite, com %1$d\u00A0trecho sem registro.</item>
@@ -182,7 +182,7 @@
 
     <string name="traxk_workout_cmp_title">Contra o último parecido</string>
     <string name="traxk_workout_cmp_distance">Distância</string>
-    <string name="traxk_workout_cmp_note">Só contra aquele treino: mesmo esporte e distância parecida (ou duração, em treinos internos). O seu habitual vem de vários.</string>
+    <string name="traxk_workout_cmp_note">Só contra aquele treino: mesmo esporte e distância parecida (ou duração, em treinos internos). O seu normal vem de vários.</string>
 
     <string name="traxk_delete_title">Gerenciar e apagar dados</string>
     <string name="traxk_delete_body">Escolha o que apagar deste celular e de quando.</string>
@@ -806,17 +806,17 @@
     <string name="traxk_ready_out">Fora da conta</string>
     <string name="traxk_alert_channel">Alertas pessoais</string>
     <string name="traxk_alert_title">Alertas pessoais</string>
-    <string name="traxk_alert_sub">O app compara cada dia com o seu próprio habitual e avisa só quando um padrão se repete, uma vez por sequência de dias. Tudo é calculado no celular. Não é diagnóstico.</string>
+    <string name="traxk_alert_sub">O app compara cada dia com o seu normal e avisa só quando um padrão se repete, uma vez por sequência de dias. Tudo é calculado no celular. Não é diagnóstico.</string>
     <string name="traxk_alert_resting">Frequência em repouso alta para você</string>
     <string name="traxk_alert_hrv">VFC baixa para você</string>
-    <string name="traxk_alert_sleep">Noites pelo menos 1\u00A0h mais curtas que o habitual</string>
+    <string name="traxk_alert_sleep">Noites pelo menos 1\u00A0h mais curtas que o seu normal</string>
     <string name="traxk_alert_days">Avisar depois de</string>
     <string name="traxk_alert_days_n">%1$d\u00A0dias</string>
     <string name="traxk_alert_quiet">Horário silencioso</string>
     <string name="traxk_alert_quiet_from">Das</string>
     <string name="traxk_alert_quiet_until">Até</string>
     <string name="traxk_alert_need_perm">Permita notificações para receber estes alertas.</string>
-    <string name="traxk_alert_notification">Fora do seu habitual</string>
+    <string name="traxk_alert_notification">Fora do seu normal</string>
     <string name="traxk_alert_resting_body">Frequência em repouso alta para você há %1$d\u00A0dias.</string>
     <string name="traxk_alert_hrv_body">VFC noturna baixa para você há %1$d\u00A0dias.</string>
     <string name="traxk_alert_sleep_body">Sono pelo menos 1\u00A0h mais curto há %1$d\u00A0noites.</string>
