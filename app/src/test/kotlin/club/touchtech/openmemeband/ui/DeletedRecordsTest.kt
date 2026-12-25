@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.health.DiscoveryStore
+import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.bodyReadings
 import club.touchtech.openmemeband.health.pressureReadings
@@ -115,7 +116,7 @@ class DeletedRecordsTest : WholeTexts() {
             val morning = today.minusDays(daysAgo).atTime(7, 5)
             val weighing = BodyReading(morning, 80.1, fat = 28.1, muscle = 31.9, visceral = 11, bmr = 1717, bmi = 27.0, number = 7)
             val pressure = PressureReading(morning, 121, 78, 61, moved = false, irregular = false, cuffWell = true, wristWell = true)
-            store.putOmron(listOf(weighing, pressure).map { OmronRecord(0, byteArrayOf(1), it) }, zone)
+            store.putOmron(listOf(weighing, pressure).map { OmronRecord(0, byteArrayOf(1), it) }, OmronOwner("5f1c09aa", 0), zone)
         }
         page()
         tap("Balança e pressão")

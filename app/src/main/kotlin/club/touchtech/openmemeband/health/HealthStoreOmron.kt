@@ -20,6 +20,12 @@ import java.time.ZoneOffset
  */
 internal data class OwnReading<out T : OmronReading>(val id: Long, val at: Long, val tz: Int, val reading: T)
 
+/** Whose a measurement is: the device that it came from, by a mark that says nothing of it, and which of its people, counted from zero. */
+internal data class OmronOwner(val device: String, val person: Int)
+
+/** The device counts its people from one. */
+private val OmronOwner.shown: Int get() = person + 1
+
 private val OmronModel.table: String get() = if (this == OmronModel.SCALE) "body_readings" else "pressure_readings"
 
 /** In `deleted_records`, a measurement of each device by its id, and not a stretch of time as most kinds are. */
@@ -53,10 +59,10 @@ private fun ContentValues.put(reading: OmronReading) = when (reading) {
 }
 
 /**
- * Keeps those of the [records] that aren't here yet, but for what the person deleted. The devices know no time zone, so their hours are taken
- * as those of [zone]. Returns how many came new; with none, nobody is told that the store changed.
+ * Keeps those of the [records], all of one [owner], that aren't here yet, but for what the person deleted. The devices know no time zone, so
+ * their hours are taken as those of [zone]. Returns how many came new; with none, nobody is told that the store changed.
  */
-internal fun HealthStore.putOmron(records: List<OmronRecord>, zone: ZoneId = ZoneId.systemDefault()): Int {
+internal fun HealthStore.putOmron(records: List<OmronRecord>, owner: OmronOwner, zone: ZoneId = ZoneId.systemDefault()): Int {
     var new = 0
     tx { db ->
         val deleted = OmronModel.entries.associateWith { model ->
@@ -69,6 +75,8 @@ internal fun HealthStore.putOmron(records: List<OmronRecord>, zone: ZoneId = Zon
                 put("at", time.toEpochSecond())
                 put("tz", time.offset.totalSeconds)
                 put(record.reading)
+                put("device", owner.device)
+                put("person", owner.shown)
                 put("raw", record.bytes.toHexString())
             }
             if (db.insertWithOnConflict(record.reading.model.table, null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1L) new++
@@ -131,13 +139,16 @@ internal fun HealthStore.deleteOmronRange(from: Long, to: Long): Int {
     return deleted
 }
 
-/** Leaves nothing that a [model] measured, not even which ones were deleted: what the device still has may all come again. */
-internal fun HealthStore.forgetOmron(model: OmronModel): Int {
+private const val OF_OTHERS = "device = ? AND person != ?"
+
+/** How many measurements of other people on the [owner]'s device are here. Any at all, and somebody else was picked on it before. */
+internal fun HealthStore.countOmronOfOthers(model: OmronModel, owner: OmronOwner): Int =
+    readableDatabase.rawQuery("SELECT COUNT(*) FROM ${model.table} WHERE $OF_OTHERS", arrayOf(owner.device, owner.shown.toString())).use { it.moveToFirst(); it.getInt(0) }
+
+/** Takes those out. They aren't remembered as deleted: if that was the mistake, the device still has them. */
+internal fun HealthStore.forgetOmronOfOthers(model: OmronModel, owner: OmronOwner): Int {
     var gone = 0
-    tx { db ->
-        gone = db.delete(model.table, "1", null)
-        db.delete("deleted_records", "kind = ${model.deleted}", null)
-    }
+    tx { gone = it.delete(model.table, OF_OTHERS, arrayOf(owner.device, owner.shown.toString())) }
     if (gone > 0) notifyChanged()
     return gone
 }

@@ -146,13 +146,15 @@ class HealthDataExportTest {
                 OmronRecord(1, byteArrayOf(2, -2), BodyReading(clock("07:06"), 80.0, 28.2, 31.9, 11, 1716, 27.0, number = 8)),
                 OmronRecord(0, byteArrayOf(3, -3), PressureReading(clock("07:08:09"), 121, 78, 61, moved = true, irregular = false, cuffWell = true, wristWell = true)),
             ),
+            OmronOwner("5f1c09aa", 1),
             zone,
         )
         val sheets = csv().mapValues { (_, lines) -> lines.map { it.split(",") }.let { rows -> rows.drop(1).map { rows.first().zip(it).toMap() } } }
         fun row(sheet: String, i: Int, vararg columns: String) = sheets.getValue(sheet)[i].let { row -> columns.map { row[it] } }
         assertEquals(
-            listOf("07:05", "80.05", "28.1", "", "11", "1717", "27.0", "7", "01ff"),
-            row("body_readings", 0, "local_time", "kg", "fat", "muscle", "visceral", "bmr", "bmi", "number", "raw").mapIndexed { i, it -> if (i == 0) it!!.drop(11).take(5) else it },
+            listOf("07:05", "80.05", "28.1", "", "11", "1717", "27.0", "7", "5f1c09aa", "2", "01ff"),
+            row("body_readings", 0, "local_time", "kg", "fat", "muscle", "visceral", "bmr", "bmi", "number", "device", "person", "raw")
+                .mapIndexed { i, it -> if (i == 0) it!!.drop(11).take(5) else it },
         )
         assertEquals(listOf("80.0", "8"), row("body_readings", 1, "kg", "number"))
         assertEquals(

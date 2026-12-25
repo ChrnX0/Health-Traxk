@@ -654,16 +654,18 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         /**
          * Schema 17: what the person's own scale and blood pressure monitor measured, read from them and none of it from the band. `id` is the
          * hour on the device's own clock, in seconds since 1970 as if it were in UTC; a scale only tells the minute, so there it is times 65,536
-         * and with the scale's own count added. `at` is the same hour where the phone was when it read it. `raw` is the record as it came, in
+         * and with the scale's own count added. `at` is the same hour where the phone was when it read it. `device` is a mark that tells one
+         * scale or monitor from another, and `person` who the measurement is of, by the number on it. `raw` is the record as it came, in
          * hexadecimal, as nobody knows yet what all of it says.
          */
         private val OMRON_TABLES = listOf(
             "CREATE TABLE IF NOT EXISTS body_readings (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, tz INTEGER NOT NULL, number INTEGER NOT NULL, " +
-                "kg REAL NOT NULL, fat REAL, muscle REAL, visceral INTEGER, bmr INTEGER, bmi REAL, raw TEXT NOT NULL)",
+                "kg REAL NOT NULL, fat REAL, muscle REAL, visceral INTEGER, bmr INTEGER, bmi REAL, device TEXT NOT NULL, person INTEGER NOT NULL, " +
+                "raw TEXT NOT NULL)",
             "CREATE INDEX IF NOT EXISTS body_readings_at ON body_readings (at)",
             "CREATE TABLE IF NOT EXISTS pressure_readings (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, tz INTEGER NOT NULL, systolic INTEGER NOT NULL, " +
                 "diastolic INTEGER NOT NULL, pulse INTEGER NOT NULL, moved INTEGER NOT NULL, irregular INTEGER NOT NULL, cuff_well INTEGER NOT NULL, " +
-                "wrist_well INTEGER NOT NULL, raw TEXT NOT NULL)",
+                "wrist_well INTEGER NOT NULL, device TEXT NOT NULL, person INTEGER NOT NULL, raw TEXT NOT NULL)",
             "CREATE INDEX IF NOT EXISTS pressure_readings_at ON pressure_readings (at)",
         )
 

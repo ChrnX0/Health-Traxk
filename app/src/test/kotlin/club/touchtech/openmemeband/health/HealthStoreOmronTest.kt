@@ -36,6 +36,10 @@ class HealthStoreOmronTest {
 
     private val home = ZoneId.of("America/Sao_Paulo")
 
+    /** On the device that is in use, and by another of the people whom it knows. */
+    private val me = OmronOwner("5f1c09aa", 0)
+    private val another = me.copy(person = 1)
+
     private fun at(time: String): Long = OffsetDateTime.parse("2026-12-$time:00-03:00").toEpochSecond()
 
     private fun weighing(time: String, number: Int, kg: Double = 80.05) =
@@ -44,8 +48,8 @@ class HealthStoreOmronTest {
     private fun pressure(time: String, systolic: Int = 121) =
         PressureReading(LocalDateTime.parse("2026-12-$time:07"), systolic, 78, 61, moved = false, irregular = true, cuffWell = true, wristWell = false)
 
-    private fun put(vararg readings: OmronReading, zone: ZoneId = home) =
-        store.putOmron(readings.mapIndexed { place, it -> OmronRecord(place, byteArrayOf(place.toByte(), 0x7F, -1), it) }, zone)
+    private fun put(vararg readings: OmronReading, of: OmronOwner = me, zone: ZoneId = home) =
+        store.putOmron(readings.mapIndexed { place, it -> OmronRecord(place, byteArrayOf(place.toByte(), 0x7F, -1), it) }, of, zone)
 
     private fun weighings() = store.bodyReadings(0, Long.MAX_VALUE).map { it.reading }
     private fun pressures() = store.pressureReadings(0, Long.MAX_VALUE).map { it.reading }
@@ -121,12 +125,22 @@ class HealthStoreOmronTest {
     }
 
     @Test
-    fun `forgetting what one device measured leaves the other's, and it may all come again`() {
+    fun `when it turns out that they are another person's only those go, and they come again if it was wrong`() {
+        put(weighing("20T07:05", 3), of = OmronOwner("theonebefore", 1))
         put(weighing("24T07:05", 7), weighing("25T07:05", 8), pressure("24T07:08"))
         store.deleteOmron(OmronModel.SCALE, store.bodyReadings(0, Long.MAX_VALUE).first().id)
-        assertEquals(1, store.forgetOmron(OmronModel.SCALE))
-        assertEquals(emptyList<BodyReading>() to 1, weighings() to pressures().size)
-        assertEquals(2, put(weighing("24T07:05", 7), weighing("25T07:05", 8)))
+        assertEquals("they are the person's", 0, store.countOmronOfOthers(OmronModel.SCALE, me))
+        assertEquals(1, store.countOmronOfOthers(OmronModel.SCALE, another))
+        assertEquals(1, store.forgetOmronOfOthers(OmronModel.SCALE, another))
+        put(weighing("24T19:00", 2, kg = 61.0), of = another)
+        assertEquals("what another scale measured has nothing to do with it", listOf(2, 3), weighings().map { it.number })
+        assertEquals(1, pressures().size)
+
+        assertEquals(1, store.forgetOmronOfOthers(OmronModel.SCALE, me))
+        assertEquals("the one that the person deleted stays out", 1, put(weighing("24T07:05", 7), weighing("25T07:05", 8)))
+        val before = store.changes.value
+        assertEquals(0, store.forgetOmronOfOthers(OmronModel.SCALE, me))
+        assertEquals(before, store.changes.value)
     }
 
     @Test
