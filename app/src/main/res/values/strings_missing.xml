@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Why pieces of a day, or a night, have no readings: what the band noted that it was doing. -->
+<resources>
+    <string name="missing_title">Why readings are missing</string>
+    <string name="missing_charging">On the charger</string>
+    <string name="missing_empty">Out of battery</string>
+    <string name="missing_charge">charged from %1$d%% to %2$d%%</string>
+    <string name="missing_all_day">all day</string>
+    <string name="missing_how_who">The band itself notes when it is put on, taken off, charged and turned off. What took less than 10\u00A0minutes isn’t listed.</string>
+    <string name="missing_how_gap">When readings are missing and no reason is given, the band noted none, or its notes haven’t been synced yet.</string>
+
+    <!-- A night without sleep -->
+    <string name="missing_night_off">The band was off the wrist from %1$s to %2$s.</string>
+    <string name="missing_night_charging">The band was on the charger from %1$s to %2$s.</string>
+    <string name="missing_night_turned_off">The band was turned off from %1$s to %2$s.</string>
+    <string name="missing_night_empty">The band was out of battery from %1$s to %2$s.</string>
+    <string name="missing_unknown">No reason noted</string>
+    <string name="missing_whole_night_off">The band was off the wrist all night.</string>
+    <string name="missing_whole_night_charging">The band was on the charger all night.</string>
+    <string name="missing_whole_night_turned_off">The band was turned off all night.</string>
+    <string name="missing_whole_night_empty">The band was out of battery all night.</string>
+</resources>

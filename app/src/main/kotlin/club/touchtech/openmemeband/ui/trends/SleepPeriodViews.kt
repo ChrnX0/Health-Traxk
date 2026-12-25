@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.MissingReadings.Why
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.SleepStageAverages
 import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
@@ -56,6 +57,7 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -70,6 +72,7 @@ import club.touchtech.openmemeband.ui.today.StatCard
 import club.touchtech.openmemeband.ui.today.Swatch
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.timeFormat
+import club.touchtech.openmemeband.ui.today.title
 import club.touchtech.openmemeband.ui.today.weekdayLetter
 import java.time.Instant
 import java.time.LocalDate
@@ -97,9 +100,13 @@ internal fun LazyListScope.sleepPeriod(
         item(key = "empty") {
             NoDataCard(
                 stringResource(if (nights.isNotEmpty()) R.string.sleep_no_stages_period else if (month) R.string.sleep_no_data_month else R.string.sleep_no_data_week),
+                explained = data.noNight.size * 2 >= data.past.size,
             )
         }
-        if (data.past.all { it.main == null }) return
+        if (data.past.all { it.main == null }) {
+            if (data.noNight.isNotEmpty()) missingNights(data, today)
+            return
+        }
     }
     val goalMin = goalHours * 60
     if (counted.isNotEmpty()) item(key = "hero") {
@@ -250,23 +257,42 @@ internal fun LazyListScope.sleepPeriod(
         }
     }
 
-    val missing = data.past.filter { it.date.isBefore(today) && it.main == null }.map { it.date }
-    if (missing.isNotEmpty()) {
-        item(key = "missing-nights") {
-            val locale = uiLocale()
-            val formatter = remember(locale) { ShortDate.DAY.format(locale) }
-            DetailCard {
-                Text(stringResource(R.string.traxk_sleep_missing_dates), style = Omb.text.cardTitle, color = Omb.colors.text)
-                Text(
-                    missing.stretches().map { run ->
-                        val from = formatter.format(run.start)
-                        if (run.start == run.endInclusive) from else stringResource(R.string.disc_span, from, formatter.format(run.endInclusive))
-                    }.joinToString("\u00A0· "),
-                    style = Omb.text.rowSub, color = Omb.colors.text)
-                Text(stringResource(R.string.traxk_sleep_missing_dates_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+    missingNights(data, today)
+}
+
+/** The days without sleep, by what the band was doing, and then those that nothing explains. */
+private fun LazyListScope.missingNights(data: SleepPeriodData, today: LocalDate) {
+    val missing = data.nightsMissing(today)
+    if (missing.isEmpty()) return
+    item(key = "missing-nights") {
+        val c = Omb.colors
+        val byCause = missing.groupBy { data.noNight[it]?.why }
+        DetailCard {
+            WholeText(stringResource(R.string.traxk_sleep_missing_dates), style = Omb.text.cardTitle, color = c.text)
+            Why.entries.forEach { why -> byCause[why]?.let { MissingDates(stringResource(why.title), it) } }
+            byCause[null]?.let { dates ->
+                if (byCause.size > 1) MissingDates(stringResource(R.string.missing_unknown), dates) else Text(datesText(dates), style = Omb.text.rowSub, color = c.text)
+                Text(stringResource(R.string.traxk_sleep_missing_dates_note), style = Omb.text.rowSub, color = c.textSecondary)
             }
         }
     }
+}
+
+@Composable
+private fun MissingDates(cause: String, dates: List<LocalDate>) = Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    WholeText(cause, style = Omb.text.rowTitle, color = Omb.colors.text)
+    Text(datesText(dates), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+}
+
+/** "3 dez. a 5 dez. · 9 dez." */
+@Composable
+private fun datesText(dates: List<LocalDate>): String {
+    val locale = uiLocale()
+    val formatter = remember(locale) { ShortDate.DAY.format(locale) }
+    return dates.stretches().map { run ->
+        val from = formatter.format(run.start)
+        if (run.start == run.endInclusive) from else stringResource(R.string.disc_span, from, formatter.format(run.endInclusive))
+    }.joinToString("\u00A0· ")
 }
 
 /** Days in a row as one stretch: a month without the band is one line, not thirty dates. */

@@ -275,7 +275,7 @@ internal fun NewTodayTab(
             }
         }
         // Each row by itself, made as it comes into sight: all of them at once held the list up while it scrolled.
-        if (empty) item(key = "empty") { EmptyDay() } else tiles.forEach { row ->
+        if (empty) item(key = "empty") { data?.value?.let { EmptyDay(it) } } else tiles.forEach { row ->
             item(key = "cards ${row.first()}") {
                 data?.value?.let { TileRow(row, TileData(it, extras, dayLive(), counted.value, isToday, vm.target(GoalKind.STANDING), light)) }
             }
@@ -366,7 +366,8 @@ private fun openItem(item: DayItem, day: LocalDate, navigator: Navigator, start:
             MomentKind.WORKOUT -> navigator.push(Route.Workout(item.moment.start))
             MomentKind.WALK -> navigator.push(Route.MetricDetail(Metric.STEPS, day))
             MomentKind.PULSE_HIGH -> navigator.push(Route.MetricDetail(Metric.HEART_RATE, day))
-            MomentKind.NO_READING -> Unit
+            // The page that has every such time of the day, and why.
+            MomentKind.NO_READING -> if (item.moment.missing != null) navigator.push(Route.MetricDetail(Metric.HEART_RATE, day))
         }
         is DayItem.Next -> when (item.item.kind) {
             DayAhead.Kind.ALARM ->
@@ -534,8 +535,9 @@ private fun whyText(h: TodayStory.Headline, page: TodayPage, extras: DayExtras?,
     val night = h.kind in listOf(TodayStory.Kind.SLEPT_LESS, TodayStory.Kind.SLEPT_USUAL, TodayStory.Kind.SLEPT_MORE, TodayStory.Kind.SLEPT)
     return when {
         h.kind == TodayStory.Kind.WORKOUT_NEXT -> extras?.readiness?.score?.let { stringResource(R.string.day_why_readiness, it.value) + " " + readinessReason(it.reason) }
-        h.kind == TodayStory.Kind.NO_NIGHT -> stringResource(R.string.day_no_night_why)
+        h.kind == TodayStory.Kind.NO_NIGHT -> page.noNight?.nightText() ?: stringResource(R.string.day_no_night_why)
         h.kind == TodayStory.Kind.IN_BED -> stringResource(R.string.day_in_bed_why)
+        h.kind == TodayStory.Kind.NOTHING -> page.ribbon.awayText()
         !night -> null
         else -> stoodOut(page.vitals, page.stages)?.first() ?: steps?.let { stringResource(R.string.day_steps, formatInt(it)) }
     }

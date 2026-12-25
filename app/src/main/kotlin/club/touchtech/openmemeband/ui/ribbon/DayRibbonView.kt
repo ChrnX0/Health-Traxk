@@ -33,8 +33,10 @@ import club.touchtech.openmemeband.protocol.activity.DayRibbon.MomentKind
 import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbColors
+import club.touchtech.openmemeband.ui.today.chargeText
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.timeFormat
+import club.touchtech.openmemeband.ui.today.title
 import club.touchtech.openmemeband.ui.workouts.sportName
 import java.time.Instant
 import java.time.ZoneId
@@ -171,7 +173,10 @@ internal fun momentText(m: DayRibbon.Moment, sport: Int): String {
         MomentKind.WORKOUT -> stringResource(R.string.ribbon_line_workout, sportName(sport), length)
         MomentKind.WALK -> stringResource(R.string.ribbon_line_walk, "%,d".format(locale(), m.steps), length)
         MomentKind.PULSE_HIGH -> stringResource(R.string.ribbon_line_pulse, length)
-        MomentKind.NO_READING -> stringResource(R.string.ribbon_line_gap, length)
+        MomentKind.NO_READING -> m.missing?.let { missing ->
+            val why = stringResource(missing.why.title)
+            missing.chargeText()?.let { stringResource(R.string.ribbon_line_missing_charge, why, length, it) } ?: stringResource(R.string.ribbon_line_missing, why, length)
+        } ?: stringResource(R.string.ribbon_line_gap, length)
     }
 }
 

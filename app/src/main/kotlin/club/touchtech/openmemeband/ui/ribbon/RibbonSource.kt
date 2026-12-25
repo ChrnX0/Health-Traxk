@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.health.dailySteps
 import club.touchtech.openmemeband.health.minuteHeartRates
 import club.touchtech.openmemeband.health.minuteSteps
 import club.touchtech.openmemeband.health.minutes
+import club.touchtech.openmemeband.health.missing
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.workoutsIn
@@ -67,6 +68,6 @@ internal object RibbonSource {
     fun day(store: HealthStore, date: LocalDate, zone: ZoneId, normal: DayRibbon.Normal): DayRibbon.Day {
         val (start, end) = LocalDayWindow.bounds(date, zone)
         val from = start - 86_400
-        return DayRibbon.build(date, zone, readings(store, from, end), nights(store, from, end), workouts(store, from, end), normal)
+        return DayRibbon.build(date, zone, readings(store, from, end), nights(store, from, end), workouts(store, from, end), normal, store.missing(from, end))
     }
 }
