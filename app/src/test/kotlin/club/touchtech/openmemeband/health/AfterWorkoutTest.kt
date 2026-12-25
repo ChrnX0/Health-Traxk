@@ -189,9 +189,17 @@ class AfterWorkoutTest {
 
     private fun TestScope.hub() = HealthHub(context, link, backgroundScope).also { runCurrent() }
 
-    private fun HealthHub.strength(status: Int? = null) = onBand(
-        Incoming.Workout(if (status == null) WorkoutMessage.Open(STRENGTH, listOf(1, 2), null) else WorkoutMessage.Status(null, STRENGTH, status, emptyList())),
-    )
+    /** The page of a strength workout opens on the wrist. */
+    private fun HealthHub.opens() = onBand(Incoming.Workout(WorkoutMessage.Open(STRENGTH, listOf(2), null)))
+
+    private fun HealthHub.strength(status: Int) = onBand(Incoming.Workout(WorkoutMessage.Status(null, STRENGTH, status, emptyList())))
+
+    /** Someone begins one there: it counts 3, 2, 1 before it starts. */
+    private fun HealthHub.strength() {
+        opens()
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(3))
+        strength(status = 0)
+    }
 
     private fun TestScope.pass(seconds: Int, hub: HealthHub, bpm: (Int) -> Int? = { null }) = repeat(seconds) { second ->
         ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
@@ -214,7 +222,6 @@ class AfterWorkoutTest {
     fun `the stream a workout needed goes on after its end without a break`() = runTest {
         val hub = hub()
         hub.strength()
-        hub.strength(status = 0)
         pass(60, hub) { 130 }
         assertEquals(1 to 0, on to off)
         hub.strength(status = 3)
@@ -228,7 +235,6 @@ class AfterWorkoutTest {
     fun `a workout that told its own heart rate has the general stream asked for at its end`() = runTest {
         val hub = hub()
         hub.strength()
-        hub.strength(status = 0)
         repeat(60) {
             hub.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = 140, calories = 57, steps = null, distanceM = null)))
             pass(1, hub)
@@ -273,7 +279,6 @@ class AfterWorkoutTest {
     fun `the band out of reach for a moment after the end costs only that moment`() = runTest {
         val hub = hub()
         hub.strength()
-        hub.strength(status = 0)
         pass(60, hub) { 130 }
         hub.strength(status = 3)
         pass(20, hub) { 130 - it / 2 }
@@ -293,7 +298,6 @@ class AfterWorkoutTest {
     fun `out of reach nobody knows when a workout ended, so nothing is heard after it`() = runTest {
         val hub = hub()
         hub.strength()
-        hub.strength(status = 0)
         pass(60, hub) { 130 }
         link.isReady = false
         link.state.value = LinkState.Waiting(null, 0)

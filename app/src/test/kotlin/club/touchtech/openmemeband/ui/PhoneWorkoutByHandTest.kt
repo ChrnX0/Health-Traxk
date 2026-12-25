@@ -5,10 +5,8 @@ import android.app.Activity
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
-import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -286,19 +284,6 @@ class PhoneWorkoutByHandTest : RealUse() {
         back()
         assertGone("Treino encerrado sem aviso")
         assertEquals(1, stored().size)
-    }
-
-    private fun fix(metres: Int, accuracy: Float) {
-        ShadowSystemClock.advanceBy(Duration.ofMillis(1_100))
-        val place = Location(LocationManager.GPS_PROVIDER).apply {
-            latitude = -23.5 + metres / 111_195.0
-            longitude = -46.6
-            this.accuracy = accuracy
-            time = System.currentTimeMillis()
-            elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
-        }
-        shadowOf(app.getSystemService(LocationManager::class.java)).simulateLocation(place)
-        settle(1)
     }
 
     @Test
