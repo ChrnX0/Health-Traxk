@@ -45,7 +45,7 @@ Ele apaga os dados do app a cada volta, e por isso só aceita um emulador. A ima
 Com 1, 3 e 5 anos de dados. Só vale a pena voltar a isto se mudar o que está escrito aqui:
 
 - **Sincronização de cada hora:** 50 ms de processador. **Serviço conectado e parado:** 25 ms por minuto.
-- **Conexão Saúde:** 35 a 48 ms depois de uma sincronização; o histórico de 3 anos, 9,5 s, uma vez.
+- **Conexão Saúde:** 35 a 48 ms depois de uma sincronização; o histórico de 3 anos, 9,5 s, uma vez. O de 5 anos com um ponto de rota por segundo são 238 MB em 650 pedidos, o maior de 1,2 MB, e o limitador do Android 17 aceita tudo com o app aberto: o teto de 35 MB a cada 15 minutos só vale em segundo plano.
 - **Diário, humor e outros arquivos JSON:** 2 a 4 ms por leitura, com 5 anos.
 - **Registro de força:** 12 ms por leitura e 22 ms por gravação, com 5 anos de quatro treinos por semana. Por isso a leitura fica fora da linha principal (`rememberStrengthLog`), e a anotação só vai para o arquivo quando a digitação para.
 - **Apagar todas as noites de 5 anos:** 3,5 s.
