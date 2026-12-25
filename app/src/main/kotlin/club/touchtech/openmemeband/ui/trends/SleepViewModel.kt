@@ -4,7 +4,7 @@ import club.touchtech.openmemeband.health.CpapWithSleep
 import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.cpapOf
-import club.touchtech.openmemeband.health.breathingRawFile
+import club.touchtech.openmemeband.health.breathingStretches
 import club.touchtech.openmemeband.health.breathing
 import club.touchtech.openmemeband.health.breathingFor
 import club.touchtech.openmemeband.health.over
@@ -110,7 +110,7 @@ data class LoadedSleepDay(
     val readingSources: SourcedSleepReadings? = null,
     /** Some of [readings] are the all-day minute readings, because no sleep file has them. */
     val minuteReadings: Boolean = false,
-    /** The main night's breaths a minute, and the still stretches they were counted in when the sleep file is still here. */
+    /** The main night's breaths a minute, and in each stretch that shows them clearly when the sleep file is still here. */
     val breathing: HealthStore.Breathing? = null,
     val breathingStretches: List<BreathingStretch> = emptyList(),
     /** The night's lowest heart rate and its drop from the day before. */
@@ -311,9 +311,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             points.takeIf { p -> p.isNotEmpty() }?.let { p -> SleepReadingSeries(NightlyHrv.WINDOW_S.toInt(), p) }
         }
         val breathing = if (day.main.nap || day.main.imported) null else store.breathingFor(day.main.start, day.main.end)
-        val breathingStretches = breathing?.seconds?.let { store.breathingRawFile(day.main.start, day.main.end) }
-            ?.let { file -> runCatching { SleepParsers.motion(file) }.getOrNull() }
-            ?.breathing.orEmpty().filter { it.counts && it.end > day.main.start && it.start < day.main.end }
+        val breathingStretches = breathing?.let(store::breathingStretches).orEmpty().filter { it.end > day.main.start && it.start < day.main.end }
         LoadedSleepDay(
             day.date, mainNight, score, extras, noBeats, readings, hrvReadings, shownSources, minuteReadings, breathing, breathingStretches,
             if (day.main.nap) null else store.nightHeart(night.start, readings.heartRate?.samples.orEmpty()),
@@ -487,7 +485,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
                 avgHr = slept?.avgHr,
                 avgSpo2 = slept?.avgSpo2,
                 hrv = hrvByDay[date],
-                breathing = slept?.takeUnless { it.imported }?.let { breathing.over(it.start, it.end) }?.average,
+                breathing = slept?.takeUnless { it.imported }?.let { breathing.over(it.start, it.end) }?.rate,
                 moves = motions[date]?.first?.anHour,
             )
         }

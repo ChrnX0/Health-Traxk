@@ -22,7 +22,7 @@ Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é
 ## Como o app liga
 
 - `DiscoveryHistory` (`:app`) lê o banco, o diário e o registro de firmware e monta o `NightHistory`; `DiscoveryReport.of` roda as contas do último ano. `ChangeDay` roda depois, porque é a mais demorada.
-- VFC e respiração só existem de arquivos da pulseira. A respiração que versões antigas do app mediram e que não deu para medir de novo conta como outra fonte (`DiscoveryHistory.BAND_BEFORE`): nas duas noites conferidas, a conta antiga dava cerca de 1 por minuto a mais. Sono e SpO₂ levam a origem da noite; o repouso conta como importado quando nenhum arquivo da pulseira preencheu aquele dia.
+- VFC e respiração só existem de arquivos da pulseira. Sono e SpO₂ levam a origem da noite; o repouso conta como importado quando nenhum arquivo da pulseira preencheu aquele dia.
 - Uma versão de firmware vira suspeita no último dia em que respondeu, menos a mais nova. A atualização pode ter sido alguns dias depois.
 - `DiscoveryStore` (`discoveries.json`, vai no backup) guarda só as respostas sobre os avisos e os testes. Apagar o diário de um período apaga também as respostas desse período.
 - Marcar um dia de um aviso responde por ele, porque diz que houve motivo (`NightSentinel.reasons`): vale no cartão, na porcentagem dos avisos com motivo e no que falta para ligar o aviso da manhã.
@@ -102,4 +102,4 @@ O silêncio tem preço, e a tela deve dizer isso:
 ## Ainda não verificado
 
 - Nenhuma dessas contas rodou nas noites reais. Quantas têm VFC e respiração aparece em `NightSentinel.Result.coverage`.
-- A respiração vem dos pacotes de sono `0x0A` e `0x00` (tabela `sleep_motion`), também das noites antigas cujo arquivo ainda está guardado. A Band 10 com firmware 3.2.7 envia os dois, e eles vieram nas duas noites conferidas. Falta ver se vêm em todas.
+- A respiração vem dos batimentos (pacotes de sono `0x01`, os mesmos da VFC; tabela `breathing`), também nas noites antigas cujo arquivo ainda está guardado. Eles vieram nas duas noites conferidas. Falta ver em quantas o número aparece.

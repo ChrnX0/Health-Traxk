@@ -214,5 +214,8 @@ class HealthStoreOmronTest {
     }
 }
 
-/** Takes away what schema 17 added, as in a database that an earlier version wrote. */
-internal fun SQLiteDatabase.before17() = listOf("body_readings", "pressure_readings").forEach { execSQL("DROP TABLE $it") }
+/** Takes away what schema 17 and the later ones added, as in a database that an earlier version wrote. */
+internal fun SQLiteDatabase.before17() {
+    before18()
+    listOf("body_readings", "pressure_readings").forEach { execSQL("DROP TABLE $it") }
+}

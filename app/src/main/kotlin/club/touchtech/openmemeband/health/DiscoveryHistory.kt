@@ -14,9 +14,6 @@ import java.time.ZoneId
 /** Reads the signals of each night from the store and what the diary says of it, for the discoveries and for whatever tells what is usual. Changes nothing. Call off the main thread. */
 internal object DiscoveryHistory {
     const val BAND = "band"
-
-    /** The band's readings as versions before schema 12 averaged them. Too different from [BAND] to be one baseline with it. */
-    const val BAND_BEFORE = "band-before"
     const val IMPORT = "import"
 
     /**
@@ -49,8 +46,7 @@ internal object DiscoveryHistory {
             },
             // Both are only ever worked out from the band's own sleep files.
             hrv = store.hrv(from, to).map { NightHistory.Measured(it.start, it.end, it.rmssd, BAND) },
-            breathing = (store.breathing(from, to) - store.hiddenBreathing(from, to).toSet())
-                .map { NightHistory.Measured(it.start, it.end, it.average, if (it.seconds == null) BAND_BEFORE else BAND) },
+            breathing = (store.breathing(from, to) - store.hiddenBreathing(from, to).toSet()).map { NightHistory.Measured(it.start, it.end, it.rate, BAND) },
             resting = store.restingHrs(first, last)
                 .map { Reading(it.day.toEpochDay(), it.bpm.toDouble(), source(it.imported)) }
                 .distinctBy { it.day },

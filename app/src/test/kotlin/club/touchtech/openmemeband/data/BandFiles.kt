@@ -6,7 +6,12 @@ import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Random
+import java.util.TreeMap
 import java.util.zip.CRC32
+import kotlin.math.PI
+import kotlin.math.roundToLong
+import kotlin.math.sin
 
 /** One minute as the band writes it down. 0 means it has no reading, except for the [light] and the [movement] of a band that measures them. */
 data class BandMinute(
@@ -26,11 +31,8 @@ data class BandSleep(val start: Long, val stages: List<Pair<Int, Int>>) {
     val end: Long get() = start + 60L * stages.sumOf { it.second }
 }
 
-/**
- * Movement over a night: the seconds of each, in order, and the breaths a minute the band counts over the stillness one ends, given that
- * stillness's first and last second.
- */
-data class BandMotion(val moves: List<LongRange>, val breaths: (LongRange) -> Int = { 14 })
+/** Movement over a night: the seconds of each, in order. */
+data class BandMotion(val moves: List<LongRange>)
 
 /** A workout as the band keeps it: the pulse of each second that wasn't paused, and what it counted. */
 data class BandWorkout(val sport: Int, val start: Long, val end: Long, val pulse: List<Int>, val kcal: Int)
@@ -138,9 +140,10 @@ object BandFiles {
     /**
      * All-day sleep v5, one 0x10/0x11 pair for each of [sleeps]. The band still says "not finished" long after the person got up, so
      * this does too. [pulse] is one reading every [PULSE_EVERY_S] seconds from the first sleep on. Without a [motion] it is the file of a
-     * band that keeps no record of movement.
+     * band that keeps no record of movement, and without [breaths], how many a minute the person took at each second, of one that keeps no
+     * beats: 0 is a night whose beats don't tell.
      */
-    fun sleep(sleeps: List<BandSleep>, pulse: Int = 54, motion: BandMotion? = null): ActivityFile {
+    fun sleep(sleeps: List<BandSleep>, pulse: Int = 54, motion: BandMotion? = null, breaths: ((Long) -> Double)? = null): ActivityFile {
         val first = sleeps.first()
         val last = sleeps.last()
         val readings = ((last.end - first.start) / PULSE_EVERY_S).toInt()
@@ -149,6 +152,7 @@ object BandFiles {
             .float(0f).le(0, 1).le(last.end - first.start, 4).le(first.start, 4).le(last.end, 4)
             .le(PULSE_EVERY_S, 2).le(readings.toLong(), 2).le(first.start, 4).all(ByteArray(readings) { pulse.toByte() })
         motion?.let { motion(body, first.start, last.end, it) }
+        breaths?.takeIf { pulse > 0 }?.let { beats(body, first.start, last.end, pulse, it) }
         sleeps.forEachIndexed { i, s ->
             fun minutes(stage: Int) = s.stages.filter { it.first == stage }.sumOf { it.second }.toLong()
             packet(body, 0x10, s.start) {
@@ -160,8 +164,32 @@ object BandFiles {
     }
 
     /**
+     * The time between the beats (0x01), in tens of milliseconds: a packet for every ten minutes, with the time they begin, in nanoseconds.
+     * The heart quickens as the person breathes in and slows as they breathe out, and sways by itself too. A sensor on the wrist places each
+     * beat some 10 ms early or late.
+     */
+    private fun beats(body: Body, from: Long, to: Long, pulse: Int, breaths: (Long) -> Double) {
+        val error = Random(from)
+        val packets = TreeMap<Long, ArrayList<Long>>()
+        var at = 0.0
+        var air = 0.0
+        var told = 0L
+        while (from + at < to) {
+            val rate = breaths(from + at.toLong())
+            val packet = from + at.toLong() / MOTION_S * MOTION_S
+            val interval = 60.0 / pulse + (if (rate > 0) 0.025 * sin(2 * PI * air) else 0.0) + 0.02 * sin(2 * PI * at / 25)
+            at += interval
+            air += rate / 60 * interval
+            val next = ((at + 0.01 * error.nextGaussian()) * 100).roundToLong()
+            packets.getOrPut(packet) { ArrayList() } += next - told
+            told = next
+        }
+        for ((begin, intervals) in packets) packet(body, 0x01, begin * 1_000_000_000L) { intervals.forEach { be(it, 1) } }
+    }
+
+    /**
      * Every ten minutes the band files which seconds had movement (0x00) and, for each stillness of 4 seconds or more that ended in them,
-     * how fast the person breathed (0x0A). Both carry the time those ten minutes end, in nanoseconds.
+     * how unsteady the arm still was (0x0A), which says nothing of the breathing. Both carry the time those ten minutes end, in nanoseconds.
      */
     private fun motion(body: Body, from: Long, to: Long, motion: BandMotion) {
         val moves = motion.moves
@@ -176,7 +204,7 @@ object BandFiles {
                 for (stretch in still) {
                     // Written down a second after the movement began.
                     val second = minOf(stretch.last + 2 - start, MOTION_S - 1)
-                    le(second and 0xFF, 1).le(motion.breaths(stretch).toLong(), 1).le(0x2C, 1).le((second shr 8 shl 4) or 1, 1)
+                    le(second and 0xFF, 1).le(27, 1).le(0x2C, 1).le((second shr 8 shl 4) or 1, 1)
                 }
             }
         }

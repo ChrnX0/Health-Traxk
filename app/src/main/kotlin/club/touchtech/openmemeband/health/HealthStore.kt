@@ -8,7 +8,6 @@ import android.database.sqlite.SQLiteOpenHelper
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
-import club.touchtech.openmemeband.protocol.activity.NightBreathing
 import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -219,6 +218,16 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             // Only adds tables, empty until a scale or a monitor is paired.
             OMRON_TABLES.forEach(db::execSQL)
         }
+        if (oldVersion < 18) {
+            // What was kept as breathing wasn't that: it goes, and ActivitySyncer works the breathing out of the raw files.
+            db.execSQL("DROP TABLE breathing")
+            db.execSQL(BREATHING_TABLE)
+            // Android 10 to 13 can't take a column out of a table.
+            db.execSQL("ALTER TABLE sleep_motion RENAME TO sleep_motion_17")
+            db.execSQL(MOTION_TABLE)
+            db.execSQL("INSERT INTO sleep_motion SELECT start, end_ts, tz, seconds, moving, moves, longest_still, file FROM sleep_motion_17")
+            db.execSQL("DROP TABLE sleep_motion_17")
+        }
     }
 
     // --- raw files ---
@@ -311,7 +320,6 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
                     listOf("recovery_hours", "fitness_status", "fitness_level", "fatigue_level", "training_stress"),
             ),
             line("nights", "sleep", "file IS NOT '$IMPORT_FILE'", listOf("in_bed")),
-            line("nights with movement", "sleep_motion", "1", listOf("breaths")),
             "$workouts workouts: ${fields.joinToString().ifEmpty { "none" }}",
         )
     }
@@ -443,14 +451,13 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     data class Hrv(val start: Long, val end: Long, val tz: Int, val rmssd: Double, val windows: Int, val used: Int)
 
     /**
-     * Breaths a minute over the sleep [start]–[end], in the slowest and the fastest of its still stretches too, and the [seconds]
-     * they were counted in. Null [seconds] is how versions before schema 12 did it, for a night that can't be measured again:
-     * a plain average of every reading, however short. See [Hrv] for why it is kept apart from the sleep.
+     * Breaths a minute over the sleep [start]–[end], and between which two of them most of it went, worked out from its beats
+     * ([club.touchtech.openmemeband.protocol.activity.NightBreathing]) in [used] of its [windows]. See [Hrv] for why it is kept apart from the sleep.
      */
-    data class Breathing(val start: Long, val end: Long, val tz: Int, val average: Double, val low: Int, val high: Int, val seconds: Int?)
+    data class Breathing(val start: Long, val end: Long, val tz: Int, val rate: Double, val low: Double, val high: Double, val windows: Int, val used: Int)
 
-    /** How the wrist moved over the sleep [start]–[end], and its [breathing], which is only counted while still; null when that was too little. */
-    data class Motion(val start: Long, val end: Long, val tz: Int, val night: NightMotion, val breathing: NightBreathing?)
+    /** How the wrist moved over the sleep [start]–[end]. */
+    data class Motion(val start: Long, val end: Long, val tz: Int, val night: NightMotion)
 
     // --- workouts ---
 
@@ -515,7 +522,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 17
+        private const val VERSION = 18
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -574,20 +581,16 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         private const val HRV_TABLE = "CREATE TABLE IF NOT EXISTS hrv (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, " +
             "rmssd REAL, windows INTEGER, used INTEGER, file TEXT)"
 
-        /**
-         * Schema 8: breaths a minute over a night, one row per sleep, keyed like [HRV_TABLE]. Nothing is written here since schema 12:
-         * what is in it stays as it was, for the nights [MOTION_TABLE] has nothing of.
-         */
+        /** Schema 18: breaths a minute over a night, worked out from its beats, one row per sleep, keyed like [HRV_TABLE]. */
         private const val BREATHING_TABLE = "CREATE TABLE IF NOT EXISTS breathing (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, " +
-            "average REAL, low INTEGER, high INTEGER, samples INTEGER, file TEXT)"
+            "rate REAL, low REAL, high REAL, windows INTEGER, used INTEGER, file TEXT)"
 
         /**
-         * Schema 12: movement over a night and the breathing counted while it was still, one row per sleep, keyed like [HRV_TABLE].
-         * `seconds` is how much of the sleep the band kept a record of. The `breaths` columns are empty when too little of it was still.
+         * Schema 12: movement over a night, one row per sleep, keyed like [HRV_TABLE]. `seconds` is how much of the sleep the band kept a
+         * record of.
          */
         private const val MOTION_TABLE = "CREATE TABLE IF NOT EXISTS sleep_motion (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, " +
-            "seconds INTEGER, moving INTEGER, moves INTEGER, longest_still INTEGER, breaths REAL, breaths_low INTEGER, breaths_high INTEGER, " +
-            "breaths_seconds INTEGER, file TEXT)"
+            "seconds INTEGER, moving INTEGER, moves INTEGER, longest_still INTEGER, file TEXT)"
 
         /** Columns added in schema 4: pre-reset offsets and last raw band counters on daily summaries. */
         private const val SUMMARY_V4 = "steps_offset INTEGER, steps_band INTEGER, kcal_offset INTEGER, kcal_band INTEGER"

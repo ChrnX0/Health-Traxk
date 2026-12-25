@@ -1,5 +1,5 @@
 """Run after seed.py: adds body energy to the minutes, the light and the movement of each minute for the last 40 days, synthetic
-all-day sleep files (movement of every second and the breathing of each still stretch) for the last NIGHTS (60 when not told), and
+all-day sleep files (movement of every second and the time between beats, which sways as one breathes) for the last NIGHTS (60 when not told), and
 what the band says of each workout: the other fields of its summary and the calories of every second.
 python seed_extra.py health.db [NIGHTS]"""
 import math,sqlite3,random,sys,zlib
@@ -31,28 +31,34 @@ lit(c.execute("select max(ts) from minutes").fetchone()[0]-40*86400)
 MAG=bytes([0xFB,0xFA,0xFC,0xFF,17])
 pk=lambda ty,ts,p:MAG+pack("<Q",ts)+bytes([0,ty])+pack(">H",len(p))+p
 def night(a,b,stages):
-    """0x00 and 0x0A of one night: which seconds moved, and the breaths of each stillness of 4 s or more, noisier the shorter it is."""
-    move=bytearray(b-a); usual=random.gauss(14.6,.5)
+    """0x00 of one night: which seconds moved."""
+    move=bytearray(b-a)
     for x,y,s in stages:
         t=x
         while (t:=t+int(random.expovariate({0:30,1:7,2:2,3:8}[s]/3600))+1)<y: n=min(b-t,1+int(random.expovariate(1/(12 if s==0 else 4)))); move[t-a:t-a+n]=b"\1"*n
-    out=b""; begin=0; found=[]
-    for i in range(1,b-a):
-        if move[i] and not move[i-1]:
-            if i-begin>=4: found.append((i+1,max(5,min(38,round(random.gauss(usual,9/(1+(i-begin)/4)**.5))))))
-        if move[i-1] and not move[i]: begin=i
+    out=b""
     for t in range(0,b-a,600):
         codes=[1 if t+q<b-a and move[t+q] else 2 for q in range(600)]; end=(a+t+600)*10**9
         out+=pk(0,end,bytes(codes[q]<<6|codes[q+1]<<4|codes[q+2]<<2|codes[q+3] for q in range(0,600,4)))
-        said=b"".join(bytes([at&255,r,44,at>>8<<4|1]) for at,r in ((q-t,r) for q,r in found if t<=q<t+600))
-        if said: out+=pk(0x0A,end,said)
+    return out
+def beats(a,b,stages):
+    """0x01 of one night: the time between beats, in tens of ms. It sways at the pace of the breathing, most in deep sleep and little in REM."""
+    usual=random.gauss(14.6,.5); mean={0:880,1:1040,2:1090,3:980}; depth={0:4,1:32,2:45,3:13}; late=random.uniform(0,6000); out=b""; t=a; breath=0.0; k=0
+    while t<b:
+        first=t; said=bytearray()
+        while t<min(b,first+600):
+            while k+1<len(stages) and t>=stages[k][1]: k+=1
+            s=stages[k][2]; pace=usual+(1.1 if s==3 else -.4 if s==2 else 0)+.6*math.sin((t+late)/900)
+            gap=max(300,min(2000,mean[s]+depth[s]*math.sin(breath)+18*math.sin(t/4)+25*math.sin(t/140)+random.gauss(0,9)))
+            said.append(round(gap/10)); t+=gap/1000; breath+=2*math.pi*pace/60*gap/1000
+        out+=pk(0x01,int(first*10**9),bytes(said))
     return out
 c.execute("delete from raw_files where subtype=8 and type=0")
 for a,b in sl[-(int(sys.argv[2]) if len(sys.argv)>2 else 60):]:
     stages=c.execute("select start,end_ts,stage from sleep_stages where session=? order by start",(a,)).fetchall()
     # app ordinals AWAKE LIGHT DEEP REM are the file's own codes 0..3
     body=bytes([0b11110000,1])+pack("<II",a,b)+bytes([80])+pack("<HHI",60,3,a)+bytes([60,58,59])
-    body+=night(a,b,stages)
+    body+=night(a,b,stages)+beats(a,b,stages)
     body+=pk(0x11,a,b"".join(pack(">H",s<<12|(y-x)//60) for x,y,s in stages))
     raw=pack("<IbBB",b,-12,4,8<<2)+b"\0"+body; raw+=pack("<I",zlib.crc32(raw))
     c.execute("insert into raw_files(key,ts,tz,version,type,subtype,detail,bytes,received_at,parsed) values(?,?,?,4,0,8,0,?,?,1)",(raw[:7].hex(),b,-10800,raw,b*1000))

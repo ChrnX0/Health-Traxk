@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.health.MyAirClient
 import club.touchtech.openmemeband.health.PretendMyAir
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.bandNumber
+import club.touchtech.openmemeband.health.fillBreathing
 import club.touchtech.openmemeband.health.fillMotion
 import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.health.recording
@@ -123,16 +124,17 @@ class ScreenTour {
         val store = app.features.health.store
         store.writableDatabase.execSQL("ATTACH DATABASE '${seed.absolutePath}' AS seed")
         val tables = store.writableDatabase.rawQuery("SELECT name FROM seed.sqlite_master WHERE type='table'", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
-        // By name: a seed made before a new column is still good.
+        // By name: a seed made before a column came or went is still good.
         tables.filter { !it.startsWith("sqlite") && it != "android_metadata" }.forEach { table ->
-            val columns = store.writableDatabase.rawQuery("SELECT name FROM pragma_table_info('$table', 'seed')", null)
+            val columns = store.writableDatabase.rawQuery("SELECT name FROM pragma_table_info('$table', 'seed') WHERE name IN (SELECT name FROM pragma_table_info('$table', 'main'))", null)
                 .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }.joinToString()
             store.writableDatabase.execSQL("INSERT OR REPLACE INTO main.$table ($columns) SELECT $columns FROM seed.$table")
         }
         store.writableDatabase.execSQL("DETACH DATABASE seed")
-        // The app does this once as it starts, when there was no night yet.
+        // The app does these once as it starts, when there was no night yet.
         store.fillMotion()
-        println("TOUR seeded $dbFile ${tables.size} tables")
+        val breathing = store.fillBreathing()
+        println("TOUR seeded $dbFile ${tables.size} tables, the breathing of $breathing nights")
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
         app.getSharedPreferences("band_card", Context.MODE_PRIVATE).edit().putString("model", "Xiaomi Smart Band 10").commit()
         // The towns are made up, and so is their weather.
