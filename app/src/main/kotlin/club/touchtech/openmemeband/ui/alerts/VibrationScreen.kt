@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.VibrationPreset
 import club.touchtech.openmemeband.features.VibrationStatus
 import club.touchtech.openmemeband.protocol.features.StoredVibration
@@ -54,6 +55,9 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.control.OnlyOnBand
+import club.touchtech.openmemeband.ui.control.OnlyOnBandRow
+import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -83,6 +87,7 @@ fun VibrationScreen() {
     val status by vm.status.collectAsStateWithLifecycle()
     val rhythms by vm.rhythms.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
+    val support by viewModel<FeaturesViewModel>().bandSupport.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
     val navigator = nav
     var choosing by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -113,6 +118,9 @@ fun VibrationScreen() {
                         }
                     }
                 }
+            }
+            if (support[BandSupport.OWN_MENU] == true) item(key = "strength") { RowGroup { row { OnlyOnBandRow(OnlyOnBand.STRENGTH) } } }
+            if (s != null) {
                 item(key = "yours") {
                     SectionTitle(stringResource(R.string.vib_yours)) {
                         s.maxPatterns?.let { CapacityChip(stringResource(R.string.band_capacity, s.customIds.size, it)) }

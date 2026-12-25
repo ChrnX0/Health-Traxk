@@ -126,6 +126,7 @@ import club.touchtech.openmemeband.ui.components.drawnAt
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.control.ControlHistoryScreen
 import club.touchtech.openmemeband.ui.control.ControlTab
+import club.touchtech.openmemeband.ui.control.OnlyOnBandScreen
 import club.touchtech.openmemeband.ui.cpap.CpapNightScreen
 import club.touchtech.openmemeband.ui.cpap.CpapScreen
 import club.touchtech.openmemeband.ui.discoveries.DiscoveriesScreen
@@ -603,6 +604,7 @@ private fun RouteScreen(route: Route) {
         Route.FavouriteContacts -> FavouriteContactsScreen()
         Route.SosContacts -> SosContactsScreen()
         Route.ControlHistory -> ControlHistoryScreen()
+        is Route.OnlyOnBand -> OnlyOnBandScreen(route.at)
         is Route.SettingsSub -> SettingsSubScreen(route.page)
         Route.Setup -> SetupFlowScreen(asRoot = false)
     }

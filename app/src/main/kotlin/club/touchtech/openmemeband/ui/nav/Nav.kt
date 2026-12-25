@@ -16,6 +16,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.ViewModel
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.ui.control.WristMenu
 import club.touchtech.openmemeband.ui.today.Period
 import java.time.LocalDate
 
@@ -160,6 +161,9 @@ sealed interface Route : Serializable {
     data class SettingsSub(val page: SettingsPage) : Route
     data object Setup : Route
     data object ControlHistory : Route
+
+    /** What only the band changes, and where it is in its own Settings: from the line [at] of that menu on, or from the first. */
+    data class OnlyOnBand(val at: WristMenu? = null) : Route
 }
 
 /**

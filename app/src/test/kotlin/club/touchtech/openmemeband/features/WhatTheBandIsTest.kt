@@ -42,14 +42,16 @@ class WhatTheBandIsTest {
     }
 
     @Test
-    fun `another band doesn't inherit what a Band 10 never offers`() {
+    fun `another band doesn't inherit what a Band 10 never offers, nor what only it is known to have`() {
         val context: Context = RuntimeEnvironment.getApplication()
         val address = MutableStateFlow<String?>("AA:BB:CC:DD:EE:01")
         val model = MutableStateFlow<String?>("M2459B1")
         val support = BandSupport(context, CoroutineScope(Dispatchers.Unconfined), address, model)
         assertEquals(false, support.known.value[BandSupport.SOS])
+        assertEquals(true, support.known.value[BandSupport.OWN_MENU])
         address.value = "AA:BB:CC:DD:EE:02"
         model.value = "M9999"
         assertNull(support.known.value[BandSupport.SOS])
+        assertNull(support.known.value[BandSupport.OWN_MENU])
     }
 }

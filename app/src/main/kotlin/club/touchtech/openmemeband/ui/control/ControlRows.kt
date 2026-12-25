@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.features.tellsEndOf
+import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** A line about where a value comes from, or how the last change to it ended. [problem] lines stand out. */
@@ -153,7 +154,8 @@ internal fun AnswerText(line: StatusLine, key: String?, vm: FeaturesViewModel) =
 /**
  * One setting: its value, where it lives and how the last change went, with the switch when it is
  * only on or off. [value] is for rows whose value the tab works out. In the search ([found]) the
- * row also says which group it belongs to, and explains itself when the band doesn't offer it.
+ * row also says which group it belongs to, or where it is on the wrist when only the band changes it,
+ * and explains itself when the band doesn't offer it.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -161,11 +163,12 @@ internal fun ControlRow(item: ControlItem, f: ControlFacts, vm: FeaturesViewMode
     val offered = item.visible(f)
     val flip = item.flip?.takeIf { offered }
     val on = flip?.read?.invoke(f)
-    val opens = item.opens.takeIf { offered }
+    val wrist = item.onWrist(f)
+    val opens = if (wrist != null) Opens.Screen(Route.OnlyOnBand(wrist.menu)) else item.opens.takeIf { offered }
     val canTap = when (opens) {
         null -> false
         Opens.Nothing -> on != null
-        Opens.SendLanguage -> f.connected
+        Opens.SendLanguage, Opens.EraseBand -> f.connected
         else -> true
     }
     val (container, content) = item.group.colors()
@@ -205,13 +208,14 @@ internal fun ControlRow(item: ControlItem, f: ControlFacts, vm: FeaturesViewMode
                     if (offered && item.testing(f)) TestingSeal()
                 }
                 if (!offered) {
-                    WholeText(stringResource(item.missing), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                    WholeText(stringResource(if (wrist != null) R.string.only_band_refused else item.missing), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 } else {
                     val text = if (item.blocked(f)) null else value ?: item.value?.invoke(f)
                     if (!text.isNullOrEmpty()) WholeText(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                     item.status(f)?.let { StatusText(it) }
                 }
-                if (found) WholeText(stringResource(item.group.title), style = Omb.text.meta, color = Omb.colors.primary)
+                val where = if (wrist != null) stringResource(R.string.only_band_where, wristPath(wrist)) else if (found) stringResource(item.group.title) else null
+                if (where != null) WholeText(where, style = Omb.text.meta, color = Omb.colors.primary)
             }
         }
     }

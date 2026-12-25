@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What only the band itself changes, and where that is in its own Settings (docs/protocol/spec-band-menu.md) -->
+    <string name="only_band_title">Só na pulseira</string>
+    <string name="only_band_sub">Brilho, Não perturbe, detecção de treinos e outros ajustes que só mudam no pulso</string>
+    <string name="only_band_intro">A Band 10 não deixa o celular mudar estes ajustes. No pulso, abra Configurações: cada título abaixo é uma linha desse menu, na mesma ordem.</string>
+    <string name="only_band_inside">Dentro de %1$s</string>
+    <string name="only_band_where">Só na pulseira: %1$s</string>
+    <string name="only_band_refused">A Band 10 não aceita isso pelo celular</string>
+    <string name="only_band_unknown">O app só conhece o menu da Band 10. Procure nas configurações da sua pulseira.</string>
+    <string name="only_band_app">Deste mesmo menu, o app já muda o modo de uso, os widgets, a vibração de cada aviso e as notificações, e também apaga a pulseira.</string>
+    <string name="only_band_version">Os nomes e os caminhos foram lidos no programa 3.2.7 da pulseira, e ninguém ainda os conferiu numa Band 10. Em outra versão, eles podem mudar.</string>
+
+    <!-- The names, as the band writes them -->
+    <string name="wrist_menu_settings">Configurações</string>
+    <string name="wrist_menu_home">Tela inicial</string>
+    <string name="wrist_menu_home_band">Tela da pulseira</string>
+    <string name="wrist_menu_hold">Pressionar e segurar a tela</string>
+    <string name="wrist_menu_home_control">Centro de controle</string>
+    <string name="wrist_menu_hub">Xiaomi Smart Hub</string>
+    <string name="wrist_menu_display">Tela</string>
+    <string name="wrist_menu_brightness">Brilho</string>
+    <string name="wrist_menu_auto_lock">Bloqueio automático</string>
+    <string name="wrist_menu_raise">Levantar para ligar tela</string>
+    <string name="wrist_menu_keep_on">Ligar tela por</string>
+    <string name="wrist_menu_always_on">Tela sempre ativa</string>
+    <string name="wrist_menu_cover">Cobrir para suspender</string>
+    <string name="wrist_menu_vibration">Vibração</string>
+    <string name="wrist_menu_strength">Intensidade da vibração</string>
+    <string name="wrist_menu_system_vibration">Vibração do sistema</string>
+    <string name="wrist_menu_quiet">Configurações do Não perturbe</string>
+    <string name="wrist_menu_dnd">Não perturbe</string>
+    <string name="wrist_menu_sleep_mode">Modo sono</string>
+    <string name="wrist_menu_detection">Detecção automática</string>
+    <string name="wrist_menu_end_reminder">Lembretes de fim de treino</string>
+    <string name="wrist_menu_share_heart">Compartilhar FC</string>
+    <string name="wrist_menu_preferences">Preferências</string>
+    <string name="wrist_menu_wake_method">Método de acionamento</string>
+    <string name="wrist_menu_lock_screen">Bloquear tela</string>
+    <string name="wrist_menu_battery">Bateria</string>
+    <string name="wrist_menu_saver">Economia de bateria</string>
+    <string name="wrist_menu_optimization">Otimização</string>
+    <string name="wrist_menu_system">Sistema</string>
+    <string name="wrist_menu_reboot">Reiniciar</string>
+    <string name="wrist_menu_power_off">Desligar</string>
+    <string name="wrist_menu_new_phone">Conectar novo telefone</string>
+
+    <!-- What each does, by the band's own words -->
+    <string name="only_band_hold">Segurar a tela por 1\u00A0segundo abre a edição do mostrador. Desligue se ele muda sem querer.</string>
+    <string name="only_band_hub">Mostra outros aparelhos Xiaomi, como fones, no Centro de controle. Os dados vêm do celular, e este app não os envia.</string>
+    <string name="only_band_brightness">Automático, ou fixo no nível que você escolher</string>
+    <string name="only_band_auto_lock">Quanto tempo a tela fica acesa sem toque: 5, 10, 20 ou 30\u00A0segundos, 1 ou 5\u00A0minutos</string>
+    <string name="only_band_raise">Desligado, o dia inteiro ou em um horário</string>
+    <string name="only_band_keep_on">Deixa a tela acesa por 5, 10, 15 ou 20\u00A0minutos. Gasta mais bateria.</string>
+    <string name="only_band_always_on">A hora fica à vista, menos enquanto você dorme ou com a pulseira fora do pulso. A bateria pode durar a metade, e levantar o pulso deixa de ligar a tela.</string>
+    <string name="only_band_cover">Apaga a tela quando você a cobre com a mão</string>
+    <string name="only_band_strength">Forte, padrão ou suave</string>
+    <string name="only_band_system_vibration">Vibrar ao deslizar em listas, voltar, digitar o PIN e ligar ou desligar um recurso</string>
+    <string name="only_band_dnd">Sem notificações nem chamadas: o dia inteiro, por 1 ou 4\u00A0horas, ou em um horário que se repete</string>
+    <string name="only_band_sleep_mode">Liga o Não perturbe quando a pulseira percebe que você dormiu</string>
+    <string name="only_band_detection">Percebe caminhada, corrida, bicicleta, corda, elíptico e remo, e pergunta se você quer começar o treino. Gasta mais bateria e não avisa com o Não perturbe ligado.</string>
+    <string name="only_band_end_reminder">Avisa quando percebe que você parou de treinar</string>
+    <string name="only_band_share_heart">Manda o batimento ao vivo para outro aparelho. Não funciona nos esportes na água.</string>
+    <string name="only_band_wake_method">Ligar a tela com um toque ou deslizando para cima</string>
+    <string name="only_band_lock_screen">Depois de ligar a tela, é preciso deslizar para cima para desbloquear</string>
+    <string name="only_band_saver">Só a hora, os passos e, se ela tiver, o NFC continuam. Para sair, segure a tela ou ponha para carregar.</string>
+    <string name="only_band_optimization">Mostra o que mais gasta bateria e quantas horas você ganha ao desligar</string>
+    <string name="only_band_reboot">Desliga a pulseira e liga de novo</string>
+    <string name="only_band_power_off">Nada é medido até ela ser ligada de novo</string>
+    <string name="only_band_new_phone">Desconecta a pulseira deste celular</string>
+
+    <!-- Other words that people type for them -->
+    <string name="control_words_only_on_band">configurações menu da pulseira ajustes no pulso</string>
+    <string name="control_words_only_hold">trocar mostrador sem querer editar mudar relógio toque longo dedo</string>
+    <string name="control_words_only_hub">fones de ouvido outros aparelhos dispositivos TV</string>
+    <string name="control_words_only_brightness">luminosidade claro escuro tela luz automático sol aumentar diminuir</string>
+    <string name="control_words_only_auto_lock">tempo da tela apagar desligar segundos duração acesa</string>
+    <string name="control_words_only_keep_on">manter tela acesa sempre minutos não apagar tempo</string>
+    <string name="control_words_only_cover">mão palma tela tampar apagar desligar</string>
+    <string name="control_words_only_strength">vibrar mais menos forte fraca suave força</string>
+    <string name="control_words_only_system_vibration">vibra toque deslizar tátil botões rolar lista</string>
+    <string name="control_words_only_dnd">silêncio silencioso reunião cinema horário calar avisos mudo</string>
+    <string name="control_words_only_detection">reconhecer treino sozinho começar caminhada corrida bicicleta exercício</string>
+    <string name="control_words_only_end_reminder">esqueci encerrar parar terminar acabou exercício</string>
+    <string name="control_words_only_share_heart">transmitir batimento frequência cardíaca esteira bicicleta outro aparelho sensor cinta</string>
+    <string name="control_words_only_wake_method">acordar acender ligar tela toque deslizar</string>
+    <string name="control_words_only_lock_screen">travar toque sem querer acidental deslizar</string>
+    <string name="control_words_only_saver">poupar economizar carga durar só hora</string>
+    <string name="control_words_only_optimization">bateria acaba rápido gasta consumo durar autonomia</string>
+    <string name="control_words_only_reboot">travou travada congelou desligar ligar</string>
+    <string name="control_words_only_power_off">avião viagem guardar apagar</string>
+    <string name="control_words_only_new_phone">trocar celular outro mudar parear emparelhar</string>
+</resources>
