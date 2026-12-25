@@ -76,7 +76,11 @@ internal fun DiscoveriesScreen(model: DiscoveriesViewModel = viewModel()) {
             return@PushedScreen
         }
         item(key = "usual") { UsualCard(report, s.findings.history.readings) }
-        item(key = "sentinel") { SentinelCard(report.sentinel, s.saved.reasons, model::answer) }
+        item(key = "sentinel") {
+            SentinelCard(report.sentinel, s.saved.reasons, s.findings.history.unusual, model::answer) {
+                navigator.push(Route.MarkDays(LocalDate.ofEpochDay(it.from), LocalDate.ofEpochDay(it.to)))
+            }
+        }
         item(key = "changes") { ChangesCard(s.findings.changes) }
         item(key = "constancy") { ConstancyCard(report) }
         item(key = "alike") { AlikeCard(report) { navigator.push(Route.Sleep(LocalDate.ofEpochDay(it))) } }
@@ -137,13 +141,19 @@ internal fun Finding(title: String, sub: String? = null) {
 // ------------------------------------------------------------------ Cards
 
 @Composable
-private fun SentinelCard(result: NightSentinel.Result, reasons: Map<Long, Boolean>, onAnswer: (Long, Boolean?) -> Unit) =
+private fun SentinelCard(
+    result: NightSentinel.Result, answers: Map<Long, Boolean>, unusual: Set<Long>, onAnswer: (Long, Boolean?) -> Unit, onMark: (NightSentinel.Alert) -> Unit,
+) =
     SettingsCard(stringResource(R.string.disc_sentinel_title)) {
         var all by rememberSaveable { mutableStateOf(false) }
+        // Marking one of its days already told that an alert had a reason.
+        val reasons = NightSentinel.reasons(result.alerts, answers, unusual)
+        val unmarked = { alert: NightSentinel.Alert -> (alert.from..alert.to).filter { it !in unusual } }
+        val asking = { alert: NightSentinel.Alert -> unmarked(alert).size > alert.to - alert.from }
         when {
             result.checked == 0 -> Finding(stringResource(R.string.disc_dont_know), stringResource(R.string.disc_sentinel_missing, PersonalRange.MIN_NIGHTS))
             result.alerts.isEmpty() -> Finding(stringResource(R.string.disc_sentinel_none, counted(R.plurals.count_nights_checked, result.checked)))
-            else -> Finding(stringResource(R.string.disc_sentinel_count, result.alerts.size, counted(R.plurals.count_nights_checked, result.checked)), stringResource(R.string.ux_disc_reason))
+            else -> Finding(stringResource(R.string.disc_sentinel_count, result.alerts.size, counted(R.plurals.count_nights_checked, result.checked)), stringResource(R.string.ux_disc_reason).takeIf { result.alerts.any(asking) })
         }
         val newestFirst = result.alerts.asReversed()
         newestFirst.take(if (all) newestFirst.size else ALERTS_SHOWN).forEach { alert ->
@@ -152,10 +162,16 @@ private fun SentinelCard(result: NightSentinel.Result, reasons: Map<Long, Boolea
                 stringResource(R.string.disc_sentinel_signal, metricName(it.metric), amount(it.metric, it.value), amount(it.metric, it.usual.value))
             }
             Finding(days, signals.joinToString("\n"))
-            ChoicePills(
-                listOf(true to stringResource(R.string.disc_sentinel_yes), false to stringResource(R.string.disc_sentinel_no), null to stringResource(R.string.disc_sentinel_unsure)),
-                reasons[alert.from],
-            ) { onAnswer(alert.from, it) }
+            if (asking(alert)) {
+                ChoicePills(
+                    listOf(true to stringResource(R.string.disc_sentinel_yes), false to stringResource(R.string.disc_sentinel_no), null to stringResource(R.string.disc_sentinel_unsure)),
+                    reasons[alert.from],
+                ) { onAnswer(alert.from, it) }
+            } else {
+                BodyNote(stringResource(R.string.disc_sentinel_marked))
+            }
+            // Having had a reason doesn't leave its days out of what is usual: marking them does.
+            if (reasons[alert.from] == true && unmarked(alert).isNotEmpty()) PillButton(stringResource(R.string.disc_sentinel_mark), { onMark(alert) }, style = PillStyle.TONAL)
         }
         if (!all && newestFirst.size > ALERTS_SHOWN) {
             PillButton(stringResource(R.string.disc_sentinel_all, newestFirst.size), { all = true }, style = PillStyle.TONAL)

@@ -53,11 +53,11 @@ abstract class RealUse : RealApp() {
     private var widget = 0
     private val home = TimeZone.getDefault()
 
-    /** Makes it [hour] o'clock and something, or that hour and [minute], where the phone is: the real clock can't be moved, the place can. */
-    protected fun atHour(hour: Int, minute: Int? = null) {
+    /** Makes it [hour] o'clock and something, or that hour, [minute] and [second], where the phone is: the real clock can't be moved, the place can. */
+    protected fun atHour(hour: Int, minute: Int? = null, second: Int? = null) {
         val now = Instant.now().atZone(ZoneOffset.UTC)
         val ahead = Math.floorMod((hour - now.hour) * 60 + (minute?.minus(now.minute) ?: 0) + 11 * 60, 24 * 60) - 11 * 60
-        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(ahead * 60)))
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(ahead * 60 + (second?.minus(now.second) ?: 0))))
         app.features.onClockChanged()
     }
 

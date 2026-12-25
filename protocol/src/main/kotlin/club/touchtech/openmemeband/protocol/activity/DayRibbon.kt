@@ -1,11 +1,13 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.pow
+import kotlin.math.sign
 
 /**
  * One day as a continuous ribbon: colour is the heart rate against the user's own normal, width is
@@ -124,10 +126,14 @@ public object DayRibbon {
             return ((hr - median) / (2 * spread)).coerceIn(-1.0, 1.0)
         }
 
-        /** Whether [hr] is worth telling. One in ten ordinary readings is 1.2 spreads up; at this distance it is one in two hundred. */
-        internal fun isHigh(hr: Double, hour: Int, sleeping: Boolean): Boolean {
-            val (median, spread) = (if (sleeping) asleep else awake)[hour] ?: return false
-            return hr - median >= max(MIN_RISE, HIGH_SPREADS * spread)
+        /**
+         * Whether [hr] is worth telling: 1 when it is far above the usual, -1 when as far below, and else 0.
+         * One in ten ordinary readings is 1.2 spreads up; at this distance it is one in two hundred.
+         */
+        internal fun far(hr: Double, hour: Int, sleeping: Boolean): Int {
+            val (median, spread) = (if (sleeping) asleep else awake)[hour] ?: return 0
+            val away = hr - median
+            return if (abs(away) >= max(MIN_AWAY, FAR_SPREADS * spread)) sign(away).toInt() else 0
         }
     }
 
@@ -136,11 +142,12 @@ public object DayRibbon {
      * from fewer than [MIN_DAYS] days falls back to the whole state, and to nothing without that.
      * Workouts and naps are left out (a nap is neither a night nor an afternoon), and ten minutes count once however often the band measured in them:
      * otherwise someone who trains every evening would have a training heart rate as their normal.
+     * The [unusual] days, in epoch days, are left out too, see [PersonalRange.ordinaryDays]. A night belongs to the day it ends on.
      */
-    public fun normal(history: List<Reading>, nights: List<Night>, workouts: List<Span>, zone: ZoneId): Normal =
-        normal(HeartRates.of(history.mapNotNull { r -> r.hr?.let { r.time to it } }), nights, workouts, zone)
+    public fun normal(history: List<Reading>, nights: List<Night>, workouts: List<Span>, zone: ZoneId, unusual: Set<Long> = emptySet()): Normal =
+        normal(HeartRates.of(history.mapNotNull { r -> r.hr?.let { r.time to it } }), nights, workouts, zone, unusual)
 
-    public fun normal(history: HeartRates, nights: List<Night>, workouts: List<Span>, zone: ZoneId): Normal {
+    public fun normal(history: HeartRates, nights: List<Night>, workouts: List<Span>, zone: ZoneId, unusual: Set<Long> = emptySet()): Normal {
         val spans = nights.filter { !it.nap }.map { Span(it.start, it.end) }.sortedBy { it.start }
         val left = (workouts + nights.filter { it.nap }.map { Span(it.start, it.end) }).sortedBy { it.start }
         class Sample(val hour: Int, val day: Long, val hr: Double, val asleep: Boolean)
@@ -154,9 +161,10 @@ public object DayRibbon {
             if (count == 0) return
             val time = slot * SLOT_SECONDS + SLOT_SECONDS / 2
             while (night < spans.size && spans[night].end <= time) night++
-            val local = Instant.ofEpochSecond(time).atZone(zone)
+            val sleep = spans.getOrNull(night)?.takeIf { it.start <= time }
+            fun local(at: Long) = Instant.ofEpochSecond(at).atZone(zone)
             val hr = median(DoubleArray(count) { rates[it].toDouble() })
-            samples += Sample(local.hour, local.toLocalDate().toEpochDay(), hr, night < spans.size && spans[night].start <= time)
+            samples += Sample(local(time).hour, local(sleep?.end ?: time).toLocalDate().toEpochDay(), hr, sleep != null)
             count = 0
         }
         var begun = 0
@@ -173,8 +181,9 @@ public object DayRibbon {
             rates[count++] = history.bpm[i]
         }
         close()
+        val ordinary = PersonalRange.ordinaryDays(samples.mapTo(HashSet()) { it.day }, unusual)
         fun table(asleep: Boolean): Array<Pair<Double, Double>?> {
-            val state = samples.filter { it.asleep == asleep }
+            val state = samples.filter { it.asleep == asleep && it.day in ordinary }
             fun stat(rows: List<Sample>): Pair<Double, Double>? {
                 if (rows.size < MIN_SAMPLES || rows.asSequence().distinctBy { it.day }.take(MIN_DAYS).count() < MIN_DAYS) return null
                 val median = median(DoubleArray(rows.size) { rows[it].hr })
@@ -231,7 +240,7 @@ public object DayRibbon {
                 steps = steps,
                 // A zero step count is also what a band on the table reports, so it proves nothing by itself.
                 read = hr != null || steps > 0,
-                high = hr != null && normal.isHigh(hr, hour, asleep),
+                high = hr != null && normal.far(hr, hour, asleep) > 0,
             )
         }
         // A single step or two would make the edge look like a saw.
@@ -341,8 +350,8 @@ public object DayRibbon {
     private const val FULL_KCAL = 90.0
     private const val WALK_STEPS = 500
 
-    /** What makes a heart rate worth a line of its own: this many usual spreads above the hour's median, and at least this many bpm. */
-    private const val HIGH_SPREADS = 2.5
-    private const val MIN_RISE = 12.0
+    /** What makes a heart rate worth a line of its own: this many usual spreads from the hour's median, and at least this many bpm. */
+    private const val FAR_SPREADS = 2.5
+    private const val MIN_AWAY = 12.0
     private const val GAP_SLOTS = 6
 }

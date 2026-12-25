@@ -307,6 +307,15 @@ fun ChartScrub(
 /** The colour of a bar while another one is picked. */
 fun Color.dimmedUnless(mine: Boolean, anyPicked: Boolean): Color = if (anyPicked && !mine) copy(alpha = alpha * 0.4f) else this
 
+/**
+ * The colour of a bar in a chart where a [strong] one stands out from the others. While another is picked, that one does instead: with both,
+ * nobody could tell which of the two the words are about.
+ */
+fun Color.standingOut(strong: Boolean, mine: Boolean, anyPicked: Boolean): Color {
+    val full = if (anyPicked) mine else strong
+    return if (full) this else copy(alpha = alpha * 0.45f)
+}
+
 /** How much bigger a card gets while its chart is held. */
 private const val LIFT_SCALE = 0.03f
 

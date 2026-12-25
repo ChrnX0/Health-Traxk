@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The workout page: how far the heart rate falls in a minute, in the rests and after the end. -->
+    <string name="wfall_title">Heart rate drop</string>
+    <!-- %1$s: "26 bpm" or wfall_about; %2$s: "1 min". -->
+    <string name="wfall_down">%1$s down in %2$s</string>
+    <string name="wfall_about">about %1$d\u00A0bpm</string>
+    <string name="wfall_usual_rest">The usual of this workout’s %1$d rests</string>
+    <string name="wfall_biggest_rest">The biggest drop of %1$d rests</string>
+    <string name="wfall_one_rest">In this workout’s only rest</string>
+    <string name="wfall_after">After the workout ended</string>
+    <!-- %1$s: "2 min"; %2$s: "26 bpm" or wfall_about. -->
+    <string name="wfall_after_in">In %1$s: %2$s</string>
+    <string name="wfall_after_both">After the workout ended: %1$s in %2$s and %3$s in %4$s</string>
+    <string name="wfall_after_one">After the workout ended: %1$s in %2$s</string>
+    <!-- One rest: how far it fell, from what to what. -->
+    <string name="wfall_rest">%1$d\u00A0bpm, from %2$d to %3$d</string>
+    <!-- %2$s: minutes and seconds since the workout began, "7:00". -->
+    <string name="wfall_biggest">The biggest: %1$d\u00A0bpm, at %2$s into the workout</string>
+    <string name="wfall_rests">Rests during the workout</string>
+    <string name="wfall_alike">In workouts like this one</string>
+    <string name="wfall_this">This workout</string>
+    <string name="wfall_how_rests">A rest is a drop of 10\u00A0bpm or more in 1\u00A0min. The app finds each one in the workout’s readings and counts the minute in which the heart rate fell the most.</string>
+    <string name="wfall_how_usual">The number on top is the middle value of the %1$d rests. Each bar is one of them, in the order of the workout.</string>
+    <string name="wfall_how_part">Readings close enough together cover %1$d%% of the workout, so a rest may be missing.</string>
+    <string name="wfall_how_after">“About” means that there was no reading right at that moment. After the end the band keeps only one a minute, without saying in which second. That number isn’t compared with other workouts.</string>
+    <string name="wfall_how_heard">After the end the app went on listening to the band for two and a half minutes, second by second. Stay still during that time to see the whole drop: it is smaller in someone who keeps moving.</string>
+    <string name="wfall_how_alike">The comparison takes workouts of the same sport, about as long, with drops that begin near the same heart rate. The app only speaks of a change when the difference reaches a quarter of your usual, and at least 5\u00A0bpm, because the same person varies that much from one measurement to the next.</string>
+    <string name="wfall_how_limits">The drop is smaller after a harder effort, and smaller standing than lying down. It tends to grow with training, but it can also grow with too much training. The number says nothing about the health of the heart.</string>
+</resources>

@@ -278,6 +278,7 @@
     <string name="h_import_title">Import from Mi Fitness</string>
     <string name="h_import_body">Fills in history the band no longer has. Ask Xiaomi for a copy of your data at account.xiaomi.com\u00A0→ Privacy\u00A0→ Manage your data\u00A0→ Mi Fitness. You get one or more zips and a password by email. Pick the zips here; everything is read on this phone. Data synced from the band always wins over imported data. Routes aren\'t imported: the export only links to them on Xiaomi\'s servers.</string>
     <string name="h_import_choose">Choose export files</string>
+    <string name="h_import_hc">Only the last 30\u00A0days go to Health Connect on their own. Tap below to send the whole history.</string>
     <plurals name="h_import_progress">
         <item quantity="one">%1$d record so far</item>
         <item quantity="other">%1$d records so far</item>

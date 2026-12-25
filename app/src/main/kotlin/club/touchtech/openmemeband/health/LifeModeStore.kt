@@ -51,6 +51,10 @@ internal object LifeModeStore {
         root.objects(PERIODS, ::period).firstOrNull { it.id == id }?.let { put(root, change(it)) }
     }
 
+    fun delete(context: Context, id: String) = file.edit(context) { root ->
+        root.put(PERIODS, JSONArray(root.objects(PERIODS) { it }.filter { it.optString("id") != id }))
+    }
+
     private fun put(root: JSONObject, p: LifeModes.Period) {
         val alarms = p.alarms.map { off -> JSONObject().put("id", off.id).put("was", JSONArray(off.was.map(::json))) }
         val entry = JSONObject().put("id", p.id).put("mode", p.mode.name).put("from", p.from).put("to", p.to).put("silence", p.silence)
@@ -66,6 +70,9 @@ internal object LifeModeStore {
     /** Each day's modes as the diary's own words, so the discoveries know those days without the user writing them down. */
     fun factors(context: Context): Map<Long, Set<String>> = LifeModes.days(periods(context), LocalDate.now().toEpochDay())
         .mapValues { (_, modes) -> modes.map { factor(it).key }.toSet() }
+
+    /** The mode that the diary's [factors] of a morning speak of, if any does. */
+    fun modeOf(factors: Set<String>): LifeMode? = LifeMode.entries.firstOrNull { factor(it).key in factors }
 
     private fun factor(mode: LifeMode) = when (mode) {
         LifeMode.SICK -> SleepDiaryStore.Factor.ILLNESS

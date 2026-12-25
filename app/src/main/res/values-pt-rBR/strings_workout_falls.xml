@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A página do treino: quanto o batimento cai em um minuto, nos descansos e depois do fim. -->
+    <string name="wfall_title">Queda do batimento</string>
+    <!-- %1$s: "26 bpm" ou wfall_about; %2$s: "1 min". -->
+    <string name="wfall_down">%1$s a menos em %2$s</string>
+    <string name="wfall_about">cerca de %1$d\u00A0bpm</string>
+    <string name="wfall_usual_rest">O normal dos %1$d descansos deste treino</string>
+    <string name="wfall_biggest_rest">A maior queda de %1$d descansos</string>
+    <string name="wfall_one_rest">No único descanso deste treino</string>
+    <string name="wfall_after">Depois do fim do treino</string>
+    <!-- %1$s: "2 min"; %2$s: "26 bpm" ou wfall_about. -->
+    <string name="wfall_after_in">Em %1$s: %2$s</string>
+    <string name="wfall_after_both">Depois do fim do treino: %1$s em %2$s e %3$s em %4$s</string>
+    <string name="wfall_after_one">Depois do fim do treino: %1$s em %2$s</string>
+    <!-- Um descanso: quanto caiu, de quanto para quanto. -->
+    <string name="wfall_rest">%1$d\u00A0bpm, de %2$d para %3$d</string>
+    <!-- %2$s: minutos e segundos desde o começo do treino, "7:00". -->
+    <string name="wfall_biggest">A maior: %1$d\u00A0bpm, aos %2$s de treino</string>
+    <string name="wfall_rests">Descansos durante o treino</string>
+    <string name="wfall_alike">Nos treinos parecidos</string>
+    <string name="wfall_this">Este treino</string>
+    <string name="wfall_how_rests">Um descanso é uma queda de 10\u00A0bpm ou mais em 1\u00A0min. O app acha cada um nas leituras do treino e conta o minuto em que o batimento mais caiu.</string>
+    <string name="wfall_how_usual">O número de cima é o valor do meio entre os %1$d descansos. Cada barra é um deles, na ordem do treino.</string>
+    <string name="wfall_how_part">As leituras próximas o bastante cobrem %1$d%% do treino, então pode faltar algum descanso.</string>
+    <string name="wfall_how_after">“Cerca de” quer dizer que não houve leitura bem naquele momento. Depois do fim a pulseira só guarda uma por minuto, sem dizer em que segundo. Esse número não entra na comparação com outros treinos.</string>
+    <string name="wfall_how_heard">Depois do fim o app continuou ouvindo a pulseira por 2\u00A0minutos e meio, segundo a segundo. Fique parado nesse tempo para ver a queda inteira: ela é menor em quem continua se mexendo.</string>
+    <string name="wfall_how_alike">A comparação usa treinos do mesmo esporte, de tamanho parecido e com quedas que começam perto do mesmo batimento. O app só fala em mudança quando a diferença chega a um quarto do seu normal, e a pelo menos 5\u00A0bpm, porque a mesma pessoa varia isso de uma medida para outra.</string>
+    <string name="wfall_how_limits">A queda é menor depois de um esforço mais forte, e em pé é menor do que deitado. Ela costuma crescer com o treino, mas também pode crescer com treino demais. O número não diz nada sobre a saúde do coração.</string>
+</resources>

@@ -85,6 +85,18 @@ class TodayStoryTest {
         assertEquals(8_000.0, few.usual(1440)?.typical)
     }
 
+    @Test
+    fun `the days of an illness say nothing of the usual steps, unless every day is marked`() {
+        val day = LocalDate.parse("2026-12-30")
+        val back = 1L..30
+        val walked = back.map { DayRibbon.Reading(day.minusDays(it).atTime(17, 0).atZone(zone).toEpochSecond(), null, if (it <= 12) 1_000 else 8_000, null) }
+        fun usual(marked: LongRange?) = DayPace.of(walked, zone, unusual = (marked ?: LongRange.EMPTY).map { day.minusDays(it).toEpochDay() }.toSet())
+            .let { pace -> listOf(20 * 60, 1440).map { pace.usual(it)?.low } }
+        assertEquals(listOf(1_000.0, 1_000.0), usual(null))
+        assertEquals(listOf(8_000.0, 8_000.0), usual(1L..12))
+        assertEquals(listOf(1_000.0, 1_000.0), usual(back))
+    }
+
     private fun alarm(repeat: AlarmRepeat, days: Int = 0, on: Boolean = true) = BandAlarm(1, 6, 0, repeat, days, on, false)
 
     @Test

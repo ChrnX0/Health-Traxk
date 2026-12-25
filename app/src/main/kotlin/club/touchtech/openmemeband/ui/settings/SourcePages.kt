@@ -380,13 +380,14 @@ private fun hourName(start: Long): String = Instant.ofEpochSecond(start).atZone(
 /** Leaves out of Health Connect a workout or a night another app already has there. On, once it may read those. */
 @Composable
 internal fun SkipSharedRow(status: HealthConnectExport.Status, granted: Set<String>) {
-    val hc = LocalContext.current.features.health.healthConnect
+    val hub = LocalContext.current.features.health
+    val hc = hub.healthConnect
     val allowed = HealthConnectSources.WORKOUT_PERMISSION in granted
     var on by remember { mutableStateOf(hc.skipShared) }
     val leftOut = remember(status, on) { hc.leftOut.size }
     fun set(wanted: Boolean) {
         on = wanted
-        hc.skipShared = wanted
+        hub.leaveSharedOut(wanted)
     }
     val launcher = rememberLauncherForActivityResult(HealthConnectExport.permissionContract()) { given ->
         if (HealthConnectSources.WORKOUT_PERMISSION in given) set(true)

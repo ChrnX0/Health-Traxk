@@ -57,7 +57,6 @@ import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.shownDistance
-import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.RacePrediction
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.Shares
@@ -65,6 +64,7 @@ import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.activity.WorkoutComparison
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
+import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.components.FitText
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -180,7 +180,8 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         val route = extras?.route.orEmpty()
         if (route.size > 1) item(key = "route") { RouteCard(w, route) }
         val hr = extras?.heartRate.orEmpty()
-        if (hr.size > 1) item(key = "heart") { HeartCard(w, hr, extras?.zones, extras?.recovery) }
+        if (hr.size > 1) item(key = "heart") { HeartCard(w, hr, extras?.zones) }
+        extras?.falls?.takeIf { it.any }?.let { found -> item(key = "falls") { WorkoutFallsCard(found, w.start, story?.drops, displayZone) } }
         extras?.calories?.let { found ->
             item(key = "calories") {
                 WorkoutCaloriesCard(
@@ -220,7 +221,12 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
             FoldGroup(
                 stringResource(if (hasRoute) R.string.ux_workout_export else R.string.ux_workout_export_plain),
                 stringResource(if (hasRoute) R.string.ux_workout_export_sub else R.string.ux_workout_export_plain_sub), R.drawable.ic_ios_share, exporting, { exporting = !exporting }) {
-                ExportCard(w, route = route, samples = extras.samples, saved = extras.savedToHealthConnect) { workoutStart, format, trimMeters, zones ->
+                // Asked once more after each export, and on the way back from Health Connect, where it may have been deleted.
+                val export by health.healthConnect.collectAsStateWithLifecycle()
+                val saved by produceState(false, w, export.running, export.lastExportMillis, rememberResumeTick()) {
+                    if (!export.running) value = vm.inHealthConnect(w)
+                }
+                ExportCard(w, route = route, samples = extras.samples, saved = saved) { workoutStart, format, trimMeters, zones ->
                     guardExport { health.shareRoute(workoutStart, format, trimMeters, zones) }
                 }
             }
@@ -339,7 +345,7 @@ private fun RouteCard(w: HealthStore.Workout, route: List<HealthStore.Point>) {
 }
 
 @Composable
-private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: HeartZones?, recovery: HeartRateRecovery?) {
+private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: HeartZones?) {
     val c = Omb.colors
     val label = stringResource(R.string.h_heart_rate)
     val colors = zoneColors()
@@ -359,17 +365,6 @@ private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: 
             zoneColors = colors,
             workoutStart = w.start,
         )
-        if (recovery != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.traxk_hr_recovery_title), style = Omb.text.chip, color = c.text)
-                recovery.drop1MinBpm?.let {
-                    Text(stringResource(R.string.traxk_hr_recovery_1m, it), style = Omb.text.meta, color = c.textSecondary)
-                }
-                recovery.drop2MinBpm?.let {
-                    Text(stringResource(R.string.traxk_hr_recovery_2m, it), style = Omb.text.meta, color = c.textSecondary)
-                }
-            }
-        }
         if (zones != null) ZoneRows(zones, colors, w.seconds())
     }
 }

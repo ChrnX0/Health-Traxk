@@ -61,6 +61,9 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         return found.value as T
     }
 
+    /** Tests empty the database between runs, and tell nobody. */
+    internal fun forgetCache() = synchronized(worked) { worked.clear() }
+
     /**
      * Copies the database file (and its write-ahead log, if any) into [dir] as a consistent
      * snapshot for a backup: the log is folded in first, then the copy is made inside an exclusive

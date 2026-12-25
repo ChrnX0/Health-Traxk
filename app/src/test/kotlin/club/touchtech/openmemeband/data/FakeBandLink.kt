@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.data
 
 import club.touchtech.openmemeband.protocol.session.BandEvent
 import club.touchtech.openmemeband.protocol.wire.ProtoDump
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -18,8 +19,8 @@ class FakeBandLink : BandLink {
 
     override val bulk = MutableSharedFlow<ByteArray>(extraBufferCapacity = 256)
 
-    /** What was sent, oldest first. */
-    val sent = mutableListOf<ByteArray>()
+    /** What was sent, oldest first. The sync sends from a thread of its own, also while a test reads this. */
+    val sent: MutableList<ByteArray> = CopyOnWriteArrayList()
 
     /** The same, as the "type/subtype" the protocol specs use. */
     val commands: List<String> get() = sent.map(::commandOf)

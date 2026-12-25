@@ -1,0 +1,35 @@
+package club.touchtech.openmemeband.ui
+
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.putSamples
+import club.touchtech.openmemeband.health.putWorkout
+
+/** A strength workout of [seconds] begun at [at], without its readings. */
+internal fun HealthStore.putStrength(at: Long, seconds: Int) = putWorkout(
+    HealthStore.Workout(
+        start = at, end = at + seconds, tz = -10_800, sport = 308, fileSubtype = 8, durationS = seconds, distanceM = null, kcal = 300, avgHr = 130, maxHr = 155,
+        minHr = 90, steps = null, avgPaceS = null, avgCadence = null, ascentM = null, descentM = null, load = null, effect = null,
+    ),
+    null,
+)
+
+/**
+ * Sets that take the heart rate up to 150 and rests of a minute and a half, in the first minute of which it falls each of [drops], the first
+ * beat a second or two in. It is read every second, up to [unread] seconds before the end. The phone goes on hearing the band for [on] seconds
+ * after it, in which the heart rate falls a beat every three seconds, and every five once a minute is over. Returns when the workout ends.
+ */
+internal fun HealthStore.putSets(at: Long, vararg drops: Int, on: Int = 0, unread: Int = 0): Long {
+    val bpm = mutableListOf(110)
+    drops.forEach { drop ->
+        val from = bpm.last()
+        for (s in 1..60) bpm += from + (150 - from) * s / 60
+        repeat(20) { bpm += 150 }
+        for (s in 1..60) bpm += 150 - drop * s / 60
+        repeat(30) { bpm += 150 - drop }
+    }
+    putStrength(at, bpm.lastIndex + unread)
+    putSamples(at, bpm.mapIndexed { i, value -> HealthStore.Sample(at + i, value, null, null) })
+    val end = at + bpm.lastIndex + unread
+    putSamples(0, List(on) { i -> (i + 1).let { s -> HealthStore.Sample(end + s, bpm.last() - minOf(s, 60) / 3 - maxOf(s - 60, 0) / 5, null, null) } })
+    return end
+}

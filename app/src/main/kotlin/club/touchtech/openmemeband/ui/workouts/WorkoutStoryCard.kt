@@ -45,6 +45,8 @@ internal data class WorkoutStoryPage(
     val recoveredAt: Long?,
     /** What workouts like this one burn a minute; null with too few of them. */
     val usualCalories: UsualCalories? = null,
+    /** How far the heart rate falls in this workout and in the ones like it; null with too few of them. */
+    val drops: DropsAlike? = null,
 )
 
 @Composable

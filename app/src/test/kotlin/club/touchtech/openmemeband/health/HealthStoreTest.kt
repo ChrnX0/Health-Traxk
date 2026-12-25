@@ -662,6 +662,21 @@ class HealthStoreTest {
     }
 
     @Test
+    fun `what was heard after a workout has no file of its own, outlives a rebuild and goes with the workout`() {
+        val other = importedWorkout(workoutStart - 86_400)
+        store.importBatch { it.workout(other) }
+        sync(workoutSummary)
+        fun heard(end: Long) = List(150) { HealthStore.Sample(end + 1 + it, 140 - it / 5, null, null) }
+        val end = store.workout(workoutStart)!!.end
+        store.putSamples(0, heard(other.end) + heard(end))
+        reread()
+        assertEquals(heard(other.end) + heard(end), store.samples(0))
+
+        store.deleteWorkoutsRange(workoutStart, workoutStart)
+        assertEquals("the other one keeps its own", heard(other.end), store.samples(0))
+    }
+
+    @Test
     fun `deleting everything leaves points waiting for a workout`() {
         store.putRoute(0, listOf(HealthStore.Point(5, 1.0, 2.0, null, null)), source = 1)
         sync(workoutSummary)

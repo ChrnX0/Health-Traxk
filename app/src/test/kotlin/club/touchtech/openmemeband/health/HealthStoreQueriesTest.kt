@@ -8,12 +8,15 @@ import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.ActivityIntensity
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.HeartRates
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.NightBreathing
 import club.touchtech.openmemeband.protocol.activity.NightMotion
+import club.touchtech.openmemeband.protocol.activity.PulseDrop
+import club.touchtech.openmemeband.protocol.activity.PulseFalls
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -168,6 +171,35 @@ class HealthStoreQueriesTest {
         assertEquals(listOf(files[0].id.timestamp), store.pendingHealthExport().fileTimes)
         store.acknowledgeHealthExport(0)
         assertEquals(1, store.pendingHealthExportCount())
+    }
+
+    @Test
+    fun `workouts no file of the band tells of wait for the export under their own start`() {
+        val (confirmed, phones, band) = listOf(day, day + 10_000, day + 20_000)
+        store.putWorkout(workout(confirmed), HealthStore.CONFIRMED_FILE)
+        store.putWorkout(workout(phones), HealthStore.PHONE_FILE)
+        store.putWorkout(workout(band), "band")
+        store.queueWorkoutsExport(HealthStore.CONFIRMED_FILE, HealthStore.PHONE_FILE)
+        assertEquals(listOf(confirmed, phones), store.pendingHealthExport().fileTimes.sorted())
+        assertEquals("only the band's files are told as files", 0, store.pendingHealthFileCount())
+        assertEquals(2, store.pendingHealthExportCount())
+        store.acknowledgeHealthExport(store.pendingHealthExport().sequence)
+
+        // Of a time, those that share some of it.
+        store.queueWorkoutsExport(HealthStore.CONFIRMED_FILE, from = confirmed + 1_800, to = confirmed + 3_600)
+        store.queueWorkoutsExport(HealthStore.CONFIRMED_FILE, from = confirmed - 600, to = confirmed)
+        assertEquals(emptyList<Long>(), store.pendingHealthExport().fileTimes)
+        store.queueWorkoutsExport(HealthStore.CONFIRMED_FILE, from = confirmed + 1_799, to = confirmed + 3_600)
+        assertEquals(listOf(confirmed), store.pendingHealthExport().fileTimes)
+
+        // One that is gone is told apart from one that is only waiting, and from the band's files.
+        store.markParsed(raw(day + 30_000, 1, 1, 1).id, ok = true, note = null)
+        val before = store.pendingHealthExport().sequence
+        assertEquals(emptyList<Long>(), store.workoutsTakenBack(before))
+        store.removeConfirmedWorkout(confirmed)
+        assertEquals(emptyList<Long>(), store.workoutsTakenBack(before))
+        assertEquals(listOf(confirmed), store.workoutsTakenBack(store.pendingHealthExport().sequence))
+        assertEquals(1, store.pendingHealthFileCount())
     }
 
     @Test
@@ -1131,5 +1163,35 @@ class HealthStoreQueriesTest {
         store.putSamples(day + 9_000, listOf(HealthStore.Sample(day + 1_003, 99, null, null)))
         assertEquals("samples without their workout are left out", listOf(day + 1_000 to 120, day + 1_002 to 122), store.workoutHeartRates(day, day + 2_000).pairs())
         assertEquals("a workout begun before still counts", listOf(day + 1_002 to 122), store.workoutHeartRates(day + 1_002, day + 2_000).pairs())
+    }
+
+    @Test
+    fun `what is read after a workout tells how the heart settled, unless another workout had begun`() {
+        val end = day + 1_800
+        store.putWorkout(workout(day, end), "band")
+        store.putSamples(day, List(1_800) { HealthStore.Sample(day + it, 150, null, null) })
+        store.putSamples(day + 9_000, listOf(HealthStore.Sample(end + 60, 90, null, null)))
+        store.putMinutes(0, listOf(MinuteSample(end, heartRate = 120), MinuteSample(end + 60, heartRate = 110)))
+        val found = store.falls(store.workout(day)!!)
+        assertEquals(HeartRateRecovery(150, HeartRateRecovery.Drop(30, exact = false), HeartRateRecovery.Drop(40, exact = false)), found.after)
+        assertEquals("a steady effort has no rest", emptyList<PulseFalls.Rest>(), found.rests?.rests)
+        assertNull("one reading a minute is no measure to compare by", found.drop)
+
+        store.putWorkout(workout(end + 30), "band")
+        assertNull(store.falls(store.workout(day)!!).after)
+        assertEquals("what came before it stays", found.rests, store.falls(store.workout(day)!!).rests)
+    }
+
+    @Test
+    fun `what the phone went on hearing after a workout tells its fall to the second`() {
+        val end = day + 1_800
+        store.putWorkout(workout(day, end), "band")
+        store.putSamples(day, List(1_801) { HealthStore.Sample(day + it, 150, null, null) })
+        store.putMinutes(0, listOf(MinuteSample(end, heartRate = 131), MinuteSample(end + 60, heartRate = 117)))
+        store.putSamples(0, List(150) { HealthStore.Sample(end + 1 + it, 150 - (it + 1) / 4, null, null) })
+        val found = store.falls(store.workout(day)!!)
+        assertEquals(HeartRateRecovery(150, HeartRateRecovery.Drop(15, exact = true), HeartRateRecovery.Drop(30, exact = true)), found.after)
+        assertEquals("so it can be held against other workouts", PulseDrop(15, 150, inRests = false), found.drop)
+        assertEquals("the workout's own readings stay as they were", 1_801, store.workoutHeartRates(day, end + 200).size)
     }
 }

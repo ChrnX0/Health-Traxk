@@ -10,8 +10,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WorkoutStoryTest {
-    private fun run(day: Int, pace: Int? = 360, hr: Int? = 150, drop: Int? = 25, metres: Int? = 5000, sport: Int = 1) =
-        Effort(day * 86_400L, sport, 1800, metres, pace, hr, drop)
+    private fun run(day: Int, pace: Int? = 360, hr: Int? = 150, drop: Int? = 25, metres: Int? = 5000, sport: Int = 1, from: Int = 160) =
+        Effort(day * 86_400L, sport, 1800, metres, pace, hr, drop?.let { PulseDrop(it, from, inRests = false) })
 
     private val history = (1..6).map { run(it) }
     private fun kind(w: Effort) = WorkoutStory.of(w, history).kind
@@ -23,6 +23,10 @@ class WorkoutStoryTest {
         assertEquals(33 to 25, story.value to story.usual)
         assertEquals(6, story.others)
         assertEquals(Kind.RECOVERED_SLOWER, kind(run(9, drop = 18)))
+        // Six beats away from 25 is as much as the measure itself varies.
+        assertEquals(Kind.USUAL, kind(run(9, drop = 31)))
+        // From a much higher heart rate it is another fall.
+        assertEquals(Kind.USUAL, kind(run(9, drop = 33, from = 175)))
     }
 
     @Test

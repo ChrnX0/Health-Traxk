@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Build
 import club.touchtech.openmemeband.R
 import androidx.health.connect.client.HealthConnectClient
@@ -75,7 +76,10 @@ class HealthConnectExport internal constructor(
         val lastResult: String? = null,
         val running: Boolean = false,
         val issue: Issue? = null,
-    )
+    ) {
+        /** Whether the last try ended in an error: some of what it should have sent may be missing there. */
+        val failed: Boolean get() = lastResult?.startsWith("Failed:") == true
+    }
     data class MetricStatus(
         val key: String,
         val permission: String,
@@ -85,9 +89,29 @@ class HealthConnectExport internal constructor(
     data class ExternalPressure(val systolic: Double, val diastolic: Double, val at: Long, val sourcePackage: String)
 
     private val prefs = context.getSharedPreferences("health_connect", Context.MODE_PRIVATE)
-    private val _status = MutableStateFlow(Status(prefs.getLong("last", 0L).takeIf { it > 0 }, prefs.getString("result", null)))
+    private val _status = MutableStateFlow(lastStatus())
     val status: StateFlow<Status> = _status.asStateFlow()
     private val exportLock = Mutex()
+
+    /** What the last export left. A backup carries it to another phone, whose Health Connect has nothing yet: there it goes. */
+    private fun lastStatus(): Status {
+        val left = prefs.all.keys.filter { it in LAST_EXPORT || it.startsWith("type_at_") || it.startsWith("type_count_") }
+        if (left.isNotEmpty() && prefs.getString("last_install", null) != access.installation) {
+            prefs.edit().apply { left.forEach(::remove) }.apply()
+            return Status()
+        }
+        return Status(prefs.getLong("last", 0L).takeIf { it > 0 }, prefs.getString("result", null))
+    }
+
+    /** How many of each kind went, and when: both of the last export that had any, since none this time doesn't mean none there. */
+    private fun SharedPreferences.Editor.putReceipts(writes: Set<String>, counts: Map<String, Int>, at: Long) = apply {
+        METRIC_SPECS.filter { it.permission in writes }.forEach { spec ->
+            val sent = counts[spec.key]?.takeIf { it > 0 } ?: return@forEach
+            putInt("type_count_${spec.key}", sent)
+            putLong("type_at_${spec.key}", at)
+        }
+        putString("last_install", access.installation)
+    }
 
     fun typeStatuses(): List<MetricStatus> = METRIC_SPECS.filter { access.has(it.feature) }.map { spec ->
         val at = prefs.getLong("type_at_${spec.key}", 0L).takeIf { it > 0L }
@@ -158,6 +182,24 @@ class HealthConnectExport internal constructor(
         }
     }
 
+    /** The starts of this app's workouts that Health Connect has from [from] to [to]. For one of them ask a day to each side: it may leave out what ends later. */
+    private suspend fun workoutsThere(from: Long, to: Long): Set<Long> =
+        HealthConnectSources.readAll(client(), ExerciseSessionRecord::class, from, to, context.packageName)
+            .mapNotNullTo(HashSet()) { HealthConnectReplaced.start(it, "workout") }
+
+    /** Whether Health Connect has [w]: it is asked, because one can be left out, refused or deleted there. What it doesn't answer isn't said to be there. */
+    suspend fun holds(w: HealthStore.Workout): Boolean {
+        if (w.fromFile || !enabled || availability() != Availability.AVAILABLE) return false
+        return try {
+            w.start in workoutsThere(w.start - 86_400, w.end + 86_400)
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            LogBook.w("Health Connect: couldn't be asked about a workout (${failure.javaClass.simpleName})")
+            false
+        }
+    }
+
     fun availability(): Availability = access.availability()
 
     private fun client() = access.client()
@@ -184,13 +226,28 @@ class HealthConnectExport internal constructor(
         if (access.has(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY)) add(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY)
     }
 
+    /**
+     * What waits to be sent. Before this version a workout confirmed or recorded on the phone didn't wait like the band's files, and
+     * one of days ago stayed behind: once, all of those do.
+     */
+    private fun pending(): HealthStore.PendingHealthExport {
+        if (!prefs.getBoolean("own_workouts_queued", false)) {
+            store.queueWorkoutsExport(HealthStore.CONFIRMED_FILE, HealthStore.PHONE_FILE)
+            prefs.edit().putBoolean("own_workouts_queued", true).apply()
+        }
+        return store.pendingHealthExport()
+    }
+
+    /** What the last export could write. Nothing, when it still held back what others have and this one must not, or the other way round. */
+    private fun lastWrites(skipping: Boolean): Set<String> =
+        if (prefs.getBoolean("last_skip_shared", true) != skipping) emptySet() else prefs.getStringSet("last_writes", emptySet()).orEmpty()
+
     internal suspend fun exportAutomatically(hasPending: Boolean): AutomaticResult = exportLock.withLock {
         if (!enabled) return@withLock AutomaticResult.SKIPPED
-        val previous = prefs.getStringSet("last_writes", emptySet()).orEmpty()
         val writes = writable()
-        val pending = store.pendingHealthExport()
+        val pending = pending()
         if (!hasPending && pending.sequence == 0L && _status.value.issue == null &&
-            writes.isNotEmpty() && previous.containsAll(writes)
+            writes.isNotEmpty() && lastWrites(skipShared).containsAll(writes)
         ) {
             return@withLock AutomaticResult.SKIPPED
         }
@@ -202,9 +259,11 @@ class HealthConnectExport internal constructor(
         }
     }
 
-    /** Exports everything since the last export (with a day of overlap), or the last 30 days the first time. */
+    /** Exports everything since the last export (with a day of overlap), or the last 30 days the first time and when [full]. */
     suspend fun export(full: Boolean = false): String = exportLock.withLock {
-        exportRecent(full, writable(), store.pendingHealthExport())
+        // Should this one fail, the next goes back as far.
+        if (full) prefs.edit().remove("last_writes").apply()
+        exportRecent(full, writable(), pending())
     }
 
     private suspend fun exportRecent(
@@ -216,12 +275,12 @@ class HealthConnectExport internal constructor(
         if (writes.isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
         _status.value = _status.value.copy(running = true, issue = null)
         val now = System.currentTimeMillis() / 1000
-        // A backup carries this to another phone, whose Health Connect has nothing yet.
-        val last = if (prefs.getString("last_install", null) == access.installation) prefs.getLong("last", 0L) / 1000 else 0L
-        val previous = prefs.getStringSet("last_writes", emptySet()).orEmpty()
-        val from = HealthExportWindow.from(now, last, writes, previous, includeRecentHistory = full)
-        val ranges = HealthExportWindow.ranges(from, now, pending.fileTimes)
-        return finishExport(now * 1000, writes) { writeRanges(writes, ranges, pending.sequence, force = full) }
+        val skipping = skipShared
+        val from = HealthExportWindow.from(now, prefs.getLong("last", 0L) / 1000, writes, lastWrites(skipping), includeRecentHistory = full)
+        // What was held back goes too, however long ago it was, once others having it is no reason.
+        val released = if (!skipping && can(writes, ExerciseSessionRecord::class)) leftOut else emptySet()
+        val ranges = HealthExportWindow.ranges(from, now, pending.fileTimes + released)
+        return finishExport(now * 1000, writes, skipping) { writeRanges(writes, ranges, pending.sequence, force = full) }
     }
 
     /**
@@ -237,8 +296,8 @@ class HealthConnectExport internal constructor(
         if (writes.isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
         _status.value = _status.value.copy(running = true, issue = null)
         val now = System.currentTimeMillis() / 1000
-        val pending = store.pendingHealthExport()
-        return finishExport(now * 1000, writes) {
+        val pending = pending()
+        return finishExport(now * 1000, writes, skipShared) {
             writeRanges(writes, HealthExportWindow.ranges(store.earliest() ?: now, now, pending.fileTimes), pending.sequence, force = true)
         }
     }
@@ -256,13 +315,7 @@ class HealthConnectExport internal constructor(
         try {
             val now = System.currentTimeMillis() / 1000
             val (message, counts) = writeRanges(writes, HealthExportWindow.ranges(store.earliest() ?: now, now, emptyList()), sequence = 0L, force = true)
-            val receipt = prefs.edit()
-            for (metric in METRIC_SPECS.filter { it.permission in writes }) {
-                val count = counts[metric.key] ?: 0
-                receipt.putInt("type_count_${metric.key}", count)
-                if (count > 0) receipt.putLong("type_at_${metric.key}", now * 1000)
-            }
-            receipt.apply()
+            prefs.edit().putReceipts(writes, counts, now * 1000).apply()
             message
         } catch (failure: CancellationException) {
             throw failure
@@ -288,7 +341,10 @@ class HealthConnectExport internal constructor(
         changedNotes(notes).filter { start -> ranges.none { start in it } }.forEach { start ->
             count(write(writes.intersect(EXERCISE_WRITES), start, start + 1, notes, force = false))
         }
-        if (can(writes, ExerciseSessionRecord::class)) rememberNotes(notes)
+        if (can(writes, ExerciseSessionRecord::class)) {
+            rememberNotes(notes)
+            withdrawTakenBack(writes, sequence)
+        }
         // A file parsed mid-export has a higher sequence, even if it replaces the same file ID.
         store.acknowledgeHealthExport(sequence)
         return describe(total) to total
@@ -299,21 +355,12 @@ class HealthConnectExport internal constructor(
         return message
     }
 
-    private suspend fun finishExport(watermark: Long, writes: Set<String>, write: suspend () -> Pair<String, Map<String, Int>>): String {
+    /** [skipping] is what [skipShared] said before anything was sent: changed meanwhile, the next export looks again. */
+    private suspend fun finishExport(watermark: Long, writes: Set<String>, skipping: Boolean, write: suspend () -> Pair<String, Map<String, Int>>): String {
         try {
             val (result, counts) = write()
-            val editor = prefs.edit().putLong("last", watermark).putString("result", result).putStringSet("last_writes", writes)
-                .putString("last_install", access.installation)
-            METRIC_SPECS.forEach { spec ->
-                if (spec.permission in writes) {
-                    val sent = counts[spec.key] ?: 0
-                    // Only what changed is sent of these; none this time doesn't mean none there.
-                    if (sent == 0 && spec.key in RECONCILED) return@forEach
-                    editor.putInt("type_count_${spec.key}", sent)
-                    if (sent > 0) editor.putLong("type_at_${spec.key}", watermark)
-                }
-            }
-            editor.apply()
+            prefs.edit().putLong("last", watermark).putString("result", result).putStringSet("last_writes", writes)
+                .putBoolean("last_skip_shared", skipping).putReceipts(writes, counts, watermark).apply()
             _status.value = Status(watermark, result)
             return result
         } catch (error: CancellationException) {
@@ -322,7 +369,7 @@ class HealthConnectExport internal constructor(
             // Only the kind of error: the message can carry the record.
             LogBook.w("Health Connect export failed (${error.javaClass.simpleName})")
             val result = "Failed: ${error.javaClass.simpleName}"
-            prefs.edit().putString("result", result).apply()
+            prefs.edit().putString("result", result).putString("last_install", access.installation).apply()
             _status.value = _status.value.copy(lastResult = result)
             return result
         } finally {
@@ -633,14 +680,8 @@ class HealthConnectExport internal constructor(
             val sent = writeIntensity(alignedFrom, to, force, ::meta)
             if (sent > 0) counts[INTENSITY] = sent
         }
-        // Sent before the other app's copy showed up.
-        if (shared.isNotEmpty()) {
-            withdraw(client, ExerciseSessionRecord::class, shared.map { "health-traxk-workout-${it.start}" })
-            if (can(SpeedRecord::class)) withdraw(client, SpeedRecord::class, shared.map { "health-traxk-speed-${it.start}" })
-            if (can(StepsCadenceRecord::class)) withdraw(client, StepsCadenceRecord::class, shared.map { "health-traxk-cadence-${it.start}" })
-            withdraw(client, CyclingPedalingCadenceRecord::class, shared.map { "health-traxk-pedals-${it.start}" })
-            if (can(ElevationGainedRecord::class)) withdraw(client, ElevationGainedRecord::class, shared.map { "health-traxk-climb-${it.start}" })
-        }
+        // Sent before the other app's copy showed up. Their VO₂ max is still sent.
+        withdrawWorkouts(granted, shared.map { it.start }, WORKOUT_PARTS - Vo2MaxRecord::class)
         // Sleep the user hid is taken back from Health Connect; only this app's own records have these ids.
         if (can(SleepSessionRecord::class)) {
             withdraw(client, SleepSessionRecord::class, store.hiddenSleeps(from, to).map { "health-traxk-sleep-${it.start}" })
@@ -680,7 +721,8 @@ class HealthConnectExport internal constructor(
         val others = othersWorkouts(around.first, around.second).orEmpty()
         val shared = workouts.filter { w -> others.any { SessionOverlap.same(Span(w.start, w.end), it) } }
         val before = leftOut
-        val after = before - workouts.map { it.start }.toSet() + shared.map { it.start }
+        // What isn't stored any more isn't held back either.
+        val after = before.filterNotTo(HashSet()) { it in around.first until around.second } - workouts.map { it.start }.toSet() + shared.map { it.start }
         if (after != before) prefs.edit().putStringSet("skipped_starts", after.mapTo(HashSet()) { it.toString() }).apply()
         return after
     }
@@ -710,8 +752,7 @@ class HealthConnectExport internal constructor(
         if (from == 0L) return
         try {
             val now = System.currentTimeMillis() / 1000
-            val sent = HealthConnectSources.readAll(client(), ExerciseSessionRecord::class, 0, now, context.packageName)
-                .mapNotNullTo(HashSet()) { HealthConnectReplaced.start(it, "workout") }
+            val sent = workoutsThere(0, now)
             val due = store.workouts().map { it.start }.filter { start -> start < from && start in sent && done.none { start in it } }
             HealthExportWindow.ranges(now, now, due).filter { range -> due.any { it in range } }.asReversed().forEach {
                 write(amounts, it.first, it.last + 1)
@@ -774,12 +815,7 @@ class HealthConnectExport internal constructor(
             if (can(writes, ExerciseSessionRecord::class)) {
                 val stored = store.workoutsIn(around.first, around.second).filter { !it.fromFile }.map { Span(it.start, it.end) }
                 val gone = replaced.starts(ExerciseSessionRecord::class, "workout", from, to, stored, SessionOverlap::same) { it.endTime.epochSecond }
-                take(ExerciseSessionRecord::class, "workout", gone)
-                take(SpeedRecord::class, "speed", gone)
-                take(StepsCadenceRecord::class, "cadence", gone)
-                take(CyclingPedalingCadenceRecord::class, "pedals", gone)
-                take(ElevationGainedRecord::class, "climb", gone)
-                take(Vo2MaxRecord::class, "vo2", gone)
+                withdrawWorkouts(writes, gone)
             }
             true
         } catch (failure: CancellationException) {
@@ -787,6 +823,27 @@ class HealthConnectExport internal constructor(
         } catch (failure: Exception) {
             LogBook.w("Health Connect: this app's own records couldn't be checked (${failure.javaClass.simpleName})")
             false
+        }
+    }
+
+    /** Takes back everything that was sent of the workouts begun at [starts], or only these [parts]. */
+    private suspend fun withdrawWorkouts(writes: Set<String>, starts: List<Long>, parts: Map<KClass<out Record>, String> = WORKOUT_PARTS) {
+        if (starts.isEmpty()) return
+        val client = client()
+        parts.filterKeys { can(writes, it) }.forEach { (type, part) -> withdraw(client, type, starts.map { "health-traxk-$part-$it" }) }
+    }
+
+    /**
+     * Takes back the workouts that wait up to [sequence] and are no longer here: a suggestion undone, or one that gave way to what the
+     * phone recorded. Nothing else remembers them, so one that is still there goes to the back of the line, for the next export.
+     */
+    private suspend fun withdrawTakenBack(writes: Set<String>, sequence: Long) {
+        val gone = store.workoutsTakenBack(sequence)
+        withdrawWorkouts(writes, gone)
+        try {
+            gone.filter { it in workoutsThere(it - 86_400, it + 86_400) }.forEach(store::queueWorkoutExport)
+        } catch (failure: SecurityException) {
+            LogBook.w("Health Connect: this app's own records can't be read, so it isn't known whether ${gone.size} workouts were taken back")
         }
     }
 
@@ -853,7 +910,19 @@ class HealthConnectExport internal constructor(
         private const val PLANNED = "planned"
         private const val STRENGTH = "strength"
         private const val WORKOUT_NOTES = "workout_notes"
-        private val RECONCILED = setOf(INTENSITY, MINDFULNESS, PLANNED)
+
+        /** What the last export left in the settings, true only of the Health Connect it was sent to. */
+        private val LAST_EXPORT = setOf("last", "result", "last_writes", "last_install", "last_skip_shared", "skipped_starts")
+
+        /** What goes of each workout under a name made of its start, by the word in that name. */
+        private val WORKOUT_PARTS: Map<KClass<out Record>, String> = mapOf(
+            ExerciseSessionRecord::class to "workout",
+            SpeedRecord::class to "speed",
+            StepsCadenceRecord::class to "cadence",
+            CyclingPedalingCadenceRecord::class to "pedals",
+            ElevationGainedRecord::class to "climb",
+            Vo2MaxRecord::class to "vo2",
+        )
         private val DEVICE = Device(Device.TYPE_FITNESS_BAND, "Xiaomi", "Smart Band 10")
         private val PHONE = Device(Device.TYPE_PHONE, Build.MANUFACTURER, Build.MODEL)
 

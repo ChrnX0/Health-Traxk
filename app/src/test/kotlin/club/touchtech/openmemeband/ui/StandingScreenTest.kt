@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
+import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.today.Period
@@ -64,10 +65,10 @@ class StandingScreenTest : RealApp() {
         worn(today, listOf(0))
     }
 
-    /** The five weeks before [date], with five to eleven hours on one's feet. */
+    /** Seven days of the six weeks before [date], with five to eleven hours on one's feet. */
     private fun before(date: LocalDate) = (1..7).forEach { i ->
-        worn(date.minusDays(i * 4L), 8..17)
-        stood(date.minusDays(i * 4L), *IntArray(4 + i) { 8 + it })
+        worn(date.minusDays(i * 6L), 8..17)
+        stood(date.minusDays(i * 6L), *IntArray(4 + i) { 8 + it })
     }
 
     private fun aWeek() = (0L..6L).forEach { i ->
@@ -170,14 +171,29 @@ class StandingScreenTest : RealApp() {
         aDay()
         before(day)
         show()
-        assertSees("Seu normal nos últimos 28 dias: 8 h por dia")
+        assertSees("Seu normal das últimas 6 semanas: 8 h por dia")
+    }
+
+    @Test
+    fun `marking the days of an illness brings the usual count back, on the open page`() {
+        aDay()
+        before(day)
+        val ill = listOf<Long>(1, 2, 3, 4, 5, 7, 8, 9).map(day::minusDays)
+        ill.forEach {
+            worn(it, 8..17)
+            stood(it, 9)
+        }
+        show()
+        assertSees("Seu normal das últimas 6 semanas: 1 h por dia")
+        ill.forEach { SleepDiaryStore.save(app, it.toEpochDay(), SleepDiaryStore.Entry(factors = setOf(SleepDiaryStore.Factor.ILLNESS.key))) }
+        assertSees("Seu normal das últimas 6 semanas: 8 h por dia")
     }
 
     @Test
     fun `without a week of days nothing is usual yet`() {
         aDay()
         before(day)
-        app.features.health.store.writableDatabase.delete("summaries", "ts = ?", arrayOf(at(day.minusDays(4), 0).toString()))
+        app.features.health.store.writableDatabase.delete("summaries", "ts = ?", arrayOf(at(day.minusDays(6), 0).toString()))
         show()
         assertSees("9 de 12 h")
         assertFalse(sees("Seu normal"))

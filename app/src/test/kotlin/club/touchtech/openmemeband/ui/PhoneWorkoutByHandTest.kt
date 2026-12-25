@@ -102,6 +102,8 @@ class PhoneWorkoutByHandTest : RealUse() {
         assertGone("AO VIVO")
         assertEquals(308, stored().single().sport)
 
+        // The app knows a workout by the second it began in, and here the whole of that one can go by within a second on the wall.
+        assertTrue(await { System.currentTimeMillis() / 1_000 > stored().single().start })
         tap(BEGIN)
         assertSees("Treino de força")
         tap(GO)

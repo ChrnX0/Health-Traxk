@@ -1,27 +1,24 @@
 package club.touchtech.openmemeband.ui.workouts
 
 import android.app.Application
-import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
-import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteMarks
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.WorkoutFalls
 import club.touchtech.openmemeband.health.WorkoutSuggestionStore
 import club.touchtech.openmemeband.health.addConfirmedWorkout
-import club.touchtech.openmemeband.health.minutes
+import club.touchtech.openmemeband.health.falls
 import club.touchtech.openmemeband.health.readings
 import club.touchtech.openmemeband.health.recordedSpans
 import club.touchtech.openmemeband.health.removeConfirmedWorkout
 import club.touchtech.openmemeband.health.route
-import club.touchtech.openmemeband.health.samples
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.suggestionReadings
 import club.touchtech.openmemeband.health.told
@@ -31,7 +28,8 @@ import club.touchtech.openmemeband.health.workoutFields
 import club.touchtech.openmemeband.health.workoutSummaryFile
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
-import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
+import club.touchtech.openmemeband.protocol.activity.HeartRates
+import club.touchtech.openmemeband.protocol.activity.PulseDrop
 import club.touchtech.openmemeband.protocol.activity.RouteMatch
 import club.touchtech.openmemeband.protocol.activity.SplitReadings
 import club.touchtech.openmemeband.protocol.activity.SportZones
@@ -43,7 +41,6 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
-import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -82,11 +79,10 @@ data class WorkoutExtras(
     /** Time in heart-rate zones. Null without zone data or a profile. */
     val zones: HeartZones?,
     val splits: List<Split>,
-    val savedToHealthConnect: Boolean,
     /** The workout's own readings, which are what a shared file holds. */
     val samples: List<HealthStore.Sample> = emptyList(),
-    /** How the heart rate fell once the workout ended, from the readings around and after its end. */
-    val recovery: HeartRateRecovery? = null,
+    /** How the heart rate came down in its rests and after its end. */
+    val falls: WorkoutFalls = WorkoutFalls(null, null),
     /** Where in the workout its calories went; null when the band's seconds aren't there or don't add up. */
     val calories: WorkoutCalories? = null,
     /** What the band filled in about the workout, by the name of the field. */
@@ -95,8 +91,7 @@ data class WorkoutExtras(
 
 /**
  * The Workouts tab's extra reading: per-workout detail (samples, route, zones, splits) and
- * whether a workout already went to Health Connect. Lists, live GPS and sharing come from
- * HealthViewModel.
+ * whether Health Connect has a workout. Lists, live GPS and sharing come from HealthViewModel.
  */
 class WorkoutsViewModel(application: Application) : AndroidViewModel(application) {
     private val hub = application.features
@@ -126,13 +121,8 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
                 own = SportZones.inForce(SportZonesStore.all(getApplication()), Sports.of(w).code, w.start),
             ),
             splits = if (Sports.of(w).distance) splits(route, hr, readings.samples, if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S) else emptyList(),
-            savedToHealthConnect = inHealthConnect(w),
             samples = readings.samples,
-            recovery = HeartRateRecovery.compute(
-                (hr + health.store.minutes(w.end, w.end + RECOVERY_S).mapNotNull { m -> m.hr?.let { m.time to it } })
-                    .map { HeartRateRecovery.Sample(it.first, it.second) },
-                w.end,
-            ),
+            falls = health.store.falls(w, HeartRates.of(if (fromMinutes) emptyList() else hr)),
             calories = seconds?.let { WorkoutCalories.of(it, w.start, fields[WorkoutField.ACTIVE_KCAL]?.roundToInt()) },
             fields = fields,
         )
@@ -140,10 +130,10 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     /** How [w] compares with the user's own last ones like it, with its ribbon and the sets written down during it. */
     internal suspend fun story(w: HealthStore.Workout, extras: WorkoutExtras): WorkoutStoryPage = withContext(Dispatchers.IO) {
-        fun effort(x: HealthStore.Workout, drop: Int?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.shownDistance(), x.shownPace(), x.avgHr, drop)
-        val mine = effort(w, extras.recovery?.drop1MinBpm)
+        fun effort(x: HealthStore.Workout, drop: PulseDrop?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.shownDistance(), x.shownPace(), x.avgHr, drop)
+        val mine = effort(w, extras.falls.drop)
         val alike = WorkoutStory.alike(mine, health.store.workouts().map { effort(it, null) }).map { it.start }.toSet()
-        val others = alike.mapNotNull { health.store.workout(it) }.map { x -> effort(health.store.told(x), drop(x)) }
+        val others = alike.mapNotNull { health.store.workout(it) }.map { x -> effort(health.store.told(x), health.store.falls(x).drop) }
         val usual = others.mapNotNull { x -> x.avgHr?.takeIf { it > 0 } }.sorted().takeIf { it.size >= WorkoutStory.MIN_OTHERS }?.let { it[it.size / 2] }
         val moves = extras.samples.associate { it.time to it.cadence }
         val sessions = StrengthLogStore.sessions(getApplication())
@@ -167,13 +157,8 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             usualCalories = UsualCalories.of(
                 alike.map { health.store.workoutFields(it) }.mapNotNull { f -> f[WorkoutField.ACTIVE_KCAL]?.let { kcal -> f[WorkoutField.DURATION]?.let { kcal to it } } },
             ),
+            drops = DropsAlike.of(mine, others),
         )
-    }
-
-    private fun drop(w: HealthStore.Workout): Int? {
-        val own = health.store.samples(w.start).mapNotNull { s -> s.hr?.takeIf { it > 0 }?.let { HeartRateRecovery.Sample(s.time, it) } }
-        val minutes = health.store.minutes(w.end - 60, w.end + RECOVERY_S).mapNotNull { m -> m.hr?.let { HeartRateRecovery.Sample(m.time, it) } }
-        return HeartRateRecovery.compute(own + minutes, w.end)?.drop1MinBpm
     }
 
     /** Other workouts of the same sport that went the same way, newest first (idea 058). */
@@ -254,28 +239,16 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     /** What the zone editor starts from: the profile's max heart rate and the usual resting one, or the last one measured until there is a usual. */
     suspend fun heartBasis(): Pair<Int?, Int?> = withContext(Dispatchers.IO) {
         val today = LocalDate.now()
-        val history = DiscoveryHistory.read(getApplication(), health.store, today.minusDays(PersonalRange.WINDOW_DAYS + 1L), today, ZoneId.systemDefault())
+        val history = DiscoveryHistory.upTo(getApplication(), health.store, today, ZoneId.systemDefault())
         val resting = history.usual(NightMetric.RESTING_HR, today.toEpochDay())?.typical?.value ?: history.readings[NightMetric.RESTING_HR]?.lastOrNull()?.value
         hub.state.value.profile?.maxHeartRate to resting?.roundToInt()
     }
 
-    private suspend fun inHealthConnect(w: HealthStore.Workout): Boolean {
-        val hc = health.healthConnect
-        if (w.fromFile || w.start in hc.leftOut) return false
-        if (!hc.enabled || hc.availability() != HealthConnectExport.Availability.AVAILABLE) return false
-        val status = hc.status.value
-        val last = status.lastExportMillis ?: return false
-        if (status.lastResult?.startsWith("Failed") == true) return false
-        // Each export covers everything up to its own time, so a workout that ended before it is in.
-        if (last / 1000 < w.end) return false
-        return HealthPermission.getWritePermission(ExerciseSessionRecord::class) in hc.granted()
-    }
+    suspend fun inHealthConnect(w: HealthStore.Workout): Boolean = withContext(Dispatchers.IO) { health.healthConnect.holds(w) }
 
     companion object {
         private const val SUGGEST_DAYS = 14L
 
-        /** Two minutes and the slack around them. */
-        private const val RECOVERY_S = 180L
         private const val SETTLED_S = 15 * 60L
 
         private const val MAX_ROUTES = 40
