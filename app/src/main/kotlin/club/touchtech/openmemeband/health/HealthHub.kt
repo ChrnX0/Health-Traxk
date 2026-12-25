@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.app.Notification
 import android.content.Context
 import android.os.SystemClock
+import androidx.work.ExistingWorkPolicy
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.delayWithSleep
@@ -127,7 +128,10 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private var liveAskedAt = 0L
 
     fun start() {
-        if (healthConnect.enabled) HealthConnectWorker.schedulePeriodic(context)
+        if (healthConnect.enabled) {
+            HealthConnectWorker.schedulePeriodic(context)
+            if (healthConnect.history.value != null) HealthConnectWorker.sendHistory(context, ExistingWorkPolicy.KEEP)
+        }
         SleepBriefing.schedule(context)
         BandSyncPlan.schedule(context)
         BedtimeReminder.schedule(context)
@@ -211,6 +215,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         if (enabled) {
             HealthConnectWorker.schedulePeriodic(context)
             HealthConnectWorker.enqueue(context)
+            goOnWithHistory()
         } else {
             HealthConnectWorker.cancel(context)
         }
@@ -234,6 +239,36 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             HealthConnectExport.AutomaticResult.RETRY -> return@withLock false
         }
         true
+    }
+
+    /** Everything goes to Health Connect, from the first day there is. It takes minutes, and goes on with the app closed. */
+    fun askForHistory(): Job = scope.launch(Dispatchers.IO) {
+        healthConnect.askForHistory()
+        goOnWithHistory()
+    }
+
+    /** What is left of it goes now, whenever the next try would have been. */
+    fun goOnWithHistory() {
+        if (healthConnect.history.value != null) HealthConnectWorker.sendHistory(context, ExistingWorkPolicy.REPLACE)
+    }
+
+    fun dropHistory() {
+        healthConnect.dropHistory()
+        HealthConnectWorker.cancelHistory(context)
+    }
+
+    /** The whole history, piece by piece. False when the rest is to be tried again later. */
+    internal suspend fun sendHistory(): Boolean {
+        while (healthConnect.enabled) {
+            val history = healthConnect.history.value ?: break
+            // After the last piece all counts as sent, so what is new since it was asked for goes before.
+            if (history.ends && !exportPending()) {
+                healthConnect.holdHistory()
+                return false
+            }
+            if (!healthConnect.sendHistory()) return false
+        }
+        return true
     }
 
     /** Reads what other apps changed in Health Connect, unless that was done less than [minGapSeconds] ago. */
@@ -358,6 +393,8 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     fun onAppOpened() {
         if (loginSynced) syncIfStale()
         cpap.readIfDue(opened = true)
+        // With the app closed Android may not have let it see what other apps have.
+        if (healthConnect.enabled && healthConnect.history.value?.failed == true) goOnWithHistory()
     }
 
     /** Returns once the night is in: the phone is kept awake only as long as this takes. */
@@ -382,6 +419,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     fun report(): List<String> = syncer.report() + recordings.report() + cpap.report() + omron.values.flatMap { it.report() } + gps.report() + phone.report() + after.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}") +
+        listOfNotNull(healthConnect.history.value?.let { "Health Connect, whole history: ${(it.done * 100).toInt()}% sent${if (it.failed) ", the last try failed" else ""}" }) +
         others.state.value.let { listOf("Health Connect, other apps: ${if (it.lastReadMillis == null) "never read" else "read"}, failed: ${it.failed.ifEmpty { "none" }}") }
 
     fun log(line: String) = LogBook.i(line)

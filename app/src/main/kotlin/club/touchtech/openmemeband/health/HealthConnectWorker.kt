@@ -22,6 +22,7 @@ class HealthConnectWorker(context: Context, parameters: WorkerParameters) : Coro
 
     internal companion object {
         private const val PERIODIC = "health-connect-periodic"
+        private const val HISTORY = "health-connect-history"
         private const val READ_GAP_S = 55 * 60L
         private const val ON_CHANGE = "health-connect-on-change"
 
@@ -45,10 +46,25 @@ class HealthConnectWorker(context: Context, parameters: WorkerParameters) : Coro
             )
         }
 
+        /** Apart from the others: should Health Connect refuse something of years ago again and again, what is new doesn't wait behind it. */
+        fun sendHistory(context: Context, policy: ExistingWorkPolicy) {
+            WorkManager.getInstance(context).enqueueUniqueWork(HISTORY, policy, OneTimeWorkRequestBuilder<HealthConnectHistoryWorker>().build())
+        }
+
+        fun cancelHistory(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(HISTORY)
+        }
+
         fun cancel(context: Context) {
             val work = WorkManager.getInstance(context)
             work.cancelUniqueWork(ON_CHANGE)
             work.cancelUniqueWork(PERIODIC)
+            work.cancelUniqueWork(HISTORY)
         }
     }
+}
+
+/** Sends the whole history. Android ends a work that takes more than ten minutes and runs it again later: it goes on from where it got. */
+class HealthConnectHistoryWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): Result = if (applicationContext.features.health.sendHistory()) Result.success() else Result.retry()
 }

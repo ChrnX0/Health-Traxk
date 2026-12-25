@@ -41,8 +41,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import androidx.work.Clock
 import androidx.work.Configuration
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.impl.Processor
+import androidx.work.impl.StartStopToken
+import androidx.work.impl.WorkManagerImpl
+import androidx.work.impl.model.WorkGenerationalId
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.R
@@ -74,7 +80,10 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import kotlin.coroutines.ContinuationInterceptor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
@@ -720,6 +729,38 @@ abstract class RealApp {
             settle(180)
         }
         return done()
+    }
+
+    /** What [action] gives, done beside the screen, which goes on. */
+    protected fun <T> waitFor(action: suspend () -> T): T {
+        val going = CoroutineScope(Dispatchers.IO).async { action() }
+        assertTrue("it never ended", await { going.isCompleted })
+        return runBlocking { going.await() }
+    }
+
+    /** Android at work on what waits, or is about to wait, under this [name]: now, or [later], as with what was cut or failed before. In a test nothing begins by itself. */
+    protected inner class AtWork(name: String, later: Duration = Duration.ZERO) {
+        private val all = WorkManager.getInstance(app) as WorkManagerImpl
+        private val clock = Clock { System.currentTimeMillis() + later.toMillis() }
+        private val processor = Processor(app, Configuration.Builder().setClock(clock).build(), all.workTaskExecutor, all.workDatabase)
+        private val token: StartStopToken
+        @Volatile private var over = false
+
+        init {
+            fun waiting() = all.getWorkInfosForUniqueWork(name).get().filter { it.state == WorkInfo.State.ENQUEUED }
+            assertTrue("nothing waits as $name", await { waiting().isNotEmpty() })
+            val work = waiting().single()
+            val still = work.nextScheduleTimeMillis - clock.currentTimeMillis()
+            assertTrue("$name waits $still ms more", still <= 0)
+            token = StartStopToken(WorkGenerationalId(work.id.toString(), work.generation))
+            processor.addExecutionListener { _, _ -> over = true }
+            assertTrue(waitFor { processor.startWork(token) })
+        }
+
+        fun ends() = assertTrue("the work never ended", await { over })
+
+        /** The Wi-Fi went, its time was up, or the app was closed. */
+        fun stops() = assertTrue(processor.stopWork(token, WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY))
     }
 
     /** Lets [time] go by for what the app does after a while: a stream ends five seconds after its page, a message goes away. */
