@@ -48,6 +48,9 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
 
     private val handed = HashMap<String?, ExerciseSessionRecord>()
 
+    /** What the changes behind each token are of. */
+    private val asked = HashMap<String, ChangesTokenRequest>()
+
     /**
      * The only workout there, with how hard it was and the loads of its sets too. Google's fake client loses both without a word, and so does the
      * Health Connect of a phone without this feature.
@@ -98,15 +101,21 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
 
         override suspend fun getChangesToken(request: ChangesTokenRequest): String {
             reads()
-            return answered(fake.getChangesToken(request))
+            return answered(fake.getChangesToken(request).also { asked[it] = request })
         }
 
         override suspend fun getChanges(changesToken: String) = getChanges(changesToken, fake.pageSizeGetChanges)
 
         override suspend fun getChanges(changesToken: String, pageSize: Int): ChangesResponse {
             reads()
-            return answered(fake.getChanges(changesToken, minOf(pageSize, fake.pageSizeGetChanges)))
-                .also { answer -> note(answer.changes.mapNotNull { (it as? UpsertionChange)?.record }) }
+            val answer = fake.getChanges(changesToken, minOf(pageSize, fake.pageSizeGetChanges))
+            asked[changesToken]?.let { request ->
+                asked[answer.nextChangesToken] = request
+                // Google's fake client has just put the next token a whole page further, and what changes from now on would never be told. Asked again for one
+                // it gives the same, in its place.
+                if (!answer.hasMore && !answer.changesTokenExpired) check(fake.getChangesToken(request) == answer.nextChangesToken)
+            }
+            return answered(answer).also { note(it.changes.mapNotNull { change -> (change as? UpsertionChange)?.record }) }
         }
     }
 

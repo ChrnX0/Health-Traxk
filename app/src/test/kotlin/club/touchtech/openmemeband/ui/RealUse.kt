@@ -8,6 +8,7 @@ import android.bluetooth.BluetoothManager
 import android.companion.CompanionDeviceManager
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.os.Handler
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -161,6 +162,7 @@ abstract class RealUse : RealApp() {
         leave()
         app.features.scope.cancel()
         assertTrue("part of the old app still runs", await { app.features.scope.coroutineContext.job.isCompleted })
+        forgetWhatWaits(app.features)
         service?.destroy()
         service = null
         dropScreen()
@@ -180,6 +182,15 @@ abstract class RealUse : RealApp() {
             field.set(app, lazy { fresh(name) })
         }
         app.onCreate()
+    }
+
+    /** What the parts of [hub] had put off on the main thread, a minute or two from then: on a phone it ends with the app. */
+    private fun forgetWhatWaits(hub: FeatureHub) {
+        val parts = FeatureHub::class.java.declaredFields.mapNotNull { it.apply { isAccessible = true }.get(hub) }
+        for (part in parts) {
+            part.javaClass.declaredFields.filter { it.type == Handler::class.java }
+                .forEach { (it.apply { isAccessible = true }.get(part) as Handler).removeCallbacksAndMessages(null) }
+        }
     }
 
     private fun fresh(name: String): Any = when (name) {
