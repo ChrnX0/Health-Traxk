@@ -158,14 +158,20 @@ fun TabScreen(
     gap: Dp = CARD_GAP,
     content: LazyListScope.() -> Unit,
 ) {
-    KeepPlace(state, content)
-    LazyColumn(
-        modifier = modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars),
-        state = state,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(gap),
-        content = content,
+    CardList(
+        modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars),
+        PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 20.dp),
+        gap,
+        state,
+        content,
     )
+}
+
+/** A lazy column that keeps its place as its cards come and go. Every page has this one: opened again, it reads its cards again. */
+@Composable
+internal fun CardList(modifier: Modifier, padding: PaddingValues, gap: Dp = 0.dp, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
+    KeepPlace(state, content)
+    LazyColumn(modifier, state, padding, verticalArrangement = Arrangement.spacedBy(gap), content = content)
 }
 
 /** The space between the cards of a tab. */
@@ -484,18 +490,11 @@ private object Page
 /** The cards under the bar of a pushed screen, or of one of its pages: a lazy column with the 16 dp gutter, clear of the phone's own bar at the end. */
 @Composable
 internal fun PageCards(modifier: Modifier = Modifier, state: LazyListState = rememberLazyListState(), gap: Dp = CARD_GAP, content: LazyListScope.() -> Unit) {
-    KeepPlace(state, content)
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        state = state,
-        // With no gap, the first card brings more than this by itself.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (gap < CARD_GAP) 0.dp else 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(gap),
-        content = {
-            content()
-            item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
-        },
-    )
+    // With no gap, the first card brings more than this by itself.
+    CardList(modifier.fillMaxSize(), PaddingValues(start = 16.dp, end = 16.dp, top = if (gap < CARD_GAP) 0.dp else 4.dp, bottom = 24.dp), gap, state) {
+        content()
+        item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
+    }
 }
 
 /** How long a page seen again looks for the place where it was. */
