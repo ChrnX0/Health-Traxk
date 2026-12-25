@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O CPAP: a conta do myAir de onde vêm as noites dele, e essas noites. -->
+<resources>
+    <string name="cpap_title">CPAP pelo myAir</string>
+    <string name="cpap_row_again">Entre de novo para continuar</string>
+    <string name="control_words_cpap">ResMed AirSense myAir apneia do sono máscara aparelho respiração pausas eventos</string>
+
+    <!-- Antes da primeira entrada -->
+    <string name="cpap_intro">As noites do seu CPAP da ResMed, aqui e na página do sono: quanto tempo você usou, a hora de cada pausa na respiração e quanto ar escapou da máscara. Sem cartão de memória: tudo vem da conta que você já usa no app myAir.</string>
+    <string name="cpap_risk">O caminho não é oficial</string>
+    <string name="cpap_risk_sub">Os termos da ResMed não preveem que outro app leia sua conta, e ela pode suspendê-la. Se o site dela mudar, isto para de funcionar.</string>
+    <string name="cpap_sign_in">Entrar na conta do myAir</string>
+
+    <!-- A entrada na conta -->
+    <string name="cpap_enter">Entrar no myAir</string>
+    <string name="cpap_enter_sub">Use o e-mail e a senha do app myAir. Eles ficam só neste celular, protegidos, e vão apenas para a ResMed.</string>
+    <string name="cpap_show_password">Mostrar a senha</string>
+    <string name="cpap_hide_password">Ocultar a senha</string>
+    <string name="cpap_enter_do">Entrar</string>
+    <string name="cpap_entering">Entrando…</string>
+    <string name="cpap_code_coming">Pedindo o código ao myAir…</string>
+    <string name="cpap_code">Digite o código</string>
+    <string name="cpap_code_sub">O myAir mandou um código para o e-mail da sua conta. Se não chegar em alguns minutos, veja no spam.</string>
+    <string name="cpap_confirm">Confirmar</string>
+    <string name="cpap_confirming">Confirmando…</string>
+    <string name="cpap_code_another">Mandar outro código</string>
+
+    <!-- O que deu errado, por quê, e o que fazer -->
+    <string name="cpap_offline">Sem resposta do myAir</string>
+    <string name="cpap_offline_sub">Confira a internet do celular.</string>
+    <string name="cpap_down">O myAir está fora do ar</string>
+    <string name="cpap_down_until">A ResMed diz que volta: %1$s.</string>
+    <string name="cpap_down_sub">A ResMed não disse quando volta.</string>
+    <string name="cpap_by_itself">%1$s O app tenta de novo sozinho.</string>
+    <string name="cpap_refused">O myAir não aceitou o e-mail e a senha</string>
+    <string name="cpap_refused_sub">Confira se eles entram no app myAir. Uma conta bloqueada por tentativas demais recebe a mesma resposta, e só contas das Américas funcionam aqui.</string>
+    <string name="cpap_locked">Sua conta do myAir está bloqueada</string>
+    <string name="cpap_locked_sub">Desbloqueie no app myAir e entre de novo aqui.</string>
+    <string name="cpap_new_password">O myAir pede uma senha nova</string>
+    <string name="cpap_new_password_sub">Crie a senha no app myAir e entre de novo aqui.</string>
+    <string name="cpap_wants_code">O myAir quer confirmar que é você</string>
+    <string name="cpap_wants_code_sub">Ele manda um código para o e-mail da sua conta. Digite aqui para continuar.</string>
+    <string name="cpap_wrong_code">Este código não vale</string>
+    <string name="cpap_wrong_code_sub">Confira os números ou peça outro.</string>
+    <string name="cpap_unfinished">Falta um passo no app myAir</string>
+    <string name="cpap_unfinished_sub">Pode ser aceitar os termos ou cadastrar o CPAP. Só você pode fazer isso, lá.</string>
+    <string name="cpap_unreadable">O app não entendeu a resposta do myAir</string>
+    <string name="cpap_unreadable_sub">A ResMed pode ter mudado o site dela. O relatório de diagnóstico diz em que passo o app parou, sem o e-mail nem a senha.</string>
+    <string name="cpap_not_kept">O celular não conseguiu guardar a senha</string>
+    <string name="cpap_not_kept_sub">Ela é protegida por uma chave do Android, e essa chave falhou. Entre de novo.</string>
+    <string name="cpap_another">Já há noites de outra conta aqui</string>
+    <string name="cpap_another_sub">As noites de duas contas não podem se misturar. Entre na mesma conta de antes ou, nesta página, apague primeiro as noites do CPAP.</string>
+    <string name="cpap_not_stored">Não foi possível guardar as noites</string>
+    <string name="cpap_not_stored_sub">Confira o espaço livre do celular.</string>
+    <string name="cpap_enter_again">Entrar de novo</string>
+    <string name="cpap_get_code">Receber o código</string>
+    <string name="cpap_reading">Lendo as noites do myAir</string>
+    <string name="cpap_late">A noite passada não está no myAir</string>
+    <string name="cpap_late_sub">Ou o CPAP ainda não mandou, ou não foi usado.</string>
+    <string name="cpap_late_sent">Ou o CPAP ainda não mandou, ou não foi usado. Último envio dele: %1$s.</string>
+
+    <!-- As noites -->
+    <string name="cpap_use">Tempo de uso</string>
+    <string name="cpap_events_hour">Eventos por hora</string>
+    <string name="cpap_hour_by_hour">Hora a hora</string>
+    <string name="cpap_hour_by_hour_sub">Cada pausa, a máscara e as fases do sono</string>
+    <string name="cpap_with">Noites com o CPAP</string>
+    <string name="cpap_use_mean">Uso médio</string>
+    <string name="cpap_use_chart">Tempo de uso de cada noite</string>
+    <string name="cpap_no_night">sem noite no myAir</string>
+    <string name="cpap_nights">Noites</string>
+    <string name="cpap_none">Esta conta do myAir não tem nenhuma noite por enquanto.</string>
+    <string name="cpap_row">%1$s\u00A0· %2$s por hora</string>
+
+    <!-- Uma noite -->
+    <string name="cpap_gone">Esta noite do CPAP não está mais no celular.</string>
+    <string name="cpap_mask">Máscara</string>
+    <string name="cpap_no_index">O myAir não deu os eventos por hora desta noite.</string>
+    <string name="cpap_chart">Cada pausa e a máscara, hora a hora</string>
+    <string name="cpap_untimed">O myAir não deu a hora dos eventos desta noite, só o resumo.</string>
+    <string name="cpap_quiet">O CPAP não anotou nenhum evento nesta noite.</string>
+    <string name="cpap_see_night">Ver a noite do CPAP</string>
+
+    <!-- O que o CPAP anota: o nome na linha do gráfico, o nome inteiro e o que é -->
+    <string name="cpap_kinds">O que o CPAP anotou</string>
+    <string name="cpap_lane_obstructive">Obstrutiva</string>
+    <string name="cpap_lane_central">Central</string>
+    <string name="cpap_lane_apnea">Apneia</string>
+    <string name="cpap_lane_other">Outro</string>
+    <string name="cpap_lane_sleep">Sono</string>
+    <string name="cpap_obstructive">Apneia obstrutiva</string>
+    <string name="cpap_obstructive_sub">A passagem do ar se fechou, ou quase.</string>
+    <string name="cpap_central">Apneia central</string>
+    <string name="cpap_central_sub">A passagem do ar ficou aberta, mas a respiração parou.</string>
+    <string name="cpap_apnea">Apneia sem tipo</string>
+    <string name="cpap_apnea_sub">A respiração parou, e o CPAP não disse de que tipo.</string>
+    <string name="cpap_hypopnea">Hipopneia</string>
+    <string name="cpap_hypopnea_sub">A respiração enfraqueceu, sem parar.</string>
+    <string name="cpap_rera">RERA</string>
+    <string name="cpap_rera_sub">Um esforço crescente para respirar, que termina em um breve despertar. Não entra nos eventos por hora.</string>
+    <string name="cpap_other_sub">O app não conhece este nome, que veio assim do myAir.</string>
+
+    <!-- As pausas em cada fase do sono -->
+    <string name="cpap_by_stage">Em cada fase do sono</string>
+    <plurals name="cpap_events">
+        <item quantity="one">%1$d\u00A0evento</item>
+        <item quantity="many">%1$d\u00A0eventos</item>
+        <item quantity="other">%1$d\u00A0eventos</item>
+    </plurals>
+    <plurals name="cpap_events_in">
+        <item quantity="one">%1$d\u00A0evento em %2$s</item>
+        <item quantity="many">%1$d\u00A0eventos em %2$s</item>
+        <item quantity="other">%1$d\u00A0eventos em %2$s</item>
+    </plurals>
+    <string name="cpap_none_in">nenhum em %1$s</string>
+    <string name="cpap_no_events">nenhum</string>
+    <string name="cpap_mask_off">sem a máscara</string>
+    <string name="cpap_hourless">Sem hora</string>
+    <string name="cpap_outside">Fora do sono da pulseira</string>
+    <string name="cpap_no_stages">A pulseira não registrou fases do sono nestas horas.</string>
+    <string name="cpap_how_chart">Cada barra é um evento, na hora em que começou: quanto mais alta, mais tempo ele durou. A mais alta é de um minuto ou mais.</string>
+    <string name="cpap_how_stage">O tempo de cada fase é o que a máscara ficou no rosto nela. Só entram os eventos que o CPAP conta por hora.</string>
+    <string name="cpap_how_clock">A hora dos eventos é a do relógio do CPAP, e a das fases do sono, a da pulseira. Se os dois não batem, um evento pode aparecer na fase vizinha.</string>
+
+    <!-- Os números da noite -->
+    <string name="cpap_numbers">Os números do CPAP</string>
+    <string name="cpap_apneas_hour">Apneias por hora</string>
+    <string name="cpap_hypopneas_hour">Hipopneias por hora</string>
+    <string name="cpap_apnea_time">Tempo em apneia</string>
+    <string name="cpap_minutes">%1$d\u00A0min %2$d\u00A0s</string>
+    <string name="cpap_leak">Vazamento da máscara</string>
+    <string name="cpap_leak_rate">%1$s\u00A0L/min</string>
+    <string name="cpap_mask_times">Máscara colocada</string>
+    <string name="cpap_mask_from">A partir das %1$s</string>
+    <string name="cpap_score">Nota do myAir</string>
+    <string name="cpap_score_sub">A conta é da ResMed, não deste app.</string>
+    <string name="cpap_score_leak">Vedação da máscara</string>
+    <string name="cpap_score_mask">Tirar e pôr a máscara</string>
+    <string name="cpap_points">%1$d de %2$d pontos</string>
+    <string name="cpap_each">Cada evento</string>
+    <string name="cpap_no_hour">sem hora</string>
+
+    <!-- A conta -->
+    <string name="cpap_account">Conta do myAir</string>
+    <string name="cpap_read_at">Última leitura: %1$s</string>
+    <string name="cpap_reading_now">Lendo…</string>
+    <string name="cpap_machine">CPAP</string>
+    <string name="cpap_sent_at">Último envio: %1$s</string>
+    <string name="cpap_read_now">Ler agora</string>
+    <string name="cpap_sign_out">Sair da conta</string>
+    <string name="cpap_sign_out_sub">As noites que já vieram continuam aqui</string>
+    <string name="cpap_erase">Apagar as noites do CPAP</string>
+    <string name="cpap_erase_question">Apagar todas as noites do CPAP deste celular? Elas continuam no myAir.</string>
+    <string name="cpap_erase_do">Apagar</string>
+    <string name="cpap_erased">Noites do CPAP apagadas.</string>
+    <string name="cpap_erase_failed">Não foi possível apagar as noites do CPAP.</string>
+    <string name="cpap_with_sleep_deleted">As noites do CPAP do mesmo período também são apagadas. Elas continuam no myAir, mas as próximas leituras não as trazem de volta.</string>
+
+    <!-- Como funciona -->
+    <string name="cpap_note_password">O e-mail e a senha ficam só neste celular, protegidos por uma chave dele, e vão apenas para a ResMed. Não entram nos backups, no diagnóstico nem na troca de celular.</string>
+    <string name="cpap_note_reads">O app só lê: não muda nada no CPAP nem na sua conta. Ele procura noites novas quando você abre o app e a cada poucas horas.</string>
+    <string name="cpap_note_kept">As noites ficam neste celular e entram nos seus backups e exportações.</string>
+    <string name="cpap_note_mean">O uso médio conta só as noites que o myAir tem. Nos eventos por hora, cada noite pesa pelas suas horas de uso.</string>
+    <string name="cpap_note_unseen">O app aprendeu a ler o myAir com um projeto de código aberto. Nenhuma conta de verdade provou ainda que ele lê certo.</string>
+    <string name="cpap_note_doctor">O app mostra os números como a ResMed os dá e não avalia o tratamento. Dúvidas sobre eles são para o seu médico.</string>
+</resources>

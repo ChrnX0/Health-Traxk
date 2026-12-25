@@ -147,17 +147,20 @@
     <string name="hc_privacy_in_what">Com a sua permissão, o app lê na Conexão Saúde o que outros apps gravaram e guarda uma cópia neste celular: corpo, coração e circulação, sinais vitais, atividade, treinos, sono e mente, alimentação e água.</string>
     <string name="hc_privacy_in_when">Ler com o app fechado e buscar o que tem mais de 30\u00A0dias pedem uma permissão a mais cada. Menstruações só são lidas quando você pede para importar.</string>
     <string name="hc_privacy_in_gone">Se você tirar uma permissão, a cópia do que ela deixava ler é apagada na leitura seguinte.</string>
+    <string name="hc_privacy_in_cpap">Se você entrar na sua conta do myAir, da ResMed, o app lê dela as noites do seu CPAP e as guarda neste celular. O e-mail e a senha ficam protegidos por uma chave do aparelho, fora dos backups e da troca de celular.</string>
     <string name="hc_privacy_out_title">Só sai daqui se você ligar ou pedir</string>
     <string name="hc_privacy_out_hc">O que a pulseira mediu e os treinos que você anotou ou planejou, dos tipos que você permitir. Os apps que você autorizar lá podem ler.</string>
     <string name="hc_privacy_out_drive">Uma cópia automática, cifrada com a sua senha.</string>
     <string name="hc_privacy_out_ai_title">Consultas à IA</string>
     <string name="hc_privacy_out_ai">Sua pergunta e o relatório da noite, que você confere antes de enviar, para o serviço que você escolher.</string>
+    <string name="hc_privacy_out_cpap">O e-mail e a senha dela, só para a ResMed, para ler as noites do seu CPAP.</string>
     <string name="hc_privacy_out_share">Passos, batimentos, sono ou treinos, só para ler, com uma chave que vence e que você pode cancelar.</string>
     <string name="hc_privacy_out_files_title">Arquivos que você salva ou compartilha</string>
     <string name="hc_privacy_out_files">Backups e exportações saem sem senha: quem receber o arquivo pode ler.</string>
     <string name="hc_privacy_erase_title">Para apagar</string>
     <string name="hc_privacy_erase_here">No app, abra %1$s, %2$s e %3$s. Lá está “%4$s”.</string>
     <string name="hc_privacy_erase_copies">O que veio de outros apps: na página %1$s do app, desligue a sincronização e abra %2$s. Lá está “%3$s”.</string>
+    <string name="hc_privacy_erase_cpap">As noites do CPAP: na página %1$s, toque em “%2$s”, que apaga daqui o e-mail e a senha. Depois disso aparece lá “%3$s”.</string>
     <string name="hc_privacy_erase_all">Desinstalar o app apaga tudo o que ele guarda neste celular.</string>
     <string name="hc_privacy_erase_there">O que já saiu daqui precisa ser apagado onde está: na pulseira, na Conexão Saúde, no Google Drive ou no app que recebeu.</string>
 </resources>

@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.StandingDay
 import club.touchtech.openmemeband.protocol.activity.Usual
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
+import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -86,6 +87,8 @@ data class DayExtras(
     /** The day's hours on one's feet, when it is known which they were, and how many are usual. */
     val standing: StandingDay? = null,
     val usualStanding: Usual? = null,
+    /** The day's own signals of the night, and those of the weeks before it that say what is usual. */
+    internal val nights: NightHistory? = null,
     /** Every sleep and workout with some of it in the day, to say what was going on at a time. */
     val sleeps: List<HealthStore.Sleep> = emptyList(),
     val during: List<HealthStore.Workout> = emptyList(),
@@ -288,6 +291,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         // Null, not 0, for a day with nothing synced, so the chart can say "nothing recorded".
         val week = days.map { d -> if (d.isAfter(today)) WeekDay(d) else WeekDay(d, counts.getValue(d).activity) }
         val workouts = allWorkouts.filter { it.start in s until e }.sortedBy { it.start }
+        val nights = DiscoveryHistory.upTo(getApplication(), store, date, zone)
         return DayExtras(
             date = date,
             inputs = inputs(date, counts.getValue(date), allWorkouts, sleeps),
@@ -298,10 +302,11 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             inBedMin = slept?.inBedOnly,
             nightScore = night?.let { club.touchtech.openmemeband.health.SleepScores.of(store, it.session, it.stages) },
             week = week,
-            readiness = ReadinessCalc.days(store, listOf(date), zone, history = DiscoveryHistory.upTo(getApplication(), store, date, zone)).firstOrNull(),
+            readiness = ReadinessCalc.days(store, listOf(date), zone, history = nights).firstOrNull(),
             patterns = DailyPatterns.read(getApplication(), store, date, zone),
             standing = StandingCalc.days(store, date, 1, zone, Instant.now().epochSecond).single().hours,
             usualStanding = StandingCalc.usual(store, date, zone, unusualDays(getApplication()), DaysOffStore.calendar(getApplication())),
+            nights = nights,
             sleeps = sleeps,
             during = allWorkouts,
         )
