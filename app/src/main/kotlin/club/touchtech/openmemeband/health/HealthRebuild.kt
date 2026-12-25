@@ -10,7 +10,7 @@ import android.database.sqlite.SQLiteDatabase
 internal object HealthRebuild {
     /**
      * The tables [setAside] empties, with the rows it takes. A phone-recorded route (source 1) has no raw file.
-     * `band_alerts` stays as it is: reading a file again only adds to it.
+     * `band_alerts` stays as it is: reading a file again only adds to it. So does `band_usage`, which no raw file has.
      */
     private val REBUILT = mapOf(
         "minutes" to null,

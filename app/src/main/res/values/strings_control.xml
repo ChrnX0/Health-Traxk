@@ -171,6 +171,7 @@
     <string name="control_words_drive">Google Drive backup cloud</string>
     <string name="control_words_import">Mi Fitness Xiaomi Strava Samsung history old data</string>
     <string name="control_words_condition">battery charging wrist state</string>
+    <string name="control_words_band_use">screen time lit wrist worn taken off charges turned off restarted statistics usage</string>
     <string name="control_words_answers">firmware compatibility diagnosis support version</string>
     <string name="control_words_theme">dark light colours appearance</string>
     <string name="control_words_contrast">accessibility readable vision</string>
