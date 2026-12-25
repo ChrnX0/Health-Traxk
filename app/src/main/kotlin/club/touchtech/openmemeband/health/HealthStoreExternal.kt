@@ -80,9 +80,9 @@ internal fun HealthStore.forgetExternals(): Int {
 internal fun HealthStore.trimExternal(kind: String, before: Long): Int =
     writableDatabase.delete("external_records", "kind = ? AND end_ts < ?", arrayOf(kind, before.toString()))
 
-/** Other apps' records of [kind] that began in [from]..[to], newest first. */
+/** Other apps' records of [kind] that began in [from]..[to], newest first, and those of the same moment always in the same order. */
 internal fun HealthStore.external(kind: String, from: Long, to: Long, limit: Int = Int.MAX_VALUE): List<ExternalRow> = readableDatabase.rawQuery(
-    "SELECT $EXTERNAL_COLUMNS FROM external_records WHERE kind = ? AND start >= ? AND start < ? ORDER BY start DESC LIMIT ?",
+    "SELECT $EXTERNAL_COLUMNS FROM external_records WHERE kind = ? AND start >= ? AND start < ? ORDER BY start DESC, app LIMIT ?",
     arrayOf(kind, from.toString(), to.toString(), limit.toString()),
 ).use { c -> c.map { it.external() } }
 
@@ -96,6 +96,12 @@ internal fun HealthStore.recorded(kind: String, from: Long, to: Long, limit: Int
     return if (own.isEmpty()) theirs else (own + theirs).sortedByDescending { it.start }
 }
 
+/**
+ * Up to when there can be a measurement at [now], Unix seconds. The clock of an own device may be ahead of the phone's by as much as a day, and whatever hour
+ * it tells, what it tells has been measured: it counts at once. Other apps have nothing of a time to come.
+ */
+internal fun measuredUntil(now: Long = System.currentTimeMillis() / 1000): Long = now + 86_401
+
 /** The last [limit] of them, each measurement once. */
 internal fun HealthStore.measured(kind: String, from: Long, to: Long, limit: Int = Int.MAX_VALUE, others: Boolean = true): List<ExternalRow> {
     val all = recorded(kind, from, to, limit, others)
@@ -106,7 +112,7 @@ internal fun HealthStore.measured(kind: String, from: Long, to: Long, limit: Int
 
 /** The last [limit] weights that scales measured, newest first, without the ones nobody has: the own scale and, with [others], those of other apps. */
 internal fun HealthStore.weighings(limit: Int = Int.MAX_VALUE, others: Boolean = true): List<Weighing> =
-    measured("weight", 0, System.currentTimeMillis() / 1000 + 1, limit, others).map { Weighing(it.value.toFloat(), it.start, it.app) }.filter { it.kg in Weights.RANGE }
+    measured("weight", 0, measuredUntil(), limit, others).map { Weighing(it.value.toFloat(), it.start, it.app) }.filter { it.kg in Weights.RANGE }
 
 /** The newest record of every kind that has one, up to [until]. */
 internal fun HealthStore.newestExternal(until: Long): Map<String, ExternalRow> = readableDatabase.rawQuery(
