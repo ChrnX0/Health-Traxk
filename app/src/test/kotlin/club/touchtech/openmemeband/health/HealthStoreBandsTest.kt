@@ -385,10 +385,10 @@ class HealthStoreBandsTest {
 
     // --- nights ---
 
-    private fun file(band: Int, sleeps: List<BandSleep>, pulse: Int, breaths: Int): ActivityFile {
-        // Turning over every half an hour, each time in stillness enough for the band to count breaths.
+    private fun file(band: Int, sleeps: List<BandSleep>, pulse: Int, breaths: Double): ActivityFile {
+        // Turning over every half an hour.
         val moves = (sleeps.first().start + 1_800 until sleeps.last().end step 1_800).map { it until it + 20 }
-        return BandFiles.sleep(sleeps, pulse, BandMotion(moves) { breaths }).let { ActivityFile(it.id, it.raw, band) }
+        return BandFiles.sleep(sleeps, pulse, BandMotion(moves)) { breaths }.let { ActivityFile(it.id, it.raw, band) }
     }
 
     /** What the pages tell of the nights: each with its pulse, how it was slept, its movement and its breathing. */
@@ -406,12 +406,13 @@ class HealthStoreBandsTest {
             "a piece" to BandSleep(at(4), listOf(1 to 90)),
         )
         for (night in listOf(whole, parts)) {
-            val slept = file(1, night, pulse = 52, breaths = 13)
+            val slept = file(1, night, pulse = 52, breaths = 13.0)
             startAgain()
             read(listOf(slept))
             val alone = nights()
             assertEquals(night.map { listOf<Any?>(it.start, it.end, 52) }, alone.map { it.take(3) }.asReversed())
-            for ((length, made) in madeUp) for (order in listOf(slept, file(2, listOf(made), pulse = 0, breaths = 9)).orders()) {
+            assertEquals(night.size, store.breathing(0, Long.MAX_VALUE).size)
+            for ((length, made) in madeUp) for (order in listOf(slept, file(2, listOf(made), pulse = 0, breaths = 9.0)).orders()) {
                 val what = "${night.size} slept, one made up $length, read as ${order.map { it.band }}"
                 startAgain()
                 read(order)
@@ -424,7 +425,7 @@ class HealthStoreBandsTest {
 
     @Test
     fun `a night that only a band without a pulse has is shown`() {
-        read(listOf(file(2, listOf(BandSleep(at(-1), listOf(1 to 420))), pulse = 0, breaths = 13)))
+        read(listOf(file(2, listOf(BandSleep(at(-1), listOf(1 to 420))), pulse = 0, breaths = 13.0)))
         assertEquals(listOf(at(-1), at(6), null), nights().single().take(3))
     }
 

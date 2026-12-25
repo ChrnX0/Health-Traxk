@@ -61,7 +61,7 @@ class NightMovesTest {
 
     /** What is kept of such a sleep's movement: [seconds] of it, with [moves]. */
     private fun record(date: LocalDate = today, seconds: Int, moves: Int) =
-        store.putMotion(HealthStore.Motion(lay(date), lay(date) + 28_800, 0, NightMotion(seconds, moves * 2, moves, 900), null), "f")
+        store.putMotion(HealthStore.Motion(lay(date), lay(date) + 28_800, 0, NightMotion(seconds, moves * 2, moves, 900)), "f")
 
     private fun found(date: LocalDate = today, unusual: Set<Long> = emptySet()): NightMoves? =
         store.sleeps(0, Long.MAX_VALUE).byDay(zone).let { days -> store.nightMoves(days.first { it.date == date }, days, unusual) }

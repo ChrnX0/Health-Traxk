@@ -83,8 +83,12 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
 
         override suspend fun deleteRecords(recordType: KClass<out Record>, timeRangeFilter: TimeRangeFilter) {
             onCall(Call(writes = true))
-            answered(fake.deleteRecords(recordType, timeRangeFilter))
+            answered(fake.deleteRecords(recordType, mine(recordType, timeRangeFilter), emptyList()))
         }
+
+        /** What this app has there: asked by time, Android takes back no other app's, and the fake client would take back everybody's. */
+        private suspend fun <T : Record> mine(type: KClass<T>, times: TimeRangeFilter) =
+            fake.readRecords(ReadRecordsRequest(type, times)).records.filter { it.metadata.dataOrigin.packageName == own }.map { it.metadata.id }
 
         override suspend fun <T : Record> readRecords(request: ReadRecordsRequest<T>): ReadRecordsResponse<T> {
             reads()
@@ -122,7 +126,7 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
     fun allow(vararg types: KClass<out Record>, more: Set<String> = emptySet()) =
         permissions.replaceGrantedPermissions(types.mapTo(HashSet()) { HealthPermission.getReadPermission(it) } + more)
 
-    /** [app] takes back all it wrote of a type. Told a time range instead, the fake client would take back everybody's, which Android doesn't. */
+    /** [app] takes back all it wrote of a type. */
     suspend inline fun <reified T : Record> takenBackBy(app: String) {
         val ids = there<T>(app).map { it.metadata.id }
         from(app) { deleteRecords(T::class, ids, emptyList()) }

@@ -94,15 +94,6 @@ class DiscoveryHistoryTest {
     }
 
     @Test
-    fun `breathing of the old way is no baseline for the new`() {
-        val (before, night) = sleep(date.minusDays(1)) to sleep(date)
-        listOf(before, night).forEach { store.putSleep(it, emptyList(), "file") }
-        store.putOldBreathing(before.start, before.end, 15.4, "file")
-        store.putBreaths(night.start, night.end, -10_800, 14.2, "file")
-        assertEquals(listOf(Reading(day - 1, 15.4, "band-before"), Reading(day, 14.2, "band")), read().readings[NightMetric.BREATHING])
-    }
-
-    @Test
     fun `a diary without tags is known and a missing one is not`() {
         SleepDiaryStore.save(context, day, SleepDiaryStore.Entry(3, 3, setOf("alcohol")))
         SleepDiaryStore.save(context, day - 1, SleepDiaryStore.Entry(3, 3))

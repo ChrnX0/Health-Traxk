@@ -7,6 +7,7 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.MindfulnessSessionRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.Metadata
@@ -73,8 +74,17 @@ class HealthConnectHistoryTest {
         "band",
     )
 
-    private fun slept(start: Long) =
+    /** With a breathing of its own, from 13 to 17 a minute. */
+    private fun slept(start: Long) {
         store.putSleep(HealthStore.Sleep(start, start + 7 * 3600, -10_800, 61, 302, 93, 14, 77, 55, 96, false, 8), emptyList(), "band")
+        store.putBreaths(start, start + 7 * 3600, -10_800, breaths(start), "band")
+    }
+
+    private fun breaths(start: Long) = 13 + start / 86_400 % 41 / 10.0
+
+    /** What versions before the breathing was worked out from the beats sent as that of the night that began at [start]. */
+    private fun breathingBefore(start: Long) =
+        RespiratoryRateRecord(Instant.ofEpochSecond(start + 7 * 3600), ZoneOffset.ofHours(-3), 19.0, Metadata.manualEntry("health-traxk-breathing-$start", 1))
 
     private fun walked(start: Long, steps: Int = 90) = store.putMinutes(-10_800, List(10) { MinuteSample(start + it * 60L, steps = steps, heartRate = 100) })
 
@@ -98,6 +108,7 @@ class HealthConnectHistoryTest {
     private fun names(records: List<Record>) = records.mapNotNull { it.metadata.clientRecordId?.removePrefix("health-traxk-") }.toSet()
     private suspend fun workoutsThere() = names(connect.there<ExerciseSessionRecord>())
     private suspend fun nightsThere() = names(connect.there<SleepSessionRecord>())
+    private suspend fun breathingThere() = connect.there<RespiratoryRateRecord>().associate { it.metadata.clientRecordId!!.substringAfterLast('-').toLong() to it.rate }
     private fun workouts(starts: Collection<Long>) = starts.map { "workout-$it" }.toSet()
     private fun nights(starts: Collection<Long>) = starts.map { "sleep-$it" }.toSet()
 
@@ -105,6 +116,7 @@ class HealthConnectHistoryTest {
     private suspend fun FakeHealthConnect.told(): String {
         val all = listOf<List<Record>>(
             there<ExerciseSessionRecord>(), there<SleepSessionRecord>(), there<StepsRecord>(), there<HeartRateRecord>(), there<ActivityIntensityRecord>(), there<MindfulnessSessionRecord>(),
+            there<RespiratoryRateRecord>(),
         )
         return all.flatten().map { "${it.metadata.clientRecordId} ${it.toString().replace(it.metadata.toString(), "")}" }.sorted().joinToString("\n")
     }
@@ -236,6 +248,33 @@ class HealthConnectHistoryTest {
         assertEquals(emptyList<Boolean>(), ends)
         assertNull(export.status.value.lastResult)
         listening.cancel()
+    }
+
+    @Test
+    fun `the breathing that earlier versions sent is put right on its way, and none that went is lost to that`() = runBlocking {
+        val nights = listOf(120, 90, 60, 1).map(::ago).onEach(::slept)
+        connect.fake.insertRecords(nights.take(2).map(::breathingBefore))
+        export.askForHistory()
+        // Nothing can be taken back by its time yet.
+        connect.onCall = { if (it.writes && it.takesBack.isEmpty() && it.sends.isEmpty()) throw IllegalStateException("busy") }
+        goOnUntil { nightsThere().size == 2 }
+        connect.onCall = {}
+        // What goes every hour, in between.
+        export.export()
+        assertEquals((nights - nights[2]).associateWith(::breaths), breathingThere())
+        goOn()
+        assertEquals(nights.associateWith(::breaths), breathingThere())
+    }
+
+    @Test
+    fun `stopped on its way, the breathing of the nights that went stays too`() = runBlocking {
+        val nights = listOf(120, 60).map(::ago).onEach(::slept)
+        export.askForHistory()
+        goOnUntil { nightsThere().isNotEmpty() }
+        export.dropHistory()
+        export.export()
+        assertEquals(nights(nights.take(1)), nightsThere())
+        assertEquals(nights.take(1).associateWith(::breaths), breathingThere())
     }
 
     /** What only everything sent again puts right. */

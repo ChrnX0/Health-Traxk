@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.protocol.activity.ActivityKind
 import club.touchtech.openmemeband.protocol.activity.DailyDetailsParser
 import club.touchtech.openmemeband.protocol.activity.DailySummaryParser
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
+import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.activity.WorkoutSpeed
 import kotlinx.coroutines.flow.update
@@ -201,16 +202,21 @@ internal fun HealthStore.fillSummaryFields(): FilledFields {
     return FilledFields(days, nights, workouts)
 }
 
+/** Fills what schema 12 added, how each past night moved; see [fillNights]. */
+internal fun HealthStore.fillMotion(): Int = fillNights { file, sessions -> SleepIngest.motion(this, file, sessions, newer = false) }
+
+/** Works out the breathing of each past night from its beats: until schema 18 another figure was in its place. See [fillNights]. */
+internal fun HealthStore.fillBreathing(): Int = fillNights { file, sessions -> SleepIngest.breathing(this, file, sessions, newer = false) }
+
 /**
- * Fills what schema 12 added, how each past night moved and was breathed, from the all-day sleep files. Nothing else changes: the
- * latest file is read first, and an older one of the same night, or one already measured, leaves what is there. The nights it
- * finds go to Health Connect again. Returns how many.
+ * Has [measure] store a figure of every past night from the all-day sleep files. Nothing else changes: the latest file is read first, and an
+ * older one of the same night, or one already measured, leaves what is there. The nights it finds go to Health Connect again. Returns how many.
  */
-internal fun HealthStore.fillMotion(): Int {
+private fun HealthStore.fillNights(measure: (ActivityFile, List<SleepSession>) -> Int): Int {
     var nights = 0
     for (file in stored("type = 0 AND subtype IN (7, 8)", order = "ts DESC, rowid")) {
         val sessions = runCatching { SleepParsers.parse(file)?.value }.getOrNull() ?: continue
-        val stored = SleepIngest.motion(this, file, sessions.asReversed(), newer = false)
+        val stored = measure(file, sessions.asReversed())
         if (stored > 0) queueHealthExport(file.id, file.band)
         nights += stored
     }

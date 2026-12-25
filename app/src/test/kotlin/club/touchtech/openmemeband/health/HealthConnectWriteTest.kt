@@ -27,7 +27,6 @@ import androidx.health.connect.client.units.Energy
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
-import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
@@ -517,29 +516,51 @@ class HealthConnectWriteTest {
     }
 
     @Test
-    fun `breathing that no longer counts is taken back, and a night measured again has the new number`() = runBlocking {
+    fun `what earlier versions sent as breathing is taken back once, and the right numbers take its place`() = runBlocking {
         val length = 4 * 3600L
         val last = hour - 2 * 3600 - length
-        val restless = last - 5 * 86_400
-        val gone = restless - 86_400
-        for (file in listOf(nightFile(restless, moves = (40..14_360 step 40).toList()), nightFile(last, moves = listOf(3_600, 9_000)))) {
-            store.putRaw(file)
-            store.markParsed(file.id, ok = true, note = null)
-        }
-        for (start in listOf(gone, restless, last)) {
-            store.putSleep(night(start, start + length), emptyList(), "f$start")
-            store.putOldBreathing(start, start + length, 15.3, "f$start")
-        }
+        val gone = last - 86_400
+        val old = last - 200 * 86_400
+        fun sentBefore(start: Long, name: String = "health-traxk-breathing-$start") =
+            RespiratoryRateRecord(Instant.ofEpochSecond(start + length), ZoneOffset.ofHours(-3), 15.3, Metadata.manualEntry(name, 1))
+        connect.fake.insertRecords(listOf(gone, old, last).map { sentBefore(it) })
+        connect.from("com.other") { insertRecords(listOf(sentBefore(gone, "of another"))) }
+        for (start in listOf(gone, old, last)) store.putSleep(night(start, start + length), emptyList(), "f$start")
+        for (start in listOf(old, last)) store.putBreaths(start, start + length, -10_800, 14.0, "f$start")
         suspend fun there() = connect.there<RespiratoryRateRecord>().associate { it.metadata.clientRecordId!!.removePrefix("health-traxk-breathing-").toLong() to it.rate }
+
+        connect.fake.overrides.deleteRecords = Stub { throw IllegalStateException("busy") }
+        assertTrue(export.export().startsWith("Exported"))
+        assertEquals("nothing could be taken back yet", setOf(gone, old, last), there().keys)
+        connect.fake.overrides.deleteRecords = null
         export.export()
-        assertEquals(mapOf(gone to 15.3, restless to 15.3, last to 15.3), there())
-        store.fillMotion()
+        assertEquals("the files of the night that is gone tell no breathing", mapOf(old to 14.0, last to 14.0), there())
+        assertEquals("another app's stays", listOf(15.3), connect.there<RespiratoryRateRecord>("com.other").map { it.rate })
+
+        connect.fake.insertRecords(listOf(sentBefore(gone)))
         export.export()
-        assertEquals("no file of the first is left", mapOf(gone to 15.3, last to 14.0), there())
-        // The band sends the last night again, longer and with more movement than it had seen.
-        store.putMotion(HealthStore.Motion(last, last + length + 600, -10_800, NightMotion(15_000, 750, 375, 40), null), "f$last")
+        assertEquals("once is enough", setOf(gone, old, last), there().keys)
+        connect.installation = "new phone"
         export.export()
-        assertEquals(mapOf(gone to 15.3), there())
+        assertEquals("but for an app installed anew, which may have had a copy of an earlier version put back", mapOf(old to 14.0, last to 14.0), there())
+
+        // The band sends the last night again, longer.
+        store.putBreaths(last, last + length + 600, -10_800, 14.6, "f$last")
+        export.export()
+        assertEquals(mapOf(old to 14.0, last to 14.6), there())
+    }
+
+    @Test
+    fun `the first export of all sends the breathing of no more nights than it sends the rest of`() = runBlocking {
+        val length = 4 * 3600L
+        val last = hour - 2 * 3600 - length
+        for (start in listOf(last - 200 * 86_400, last)) {
+            store.putSleep(night(start, start + length), emptyList(), "f$start")
+            store.putBreaths(start, start + length, -10_800, 14.0, "f$start")
+        }
+        export.export()
+        assertEquals(setOf("sleep-$last"), ids(connect.there<SleepSessionRecord>()))
+        assertEquals(setOf("breathing-$last"), ids(connect.there<RespiratoryRateRecord>()))
     }
 
     @Test
