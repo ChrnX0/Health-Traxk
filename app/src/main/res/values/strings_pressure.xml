@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Blood pressure at home: the average of a week, the limit it is held against and how to measure. The numbers are from the Brazilian guidelines of 2023 and 2025. -->
+<resources>
+    <plurals name="count_measured">
+        <item quantity="one">%1$,d\u00A0measurement</item>
+        <item quantity="other">%1$,d\u00A0measurements</item>
+    </plurals>
+
+    <!-- One reading so high that it can't wait for an average -->
+    <string name="bp_alarm">Very high blood pressure</string>
+    <string name="bp_alarm_sub">Rest for 30\u00A0minutes in a calm place and measure again. If it stays this high, see a doctor within the next few days. With chest pain, shortness of breath, a strong headache, weakness, confusion, or trouble speaking or seeing, call the emergency services or go to an emergency room now.</string>
+
+    <!-- The average of the seven days up to the last reading -->
+    <string name="bp_average">Average at home</string>
+    <string name="bp_high">High</string>
+    <string name="bp_normal">Normal</string>
+    <string name="bp_high_sub">At home, the average is high from 130 on in the upper number, or from 80 on in the lower one. Show these measurements to your doctor.</string>
+    <string name="bp_normal_sub">At home, a normal average is below 130/80.</string>
+    <string name="bp_so_far_high">So far the average is at or above the limit of 130/80. More measurements are needed to tell whether it really is high.</string>
+    <string name="bp_so_far_normal">So far the average is below the limit of 130/80. More measurements are needed to tell whether it really is normal.</string>
+    <string name="bp_measured">Measurements</string>
+    <string name="bp_whole_days">Days with morning and evening</string>
+    <string name="bp_so_far">%1$d\u00A0of\u00A0%2$d</string>
+    <string name="bp_only_one">A single measurement makes no average. Measure for a few days, in the morning and in the evening.</string>
+    <string name="bp_none_counts">None of the measurements of this period counts for the average.</string>
+    <string name="bp_morning">Morning</string>
+    <string name="bp_evening">Evening</string>
+    <plurals name="bp_out_badly">
+        <item quantity="one">%1$,d\u00A0measurement was left out: the monitor warned that it wasn’t well taken.</item>
+        <item quantity="other">%1$,d\u00A0measurements were left out: the monitor warned that they weren’t well taken.</item>
+    </plurals>
+    <plurals name="bp_out_unlikely">
+        <item quantity="one">%1$,d\u00A0measurement was left out: its numbers aren’t likely.</item>
+        <item quantity="other">%1$,d\u00A0measurements were left out: their numbers aren’t likely.</item>
+    </plurals>
+
+    <!-- The chart and the list -->
+    <string name="bp_by_day">Average of each day</string>
+    <string name="bp_by_week">Average of each week</string>
+    <string name="bp_limits">Each stroke goes from the lower number to the upper one. The dashed lines mark 130 and 80, from where on an average at home is high.</string>
+    <string name="bp_limit">limit of %1$d</string>
+    <string name="bp_first">Upper number</string>
+    <string name="bp_second">Lower number</string>
+    <string name="bp_pulse">pulse\u00A0%1$d</string>
+    <string name="bp_irregular">irregular heartbeats</string>
+    <string name="bp_unlikely">unlikely numbers</string>
+    <string name="bp_out">not in the average</string>
+    <string name="bp_report">PDF report</string>
+
+    <!-- How to measure -->
+    <string name="bp_how">How to measure at home</string>
+    <string name="bp_how_days">For 4\u00A0to\u00A06\u00A0days in a row, measure three times in the morning and three times from the end of the afternoon on, 1 or 2\u00A0minutes apart.</string>
+    <string name="bp_how_before">Measure before breakfast and before dinner, and before the medicine for blood pressure if you take any. After a meal, wait 2\u00A0hours.</string>
+    <string name="bp_how_rest">For 30\u00A0minutes before, no smoking, no coffee and no exercise. Empty your bladder, sit down and rest for 5\u00A0minutes.</string>
+    <string name="bp_how_sit">Back against the chair, legs uncrossed, feet on the floor. Don’t talk while it measures, nor between one time and the next.</string>
+    <string name="bp_how_arm">Rest your arm on the table, with the cuff level with your heart. Always use the same arm.</string>
+
+    <!-- How the average is worked out -->
+    <string name="bp_calc_week">The average takes the measurements of the 7\u00A0days that end with the last one, and each weighs the same. The morning goes from %1$s to %2$s, and the evening begins at %3$s. What was measured between them is only in the average of all, and what was measured before %1$s counts for the day before.</string>
+    <string name="bp_calc_out">Left out are the measurements in which the monitor warned about movement, the cuff or the position of the wrist, and those with unlikely numbers, as the guidelines ask. One with irregular heartbeats is in the average.</string>
+    <string name="bp_calc_limit">The limit is that of the Brazilian guidelines of 2023 and 2025. The one of 2023 asks for at least 14\u00A0measurements in 4\u00A0days with morning and evening, 15 in 5\u00A0days or 18 in 6\u00A0days. In pregnancy the limit is 135/85. Some monitors still use 135/85 for everyone.</string>
+    <string name="bp_calc_wrist">The guidelines prefer monitors for the arm: those for the wrist are wrong more often, above all when they aren’t level with the heart.</string>
+    <string name="bp_calc_doctor">This isn’t a diagnosis. Whether it is hypertension, and any change of medicine, is for a doctor to say.</string>
+
+    <!-- The report for the doctor -->
+    <string name="bp_report_title">Blood pressure report PDF</string>
+    <string name="bp_report_intro">Choose a period, then review the exact text before sharing.</string>
+    <string name="bp_report_medicine">If you take medicine for blood pressure, write which and at what time. The doctor needs to know.</string>
+    <string name="bp_report_none">No blood pressure measured in this period.</string>
+    <string name="bp_report_mean">%1$s, from %2$s</string>
+    <string name="bp_report_morning">%1$s, from %2$s, %3$s to %4$s</string>
+    <string name="bp_report_evening">%1$s, from %2$s, %3$s onward</string>
+    <string name="bp_report_with">Measured with</string>
+    <string name="bp_report_own">Omron %1$s, a wrist monitor</string>
+    <string name="bp_report_day">Average %1$s, from %2$s: %3$s</string>
+    <string name="bp_report_reading">%1$s\u00A0%2$s/%3$s</string>
+    <string name="bp_report_before">What was measured before %1$s counts for the day before.</string>
+    <string name="bp_report_limit">By the Brazilian guidelines of 2023 and 2025, the average at home is high from 130/80 on. The one of 2023 asks for at least 14\u00A0measurements in 4\u00A0days with morning and evening, 15 in 5\u00A0days or 18 in 6\u00A0days. What it means is for the doctor to say.</string>
+</resources>
