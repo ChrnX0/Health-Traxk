@@ -41,11 +41,11 @@
     <string name="need_bars_spoken">%1$s abaixo, %2$s com o suficiente, %3$d sem registro</string>
     <string name="need_legend_over">Dormiu mais</string>
     <string name="need_legend_under">Dormiu menos</string>
-    <string name="need_how_need">A necessidade é o meio dos seus últimos 90\u00A0dias, com cochilos, e nunca fica abaixo de 7\u00A0horas (Watson et al., 2015).</string>
+    <string name="need_how_need">A necessidade é o meio dos seus últimos 90\u00A0dias, com cochilos e sem os que você marcou como atípicos, e nunca fica abaixo de 7\u00A0horas (Watson et al., 2015).</string>
     <string name="need_how_debt">O atraso é uma soma simples de 14\u00A0dias: uma noite mais longa paga uma mais curta. Em laboratório, as falhas de atenção cresceram com o sono perdido em 14\u00A0dias, e as pessoas quase não percebiam (Van Dongen et al., 2003).</string>
     <string name="need_how_limits">Uma pulseira não mede de quanto sono você precisa. Com noites livres, homens jovens dormiram cerca de uma hora além do costume (Kitamura et al., 2016), então a sua pode ser maior. Dias sem registro ficam de fora, sem chute.</string>
     <string name="jetlag_title">Jet lag social</string>
-    <string name="jetlag_not_enough">Precisa de %1$d\u00A0noites de trabalho e %2$d de dias livres em quatro semanas. Você tem %3$d e %4$d.</string>
+    <string name="jetlag_not_enough">Precisa de %1$d\u00A0noites de trabalho e %2$d de dias livres em quatro semanas, sem as que você marcou como atípicas. Você tem %3$d e %4$d.</string>
     <string name="jetlag_same">Seus dias livres e de trabalho seguem o mesmo relógio.</string>
     <string name="jetlag_later">mais tarde nos dias livres</string>
     <string name="jetlag_earlier">mais cedo nos dias livres</string>
@@ -60,7 +60,7 @@
     <string name="jetlag_free_body">Os dias em que você acorda sem trabalho nem aula. A noite conta para o dia em que termina.</string>
     <string name="jetlag_how">Compara a hora em que o sono começa, para que dormir até mais tarde para se recuperar não conte como outro relógio (Jankowski, 2017). Só pelo meio do sono, a diferença é de %1$s.</string>
     <string name="jetlag_how_chronotype">O meio da noite é o dos dias livres sem a parte dormida para se recuperar (Roenneberg et al., 2004).</string>
-    <string name="jetlag_how_limits">Descreve seu horário e não é diagnóstico. Noites em outro fuso ficam de fora.</string>
+    <string name="jetlag_how_limits">Descreve seu horário e não é diagnóstico. Noites em outro fuso e as que você marcou como atípicas ficam de fora.</string>
     <string name="low_title">Menor frequência da noite</string>
     <string name="low_at">às %1$s</string>
     <string name="low_within">No seu normal das últimas 6\u00A0semanas, de %1$d a %2$d\u00A0bpm.</string>

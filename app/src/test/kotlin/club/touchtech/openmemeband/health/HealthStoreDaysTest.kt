@@ -282,7 +282,7 @@ class HealthStoreDaysTest {
         assertFew(6, "the steps of four weeks") { store.dailySteps(days, zone) }
         assertFew(6, "the summaries of four weeks") { store.summaries(from, to) }
         assertFew(2, "what four weeks add up to") { store.aggregates(days, zone) }
-        assertFew(6, "the usual hours on foot") { StandingCalc.usual(store, last, zone) }
+        assertFew(6, "the usual hours on foot") { StandingCalc.usual(store, last, zone, emptySet()) }
     }
 
     @Test

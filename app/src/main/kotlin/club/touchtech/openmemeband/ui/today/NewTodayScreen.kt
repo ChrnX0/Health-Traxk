@@ -481,7 +481,7 @@ private fun normalText(h: TodayStory.Headline, page: TodayPage, today: Boolean):
             n?.let { stringResource(R.string.day_normal, "${formatMinutes(it.low.roundToInt())}\u00A0– ${formatMinutes(it.high.roundToInt())}") }
         TodayStory.Kind.SLEEP_LEFT, TodayStory.Kind.BEDTIME -> page.facts.usualSleepMinutes?.let { stringResource(R.string.day_normal_sleep, formatMinutes(it)) }
         TodayStory.Kind.MOVED_LESS, TodayStory.Kind.MOVED_USUAL, TodayStory.Kind.MOVED_MORE ->
-            n?.let { stringResource(if (today) R.string.day_normal_steps else R.string.day_normal, "${formatInt(it.low.roundToInt())}\u00A0– ${formatInt(it.high.roundToInt())}") }
+            n?.let { stringResource(if (today) R.string.day_half_steps else R.string.day_half_steps_past, formatInt(it.low.roundToInt()), formatInt(it.high.roundToInt())) }
         TodayStory.Kind.SLEPT -> (PersonalRange.MIN_NIGHTS - page.nights).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_nights_missing, it, it) }
         else -> null
     }
