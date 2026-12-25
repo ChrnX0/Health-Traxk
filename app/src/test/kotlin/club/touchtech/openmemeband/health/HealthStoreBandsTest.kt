@@ -65,15 +65,15 @@ class HealthStoreBandsTest {
         var resting = 0
         var standing = 0
 
-        /** 80 steps, 4 kcal and 60 m in each of [count] minutes from [hour] on. */
-        fun walks(hour: Int, count: Int, each: BandMinute = BandMinute(steps = 80, kcal = 4, meters = 60, heartRate = 110)) = apply {
+        /** 80 steps, 4 kcal and 60 m in each of [count] minutes from [hour] on, under a sleeve. */
+        fun walks(hour: Int, count: Int, each: BandMinute = BandMinute(steps = 80, kcal = 4, meters = 60, heartRate = 110, light = 40, movement = 3_100)) = apply {
             repeat(count) { minutes[at(hour, it)] = each }
         }
 
-        /** Off the wrist: zeros in every minute of these hours, but for the 12 steps of being picked up once. */
+        /** Off the wrist, by a window: zeros in every minute of these hours, but for the light and the 12 steps of being picked up once. */
         fun lies(from: Int = 0, until: Int = 24, picked: Int? = null) = apply {
-            for (minute in at(from) until at(until) step 60) minutes[minute] = BandMinute()
-            picked?.let { minutes[at(it)] = BandMinute(steps = 12) }
+            for (minute in at(from) until at(until) step 60) minutes[minute] = BandMinute(light = 900)
+            picked?.let { minutes[at(it)] = BandMinute(steps = 12, light = 900, movement = 700) }
         }
 
         /** It loses what it had written down and counts the day from zero again. */
@@ -311,7 +311,7 @@ class HealthStoreBandsTest {
     }
 
     @Test
-    fun `a band on the desk doesn't call a walk rest, nor its light and movement less`() {
+    fun `a band on the desk doesn't call a walk rest`() {
         val walk = MinuteSample(at(10), steps = 80, distanceM = 60, activeKcal = 4, totalKcal = 5, heartRate = 130, intensity = 4)
         val desk = MinuteSample(at(10), steps = 0, distanceM = 0, activeKcal = 0, totalKcal = 1, intensity = 7)
         // Also when the pulse couldn't be read, and on a bike, which makes no steps.
@@ -331,6 +331,56 @@ class HealthStoreBandsTest {
         assertEquals("7", rows("minutes").single()["intensity"])
         store.putMinutes(tz, listOf(walk, desk.copy(heartRate = 60)))
         assertEquals("7", rows("minutes").single()["intensity"])
+    }
+
+    @Test
+    fun `the light of a minute is that of the band on the wrist, whichever is read first`() {
+        fun minute(light: Int?, movement: Int?, steps: Int = 0, pulse: Int? = null) =
+            MinuteSample(at(10), steps = steps, heartRate = pulse, light = light, bodyMomentum = movement)
+        class Case(val what: String, val worn: MinuteSample, val other: MinuteSample, val light: Int?, val movement: Int?)
+        val cases = listOf(
+            Case("a walk under a sleeve, the other one on the window sill", minute(0, 1_800, steps = 60, pulse = 96), minute(900, 0), 0, 1_800),
+            Case("a ride without a pulse, the other one on the window sill", minute(40, 1_800), minute(900, 0), 40, 1_800),
+            Case("asleep and still, the other one under a lamp", minute(0, 0, pulse = 52), minute(300, 0), 0, 0),
+            Case("asleep and still while the other one is carried away", minute(0, 0, pulse = 52), minute(300, 2_400), 0, 0),
+            Case("the other one doesn't measure either", minute(250, 700), minute(0, 0), 250, 700),
+            Case("still, and the other one doesn't measure", minute(250, 0), minute(0, 0), 250, 0),
+            Case("the other one says nothing of them", minute(250, 700), minute(null, null, steps = 5, pulse = 80), 250, 700),
+            Case("two on the same wrist", minute(240, 760, steps = 20), minute(250, 700, steps = 20), 240, 760),
+        )
+        for (case in cases) for (order in listOf(case.worn, case.other).orders()) {
+            order.forEach { store.putMinutes(tz, listOf(it)) }
+            val row = rows("minutes").single()
+            assertEquals("${case.what}: $order", listOf(case.light, case.movement).map { it?.toString() }, listOf(row["light"], row["body_momentum"]))
+            startAgain()
+        }
+    }
+
+    @Test
+    fun `only a band that measured light or movement is told of`() {
+        val told = mutableListOf<Int>()
+        ingest = HealthIngest(store) { told += it }
+        Band(1).walks(8, 10, BandMinute(steps = 80, heartRate = 100)).read()
+        assertEquals(emptyList<Int>(), told)
+        Band(2).walks(9, 10, BandMinute(heartRate = 100, light = 3)).read()
+        Band(3).walks(10, 10, BandMinute(heartRate = 100, movement = 3)).read()
+        assertEquals(listOf(2, 3), told)
+    }
+
+    @Test
+    fun `the light and the movement of a minute outlive the file they came in`() {
+        val worn = Band(1).walks(9, 50)
+        val desk = Band(2).lies(0, 24, picked = 11)
+        worn.read()
+        desk.read()
+        fun kept() = rows("minutes").map { listOf(it["ts"], it["light"], it["body_momentum"]) }
+        val before = kept()
+        assertEquals("the walk, under a sleeve", List(50) { listOf("${at(9, it)}", "40", "3100") }, before.filter { it[0]!!.toLong() in at(9) until at(9, 50) })
+        for (band in 1..2) {
+            store.writableDatabase.execSQL("DELETE FROM raw_files WHERE band = $band AND detail = 0")
+            store.rebuild(ingest::ingest)
+            assertEquals("without the minutes of band $band", before, kept())
+        }
     }
 
     // --- nights ---

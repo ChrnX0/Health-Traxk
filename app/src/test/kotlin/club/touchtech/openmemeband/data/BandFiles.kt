@@ -8,7 +8,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.zip.CRC32
 
-/** One minute as the band writes it down. 0 means it has no reading. */
+/** One minute as the band writes it down. 0 means it has no reading, except for the [light] and the [movement] of a band that measures them. */
 data class BandMinute(
     val steps: Int = 0,
     val kcal: Int = 0,
@@ -17,6 +17,8 @@ data class BandMinute(
     val spo2: Int = 0,
     val stress: Int = 0,
     val energy: Int = 0,
+    val light: Int = 0,
+    val movement: Int = 0,
 )
 
 /** One stretch of sleep: when it began and its stages (0 awake, 1 light, 2 deep, 3 REM) with their minutes. */
@@ -65,14 +67,18 @@ object BandFiles {
 
     private fun midnight(day: LocalDate) = day.atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
 
-    /** Details v4, one record a minute from the first of [minutes] on. The header is the one of the example in the spec, §5.1. */
+    /**
+     * Details v4, one record a minute from the first of [minutes] on. The header is the one of the example in the spec, §5.1, with the
+     * light and the movement always valid, as firmware 3.2.7 has them: they are 0 while it doesn't measure them.
+     */
     fun details(minutes: Map<Long, BandMinute>): ActivityFile {
         val first = minutes.keys.min()
-        val body = Body().all(byteArrayOf(0xBE.toByte(), 0x0C, 0xCC.toByte(), 0xFC.toByte(), 0xC8.toByte(), 0xC0.toByte()))
+        val body = Body().all(byteArrayOf(0xBE.toByte(), 0x0C, 0xCC.toByte(), 0xFC.toByte(), 0xCC.toByte(), 0xC0.toByte()))
         for (at in first..minutes.keys.max() step 60) {
             val m = minutes[at] ?: BandMinute()
             body.le(m.steps.toLong(), 2).le(m.kcal.toLong(), 1).le(m.meters.toLong(), 2).le(m.heartRate.toLong(), 1).le(m.energy.toLong(), 1)
-                .le((m.kcal + 1L) shl 10, 2).le(m.spo2.toLong(), 1).le(m.stress.toLong(), 1).le(0, 2).le(0, 2)
+                .le((m.kcal + 1L) shl 10, 2).le(m.spo2.toLong(), 1).le(m.stress.toLong(), 1)
+                .le(m.light.toLong(), 2).le(m.movement.toLong(), 2)
         }
         return file(id(first, version = 4, type = 0, subtype = 0, detail = 0), body)
     }

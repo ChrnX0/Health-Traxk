@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.protocol.activity.ActivityIntensity
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.HeartRates
+import club.touchtech.openmemeband.protocol.activity.LightMovement
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
@@ -721,7 +722,8 @@ class HealthStoreQueriesTest {
 
     @Test
     fun `what the band fills in is counted for the diagnostics, never told`() {
-        store.putMinutes(0, listOf(MinuteSample(day, light = 321, sportType = 7), MinuteSample(day + 60, light = 654)))
+        // With the option off the band has 0 for the light and the movement of every minute.
+        store.putMinutes(0, listOf(MinuteSample(day, light = 321, bodyMomentum = 0, sportType = 7), MinuteSample(day + 60, light = 0, bodyMomentum = 0)))
         store.putSummary(fullDay.copy(maxHrTime = day + 100), day)
         store.putSleep(sleep(day, day + 20_000).copy(inBed = day - 480), emptyList(), "a")
         store.putBreaths(day, day + 20_000, 0, 14.6, "a")
@@ -736,7 +738,7 @@ class HealthStoreQueriesTest {
         }
         assertEquals(
             listOf(
-                "2 minutes: energy 0, abnormal 0, light 2, body_momentum 0, activity_type 0, sport_type 1, energy_state 0, energy_change 0, hr_before_abnormal 0",
+                "2 minutes: energy 0, abnormal 0, light 1, body_momentum 0, activity_type 0, sport_type 1, energy_state 0, energy_change 0, hr_before_abnormal 0",
                 "1 days: max_hr_ts 1, min_hr_ts 0, max_spo2_ts 0, min_spo2_ts 0, recovery_hours 1, fitness_status 1, fitness_level 1, " +
                     "fatigue_level 1, training_stress 1",
                 "1 nights: in_bed 1",
@@ -1130,6 +1132,32 @@ class HealthStoreQueriesTest {
             store.maybeActive(at(0), at(7), maxHeartRate = 180),
         )
         assertEquals("without a highest rate only the steps tell", listOf(at(0), at(2), at(3), at(6)), store.maybeActive(at(0), at(7), null).map { it.first.time })
+    }
+
+    @Test
+    fun `every minute tells its light and its movement, also one that has neither`() {
+        store.putMinutes(
+            0,
+            listOf(
+                MinuteSample(day, light = 321, bodyMomentum = 1_900, heartRate = 60), MinuteSample(day + 60, light = 0, bodyMomentum = 0, steps = 12),
+                MinuteSample(day + 120, steps = 0), MinuteSample(day + 180, light = 8, bodyMomentum = 3, heartRate = 0),
+            ),
+        )
+        val all = listOf(
+            LightMovement.Minute(day, 321, 1_900, pulse = true, steps = false), LightMovement.Minute(day + 60, 0, 0, pulse = false, steps = true),
+            LightMovement.Minute(day + 120, 0, 0, pulse = false, steps = false), LightMovement.Minute(day + 180, 8, 3, pulse = false, steps = false),
+        )
+        assertEquals(all, store.lightMinutes(day, day + 181))
+        assertEquals("the end is open", all.subList(1, 3), store.lightMinutes(day + 60, day + 180))
+    }
+
+    @Test
+    fun `light or movement in any minute of a period says that they were measured in it`() {
+        val minutes = listOf(MinuteSample(day, light = 5, bodyMomentum = 0), MinuteSample(day + 60, light = 0, bodyMomentum = 0, heartRate = 60), MinuteSample(day + 120, light = 0, bodyMomentum = 7))
+        store.putMinutes(0, minutes)
+        fun has(from: Int, to: Int) = store.hasLightOrMovement(day + from, day + to)
+        assertEquals("light alone, movement alone, and what is beside them", listOf(true, true, false), listOf(has(0, 60), has(120, 180), has(60, 120)))
+        assertFalse(store.hasLightOrMovement(day + 180, day + 86_400) || store.hasLightOrMovement(day - 86_400, day))
     }
 
     @Test

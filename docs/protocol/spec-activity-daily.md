@@ -91,7 +91,7 @@ The header is the same for **every record in the file**, so the record layout is
 - Record *i* covers the minute that starts at file timestamp + 60·*i*. Round the file timestamp down to a whole minute first.
 - A file holds at most 1440 records (one day). OpenMemeBand stops reading there.
 - How much of the day one file spans, and whether files start at local midnight, is **Not yet confirmed on hardware**. Don't assume alignment: always take times from the file timestamp.
-- **What a Band 10 fills in** (firmware 3.2.7, two days, only counted): steps, distance, active and total calories, heart rate, SpO₂, stress, intensity and sport type. It never filled in body energy, energy state, energy change, light, body momentum, activity type, the abnormal-HR flag or the HR before it.
+- **What a Band 10 fills in** (firmware 3.2.7, two days, only counted): steps, distance, active and total calories, heart rate, SpO₂, stress, intensity and sport type. It never filled in body energy, energy state, energy change, light, body momentum, activity type, the abnormal-HR flag or the HR before it. Its validity header was always `ff ff f8 cf ff ff`, a constant in the band's program. So the light and the body momentum are marked as valid also while the band doesn't measure them, and are then 0. It measures them only while a setting of its own is on ([spec-light-movement.md](spec-light-movement.md)).
 
 ### 2.3 Record layout, versions 2–4
 
@@ -109,8 +109,8 @@ Groups in byte order. "Min v" is the first file version that contains the group.
 | G7 (7) | u8 | 3 | **SpO₂**, % | – | – |
 | G8 (8) | u8 | 3 | **stress**, 0–100 | – | – |
 | *(extra, no nibble)* | u8 | 2 | **HR before abnormal**. Present **only** when G0 is present, G0.B is valid **and** G0.B = 1. It sits after G8 (after G6 in v2) and before G9. | – | – |
-| G9 (9) | u16 | 4 | **light value** (ambient light; units unknown) | – | – |
-| G10 (10) | u16 | 4 | **body momentum** (movement count, used for sleep; units unknown) | – | – |
+| G9 (9) | u16 | 4 | **light**, lux ([spec-light-movement.md](spec-light-movement.md)) | – | – |
+| G10 (10) | u16 | 4 | **body momentum**: movement, in counts per minute on ActiGraph's scale (the same document) | – | – |
 
 Record length is the sum of the sizes of the present groups, plus 1 when the abnormal-HR byte is there. With every group present, a v4 record is 2+1+1+2+1+1+2+1+1+2+2 = **16 bytes**, or 17 with the extra byte.
 
@@ -148,7 +148,7 @@ v1 has no SpO₂, stress, light or body momentum.
 | activity intensity | 0 quiet, 1 light, 2 low, **3 moderate, 4 vigorous**, 5 severe | invalid, or **7** | See §2.5.1 |
 | abnormal-HR flag | 0/1 | invalid | Also controls the extra byte |
 | HR before abnormal | bpm | absent, or 0 | |
-| light value, body momentum | raw u16 | invalid | Useful for sleep analysis only |
+| light, body momentum | lux; counts per minute | invalid, or 65535 | **0 also while the band doesn't measure them.** How the two kinds of 0 are told apart: [spec-light-movement.md](spec-light-movement.md) §4 |
 
 #### 2.5.1 Intensity on a Band 10
 

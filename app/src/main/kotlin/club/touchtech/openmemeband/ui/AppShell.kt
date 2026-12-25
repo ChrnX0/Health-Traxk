@@ -151,6 +151,7 @@ import club.touchtech.openmemeband.ui.today.BreathingScreen
 import club.touchtech.openmemeband.ui.today.GoalPausesScreen
 import club.touchtech.openmemeband.ui.today.LifeModesScreen
 import club.touchtech.openmemeband.ui.today.ActiveScreen
+import club.touchtech.openmemeband.ui.today.LightScreen
 import club.touchtech.openmemeband.ui.today.MetricDetailScreen
 import club.touchtech.openmemeband.ui.today.SymptomsScreen
 import club.touchtech.openmemeband.ui.today.TipsScreen
@@ -165,6 +166,7 @@ import club.touchtech.openmemeband.ui.workouts.ExercisesScreen
 import club.touchtech.openmemeband.ui.workouts.RecordsScreen
 import club.touchtech.openmemeband.ui.workouts.StrengthLogScreen
 import club.touchtech.openmemeband.ui.workouts.StrengthSessionScreen
+import club.touchtech.openmemeband.ui.workouts.TrainingWeeksScreen
 import club.touchtech.openmemeband.ui.workouts.TrainingCalendarScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutDetailScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutsTab
@@ -548,6 +550,7 @@ private fun RouteScreen(route: Route) {
         is Route.CpapNight -> CpapNightScreen(route.evening)
         is Route.MetricDetail -> MetricDetailScreen(route.metric, route.day, route.period)
         is Route.ActiveMinutes -> ActiveScreen(route.day)
+        is Route.LightMovement -> LightScreen(route.day)
         is Route.Workout -> WorkoutDetailScreen(route.start)
         is Route.OtherAppMetric -> OtherAppMetricScreen(route.kind)
         Route.SportZones -> SportZonesScreen()
@@ -557,6 +560,7 @@ private fun RouteScreen(route: Route) {
         Route.StrengthExercises -> ExercisesScreen()
         is Route.StrengthExercise -> ExerciseScreen(route.name)
         Route.Records -> RecordsScreen()
+        is Route.TrainingWeeks -> TrainingWeeksScreen(route.sport)
         Route.Symptoms -> SymptomsScreen()
         Route.Discoveries -> DiscoveriesScreen()
         Route.RibbonField -> RibbonFieldScreen()

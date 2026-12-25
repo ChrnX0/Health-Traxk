@@ -141,6 +141,7 @@
     <string name="control_words_spo2">SpO2 oxygen saturation blood</string>
     <string name="control_words_spo2_frequency">SpO2 interval minutes saturation</string>
     <string name="control_words_stress">relax tension calm</string>
+    <string name="control_words_light">light lux sun daylight brightness circadian rhythm activity movement sensor</string>
     <string name="control_words_standing">stand sedentary sitting move reminder</string>
     <string name="control_words_standing_pause">stand lunch break nap</string>
     <string name="control_words_sleep_mode">bedtime sleep schedule</string>

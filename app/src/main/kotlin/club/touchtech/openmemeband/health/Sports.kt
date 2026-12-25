@@ -30,6 +30,8 @@ object Sports {
         val pace: Boolean = false,
         @StringRes val nameRes: Int = R.string.workouts_live_workout,
         val bike: Boolean = false,
+        /** Run over even ground, or nearly: its pace tells what heart rate to expect. */
+        val level: Boolean = false,
     ) {
         /** Whether the best time over a usual distance says something: a way gone on foot or on a bike. */
         val timed: Boolean get() = category == Category.OUTDOOR_DISTANCE && (pace || bike)

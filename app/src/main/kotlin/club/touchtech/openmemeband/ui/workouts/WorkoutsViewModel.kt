@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.UsualChanges
 import club.touchtech.openmemeband.health.WorkoutFalls
 import club.touchtech.openmemeband.health.WorkoutSuggestionStore
 import club.touchtech.openmemeband.health.addConfirmedWorkout
@@ -24,14 +25,16 @@ import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.suggestionReadings
 import club.touchtech.openmemeband.health.told
+import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.way
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
 import club.touchtech.openmemeband.health.workoutFields
-import club.touchtech.openmemeband.health.workoutSummaryFile
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.protocol.activity.BestTimes
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
+import club.touchtech.openmemeband.protocol.activity.HeartAtPace
+import club.touchtech.openmemeband.protocol.activity.HeartDrift
 import club.touchtech.openmemeband.protocol.activity.HeartRates
 import club.touchtech.openmemeband.protocol.activity.PulseDrop
 import club.touchtech.openmemeband.protocol.activity.RouteMatch
@@ -40,6 +43,7 @@ import club.touchtech.openmemeband.protocol.activity.SplitReadings
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords
+import club.touchtech.openmemeband.protocol.activity.TrainingWeeks
 import club.touchtech.openmemeband.protocol.activity.UsualCalories
 import club.touchtech.openmemeband.protocol.activity.WorkoutCalories
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
@@ -58,6 +62,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -82,8 +89,10 @@ data class Split(
 data class WorkoutExtras(
     /** (unix seconds, bpm) */
     val heartRate: List<Pair<Long, Int>>,
+    /** For how many seconds one reading of the [heartRate] stands, at most. */
+    val heartHoldS: Int,
     val route: List<HealthStore.Point>,
-    /** Time in heart-rate zones. Null without zone data or a profile. */
+    /** Time in heart-rate zones; none in any of them when the heart rate stayed below the first. Null without zone data or a profile. */
     val zones: HeartZones?,
     val splits: List<Split>,
     /** In how long the usual distances were gone, wherever in the workout that was. */
@@ -96,6 +105,8 @@ data class WorkoutExtras(
     val calories: WorkoutCalories? = null,
     /** What the band filled in about the workout, by the name of the field. */
     val fields: Map<WorkoutField, Double> = emptyMap(),
+    /** What the heart rate gives its week; null without a heart rate or without zones to go by. */
+    val heart: TrainingWeeks.Heart? = null,
 )
 
 /**
@@ -113,37 +124,34 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         // Only GPS sports have a route: points recorded during a strength workout are not one.
         val route = if (Sports.hasRoute(w)) health.store.route(w.start) else emptyList()
         val fromMinutes = readings.byTheMinute
+        val holdS = if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S
         val hr = readings.pulse
-        val summary = health.store.workoutSummaryFile(w.start)?.let { runCatching { WorkoutParsers.summary(it)?.value }.getOrNull() }
         val fields = health.store.workoutFields(w.start)
         val sport = Sports.of(w)
         val way = if (sport.distance) w.way(route) else null
+        val zoned = health.store.zoned(w, readings, hub.state.value.profile?.maxHeartRate, SportZones.inForce(SportZonesStore.all(getApplication()), sport.code, w.start))
         val seconds = health.store.workoutDetailsFile(w.start)?.let { runCatching { WorkoutParsers.details(it)?.value }.getOrNull() }
         WorkoutExtras(
             heartRate = hr,
+            heartHoldS = holdS,
             route = route,
-            zones = HeartZoneMath.build(
-                bandSeconds = summary?.hrZones,
-                bandLimits = summary?.hrZoneLowerLimits,
-                methodCode = summary?.hrZoneMethod,
-                hr = hr,
-                maxHr = hub.state.value.profile?.maxHeartRate,
-                maxGapS = if (fromMinutes) HeartZoneMath.MINUTE_GAP_S else HeartZoneMath.MAX_GAP_S,
-                own = SportZones.inForce(SportZonesStore.all(getApplication()), sport.code, w.start),
-            ),
-            splits = splits(way, route, hr, readings.samples, if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S),
+            zones = zoned.zones,
+            splits = splits(way, route, hr, readings.samples, holdS),
             times = way?.takeIf { sport.timed }?.let { BestTimes.of(it, sport.pace) }.orEmpty(),
             samples = readings.samples,
             falls = health.store.falls(w, HeartRates.of(if (fromMinutes) emptyList() else hr)),
             calories = seconds?.let { WorkoutCalories.of(it, w.start, fields[WorkoutField.ACTIVE_KCAL]?.roundToInt()) },
             fields = fields,
+            heart = zoned.heart,
         )
     }
 
     /** How [w] compares with the user's own last ones like it, with its ribbon and the sets written down during it. */
     internal suspend fun story(w: HealthStore.Workout, extras: WorkoutExtras): WorkoutStoryPage = withContext(Dispatchers.IO) {
         fun effort(x: HealthStore.Workout, drop: PulseDrop?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.shownDistance(), x.shownPace(), x.avgHr, drop)
-        val mine = effort(w, extras.falls.drop)
+        val date = Instant.ofEpochSecond(w.start).atZone(ZoneId.systemDefault()).toLocalDate()
+        val resting = if (Sports.of(w).level) restingOn(date) else null
+        val mine = effort(w, extras.falls.drop).copy(resting = resting)
         val alike = WorkoutStory.alike(mine, health.store.workouts().map { effort(it, null) }).map { it.start }.toSet()
         val others = alike.mapNotNull { health.store.workout(it) }.map { x -> effort(health.store.told(x), health.store.falls(x).drop) }
         val usual = others.mapNotNull { x -> x.avgHr?.takeIf { it > 0 } }.sorted().takeIf { it.size >= WorkoutStory.MIN_OTHERS }?.let { it[it.size / 2] }
@@ -163,7 +171,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             story = WorkoutStory.of(mine, others),
             ribbon = extras.heartRate.takeIf { it.size > MIN_RIBBON }?.let { hr ->
                 DayRibbon.workout(
-                    Instant.ofEpochSecond(w.start).atZone(ZoneId.systemDefault()).toLocalDate(), w.start, w.end,
+                    date, w.start, w.end,
                     hr.map { (time, bpm) -> DayRibbon.Effort(time, bpm, moves[time]) }, usual,
                 )
             },
@@ -174,6 +182,8 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
                 alike.map { health.store.workoutFields(it) }.mapNotNull { f -> f[WorkoutField.ACTIVE_KCAL]?.let { kcal -> f[WorkoutField.DURATION]?.let { kcal to it } } },
             ),
             drops = DropsAlike.of(mine, others),
+            heart = HeartAtPace.of(mine, others),
+            drift = resting?.let { w.way(extras.route) }?.let { HeartDrift.of(it, extras.heartRate, extras.heartHoldS, resting) },
         )
     }
 
@@ -190,6 +200,32 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             .map(health.store::told)
             .toList()
     }
+
+    // --- training weeks ---
+
+    private val hearts = WorkoutHearts(application, health.store)
+
+    /** As it is saved: until that is read nobody knows whether there is one. */
+    private val maxHr: Flow<Int?> = hub.store.state.map { it.profile?.maxHeartRate }.distinctUntilChanged()
+
+    /** The days that the user said weren't ordinary; null until they are read. */
+    internal val unusual: StateFlow<Set<Long>?> =
+        UsualChanges.flow.map { unusualDays(application) }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** What the heart rate of each of [workouts] gives its week. The page of a workout tells the same. */
+    internal fun hearts(workouts: List<HealthStore.Workout>): Flow<Hearts> = hearts.of(workouts, maxHr)
+
+    /** The weeks up to the one that begins on [first], and again as anything they are told by changes. */
+    internal fun trainingWeeks(workouts: List<HealthStore.Workout>, first: LocalDate, zone: ZoneId): Flow<TrainingPage> = flow {
+        val log = workouts.log(zone)
+        fun weeks(hearts: Map<Long, TrainingWeeks.Heart>) = TrainingWeeks.of(log, hearts, first, first.dayOfWeek, WEEKS)
+        val inside = weeks(emptyMap()).flatMap { it.workouts }.mapTo(HashSet()) { it.id }
+        emitAll(
+            combine(hearts(workouts.filter { it.start in inside }), unusual.filterNotNull(), maxHr) { found, unusual, max ->
+                TrainingPage(weeks(found.of), log.minOfOrNull { it.date }, unusual, found.unread, zonesKnown = max != null)
+            },
+        )
+    }.flowOn(Dispatchers.IO)
 
     // --- records ---
 
@@ -268,10 +304,13 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     /** What the zone editor starts from: the profile's max heart rate and the usual resting one, or the last one measured until there is a usual. */
     suspend fun heartBasis(): Pair<Int?, Int?> = withContext(Dispatchers.IO) {
-        val today = LocalDate.now()
-        val history = DiscoveryHistory.upTo(getApplication(), health.store, today, ZoneId.systemDefault())
-        val resting = history.usual(NightMetric.RESTING_HR, today.toEpochDay())?.typical?.value ?: history.readings[NightMetric.RESTING_HR]?.lastOrNull()?.value
-        hub.state.value.profile?.maxHeartRate to resting?.roundToInt()
+        hub.state.value.profile?.maxHeartRate to restingOn(LocalDate.now())
+    }
+
+    /** The resting heart rate that was usual on [date], or the last one measured until then while there was no usual. */
+    private fun restingOn(date: LocalDate): Int? {
+        val history = DiscoveryHistory.upTo(getApplication(), health.store, date, ZoneId.systemDefault())
+        return (history.usual(NightMetric.RESTING_HR, date.toEpochDay())?.typical?.value ?: history.readings[NightMetric.RESTING_HR]?.lastOrNull()?.value)?.roundToInt()
     }
 
     suspend fun inHealthConnect(w: HealthStore.Workout): Boolean = withContext(Dispatchers.IO) { health.healthConnect.holds(w) }

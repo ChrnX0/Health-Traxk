@@ -12,10 +12,10 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 
 /** A workout of [seconds] begun at [at], without its readings. */
-internal fun HealthStore.putDone(at: Long, sport: Int, seconds: Int, metres: Int? = null, climbed: Int? = null) = putWorkout(
+internal fun HealthStore.putDone(at: Long, sport: Int, seconds: Int, metres: Int? = null, climbed: Int? = null, avgHr: Int = 130) = putWorkout(
     HealthStore.Workout(
         start = at, end = at + seconds, tz = -10_800, sport = sport, fileSubtype = Sports.subtype(sport, route = false), durationS = seconds,
-        distanceM = metres, kcal = 300, avgHr = 130, maxHr = 155, minHr = 90, steps = null, avgPaceS = metres?.let { seconds * 1000 / it }, avgCadence = null,
+        distanceM = metres, kcal = 300, avgHr = avgHr, maxHr = avgHr + 25, minHr = 90, steps = null, avgPaceS = metres?.let { seconds * 1000 / it }, avgCadence = null,
         ascentM = climbed, descentM = null, load = null, effect = null,
     ),
     null,
@@ -27,7 +27,7 @@ internal fun HealthStore.putStrength(at: Long, seconds: Int) = putDone(at, sport
  * A run begun at [at], or another [sport], with its route, which goes straight to the north: [legs] of so many seconds at so many metres a second,
  * with a place every five seconds, going down [down] metres for each one gone.
  */
-internal fun HealthStore.putRoute(at: Long, vararg legs: Pair<Int, Double>, sport: Int = 1, down: Double = 0.0) {
+internal fun HealthStore.putRoute(at: Long, vararg legs: Pair<Int, Double>, sport: Int = 1, down: Double = 0.0, avgHr: Int = 130) {
     var metres = 0.0
     fun place(time: Long) = HealthStore.Point(time, metres / METRES_A_DEGREE, 0.0, 900 - metres * down, 5.0)
     val places = mutableListOf(place(at))
@@ -35,11 +35,18 @@ internal fun HealthStore.putRoute(at: Long, vararg legs: Pair<Int, Double>, spor
         metres += 5 * speed
         places += place(places.last().time + 5)
     }
-    putDone(at, sport, seconds = (places.last().time - at).toInt(), metres = metres.roundToInt())
+    putDone(at, sport, seconds = (places.last().time - at).toInt(), metres = metres.roundToInt(), avgHr = avgHr)
     putRoute(at, places, source = 1)
 }
 
 private const val METRES_A_DEGREE = 6_371_000 * PI / 180
+
+/** A workout begun at [at] whose heart rate is read every ten seconds to the end: [legs] of so many minutes at so many beats a minute. */
+internal fun HealthStore.putBeats(at: Long, vararg legs: Pair<Int, Int>, sport: Int = 1) {
+    val bpm = legs.flatMap { (minutes, bpm) -> List(minutes * 6) { bpm } }
+    putDone(at, sport, seconds = bpm.size * 10, avgHr = bpm.average().roundToInt())
+    putSamples(at, (bpm + bpm.last()).mapIndexed { i, value -> HealthStore.Sample(at + i * 10, value, null, null) })
+}
 
 /**
  * Sets that take the heart rate up to 150 and rests of a minute and a half, in the first minute of which it falls each of [drops], the first

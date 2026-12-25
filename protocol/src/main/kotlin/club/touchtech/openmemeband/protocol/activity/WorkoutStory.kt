@@ -8,7 +8,10 @@ import kotlin.math.roundToInt
  * grades the workout and says nothing when there is too little to compare with.
  */
 public object WorkoutStory {
-    /** [drop] is how far the heart rate fell in a minute, where it was read closely enough to be held against other workouts. */
+    /**
+     * [drop] is how far the heart rate fell in a minute, where it was read closely enough to be held against other workouts. [resting] is the resting
+     * heart rate that was usual by then, only for a sport whose pace tells what heart rate to expect.
+     */
     public data class Effort(
         val start: Long,
         val sport: Int,
@@ -17,9 +20,17 @@ public object WorkoutStory {
         val paceS: Int?,
         val avgHr: Int?,
         val drop: PulseDrop?,
+        val resting: Int? = null,
     )
 
-    public enum class Kind { RECOVERED_FASTER, RECOVERED_SLOWER, FASTER_SAME_HEART, SLOWER_SAME_HEART, CALMER_SAME_PACE, HARDER_SAME_PACE, HEART_HIGHER, HEART_LOWER, USUAL, TOO_FEW }
+    public enum class Kind {
+        RECOVERED_FASTER, RECOVERED_SLOWER,
+        FASTER_SAME_HEART, SLOWER_SAME_HEART, CALMER_SAME_PACE, HARDER_SAME_PACE,
+
+        /** At another pace than the usual one: the heart rate is far from what [HeartAtPace] says that it asks for, or it is what it asks for. */
+        CALMER_FOR_PACE, HARDER_FOR_PACE, FASTER_HEART_FOLLOWS, SLOWER_HEART_FOLLOWS,
+        HEART_HIGHER, HEART_LOWER, USUAL, TOO_FEW,
+    }
 
     /** [value] and [usual] are of what [kind] is about: beats, or seconds per km for the pace ones. [others] workouts were compared. */
     public data class Story(val kind: Kind, val value: Int?, val usual: Int?, val others: Int)
@@ -31,7 +42,7 @@ public object WorkoutStory {
     private const val ALIKE = 0.35
     private const val PACE_DIFFERS = 0.03
     private const val HEART_SAME = 3
-    private const val HEART_DIFFERS = 6
+    private const val HEART_DIFFERS = HeartAtPace.DIFFERS
 
     /** The most recent workouts before [w] in the same sport and about as long, newest first. */
     public fun alike(w: Effort, history: List<Effort>): List<Effort> = history
@@ -54,6 +65,20 @@ public object WorkoutStory {
         val beats = w.avgHr - heart.first
         if (w.paceS != null && w.paceS > 0 && pace != null) {
             val change = (w.paceS - pace.first).toDouble() / pace.first
+            val asked = HeartAtPace.of(w, others)
+            if (asked != null) {
+                val off = w.avgHr - asked.usual
+                val samePace = abs(change) < PACE_DIFFERS
+                fun byHeart(kind: Kind) = Story(kind, w.avgHr, asked.usual, asked.others)
+                fun byPace(faster: Kind, slower: Kind) = Story(if (change < 0) faster else slower, w.paceS, pace.first, pace.second)
+                return when {
+                    off <= -HEART_DIFFERS -> byHeart(if (samePace) Kind.CALMER_SAME_PACE else Kind.CALMER_FOR_PACE)
+                    off >= HEART_DIFFERS -> byHeart(if (samePace) Kind.HARDER_SAME_PACE else Kind.HARDER_FOR_PACE)
+                    samePace -> byHeart(Kind.USUAL)
+                    abs(beats) <= HEART_SAME -> byPace(Kind.FASTER_SAME_HEART, Kind.SLOWER_SAME_HEART)
+                    else -> byPace(Kind.FASTER_HEART_FOLLOWS, Kind.SLOWER_HEART_FOLLOWS)
+                }
+            }
             if (abs(change) >= PACE_DIFFERS && abs(beats) <= HEART_SAME) {
                 return Story(if (change < 0) Kind.FASTER_SAME_HEART else Kind.SLOWER_SAME_HEART, w.paceS, pace.first, pace.second)
             }

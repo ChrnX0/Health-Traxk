@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -43,9 +42,9 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.protocol.discovery.TwoMeasures
-import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.DataTableSheet
+import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -89,6 +88,8 @@ internal class ExplorerData(
     val values: Map<Measure, Map<Long, Double>>,
     /** Those that can't be counted before the user's heart-rate zones are known. */
     val lackZones: Set<Measure> = emptySet(),
+    /** Whether the band ever measured light and movement: if not, their numbers aren't there to choose. */
+    val hasLight: Boolean = false,
 ) {
     fun lastOf(m: Measure): LocalDate = if (m.ofNight) last.plusDays(1) else last
 }
@@ -122,7 +123,7 @@ internal class ExplorerViewModel(application: Application) : AndroidViewModel(ap
             source = now
         }
         measures.forEach { current[it] }
-        return ExplorerData(today.minusDays(1), current.all, measures.filter(current::lacksZones).toSet())
+        return ExplorerData(today.minusDays(1), current.all, measures.filter(current::lacksZones).toSet(), current.hasLight)
     }
 }
 
@@ -144,10 +145,10 @@ internal fun ExplorerScreen(model: ExplorerViewModel = viewModel()) {
     PushedScreen(stringResource(R.string.explore_title), onBack = { navigator.back() }) {
         item(key = "choose") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AdaptiveCards(
-                    { MeasureField(stringResource(R.string.ux_explore_first), first, it) { picking = 1 } },
-                    { MeasureField(stringResource(R.string.ux_explore_second), second, it) { picking = 2 } },
-                )
+                EvenColumns(most = 2, gap = 10.dp) {
+                    MeasureField(stringResource(R.string.ux_explore_first), first) { picking = 1 }
+                    MeasureField(stringResource(R.string.ux_explore_second), second) { picking = 2 }
+                }
                 Segmented(listOf(0 to stringResource(R.string.explore_same_day), 1 to stringResource(R.string.explore_next_day)), lag, { lag = it })
             }
         }
@@ -180,7 +181,7 @@ internal fun ExplorerScreen(model: ExplorerViewModel = viewModel()) {
         }
     }
     if (picking != 0) {
-        MeasureSheet(if (picking == 1) first else second, onDismiss = { picking = 0 }) { picked ->
+        MeasureSheet(if (picking == 1) first else second, hasLight = data?.hasLight == true, onDismiss = { picking = 0 }) { picked ->
             // Choosing the one the other side has swaps them: a number against itself says nothing.
             if (picking == 1) {
                 if (picked == second) second = first
@@ -195,10 +196,10 @@ internal fun ExplorerScreen(model: ExplorerViewModel = viewModel()) {
 }
 
 @Composable
-private fun MeasureField(label: String, m: Measure, modifier: Modifier, onClick: () -> Unit) {
+private fun MeasureField(label: String, m: Measure, onClick: () -> Unit) {
     val c = Omb.colors
     Row(
-        modifier.fillMaxHeight().heightIn(min = 72.dp).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        Modifier.heightIn(min = 72.dp).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(painterResource(measureIcon(m)), null, Modifier.size(22.dp), tint = measureInk(m))
@@ -211,9 +212,10 @@ private fun MeasureField(label: String, m: Measure, modifier: Modifier, onClick:
 }
 
 @Composable
-private fun MeasureSheet(selected: Measure, onDismiss: () -> Unit, onPick: (Measure) -> Unit) = OmbSheet(onDismiss) {
+private fun MeasureSheet(selected: Measure, hasLight: Boolean, onDismiss: () -> Unit, onPick: (Measure) -> Unit) = OmbSheet(onDismiss) {
     Text(stringResource(R.string.ux_explore_pick), style = Omb.text.sheetTitle, color = Omb.colors.text)
-    for ((title, some) in listOf(R.string.explore_of_day to Measure.entries.filterNot { it.ofNight }, R.string.explore_of_night to Measure.entries.filter { it.ofNight })) {
+    val (ofNight, ofDay) = Measure.entries.filter { hasLight || !it.ofLight }.partition { it.ofNight }
+    for ((title, some) in listOf(R.string.explore_of_day to ofDay, R.string.explore_of_night to ofNight)) {
         SectionTitle(stringResource(title))
         RowGroup {
             some.forEach { m ->
@@ -281,7 +283,7 @@ internal fun Answer(pair: MeasurePair) {
         Explain(
             *listOfNotNull(
                 stringResource(R.string.explore_days_used, counted(R.plurals.count_days, r.days)) + " " + stringResource(R.string.ux_explore_thirds),
-                if (pair.first.wholeDay || pair.second.wholeDay) stringResource(R.string.explore_whole_days) else null,
+                *setOfNotNull(pair.first.note, pair.second.note).map { stringResource(it) }.toTypedArray(),
                 stringResource(R.string.explore_when_note),
                 stringResource(R.string.explore_caution),
             ).toTypedArray(),

@@ -26,6 +26,14 @@ class DayEffortTest {
     }
 
     @Test
+    fun `the time in each zone alone gives the same points`() {
+        assertEquals(303, DayEffort.points(listOf(3600, 0, 1800, 0, 1830)))
+        assertEquals(1, DayEffort.points(listOf(30, 0, 0, 0, 0)))
+        assertEquals(0, DayEffort.points(listOf(29, 0, 0, 0, 0)))
+        assertEquals(0, DayEffort.points(emptyList()))
+    }
+
+    @Test
     fun `measuring more often doesn't change the effort`() {
         val sparse = assertNotNull(DayEffort.of(minutes(12, 130, 300, 600), limits, 0, 7200))
         val dense = assertNotNull(DayEffort.of(minutes(7200, 130, 0, 1), limits, 0, 7200))

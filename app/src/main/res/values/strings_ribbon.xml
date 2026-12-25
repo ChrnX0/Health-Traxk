@@ -15,5 +15,8 @@
     <string name="ribbon_line_walk">Walk, %1$s steps in %2$s</string>
     <string name="ribbon_line_pulse">Heart rate above your normal, %1$s</string>
     <string name="ribbon_line_gap">No reading, %1$s</string>
+    <!-- "On the charger, 55 min": why nothing was read. -->
+    <string name="ribbon_line_missing">%1$s, %2$s</string>
+    <string name="ribbon_line_missing_charge">%1$s, %2$s, %3$s</string>
     <string name="ribbon_list_empty">Nothing stood out on this day.</string>
 </resources>

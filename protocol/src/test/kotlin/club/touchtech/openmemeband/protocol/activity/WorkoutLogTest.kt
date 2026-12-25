@@ -32,14 +32,4 @@ class WorkoutLogTest {
         assertEquals(list.take(2).map { it.id }, months[0].ids)
         assertEquals(70 * 60, months[0].totals.seconds)
     }
-
-    @Test
-    fun `the usual week leaves out this one and the weeks before the first workout`() {
-        val list = listOf(entry(today, 500), entry(today.minusWeeks(1), 60), entry(today.minusWeeks(3), 30))
-        val weeks = WorkoutLog.weeks(list, today, DayOfWeek.SUNDAY, count = 8)
-        // Three finished weeks since the first: 60, 0 and 30 minutes.
-        assertEquals(30 * 60, WorkoutLog.usualSeconds(weeks, list.minOf { it.date }))
-        assertNull(WorkoutLog.usualSeconds(weeks, today.minusWeeks(2)))
-        assertNull(WorkoutLog.usualSeconds(weeks, null))
-    }
 }

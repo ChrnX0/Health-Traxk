@@ -229,6 +229,14 @@ class PersonalRangeTest {
     }
 
     @Test
+    fun `what isn't counted by day, such as weeks, has the same range over the values given`() {
+        val nights = List(20) { Reading(it.toLong(), 8.0 + it % 5) }
+        assertEquals(PersonalRange.wholeBefore(nights, day = 20), PersonalRange.wholeOf(nights.map { it.value.toInt() }))
+        assertNull(PersonalRange.wholeOf(List(6) { 8 }))
+        assertEquals(0..2, PersonalRange.wholeOf(List(14) { 0 }))
+    }
+
+    @Test
     fun `a whole number counts the same nights as a night metric`() {
         val restless = (90L until 97).map { Reading(it, 30.0) }
         val old = (0L until 50).map { Reading(it, 30.0) }

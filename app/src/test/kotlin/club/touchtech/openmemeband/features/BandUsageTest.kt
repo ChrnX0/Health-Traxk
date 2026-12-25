@@ -232,6 +232,19 @@ class BandUsageTest {
         assertEquals(after, usage.version.value)
     }
 
+    /** Those times explain the readings that a day or a night doesn't have. The light of the screen is told on one page only, and comes with every file. */
+    @Test
+    fun `every page hears of a band that was put on, taken off, charged or turned off`() = runTest {
+        start()
+        val before = store.changes.value
+        sends(UsageFiles.of("1,5,$t,7"))
+        assertEquals(before, store.changes.value)
+        listOf("1,18,${t + 60},0", "3,3,${t + 70},2880,20,2,100,4,170,0", "1,17,${t + 90},0", "3,15,${t + 99},0,1,1,0,0,0,0").forEachIndexed { i, line ->
+            sends(UsageFiles.of(line))
+            assertEquals(line, before + i + 1, store.changes.value)
+        }
+    }
+
     @Test
     fun `a line that nobody can read is kept as it came, and the report shows how it looks`() = runTest {
         start()

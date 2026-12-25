@@ -385,9 +385,10 @@ class WholeTextsTest : WholeTexts() {
     @Test
     fun `how well a day was measured is told in whole words beside each title`() {
         aDay()
+        lit(days = 2)
         app.features.health.store.writableDatabase.execSQL("DELETE FROM minutes WHERE ts >= ${at(12)}")
         atEverySize {
-            val pages = listOf(Route.MetricDetail(Metric.HEART_RATE), Route.MetricDetail(Metric.STEPS), Route.ActiveMinutes())
+            val pages = listOf(Route.MetricDetail(Metric.HEART_RATE), Route.MetricDetail(Metric.STEPS), Route.ActiveMinutes(), Route.LightMovement())
             still().map { "Hoje $it" } + pages.flatMap { page ->
                 go(page)
                 still().map { "$page $it" }.also { back() }
