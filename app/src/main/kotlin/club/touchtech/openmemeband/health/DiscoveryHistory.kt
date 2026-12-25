@@ -23,7 +23,7 @@ internal object DiscoveryHistory {
      * the same time. Who looks for a night that the store hasn't told of yet ([HealthStore.changes]) goes by [read].
      */
     fun upTo(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId): NightHistory {
-        val files = listOf(SleepDiaryStore.changes.value, LifeModeStore.changes.value, FirmwareAnswersStore.changes.value)
+        val files = listOf(UsualChanges.now, FirmwareAnswersStore.changes.value)
         // A mode that is on reaches as far as today.
         return store.kept(listOf("nights", date, zone, LocalDate.now(), files)) {
             read(context, store, date.minusDays(PersonalRange.WINDOW_DAYS + 1L), date, zone)
@@ -58,6 +58,6 @@ internal object DiscoveryHistory {
             }.filterKeys { it in first.toEpochDay()..last.toEpochDay() },
             versionsLastSeen = FirmwareAnswersStore.list(context).mapNotNull { f -> f.answers.maxOfOrNull { it.at }?.let { dayOf(it / 1000) } },
             zone = zone,
-        ).copy(unusual = unusualDays(context))
+        ).copy(unusual = unusualDays(context), calendar = DaysOffStore.calendar(context))
     }
 }

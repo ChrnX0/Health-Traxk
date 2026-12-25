@@ -13,12 +13,12 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.DailyPatterns
 import club.touchtech.openmemeband.health.DayCount
+import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.DiscoveryHistory
-import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
-import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.StandingCalc
+import club.touchtech.openmemeband.health.UsualChanges
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.dayCounts
 import club.touchtech.openmemeband.health.inBedOnly
@@ -34,6 +34,7 @@ import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.StandingDay
+import club.touchtech.openmemeband.protocol.activity.Usual
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
@@ -84,7 +85,7 @@ data class DayExtras(
     internal val patterns: DailyPatterns? = null,
     /** The day's hours on one's feet, when it is known which they were, and how many are usual. */
     val standing: StandingDay? = null,
-    val usualStanding: Int? = null,
+    val usualStanding: Usual? = null,
     /** Every sleep and workout with some of it in the day, to say what was going on at a time. */
     val sleeps: List<HealthStore.Sleep> = emptyList(),
     val during: List<HealthStore.Workout> = emptyList(),
@@ -143,10 +144,10 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** A night marked as unusual changes what is usual, so the extras follow the diary and the life modes as well as the store. */
+    /** The extras are held against what is usual, so they follow what the user says of their days as well as the store. */
     private val extrasByDay = DayCache(
-        combine(store.changes, SleepDiaryStore.changes, LifeModeStore.changes) { stored, diary, modes -> stored + diary + modes }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, store.changes.value + SleepDiaryStore.changes.value + LifeModeStore.changes.value),
+        combine(store.changes, UsualChanges.flow) { stored, said -> stored + said }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, store.changes.value + UsualChanges.now),
         ::loadExtras,
     )
 
@@ -300,7 +301,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             readiness = ReadinessCalc.days(store, listOf(date), zone, history = DiscoveryHistory.upTo(getApplication(), store, date, zone)).firstOrNull(),
             patterns = DailyPatterns.read(getApplication(), store, date, zone),
             standing = StandingCalc.days(store, date, 1, zone, Instant.now().epochSecond).single().hours,
-            usualStanding = StandingCalc.usual(store, date, zone, unusualDays(getApplication())),
+            usualStanding = StandingCalc.usual(store, date, zone, unusualDays(getApplication()), DaysOffStore.calendar(getApplication())),
             sleeps = sleeps,
             during = allWorkouts,
         )

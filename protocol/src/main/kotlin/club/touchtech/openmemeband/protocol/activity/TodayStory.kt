@@ -19,7 +19,11 @@ public object TodayStory {
     }
 
     /** What a number is held against: nine in ten of the user's own nights for the sleep, only the middle half of the days for the steps ([DayPace.usual]). */
-    public data class Normal(public val low: Double, public val typical: Double, public val high: Double)
+    public data class Normal(
+        public val low: Double, public val typical: Double, public val high: Double,
+        /** The kind of day it was taken from, when only from one. */
+        public val of: DayKind? = null,
+    )
 
     public enum class Kind {
         SLEPT_LESS, SLEPT_USUAL, SLEPT_MORE,
@@ -57,9 +61,8 @@ public object TodayStory {
         val stepsNormal: Normal? = null,
         val workoutAt: Long? = null,
         val alarmAt: Long? = null,
-        /** When the user usually goes to bed and how long they usually sleep, for what is said of the night to come. */
+        /** When the user usually goes to bed, for what is said of the night to come. */
         val bedtimeMinute: Int? = null,
-        val usualSleepMinutes: Int? = null,
     )
 
     /** A workout this close is what matters most, whatever the hour. */
@@ -111,19 +114,30 @@ public object TodayStory {
     }
 }
 
-/** How far into their steps the user usually is at each time of day. */
-public class DayPace private constructor(private val days: List<IntArray>, private val totals: List<Int>) {
-    /** The middle half of the user's days, or null with too few of them. [minute] is counted from midnight; 1440 is the whole day. */
-    public fun usual(minute: Int): TodayStory.Normal? {
+/** How far into their steps the user usually is at each time of day, on a day of work and on a day off. */
+public class DayPace private constructor(private val past: List<Past>, private val calendar: WorkCalendar) {
+    /** [slots] are null when it isn't known at which hours the [steps] were walked. */
+    private class Past(val kind: DayKind, val steps: Int, val slots: IntArray?) {
+        fun before(slot: Int): Int? = if (slot == SLOTS) steps else slots?.get(slot)
+    }
+
+    /**
+     * The middle half of the days like [date], of work or off, or of all the user's days while there are few like it; null with too few
+     * of them all. [minute] is counted from midnight; 1440 is the whole day.
+     */
+    public fun usual(minute: Int, date: LocalDate): TodayStory.Normal? {
         val slot = (minute / SLOT_MINUTES).coerceIn(0, SLOTS)
-        val sorted = (if (slot == SLOTS) totals else days.map { it[slot] }).map { it.toDouble() }.sorted()
-        if (sorted.size < MIN_DAYS) return null
+        val known = past.mapNotNull { day -> day.before(slot)?.let { day.kind to it.toDouble() } }
+        if (known.size < MIN_DAYS) return null
+        val kind = calendar.kind(date)
+        val alike = known.alike(kind) { it.first }
+        val sorted = (alike ?: known).map { it.second }.sorted()
         fun at(share: Double): Double {
             val place = share * (sorted.size - 1)
             val low = place.toInt()
             return sorted[low] + (place - low) * (sorted[minOf(low + 1, sorted.lastIndex)] - sorted[low])
         }
-        return TodayStory.Normal(at(0.25), at(0.5), at(0.75))
+        return TodayStory.Normal(at(0.25), at(0.5), at(0.75), of = kind.takeIf { alike != null })
     }
 
     public companion object {
@@ -139,7 +153,10 @@ public class DayPace private constructor(private val days: List<IntArray>, priva
          * count of a day can come with a few of them: when the rest was walked isn't known, and such a day says nothing
          * of the hours. The [unusual] days, in epoch days, say nothing at all, see [PersonalRange.ordinaryDays].
          */
-        public fun of(readings: List<DayRibbon.Reading>, zone: ZoneId, totals: Map<LocalDate, Int> = emptyMap(), unusual: Set<Long> = emptySet()): DayPace {
+        public fun of(
+            readings: List<DayRibbon.Reading>, zone: ZoneId, totals: Map<LocalDate, Int> = emptyMap(), unusual: Set<Long> = emptySet(),
+            calendar: WorkCalendar = WorkCalendar(emptySet()),
+        ): DayPace {
             val byDay = HashMap<LocalDate, IntArray>()
             readings.forEach { r ->
                 val steps = r.steps?.takeIf { it > 0 } ?: return@forEach
@@ -151,8 +168,9 @@ public class DayPace private constructor(private val days: List<IntArray>, priva
             byDay.values.forEach { for (i in 1..SLOTS) it[i] += it[i - 1] }
             val worn = (byDay.mapValues { it.value[SLOTS] } + totals).filterValues { it >= WORN_STEPS }
             val ordinary = PersonalRange.ordinaryDays(worn.keys.mapTo(HashSet()) { it.toEpochDay() }, unusual)
-            val whole = worn.filterKeys { it.toEpochDay() in ordinary }
-            return DayPace(byDay.filter { (day, slots) -> whole[day]?.let { slots[SLOTS] * 5L >= it * 4L } == true }.values.toList(), whole.values.toList())
+            val past = worn.filterKeys { it.toEpochDay() in ordinary }
+                .map { (day, steps) -> Past(calendar.kind(day), steps, byDay[day]?.takeIf { it[SLOTS] * 5L >= steps * 4L }) }
+            return DayPace(past, calendar)
         }
     }
 }

@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.protocol.activity.DayPace
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
+import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -38,16 +39,16 @@ internal object RibbonSource {
      */
     fun anchor(date: LocalDate): LocalDate = date.minusDays(Math.floorMod(date.toEpochDay(), 7L))
 
-    fun history(store: HealthStore, anchor: LocalDate, zone: ZoneId, unusual: Set<Long>) =
-        History(normal(store, anchor, zone, unusual), pace(store, anchor, zone, unusual))
+    fun history(store: HealthStore, anchor: LocalDate, zone: ZoneId, unusual: Set<Long>, calendar: WorkCalendar) =
+        History(normal(store, anchor, zone, unusual), pace(store, anchor, zone, unusual, calendar))
 
-    /** How far into their steps the user usually is at each hour, from the weeks before [anchor] without the [unusual] days. */
-    private fun pace(store: HealthStore, anchor: LocalDate, zone: ZoneId, unusual: Set<Long>): DayPace = store.kept(listOf("pace", anchor, zone, unusual)) {
+    /** How far into their steps the user usually is at each hour, from the weeks before [anchor] without the [unusual] days. [calendar] tells the days off. */
+    private fun pace(store: HealthStore, anchor: LocalDate, zone: ZoneId, unusual: Set<Long>, calendar: WorkCalendar): DayPace = store.kept(listOf("pace", anchor, zone, unusual, calendar)) {
         val days = List(HISTORY_DAYS.toInt()) { anchor.minusDays(it + 1L) }
         val steps = days.zip(store.dailySteps(days, zone)).mapNotNull { (day, steps) -> steps?.let { day to it } }.toMap()
         val (from, to) = weeksBefore(anchor, zone)
         val walked = store.minuteSteps(from, to).map { (at, steps) -> DayRibbon.Reading(at, null, steps, null) }
-        DayPace.of(walked, zone, steps, unusual)
+        DayPace.of(walked, zone, steps, unusual, calendar)
     }
 
     /**

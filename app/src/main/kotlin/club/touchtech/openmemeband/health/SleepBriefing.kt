@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.protocol.activity.WakeSchedule
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.says
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -93,7 +94,7 @@ internal object SleepBriefing {
         val night = nights.lastOrNull { it.date == day && !it.main.imported } ?: return
         val minutes = night.sleptMinutes ?: return
         val (whole, stages) = night.whole { store.stages(it) }
-        val usual = nights.usualSleep(day, unusualDays(context))
+        val usual = nights.usualSleep(day, unusualDays(context), DaysOffStore.calendar(context))
         val lines = buildList {
             add(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(minutes)))
             if (stages.isNotEmpty()) {
@@ -101,7 +102,7 @@ internal object SleepBriefing {
                 add(context.getString(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent))
             }
             if (usual != null) add(context.getString(R.string.traxk_sleep_briefing_reference,
-                formatMinutes(usual.low.roundToInt()), formatMinutes(usual.high.roundToInt()), context.counted(R.plurals.count_nights, usual.typical.nights)))
+                formatMinutes(usual.low.roundToInt()), context.onDays(formatMinutes(usual.high.roundToInt()), usual.of), context.counted(R.plurals.count_nights, usual.typical.nights)))
         }
         val text = lines.joinToString("\n")
         val told = prefs.getLong("delivered_day", Long.MIN_VALUE) == day.toEpochDay()

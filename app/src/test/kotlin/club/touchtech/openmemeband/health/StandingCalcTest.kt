@@ -1,12 +1,15 @@
 package club.touchtech.openmemeband.health
 
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.StandingDay.Hour.AHEAD
 import club.touchtech.openmemeband.protocol.activity.StandingDay.Hour.ASLEEP
 import club.touchtech.openmemeband.protocol.activity.StandingDay.Hour.STANDING
 import club.touchtech.openmemeband.protocol.activity.StandingDay.Hour.STILL
 import club.touchtech.openmemeband.protocol.activity.StandingDay.Hour.UNKNOWN
+import club.touchtech.openmemeband.protocol.activity.Usual
+import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -48,6 +51,9 @@ class StandingCalcTest {
 
     private fun sleep(from: Long, to: Long, nap: Boolean = false) =
         store.putSleep(HealthStore.Sleep(from, to, -10_800, null, null, null, null, null, null, null, nap), emptyList(), "band")
+
+    /** On how many hours the user usually stands, before [date]. Every day is one of work. */
+    private fun usual(unusual: Set<Long> = emptySet(), date: LocalDate = day) = StandingCalc.usual(store, date, zone, unusual, WorkCalendar(emptySet()))?.value
 
     private fun days(count: Int = 1, first: LocalDate = day, now: Long = at(12, date = day.plusDays(40))) = StandingCalc.days(store, first, count, zone, now)
 
@@ -136,15 +142,15 @@ class StandingCalcTest {
             worn(8..17, date = day.minusDays(i * 6))
             stood(*IntArray(4 + 2 * i.toInt()) { it }, date = day.minusDays(i * 6))
         }
-        assertEquals("six to eighteen", 12, StandingCalc.usual(store, day, zone, emptySet()))
-        assertNull("a day later, the first of the seven is out of reach", StandingCalc.usual(store, day.plusDays(1), zone, emptySet()))
+        assertEquals("six to eighteen", 12, usual())
+        assertNull("a day later, the first of the seven is out of reach", usual(date = day.plusDays(1)))
 
         // The day itself, one from before that, and one with the band off for most of it say nothing.
         val none = listOf(day, day.minusDays(43))
         none.forEach { worn(8..17, date = it) }
         worn(8..16, date = day.minusDays(1))
         (none + day.minusDays(1)).forEach { stood(*IntArray(20) { h -> h }, date = it) }
-        assertEquals("any of them would move the middle", 12, StandingCalc.usual(store, day, zone, emptySet()))
+        assertEquals("any of them would move the middle", 12, usual())
     }
 
     @Test
@@ -154,10 +160,21 @@ class StandingCalcTest {
             // Six to twelve hours, and two on the last ten days.
             stood(*IntArray(if (i <= 10) 2 else 6 + (i % 7).toInt()) { it }, date = day.minusDays(i))
         }
-        fun usual(marked: LongRange) = StandingCalc.usual(store, day, zone, marked.map { day.minusDays(it).toEpochDay() }.toSet())
-        assertEquals("every day counts", 7, usual(LongRange.EMPTY))
-        assertEquals(10, usual(1L..10))
-        assertEquals("who marks every day has no other", 7, usual(1L..28))
+        fun marked(back: LongRange) = usual(back.map { day.minusDays(it).toEpochDay() }.toSet())
+        assertEquals("every day counts", 7, marked(LongRange.EMPTY))
+        assertEquals(10, marked(1L..10))
+        assertEquals("who marks every day has no other", 7, marked(1L..28))
+    }
+
+    @Test
+    fun `a day off is held against the other days off`() {
+        val calendar = WorkCalendar(setOf(day.dayOfWeek, day.plusDays(1).dayOfWeek))
+        for (i in 1L..42L) {
+            worn(8..17, date = day.minusDays(i))
+            stood(*IntArray(if (calendar.works(day.minusDays(i))) 12 else 8) { it }, date = day.minusDays(i))
+        }
+        val told = (0L..2L).map { StandingCalc.usual(store, day.plusDays(it), zone, emptySet(), calendar) }
+        assertEquals(listOf(Usual(8, DayKind.OFF), Usual(8, DayKind.OFF), Usual(12, DayKind.WORK)), told)
     }
 
     @Test
