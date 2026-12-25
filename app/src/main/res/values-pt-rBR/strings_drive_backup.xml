@@ -33,6 +33,7 @@
     <string name="traxk_drive_password_help">Use uma senha exclusiva com pelo menos %1$d caracteres. Guarde-a para restaurar a cópia em outro aparelho.</string>
     <string name="traxk_drive_password">Senha do backup</string>
     <string name="traxk_drive_password_repeat">Repetir senha</string>
+    <string name="drive_passwords_differ">As duas senhas são diferentes.</string>
     <string name="traxk_drive_check_copy">Conferir cópia</string>
     <string name="traxk_drive_issue_full">O Google Drive está cheio. Libere espaço para o próximo backup.</string>
     <string name="traxk_drive_stopped">Backup parado</string>

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -250,29 +251,6 @@ internal fun CapacityChip(text: String) {
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.textSecondary)
-    }
-}
-
-/** A filled-or-outlined choice chip with 12 dp corners (repeat options). */
-@Composable
-internal fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val c = Omb.colors
-    val shape = RoundedCornerShape(12.dp)
-    Box(
-        Modifier
-            .heightIn(min = 36.dp)
-            .clip(shape)
-            .then(if (selected) Modifier.background(c.primary) else Modifier.border(BorderStroke(1.dp, c.textSecondary.copy(alpha = 0.4f)), shape))
-            .clickable(role = Role.RadioButton) { onClick() }
-            .semantics { this.selected = selected }
-            .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text,
-            style = Omb.text.chip.copy(fontWeight = if (selected) Omb.text.chip.fontWeight else Omb.text.meta.fontWeight),
-            color = if (selected) c.onPrimary else c.text,
-        )
     }
 }
 

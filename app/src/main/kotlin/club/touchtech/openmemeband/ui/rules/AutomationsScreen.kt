@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,8 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -55,7 +52,6 @@ import club.touchtech.openmemeband.protocol.rules.Screen
 import club.touchtech.openmemeband.protocol.rules.Trigger
 import club.touchtech.openmemeband.ui.alerts.Access
 import club.touchtech.openmemeband.ui.alerts.HintRow
-import club.touchtech.openmemeband.ui.alerts.WordsField
 import club.touchtech.openmemeband.ui.alerts.granted
 import club.touchtech.openmemeband.ui.alerts.openAppInfo
 import club.touchtech.openmemeband.ui.alerts.openNotificationSettings
@@ -72,6 +68,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.WordsField
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -353,7 +350,6 @@ private fun AudienceOptions(rule: AutomationRule, now: Audience, onChange: ((Aut
             }
         },
         placeholder = stringResource(R.string.rules_people_add),
-        container = Omb.colors.surfaceContainer,
     )
     Footnote(stringResource(R.string.rules_people_note))
     PillButton(stringResource(R.string.ok), onDismiss, Modifier.fillMaxWidth(), style = PillStyle.TONAL, large = true)

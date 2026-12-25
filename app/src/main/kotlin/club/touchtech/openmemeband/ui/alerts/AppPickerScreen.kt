@@ -23,13 +23,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,15 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -55,11 +45,9 @@ import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.SearchField
 import club.touchtech.openmemeband.ui.components.SectionTitle
-import club.touchtech.openmemeband.ui.components.asksFor
 import club.touchtech.openmemeband.ui.components.corners
-import club.touchtech.openmemeband.ui.components.forTheEye
-import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.features.AppEntry
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -125,50 +113,6 @@ fun AppPickerScreen() {
                 if (shown.isEmpty()) item { Footnote(stringResource(R.string.alerts_picker_none), Modifier.padding(top = 16.dp)) }
             }
             item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
-        }
-    }
-}
-
-/** The designs' 56 dp pill search field on the container colour. */
-@Composable
-internal fun SearchField(
-    value: String,
-    onChange: (String) -> Unit,
-    placeholder: String = stringResource(R.string.alerts_picker_search),
-    onSearch: (() -> Unit)? = null,
-) {
-    val c = Omb.colors
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(CircleShape).background(c.surfaceContainer).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = c.textSecondary)
-        val style = Omb.text.body.copy(fontSize = 16.sp, lineHeight = 22.sp, color = c.text)
-        val state = rememberHoistedTextFieldState(value, onChange)
-        BasicTextField(
-            state = state,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle = style,
-            cursorBrush = SolidColor(c.primary),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            onKeyboardAction = onSearch?.let { search -> KeyboardActionHandler { search() } },
-            modifier = Modifier.weight(1f).asksFor(placeholder),
-            decorator = { inner ->
-                Box {
-                    if (state.text.isEmpty()) Text(placeholder, Modifier.forTheEye(), style = style, color = c.textSecondary)
-                    inner()
-                }
-            },
-        )
-        if (value.isNotEmpty()) {
-            val clear = stringResource(R.string.band_clear)
-            Box(
-                Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button) { onChange("") }.semantics { contentDescription = clear },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(R.drawable.ic_close), null, Modifier.size(22.dp), tint = c.textSecondary)
-            }
         }
     }
 }

@@ -302,11 +302,10 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
                         stringResource(R.string.band_install_app),
                         { pickApp.launch(arrayOf("*/*")) },
                         modifier,
-                        style = PillStyle.OUTLINED,
+                        style = PillStyle.TONAL,
                         large = true,
                         enabled = !working,
                         icon = R.drawable.ic_upload_file,
-                        content = Omb.colors.primary,
                     )
                 },
             )
@@ -517,7 +516,7 @@ private fun FaceRow(
                         Text(stringResource(R.string.band_in_use), style = Omb.text.chip, color = c.onPrimary)
                     }
                 } else {
-                    PillButton(stringResource(R.string.fa_use), onUse, Modifier.heightIn(min = 32.dp), style = PillStyle.OUTLINED, enabled = enabled, content = c.primary)
+                    PillButton(stringResource(R.string.fa_use), onUse, Modifier.heightIn(min = 32.dp), style = PillStyle.TONAL, enabled = enabled)
                     if (face.canRemove) {
                         TrashButton(stringResource(R.string.alarms_delete), enabled, onDelete)
                     } else if (reserveDelete) {
@@ -586,9 +585,8 @@ private fun StyleChoices(
             PillButton(
                 stringResource(R.string.band_style_back, style.ownName ?: "${old + 1}"),
                 { onPick(style) },
-                style = PillStyle.OUTLINED,
+                style = PillStyle.TONAL,
                 enabled = enabled || changing != null,
-                content = c.primary,
             )
         }
     }

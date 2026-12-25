@@ -131,7 +131,7 @@ internal fun FeltEffortSheet(rating: Int?, onDismiss: () -> Unit, about: HealthS
     }
     val wide = labelWidth(FeltEffort.SCALE.map(::count), Omb.text.figureS)
     RowGroup { FeltEffort.SCALE.forEach { n -> row { Choice(n, wide, chosen = n == rating) { onPick(n) } } } }
-    if (rating != null) PillButton(stringResource(R.string.felt_remove), { onPick(null) }, style = PillStyle.OUTLINED)
+    if (rating != null) PillButton(stringResource(R.string.felt_remove), { onPick(null) }, style = PillStyle.TONAL)
 }
 
 /** Lower than a row of a list, for the whole scale to be seen at once on most phones. */

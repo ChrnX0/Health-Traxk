@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,13 +41,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -74,6 +70,7 @@ import club.touchtech.openmemeband.ui.bandsettings.rememberReorderScroll
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -390,7 +387,7 @@ private fun EditSheet(code: SavedCode, canShow: Boolean, @StringRes why: Int, on
         Text(stringResource(R.string.qrc_edit_title), style = BandType.sheetTitle, color = c.text)
         code.band?.let { PreviewPanel(it) }
         TypeLine(code.text, code.format)
-        CodeField(stringResource(R.string.qrc_field_name), name, { name = it }, capitalization = KeyboardCapitalization.Sentences, max = BandCodes.NAME_MAX)
+        OmbField(stringResource(R.string.qrc_field_name), name, { name = it }, max = BandCodes.NAME_MAX)
         PillButton(
             stringResource(R.string.qrc_show_on_band),
             {
@@ -398,11 +395,10 @@ private fun EditSheet(code: SavedCode, canShow: Boolean, @StringRes why: Int, on
                 onDismiss()
             },
             Modifier.fillMaxWidth(),
-            style = PillStyle.OUTLINED,
+            style = PillStyle.TONAL,
             large = true,
             enabled = canShow,
             icon = R.drawable.ic_watch,
-            content = c.primary,
         )
         if (!canShow) Text(stringResource(why), style = Omb.text.rowSub, color = c.textSecondary)
         SheetButtons(
@@ -479,7 +475,7 @@ private fun FoundSheet(draft: CodeDraft, vm: QrCodesViewModel, onDone: () -> Uni
         TypeLine(draft.text, draft.format)
         PreviewToggle(showPreview) { showPreview = it }
         preview?.let { PreviewPanel(it) }
-        CodeField(stringResource(R.string.qrc_field_name), name, { name = it }, capitalization = KeyboardCapitalization.Sentences, max = BandCodes.NAME_MAX)
+        OmbField(stringResource(R.string.qrc_field_name), name, { name = it }, max = BandCodes.NAME_MAX)
         SheetButtons {
             PillButton(stringResource(R.string.cancel), onDone, large = true, style = PillStyle.TEXT)
             PillButton(stringResource(R.string.qrc_save), { if (vm.save(draft.copy(name = name))) onDone() }, large = true)

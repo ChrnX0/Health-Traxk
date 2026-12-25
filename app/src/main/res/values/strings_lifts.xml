@@ -37,4 +37,6 @@
     <string name="lift_how_volume">Volume is reps\u00A0× load, added up. Warm-up sets stay out of it and of the records.</string>
     <string name="lift_how_body">Sets with body weight alone count in reps, because their load wasn\'t written down.</string>
     <string name="lift_how_names">Each name is one exercise, with or without capitals: “Bench press” and “incline bench press” are two.</string>
+    <string name="lift_load_empty">Empty: your body weight</string>
+    <string name="lift_load_bad">Write a load of up to 1,000\u00A0kg.</string>
 </resources>

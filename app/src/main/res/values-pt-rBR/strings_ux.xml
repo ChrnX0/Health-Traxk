@@ -92,4 +92,6 @@
     <string name="ux_dial_in_bed">%1$s na cama</string>
     <string name="ux_workout_export_plain">Exportar</string>
     <string name="ux_workout_export_plain_sub">GPX, TCX ou FIT, para outro app</string>
+    <string name="field_show">Mostrar: %1$s</string>
+    <string name="field_hide">Ocultar: %1$s</string>
 </resources>
