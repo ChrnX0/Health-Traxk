@@ -265,7 +265,7 @@ class TrainingWeeksScreenTest : RealApp() {
         assertFalse("nothing is missing", sees("o número real pode ser maior"))
         tap("Semana anterior")
         assertExactly("200 pontos")
-        assertSees("Dentro do seu normal, ")
+        assertSees("No seu normal, ")
     }
 
     @Test
