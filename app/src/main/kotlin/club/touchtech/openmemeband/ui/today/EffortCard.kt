@@ -146,5 +146,6 @@ private fun ZoneTimes(effort: DayEffort) {
     }
 }
 
+/** The colour of a [zone] beside the others, 0 the lowest: the harder the darker. */
 @Composable
-private fun shade(zone: Int): Color = Omb.colors.move.copy(alpha = 0.28f + 0.18f * zone)
+internal fun shade(zone: Int): Color = Omb.colors.move.copy(alpha = 0.28f + 0.18f * zone)

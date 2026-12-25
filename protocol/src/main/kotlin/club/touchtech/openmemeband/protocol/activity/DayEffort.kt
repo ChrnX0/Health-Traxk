@@ -72,6 +72,9 @@ public data class DayEffort(
             )
         }
 
+        /** The points of the time in each zone, zone 1 first, in seconds. */
+        public fun points(zoneSeconds: List<Int>): Int = (zoneSeconds.withIndex().sumOf { (i, s) -> s.toLong() * (i + 1) } / 60.0).roundToInt()
+
         /**
          * What to aim for today, from the user's own last [TARGET_DAYS] valid days ([past], today left out):
          * the easier part of them when readiness says take it easy, the middle when steady, the harder part

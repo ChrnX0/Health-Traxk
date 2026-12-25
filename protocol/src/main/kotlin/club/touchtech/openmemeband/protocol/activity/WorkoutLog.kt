@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.protocol.activity
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import kotlin.math.roundToInt
 
 /** The workouts added up by week and by month, for the top of the workouts screen and its month headings. */
 public object WorkoutLog {
@@ -28,18 +27,6 @@ public object WorkoutLog {
     public fun months(entries: List<Entry>): List<Month> =
         entries.groupBy { YearMonth.from(it.date) }.toSortedMap(reverseOrder())
             .map { (month, of) -> Month(month, totals(of), of.map { it.id }) }
-
-    /**
-     * A usual week's training time, from the finished weeks of [weeks] since the first workout of all.
-     * Null under [MIN_WEEKS] of them: two weeks don't make a habit.
-     */
-    public fun usualSeconds(weeks: List<Week>, first: LocalDate?): Int? {
-        if (first == null) return null
-        val finished = weeks.dropLast(1).filter { it.window.end >= first }
-        return if (finished.size < MIN_WEEKS) null else finished.map { it.totals.seconds }.average().roundToInt()
-    }
-
-    public const val MIN_WEEKS: Int = 3
 
     private fun totals(of: List<Entry>): Totals = Totals(
         count = of.size,

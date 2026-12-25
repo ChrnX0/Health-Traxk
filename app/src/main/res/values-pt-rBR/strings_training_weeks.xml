@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- As semanas de treino: o cartão da aba Treinos, a página que ele abre e o esforço na página de um treino. -->
+<resources>
+    <string name="weeks_title">Semanas de treino</string>
+    <string name="weeks_all">Todos os treinos</string>
+    <string name="weeks_hard">Zonas 4 e 5</string>
+    <!-- O nome do gráfico, com o que ele mostra: "Esforço por semana". -->
+    <string name="weeks_chart">%1$s por semana</string>
+    <string name="weeks_none">Nenhum treino</string>
+    <string name="weeks_empty">Nenhum treino nestas %1$d\u00A0semanas</string>
+    <string name="weeks_no_heart">Sem batimento</string>
+    <!-- O normal de uma semana, no fim das frases abaixo. -->
+    <string name="weeks_range">de %1$s a %2$s</string>
+    <string name="weeks_range_to">de até %1$s</string>
+    <string name="weeks_usual">Seu normal é %1$s por semana</string>
+    <string name="weeks_within">Dentro do seu normal, %1$s</string>
+    <string name="weeks_above">Acima do seu normal, %1$s</string>
+    <string name="weeks_already_above">Já acima do seu normal, %1$s</string>
+    <string name="weeks_below">Abaixo do seu normal, %1$s</string>
+    <plurals name="weeks_missing">
+        <item quantity="one">Falta %1$d\u00A0semana para saber seu normal</item>
+        <item quantity="other">Faltam %1$d\u00A0semanas para saber seu normal</item>
+    </plurals>
+    <plurals name="weeks_were_missing">
+        <item quantity="one">Faltou %1$d\u00A0semana antes desta para saber seu normal</item>
+        <item quantity="other">Faltaram %1$d\u00A0semanas antes desta para saber seu normal</item>
+    </plurals>
+    <plurals name="weeks_unread">
+        <item quantity="one">Lendo o batimento: falta %1$d\u00A0treino</item>
+        <item quantity="other">Lendo o batimento: faltam %1$d\u00A0treinos</item>
+    </plurals>
+    <string name="weeks_partial">Só %1$d%% do tempo de treino tem batimento, então o número real pode ser maior.</string>
+    <string name="weeks_at_least">pelo menos %1$s</string>
+    <string name="weeks_only_time">Nenhum treino destas semanas tem batimento, então só dá para somar o tempo.</string>
+    <string name="weeks_workouts">Treinos da semana</string>
+
+    <!-- O tempo em cada zona, desta semana e das do gráfico. -->
+    <string name="weeks_zones">Tempo em cada zona</string>
+    <string name="weeks_zones_below">Abaixo da zona 1</string>
+    <string name="weeks_zones_all">As %1$d\u00A0semanas</string>
+    <string name="weeks_zones_row">%1$s\u00A0· %2$d%% nas %3$d\u00A0semanas</string>
+
+    <!-- O esforço na página de um treino. -->
+    <string name="weeks_effort_scale">1\u00A0ponto por minuto na zona 1, até 5 na zona 5</string>
+    <string name="weeks_effort_partial">Só %1$d%% do treino tem batimento, então foi pelo menos isso</string>
+
+    <string name="weeks_how_effort">Cada minuto vale pela zona de frequência cardíaca: 1\u00A0ponto na zona 1, até 5 na zona 5. É o método de Edwards (1993), feito para treinos. A semana soma os pontos dos seus treinos, os mesmos da página de cada um. O esforço do dia, em Hoje, conta também o que acontece fora deles.</string>
+    <string name="weeks_how_basis">Em um estudo com 15\u00A0ciclistas bem treinados, essa soma acompanhou a mudança do condicionamento em 10\u00A0semanas, mas menos de perto que uma feita com o lactato no sangue de cada um.</string>
+    <string name="weeks_how_hard">É o tempo de treino com o batimento nas duas zonas mais altas.</string>
+    <string name="weeks_how_usual">Seu normal é onde caem cerca de nove em cada dez das semanas anteriores do gráfico, desde o primeiro treino. São precisas pelo menos 7, e não contam as que tiveram a maior parte dos dias marcada como atípica, de viagem ou de doença.</string>
+    <string name="weeks_how_unread">No esforço e nas zonas também não contam as semanas com mais de um décimo do tempo sem batimento.</string>
+    <string name="weeks_how_limits">Acima ou abaixo não quer dizer demais nem de menos, e não prevê lesão. O treino de força vale menos pontos do que parece, porque o coração sobe menos.</string>
+    <string name="weeks_how_limits_time">Acima ou abaixo não quer dizer demais nem de menos, e não prevê lesão.</string>
+    <string name="weeks_how_zones">As zonas são as da página de cada treino: as que você definiu, as da pulseira ou as que saem da sua frequência máxima. As porcentagens são do tempo de treino, desta semana e das semanas do gráfico.</string>
+    <string name="weeks_how_split">Nenhuma divisão entre as zonas é a certa para todo mundo: em uma revisão de 13\u00A0estudos com 348\u00A0atletas, duas das mais usadas deram ganhos parecidos na média.</string>
+    <string name="weeks_how_percent" formatted="false">Zonas por porcentagem são aproximadas: em um teste com 100\u00A0pessoas, o primeiro limiar de esforço ficou entre 60% e 90% da frequência máxima, conforme a pessoa.</string>
+</resources>
