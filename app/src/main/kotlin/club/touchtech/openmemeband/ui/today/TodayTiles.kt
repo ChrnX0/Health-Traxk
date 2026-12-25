@@ -126,13 +126,11 @@ internal fun HealthTiles(rows: List<List<String>>, day: TileData) {
     }
 }
 
-/**
- * The round "open" mark of a tile , right after the tile's title.
- */
+/** The round mark of what opens: right after the title of a tile, or beside the name of a month on the page itself. */
 @Composable
 fun TileChevron(tint: Color, size: Dp = 24.dp, icon: Dp = 18.dp) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(Omb.colors.surface),
+        Modifier.size(size).clip(CircleShape).background(Omb.colors.tonal),
         contentAlignment = Alignment.Center,
     ) {
         Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(icon), tint = tint)

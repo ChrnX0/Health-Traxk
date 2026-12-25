@@ -68,7 +68,10 @@ data class OmbColors(
     val move: Color,
     val energy: Color,
     val water: Color,
-)
+) {
+    /** The ground of a button that isn't the main one: a veil of the accent, which shows on whatever it lies. Either of the two surfaces is lost on itself. */
+    val tonal: Color get() = primary.copy(alpha = 0.1f)
+}
 
 val LightOmbColors = OmbColors(
     surface = Color(0xFFF1F4F0),

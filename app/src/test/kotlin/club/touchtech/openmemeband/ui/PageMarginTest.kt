@@ -1,40 +1,79 @@
 package club.touchtech.openmemeband.ui
 
 import android.graphics.Bitmap
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.theme.LightOmbColors
 import club.touchtech.openmemeband.ui.today.Period
 import java.time.LocalDate
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Where the texts of a page begin: those on the page itself with the titles of its sections, and the words of a text button with the texts around it. */
+/**
+ * Where the texts of a page stand: those on the page itself begin with the titles of its sections, and the words of a text button with the texts around it.
+ * And what lies on a page or a sheet shows there, though both have the colour of what lies on a card.
+ */
 class PageMarginTest : WholeTexts() {
     private var loose = 0
     private var buttons = 0
+    private var wrapped = 0
 
     private val SemanticsNode.dp get() = layoutInfo.density.density
     private val SemanticsNode.left get() = boundsInRoot.left / dp
 
-    private fun SemanticsNode.isCentred() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }
-        .any { it.layoutInput.style.textAlign == TextAlign.Center }
+    private fun SemanticsNode.laid() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.first()
+
+    private fun SemanticsNode.isCentred() = laid().layoutInput.style.textAlign == TextAlign.Center
+
+    /** The title of a section, on one line. */
+    private fun SemanticsNode.isTitle() = SemanticsProperties.Heading in config && laid().let { it.layoutInput.style.fontSize == 16.sp && it.lineCount == 1 }
+
+    /** The edge of a shape in the colour of its ground is a shade off, which no eye sees. */
+    private fun near(one: Int, other: Int) = listOf(16, 8, 0).all { abs((one shr it and 0xFF) - (other shr it and 0xFF)) < 2 }
 
     /** Whether one colour lies on the line of [y] from [from] to [to]. */
     private fun Bitmap.plain(from: Float, to: Float, y: Float): Boolean {
         val line = y.toInt().coerceIn(0, height - 1)
-        return (from.toInt() + 1 until to.toInt() - 1).all { getPixel(it, line) == getPixel(from.toInt(), line) }
+        return (from.toInt() + 1 until to.toInt() - 1).all { near(getPixel(it, line), getPixel(from.toInt(), line)) }
     }
+
+    private fun SemanticsNode.isButton() = SemanticsActions.OnClick in config && SemanticsActions.SetText !in config && config.getOrNull(SemanticsProperties.Role) in setOf(null, Role.Button)
 
     /** What a finger presses with [text] alone, 8 to 16 dp beside its words, and with no ground or outline of its own. */
     private fun Bitmap.buttonOf(text: SemanticsNode): SemanticsNode? = generateSequence(text.parent) { it.parent }.firstOrNull { SemanticsActions.OnClick in it.config }?.takeIf { b ->
-        text.left - b.left in 8f..16f && all(b).count { SemanticsActions.GetTextLayoutResult in it.config } == 1 && plain(b.boundsInRoot.left - 3 * b.dp, text.boundsInRoot.left, b.boundsInRoot.center.y)
+        b.isButton() && text.left - b.left in 8f..16f && all(b).count { SemanticsActions.GetTextLayoutResult in it.config } == 1 && plain(b.boundsInRoot.left - 3 * b.dp, text.boundsInRoot.left, b.boundsInRoot.center.y)
+    }
+
+    /** The words of [button] when nothing says that it can be pressed: they have the colours of any other text, and nothing is drawn at its edge. Those of a text button have a colour of their own, and the day over Hoje is a title. */
+    private fun Bitmap.lost(button: SemanticsNode, onSheet: Boolean = false): SemanticsNode? {
+        val texts = all(button).filter { SemanticsActions.GetTextLayoutResult in it.config }
+        val plainWords = texts.all { text -> text.laid().layoutInput.style.let { it.color in setOf(LightOmbColors.text, LightOmbColors.textSecondary) && it.fontSize <= 16.sp } }
+        val box = button.boundsInRoot
+        fun hasArrow() = !plain(texts.maxOf { it.boundsInRoot.right }, box.right, box.center.y)
+        // On a page, the title of what opens under it says so with an arrow.
+        return texts.firstOrNull()?.takeIf { plainWords && plain(maxOf(0f, box.left - 3 * button.dp), box.left + 3 * button.dp, box.center.y) && (onSheet || !hasArrow()) }
+    }
+
+    /** Whether the choice that [option] belongs to has the colour of what it lies on. Seen over an option of its first line that is not chosen. */
+    private fun Bitmap.trackless(option: SemanticsNode, all: List<SemanticsNode>): Boolean {
+        val box = option.boundsInRoot
+        val over = box.top - 7 * option.dp
+        if (option.config.getOrNull(SemanticsProperties.Selected) != false || over < 0 || all.any { over in it.boundsInRoot.run { top..bottom } }) return false
+        val x = box.center.x.toInt()
+        val ground = getPixel(x, over.toInt())
+        return (over.toInt() until (box.top + 2 * option.dp).toInt()).all { y -> near(getPixel(x, y), ground) }
     }
 
     private fun astray(where: String): List<String> {
@@ -47,10 +86,30 @@ class PageMarginTest : WholeTexts() {
         val starts = inButton.filter { b -> inButton.none { it.left < b.left && abs(it.boundsInRoot.center.y - b.boundsInRoot.center.y) < 8 * b.dp } && b.left < page.width / b.dp / 2 }
         // The box over a button is as good a line as a text: a card may hold nothing else.
         val lines = (others + parts().filter { SemanticsActions.OnClick in it.config && inWindow(it) }).map { it.left }
+        // What counts the things under a title, or changes them, stands beside it.
+        val uneven = bare.filter { it.isTitle() }.flatMap { title ->
+            val line = title.boundsInRoot
+            texts.filter { it.left > title.left && it.boundsInRoot.run { top < line.bottom && bottom > line.top } }
+                .map { it to (it.boundsInRoot.center.y - line.center.y) / it.dp }.filter { (_, far) -> abs(far) > 1 }
+                .map { (other, far) -> "$where: '${words(other)}' stands $far dp lower than the title '${words(title)}'" }
+        }
+        // A text of several lines is as wide as the room it was given. On the page it ends 20 dp before the edge, in a card 32.
+        val long = others.filter { !it.isCentred() && it.laid().lineCount > 1 }
+        val over = long.mapNotNull { text ->
+            val (right, end) = text.boundsInRoot.right to (page.width - text.boundsInRoot.right) / text.dp
+            val least = if (page.plain(right, page.width - 2f, text.boundsInRoot.top + 8 * text.dp)) 20 else 32
+            "$where: '${words(text).take(60)}' ends $end dp before the edge, and not $least".takeIf { end < least - 0.5f }
+        }
+        val hidden = parts().filter { it.isButton() && inWindow(it) }.mapNotNull { page.lost(it) }
+        // Those of the bar at the bottom have no track.
+        val options = parts().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab && inWindow(it) && it.boundsInRoot.bottom < page.height - 100 * it.dp }
+        val trackless = options.filter { page.trackless(it, options) }
         loose += bare.size
         buttons += starts.size
+        wrapped += long.size
         return bare.filter { it.left != 20f }.map { "$where: '${words(it).take(60)}' at ${it.left}" } +
-            starts.filter { b -> lines.none { abs(it - b.left) < 1 } }.map { "$where: the button '${words(it)}' at ${it.left}" }
+            starts.filter { b -> lines.none { abs(it - b.left) < 1 } }.map { "$where: the button '${words(it)}' at ${it.left}" } +
+            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + uneven + over
     }
 
     @Test
@@ -74,6 +133,76 @@ class PageMarginTest : WholeTexts() {
             astray("$route").also { back() }
         }
         assertEquals("", wrong.joinToString("\n"))
-        assertTrue("only $loose texts on a page and $buttons text buttons", loose > 100 && buttons > 5)
+        assertTrue("only $loose texts on a page, $buttons text buttons and $wrapped texts of several lines", loose > 100 && buttons > 5 && wrapped > 100)
+    }
+
+    /** The rows of "Todas" lay on no card, and the hour of the reminder and what a wrong record can be were just words. */
+    @Test
+    fun `what can be pressed on a sheet shows it`() {
+        aDay()
+        show()
+        val wrong = mutableListOf<String>()
+        var pressed = 0
+        fun look(sheet: String) {
+            tap(sheet)
+            val page = screen()
+            val buttons = inFront().filter { it.isButton() }
+            pressed += buttons.size
+            wrong += buttons.mapNotNull { page.lost(it, onSheet = true) }.map { "$sheet: nothing says that '${words(it)}' is a button" }
+        }
+        go(Tab.TODAY)
+        look("Todas")
+        look("Rotina para dormir")
+        go(Route.Sleep(today))
+        look("Registro errado?")
+        tap("Não era sono: ocultar")
+        look("Registros ocultos (1)")
+        assertEquals("", wrong.joinToString("\n"))
+        assertTrue("only $pressed buttons", pressed > 12)
+    }
+
+    /** What the band has not told yet is said on a card. In a sheet it lay on nothing, and hung 12 dp further in than the rest. */
+    @Test
+    fun `a sheet without the band has its card too`() {
+        show()
+        band.disconnect()
+        go(Tab.BAND)
+        tap("O que ela mede")
+        // Beside its switch, which has the same name.
+        find("Lembretes para levantar") { SemanticsActions.OnClick in it.config && SemanticsProperties.ToggleableState !in it.config }.config[SemanticsActions.OnClick].action?.invoke()
+        settle(600)
+        val page = screen()
+        val words = inFront().first { words(it) == "A conexão permite consultar e alterar esta opção." && SemanticsActions.GetTextLayoutResult in it.config }
+        val y = words.boundsInRoot.center.y.toInt()
+        // The sheet begins its texts and cards at 24 dp.
+        assertFalse("the sheet has no card", near(page.getPixel((12 * words.dp).toInt(), y), page.getPixel((30 * words.dp).toInt(), y)))
+    }
+
+    /** The arrow of a month stood alone on the page, and that of the week, on its card, on a disc. */
+    @Test
+    fun `the arrow of what opens has its disc on a page as on a card`() {
+        aDay()
+        show()
+        go(Tab.WORKOUTS)
+        val page = screen()
+        listOf("Esta semana" to 16, "Dezembro de 2026" to 4).forEach { (title, inside) ->
+            val box = inFront().first { SemanticsActions.OnClick in it.config && words(it).startsWith(title) }
+            // A disc of 24 dp at the end of the first line, or beside the two.
+            val (right, y) = box.boundsInRoot.right - (inside + 12) * box.dp to (if (inside == 4) box.boundsInRoot.center.y else box.boundsInRoot.top + (inside + 12) * box.dp)
+            assertFalse("the arrow of '$title' has no disc", near(page.getPixel(right.toInt(), (y - 10.5f * box.dp).toInt()), page.getPixel(right.toInt(), (y - 13.5f * box.dp).toInt())))
+        }
+    }
+
+    /** "Selecione a pulseira e adicione a chave." went on to 20 dp before the edge of the screen, in a card where everything else ends at 32. */
+    @Test
+    fun `with large text, and no band yet, Hoje and its cards have the same margins`() {
+        open(height = 3600, fontScale = 1.5f, width = 384)
+        settle(800)
+        assertEquals("", Tab.entries.flatMap { tab ->
+            go(tab)
+            settle(600)
+            astray("$tab")
+        }.joinToString("\n"))
+        assertTrue("only $wrapped texts of several lines", wrapped > 10)
     }
 }

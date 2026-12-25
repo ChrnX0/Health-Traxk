@@ -298,17 +298,17 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
                 onSheet(null)
                 navigator.push(route)
             }
-            RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer) {
+            RowGroup {
                 row { NavRow(stringResource(R.string.traxk_breath_title), icon = R.drawable.ic_self_improvement) { go(Route.Breathing) } }
                 row { NavRow(stringResource(R.string.phase9_routine_title), icon = R.drawable.ic_bedtime) { onSheet(TodaySheet.ROUTINE) } }
                 row { NavRow(stringResource(R.string.phase9_rest_title), icon = R.drawable.ic_monitor_heart) { onSheet(TodaySheet.RESTING) } }
             }
-            RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer) {
+            RowGroup {
                 row { NavRow(stringResource(R.string.traxk_symptom_title), icon = R.drawable.ic_event_note) { go(Route.Symptoms) } }
                 row { NavRow(stringResource(R.string.wrist_title), icon = R.drawable.ic_watch) { go(Route.WristQuestions) } }
                 row { NavRow(stringResource(R.string.phase9_report_title), icon = R.drawable.ic_ios_share) { onSheet(TodaySheet.REPORT) } }
             }
-            RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer) {
+            RowGroup {
                 row { NavRow(stringResource(R.string.mode_title), icon = R.drawable.ic_tune) { go(Route.LifeModes) } }
                 row { NavRow(stringResource(R.string.traxk_pause_title), icon = R.drawable.ic_pause) { go(Route.GoalPauses) } }
                 row { NavRow(stringResource(R.string.traxk_tip_title), icon = R.drawable.ic_star) { go(Route.Tips()) } }

@@ -837,7 +837,7 @@ fun PillButton(
     val c = Omb.colors
     val bg = when (style) {
         PillStyle.FILLED -> container ?: c.primary
-        PillStyle.TONAL -> container ?: c.surface
+        PillStyle.TONAL -> container ?: c.tonal
         PillStyle.OUTLINED, PillStyle.TEXT -> Color.Transparent
     }
     val fg = content ?: when (style) {
@@ -893,12 +893,13 @@ fun InfoChip(text: String, @DrawableRes icon: Int? = null, container: Color = Om
 /**
  * A two-or-three-way segmented choice in a pill track (Week / Month, Light / Dark / System). With
  * enlarged text an option that no longer fits goes to the next line whole, instead of breaking a word.
+ * On a card its [track] has the colour of the page.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier, track: Color = Omb.colors.surfaceContainer) {
     // Round enough for one line to be a pill, without cutting the corners of an option on a second line.
-    FlowRow(modifier.clip(RoundedCornerShape(if (largeText) 28.dp else 50.dp)).background(Omb.colors.surfaceContainer).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    FlowRow(modifier.clip(RoundedCornerShape(if (largeText) 28.dp else 50.dp)).background(track).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(

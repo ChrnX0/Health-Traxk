@@ -200,7 +200,6 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                                     focus.clearFocus()
                                 },
                                 style = PillStyle.TONAL,
-                                container = Omb.colors.surfaceContainer,
                             )
                         }
                     }
