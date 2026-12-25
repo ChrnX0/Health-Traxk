@@ -338,10 +338,8 @@ fun TabHeader(title: String, subtitle: String? = null, subtitleIcon: Int? = R.dr
         Column {
             WholeText(title, style = Omb.text.screenTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
             if (subtitle != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (subtitleIcon != null) Icon(painterResource(subtitleIcon), null, Modifier.size(14.dp), tint = Omb.colors.textSecondary)
-                    Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-                }
+                if (subtitleIcon != null) TextWithIcon(subtitleIcon, Omb.colors.textSecondary, subtitle, Omb.text.rowSub, Omb.colors.textSecondary, size = 14.dp)
+                else Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             }
         }
     }

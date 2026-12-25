@@ -65,6 +65,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -351,13 +352,7 @@ private fun ShowsCard() {
 /** An icon and a line of secondary text; tappable when [onClick] is set. */
 @Composable
 internal fun Note(icon: Int, text: String, onClick: (() -> Unit)? = null) {
-    val c = Omb.colors
-    Row(
-        if (onClick != null) Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(painterResource(icon), null, Modifier.size(16.dp), tint = if (onClick != null) c.primary else c.textSecondary)
-        Text(text, style = Omb.text.rowSub, color = if (onClick != null) c.primary else c.textSecondary)
-    }
+    val color = if (onClick != null) Omb.colors.primary else Omb.colors.textSecondary
+    val pressed = if (onClick != null) Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier
+    TextWithIcon(icon, color, text, Omb.text.rowSub, color, pressed, size = 16.dp)
 }

@@ -144,6 +144,8 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
             PillButton(
                 stringResource(R.string.traxk_plan_add),
                 { editing = blank(if (today in weekStart..weekStart + 6) today else weekStart) },
+                Modifier.fillMaxWidth(),
+                large = true,
                 icon = R.drawable.ic_add,
             )
         }

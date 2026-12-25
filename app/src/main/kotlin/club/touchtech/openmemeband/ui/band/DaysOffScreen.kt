@@ -94,7 +94,7 @@ fun DaysOffScreen(vm: DaysOffViewModel = viewModel()) {
                     }
                 }
                 if (state == DaysOffFeed.State.REFUSED || state == DaysOffFeed.State.NO_ANSWER) {
-                    PillButton(stringResource(R.string.band_retry), vm::retry, style = PillStyle.TONAL)
+                    PillButton(stringResource(R.string.band_retry), vm::retry, Modifier.fillMaxWidth(), style = PillStyle.TONAL)
                 }
                 if (onBand) Footnote(stringResource(R.string.daysoff_check))
             }
@@ -111,7 +111,7 @@ fun DaysOffScreen(vm: DaysOffViewModel = viewModel()) {
                         }
                     }
                 }
-                PillButton(stringResource(R.string.daysoff_add), { editing = NEW }, style = PillStyle.TONAL)
+                PillButton(stringResource(R.string.daysoff_add), { editing = NEW }, Modifier.fillMaxWidth(), style = PillStyle.TONAL)
             }
         }
         item(key = "week") {
