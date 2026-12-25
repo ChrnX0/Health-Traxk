@@ -35,10 +35,10 @@ So the Band 10 cannot do per-app or per-contact vibration by itself. Anything pe
 
 Replies:
 - 2/46: the answer carries System.38.
-- 2/58 and 2/61: expect `Command.100` status and System.43 `VibrationAck` (§2.7). Which subtypes carry System.43 is not confirmed.
+- 2/47, 2/58, 2/60 and 2/61: only System.43 `VibrationAck` (§2.7), with the code, and never a `Command.100` status. 0 is done, 1 is that there are 50 of them already (2/58), 2 is that it failed. Read in the program of firmware 3.2.7, not confirmed on hardware.
 - After an add or remove, the band may send a partial System.38 without the category mapping. Ignore a System.38 with no category entries.
 - 2/59: a test Band 10 sent **no reply** at all.
-- 2/47 and 2/60: whether the band answers with a body is not known. Mi Fitness waits for an answer to 2/47, 2/58, 2/60 and 2/61, and for none to 2/59 and 2/103.
+- 2/103: no answer either, by the same program. Mi Fitness waits for none to 2/59 and 2/103.
 - An answer can get lost, and a create or delete that went through would then look like a failure. Settle every change by reading 2/46 again, also after a reconnection.
 
 **Capability bit.** The band supports vibration patterns when the login capability word (DeviceConfirm field 2, [pairing-and-auth.md](pairing-and-auth.md) §1) has bit `0x800`. A test Band 10 reports `0xf7efff3f`, which has it set. OpenMemeBand names it `BandCapabilities.VIBRATE_MODE`.

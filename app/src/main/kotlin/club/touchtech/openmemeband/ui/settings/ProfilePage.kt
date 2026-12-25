@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.FitText
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.control.GoalConflict
 import club.touchtech.openmemeband.ui.control.goalsDiffer
@@ -214,9 +215,10 @@ internal fun ProfileEditorSheet(
         val h = height.trim().toIntOrNull()?.takeIf { it in 100..250 }
         // Left as it was offered, it is saved as it is: the field has a tenth at most, and a scale may tell more.
         val w = if (weight == offered) weightKg else weight.trim().replace(',', '.').toFloatOrNull()?.takeIf { it in Weights.RANGE }
-        val st = steps.trim().toIntOrNull()?.takeIf { it in 1..100_000 }
-        val ca = calories.trim().toIntOrNull()?.takeIf { it in 1..10_000 }
-        val sh = standing.trim().toIntOrNull()?.takeIf { it in 1..24 }
+        // No higher than the goals of the app, which follow these. The band has no room for a number of steps above 65,535.
+        val st = steps.trim().toIntOrNull()?.takeIf { it in 1..GoalKind.STEPS.max }
+        val ca = calories.trim().toIntOrNull()?.takeIf { it in 1..GoalKind.CALORIES.max }
+        val sh = standing.trim().toIntOrNull()?.takeIf { it in 1..GoalKind.STANDING.max }
         val mm = moving.trim().toIntOrNull()?.takeIf { it in 1..1_440 }
         if (h == null || w == null || st == null || ca == null || sh == null || mm == null) {
             null
@@ -244,7 +246,8 @@ internal fun ProfileEditorSheet(
         }
         // Only complain once something's been typed; a fresh editor just has Save disabled.
         if (parsed == null && (height.isNotBlank() || weight.isNotBlank())) {
-            Text(stringResource(R.string.prof_invalid), style = Omb.text.rowSub, color = Omb.colors.error)
+            val most = listOf(GoalKind.STEPS, GoalKind.CALORIES, GoalKind.STANDING).map { formatInt(it.max) }
+            WholeText(stringResource(R.string.prof_invalid, most[0], most[1], most[2]), style = Omb.text.rowSub, color = Omb.colors.error)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(stringResource(R.string.alarms_save), { parsed?.let(onSave) }, Modifier.fillMaxWidth(), large = true, enabled = parsed != null)

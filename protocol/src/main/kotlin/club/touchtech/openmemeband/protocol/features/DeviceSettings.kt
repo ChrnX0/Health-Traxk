@@ -93,18 +93,21 @@ public object DeviceSettings {
         .message(4, ProtoWriter().message(20, ProtoWriter().string(1, code)))
         .toByteArray()
 
-    /** 8/0: the user's profile and goals (Health.1 UserInfo). Write-only; the band has no read for it. */
+    /**
+     * 8/0: the user's profile and goals (Health.1 UserInfo). Write-only; the band has no read for it. It drops the whole profile
+     * when a number doesn't fit in its field, so one too large goes as the largest that fits.
+     */
     public fun userInfo(profile: UserProfile): ByteArray {
         val info = ProtoWriter()
-            .uint(1, profile.heightCm)
+            .uint(1, profile.heightCm.coerceIn(0, U16))
             .float(2, profile.weightKg)
             .uint(3, profile.birthday.year * 10_000 + profile.birthday.monthValue * 100 + profile.birthday.dayOfMonth)
-            .uint(4, profile.sex)
-            .uint(5, profile.maxHeartRate)
-            .uint(6, profile.goalCalories)
-            .uint(7, profile.goalSteps)
-            .uint(9, profile.goalStandingHours)
-            .uint(11, profile.goalMovingMinutes)
+            .uint(4, profile.sex.coerceIn(0, U8))
+            .uint(5, profile.maxHeartRate.coerceIn(0, U16))
+            .uint(6, profile.goalCalories.coerceIn(0, U16))
+            .uint(7, profile.goalSteps.coerceIn(0, U16))
+            .uint(9, profile.goalStandingHours.coerceIn(0, U8))
+            .uint(11, profile.goalMovingMinutes.coerceIn(0, U16))
         return ProtoWriter().uint(1, 8).uint(2, 0).message(10, ProtoWriter().message(1, info)).toByteArray()
     }
 
@@ -120,6 +123,8 @@ public object DeviceSettings {
         .toByteArray()
 
     private const val RESET_ERASE_ALL = 1
+    private const val U8 = 0xFF
+    private const val U16 = 0xFFFF
 
     internal fun parse(kind: SettingKind, cmd: ProtoMessage): ByteArray? {
         val group = cmd.message(kind.commandField) ?: return null
@@ -523,7 +528,7 @@ public data class SpO2Settings(val mode: Int, val lowAlert: Boolean, val lowThre
 public data class StressSettings(val allDay: Boolean, val relaxReminder: Boolean) {
     public fun applyTo(raw: ByteArray): ByteArray = ProtoPatch(raw)
         .bool(1, allDay)
-        .message(2) { bool(1, relaxReminder) }
+        .message(2) { bool(1, relaxReminder).uintIfNone(2, REMINDS_FROM) }
         .toByteArray()
 
     public companion object {
@@ -531,6 +536,9 @@ public data class StressSettings(val allDay: Boolean, val relaxReminder: Boolean
             val m = ProtoMessage.parse(raw)
             return StressSettings(allDay = m.bool(1) ?: false, relaxReminder = m.message(2)?.bool(1) ?: false)
         }
+
+        /** The stress from which a Band 10 reminds to relax. It tells it, and has no use for another. */
+        private const val REMINDS_FROM = 80
     }
 }
 
@@ -633,6 +641,7 @@ public data class SleepModeSettings(val enabled: Boolean, val start: DayTime, va
         .message(2) {
             time(1, start)
             time(2, end)
+            uintIfNone(3, 0)
         }
         .toByteArray()
 

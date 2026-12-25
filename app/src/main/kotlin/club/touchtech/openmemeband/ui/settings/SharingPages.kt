@@ -95,10 +95,6 @@ class PhoneMoveViewModel(application: Application) : AndroidViewModel(applicatio
     @Volatile
     private var closed = false
 
-    init {
-        viewModelScope.launch(Dispatchers.IO) { if (_state.value == State.Idle) PhoneMove.clean(application) }
-    }
-
     fun send() = work(State.Packing) {
         val prepared = PhoneMove.prepare(getApplication()) ?: return@work State.Ended(R.string.traxk_move_no_wifi)
         open = prepared

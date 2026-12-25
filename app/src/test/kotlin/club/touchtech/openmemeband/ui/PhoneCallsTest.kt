@@ -343,7 +343,7 @@ class PhoneCallsTest : RealUse() {
     private val rings get() = !sound.isStreamMute(AudioManager.STREAM_RING)
 
     private fun muteOnTheWrist() {
-        band.send(7, 5)
+        band.muteCall()
         assertTrue("it still rings aloud", await { !rings })
     }
 
@@ -369,7 +369,7 @@ class PhoneCallsTest : RealUse() {
         sound.ringerMode = mode
         doNotDisturb(dnd)
         ring(ANA)
-        band.send(7, 5)
+        band.muteCall()
         thingsSettle()
         phone.turnDown()
         quiet()
@@ -470,7 +470,7 @@ class PhoneCallsTest : RealUse() {
         ready()
         sound.adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_MUTE, 0)
         ring(ANA)
-        band.send(7, 5)
+        band.muteCall()
         thingsSettle()
         phone.turnDown()
         quiet()
@@ -486,7 +486,7 @@ class PhoneCallsTest : RealUse() {
         band.deafTo += "7/1"
         phone.turnDown()
         thingsSettle()
-        band.send(7, 5)
+        band.muteCall()
         thingsSettle()
         assertTrue("the next call won't be heard", rings)
     }

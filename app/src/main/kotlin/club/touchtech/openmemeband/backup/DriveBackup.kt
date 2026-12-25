@@ -42,6 +42,11 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okio.HashingSink
+import okio.blackholeSink
+import okio.buffer
+import okio.source
+import org.json.JSONObject
 
 internal class DriveBackup(private val context: Context) {
     /** Why the last copy didn't go, in [text]. One that is [forUser] keeps every other from going until they do something about it. */
@@ -86,6 +91,39 @@ internal class DriveBackup(private val context: Context) {
         val stopped: Issue? get() = issue?.takeIf { it.forUser }
     }
 
+    /** How much of a copy went: [sent] of [size] bytes. */
+    data class Progress(val sent: Long, val size: Long)
+
+    /**
+     * A copy on its way: [sent] of its [size] bytes went. With five years of routes it weighs 191 MB, so its [archive] stays here until all
+     * of it is in Drive, and one that was cut goes on from there, also after the app was closed. It holds what there was at [made]. Its
+     * [address] in Drive is sealed, because whoever has it can write there.
+     */
+    private data class Unfinished(
+        val archive: String,
+        val size: Long,
+        val made: Long,
+        val md5: String,
+        val address: String? = null,
+        val sent: Long = 0,
+    ) {
+        val progress get() = Progress(sent, size).takeIf { sent > 0 }
+
+        fun json() = JSONObject().put("archive", archive).put("size", size).put("made", made).put("md5", md5)
+            .putOpt("address", address).put("sent", sent).toString()
+
+        companion object {
+            fun of(stored: String): Unfinished? = runCatching {
+                JSONObject(stored).run {
+                    Unfinished(
+                        getString("archive"), getLong("size"), getLong("made"), getString("md5"),
+                        optString("address").ifEmpty { null }, getLong("sent"),
+                    )
+                }
+            }.getOrNull()
+        }
+    }
+
     private val prefs = context.getSharedPreferences("drive_backup", Context.MODE_PRIVATE)
     private val state = MutableStateFlow(
         Status(
@@ -110,8 +148,31 @@ internal class DriveBackup(private val context: Context) {
     /** The user asked for a copy, or chose a new password, and none has gone since. */
     private val owed get() = prefs.getBoolean("owed", false)
 
-    /** When the last copy went. While one is owed, those before it count as none. */
+    /** When the last copy that went was made. While one is owed, those before it count as none. */
     private val copied get() = current.lastUpload.takeUnless { owed }
+
+    @Volatile
+    private var unfinished = prefs.getString(UNFINISHED, null)?.let(Unfinished::of)?.takeIf { goesOn(it, System.currentTimeMillis()) }
+    private val went = MutableStateFlow(unfinished?.progress)
+
+    /** How much went of the copy that is going now, or of the one that was cut and goes on from there. */
+    val progress = went.asStateFlow()
+
+    /** [copy] is the one on its way now, also for the app that starts after this one was closed. */
+    @Synchronized
+    private fun carry(copy: Unfinished?) {
+        unfinished = copy
+        went.value = copy?.progress
+        prefs.edit().putString(UNFINISHED, copy?.json()).apply()
+    }
+
+    /** What became of [copy], unless it isn't the one on its way any more. */
+    @Synchronized
+    private fun update(copy: Unfinished, change: (Unfinished) -> Unfinished) {
+        val now = unfinished?.takeIf { it.archive == copy.archive } ?: return
+        val next = change(now)
+        if (next != now) carry(next)
+    }
 
     /** Whether the copy asked for still waits for a network, or for its next try. */
     fun waiting(): Flow<Boolean> =
@@ -138,8 +199,10 @@ internal class DriveBackup(private val context: Context) {
             if (owed) enqueueNow() else onNewData()
         } else {
             cancelWork()
+            carry(null)
             prefs.edit().clear().putString("email", email).apply()
             current = Status(email, automatic = false, lastUpload = null, issue = null)
+            withContext(Dispatchers.IO) { sweep() }
         }
     }
 
@@ -147,6 +210,8 @@ internal class DriveBackup(private val context: Context) {
         check(current.email != null)
         require(password.trim().length >= MIN_PASSWORD)
         val sealed = withContext(Dispatchers.IO) { KeyVault.seal(password) }
+        // One that was cut has the password of before.
+        carry(null)
         prefs.edit().putString("password", sealed).putBoolean("automatic", true).apply()
         current = current.copy(automatic = true)
         updateIssue(null)
@@ -160,22 +225,40 @@ internal class DriveBackup(private val context: Context) {
         enqueueNow()
     }
 
-    suspend fun disable() = operation.withLock {
-        cancelWork()
+    suspend fun disable() = stopping {
         prefs.edit().remove("password").putBoolean("automatic", false).apply()
         current = current.copy(automatic = false)
         updateIssue(null)
     }
 
-    suspend fun disconnect() = operation.withLock {
-        cancelWork()
+    suspend fun disconnect() = stopping {
         prefs.edit().clear().apply()
         current = Status(null, automatic = false, lastUpload = null, issue = null)
+    }
+
+    /** Nothing more goes, and [action] doesn't wait for the rest of a copy that is going: it stops where it is. */
+    private suspend fun stopping(action: () -> Unit) {
+        cancelWork()
+        operation.withLock {
+            carry(null)
+            action()
+            withContext(Dispatchers.IO) { sweep() }
+        }
+    }
+
+    /** The user erased something that a copy on its way still holds. One that was cut goes no further, and the next is made anew. */
+    fun onErased() {
+        carry(null)
+        // Whoever sends one now sweeps up after it.
+        if (operation.tryLock()) try { sweep() } finally { operation.unlock() }
     }
 
     /** The user wants one now, and not when one that failed would have its next try. */
     fun enqueueNow() {
         if (!current.automatic) return
+        // Asked for again because it was cut, it goes on. Any other lacks what came in after it was made.
+        val goesOn = owed && unfinished?.let { System.currentTimeMillis() - it.made in 0 until ASKED_AGAIN_MS } == true
+        if (!goesOn) carry(null)
         prefs.edit().putBoolean("owed", true).apply()
         enqueue(RUN_NOW, Cause.ASKED, NetworkType.CONNECTED, ExistingWorkPolicy.REPLACE)
     }
@@ -206,7 +289,7 @@ internal class DriveBackup(private val context: Context) {
         // It may have waited long for its network, and another one gone in the meantime.
         val last = copied
         val wanted = when (cause) {
-            Cause.ASKED -> last == null || started - last !in 0 until MIN_UPLOAD_GAP
+            Cause.ASKED -> last == null
             Cause.NEW_DATA -> DailyCopy.due(last, tried = null, started, ZoneId.systemDefault())
             Cause.DAILY -> DailyCopy.late(last, started)
         }
@@ -219,7 +302,6 @@ internal class DriveBackup(private val context: Context) {
                     updateIssue(Issue.PASSWORD)
                     return@withContext true
                 }
-                val file = File.createTempFile("drive-backup-", ".zip", context.cacheDir)
                 try {
                     if (HealthStore.get(context).earliest() == null) {
                         updateIssue(Issue.EMPTY_HISTORY)
@@ -227,16 +309,12 @@ internal class DriveBackup(private val context: Context) {
                     }
                     val token = accessToken(email)
                     prefs.edit().putLong("last_try", started).apply()
-                    AppBackup.backupEncrypted(context, file, password)
-                    val copy = DriveBackupApi.upload(token, file, prefs.getString("copy", null))
-                    val now = System.currentTimeMillis()
-                    prefs.edit().putLong("last_upload", now).putString("copy", copy).remove("last_try").remove("owed").apply()
-                    current = current.copy(lastUpload = now)
-                    updateIssue(null)
+                    val copy = unfinished?.takeIf { goesOn(it, started) } ?: pack(password)
+                    updateIssue(if (send(token, copy)) null else Issue.CONNECTION)
                     true
                 } finally {
-                    file.delete()
                     password.fill('\u0000')
+                    sweep()
                 }
             }
         } catch (failure: CancellationException) {
@@ -253,6 +331,57 @@ internal class DriveBackup(private val context: Context) {
         } finally {
             current = current.copy(busy = false)
         }
+    }
+
+    /**
+     * Drive keeps for a week what it has of a copy that was cut. One from days ago is worth the rest of its way: that is less to send than
+     * another one, which on a network that never lasts might not get there either. The next copy is due right after it.
+     */
+    private fun goesOn(copy: Unfinished, now: Long) = now - copy.made in 0 until TimeUnit.DAYS.toMillis(7) && archive(copy).isFile
+
+    private fun archive(copy: Unfinished) = File(context.cacheDir, copy.archive)
+
+    private fun pack(password: CharArray): Unfinished {
+        carry(null)
+        sweep()
+        val archive = File.createTempFile(ARCHIVE, ".zip", context.cacheDir)
+        val made = System.currentTimeMillis()
+        AppBackup.backupEncrypted(context, archive, password)
+        val md5 = HashingSink.md5(blackholeSink()).also { sink -> archive.source().buffer().use { it.readAll(sink) } }.hash.hex()
+        return Unfinished(archive.name, archive.length(), made, md5).also(::carry)
+    }
+
+    /**
+     * Whether Drive holds just what was sent to it. If it doesn't, the next copy goes over that one when it is due, and not at once: every
+     * try sends all of it.
+     */
+    private suspend fun send(token: String, copy: Unfinished): Boolean {
+        val begun = copy.address?.let(KeyVault::open)
+        val address = begun ?: DriveBackupApi.open(token, copy.size, prefs.getString("copy", null)).also { opened ->
+            update(copy) { it.copy(address = KeyVault.seal(opened), sent = 0) }
+        }
+        val saved = try {
+            DriveBackupApi.send(token, address, archive(copy), begun != null) { sent ->
+                // Told a hundred times on the whole way, and not for each piece.
+                update(copy) { if (sent in it.sent..it.sent + it.size / 100) it else it.copy(sent = sent) }
+            }
+        } catch (failure: DriveBackupApi.HttpFailure) {
+            // Drive takes nothing more at this address. The next try gets another.
+            if (failure.status in 400..499) update(copy) { it.copy(address = null, sent = 0) }
+            throw failure
+        }
+        val whole = saved.md5 == null || saved.md5.equals(copy.md5, ignoreCase = true)
+        prefs.edit().putString("copy", saved.id)
+            .apply { if (whole) putLong("last_upload", copy.made).remove("last_try").remove("owed") }.apply()
+        carry(null)
+        if (whole) current = current.copy(lastUpload = copy.made)
+        return whole
+    }
+
+    /** Deletes every archive but that of the copy that goes on later, also those that an earlier version or a closed app left behind. */
+    private fun sweep() {
+        val left = unfinished?.archive
+        context.cacheDir.listFiles { file -> file.name.startsWith(ARCHIVE) && file.name != left }?.forEach { it.delete() }
     }
 
     /** The copies in the account, newest first, for the user to choose which one to bring back. */
@@ -273,7 +402,7 @@ internal class DriveBackup(private val context: Context) {
     suspend fun restore(copy: DriveBackupApi.Copy, password: String): AppBackup.RestoreResult = operation.withLock {
         val email = current.email ?: throw AuthorizationRequired()
         withContext(Dispatchers.IO) {
-            val archive = File.createTempFile("drive-restore-", ".zip", context.cacheDir)
+            val archive = File.createTempFile(RESTORING, ".zip", context.cacheDir)
             val secret = password.toCharArray()
             try {
                 signedIn { DriveBackupApi.download(accessToken(email), copy.id, archive) }
@@ -330,7 +459,14 @@ internal class DriveBackup(private val context: Context) {
         // Not "drive-backup-now": one that an earlier version left waiting would keep the user's out.
         private const val RUN_NOW = "drive-backup-asked"
         private const val RUN_DAILY = "drive-backup-new-data"
-        private const val MIN_UPLOAD_GAP = 60_000L
+
+        /** The copy that was cut, in the settings. Its archive is in the cache, under a name that begins as those of every version of the app. */
+        private const val UNFINISHED = "unfinished"
+        private const val ARCHIVE = "drive-backup-"
+
+        /** A copy that comes back from Drive, in the cache. */
+        internal const val RESTORING = "drive-restore-"
+        private val ASKED_AGAIN_MS = TimeUnit.HOURS.toMillis(1)
 
         /** Tests put a pretend Google account here. */
         internal var google: (Context) -> AuthorizationClient = { Identity.getAuthorizationClient(it) }
@@ -347,7 +483,7 @@ internal class DriveBackup(private val context: Context) {
          * that came after that backup would be gone for good. Call it at startup, before anything asks for the copies.
          */
         fun historyReplaced(context: Context) {
-            context.getSharedPreferences("drive_backup", Context.MODE_PRIVATE).edit().remove("copy").commit()
+            context.getSharedPreferences("drive_backup", Context.MODE_PRIVATE).edit().remove("copy").remove(UNFINISHED).commit()
         }
     }
 }
