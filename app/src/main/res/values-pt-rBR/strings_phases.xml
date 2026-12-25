@@ -906,6 +906,7 @@
     <string name="traxk_sources_first">Primeira fonte</string>
     <string name="traxk_sources_second">Segunda fonte</string>
     <string name="traxk_sources_failed">Não foi possível ler a Conexão Saúde. Confira a permissão e tente de novo.</string>
+    <string name="traxk_sources_reading">Lendo a Conexão Saúde…</string>
     <string name="traxk_sources_only_own">Nenhum outro app gravou este tipo de dado neste dia.</string>
     <string name="traxk_sources_result">Nas horas que as duas cobrem</string>
     <string name="traxk_sources_difference">%1$s indica %2$s%% em relação a %3$s.</string>

@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -131,15 +130,14 @@ internal fun HealthConnectHubRow(health: HealthViewModel) {
     val tick = rememberSettingsResumeTick()
     val availability = remember(tick) { health.healthConnectAvailability() }
     val available = availability == HealthConnectExport.Availability.AVAILABLE
-    val wanted by produceState(emptySet<String>(), available) { value = if (available) health.healthConnectWanted() else emptySet() }
-    val granted by produceState(emptySet<String>(), tick, status, available, wanted) {
-        // Android can keep a permission for a kind this Health Connect doesn't have yet.
-        value = if (available) runCatching { health.healthConnectGranted().intersect(wanted) }.getOrDefault(emptySet()) else emptySet()
-    }
-    val all = wanted.size
+    val allowed = healthConnectAllowed(health, available, tick, status)
+    val granted = allowed?.granted
+    val all = allowed?.wanted.orEmpty().size
     val sub = when {
         !available -> stringResource(R.string.settings_hc_unavailable)
         status.running -> stringResource(R.string.settings_hc_status_exporting)
+        // Not known yet, or no answer: only what the switch in the app says.
+        granted == null -> stringResource(if (enabled) R.string.control_on else R.string.settings_hc_status_off)
         enabled && granted.isNotEmpty() ->
             if (granted.size < all) {
                 stringResource(R.string.settings_hc_status_on_partial, granted.size, all, lastExportLine(status))

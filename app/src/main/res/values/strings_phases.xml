@@ -904,6 +904,7 @@
     <string name="traxk_sources_first">First source</string>
     <string name="traxk_sources_second">Second source</string>
     <string name="traxk_sources_failed">Health Connect couldn’t be read. Check the permission and try again.</string>
+    <string name="traxk_sources_reading">Reading Health Connect…</string>
     <string name="traxk_sources_only_own">No other app wrote this type of data on this day.</string>
     <string name="traxk_sources_result">In the hours both cover</string>
     <string name="traxk_sources_difference">%1$s says %2$s%% compared with %3$s.</string>

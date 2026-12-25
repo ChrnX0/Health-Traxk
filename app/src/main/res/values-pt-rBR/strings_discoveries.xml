@@ -102,7 +102,7 @@
     <string name="disc_trial_delete_title">Apagar este teste?</string>
     <string name="disc_trial_delete_body">O sorteio e suas marcações são apagados. Suas noites ficam.</string>
     <string name="disc_trial_pair">%1$s e %2$s</string>
-    <string name="disc_trial_not_enough">Não sei: só %1$d blocos têm leitura dos dois lados, e são precisos %2$d.</string>
+    <string name="disc_trial_not_enough">Não sei: são precisos %2$d\u00A0blocos com leitura dos dois lados, e este teste tem %1$d.</string>
     <string name="disc_trial_raises">Aumenta: %1$s nas noites com (margem de %2$s a %3$s, em %4$s).</string>
     <string name="disc_trial_lowers">Diminui: %1$s nas noites com (margem de %2$s a %3$s, em %4$s).</string>
     <string name="disc_trial_no_difference">Sem diferença que importe: %1$s (margem de %2$s a %3$s, em %4$s).</string>

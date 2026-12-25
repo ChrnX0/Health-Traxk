@@ -102,7 +102,7 @@
     <string name="disc_trial_delete_title">Delete this test?</string>
     <string name="disc_trial_delete_body">The draw and your marks are deleted. Your nights stay.</string>
     <string name="disc_trial_pair">%1$s and %2$s</string>
-    <string name="disc_trial_not_enough">I don\'t know: only %1$d blocks have readings on both sides, and it takes %2$d.</string>
+    <string name="disc_trial_not_enough">I don\'t know: it takes %2$d\u00A0blocks with readings on both sides, and this test has %1$d.</string>
     <string name="disc_trial_raises">It raises it: %1$s on nights with (margin %2$s to %3$s, over %4$s).</string>
     <string name="disc_trial_lowers">It lowers it: %1$s on nights with (margin %2$s to %3$s, over %4$s).</string>
     <string name="disc_trial_no_difference">No difference that matters: %1$s (margin %2$s to %3$s, over %4$s).</string>
