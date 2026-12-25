@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What only the band itself changes, and where that is in its own Settings (docs/protocol/spec-band-menu.md) -->
+    <string name="only_band_title">Only on the band</string>
+    <string name="only_band_sub">Brightness, Do not disturb, workout detection and other settings that change only on the wrist</string>
+    <string name="only_band_intro">The Band 10 doesn’t let the phone change these. On your wrist, open Settings: each heading below is a line of that menu, in the same order.</string>
+    <string name="only_band_inside">Inside %1$s</string>
+    <string name="only_band_where">Only on the band: %1$s</string>
+    <string name="only_band_refused">The Band 10 doesn’t take this from the phone</string>
+    <string name="only_band_unknown">The app only knows the menu of the Band 10. Look in the settings of your band.</string>
+    <string name="only_band_app">From the same menu, the app already changes how it’s worn, the widgets, the vibration of each alert and notifications, and erases the band too.</string>
+    <string name="only_band_version">The names and the ways were read in program 3.2.7 of the band, and nobody has compared them with a Band 10 yet. In another version they may be different.</string>
+
+    <!-- The names, as the band writes them -->
+    <string name="wrist_menu_settings">Settings</string>
+    <string name="wrist_menu_home">Home screen</string>
+    <string name="wrist_menu_home_band">Band display</string>
+    <string name="wrist_menu_hold">Press and hold screen</string>
+    <string name="wrist_menu_home_control">Control center</string>
+    <string name="wrist_menu_hub">Xiaomi Smart Hub</string>
+    <string name="wrist_menu_display">Display</string>
+    <string name="wrist_menu_brightness">Brightness</string>
+    <string name="wrist_menu_auto_lock">Auto lock</string>
+    <string name="wrist_menu_raise">Raise to wake</string>
+    <string name="wrist_menu_keep_on">Screen on for</string>
+    <string name="wrist_menu_always_on">Always-on display</string>
+    <string name="wrist_menu_cover">Cover to sleep</string>
+    <string name="wrist_menu_vibration">Vibration</string>
+    <string name="wrist_menu_strength">Vibration intensity</string>
+    <string name="wrist_menu_system_vibration">System vibration</string>
+    <string name="wrist_menu_quiet">DND settings</string>
+    <string name="wrist_menu_dnd">DND</string>
+    <string name="wrist_menu_sleep_mode">Sleep mode</string>
+    <string name="wrist_menu_detection">Auto detect</string>
+    <string name="wrist_menu_end_reminder">End workout reminders</string>
+    <string name="wrist_menu_share_heart">Share HR</string>
+    <string name="wrist_menu_preferences">Preferences</string>
+    <string name="wrist_menu_wake_method">Wake method</string>
+    <string name="wrist_menu_lock_screen">Lock screen</string>
+    <string name="wrist_menu_battery">Battery</string>
+    <string name="wrist_menu_saver">Battery saver</string>
+    <string name="wrist_menu_optimization">Optimization</string>
+    <string name="wrist_menu_system">System</string>
+    <string name="wrist_menu_reboot">Reboot</string>
+    <string name="wrist_menu_power_off">Power off</string>
+    <string name="wrist_menu_new_phone">Connect new phone</string>
+
+    <!-- What each does, by the band's own words -->
+    <string name="only_band_hold">Holding the screen for 1\u00A0second opens the face editor. Turn it off if the face changes by accident.</string>
+    <string name="only_band_hub">Shows other Xiaomi devices, such as earphones, in the Control center. The data comes from the phone, and this app doesn’t send it.</string>
+    <string name="only_band_brightness">Automatic, or fixed at the level you choose</string>
+    <string name="only_band_auto_lock">How long the screen stays lit with no touch: 5, 10, 20 or 30\u00A0seconds, 1 or 5\u00A0minutes</string>
+    <string name="only_band_raise">Off, all day or at set hours</string>
+    <string name="only_band_keep_on">Keeps the screen lit for 5, 10, 15 or 20\u00A0minutes. Uses more battery.</string>
+    <string name="only_band_always_on">The time stays in sight, except while you sleep or have the band off. The battery may last half as long, and raising your wrist no longer wakes the screen.</string>
+    <string name="only_band_cover">Turns the screen off when you cover it with your hand</string>
+    <string name="only_band_strength">Strong, standard or soft</string>
+    <string name="only_band_system_vibration">Vibrating when you swipe a list, go back, enter the PIN and turn a feature on or off</string>
+    <string name="only_band_dnd">No notifications or calls: all day, for 1 or 4\u00A0hours, or at hours that repeat</string>
+    <string name="only_band_sleep_mode">Turns on Do not disturb when the band notices that you fell asleep</string>
+    <string name="only_band_detection">Notices walking, running, cycling, jump rope, elliptical and rowing, and asks whether to start the workout. Uses more battery, and stays quiet while Do not disturb is on.</string>
+    <string name="only_band_end_reminder">Tells you when it notices that you stopped working out</string>
+    <string name="only_band_share_heart">Sends your live heart rate to another device. Doesn’t work in water sports.</string>
+    <string name="only_band_wake_method">Turning the screen on with a tap or by swiping up</string>
+    <string name="only_band_lock_screen">After the screen turns on, you have to swipe up to unlock it</string>
+    <string name="only_band_saver">Only the time, the steps and, if it has it, NFC go on. To leave it, hold the screen or put the band on its charger.</string>
+    <string name="only_band_optimization">Shows what uses the most battery and how many hours you gain by turning it off</string>
+    <string name="only_band_reboot">Turns the band off and on again</string>
+    <string name="only_band_power_off">Nothing is measured until it is turned on again</string>
+    <string name="only_band_new_phone">Disconnects the band from this phone</string>
+
+    <!-- Other words that people type for them -->
+    <string name="control_words_only_on_band">band settings menu on the wrist</string>
+    <string name="control_words_only_hold">change switch watch face by accident edit long press touch finger</string>
+    <string name="control_words_only_hub">earphones earbuds headphones other devices TV</string>
+    <string name="control_words_only_brightness">light dim dark bright screen automatic sun increase decrease</string>
+    <string name="control_words_only_auto_lock">screen timeout time turn off seconds duration lit</string>
+    <string name="control_words_only_keep_on">keep screen lit always minutes stay time</string>
+    <string name="control_words_only_cover">hand palm screen turn off</string>
+    <string name="control_words_only_strength">vibrate buzz haptic strong stronger weak soft more less force</string>
+    <string name="control_words_only_system_vibration">vibrate buzz haptic touch swipe scroll feedback buttons list</string>
+    <string name="control_words_only_dnd">do not disturb silent quiet meeting movie mute hours schedule alerts</string>
+    <string name="control_words_only_detection">automatic recognize workout by itself start walk run cycling exercise</string>
+    <string name="control_words_only_end_reminder">forgot stop finish exercise</string>
+    <string name="control_words_only_share_heart">heart rate broadcast treadmill bike another device sensor chest strap</string>
+    <string name="control_words_only_wake_method">turn on screen light up tap touch swipe</string>
+    <string name="control_words_only_lock_screen">accidental touch by accident swipe unlock</string>
+    <string name="control_words_only_saver">save saving power low last longer only time</string>
+    <string name="control_words_only_optimization">battery drains fast usage consumption last longer life</string>
+    <string name="control_words_only_reboot">restart stuck frozen hangs turn off on</string>
+    <string name="control_words_only_power_off">turn off shut down airplane flight travel store</string>
+    <string name="control_words_only_new_phone">change switch another pair move</string>
+</resources>

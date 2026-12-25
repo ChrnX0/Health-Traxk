@@ -8,7 +8,8 @@ internal data class SearchText(val title: String, val words: String)
 
 /**
  * The search box of the Control tab. Accents and capitals don't count, words can be half typed,
- * and every word typed has to be found. Settings whose own name matches come first.
+ * and every word typed has to be found, but for one that names the band: all of it is about the band.
+ * Settings whose own name matches come first.
  */
 internal object ControlSearch {
     fun <T> find(query: String, items: List<T>, text: (T) -> SearchText): List<T> {
@@ -19,7 +20,8 @@ internal object ControlSearch {
             val title = words(t.title)
             val rest = words(t.words)
             val scores = typed.map { word -> maxOf(score(word, title) * TITLE_WEIGHT, score(word, rest)) }
-            if (scores.any { it == 0 }) null else item to scores.sum()
+            val missed = typed.zip(scores).any { (word, score) -> score == 0 && THE_BAND.none { it.startsWith(word) } }
+            if (missed || scores.all { it == 0 }) null else item to scores.sum()
         }.sortedByDescending { it.second }.map { it.first } // stable: ties keep the catalogue's order
     }
 
@@ -38,7 +40,14 @@ internal object ControlSearch {
 
     private val MARKS = Regex("\\p{Mn}+")
     private val BREAKS = Regex("[^\\p{L}\\p{N}]+")
-    private val SMALL_WORDS = setOf("a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "um", "uma", "ao", "the", "of", "to", "in", "on", "my", "meu", "minha")
+
+    /** Said around what is looked for. Never "não" or "sem", which are part of it. */
+    private val SMALL_WORDS = setOf(
+        "a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "um", "uma", "ao", "meu", "minha", "com", "para", "pra", "por", "que", "como", "onde", "qual",
+        "se", "eu", "fica",
+        "the", "of", "to", "in", "on", "my", "with", "for", "how", "where", "what", "is", "it", "i", "an", "and", "or", "when",
+    )
+    private val THE_BAND = setOf("pulseira", "relogio", "band", "watch")
     private const val FAMILY_MIN = 5
     private const val TITLE_WEIGHT = 4
 }
