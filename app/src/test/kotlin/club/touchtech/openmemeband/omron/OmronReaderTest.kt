@@ -283,12 +283,46 @@ class OmronReaderTest {
         hold()
         scale.mishap = { word -> Mishap.GONE.takeIf { word == "read 0700 32" } }
         assertEquals(OmronTrouble.LOST, refused().trouble)
+        assertEquals("it has the key, and wants no other", 1, air.links.size)
         assertEquals(listOf(true, null), reader.state.value.let { listOf(it.paired, it.person) })
         scale.mishap = { null }
         scale.waitsForApp = false
         val who = reader.look {} as OmronEntry.Who
         assertNull(reader.choose(who, 1))
         assertEquals(3, weights().size)
+    }
+
+    /** On the first of all visits the link may fall while Android pairs, and the device goes on blinking. */
+    @Test
+    fun `a device that goes away before it takes the key, and goes on calling, is met once more`() = runTest {
+        scale.weigh(1, here.minusDays(1), 82.0)
+        start()
+        hold()
+        var falls = 1
+        scale.lockSays = { word -> null.also { if (word == "may I give a key" && falls-- > 0) scale.hangUp() } }
+        val steps = mutableListOf<OmronStep>()
+        assertTrue(reader.pair(steps::add) is OmronEntry.Who)
+        assertEquals(2, air.links.size)
+        assertEquals("the page doesn't send the person back to the button", listOf(OmronStep.Looking, OmronStep.Connecting), steps.filter { it !is OmronStep.Reading })
+    }
+
+    @Test
+    fun `one that goes away twice, or stops blinking, is told as gone`() = runTest {
+        start()
+        hold()
+        scale.lockSays = { word -> null.also { if (word == "may I give a key") scale.hangUp() } }
+        assertEquals(OmronTrouble.LOST, refused().trouble)
+        assertEquals(2, air.links.size)
+        for (goes in listOf({ scale.waitsForApp = false }, { air.calling.clear() })) {
+            hold()
+            air.links.clear()
+            scale.lockSays = { word -> null.also { if (word == "may I give a key") scale.hangUp().also { goes() } } }
+            val began = currentTime
+            assertEquals(OmronTrouble.LOST, refused().trouble)
+            assertEquals(1, air.links.size)
+            assertTrue("${currentTime - began}", currentTime - began in 15_000..30_000)
+        }
+        assertArrayEquals(theirs, scale.key)
     }
 
     @Test

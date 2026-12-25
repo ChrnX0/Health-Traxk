@@ -1,0 +1,455 @@
+package club.touchtech.openmemeband.omron
+
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCallback
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.BluetoothGattService
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanRecord
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
+import android.content.Intent
+import android.os.Build
+import android.os.Looper
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.annotation.RealObject
+import org.robolectric.shadows.ShadowBluetoothGatt
+import org.robolectric.util.ReflectionHelpers
+
+/**
+ * A [device] as the Bluetooth of an Android phone has it: whoever connects to its address gets a link that behaves as a phone's does. What the
+ * phone does here was read in Android 15's and 17's own code (`BluetoothGatt`, in the images that the tests run on): it takes one thing at a
+ * time and answers it later; when the device refuses something because the two aren't paired, Android pairs, does it again by itself, and only
+ * then tells the app; and nobody is told of what was going on when the link ended.
+ */
+internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope) {
+    /** The device as Android gives it to an app. */
+    val android: BluetoothDevice = RuntimeEnvironment.getApplication().getSystemService(BluetoothManager::class.java).adapter.getRemoteDevice(device.mac)
+
+    /** The phone's half of the bond, by Android's names. */
+    var bond: Int
+        get() = android.bondState
+        set(state) = shadowOf(android).setBondState(state)
+
+    /** The device has its half of the bond. */
+    @Volatile var knowsThePhone = false
+
+    /** What comes of each try to connect, the first being 1: a status of Android's, or null when nothing comes at all. */
+    @Volatile var connects: (Int) -> Int? = { BluetoothGatt.GATT_SUCCESS }
+
+    /** What the person says when Android asks whether to pair. Null: nothing, until Android gives up. */
+    @Volatile var person: Boolean? = true
+
+    /** How long the person takes to answer. */
+    @Volatile var thinks = 4_000L
+
+    /** The device takes what it is told while the pairing goes on beside it, in place of refusing it. */
+    @Volatile var pairsBeside = false
+
+    /** It hangs up when the pairing fails. */
+    @Volatile var leavesUnpaired = false
+
+    /** Android finds by itself that the device lost its half of the bond, and pairs again. The newest ones do. */
+    @Volatile var mends = false
+
+    /** What each search of its services finds, the first being 1. */
+    @Volatile var shows: (Int) -> List<BluetoothGattService> = { services() }
+
+    /** The status with which it refuses something, by the words that are kept in [PretendOmron.asked]. */
+    @Volatile var refuses: (String) -> Int? = { null }
+
+    /** What never gets an answer from Android, by the same words. */
+    @Volatile var swallows: (String) -> Boolean = { false }
+
+    /** How many times Android says that it is busy before it takes the next thing. */
+    @Volatile var busyFor = 0
+
+    /** It speaks by indications, which the phone has to acknowledge, and not by notifications. */
+    @Volatile var indicates = false
+
+    /** It takes what it is asked only without an answer to each. */
+    @Volatile var takesUnanswered = false
+
+    /** Every link that was opened with it. */
+    val links = CopyOnWriteArrayList<ShadowOmronGatt>()
+
+    init {
+        // Android keeps one object for each address, and the test may have had another device with this one.
+        bond = BluetoothDevice.BOND_NONE
+    }
+
+    fun appear() = apply { near[device.mac] = this }
+
+    /** It calls out as the projects say that the real ones do, to whoever is searching. */
+    fun call(maker: Int = 0x020E, says: ByteArray = byteArrayOf(1, (1 or (if (device.clockSet) 0 else 4) or (if (device.waitsForApp) 8 else 0)).toByte()), name: String? = device.airName) {
+        val parts = listOfNotNull(byteArrayOf(1, 6), byteArrayOf(0xFF.toByte(), maker.toByte(), (maker shr 8).toByte()) + says, name?.let { byteArrayOf(9) + it.encodeToByteArray() })
+        call(parts)
+    }
+
+    /** [parts] are the ones of an advertisement: the type of each, and what it says. */
+    fun call(parts: List<ByteArray>) {
+        val bytes = parts.fold(byteArrayOf()) { all, part -> all + part.size.toByte() + part }
+        val record = ReflectionHelpers.callStaticMethod<ScanRecord>(ScanRecord::class.java, "parseFromBytes", ReflectionHelpers.ClassParameter.from(ByteArray::class.java, bytes))
+        val result = ScanResult(android, 0b11011, BluetoothDevice.PHY_LE_1M, 0, ScanResult.SID_NOT_PRESENT, ScanResult.TX_POWER_NOT_PRESENT, -60, ScanResult.PERIODIC_INTERVAL_NOT_PRESENT, record, 0)
+        searches().forEach { it.onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, result) }
+    }
+
+    /** Somebody pressed its button: it calls until a phone comes, as the real ones do. */
+    fun callOut() = apply {
+        scope.launch {
+            while (links.none { it.linked }) {
+                call()
+                delay(250)
+            }
+        }
+    }
+
+    fun services(): List<BluetoothGattService> = buildList {
+        this += service(
+            OMRON,
+            listOf(characteristic(TX, if (takesUnanswered) BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE else BluetoothGattCharacteristic.PROPERTY_WRITE)) +
+                characteristic(LOCK, speaking or BluetoothGattCharacteristic.PROPERTY_WRITE or BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) + MEMORY.map { characteristic(it, speaking) },
+        )
+        device.name?.let { this += service(DEVICE_INFORMATION, listOf(characteristic(MODEL_NUMBER, BluetoothGattCharacteristic.PROPERTY_READ))) }
+        device.battery?.let { this += service(BATTERY_SERVICE, listOf(characteristic(BATTERY_LEVEL, BluetoothGattCharacteristic.PROPERTY_READ))) }
+    }
+
+    private val speaking get() = if (indicates) BluetoothGattCharacteristic.PROPERTY_INDICATE else BluetoothGattCharacteristic.PROPERTY_NOTIFY
+
+    private fun service(uuid: UUID, characteristics: List<BluetoothGattCharacteristic>) =
+        BluetoothGattService(uuid, BluetoothGattService.SERVICE_TYPE_PRIMARY).apply { characteristics.forEach { check(addCharacteristic(it)) } }
+
+    private fun characteristic(uuid: UUID, properties: Int) = BluetoothGattCharacteristic(uuid, properties, BluetoothGattCharacteristic.PERMISSION_READ or BluetoothGattCharacteristic.PERMISSION_WRITE).apply {
+        if (properties and (BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_INDICATE) != 0) {
+            check(addDescriptor(BluetoothGattDescriptor(SWITCH, BluetoothGattDescriptor.PERMISSION_READ or BluetoothGattDescriptor.PERMISSION_WRITE)))
+        }
+    }
+
+    /** Android tells every app that the device lost its half of the bond. */
+    fun tellThatTheKeyIsMissing(of: BluetoothDevice = android) {
+        RuntimeEnvironment.getApplication().sendBroadcast(Intent(BluetoothDevice.ACTION_KEY_MISSING).putExtra(BluetoothDevice.EXTRA_DEVICE, of))
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    companion object {
+        val near = ConcurrentHashMap<String, OmronInReach>()
+
+        // Written again on purpose. With the app's own ones a wrong digit there would pass.
+        val OMRON: UUID = UUID.fromString("ecbe3980-c9a2-11e1-b1bd-0002a5d5c51b")
+        val LOCK: UUID = UUID.fromString("b305b680-aee7-11e1-a730-0002a5d5c51b")
+        val TX: UUID = UUID.fromString("db5b55e0-aee7-11e1-965e-0002a5d5c51b")
+        val MEMORY: List<UUID> = listOf(
+            "49123040-aee8-11e1-a74d-0002a5d5c51b", "4d0bf320-aee8-11e1-a0d9-0002a5d5c51b",
+            "5128ce60-aee8-11e1-b84b-0002a5d5c51b", "560f1420-aee8-11e1-8184-0002a5d5c51b",
+        ).map(UUID::fromString)
+        val DEVICE_INFORMATION: UUID = standard(0x180A)
+        val MODEL_NUMBER: UUID = standard(0x2A24)
+        val BATTERY_SERVICE: UUID = standard(0x180F)
+        val BATTERY_LEVEL: UUID = standard(0x2A19)
+        val SWITCH: UUID = standard(0x2902)
+
+        /** Who searches with this phone. */
+        fun searches(): Set<ScanCallback> =
+            RuntimeEnvironment.getApplication().getSystemService(BluetoothManager::class.java).adapter.bluetoothLeScanner?.let { shadowOf(it).scanCallbacks }.orEmpty()
+
+        private fun standard(number: Int): UUID = UUID.fromString("%08x-0000-1000-8000-00805f9b34fb".format(number))
+    }
+}
+
+/**
+ * The phone's end of a link with a device that is [OmronInReach]. With none there it is Robolectric's own. Every test has it (robolectric.properties),
+ * so they all run in the same sandbox.
+ */
+@Implements(BluetoothGatt::class)
+internal class ShadowOmronGatt : ShadowBluetoothGatt() {
+    @RealObject private lateinit var real: BluetoothGatt
+    private lateinit var callback: BluetoothGattCallback
+    private var reach: OmronInReach? = null
+
+    /** Android has the app on its list of those that use this link. It leaves the list when it closes the link, and when the link ends. */
+    private var listed = false
+
+    var linked = false
+        private set
+
+    /** The app closed it, as it has to: Android keeps few of them. */
+    var closed = false
+        private set
+
+    /** Only what is asked in good order is taken. */
+    private var busy = false
+    private var encrypted = false
+
+    /** Android says that the two are paired, and they still hand each other the keys for the next time. */
+    private var handing = false
+    private var searches = 0
+    private var found = emptyList<BluetoothGattService>()
+
+    /** Whom the phone passes on to the app. The device has its own switch for whether it speaks at all. */
+    private val passedOn = mutableSetOf<UUID>()
+
+    override fun setGattCallback(callback: BluetoothGattCallback) {
+        super.setGattCallback(callback)
+        this.callback = callback
+        val reach = OmronInReach.near[real.device.address] ?: return
+        check(reach.links.none { it.linked }) { "two links with one device" }
+        this.reach = reach
+        reach.links += this
+        listed = true
+        val status = reach.connects(reach.links.size) ?: return
+        later(400) {
+            if (status == BluetoothGatt.GATT_SUCCESS) {
+                linked = true
+                reach.device.speak = ::pass
+                reach.device.hangUp = { ended(BY_THE_DEVICE) }
+                reach.device.hangUpLater = { later(3_000) { ended(BY_THE_DEVICE) } }
+                reach.device.connected()
+                callback.onConnectionStateChange(real, status, BluetoothProfile.STATE_CONNECTED)
+            } else {
+                listed = false
+                callback.onConnectionStateChange(real, status, BluetoothProfile.STATE_DISCONNECTED)
+            }
+        }
+    }
+
+    private fun later(millis: Long, what: suspend () -> Unit) {
+        reach!!.scope.launch {
+            delay(millis)
+            if (!closed) what()
+        }
+    }
+
+    /** The link ends, and not because the app wanted it. */
+    fun ended(status: Int) {
+        if (!linked) return
+        linked = false
+        listed = false
+        busy = false
+        callback.onConnectionStateChange(real, status, BluetoothProfile.STATE_DISCONNECTED)
+    }
+
+    @Implementation
+    override fun disconnect() {
+        if (reach == null) return super.disconnect()
+        if (linked) hungUp()
+    }
+
+    @Implementation
+    override fun close() {
+        super.close()
+        closed = true
+        listed = false
+        if (linked) hungUp()
+    }
+
+    /** By the phone. */
+    private fun hungUp() {
+        linked = false
+        reach!!.device.left()
+    }
+
+    // --- what the app asks for ---
+
+    @Implementation
+    override fun discoverServices(): Boolean {
+        val reach = reach ?: return super.discoverServices()
+        if (!listed) return false
+        later(300) {
+            found = reach.shows(++searches)
+            if (linked) callback.onServicesDiscovered(real, BluetoothGatt.GATT_SUCCESS)
+        }
+        return true
+    }
+
+    @Implementation
+    override fun getServices(): List<BluetoothGattService> = if (reach == null) super.getServices() else found
+
+    @Implementation
+    override fun getService(uuid: UUID): BluetoothGattService? = if (reach == null) super.getService(uuid) else found.firstOrNull { it.uuid == uuid }
+
+    @Implementation
+    override fun setCharacteristicNotification(characteristic: BluetoothGattCharacteristic, enable: Boolean): Boolean {
+        if (reach == null) return super.setCharacteristicNotification(characteristic, enable)
+        if (!listed) return false
+        if (enable) passedOn += characteristic.uuid else passedOn -= characteristic.uuid
+        return true
+    }
+
+    /** What the device says. */
+    private fun pass(ear: OmronEar, bytes: ByteArray) {
+        val uuid = if (ear == OmronEar.LOCK) OmronInReach.LOCK else OmronInReach.MEMORY[ear.ordinal]
+        if (!linked || uuid !in passedOn) return
+        val characteristic = found.first { it.uuid == OmronInReach.OMRON }.getCharacteristic(uuid)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            callback.onCharacteristicChanged(real, characteristic, bytes)
+        } else {
+            @Suppress("DEPRECATION")
+            characteristic.value = bytes
+            @Suppress("DEPRECATION")
+            callback.onCharacteristicChanged(real, characteristic)
+        }
+    }
+
+    /**
+     * Takes one thing, called [word], and answers it later. [what] is what the device does with it. Gives what `BluetoothGatt` gives at once: a
+     * number of `BluetoothStatusCodes`.
+     */
+    private fun takes(word: String, secure: Boolean, what: () -> Int, answer: (Int) -> Unit): Int {
+        val reach = reach!!
+        if (!listed) return BluetoothStatusCodes.ERROR_PROFILE_SERVICE_NOT_BOUND
+        if (busy) return BUSY
+        if (reach.busyFor > 0) {
+            reach.busyFor--
+            return BUSY
+        }
+        check(reach.bond != BluetoothDevice.BOND_BONDING) { "$word, in the middle of the pairing" }
+        check(!handing) { "$word, before the pairing was all done" }
+        busy = true
+        later(15) {
+            val refusal = reach.refuses(word) ?: if (secure) encrypt(reach) else BluetoothGatt.GATT_SUCCESS
+            if (!linked || reach.swallows(word)) return@later
+            val status = if (refusal == BluetoothGatt.GATT_SUCCESS) what() else refusal
+            if (!linked) return@later
+            busy = false
+            answer(status)
+        }
+        return BluetoothStatusCodes.SUCCESS
+    }
+
+    /** Gives the status that the app hears when the link can't be made secure. */
+    private suspend fun encrypt(reach: OmronInReach): Int = when {
+        encrypted -> BluetoothGatt.GATT_SUCCESS
+        reach.bond == BluetoothDevice.BOND_BONDED && reach.knowsThePhone -> {
+            delay(200)
+            encrypted = true
+            BluetoothGatt.GATT_SUCCESS
+        }
+        reach.bond == BluetoothDevice.BOND_BONDED && !reach.mends -> keyMissing(reach)
+        reach.pairsBeside -> {
+            later(5) {
+                pair(reach)
+                handing = true
+                delay(300)
+                handing = false
+            }
+            BluetoothGatt.GATT_SUCCESS
+        }
+        else -> pair(reach)
+    }
+
+    private suspend fun pair(reach: OmronInReach): Int {
+        reach.bond = BluetoothDevice.BOND_BONDING
+        delay(if (reach.person == null) 30_000 else reach.thinks)
+        if (linked && reach.person == true) {
+            reach.bond = BluetoothDevice.BOND_BONDED
+            reach.knowsThePhone = true
+            encrypted = true
+            return BluetoothGatt.GATT_SUCCESS
+        }
+        reach.bond = BluetoothDevice.BOND_NONE
+        if (reach.leavesUnpaired) ended(BY_THE_DEVICE)
+        return BluetoothGatt.GATT_INSUFFICIENT_AUTHENTICATION
+    }
+
+    /** Android 16 and later end the link, keep their half and tell the apps. The ones before keep the link and forget their half. */
+    private fun keyMissing(reach: OmronInReach): Int {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            ended(BY_THE_PHONE)
+            later(100) { reach.tellThatTheKeyIsMissing() }
+        } else {
+            reach.bond = BluetoothDevice.BOND_NONE
+        }
+        return NO_ENCRYPTION
+    }
+
+    @Implementation(minSdk = Build.VERSION_CODES.TIRAMISU)
+    override fun writeDescriptor(descriptor: BluetoothGattDescriptor, value: ByteArray): Int {
+        val reach = reach ?: return super.writeDescriptor(descriptor, value)
+        val uuid = descriptor.characteristic.uuid
+        val ear = if (uuid == OmronInReach.LOCK) OmronEar.LOCK else OmronEar.entries[OmronInReach.MEMORY.indexOf(uuid)]
+        val on = !value.contentEquals(BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE)
+        val turnsOn = if (reach.indicates) BluetoothGattDescriptor.ENABLE_INDICATION_VALUE else BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+        return takes((if (on) "listen " else "leave ") + ear.name.lowercase(), secure = true, {
+            if (on && !value.contentEquals(turnsOn)) {
+                WRONG_SWITCH
+            } else {
+                reach.device.listen(ear, on)
+                BluetoothGatt.GATT_SUCCESS
+            }
+        }) { callback.onDescriptorWrite(real, descriptor, it) }
+    }
+
+    @Suppress("DEPRECATION")
+    @Implementation
+    override fun writeDescriptor(descriptor: BluetoothGattDescriptor): Boolean =
+        if (reach == null) super.writeDescriptor(descriptor) else writeDescriptor(descriptor, descriptor.value) == BluetoothStatusCodes.SUCCESS
+
+    @Implementation(minSdk = Build.VERSION_CODES.TIRAMISU)
+    override fun writeCharacteristic(characteristic: BluetoothGattCharacteristic, value: ByteArray, writeType: Int): Int {
+        val reach = reach ?: return super.writeCharacteristic(characteristic, value, writeType)
+        val confirmed = writeType == BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+        val taken = if (confirmed) BluetoothGattCharacteristic.PROPERTY_WRITE else BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE
+        val word = if (characteristic.uuid == OmronInReach.LOCK) "knock" else "ask"
+        return takes(word, secure = true, {
+            when {
+                characteristic.properties and taken == 0 -> return@takes BluetoothGatt.GATT_WRITE_NOT_PERMITTED
+                characteristic.uuid == OmronInReach.LOCK -> reach.device.knock(value, confirmed)
+                else -> reach.device.ask(value)
+            }
+            BluetoothGatt.GATT_SUCCESS
+        }) { callback.onCharacteristicWrite(real, characteristic, it) }
+    }
+
+    @Suppress("DEPRECATION")
+    @Implementation
+    override fun writeCharacteristic(characteristic: BluetoothGattCharacteristic): Boolean =
+        if (reach == null) super.writeCharacteristic(characteristic) else writeCharacteristic(characteristic, characteristic.value, characteristic.writeType) == BluetoothStatusCodes.SUCCESS
+
+    @Implementation
+    override fun readCharacteristic(characteristic: BluetoothGattCharacteristic): Boolean {
+        val reach = reach ?: return super.readCharacteristic(characteristic)
+        val word = if (characteristic.uuid == OmronInReach.MODEL_NUMBER) "model" else "battery"
+        // A refusal may come with a byte too, which isn't the device's.
+        var bytes = byteArrayOf(0)
+        return takes(word, secure = false, {
+            if (reach.device.mishap(word) == Mishap.GONE) ended(BY_THE_DEVICE)
+            reach.device.asked += word
+            bytes = if (word == "model") reach.device.name!!.encodeToByteArray() else byteArrayOf(reach.device.battery!!.toByte())
+            BluetoothGatt.GATT_SUCCESS
+        }) { status ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                callback.onCharacteristicRead(real, characteristic, bytes, status)
+            } else {
+                @Suppress("DEPRECATION")
+                characteristic.value = bytes
+                @Suppress("DEPRECATION")
+                callback.onCharacteristicRead(real, characteristic, status)
+            }
+        } == BluetoothStatusCodes.SUCCESS
+    }
+
+    private companion object {
+        /** `ERROR_GATT_WRITE_REQUEST_BUSY`, which Android 13 brought. */
+        const val BUSY = 201
+
+        /** Statuses that have no name in Android's documents. */
+        const val BY_THE_DEVICE = 19
+        const val BY_THE_PHONE = 22
+        const val NO_ENCRYPTION = 137
+        const val WRONG_SWITCH = 0xFD
+    }
+}

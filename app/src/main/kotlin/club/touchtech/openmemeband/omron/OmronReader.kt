@@ -162,10 +162,21 @@ internal class OmronReader(
         told(OmronStep.Looking)
         val near = waiting()
         told(OmronStep.Connecting)
-        air.connect(near.address).use { link -> pair(near, OmronSession(link, model, ::here), told) }
+        var taken = false
+        try {
+            pair(near, told) { taken = true }
+        } catch (e: OmronError) {
+            // On the first of all visits the link may fall while Android pairs. The device goes on blinking then, and the person has nothing to do.
+            if (e.trouble != OmronTrouble.LOST || taken) throw e
+            LogBook.i("$this: once more (${e.message})")
+            pair(withTimeoutOrNull(AGAIN_MS) { air.calls().first { it.address == near.address && it.call?.waitsForApp != false } } ?: throw e, told) {}
+        }
     }
 
-    private suspend fun pair(near: OmronNear, session: OmronSession, told: (OmronStep) -> Unit): OmronEntry {
+    private suspend fun pair(near: OmronNear, told: (OmronStep) -> Unit, taken: () -> Unit): OmronEntry =
+        air.connect(near.address).use { link -> pair(near, OmronSession(link, model, ::here), told, taken) }
+
+    private suspend fun pair(near: OmronNear, session: OmronSession, told: (OmronStep) -> Unit, taken: () -> Unit): OmronEntry {
         val name = session.model()
         if (another(name)) throw OmronError(OmronTrouble.OTHER_MODEL, "it says that it is a $name", name)
         val paired = OmronVault.open(context, model)?.takeIf { it.address == near.address }
@@ -179,6 +190,7 @@ internal class OmronReader(
         val keptBefore = prefs.getString(model.name, null)
         val device = mark(near.address)
         session.pair(paired.key) {
+            taken()
             synchronized(this) {
                 OmronVault.keep(context, model, sealed)
                 remember(device, (if (device() == device) remembered() else State(paired = true)).copy(name = name, trouble = null))
@@ -381,5 +393,8 @@ internal class OmronReader(
 
         /** Time to go to the device and press its button. */
         private const val LISTEN_MS = 60_000L
+
+        /** For one that went away to call again. */
+        private const val AGAIN_MS = 20_000L
     }
 }

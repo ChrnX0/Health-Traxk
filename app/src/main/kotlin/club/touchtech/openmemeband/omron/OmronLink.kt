@@ -9,6 +9,12 @@ internal enum class OmronTrouble {
     /** The person didn't let the app use Bluetooth. */
     NOT_ALLOWED,
 
+    /** Until Android 11 a search for Bluetooth devices needs the phone's location to be on. */
+    LOCATION_OFF,
+
+    /** Android doesn't search now: too many searches in a short time, or its Bluetooth is in trouble. */
+    NO_SEARCH,
+
     /** It didn't call: it sleeps, or it is too far. */
     NOT_FOUND,
 
@@ -17,6 +23,9 @@ internal enum class OmronTrouble {
 
     /** Android didn't pair with it: the person said no, or didn't answer in time. */
     NOT_PAIRED,
+
+    /** Android keeps a pairing that the device no longer knows. Only the person can take it away, in Android's own settings. */
+    BOND_LOST,
 
     /** It opens to another app by now, and no longer to this one. */
     ANOTHER_KEY,
