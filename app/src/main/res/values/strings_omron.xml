@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The person's own Omron scale and blood pressure monitor, read straight from the devices by Bluetooth, and what they measured. -->
+<resources>
+    <string name="omron_scale">Omron scale</string>
+    <string name="omron_monitor">Omron blood pressure monitor</string>
+    <string name="omron_row_person">Say which one is you</string>
+    <string name="omron_row_again">Pair it again to continue</string>
+    <string name="control_words_omron_scale">HBF-222T weight body fat muscle visceral basal metabolism BMI body mass index composition lose weight</string>
+    <string name="control_words_omron_monitor">HEM-6232T systolic diastolic hypertension pulse cuff arm wrist</string>
+
+    <!-- Before pairing -->
+    <string name="omron_scale_intro">The app reads weight, fat, muscle and the rest of the body composition straight from the HBF-222T, by Bluetooth. No account, no internet and no other app.</string>
+    <string name="omron_monitor_intro">The app reads blood pressure and pulse straight from the HEM-6232T, by Bluetooth. No account, no internet and no other app.</string>
+    <string name="omron_risk">OMRON connect stops reading this device</string>
+    <string name="omron_risk_sub">It opens to one app at a time. Once it is paired here, new measurements no longer reach OMRON connect. To go back, pair it again over there.</string>
+    <string name="omron_pair">Pair with this phone</string>
+</resources>

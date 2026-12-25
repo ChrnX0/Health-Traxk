@@ -64,6 +64,9 @@ internal sealed interface OmronEntry {
     class No(val trouble: OmronTrouble, val name: String? = null) : OmronEntry
 }
 
+/** Among [club.touchtech.openmemeband.features.SettingRecords.proven]: a measurement came from this one. */
+internal val OmronModel.proof: String get() = if (this == OmronModel.SCALE) "omron_scale" else "omron_monitor"
+
 /**
  * Reads one of the two devices, once the person pairs it here. With none paired it never listens to anything. What goes wrong stays here, for
  * its own page to tell: the band, the history and the reminders wait for none of it.
@@ -387,14 +390,11 @@ internal class OmronReader(
         return listOf("$this: ${device.joinToString()}${if (wrong.isEmpty()) "" else "; the last reading: ${wrong.joinToString()}"}; $kept kept")
     }
 
-    companion object {
-        /** Among [club.touchtech.openmemeband.features.SettingRecords.proven]: a measurement came from one of the devices. */
-        const val PROOF = "omron_reading"
-
+    private companion object {
         /** Time to go to the device and press its button. */
-        private const val LISTEN_MS = 60_000L
+        const val LISTEN_MS = 60_000L
 
         /** For one that went away to call again. */
-        private const val AGAIN_MS = 20_000L
+        const val AGAIN_MS = 20_000L
     }
 }

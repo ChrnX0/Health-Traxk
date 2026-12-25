@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A balança e o medidor de pressão Omron da própria pessoa, lidos direto dos aparelhos por Bluetooth, e o que eles mediram. -->
+<resources>
+    <string name="omron_scale">Balança Omron</string>
+    <string name="omron_monitor">Medidor de pressão Omron</string>
+    <string name="omron_row_person">Falta dizer quem é você</string>
+    <string name="omron_row_again">Pareie de novo para continuar</string>
+    <string name="control_words_omron_scale">HBF-222T peso gordura corporal músculo visceral metabolismo basal IMC índice de massa corporal bioimpedância emagrecer</string>
+    <string name="control_words_omron_monitor">HEM-6232T pressão arterial sistólica diastólica hipertensão pulso aparelho de pressão braço punho</string>
+
+    <!-- Antes de parear -->
+    <string name="omron_scale_intro">O app lê o peso, a gordura, o músculo e o resto da composição corporal direto da HBF-222T, por Bluetooth. Sem conta, sem internet e sem outro app.</string>
+    <string name="omron_monitor_intro">O app lê a pressão e o pulso direto do HEM-6232T, por Bluetooth. Sem conta, sem internet e sem outro app.</string>
+    <string name="omron_risk">O OMRON connect deixa de ler este aparelho</string>
+    <string name="omron_risk_sub">Ele só abre para um app por vez. Depois de parear aqui, as medidas novas não chegam mais ao OMRON connect. Para voltar, pareie de novo por lá.</string>
+    <string name="omron_pair">Parear com este celular</string>
+</resources>

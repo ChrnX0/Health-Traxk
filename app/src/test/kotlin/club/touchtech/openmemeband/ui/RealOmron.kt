@@ -1,0 +1,103 @@
+package club.touchtech.openmemeband.ui
+
+import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.data.SoftwareKeyStore
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.omron.OmronEntry
+import club.touchtech.openmemeband.omron.OmronInReach
+import club.touchtech.openmemeband.omron.OmronReader
+import club.touchtech.openmemeband.omron.OmronTrouble
+import club.touchtech.openmemeband.omron.PretendOmron
+import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.ui.nav.Navigator
+import club.touchtech.openmemeband.ui.nav.Route
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import org.junit.After
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.robolectric.Shadows.shadowOf
+
+/**
+ * The real app in a house that has a scale and a blood pressure monitor of Omron's. Both exist only here, and the app reaches them by the phone's
+ * own Bluetooth, from the search to the last byte. All that they measured is made up.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+abstract class RealOmron : RealApp() {
+    /** What the devices and Android do by themselves, one thing after the other. */
+    private val air = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+    internal val scale = PretendOmron(OmronModel.SCALE)
+    internal val monitor = PretendOmron(OmronModel.PRESSURE)
+    internal val adapter: BluetoothAdapter get() = app.getSystemService(BluetoothManager::class.java).adapter
+
+    @Before
+    fun bringThem() {
+        SoftwareKeyStore.install()
+        SoftwareKeyStore.broken = false
+        shadowOf(adapter).setEnabled(true)
+        shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+        listOf(scale, monitor).forEach { OmronInReach(it, air).appear() }
+    }
+
+    @After
+    fun takeThemAway() {
+        SoftwareKeyStore.broken = false
+        listOf(scale, monitor).forEach { reader(it).drop() }
+        air.cancel()
+        OmronInReach.near.clear()
+    }
+
+    internal fun reader(of: PretendOmron): OmronReader = app.features.health.omron.getValue(of.model)
+
+    internal fun inReach(device: PretendOmron): OmronInReach = OmronInReach.near.getValue(device.mac)
+
+    protected fun today(time: String): LocalDateTime = LocalDate.now().atTime(LocalTime.parse(time))
+
+    /** Somebody holds its button until its "P" blinks. */
+    internal fun hold(device: PretendOmron) {
+        device.waitsForApp = true
+        inReach(device).callOut()
+    }
+
+    /** Somebody presses its button once, for it to send what it has. */
+    internal fun press(device: PretendOmron) {
+        device.waitsForApp = false
+        inReach(device).callOut()
+    }
+
+    /** Waits for something that the app does with no page to do it on. */
+    internal fun <T> ended(what: suspend () -> T): T {
+        val done = air.async { what() }
+        assertTrue("it never ended", await { done.isCompleted })
+        return done.getCompleted()
+    }
+
+    /** It was paired here before, and [person] is the one of this phone, counted from zero. Null: nobody has said yet whose the measurements are. */
+    internal fun paired(device: PretendOmron, person: Int? = 0) {
+        hold(device)
+        val who = ended { reader(device).pair {} } as OmronEntry.Who
+        device.waitsForApp = false
+        if (person != null) assertNull(ended { reader(device).choose(who, person) })
+    }
+
+    /** The app reads it, with nobody on its page. Returns what stood in the way. */
+    internal fun read(device: PretendOmron): OmronTrouble? {
+        press(device)
+        reader(device).readNow()
+        assertTrue("still reading", await { reader(device).state.value.step == null })
+        return reader(device).state.value.trouble
+    }
+
+    protected fun pages(): List<Route> = ViewModelProvider(activity)[Navigator::class.java].stack.toList()
+}

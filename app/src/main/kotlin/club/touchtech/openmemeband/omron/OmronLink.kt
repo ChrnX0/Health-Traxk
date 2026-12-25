@@ -2,8 +2,8 @@ package club.touchtech.openmemeband.omron
 
 import kotlinx.coroutines.channels.ReceiveChannel
 
-/** What stood in the way of a device being read, for the page to tell. */
-internal enum class OmronTrouble {
+/** What stood in the way of a device being read, for the page to tell. [unpaired]: only pairing it here again gets past it. */
+internal enum class OmronTrouble(val unpaired: Boolean = false) {
     BLUETOOTH_OFF,
 
     /** The person didn't let the app use Bluetooth. */
@@ -22,13 +22,13 @@ internal enum class OmronTrouble {
     NOT_WAITING,
 
     /** Android didn't pair with it: the person said no, or didn't answer in time. */
-    NOT_PAIRED,
+    NOT_PAIRED(unpaired = true),
 
     /** Android keeps a pairing that the device no longer knows. Only the person can take it away, in Android's own settings. */
-    BOND_LOST,
+    BOND_LOST(unpaired = true),
 
     /** It opens to another app by now, and no longer to this one. */
-    ANOTHER_KEY,
+    ANOTHER_KEY(unpaired = true),
 
     /** It went away in the middle. */
     LOST,
@@ -38,7 +38,7 @@ internal enum class OmronTrouble {
     OTHER_MODEL,
 
     /** The phone couldn't seal the key. */
-    NOT_KEPT,
+    NOT_KEPT(unpaired = true),
     NOT_STORED,
 }
 

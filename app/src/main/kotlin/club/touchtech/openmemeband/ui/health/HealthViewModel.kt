@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.health.told
 import club.touchtech.openmemeband.health.unparsedRawCount
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.omron.OmronReader
 import club.touchtech.openmemeband.protocol.activity.AlertEpisode
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.Extreme
@@ -51,6 +52,7 @@ import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.data.ExternalDays
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -144,6 +146,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     /** The account of the CPAP's maker: whether somebody is signed in, and how the readings go. */
     internal val cpap: StateFlow<MyAirSyncer.State> = hub.cpap.state
+
+    /** The person's own scale and blood pressure monitor. */
+    internal val omron: Map<OmronModel, StateFlow<OmronReader.State>> = hub.omron.mapValues { it.value.state }
     val sync = hub.syncer.status
     val liveUpdates = hub.liveUpdates
     val healthConnect = hub.healthConnect.status

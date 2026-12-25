@@ -138,6 +138,7 @@ import club.touchtech.openmemeband.ui.nav.LocalNav
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.omron.OmronScreen
 import club.touchtech.openmemeband.ui.recordings.NightRecordingScreen
 import club.touchtech.openmemeband.ui.recordings.NightRecordingsScreen
 import club.touchtech.openmemeband.ui.ribbon.RibbonFieldScreen
@@ -547,6 +548,7 @@ private fun RouteScreen(route: Route) {
         is Route.NightRecording -> NightRecordingScreen(route.key)
         Route.Cpap -> CpapScreen()
         is Route.CpapNight -> CpapNightScreen(route.evening)
+        is Route.Omron -> OmronScreen(route.model)
         is Route.MetricDetail -> MetricDetailScreen(route.metric, route.day, route.period)
         is Route.ActiveMinutes -> ActiveScreen(route.day)
         is Route.LightMovement -> LightScreen(route.day)

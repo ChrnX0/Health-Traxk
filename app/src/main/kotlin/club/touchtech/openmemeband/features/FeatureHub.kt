@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.health.externalRead
 import club.touchtech.openmemeband.health.noticed
 import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.lastSeen
+import club.touchtech.openmemeband.omron.proof
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.Alarms
@@ -419,6 +420,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         // A file kept from another band may be read again meanwhile.
         health.syncer.onLight = { number -> connection.readyAddress?.takeIf { health.store.bandNumber(it) == number }?.let { settingMemory.proved(LightCalc.PROOF, it) } }
         health.cpap.onProof = { settingMemory.proved(MyAirSyncer.PROOF) }
+        health.omron.forEach { (model, reader) -> reader.onProof = { settingMemory.proved(model.proof) } }
         scope.launch {
             // Null while out of reach: the band is heard again each time it comes back.
             bandSettings.values.map { all -> all[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled } }
