@@ -21,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -305,7 +306,8 @@ class Vo2ScreenTest : RealApp() {
         assertEquals(Route.Vo2Max, pages().last())
         back()
         val midnight = today.atStartOfDay(ZoneId.systemDefault()).toOffsetDateTime()
-        store.putSummary(DailySummary(midnight.toEpochSecond(), midnight.offset.totalSeconds, recoveryHours = 18), midnight.toEpochSecond() + 60)
+        // Told just now: of hours told at midnight none is left in the evening.
+        store.putSummary(DailySummary(midnight.toEpochSecond(), midnight.offset.totalSeconds, recoveryHours = 18), Instant.now().epochSecond)
         store.notifyChanged()
         assertSees("Tempo de recuperação")
         tap("VO₂ máximo")
