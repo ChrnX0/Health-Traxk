@@ -282,11 +282,12 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         val from = startOf(first)
         val to = startOf(end.plusDays(1))
         val days = window.days
-        val past = days.filter { !it.isAfter(today) }
+        // An average of the last seven mornings, of the recovery or of the HRV, may begin six days before the page.
+        val lead = List(6) { first.minusDays(6L - it) }
 
         // Nights are filed under the day they end on; naps don't count. Two extra days for the
         // first night's predecessor (sleep score regularity).
-        val sleeps = store.sleeps(from - 2 * 86_400L, to)
+        val sleeps = store.sleeps(startOf(lead.first()) - 2 * 86_400L, to)
         val nights = sleeps.byDay(zone).associateBy { it.date }
         val perDayWorkouts = store.workoutsIn(from, to)
             .filter { it.start in from until to }
@@ -316,32 +317,35 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
                 activity = count.activity,
             )
         }
-        val slept = store.whole(days.mapNotNull(nights::get).filter { !it.main.nap })
-        val scores = days.map { date -> slept[date]?.let { SleepScores.of(it.session, it.stages, sleeps) } }
+        val slept = store.whole((lead + days).mapNotNull(nights::get).filter { !it.main.nap })
+        val scores = slept.mapValues { (_, night) -> SleepScores.of(night.session, night.stages, sleeps) }
         // The period before this one, newest first, for what changed in the routine. A week is too short to tell that.
         val before = if (range == TrendRange.WEEK) null else range.window(today, back + 1, firstDay).days.reversed().let { it.zip(store.dayCounts(it, zone)) }
         val loads = ReadinessCalc.dailyLoads(store, zone)
-        // Read once, so the recovery and the HRV of a page tell of the same nights. The average of seven nights of HRV may begin six days before it.
-        val history = DiscoveryHistory.read(getApplication(), store, days.first().minusDays(PersonalRange.WINDOW_DAYS + 7L), days.last(), zone)
-        val readiness = ReadinessCalc.days(store, past, zone, loads, sleepScores = days.zip(scores).toMap(), history = history)
+        // Read once, so the recovery and the HRV of a page tell of the same nights.
+        val history = DiscoveryHistory.read(getApplication(), store, lead.first().minusDays(PersonalRange.WINDOW_DAYS + 1L), days.last(), zone)
+        val readiness = ReadinessCalc.days(store, lead + days.filter { !it.isAfter(today) }, zone, loads, sleepScores = scores, history = history)
         val training = training(days, summaries, to, zone)
             .copy(hrv = hrv(days, history), fitness = fitness(days, loads), readiness = readinessSnapshot(days, readiness))
         return TrendPage(
             trends = Trends(range, end, trendDays, today),
             workouts = days.map { perDayWorkouts[it] ?: 0 },
             standingHours = days.map { summaries[it]?.standingHours },
-            sleepScores = scores,
+            sleepScores = days.map(scores::get),
             usual = history.usualAverages(first, end),
             training = training,
-            patterns = before?.let { patterns(trendDays, nights, it, zone) },
+            patterns = before?.let { patterns(trendDays, today, nights, it, history.unusual, zone) },
             previousDays = before?.size ?: 0,
         )
     }
 
+    /** What changed from [before] to [days], over the same nights as the averages of the page. */
     private fun patterns(
         days: List<TrendDay>,
+        today: LocalDate,
         nights: Map<LocalDate, SleepDays.Day<HealthStore.Sleep>>,
         before: List<Pair<LocalDate, DayCount>>,
+        unusual: Set<Long>,
         zone: ZoneId,
     ): MonthlyPatterns.Result {
         val calendar = DaysOffStore.calendar(getApplication())
@@ -349,6 +353,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
             val slept = night?.takeIf { !it.main.nap }
             return MonthlyPatterns.Day(
                 off = !calendar.works(date),
+                open = date == today,
                 steps = steps,
                 sleepMinutes = night?.sleptMinutes,
                 bedtime = slept?.first?.let { SleepTiming.localMinute(it.start, it.tz) },
@@ -359,10 +364,9 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         }
         val earlier = store.sleeps(before.last().first.minusDays(1).atStartOfDay(zone).toEpochSecond(), days.first().date.atStartOfDay(zone).toEpochSecond())
             .byDay(zone).associateBy { it.date }
-        // The day still under way would pass for a lazy one.
-        val current = days.filter { it.date < LocalDate.now() }.map { day(it.date, nights[it.date], it.steps, it.restingHr) }
+        val current = days.filter { !it.date.isAfter(today) }.map { day(it.date, nights[it.date], it.steps, it.restingHr) }
         val previous = before.map { (date, count) -> day(date, earlier[date], count.activity.steps, count.summary?.restingHr) }
-        return MonthlyPatterns.of(current, previous)
+        return MonthlyPatterns.of(current, previous, unusual)
     }
 
     private fun training(days: List<LocalDate>, summaries: Map<LocalDate, HealthStore.Summary?>, to: Long, zone: ZoneId): TrainingPage {
@@ -390,8 +394,9 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         )
     }
 
+    /** [days] begin before the [window], for the average of the seven mornings up to the last one in it. */
     private fun readinessSnapshot(window: List<LocalDate>, days: List<ReadinessDay>): ReadinessSnapshot? {
-        val latest = days.lastOrNull { it.score != null } ?: return null
+        val latest = days.lastOrNull { it.score != null && it.date >= window.first() } ?: return null
         val week = days.filter { it.date in latest.date.minusDays(6)..latest.date }.mapNotNull { it.score?.value }
         return ReadinessSnapshot(
             latest = latest,

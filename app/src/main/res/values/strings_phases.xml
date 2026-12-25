@@ -769,6 +769,7 @@
     <string name="traxk_patterns_coverage">How much was recorded</string>
     <string name="traxk_patterns_days">%1$s: %2$d of %3$s</string>
     <string name="traxk_patterns_note">Averages of the days with data. A change here doesn’t say what caused it.</string>
+    <string name="traxk_patterns_how">A change only shows up when it goes beyond how your days usually differ. The period before is taken without the days you marked as unusual.</string>
     <string name="traxk_patterns_sleep">Sleep</string>
     <string name="traxk_patterns_bedtime">Falling asleep</string>
     <string name="traxk_patterns_wake">Waking up</string>
