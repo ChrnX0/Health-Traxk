@@ -71,7 +71,7 @@ fun QuickRepliesScreen() {
     val resume = rememberResumeTick()
     var permTick by remember { mutableIntStateOf(0) }
     val smsGranted = remember(resume, permTick) { context.granted(Manifest.permission.SEND_SMS) }
-    var replyPerms by remember { mutableStateOf(false) }
+    var replyPerms by rememberSaveable { mutableStateOf(false) }
     if (replyPerms) {
         CallPermissionSheet(CallPerms.REPLIES, onPhoneAllowed = {}, onDone = {
             replyPerms = false

@@ -10,7 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,7 +32,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 @Composable
 internal fun AodCard(aod: AodSettings, onChange: ((AodSettings) -> AodSettings) -> Unit) {
     val c = Omb.colors
-    var picking by remember { mutableStateOf<Boolean?>(null) }
+    var picking by rememberSaveable { mutableStateOf<Boolean?>(null) }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.primaryContainer).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),

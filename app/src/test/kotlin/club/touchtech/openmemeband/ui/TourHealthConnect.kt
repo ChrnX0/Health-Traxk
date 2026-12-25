@@ -74,8 +74,9 @@ internal class TourHealthConnect(context: Context) : HealthConnectAccess(context
             val run = at(d, 18)
             ExerciseSessionRecord(run.toInstant(), run.offset, run.plus(Duration.ofMinutes(30L + d % 9)).toInstant(), run.offset, meta(), ExerciseSessionRecord.EXERCISE_TYPE_RUNNING)
         })
+        // The only ones of today, and Health Connect takes nothing that is still to come: they begin with the day, for whoever runs this just after midnight.
         from("com.water.example", (0..20).map { d ->
-            val t = at(d, 0, 30)
+            val t = at(d, 0)
             HydrationRecord(t.toInstant(), t.offset, t.plusMinutes(1).toInstant(), t.offset, Volume.milliliters(1_400.0 + 50 * (d % 6)), meta())
         } + (1..20).map { d ->
             val t = at(d, 13)

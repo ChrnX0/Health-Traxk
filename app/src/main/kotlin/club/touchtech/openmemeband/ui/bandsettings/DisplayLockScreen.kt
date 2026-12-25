@@ -15,7 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,7 +80,7 @@ fun DisplayLockScreen() {
     val connected = link is LinkState.Connected
     val navigator = nav
     val locale = LocalConfiguration.current.locales[0]
-    var picking by remember { mutableStateOf<Boolean?>(null) }
+    var picking by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val records by viewModel.settingRecords.collectAsStateWithLifecycle()
     ReadWhileOpen(connected, READ_SETTING_MS) { viewModel.readAgain(SettingKind.RAISE_TO_WAKE, SettingKind.ALWAYS_ON_DISPLAY, SettingKind.OFF_WRIST_LOCK) }
 

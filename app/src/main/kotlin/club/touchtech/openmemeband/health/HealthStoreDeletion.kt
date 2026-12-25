@@ -60,6 +60,27 @@ fun HealthStore.discardIfDeleted(file: ActivityFile, sleeps: List<SleepSession>)
     return discarded
 }
 
+/** What [deleteSleepRange] takes: the sessions, and what each raw sleep file of that time holds. */
+private class SleepInRange(val sessions: List<Span>, val files: Map<String, List<SleepSession>>)
+
+private fun HealthStore.sleepInRange(db: SQLiteDatabase, fromSeconds: Long, toSeconds: Long): SleepInRange {
+    val args = arrayOf(fromSeconds.toString(), toSeconds.toString())
+    val rows = spans(db, "SELECT start, end_ts FROM sleep WHERE start >= ? AND start <= ?", *args)
+    val kept = spans(db, "SELECT start, end_ts FROM sleep WHERE NOT (start >= ? AND start <= ?)", *args)
+    val files = sleepRawFiles(fromSeconds, toSeconds).mapNotNull { f -> runCatching { SleepParsers.parse(f)?.value }.getOrNull()?.let { f.key to it } }.toMap()
+    // Sessions only a raw file still knows, such as ones deleted before deletions reached the raw files.
+    val sessions = rows.toMutableList()
+    val known = deletedSleeps(db)
+    for (s in files.values.flatten()) {
+        if (s.start !in fromSeconds..toSeconds) continue
+        if ((kept + sessions + known).none { it.overlaps(s.start, s.end) }) sessions += Span(s.start, s.end)
+    }
+    return SleepInRange(sessions, files)
+}
+
+/** How many sleep sessions [deleteSleepRange] would delete. */
+fun HealthStore.countSleepRange(fromSeconds: Long, toSeconds: Long): Int = sleepInRange(readableDatabase, fromSeconds, toSeconds).sessions.size
+
 /**
  * Deletes sleep sessions (and their stages, HRV, movement and breathing) starting within [fromSeconds, toSeconds], and the
  * raw files that hold nothing else. A file with nights outside the range is kept for those; the
@@ -69,17 +90,8 @@ fun HealthStore.deleteSleepRange(fromSeconds: Long, toSeconds: Long): Int {
     var deleted = 0
     tx { db ->
         val args = arrayOf(fromSeconds.toString(), toSeconds.toString())
-        val rows = spans(db, "SELECT start, end_ts FROM sleep WHERE start >= ? AND start <= ?", *args)
-        val kept = spans(db, "SELECT start, end_ts FROM sleep WHERE NOT (start >= ? AND start <= ?)", *args)
-        val files = sleepRawFiles(fromSeconds, toSeconds).mapNotNull { f -> runCatching { SleepParsers.parse(f)?.value }.getOrNull()?.let { f.key to it } }.toMap()
-        // Sessions only a raw file still knows, such as ones deleted before deletions reached the raw files.
-        val gone = rows.toMutableList()
-        val known = deletedSleeps(db)
-        for (s in files.values.flatten()) {
-            if (s.start !in fromSeconds..toSeconds) continue
-            if ((kept + gone + known).none { it.overlaps(s.start, s.end) }) gone += Span(s.start, s.end)
-        }
-        gone.forEach { markDeleted(db, DELETED_SLEEP, it) }
+        val range = sleepInRange(db, fromSeconds, toSeconds)
+        range.sessions.forEach { markDeleted(db, DELETED_SLEEP, it) }
         db.execSQL("DELETE FROM sleep_stages WHERE session IN (SELECT start FROM sleep WHERE start >= ? AND start <= ?)", args)
         db.delete("sleep", "start >= ? AND start <= ?", args)
         // These are keyed by the session they were computed for, which can start a little off the one shown.
@@ -90,12 +102,25 @@ fun HealthStore.deleteSleepRange(fromSeconds: Long, toSeconds: Long): Int {
             args,
         )
         val allDeleted = deletedSleeps(db)
-        files.forEach { (key, sessions) -> if (onlyDeleted(db, key, sessions, allDeleted)) deleteRaw(db, key) }
-        deleted = gone.size
+        range.files.forEach { (key, sessions) -> if (onlyDeleted(db, key, sessions, allDeleted)) deleteRaw(db, key) }
+        deleted = range.sessions.size
     }
     if (deleted > 0) notifyChanged()
     return deleted
 }
+
+private fun workoutsInRange(db: SQLiteDatabase, fromSeconds: Long, toSeconds: Long): Collection<Span> {
+    val args = arrayOf(fromSeconds.toString(), toSeconds.toString())
+    val found = LinkedHashMap<Long, Span>()
+    // A workout's raw files all carry its start as their timestamp.
+    spans(db, "SELECT DISTINCT ts, ts FROM raw_files WHERE type = $TYPE_WORKOUT AND ts >= ? AND ts <= ?", *args)
+        .forEach { found[it.start] = it }
+    spans(db, "SELECT start, end_ts FROM workouts WHERE start >= ? AND start <= ?", *args).forEach { found[it.start] = it }
+    return found.values
+}
+
+/** How many workouts [deleteWorkoutsRange] would delete. */
+fun HealthStore.countWorkoutsRange(fromSeconds: Long, toSeconds: Long): Int = workoutsInRange(readableDatabase, fromSeconds, toSeconds).size
 
 /**
  * Deletes workouts (and their fields, samples, routes and raw files) starting within [fromSeconds, toSeconds],
@@ -105,17 +130,13 @@ fun HealthStore.deleteWorkoutsRange(fromSeconds: Long, toSeconds: Long): Int {
     var deleted = 0
     tx { db ->
         val args = arrayOf(fromSeconds.toString(), toSeconds.toString())
-        val gone = LinkedHashMap<Long, Span>()
-        // A workout's raw files all carry its start as their timestamp.
-        spans(db, "SELECT DISTINCT ts, ts FROM raw_files WHERE type = $TYPE_WORKOUT AND ts >= ? AND ts <= ?", *args)
-            .forEach { gone[it.start] = it }
-        spans(db, "SELECT start, end_ts FROM workouts WHERE start >= ? AND start <= ?", *args).forEach { gone[it.start] = it }
-        gone.values.forEach { markDeleted(db, DELETED_WORKOUT, it) }
+        val gone = workoutsInRange(db, fromSeconds, toSeconds)
+        gone.forEach { markDeleted(db, DELETED_WORKOUT, it) }
         db.delete("workouts", "start >= ? AND start <= ?", args)
         db.delete("workout_fields", "workout >= ? AND workout <= ?", args)
         // Workout 0 is no workout: the phone's own points wait there for the band's summary, and what was heard after each one's end stays there.
         db.delete("workout_samples", "workout > 0 AND workout >= ? AND workout <= ?", args)
-        gone.values.forEach {
+        gone.forEach {
             db.delete("workout_samples", "workout = 0 AND ts > ? AND ts <= ?", arrayOf(it.start.toString(), (it.end + AfterWorkout.FOLLOW_S + CLOCKS_DIFFER_S).toString()))
         }
         db.delete("route", "workout > 0 AND workout >= ? AND workout <= ?", args)

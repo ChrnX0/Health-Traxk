@@ -62,7 +62,7 @@
     <string name="trends_steps_meta">%1$s total\u00A0· %2$s</string>
     <string name="trends_steps_total">%1$s total</string>
     <string name="trends_goal_met_days">Goal met on %1$d of %2$s</string>
-    <string name="trends_resting_hr">Resting HR</string>
+    <string name="trends_resting_hr">Resting heart rate</string>
     <string name="trends_bpm">bpm</string>
     <string name="trends_lowest_on">Lowest %1$d on %2$s</string>
     <string name="trends_below_last_week">%1$d below last week</string>
@@ -135,7 +135,7 @@
     </plurals>
     <string name="trends_form_note">Difference between your 6-week and 1-week load averages</string>
     <string name="trends_readiness_week">7-day average %1$d</string>
-    <string name="trends_readiness_note">HRV and resting HR against what is usual for you, with sleep and recent load</string>
+    <string name="trends_readiness_note">HRV and resting heart rate against what is usual for you, with sleep and recent load</string>
     <string name="trends_hrv_title">Overnight HRV</string>
     <string name="trends_hrv_unit">ms</string>
     <string name="trends_hrv_within">Typical</string>
@@ -176,18 +176,17 @@
     <string name="sleep_hrv">Overnight HRV</string>
     <!-- Sleep screen: card on a night with stages but no beat-to-beat data from the band -->
     <string name="sleep_no_beats_title">No HRV for this night</string>
-    <string name="sleep_no_beats_sub">The file checked has no beat intervals for this night.</string>
+    <string name="sleep_no_beats_sub">The band didn’t send the time between beats for this night, and HRV comes from it.</string>
     <string name="sleep_no_beats_action">Settings</string>
     <string name="sleep_no_beats_close">Hide</string>
 
     <!-- Durations -->
     <string name="trends_dur_hm">%1$dh\u00A0%2$02dm</string>
-    <string name="trends_dur_m">%1$d\u00A0min</string>
 
     <!-- Sleep screen -->
     <string name="sleep_title">Sleep</string>
     <string name="sleep_last_night">Last night</string>
-    <string name="sleep_night_of">%1$s\u00A0night\u00A0→ %2$s</string>
+    <string name="sleep_last_night_of">Last night, %1$s\u00A0→ %2$s</string>
     <string name="sleep_night_of_dated">%1$s\u00A0night\u00A0→ %2$s\u00A0· %3$s</string>
     <string name="sleep_naps">Naps &amp; other sleep</string>
     <string name="sleep_nap">Nap</string>

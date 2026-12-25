@@ -9,7 +9,7 @@
     <string name="bed_slept">%1$d%% do tempo na cama foi sono</string>
     <string name="bed_slept_of">Foram %1$s de sono em %2$s na cama.</string>
     <string name="bed_slept_usual">Seu normal nas últimas 6\u00A0semanas: %1$d%%</string>
-    <string name="bed_slept_unknown">Faltam as fases de sono desta noite, ou de parte dela: não dá para dizer quanto do tempo na cama foi sono.</string>
+    <string name="bed_slept_unknown">Faltam os estágios do sono desta noite, ou de parte dela: não dá para dizer quanto do tempo na cama foi sono.</string>
     <string name="bed_nights">Tempo para adormecer, noite a noite</string>
     <string name="bed_key_good">Referência: até %1$s</string>
     <string name="bed_slept_average">Em média, %1$d%% do tempo na cama foi sono, em %2$s.</string>
@@ -18,7 +18,7 @@
     <string name="bed_how_times_yours">A hora de deitar vem da pulseira. As de dormir e acordar são as que você ajustou.</string>
     <string name="bed_how_times_some">Nas noites que você ajustou, valem as suas horas de dormir e acordar.</string>
     <string name="bed_how_seal">O selo diz quanto do tempo na cama tem leituras de batimentos.</string>
-    <string name="bed_how_slept">A parcela de sono é a soma das fases dormindo dividida pelo tempo entre deitar e acordar. Outros apps podem usar outra conta.</string>
+    <string name="bed_how_slept">A parcela de sono é a soma dos estágios dormindo dividida pelo tempo entre deitar e acordar. Outros apps podem usar outra conta.</string>
     <string name="bed_how_good">Para a National Sleep Foundation, dos Estados Unidos, adormecer em até 30\u00A0minutos e dormir pelo menos 85% do tempo na cama são sinais de um sono de boa qualidade.</string>
     <string name="bed_how_usual">Seu normal é o valor do meio das noites das 6\u00A0semanas anteriores, sem as que você marcou como atípicas, quando há pelo menos 7.</string>
     <string name="bed_how_limits">Em 24 estudos que compararam pulseiras e relógios com o exame de sono em laboratório, a diferença média foi de 3\u00A0minutos no tempo para adormecer e de 5 pontos na parcela de sono. Numa noite só, ela pode ser maior.</string>
@@ -46,7 +46,7 @@
     <string name="move_nights">Movimentos por hora, noite a noite</string>
     <string name="move_average">Média de %1$s</string>
     <string name="move_how">A pulseira anota, segundo a segundo, se o seu braço se mexe enquanto você dorme. Movimentos com menos de 30\u00A0segundos entre um e outro contam como um só.</string>
-    <string name="move_how_lane">Na faixa Movimento, junto das fases do sono, cada barra são 5\u00A0minutos: quanto mais alta, mais segundos de movimento. De 30\u00A0segundos em diante ela fica cheia.</string>
+    <string name="move_how_lane">Na faixa Movimento, junto dos estágios do sono, cada barra são 5\u00A0minutos: quanto mais alta, mais segundos de movimento. De 30\u00A0segundos em diante ela fica cheia.</string>
     <string name="move_how_seal">O selo diz quanto do sono tem esse registro.</string>
     <string name="move_how_limits">Mexer-se dormindo é normal, e não há um número certo. Só conta o braço com a pulseira. Compare com as suas outras noites; não serve para diagnóstico.</string>
 </resources>

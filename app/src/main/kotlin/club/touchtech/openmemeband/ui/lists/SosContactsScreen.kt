@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -72,7 +72,7 @@ fun SosContactsScreen(vm: SosViewModel = viewModel(), setup: SetupViewModel = vi
     val connect = rememberConnectAction(setup)
     val perms = rememberPermissionFlow()
     var typing by rememberSaveable { mutableStateOf(false) }
-    var removing by remember { mutableStateOf<BandContact?>(null) }
+    var removing by retain { mutableStateOf<BandContact?>(null) }
     CollectBandMessages(vm.messages)
     LaunchedEffect(Unit) { vm.refresh() }
 

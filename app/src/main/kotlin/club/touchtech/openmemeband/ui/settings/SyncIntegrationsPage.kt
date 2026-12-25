@@ -12,7 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +25,7 @@ import club.touchtech.openmemeband.health.SyncIntegrations
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.dateTimeText
@@ -38,9 +40,9 @@ internal fun SyncIntegrationsPage() {
     val context = LocalContext.current
     val integrations = remember(context) { SyncIntegrations.get(context) }
     val status by integrations.status.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    var editing by remember { mutableStateOf(false) }
-    var removing by remember { mutableStateOf(false) }
+    val scope = retainScope()
+    var editing by retain { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf(false) }
     PushedScreen(stringResource(R.string.traxk_integrations_title), onBack = { navigator.back() }) {
         settingsSection(R.string.traxk_integrations_automation) {
             row {
@@ -83,9 +85,10 @@ internal fun SyncIntegrationsPage() {
         )
     }
     if (editing) {
-        val url = remember { TextFieldState() }
-        var rejectedUrl by remember { mutableStateOf<String?>(null) }
-        var saving by remember { mutableStateOf(false) }
+        // The address can hold a password of its own, so it's never written to disk.
+        val url = retain { TextFieldState() }
+        var rejectedUrl by retain { mutableStateOf<String?>(null) }
+        var saving by retain { mutableStateOf(false) }
         val currentUrl = url.text.toString()
         val invalid = currentUrl == rejectedUrl || currentUrl.length > 2048
         OmbSheet(onDismiss = { if (!saving) editing = false }) {
