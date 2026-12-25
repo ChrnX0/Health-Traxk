@@ -35,7 +35,7 @@ internal class TourHealthConnect(context: Context) : HealthConnectAccess(context
     }
     private val fake by lazy { FakeHealthConnectClient(own, permissionController = permissions).also { runBlocking { it.fill() } } }
 
-    override fun client() = fake
+    override fun client() = if (refuses) error("made up") else fake
     override fun availability() = HealthConnectExport.Availability.AVAILABLE
     override fun has(feature: Int?) = true
 
@@ -86,6 +86,9 @@ internal class TourHealthConnect(context: Context) : HealthConnectAccess(context
     }
 
     companion object {
+        /** Whether it answers nothing. */
+        var refuses = false
+
         fun turnOn(context: Context) = context.getSharedPreferences("health_connect", Context.MODE_PRIVATE).edit().putBoolean("enabled", true).commit()
     }
 }
