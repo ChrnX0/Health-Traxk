@@ -62,6 +62,55 @@ class DayLevelTest {
     }
 
     @Test
+    fun `the hours read on too few other days are left out of both`() {
+        // Up until four on a day before which nothing was read in the small hours, or only on six days.
+        val late = hours(day, read = (0..3) + (10..14))
+        val common = hours(day, read = 10..14)
+        val alone = told(sixWeeks { 7..23 } + (day to common))
+        for (nights in listOf(0, 6)) {
+            val level = told(sixWeeks { back -> if (back <= nights) 0..23 else 7..23 } + (day to late))
+            assertEquals(alone.value, level.value, "$nights nights read")
+            assertEquals(alone.range, level.range, "$nights nights read")
+            assertEquals(42, level.days)
+        }
+        val seven = told(sixWeeks { back -> if (back <= 7) 0..23 else 7..23 } + (day to late))
+        assertEquals(late.values.flatten().average(), seven.value, "from seven days on an hour counts")
+        assertEquals(7, seven.days)
+        val ill = setOf(day.minusDays(4).toEpochDay())
+        assertEquals(alone.value, told(sixWeeks { back -> if (back <= 7) 0..23 else 7..23 } + (day to late), unusual = ill).value, "one of the seven was marked")
+        // Of the days off only two were read at night: those at work say nothing of the small hours of this one.
+        val saturday = day.plusDays(3)
+        val off = told(sixWeeks(until = saturday) { back -> if (back !in listOf(7L, 14L) && !week.works(saturday.minusDays(back))) 7..23 else 0..23 } +
+            (saturday to hours(saturday, read = (0..3) + (10..14))), saturday, calendar = week)
+        assertEquals(hours(saturday, read = 10..14).values.flatten().average(), off.value)
+        assertEquals(DayKind.OFF to 12, off.of to off.days)
+    }
+
+    @Test
+    fun `with fewer than three hours that other days have too, it is told for all of them, and held against none`() {
+        val late = hours(day, read = (0..3) + (10..11))
+        val level = told(sixWeeks { 7..23 } + (day to late))
+        assertEquals(late.values.flatten().average(), level.value)
+        assertNull(level.range)
+        assertEquals(0, level.days)
+        val three = told(sixWeeks { 7..23 } + (day to hours(day, read = (0..3) + (10..12))))
+        assertEquals(hours(day, read = 10..12).values.flatten().average(), three.value)
+        assertEquals(42, three.days)
+    }
+
+    @Test
+    fun `it is compared as it is printed, with the whole numbers of its range`() {
+        fun at(value: Double, from: Double = 64.2, to: Double = 73.6) = DayLevel(value, from..to, 42, null, emptyMap())
+        assertEquals(65..73, at(70.0).whole)
+        assertEquals(64..74, at(70.0, 64.0, 74.0).whole)
+        // "74" is never told to be within "65 to 73", nor "65" below it.
+        val places = listOf(64.4, 64.5, 73.4, 73.5, 73.7).map { at(it).position }
+        val (below, within, above) = PersonalRange.Position.entries
+        assertEquals(listOf(below, within, within, above, above), places)
+        assertNull(DayLevel(70.0, null, 3, null, emptyMap()).whole)
+    }
+
+    @Test
     fun `a day off is held against the other days off`() {
         val saturday = day.plusDays(3)
         val days = sixWeeks(until = saturday, work = 20)
@@ -101,8 +150,11 @@ class DayLevelTest {
         assertEquals((0..23).toSet(), level.hours.keys)
         for ((hour, usual) in level.hours) assertTrue(hours(day, 20).getValue(hour).all { it in usual }, "$hour h: $usual")
         assertTrue(level.hours.getValue(12).start > level.hours.getValue(20).endInclusive, "higher at work than in the evening")
-        val some = told(sixWeeks { back -> if (back > 5) 0..11 else 0..23 } + (day to hours(day, read = 0..11)))
-        assertEquals((0..11).toSet(), some.hours.keys, "the afternoon was only read on five days")
+        fun afternoons(days: Int) = told(sixWeeks { back -> if (back > days) 0..11 else 0..23 } + (day to hours(day, read = 0..11))).hours.keys
+        assertEquals((0..11).toSet(), afternoons(6), "the afternoon was only read on six days")
+        assertEquals((0..23).toSet(), afternoons(7))
+        val turns = told(sixWeeks { back -> if (back % 2 == 0L) 0..11 else 12..23 } + (day to hours(day, read = 0..11)))
+        assertEquals((0..23).toSet() to 21, turns.hours.keys to turns.days, "the days that have none of the hours read say what is usual in the others")
     }
 
     @Test
@@ -124,6 +176,23 @@ class DayLevelTest {
         }
         val share = fell.count { it } / fell.size.toDouble()
         assertTrue(share in 0.87..0.94, "$share of ${fell.size}")
+    }
+
+    /** Asleep at 50 on some days and up at 80 on the others, an hour has a middle that no day has, and nine in ten around it would go far beyond both. */
+    @Test
+    fun `an hour slept on some days only is never usual beyond what was read in it`() {
+        val days = (1L..42).associate { back -> day.minusDays(back) to (0..23).associateWith { h -> List(4) { if (h < 7 || (h == 7 && back % 2 == 0L)) 50.0 else 80.0 } } }
+        val usual = assertNotNull(DayLevel.of(days + (day to days.getValue(day.minusDays(1))), day, emptySet(), always, 30.0..220.0)).hours
+        assertEquals(49.0..81.0, usual.getValue(7), "less than one point between two days says nothing")
+        assertTrue(50.0 in usual.getValue(6) && 80.0 in usual.getValue(8))
+        assertTrue(usual.getValue(6).start >= 49 && usual.getValue(8).endInclusive <= 81, "$usual")
+    }
+
+    @Test
+    fun `two odd days of six weeks don't stretch an hour to all that was read in it`() {
+        val odd = mapOf(3L to 40, 4L to -14).entries.associate { (back, more) -> day.minusDays(back).let { it to hours(it, more = more) } }
+        val usual = told(sixWeeks() + odd + (day to hours(day))).hours.getValue(12)
+        assertTrue(usual.start > 28 && usual.endInclusive < 40, "$usual, where all the others were read from 32 to 36")
     }
 
     @Test

@@ -77,6 +77,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.Shortcuts
+import club.touchtech.openmemeband.ui.today.TileChevron
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.today.rememberClock
@@ -175,7 +176,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
         }
         if (all != null && all.isEmpty()) card("empty") { EmptyCard() }
         months.forEach { month ->
-            card(month.month.toString()) { MonthHead(month) }
+            card(month.month.toString()) { MonthHead(month) { n.push(Route.TrainingMonths(active, month.month.atDay(1))) } }
             rowItems(month.ids.mapNotNull(byStart::get), key = { it.start }, gap = CARD_GAP) { w -> WorkoutRow(w, w.start in holders) { n.push(Route.Workout(w.start)) } }
         }
     }
@@ -437,14 +438,21 @@ private const val SHOWN_SPLITS = 3
 
 // ---------------------------------------------------------------- List
 
+/** The name of a month and what its workouts add up to, which opens the page that holds it against the others. */
 @Composable
-private fun MonthHead(month: WorkoutLog.Month) {
-    Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp)) {
-        Text(
-            monthName(month.month.atDay(1)).replaceFirstChar(Char::titlecase),
-            style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() },
-        )
-        Text(totalsLine(month.totals, withTime = true), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+private fun MonthHead(month: WorkoutLog.Month, onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onOpen).padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                monthName(month.month.atDay(1)).replaceFirstChar(Char::titlecase),
+                style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() },
+            )
+            Text(totalsLine(month.totals, withTime = true), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        }
+        TileChevron(Omb.colors.textSecondary)
     }
 }
 

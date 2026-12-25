@@ -108,9 +108,11 @@ internal fun HealthStore.nightIsOver(date: LocalDate, zone: ZoneId): Boolean {
     val day = date.atStartOfDay(zone).toEpochSecond()
     val night = sleeps(day - 86_400, day + 86_400).byDay(zone).firstOrNull { it.date == date && !it.main.nap } ?: return false
     val over = night.last.end + OVER_AFTER_S
-    // A sync that is cut short can bring the whole morning and leave the night as it was at three.
-    val sentAt = sleepRawFile(night.last.start)?.let { receivedAt(it.id, it.band) }
-    return (sentAt == null || sentAt >= over) && minutes(over, night.last.end + 86_400).isNotEmpty()
+    // A sync that is cut short can bring the whole morning and leave the night as it was at three. And when a night came isn't enough: once
+    // the band has closed it and the app has it, it isn't listed again, so one that came on waking up would stay unfinished all day.
+    val file = sleepRawFile(night.last.start)
+    val asOf = file?.let { nightsTakenAt(context, it.band) ?: receivedAt(it.id, it.band) }
+    return (asOf == null || asOf >= over) && minutes(over, night.last.end + 86_400).isNotEmpty()
 }
 
 /** The moment closest to [from] that the clock reads [time] in [zone]: setting 23:40 back from 00:10 is the evening before. */

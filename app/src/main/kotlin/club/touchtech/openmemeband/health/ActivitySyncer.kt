@@ -34,6 +34,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
+private fun syncPreferences(context: Context) = context.getSharedPreferences("activity_sync", Context.MODE_PRIVATE)
+
+/**
+ * When [band] was last asked for its files and sent every recent night it listed (Unix s): until then the store has its nights as the band
+ * had them. Null before the first such pass.
+ */
+internal fun nightsTakenAt(context: Context, band: Int): Long? = syncPreferences(context).getLong(KEY_NIGHTS_TAKEN + band, 0L).takeIf { it > 0 }
+
+private const val KEY_NIGHTS_TAKEN = "nights_taken_"
+
 /**
  * Pulls activity files off the band one at a time (docs/protocol/spec-activity-sync.md §4): list
  * today's and earlier files, request each, store the raw file, then acknowledge it so the band can
@@ -62,7 +72,7 @@ class ActivitySyncer(
     )
 
     private val appContext = context.applicationContext
-    private val prefs = context.getSharedPreferences("activity_sync", Context.MODE_PRIVATE)
+    private val prefs = syncPreferences(context)
     private val _batteryAdaptive = MutableStateFlow(
         prefs.getBoolean(KEY_BATTERY_ADAPTIVE, BandSyncPlan.reduceOnLowBattery(context)),
     )
@@ -368,6 +378,7 @@ class ActivitySyncer(
         // Also true if the process dies before the end below.
         prefs.edit { putBoolean("interrupted", true) }
         val band = store.bandNumber(address)
+        val asked = System.currentTimeMillis() / 1_000
         val resume = loadCheckpoint(address, band)
         val saved = resume?.files.orEmpty()
         val finished = saved.toMutableSet()
@@ -434,7 +445,12 @@ class ActivitySyncer(
             }
             // A dropped link makes every request after it fail at once, before the cancellation gets here.
             passed = connection.readyAddress == address
-            complete = !missingList && if (passed) onlyLostCauses(missing) else missing.isEmpty()
+            val awaited = if (passed && !missingList) missing - lostCauses(missing) else missing
+            complete = !missingList && awaited.isEmpty()
+            // An older night that never came takes nothing from the last one.
+            if (!missingList && awaited.none { SyncBatteryPolicy.isSleepKind(it.kind) && it.timestamp > asked - RECENT_NIGHT_S }) {
+                prefs.edit { putLong(KEY_NIGHTS_TAKEN + band, asked) }
+            }
             // Files that came without being asked for are kept, but don't count here.
             val came = queue.size - missing.size
             result = when {
@@ -493,14 +509,14 @@ class ActivitySyncer(
     }
 
     /**
-     * Notes the [missing] files of a whole pass. The band can keep listing a file it never sends; once it failed
-     * [LOST_AFTER] passes in a row it no longer makes the sync count as incomplete, though it is still asked for.
+     * Notes the [missing] files of a whole pass, and tells which of them are given up on. The band can keep listing a file it never sends;
+     * once it failed [LOST_AFTER] passes in a row it no longer makes the sync count as incomplete, though it is still asked for.
      */
-    private fun onlyLostCauses(missing: List<ActivityFileId>): Boolean {
+    private fun lostCauses(missing: List<ActivityFileId>): Set<ActivityFileId> {
         val before = prefs.getStringSet(KEY_MISSING, emptySet()).orEmpty().associate { it.substringBeforeLast('=') to (it.substringAfterLast('=').toIntOrNull() ?: 0) }
         val now = missing.associate { it.key() to (before[it.key()] ?: 0) + 1 }
         prefs.edit { putStringSet(KEY_MISSING, now.map { (key, times) -> "$key=$times" }.toSet()) }
-        return now.values.all { it >= LOST_AFTER }
+        return missing.filterTo(HashSet()) { now.getValue(it.key()) >= LOST_AFTER }
     }
 
     private suspend fun awaitList(today: Boolean): List<ActivityFileId>? = withTimeoutOrNull(LIST_TIMEOUT_MS) {
@@ -578,6 +594,7 @@ class ActivitySyncer(
         const val KEY_NEWS = "unannounced_news"
         const val KEY_MISSING = "missing_files"
         const val LOST_AFTER = 3
+        const val RECENT_NIGHT_S = 2 * 86_400L
         const val HRV_BACKFILL = 2
         const val LIST_TIMEOUT_MS = 20_000L
         const val FILE_TIMEOUT_MS = 10_000L

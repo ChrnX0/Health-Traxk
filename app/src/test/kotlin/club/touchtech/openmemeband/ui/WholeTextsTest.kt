@@ -548,6 +548,26 @@ class WholeTextsTest : WholeTexts() {
         }
     }
 
+    /** The same of the pulse, with its own range, of three figures each; and what is told of it, and of what is behind the line. */
+    @Test
+    fun `where the pulse of a day falls in the usual is told in whole words`() {
+        aDay()
+        app.features.health.store.writableDatabase.execSQL("UPDATE minutes SET hr = 100, steps = 0")
+        for (back in 1L..41L) for (hour in 0..23) put("minutes", "ts" to at(hour, 30, today.minusDays(back)), "hr" to 110 + back % 3)
+        atEverySize {
+            go(Route.MetricDetail(Metric.HEART_RATE))
+            // To 112 on a working day. A day off is held against the days off only, which are fewer: to 113.
+            val below = listOf("Abaixo do seu normal para as horas medidas: 110 a 11", "Below your usual for the hours measured: 110 to 11")
+            await { written().any { text -> below.any(text::startsWith) } }
+            assertTrue("the place of the day: ${written()}", written().any { text -> below.any(text::startsWith) })
+            for (card in listOf(R.string.today_through_day, R.string.pulse_still)) explain(activity.getString(card), activity.getString(R.string.ux_explain))
+            await { listOf("6 semanas antes" to "6 weeks before", "A faixa cinza" to "The grey band").all { (pt, en) -> texts().any { pt in it || en in it } } }
+            val page = still()
+            touched(activity.getString(R.string.h_heart_rate), 0.5f)
+            (page + badTexts()).distinct().map { "the pulse of a day: $it" }.also { back() }
+        }
+    }
+
     /** All four out of it, which takes the most room in their tiles, and how that is told under them. The day before, as this one is already told by its evening. */
     @Test
     fun `where each stage of a night falls in the usual is told in whole words`() {

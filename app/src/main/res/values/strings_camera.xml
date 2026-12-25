@@ -1,11 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Camera remote: the band's Camera app as a Bluetooth shutter for the phone's camera. -->
 <resources>
+    <!-- The band's Camera app: a Bluetooth remote that presses the phone's volume key. What stands between “ ” is what the phone or this app calls it. -->
+    <string name="camera_button_title">Camera button</string>
+    <string name="camera_button_sub">Takes the photo on your phone with a tap on your wrist</string>
+    <string name="camera_button_needs_band">The band only shows the button while the app is connected</string>
+    <string name="camera_button_ready">Ready to use</string>
+    <string name="camera_button_ready_sub">Android has accepted the band’s button</string>
+    <string name="camera_button_off">The button isn’t linked to your phone</string>
+    <string name="camera_button_off_sub">Android only accepts it once the phone itself has connected to it</string>
+    <string name="camera_button_link">Link the button</string>
+    <string name="camera_button_asking">Asking Android…</string>
+    <string name="camera_button_asking_sub">Keep the band close by</string>
+    <string name="camera_button_failed">Android didn’t link the button</string>
+    <string name="camera_button_by_hand_sub">You can link it in your phone’s Bluetooth settings</string>
+    <string name="camera_button_by_hand">In your phone’s settings</string>
+    <!-- “Input device” is Android's own name for it, bluetooth_profile_hid in its SettingsLib. -->
+    <string name="camera_button_step_gear">In your phone’s Bluetooth settings, tap the gear next to the band.</string>
+    <string name="camera_button_step_on">Turn on “Input device”, which may have another name on your phone. If it’s already on, turn it off and on again.</string>
+    <string name="camera_button_step_missing">If the option isn’t there, come back here with the band close by and open the settings again.</string>
+    <string name="camera_button_keep_paired">Don’t unpair the band for this.</string>
+    <string name="camera_button_settings">Open Bluetooth settings</string>
+    <string name="camera_button_test">Try it here</string>
+    <string name="camera_button_none">No touch so far</string>
+    <plurals name="camera_button_touches">
+        <item quantity="one">%d\u00A0touch received</item>
+        <item quantity="other">%d\u00A0touches received</item>
+    </plurals>
+    <string name="camera_button_test_how">With this page open, open Camera on the band and tap its button: the touch shows up here, with no photo and without changing the volume. If the phone’s volume changes instead, the button works too.</string>
+    <string name="camera_button_open">Open the phone’s camera</string>
+    <string name="camera_button_open_sub">Then open Camera on the band and tap its button</string>
+    <string name="camera_button_where">Where it is on the band</string>
+    <string name="camera_button_where_main">The %1$s app, in the list of apps</string>
+    <string name="camera_button_where_rare">The %1$s app, in the “%2$s” folder</string>
+    <string name="camera_button_where_hidden">The %1$s app is hidden. Tap to show it</string>
+    <!-- “Shooting methods” is Samsung's name for it: https://www.samsung.com/us/support/answer/ANS10004601 -->
+    <string name="camera_button_note_key">The band’s button presses the phone’s volume key, as a selfie stick does. It works in any camera app that takes the photo with that key. With another app open, it changes the volume.</string>
+    <string name="camera_button_note_zoom">If the camera zooms or changes the volume instead of taking the photo, change what the volume key does in it. On a Samsung: the camera’s settings, “Shooting methods”.</string>
+    <string name="camera_button_note_band">A Band 10 shows the button and answers the tap even when your phone hasn’t accepted it, and then nothing happens on the phone. The photo comes at once, or after 3\u00A0or 5\u00A0seconds, as you choose on the band.</string>
+    <string name="camera_button_note_private">No photo goes through this app, and it doesn’t ask for access to the camera.</string>
+    <string name="camera_button_note_link">It’s a second Bluetooth link, which comes back by itself whenever the band connects. How much battery it uses hasn’t been measured. To do without it, turn off “Input device” on the band’s page in your phone’s Bluetooth settings.</string>
+    <string name="camera_button_note_unseen">All this was read in the band’s program and in Android’s code: nobody has seen it on a Band 10 yet. The first touch received here takes the “%1$s” mark off this page.</string>
+    <string name="camera_button_perm_eyebrow">To link the button</string>
+    <string name="camera_button_perm_title">Register the band with Android</string>
+    <string name="camera_button_perm_body">Android only lets the app ask for this link with a device that you’ve registered as its own.</string>
+    <string name="camera_button_perm_also">Also turns on “%1$s”</string>
+    <string name="camera_button_perm_undo">To undo it, turn that option off in “%1$s”</string>
+
+    <!-- The setting that another band may have for it. -->
     <string name="camera_remote">Camera remote</string>
     <string name="camera_remote_sub">The band’s Camera app takes the photo in your phone’s camera app</string>
     <string name="camera_remote_offline">Connect your band to change this</string>
     <string name="camera_remote_reading">Checking the band…</string>
     <string name="camera_remote_saving">Saving on the band…</string>
-    <string name="camera_remote_open">Open phone camera</string>
-    <string name="camera_remote_open_sub">Then press the shutter on the band</string>
 </resources>

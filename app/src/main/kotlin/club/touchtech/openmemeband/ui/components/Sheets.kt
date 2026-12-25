@@ -126,7 +126,7 @@ fun PermissionSheetContent(spec: PermissionSpec, onAllow: () -> Unit, onLater: (
             spec.reasons.forEach { reason ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = c.primary)
-                    Text(reason, style = Omb.text.chip.copy(fontWeight = Omb.text.rowTitle.fontWeight), color = c.text, modifier = Modifier.weight(1f))
+                    WholeText(reason, Omb.text.chip.copy(fontWeight = Omb.text.rowTitle.fontWeight), c.text, Modifier.weight(1f))
                 }
             }
         }

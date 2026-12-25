@@ -168,6 +168,7 @@ import club.touchtech.openmemeband.ui.workouts.MuscleSetsScreen
 import club.touchtech.openmemeband.ui.workouts.RecordsScreen
 import club.touchtech.openmemeband.ui.workouts.StrengthLogScreen
 import club.touchtech.openmemeband.ui.workouts.StrengthSessionScreen
+import club.touchtech.openmemeband.ui.workouts.TrainingMonthsScreen
 import club.touchtech.openmemeband.ui.workouts.TrainingWeeksScreen
 import club.touchtech.openmemeband.ui.workouts.TrainingCalendarScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutDetailScreen
@@ -565,6 +566,7 @@ private fun RouteScreen(route: Route) {
         Route.MuscleSets -> MuscleSetsScreen()
         Route.Records -> RecordsScreen()
         is Route.TrainingWeeks -> TrainingWeeksScreen(route.sport)
+        is Route.TrainingMonths -> TrainingMonthsScreen(route.sport, route.day)
         Route.Symptoms -> SymptomsScreen()
         Route.Discoveries -> DiscoveriesScreen()
         Route.RibbonField -> RibbonFieldScreen()

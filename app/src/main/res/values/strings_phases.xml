@@ -875,7 +875,7 @@
     <string name="traxk_fwmap_measured">Last time each thing was recorded</string>
     <string name="traxk_fwmap_not_measured">No record</string>
     <string name="traxk_fwmap_sos">Emergency SOS</string>
-    <string name="traxk_fwmap_camera">Camera remote</string>
+    <string name="traxk_fwmap_camera">Camera button setting</string>
     <string name="traxk_fwmap_night">Night mode (dim screen)</string>
     <string name="traxk_fwmap_screen_on">Screen on with notifications</string>
     <string name="traxk_fwmap_steps">Steps</string>

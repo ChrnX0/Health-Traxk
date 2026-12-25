@@ -101,7 +101,7 @@ class BandSupport(
         /**
          * Per model, what the band refuses or never answers (Band 10, fw 3.2.7, tested 2026-11-28):
          * always-on display is refused, raise to wake and sleep mode go unanswered, and there's no
-         * SOS or camera remote. Set AOD on the band itself. By its program, it shows nothing of a night the phone sends it, nor of
+         * SOS. Set AOD on the band itself. Its Camera app is there, but has no setting to ask about. By its program, it shows nothing of a night the phone sends it, nor of
          * an irregular rhythm it noticed, and never tells that it came off the wrist. It also has no favourite contacts and no pictures of
          * its screen, and always lists the same 160 workouts, whatever list it is sent.
          */
