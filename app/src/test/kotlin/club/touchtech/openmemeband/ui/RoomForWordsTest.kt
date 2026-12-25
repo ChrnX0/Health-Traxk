@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
@@ -31,6 +32,7 @@ import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FigureWithNotes
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.TextButton
@@ -131,6 +133,22 @@ class RoomForWordsTest : RealApp() {
         }
         // All, then one in two, and then the ends.
         assertEquals(listOf(5, 3, 2), shown.distinct())
+    }
+
+    /** A card beside another is as tall as its words ask for: labels that asked for two lines and took one left the other empty at its end. */
+    @Test
+    fun `labels under a chart ask a card for the lines that they take`() {
+        show {
+            Column(Modifier.height(IntrinsicSize.Min)) {
+                LabelsAlong(listOf("00:00", "24:00"), Omb.text.meta, Omb.colors.text)
+                Spacer(Modifier.weight(1f))
+                Text("depois")
+            }
+        }
+        for (room in listOf(200.dp, 50.dp)) {
+            within(room)
+            assertEquals("in $room", at("24:00")!!.bottom, at("depois")!!.top, 1f)
+        }
     }
 
     @Test
@@ -372,6 +390,23 @@ class RoomForWordsTest : RealApp() {
             within((at(said)!!.width * 0.8f).dp)
             assertTrue("$it has one line", lines(said).size > 1)
             assertEquals(if (it in held) listOf("tears a word of '$said'") else emptyList(), badTexts())
+        }
+    }
+
+    /** Else the title of a page touches the status bar above it and the first card below. */
+    @Test
+    fun `a title of any number of lines has air over and under it`() {
+        val title = "Descobertas do sono"
+        val from = "Desde 12 de dezembro"
+        for (fontScale in listOf(1f, 2f)) {
+            if (fontScale > 1f) dropScreen()
+            show(fontScale) { Column { OmbTopBar(title, onBack = {}, subtitle = from); Text("Primeiro cartão") } }
+            for (room in listOf(384.dp, 240.dp)) {
+                within(room)
+                val first = at(title)!!
+                assertTrue("at $fontScale in $room: $first", first.top >= 8f)
+                assertTrue("at $fontScale in $room", at("Primeiro cartão")!!.top - at(from)!!.bottom >= 8f)
+            }
         }
     }
 

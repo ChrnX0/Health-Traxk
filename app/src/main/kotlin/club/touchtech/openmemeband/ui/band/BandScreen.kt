@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.band
 
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.FitText
 import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.CompositionLocalProvider
@@ -52,6 +53,7 @@ import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.NO_FIGURE
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.forTheEye
@@ -60,6 +62,7 @@ import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.currentZone
+import club.touchtech.openmemeband.ui.today.dayName
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
@@ -133,7 +136,7 @@ internal fun DeviceCard(
     ) {
         Box {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                BandRender(if (mode == CardMode.Connected) clockText(now.hour, now.minute, is24Hour(), locale()).time else "–\u00A0–")
+                BandRender(if (mode == CardMode.Connected) clockText(now.hour, now.minute, is24Hour(), locale()).time else NO_FIGURE)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     StatusChip(mode)
                     Text(name, style = Omb.text.cardTitle.copy(fontSize = 20.sp, lineHeight = 1.2.em), color = c.onPrimaryContainer)
@@ -153,11 +156,11 @@ internal fun DeviceCard(
                                 if (battery != null) Box(Modifier.fillMaxWidth(battery.coerceIn(0, 100) / 100f).fillMaxHeight().clip(CircleShape).background(c.primary))
                             }
                             val ago = if (link == null) lastSeen.batteryAt?.let { ago(it, now.toInstant().toEpochMilli(), short = true) } else null
-                            Text(
-                                (battery?.let { stringResource(R.string.conn_battery_value, it) } ?: "–\u00A0–") + (ago?.let { "\u00A0· $it" } ?: ""),
-                                style = Omb.text.figureS.copy(fontSize = 15.sp, letterSpacing = 0.sp),
-                                color = c.onPrimaryContainer,
-                                modifier = Modifier.weight(1f, fill = false),
+                            FigureText(
+                                battery?.let { listOfNotNull(stringResource(R.string.conn_battery_value, it), ago).joinToString("\u00A0· ") },
+                                Omb.text.figureS.copy(fontSize = 15.sp, letterSpacing = 0.sp),
+                                c.onPrimaryContainer,
+                                Modifier.weight(1f, fill = false),
                             )
                             if (charging) Icon(painterResource(R.drawable.ic_bolt), stringResource(R.string.band_charging), Modifier.size(16.dp), tint = c.onPrimaryContainer)
                             if (link != null) Icon(painterResource(R.drawable.ic_refresh), null, Modifier.size(16.dp), tint = c.onPrimaryContainer.copy(alpha = 0.7f))
@@ -240,7 +243,7 @@ private fun StatusChip(mode: CardMode) {
         is CardMode.Error -> stringResource(errorTitle(mode.error))
         CardMode.Busy -> return
     }
-    Box(Modifier.heightIn(min = 24.dp).clip(OmbShapes.inner).background(bg).padding(horizontal = 10.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.heightIn(min = 24.dp).clip(OmbShapes.label).background(bg).padding(horizontal = 10.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
         Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
     }
 }
@@ -366,11 +369,6 @@ internal fun FacesTile(
     val current = faces?.firstOrNull { it.current }
     val preview = current?.let { previews[it.id] }
     val tones = current?.let(FaceStyles::tones).orEmpty()
-    val figure = when {
-        faces == null -> ""
-        current == null -> "–"
-        else -> faceName(current)
-    }
     val sub = if (faces == null) {
         unreadText(mode)
     } else {
@@ -402,11 +400,11 @@ internal fun FacesTile(
             if (preview != null || tones.isNotEmpty()) {
                 FaceThumb(picture = preview, current = false, swatch = c.surface, screenWidth = 24.dp, tones = tones)
             }
-            if (figure.isNotEmpty()) Text(
-                figure,
-                style = Omb.text.figureM.copy(fontSize = 19.sp, lineHeight = 23.sp, letterSpacing = (-0.0105).em),
-                color = c.text,
-                modifier = Modifier.weight(1f),
+            if (faces != null) FigureText(
+                current?.let { faceName(it) },
+                Omb.text.figureM.copy(fontSize = 19.sp, lineHeight = 23.sp, letterSpacing = (-0.0105).em),
+                c.text,
+                Modifier.weight(1f),
             )
         }
         Spacer(Modifier.weight(1f))
@@ -441,7 +439,7 @@ internal fun tasksSubtitle(book: club.touchtech.openmemeband.features.TaskBook):
     val count = pluralStringResource(R.plurals.band_tasks_open, open.size, open.size)
     if (next == null) return count
     val clock = clockText(next.hour, next.minute, is24Hour(), locale()).toString()
-    return count + "\u00A0· " + stringResource(R.string.band_next_at, shortDate(next.toLocalDate()) + " " + clock)
+    return count + "\u00A0· " + stringResource(R.string.band_next_at, dayName(next.toLocalDate(), inside = true) + " " + clock)
 }
 
 @Composable

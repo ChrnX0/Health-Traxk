@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.QualityMark
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -64,22 +65,25 @@ import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlin.math.abs
 
-/** One of the three rings. [fraction] is null when there is nothing to show yet. */
+/** One of the three rings. [figure] and [fraction] are null when there is nothing to show yet. */
 private class Dial(
     val name: String,
-    val figure: String,
+    val figure: String?,
     val note: String,
     val fraction: Float?,
     val color: Color,
-    val spoken: String = figure,
+    val spoken: String? = figure,
     val onClick: () -> Unit,
 )
+
+@Composable
+private fun Dial.said(): String = "$name: ${listOf(spoken ?: stringResource(R.string.no_data), note).distinct().joinToString(", ")}"
 
 /** Sleep, recovery and steps side by side: the morning's three questions answered before any scrolling. They head the day's card. */
 @Composable
 internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep: () -> Unit, onRecovery: () -> Unit, onSteps: () -> Unit) {
     val c = Omb.colors
-    val none = stringResource(R.string.ux_dial_none)
+    val none = stringResource(R.string.no_data)
     val slept = extras?.inputs?.sleepMin
     val night = extras?.nightScore
     val score = extras?.readiness?.score
@@ -87,13 +91,13 @@ internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep
         Dial(
             stringResource(R.string.h_sleep),
             // The app's own estimate never passes for the band's score.
-            night?.let { if (it.estimated) "~${it.value}" else it.value.toString() } ?: "—",
+            night?.let { if (it.estimated) "~${it.value}" else it.value.toString() },
             slept?.let { formatMinutes(it) } ?: extras?.inBedMin?.let { stringResource(R.string.ux_dial_in_bed, formatMinutes(it)) } ?: none, night?.let { it.value / 100f }, c.sleep,
-            spoken = night?.let { if (it.estimated) stringResource(R.string.ux_dial_estimate, it.value) else it.value.toString() } ?: none,
+            spoken = night?.let { if (it.estimated) stringResource(R.string.ux_dial_estimate, it.value) else it.value.toString() },
             onClick = onSleep,
         ),
         Dial(
-            stringResource(R.string.ux_dial_recovery), score?.value?.toString() ?: "—",
+            stringResource(R.string.ux_dial_recovery), score?.value?.toString(),
             when (score?.level) {
                 Readiness.Level.READY -> stringResource(R.string.ux_dial_good)
                 Readiness.Level.STEADY -> stringResource(R.string.ux_dial_steady)
@@ -103,7 +107,7 @@ internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep
             score?.let { it.value / 100f }, if (score?.level == Readiness.Level.TAKE_IT_EASY) c.energy else c.move, onClick = onRecovery,
         ),
         Dial(
-            stringResource(R.string.h_steps), steps?.let { formatInt(it) } ?: "—", stringResource(R.string.ux_dial_of, formatInt(stepGoal)),
+            stringResource(R.string.h_steps), steps?.let { formatInt(it) }, stringResource(R.string.ux_dial_of, formatInt(stepGoal)),
             steps?.let { it.toFloat() / stepGoal.coerceAtLeast(1) }, c.water, onClick = onSteps,
         ),
     )
@@ -120,13 +124,14 @@ private fun DialList(dials: List<Dial>) {
     val c = Omb.colors
     Column(Modifier.fillMaxWidth()) {
         dials.forEach { d ->
+            val said = d.said()
             Row(
                 Modifier.fillMaxWidth().clip(OmbShapes.small).clickable(role = Role.Button, onClick = d.onClick).padding(10.dp)
-                    .clearAndSetSemantics { contentDescription = "${d.name}: ${listOf(d.spoken, d.note).distinct().joinToString(", ")}" },
+                    .clearAndSetSemantics { contentDescription = said },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Ring(d.fraction, d.color, Modifier.size(48.dp))
-                TextWithSide(Modifier.weight(1f), gap = 14.dp, side = { Text(d.figure, style = Omb.text.figureM, color = c.text) }) {
+                TextWithSide(Modifier.weight(1f), gap = 14.dp, side = { FigureText(d.figure, Omb.text.figureM, c.text) }) {
                     Column {
                         WholeText(d.name, style = Omb.text.rowTitle, color = c.text)
                         WholeText(d.note, style = Omb.text.rowSub, color = c.textSecondary)
@@ -142,14 +147,15 @@ private fun DialRow(dials: List<Dial>) {
     val c = Omb.colors
     Row(Modifier.fillMaxWidth()) {
         dials.forEach { d ->
+            val said = d.said()
             Column(
                 Modifier.weight(1f).clip(OmbShapes.small).clickable(role = Role.Button, onClick = d.onClick).padding(vertical = 10.dp)
-                    .clearAndSetSemantics { contentDescription = "${d.name}: ${listOf(d.spoken, d.note).distinct().joinToString(", ")}" },
+                    .clearAndSetSemantics { contentDescription = said },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Ring(d.fraction, d.color, Modifier.size(84.dp))
-                    Text(d.figure, style = if (d.figure.length > 5) Omb.text.figureS else Omb.text.figureM, color = c.text, maxLines = 1)
+                    FigureText(d.figure, if ((d.figure?.length ?: 0) > 5) Omb.text.figureS else Omb.text.figureM, c.text, maxLines = 1)
                 }
                 Text(d.name, Modifier.padding(top = 8.dp), style = Omb.text.chip, color = c.text, textAlign = TextAlign.Center)
                 Text(d.note, style = Omb.text.rowSub, color = c.textSecondary, textAlign = TextAlign.Center)
@@ -283,7 +289,7 @@ private fun VitalTile(v: Vital, onClick: (() -> Unit)?) {
     val range = v.range
     Column(
         Modifier.clip(OmbShapes.tile).background(c.surfaceContainer)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.saidAsOne()).padding(14.dp),
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.saidAsOne()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -384,7 +390,7 @@ internal fun GoalBars(progress: List<GoalProgress>, headline: String, onEdit: ()
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextWithSide(
                         Modifier.fillMaxWidth(), gap = 8.dp, below = 0.dp, oneLine = true, under = Alignment.Start,
-                        side = { Text(stringResource(R.string.ux_goal_line, p.figureInText(), goalOf(p.goal)), style = Omb.text.rowSub, color = c.textSecondary) },
+                        side = { Text(p.text(), style = Omb.text.rowSub, color = c.textSecondary) },
                     ) {
                         WholeText(stringResource(p.goal.kind.label), style = Omb.text.chip, color = c.text)
                     }

@@ -50,7 +50,7 @@ class OmronScreenTest : RealOmron() {
     private fun pressures() = app.features.health.store.pressureReadings(0, Long.MAX_VALUE).map { it.reading.systolic }
 
     /** The rows of the list of measurements, from the newest one. */
-    private fun rows(): List<String> = nodes().map(::words).filter { it.startsWith("Hoje, ") || it.startsWith("Ontem, ") || Regex("^\\p{L}{3}\\.?, ").containsMatchIn(it) }
+    private fun rows(): List<String> = nodes().map(::words).filter { it.startsWith("Hoje, ") || it.startsWith("Ontem, ") || Regex("^\\p{Lu}\\p{L}{2}\\. \\d").containsMatchIn(it) }
         .filter { "kg" in it || "mmHg" in it }.distinct()
 
     private fun button(label: String) = inFront().any { words(it) == label && it.config.getOrNull(SemanticsActions.OnClick) != null && SemanticsProperties.Disabled !in it.config }
@@ -387,14 +387,14 @@ class OmronScreenTest : RealOmron() {
         paired(scale)
         page(scale)
         tap(rows().first { "61,3" in it })
-        tap("Apagar esta medida")
-        assertOnSheet("Apagar a medida de 61,3 kg deste celular?")
+        tap("Excluir esta medida")
+        assertOnSheet("Excluir a medida de 61,3 kg deste celular?")
         tap("Cancelar")
-        assertOnSheet("Apagar esta medida")
-        tap("Apagar esta medida")
-        tap("Apagar")
+        assertOnSheet("Excluir esta medida")
+        tap("Excluir esta medida")
+        tap("Excluir")
         assertClosed()
-        assertSees("Medida apagada.")
+        assertSees("Medida excluída.")
         assertGone("61,3")
         assertEquals(listOf(82.4), kilos())
         tap("Ler agora")
@@ -402,7 +402,7 @@ class OmronScreenTest : RealOmron() {
         assertSees("nenhuma medida nova")
         assertEquals(listOf(82.4), kilos())
         tap(rows().single())
-        assertOnSheet("Apagar esta medida")
+        assertOnSheet("Excluir esta medida")
         assertFalse("it asks about the next one by itself", inFront().any { "deste celular?" in words(it) })
     }
 
@@ -415,9 +415,9 @@ class OmronScreenTest : RealOmron() {
         db.execSQL("CREATE TRIGGER unerasable BEFORE DELETE ON body_readings BEGIN SELECT RAISE(ABORT, 'no'); END")
         try {
             tap(rows().single())
-            tap("Apagar esta medida")
-            tap("Apagar")
-            assertSees("Não foi possível apagar a medida.")
+            tap("Excluir esta medida")
+            tap("Excluir")
+            assertSees("Não foi possível excluir a medida.")
             assertSees("82,4 kg")
         } finally {
             db.execSQL("DROP TRIGGER unerasable")
@@ -458,7 +458,7 @@ class OmronScreenTest : RealOmron() {
         )
         page(monitor)
         assertSees("Já chegam medidas pelo OMRON connect")
-        assertSees("Ontem, 07:10")
+        assertSees("Última: ontem, 07:10")
         tap("Já chegam medidas pelo OMRON connect")
         assertEquals(Route.OtherAppMetric("pressure"), pages().last())
     }

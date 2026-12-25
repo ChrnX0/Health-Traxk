@@ -264,7 +264,7 @@ class NightMotionScreenTest : RealApp() {
         assertSees("Bem medido: 85% coberto")
         val name = DateTimeFormatter.ofPattern("EEE d", Locale.forLanguageTag("pt-BR"))
         assertEquals(
-            listOf(0L to "5 vezes", 1L to "12 vezes", 3L to "9 vezes", 4L to "8 vezes", 5L to "10 vezes", 6L to "menos de 1 vez").map { (i, often) -> "${name.format(week.plusDays(i))} · $often por hora ›" },
+            listOf(0L to "5 vezes", 1L to "12 vezes", 3L to "9 vezes", 4L to "8 vezes", 5L to "10 vezes", 6L to "menos de 1 vez").map { (i, often) -> "${name.format(week.plusDays(i)).replaceFirstChar(Char::titlecase)} · $often por hora ›" },
             tips("Movimentos por hora, noite a noite"),
         )
         explain(title)

@@ -92,14 +92,14 @@ abstract class WholeTexts : RealUse() {
 
     /** One of each kind the band notices by itself on [day], at the hours that take the most room, and [more] of the first. */
     protected fun noticed(day: LocalDate = today, more: Int = 0) {
-        fun kept(kind: BandAlertKind, from: Long, to: Long, limit: Int?, value: Int) = app.features.health.store.putAlerts(
-            listOf(BandAlert(kind, from, to, limit, listOf(AlertReading(from, value)))), zone.rules.getOffset(Instant.ofEpochSecond(from)).totalSeconds, band = 1,
+        fun kept(kind: BandAlertKind, from: Long, to: Long, limit: Int?, value: Int?) = app.features.health.store.putAlerts(
+            listOf(BandAlert(kind, from, to, limit, listOfNotNull(value?.let { AlertReading(from, it) }))), zone.rules.getOffset(Instant.ofEpochSecond(from)).totalSeconds, band = 1,
         )
         kept(BandAlertKind.HIGH_HEART_RATE, at(10, 10, day), at(12, 50, day), 100, 128)
         kept(BandAlertKind.LOW_HEART_RATE, at(10, 25, day), at(12, 55, day), 50, 44)
         kept(BandAlertKind.LOW_SPO2, at(10, 10, day), at(12, 50, day), 90, 84)
         kept(BandAlertKind.HIGH_STRESS, at(10, 10, day), at(12, 50, day), 80, 100)
-        kept(BandAlertKind.IRREGULAR_RHYTHM, at(10, 10, day), at(12, 50, day), null, 0)
+        kept(BandAlertKind.IRREGULAR_RHYTHM, at(10, 10, day), at(12, 50, day), null, null)
         repeat(more) { kept(BandAlertKind.HIGH_HEART_RATE, at(13 + it, 30, day), at(13 + it, 50, day), 100, 128) }
     }
 

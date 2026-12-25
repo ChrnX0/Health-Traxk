@@ -4,7 +4,7 @@
     <string name="hpace_title">Pace and heart rate</string>
     <string name="hpace_less">%1$d\u00A0bpm below your usual</string>
     <string name="hpace_more">%1$d\u00A0bpm above your usual</string>
-    <string name="hpace_usual">Within your usual</string>
+    <string name="hpace_usual">In your usual</string>
     <!-- %1$s: "5:20 /km". -->
     <string name="hpace_to_run">For running at %1$s</string>
     <string name="hpace_alike">Workouts like this one, taken to this pace</string>

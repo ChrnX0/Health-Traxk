@@ -148,9 +148,9 @@ private fun Choice(n: Int, wide: Dp, chosen: Boolean, onPick: () -> Unit) = Row(
 
 // ---------------------------------------------------------------- Words
 
-/** "Strength training · Yesterday · 45 min" */
+/** "Strength training · yesterday · 45 min" */
 @Composable
-private fun named(w: HealthStore.Workout): String = listOf(stringResource(Sports.of(w).nameRes), dayName(w.start), hm(w.seconds() / 60)).joinToString("\u00A0· ")
+private fun named(w: HealthStore.Workout): String = listOf(stringResource(Sports.of(w).nameRes), dayName(w.start, inside = true), hm(w.seconds() / 60)).joinToString("\u00A0· ")
 
 @Composable
 private fun ofTen(rating: Int): String = stringResource(R.string.felt_of_ten, rating)

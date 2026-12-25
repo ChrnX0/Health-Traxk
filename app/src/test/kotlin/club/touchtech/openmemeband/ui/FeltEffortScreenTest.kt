@@ -60,7 +60,7 @@ class FeltEffortScreenTest : RealApp() {
         tap("5 Difícil")
         assertExactly("Sua nota 5 de 10 Difícil")
         tap("Mudar a nota")
-        tap("Tirar a nota")
+        tap("Excluir a nota")
         assertExactly("Quanto este treino exigiu de você?")
         assertEquals(emptyMap<Long, Int>(), rated())
     }

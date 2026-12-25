@@ -340,7 +340,6 @@
         <item quantity="one">%d\u00A0pendente</item>
         <item quantity="other">%d\u00A0pendentes</item>
     </plurals>
-    <string name="band_tomorrow">Amanhã</string>
     <string name="band_undo">Desfazer</string>
     <string name="band_update">Atualizar</string>
     <string name="band_weather_off">Clima desativado</string>
@@ -471,7 +470,6 @@
     <string name="bandsettings_weather_f_later">Vale no app agora, e na pulseira quando o clima estiver ligado com um lugar</string>
     <string name="bandsettings_weather_failed">A última atualização falhou</string>
     <string name="bandsettings_weather_humidity">Umidade %1$d%%</string>
-    <string name="bandsettings_weather_no_temp">–°</string>
     <string name="bandsettings_weather_on">Clima na pulseira</string>
     <string name="bandsettings_weather_on_sub">Agora, por hora e 7\u00A0dias\u00A0· atualizado a cada 30\u00A0min</string>
     <string name="bandsettings_weather_pick_place">Escolha um lugar para ver o clima na pulseira</string>
@@ -496,9 +494,9 @@
     <string name="cycle_band_reminders_sub">3\u00A0dias antes da menstruação e 1\u00A0dia antes da ovulação e da janela fértil</string>
     <string name="cycle_band_sent">Enviado à pulseira.</string>
     <string name="cycle_band_took">A pulseira tinha alterações mais recentes. Elas já estão aqui.</string>
-    <string name="cycle_clear">Excluir todos os dados do ciclo</string>
-    <string name="cycle_clear_q">Excluir deste celular todas as menstruações e configurações registradas e desativar o acompanhamento?</string>
-    <string name="cycle_cleared">Dados do ciclo excluídos</string>
+    <string name="cycle_clear">Apagar todos os dados do ciclo</string>
+    <string name="cycle_clear_q">Apagar deste celular todas as menstruações e configurações registradas e desativar o acompanhamento?</string>
+    <string name="cycle_cleared">Dados do ciclo apagados</string>
     <string name="cycle_cycle_length">Duração do ciclo</string>
     <plurals name="cycle_days">
         <item quantity="one">%d\u00A0dia</item>
@@ -569,7 +567,7 @@
     <string name="import_device">%1$s\u00A0· %2$s</string>
     <string name="info_form_how">Um número negativo não é ruim. Ele indica que esta semana foi mais intensa do que sua média de 6\u00A0semanas, o que é normal quando você aumenta o ritmo. Um número positivo indica um período mais leve ou de descanso. Use como contexto, junto com o que você sente, e não como nota.</string>
     <string name="info_form_what">A forma física compara duas médias móveis da carga de treino: o condicionamento (cerca de 6\u00A0semanas) menos a fadiga (cerca de 1\u00A0semana).</string>
-    <string name="info_hrv_how">Não existe um número “bom” universal. A VFC normal varia muito entre pessoas (cerca de 20 a mais de 100\u00A0ms) e muda com a idade. Compare apenas com sua faixa habitual e observe a tendência de vários dias, não uma única noite. É comum ela cair depois de uma refeição tardia, sono ruim, viagem, álcool ou treino pesado, e ela costuma voltar sozinha.</string>
+    <string name="info_hrv_how">Não existe um número “bom” universal. A VFC normal varia muito entre pessoas (cerca de 20 a mais de 100\u00A0ms) e muda com a idade. Compare só com o seu normal e observe a tendência de vários dias, não uma única noite. É comum ela cair depois de uma refeição tardia, sono ruim, viagem, álcool ou treino pesado, e ela costuma voltar sozinha.</string>
     <string name="info_hrv_what">A VFC noturna (RMSSD, em milissegundos) mede as pequenas variações naturais no tempo entre os batimentos durante o sono, estimadas pelo sensor de pulso da pulseira.</string>
     <string name="info_load_how">A pulseira classifica o total em relação às suas últimas semanas. Mais alto não é sempre melhor: uma carga constante, com dias de recuperação, costuma ser mais sustentável do que grandes picos.</string>
     <string name="info_load_what">O total da carga de treino dos últimos 7\u00A0dias, estimado pela pulseira com a frequência cardíaca e a duração dos treinos registrados.</string>
@@ -811,7 +809,6 @@
     <string name="settings_sleep_standard_short">Padrão</string>
     <string name="settings_spo2_summary_alert">%1$s\u00A0· alerta abaixo de %2$d%%</string>
     <string name="settings_stress_summary_relax">Dia todo\u00A0· lembretes para relaxar ativados</string>
-    <string name="settings_time_range">%1$s\u00A0– %2$s</string>
     <string name="settings_upd_section_auto">Verificação automática</string>
     <string name="settings_upd_section_channel">Canal de atualização</string>
     <string name="settings_upd_section_version">Versão instalada</string>
@@ -896,7 +893,7 @@
     <string name="trends_form_building_about">A carga recente é maior do que a média de 6\u00A0semanas.</string>
     <string name="trends_form_fresh">Descansado</string>
     <string name="trends_form_fresh_about">A carga recente é mais leve do que sua média de 6\u00A0semanas.</string>
-    <string name="trends_form_neutral">Carga habitual</string>
+    <string name="trends_form_neutral">Carga na média</string>
     <string name="trends_form_neutral_about">A carga recente corresponde à sua média de 6\u00A0semanas.</string>
     <string name="trends_form_note">Diferença entre as médias de carga de 6\u00A0semanas e 1\u00A0semana</string>
     <string name="trends_form_overreaching">Carga muito elevada</string>
@@ -911,8 +908,7 @@
     <string name="trends_goal_hours">%1$d\u00A0h</string>
     <string name="trends_goal_row_desc">%1$s: meta atingida em %2$d de %3$s</string>
     <string name="trends_goal_row_unknown_desc">%1$s: ainda sem medição</string>
-    <string name="trends_goal_unknown">—</string>
-    <string name="trends_highest_on">Maior valor em %1$s</string>
+    <string name="trends_highest_on">Maior valor:\u00A0%1$d\u00A0· %2$s</string>
     <string name="trends_hours">%1$d\u00A0h</string>
     <string name="trends_hrv_night">Noite de %1$s</string>
     <string name="trends_hrv_note">Tendência pessoal do pulso durante o sono</string>
@@ -922,20 +918,19 @@
     </plurals>
     <string name="trends_hrv_unit">ms</string>
     <string name="trends_load_day">%1$s\u00A0· carga\u00A0%2$d</string>
-    <string name="trends_lowest_on">Menor valor: %1$d, em %2$s</string>
+    <string name="trends_lowest_on">Menor valor:\u00A0%1$d\u00A0· %2$s</string>
     <string name="trends_mixed_month">As metas variaram ao longo do mês.</string>
     <string name="trends_mixed_week">As metas variaram ao longo da semana.</string>
     <plurals name="trends_nights">
         <item quantity="one">%1$d\u00A0noite</item>
         <item quantity="other">%1$d\u00A0noites</item>
     </plurals>
-    <string name="trends_none">—</string>
     <string name="trends_on_track">%1$s dentro da meta.</string>
     <string name="trends_percent">%1$d%%</string>
     <string name="trends_period_sub">%1$s\u00A0· %2$s</string>
     <string name="trends_readiness_note">VFC e frequência em repouso comparadas com o que é normal para você, mais o sono e a carga recente.</string>
     <string name="trends_readiness_week">Média de 7\u00A0dias: %1$d</string>
-    <string name="trends_rem_chip">REM %1$s</string>
+    <string name="trends_rem_chip">REM\u00A0%1$s</string>
     <string name="trends_short_days">%1$s abaixo da meta na maioria dos dias.</string>
     <string name="trends_short_nights">%1$s abaixo da meta na maioria das noites.</string>
     <string name="trends_spo2_range">Entre %1$d%% e %2$d%%</string>
@@ -1013,7 +1008,6 @@
     <string name="workouts_gpx">GPX</string>
     <string name="workouts_hr_avg_max">média\u00A0%1$d\u00A0· máx.\u00A0%2$d</string>
     <string name="workouts_live_bpm">bpm</string>
-    <string name="workouts_none">–</string>
     <string name="workouts_not_found">Este treino não está mais guardado no celular.</string>
     <string name="workouts_notif_open">Abrir</string>
     <string name="workouts_notif_text">Somente durante o treino</string>

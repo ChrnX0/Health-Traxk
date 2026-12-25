@@ -7,8 +7,8 @@
     <string name="ribbon_legend_high">Coração acima do seu normal</string>
     <string name="ribbon_legend_unknown">Movimento sem batimento, ou pouco histórico</string>
     <string name="ribbon_legend_shape">Mais larga é mais movimento. Dormindo, ela vai para a esquerda no sono profundo e para a direita perto de acordar. Onde ela se rompe, não houve leitura.</string>
-    <string name="ribbon_asleep_at">dormiu %1$s</string>
-    <string name="ribbon_awake_at">acordou %1$s</string>
+    <string name="ribbon_asleep_at">dormiu\u00A0%1$s</string>
+    <string name="ribbon_awake_at">acordou\u00A0%1$s</string>
     <string name="ribbon_line_sleep">Sono, %1$s</string>
     <string name="ribbon_line_nap">Cochilo, %1$s</string>
     <string name="ribbon_line_workout">%1$s, %2$s</string>

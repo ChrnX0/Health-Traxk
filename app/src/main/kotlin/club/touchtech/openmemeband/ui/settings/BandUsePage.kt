@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.countForm
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.titledRows
 import club.touchtech.openmemeband.ui.control.TestingSeal
@@ -127,7 +128,7 @@ internal fun BandUsePage(features: FeaturesViewModel = viewModel()) {
         item(key = "how") {
             Explain(
                 stringResource(R.string.band_use_how_who), stringResource(R.string.band_use_how_day),
-                stringResource(R.string.band_use_how_whole), stringResource(R.string.band_use_how_kept),
+                stringResource(R.string.band_use_how_whole), stringResource(R.string.band_use_how_kept), modifier = Modifier.onPage(),
             )
         }
     }
@@ -174,7 +175,7 @@ private fun ScreenCard(use: BandUse.Summary, today: LocalDate, clock: Clock) {
             Text(times(use.today.times), style = noteStyle(), color = c.textSecondary)
         }
         when {
-            !heardToday -> BodyNote(stringResource(R.string.band_use_last, readingTime(until, clock)))
+            !heardToday -> BodyNote(stringResource(R.string.band_use_last, readingTime(until, clock, inside = true)))
             whole.isNotEmpty() -> BodyNote(stringResource(R.string.band_use_today, clock.at(until), lasted(use.today.seconds), times(use.today.times)))
         }
         if (whole.isEmpty()) BodyNote(stringResource(R.string.band_use_first_day))
@@ -226,10 +227,10 @@ private fun WornCard(use: BandUse.Summary) {
 private fun OffRow(span: WearLog.Span, still: Boolean, zone: ZoneId, clock: Clock) {
     val day = dayName(Instant.ofEpochSecond(span.start).atZone(zone).toLocalDate())
     val from = clock.at(span.start)
-    val to = if (span.end - span.start < DAY_S) clock.at(span.end) else readingTime(span.end, clock)
+    val to = if (span.end - span.start < DAY_S) clock.at(span.end) else readingTime(span.end, clock, inside = true)
     FigureRow(
         if (still) stringResource(R.string.band_use_off_since, day, from) else day,
-        if (still) stringResource(R.string.band_use_off_still, readingTime(span.end, clock)) else stringResource(R.string.today_time_range, from, to),
+        if (still) stringResource(R.string.band_use_off_still, readingTime(span.end, clock, inside = true)) else stringResource(R.string.today_time_range, from, to),
         lasted(span.end - span.start),
     )
 }

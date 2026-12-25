@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
+import club.touchtech.openmemeband.ui.trends.LEVEL_HEIGHT
 import club.touchtech.openmemeband.ui.trends.MetricInfo
 import club.touchtech.openmemeband.ui.trends.MetricInfoDialog
 import club.touchtech.openmemeband.ui.trends.TileTitle
@@ -52,10 +53,10 @@ fun ReadinessCard(r: ReadinessDay) {
     val title = stringResource(R.string.readiness_title)
     var showInfo by rememberSaveable { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TopWithLevel(title, { score?.let { ReadinessLevelChip(it.level) } }, { showInfo = true }) {
+        TopWithLevel(title, { showInfo = true }, { score?.let { ReadinessLevelChip(it.level) } }) {
             TileTitle(R.drawable.ic_self_improvement, title, c.primary, c.text)
             if (score != null) Text(score.value.toString(), style = OmbType.figureXL, color = c.text)
         }
@@ -146,7 +147,7 @@ internal fun ReadinessLevelChip(level: Readiness.Level) {
         Readiness.Level.STEADY -> Triple(R.string.readiness_steady, c.primaryContainer, c.onPrimaryContainer)
         Readiness.Level.TAKE_IT_EASY -> Triple(R.string.readiness_take_it_easy, c.sunContainer, c.onSunContainer)
     }
-    Box(Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(container).padding(horizontal = 10.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.heightIn(min = LEVEL_HEIGHT).clip(OmbShapes.label).background(container).padding(horizontal = 10.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
         Text(stringResource(label), style = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold), color = content)
     }
 }

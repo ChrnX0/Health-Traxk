@@ -28,6 +28,7 @@ import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.trends.TileTitle
+import java.time.YearMonth
 
 /** The heart rate of the runs of some months, all [found] at one pace; null when only the resting heart rate is missing to know it. */
 internal data class HeartMonths(val found: HeartByMonth?)
@@ -53,15 +54,15 @@ internal fun HeartByMonthCard(hearts: HeartMonths, treadmill: Boolean) = DetailC
                 when {
                     last == null -> stringResource(R.string.mheart_few)
                     change == null -> stringResource(R.string.workouts_value_bpm, last.second)
-                    !change.differs -> stringResource(R.string.mheart_same, monthName(change.from.atDay(1)))
-                    change.beats < 0 -> stringResource(R.string.mheart_less, -change.beats, monthName(change.from.atDay(1)))
-                    else -> stringResource(R.string.mheart_more, change.beats, monthName(change.from.atDay(1)))
+                    !change.differs -> stringResource(R.string.mheart_same, inside(change.from))
+                    change.beats < 0 -> stringResource(R.string.mheart_less, -change.beats, inside(change.from))
+                    else -> stringResource(R.string.mheart_more, change.beats, inside(change.from))
                 },
                 style = Omb.text.figureS, color = c.text,
             )
             Note(
                 if (last == null) stringResource(R.string.mheart_few_note, HeartByMonth.MIN_RUNS, atPace)
-                else stringResource(R.string.mheart_to_run, atPace, monthName(last.first.atDay(1))),
+                else stringResource(R.string.mheart_to_run, atPace, inside(last.first)),
             )
             if (last != null && change == null) Note(stringResource(R.string.mheart_one, HeartByMonth.MIN_RUNS))
         }
@@ -80,6 +81,10 @@ internal fun HeartByMonthCard(hearts: HeartMonths, treadmill: Boolean) = DetailC
         ).map { stringResource(it) }.toTypedArray(),
     )
 }
+
+/** A [month] as a sentence says it: "julho de 2026". */
+@Composable
+private fun inside(month: YearMonth): String = monthName(month.atDay(1), inside = true)
 
 /** Each run is a dot in its month, by the beats that it comes to, and the mean of a month a line across it. */
 @Composable

@@ -52,6 +52,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -138,7 +139,7 @@ fun RecordsScreen(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel =
         if (sports.isNotEmpty()) item(key = "how") {
             val times = if (sports.any { it.times.isNotEmpty() }) listOf(R.string.records_how_times, R.string.records_how_down) else emptyList()
             val notes = listOf(R.string.records_how_same, R.string.records_how_impossible) + times + listOf(R.string.records_how_gps, R.string.records_how_out)
-            Explain(*notes.map { stringResource(it) }.toTypedArray())
+            Explain(*notes.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
         }
     }
 }
@@ -152,7 +153,7 @@ private fun NoRecords() = Card {
 /** The last record: when it was set, [what] it is of and the numbers in [cells]. */
 @Composable
 private fun Latest(at: Long, what: String, cells: @Composable () -> Unit, onOpen: () -> Unit) = Column(
-    Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).clickable(onClick = onOpen).padding(18.dp),
+    Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).clickable(onClick = onOpen).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
 ) {
     CardHead(stringResource(R.string.records_latest), dayName(at), R.drawable.ic_trophy, Omb.colors.energy)

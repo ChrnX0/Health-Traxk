@@ -9,6 +9,7 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import club.touchtech.openmemeband.ui.bandsettings.ReorderRow
 import club.touchtech.openmemeband.ui.bandsettings.moved
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -261,7 +262,7 @@ private fun GoalRow(goal: DailyGoal, beside: Boolean, canRemove: Boolean, modifi
     val name = stringResource(kind.label)
     val (disc, onDisc) = kind.discColors()
     Row(
-        modifier.fillMaxWidth().heightIn(min = 76.dp).clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).padding(start = 8.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+        modifier.fillMaxWidth().heightIn(min = 76.dp).clip(OmbShapes.group).background(c.surfaceContainer).padding(start = 8.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

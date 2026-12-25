@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.settings
 
 import club.touchtech.openmemeband.health.BandSyncPlan
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.LocalTime
 import androidx.compose.material3.Text
@@ -244,7 +245,7 @@ internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (In
                             draft = if (selected) draft or bit else draft and bit.inv()
                         }), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = draft and bit != 0, onCheckedChange = null)
-                        Text(day.getDisplayName(TextStyle.FULL_STANDALONE, locale), Modifier.padding(start = 4.dp))
+                        Text(day.getDisplayName(TextStyle.FULL_STANDALONE, locale).firstInText(), Modifier.padding(start = 4.dp))
                     }
                 }
             }

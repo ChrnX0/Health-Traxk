@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.health.napMinutes
 import club.touchtech.openmemeband.health.naps
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.Shares
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -74,6 +75,7 @@ import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.StatCard
 import club.touchtech.openmemeband.ui.today.Swatch
 import club.touchtech.openmemeband.ui.today.dayName
+import club.touchtech.openmemeband.ui.today.shortDay
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.today.title
 import club.touchtech.openmemeband.ui.today.weekdayLetter
@@ -85,8 +87,6 @@ import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.math.min
 import kotlin.math.roundToInt
-
-private const val DASH = "—"
 
 /** Week and Month sections for [SleepScreen], matching the metric detail screens' period views. Its averages are held against what was usual for them. */
 internal fun LazyListScope.sleepPeriod(
@@ -122,22 +122,18 @@ internal fun LazyListScope.sleepPeriod(
         val avgScore = data.average { it.score?.value }
         val met = counted.count { (it.asleepMin ?: 0) >= goalMin }
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.sleepContainer).padding(20.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.sleepContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.sleep_avg_per_night), style = Omb.text.chip, color = on)
-                Text(
-                    avgMin?.let { hm(it) } ?: DASH,
-                    style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em),
-                    color = on,
-                )
+                FigureText(avgMin?.let { hm(it) }, Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em), on)
                 AveragePlace(usual[NightMetric.SLEEP_MINUTES], avgMin?.toDouble(), style = Omb.text.rowSub, ink = on)
             }
             HeroStats(
                 on,
                 stringResource(R.string.sleep_avg_score) to avgScore?.toString(),
-                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted(R.plurals.count_days, counted.size)),
+                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted(R.plurals.count_nights, counted.size)),
             )
         }
     }
@@ -190,7 +186,7 @@ internal fun LazyListScope.sleepPeriod(
         item(key = "vitals") {
             val side = !largeText
             val hrv: @Composable (Modifier) -> Unit = { m ->
-                StatCard(R.drawable.ic_monitor_heart, stringResource(R.string.sleep_hrv), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) } ?: DASH, m) {
+                StatCard(R.drawable.ic_monitor_heart, stringResource(R.string.sleep_hrv), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) }, m) {
                     AveragePlace(usual[NightMetric.HRV], avgHrv)
                 }
             }
@@ -205,9 +201,9 @@ internal fun LazyListScope.sleepPeriod(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (avgHr != null || avgSpo2 != null) {
                     AdaptiveCards(
-                        { m -> StatCard(R.drawable.ic_favorite, stringResource(R.string.sleep_avg_hr), avgHr?.let { stringResource(R.string.sleep_bpm, it) } ?: DASH, m.fillMaxHeight()) },
+                        { m -> StatCard(R.drawable.ic_favorite, stringResource(R.string.sleep_avg_hr), avgHr?.let { stringResource(R.string.sleep_bpm, it) }, m.fillMaxHeight()) },
                         { m ->
-                            StatCard(R.drawable.ic_water_drop, stringResource(R.string.sleep_avg_spo2), avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: DASH, m.fillMaxHeight()) {
+                            StatCard(R.drawable.ic_water_drop, stringResource(R.string.sleep_avg_spo2), avgSpo2?.let { stringResource(R.string.trends_percent, it) }, m.fillMaxHeight()) {
                                 AveragePlace(usual[NightMetric.SPO2], avgSpo2?.toDouble())
                             }
                         },
@@ -258,10 +254,9 @@ internal fun LazyListScope.sleepPeriod(
                                 subtitle = sub,
                                 onClick = if (d.main != null) ({ onOpenDay(d.date) }) else null,
                                 trailing = {
-                                    Text(
-                                        (d.asleepMin ?: d.night?.asOne?.let { it.recordedSleepMinutes ?: it.inBedMinutes })?.let { hm(it) } ?: DASH,
-                                        style = OmbType.figureM.copy(fontSize = 18.sp),
-                                        color = if (d.asleepMin != null) c.text else c.textSecondary,
+                                    FigureText(
+                                        (d.asleepMin ?: d.night?.asOne?.let { it.recordedSleepMinutes ?: it.inBedMinutes })?.let { hm(it) },
+                                        OmbType.figureM.copy(fontSize = 18.sp), if (d.asleepMin != null) c.text else c.textSecondary,
                                     )
                                 },
                             )
@@ -337,8 +332,6 @@ internal fun NightBars(
     val gapDp = if (month) 3.dp else 8.dp
     val stub = c.textSecondary.copy(alpha = 0.2f)
     val lineColor = c.textSecondary.copy(alpha = 0.7f)
-    val locale = uiLocale()
-    val shortDay = remember(locale) { ShortDate.IN_PERIOD.format(locale) }
     fun opens(d: SleepPeriodDay) = !d.date.isAfter(today) && d.main != null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChartScrub(
@@ -347,7 +340,7 @@ internal fun NightBars(
             // Touch a night for its value; the arrow says a second tap opens it.
             tip = { i ->
                 days.getOrNull(i)?.let { d ->
-                    value(d)?.let { stringResource(R.string.today_sub, shortDay.format(d.date), say(it) + if (opens(d)) " ›" else "") }
+                    value(d)?.let { stringResource(R.string.today_sub, shortDay(d.date), say(it) + if (opens(d)) " ›" else "") }
                 }
             },
             modifier = Modifier.fillMaxWidth(),

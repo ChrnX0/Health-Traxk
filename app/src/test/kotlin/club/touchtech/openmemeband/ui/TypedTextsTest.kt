@@ -121,7 +121,7 @@ class TypedTextsTest : WholeTexts() {
         atEach(sizes) { size ->
             go(Route.Symptoms)
             tap("Dor de cabeça Hoje")
-            assertSees("Apagar do diário")
+            assertSees("Excluir do diário")
             assertWhole("the symptom at $size")
         }
     }

@@ -242,7 +242,7 @@ private fun AppGroup(app: BandApp, bundled: BundledApp?, enabled: Boolean, onUpd
 private fun PreviewCard(state: NavState, connected: Boolean, autoOpen: Boolean, canInstall: Boolean, busy: Boolean, onFix: () -> Unit) {
     val c = Omb.colors
     TextWithSide(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.mintContainer).padding(20.dp), gap = 16.dp, below = 16.dp, leads = true,
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.mintContainer).padding(20.dp), gap = 16.dp, below = 16.dp, leads = true,
         side = { BandPreview() },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -334,7 +334,7 @@ private fun ShowsCard() {
         R.string.bandsettings_nav_shows_phone, R.string.bandsettings_nav_shows_arrived,
     )
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surfaceContainer).padding(16.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.bandsettings_nav_shows), style = Omb.text.rowTitle, color = c.text)

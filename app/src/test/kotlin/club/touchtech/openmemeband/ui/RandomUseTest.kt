@@ -296,7 +296,7 @@ class RandomUseTest : RealUse() {
                 val live = texts.firstOrNull { "Ao vivo" in it }?.let { Regex("Ao vivo (\\d+) bpm").find(it)?.groupValues?.get(1)?.toInt() }
                 if (near && bpm > 0 && live != bpm) add("Hoje's live pulse is $live, not $bpm")
                 if ((!near || bpm == 0) && live != null) add("Hoje has a live pulse of $live")
-                if (near && !has(grouped(steps)) && !(young && (has("Passos: —") || byMinute.any { has("Passos: $it,") }))) add("Hoje hasn't $steps steps")
+                if (near && !has(grouped(steps)) && !(young && (has("Passos: sem dados") || byMinute.any { has("Passos: $it,") }))) add("Hoje hasn't $steps steps")
                 stepsBefore?.let { if (it != steps && it > 999 && has("Passos: ${grouped(it)}")) add("Hoje still has yesterday's $it steps") }
             }
             tab == "Controle" -> if (near && "$alarm" !in row("Alarmes")) add("Controle says ${row("Alarmes")}, not the alarm at $alarm")

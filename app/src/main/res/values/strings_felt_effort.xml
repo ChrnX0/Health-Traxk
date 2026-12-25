@@ -6,7 +6,7 @@
     <string name="felt_whole">Think of the whole workout, not only of its end.</string>
     <string name="felt_give">Give a rating</string>
     <string name="felt_change">Change the rating</string>
-    <string name="felt_remove">Take the rating back</string>
+    <string name="felt_remove">Delete the rating</string>
     <string name="felt_of_ten">%1$d\u00A0of\u00A010</string>
 
     <!-- The words of the published scale (Foster et al. 2001). It has none for 6, 8 and 9: the app says which ones they are between. -->

@@ -189,7 +189,7 @@ class ChangedMeanwhileTest : RealApp() {
     fun `two personal alerts are both turned on`() {
         open()
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        together("VFC baixa para você", "Noites pelo menos 1 h mais curtas que o habitual")
+        together("VFC baixa para você", "Noites pelo menos 1 h mais curtas que o seu normal")
         assertEquals(setOf(Kind.HRV_DOWN, Kind.SHORT_SLEEP), PersonalAlertNotifier.choices(app).kinds)
     }
 }

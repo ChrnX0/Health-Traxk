@@ -412,7 +412,8 @@ class WholePagesTest : WholeTexts() {
             assertSees(times)
             return still()
         }
-        atEverySize { look("22:45–23:40, 02:38–03:20, 06:12–06:58.") }
+        val off = listOf("22:45" to "23:40", "02:38" to "03:20", "06:12" to "06:58")
+        atEverySize { look(off.joinToString(postfix = ".") { (from, to) -> app.resources.getString(R.string.today_time_range, from, to).replace('\u00a0', ' ') }) }
         another()
         show("en-rUS", 2f, twelve = true, width = 320)
         assertEquals(emptyList<String>(), look("10:45 PM–11:40 PM, 2:38 AM–3:20 AM, 6:12 AM–6:58 AM."))

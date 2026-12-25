@@ -52,6 +52,7 @@ import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.control.momentText
@@ -112,7 +113,7 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
             card("device") { Device(model, state, onPerson = { pairing.open() }, onForget = { forgetting = true }) }
         } else {
             if (readings.isNotEmpty()) card("over-time") { OverTime(model) { navigator.push(Route.OtherAppMetric(it)) } }
-            if (none) card("intro") { Text(stringResource(model.pick(R.string.omron_scale_intro, R.string.omron_monitor_intro)), Modifier.padding(horizontal = 4.dp), style = Omb.text.body, color = Omb.colors.text) }
+            if (none) card("intro") { Text(stringResource(model.pick(R.string.omron_scale_intro, R.string.omron_monitor_intro)), Modifier.onPage(), style = Omb.text.body, color = Omb.colors.text) }
             card("risk") { StatusBanner(Tone.WARN, Indicator.DOT, stringResource(R.string.omron_risk), stringResource(R.string.omron_risk_sub), null, {}) }
             card("pair") { PillButton(stringResource(R.string.omron_pair), { pairing.open() }, Modifier.fillMaxWidth(), large = true) }
             card("other-way") { OtherWay(byConnect) { navigator.push(if (byConnect == null) Route.SettingsSub(SettingsPage.OTHER_APPS) else Route.OtherAppMetric(model.kinds.first())) } }
@@ -127,7 +128,7 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
         if (deleting) {
             ConfirmDialog(
                 question = stringResource(R.string.omron_delete_question, own.reading.figure()),
-                confirm = stringResource(R.string.cpap_erase_do),
+                confirm = stringResource(R.string.alarms_delete),
                 onConfirm = {
                     deleting = false
                     shown = null
@@ -232,11 +233,11 @@ private fun Device(model: OmronModel, state: OmronReader.State, onPerson: () -> 
 @Composable
 private fun OtherWay(last: Long?, onOpen: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
     SectionTitle(stringResource(R.string.omron_other_way))
-    if (last == null) Text(stringResource(R.string.omron_other_way_sub), Modifier.padding(horizontal = 4.dp), style = Omb.text.body, color = Omb.colors.text)
+    if (last == null) Text(stringResource(R.string.omron_other_way_sub), Modifier.onPage(), style = Omb.text.body, color = Omb.colors.text)
     RowGroup {
         row {
             if (last == null) NavRow(stringResource(R.string.hcx_others_title), stringResource(R.string.omron_others_sub), onClick = onOpen)
-            else NavRow(stringResource(R.string.omron_comes), stringResource(R.string.omron_comes_last, whenText(last)), onClick = onOpen)
+            else NavRow(stringResource(R.string.omron_comes), stringResource(R.string.omron_comes_last, whenText(last, inside = true)), onClick = onOpen)
         }
     }
 }
@@ -248,14 +249,14 @@ private fun Notes(model: OmronModel, proven: Boolean) {
         R.string.omron_note_reads, R.string.omron_note_kept, model.pick(R.string.omron_note_scale, R.string.omron_note_monitor), R.string.omron_note_clock,
         R.string.omron_note_unseen.takeIf { !proven }, model.pick(R.string.omron_note_estimates, R.string.omron_note_doctor),
     )
-    Explain(*notes.map { stringResource(it) }.toTypedArray(), label = stringResource(R.string.ux_how_it_works))
+    Explain(*notes.map { stringResource(it) }.toTypedArray(), label = stringResource(R.string.ux_how_it_works), modifier = Modifier.onPage())
 }
 
 /** Last, as after years of them nobody would get to what comes after. */
 private fun LazyListScope.measured(months: Map<YearMonth, List<OwnReading<OmronReading>>>, onOpen: (OwnReading<OmronReading>) -> Unit) {
     if (months.isNotEmpty()) card("measured") { SectionTitle(stringResource(R.string.omron_measured)) }
     months.forEach { (month, readings) ->
-        if (months.size > 1) card("$month") { SectionTitle(monthName(month.atDay(1)).replaceFirstChar(Char::titlecase)) }
+        if (months.size > 1) card("$month") { SectionTitle(monthName(month.atDay(1))) }
         rowItems(readings, key = { "reading-${it.id}" }, gap = CARD_GAP) { own ->
             FigureRow(own.moment(), own.reading.beside(), own.reading.figure(), onClick = { onOpen(own) })
         }

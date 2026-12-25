@@ -11,9 +11,9 @@
     <string name="wcal_total">As barras têm só as calorias da atividade. A pulseira também manda um total maior para o treino e não diz do que é feita a diferença.</string>
     <string name="wcal_estimate">São estimativas da pulseira. Num estudo com sete outros aparelhos de pulso, nenhum acertou as calorias com erro menor que 20%. Use para comparar seus treinos entre si.</string>
     <string name="wmeasure_title">Mais medidas deste treino</string>
-    <string name="wmeasure_max">máx. %1$s</string>
+    <string name="wmeasure_max">máx.\u00A0%1$s</string>
     <string name="wmeasure_per_min">%1$s\u00A0por minuto</string>
-    <string name="wmeasure_best">melhor: %1$s</string>
+    <string name="wmeasure_best">melhor:\u00A0%1$s</string>
     <string name="wmeasure_lengths">Piscinas</string>
     <string name="wmeasure_pool">de %1$s\u00A0m</string>
     <string name="wmeasure_strokes">Braçadas</string>

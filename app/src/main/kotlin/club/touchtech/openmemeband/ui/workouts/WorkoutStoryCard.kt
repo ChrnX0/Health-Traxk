@@ -77,7 +77,7 @@ internal fun WorkoutConclusion(page: WorkoutStoryPage, zone: ZoneId) {
     @Composable
     fun figure(value: Int) = if (inPace) stringResource(R.string.workouts_value_pace, pace(value)) else stringResource(R.string.workouts_value_bpm, value)
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(

@@ -71,6 +71,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.RowIconButton
 import club.touchtech.openmemeband.ui.nav.nav
@@ -278,7 +279,7 @@ private fun DarkCover(onReveal: () -> Unit) = OwnWindow(onReveal) {
 
 @Composable
 private fun Tension(title: String, value: Int?, onPick: (Int) -> Unit) =
-    ScalePills(title, stringResource(R.string.traxk_breath_calm), stringResource(R.string.traxk_breath_tense), value, onPick)
+    ScalePills(title, stringResource(R.string.traxk_breath_calm), stringResource(R.string.traxk_breath_tense), value, Modifier.onPage(), onPick)
 
 /** The median of at least three readings; fewer say too little. */
 private fun medianOf(beats: List<Pair<Int, Int>>): Int? = beats.map { it.second }.sorted().takeIf { it.size >= 3 }?.let { it[it.size / 2] }

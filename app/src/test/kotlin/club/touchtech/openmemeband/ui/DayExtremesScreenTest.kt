@@ -65,7 +65,7 @@ class DayExtremesScreenTest : RealApp() {
         show()
         says("Mais alto 152 bpm 18:31 · Treino de força")
         says("Mais baixo 47 bpm 04:10 · dormindo")
-        assertSees("47–152")
+        assertSees("47 – 152")
         assertFalse("said once, below the chart", sees("Máximo de"))
         tap("Como é calculado")
         assertSees("resumo do dia que a pulseira envia")
@@ -87,7 +87,7 @@ class DayExtremesScreenTest : RealApp() {
         show()
         says("Mais alto 140 bpm 20:10")
         says("Mais baixo 60 bpm 00:00")
-        assertSees("60–140")
+        assertSees("60 – 140")
     }
 
     @Test
@@ -169,7 +169,7 @@ class DayExtremesScreenTest : RealApp() {
             "avg_spo2" to 97, "min_spo2" to 88, "min_spo2_ts" to at(3, 12),
         )
         show(period = Period.WEEK)
-        assertSees("47–171")
+        assertSees("47 – 171")
         back()
         go(Route.MetricDetail(Metric.SPO2, day, Period.WEEK))
         assertSees("88%")

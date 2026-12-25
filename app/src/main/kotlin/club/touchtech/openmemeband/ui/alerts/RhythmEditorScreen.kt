@@ -203,7 +203,7 @@ fun RhythmEditorScreen(event: Int?) {
 private fun Timeline(rhythm: List<VibrationSegment>) {
     val words = if (rhythm.isEmpty()) null else rhythmWords(rhythm)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(OmbShapes.group).background(Omb.colors.surface).padding(12.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(OmbShapes.inner).background(Omb.colors.surface).padding(12.dp), contentAlignment = Alignment.Center) {
             if (words == null) {
                 Text(stringResource(R.string.vib_empty), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             } else {

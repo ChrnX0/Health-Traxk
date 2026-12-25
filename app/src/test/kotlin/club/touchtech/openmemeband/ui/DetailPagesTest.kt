@@ -167,7 +167,7 @@ class DetailPagesTest : RealApp() {
         back()
         tap("Histórico")
         assertSees("VFC noturna")
-        assertSees("Dentro do habitual")
+        assertExactly("No seu normal")
         assertSees("de $low a $high ms")
     }
 

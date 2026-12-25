@@ -75,7 +75,7 @@ class TurnedWindowsTest : WholeTexts() {
     fun `what is being asked`() = assertStay(
         Window(Route.Alarms, "09:00 Todos os dias", "Excluir", says = "Excluir o alarme 09:00?"),
         Window(Route.Tasks, "Pagar a conta de luz", "Excluir", says = "Excluir “Pagar a conta de luz”?"),
-        Window(Route.SettingsSub(SettingsPage.GUIDANCE), "Restaurar temas, frequência e tom", says = "Voltar aos temas"),
+        Window(Route.SettingsSub(SettingsPage.GUIDANCE), "Restaurar temas, frequência e tom", says = "Restaurar os temas"),
         Window(Route.SettingsSub(SettingsPage.RETENTION), "7 dias", says = "Apagar os itens mais antigos?"),
         Window(Route.PhoneAlarm, "Tocar também na pulseira", says = "Permitir acesso às notificações"),
         Window(Route.Alerts, "Mostrar chamadas recebidas", says = "Chamadas na pulseira"),

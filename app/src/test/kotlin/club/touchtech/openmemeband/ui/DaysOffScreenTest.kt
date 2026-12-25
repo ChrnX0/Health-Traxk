@@ -97,7 +97,7 @@ class DaysOffScreenTest : RealApp() {
         assertFalse(band.daysOff.works(today))
         assertTrue(band.daysOff.works(back))
         val card = "07:00 Dias de trabalho Próximo toque:"
-        assertTrue("${texts()}", await { texts().any { it.startsWith(card) && "${back.dayOfMonth} de" in it } })
+        assertTrue("${texts()}", await { texts().any { it.startsWith(card) && "${back.dayOfMonth} " in it } })
         assertFalse(sees("Toca em feriado"))
     }
 
@@ -317,7 +317,7 @@ class DaysOffScreenTest : RealApp() {
         tap("Salvar")
         assertTrue(await { band.daysOff.works(saturday) })
         val row = texts().first { it.startsWith("Dia de trabalho ") }
-        assertTrue(row, Regex("Dia de trabalho sáb\\., ${saturday.dayOfMonth} de \\w+\\.( de \\d+)? · todo ano").matches(row))
+        assertTrue(row, Regex("Dia de trabalho Sáb\\. ${saturday.dayOfMonth} \\p{L}{3}\\.( \\d{4})? · todo ano").matches(row))
     }
 
     @Test

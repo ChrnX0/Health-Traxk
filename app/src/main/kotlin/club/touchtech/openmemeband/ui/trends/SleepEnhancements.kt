@@ -53,12 +53,14 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeLines
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -85,7 +87,7 @@ internal fun MorningSummaryCard(observations: List<MorningSummary.Observation>) 
             }
         }
         Text(stringResource(R.string.traxk_morning_local_note), style = Omb.text.meta, color = c.textSecondary)
-        TextButton(onClick = { showEvidence = !showEvidence }) {
+        TextButton(onClick = { showEvidence = !showEvidence }, Modifier.inLine()) {
             Text(stringResource(if (showEvidence) R.string.traxk_morning_hide_evidence else R.string.traxk_morning_evidence))
         }
     }
@@ -398,7 +400,7 @@ internal fun SleepPeriodComparisonCard(
             Text(stringResource(R.string.traxk_sleep_cmp_need_more), style = Omb.text.rowSub, color = c.textSecondary)
         }
         if (onToggleExcludeAtypical != null) {
-            TextButton(onClick = onToggleExcludeAtypical) {
+            TextButton(onClick = onToggleExcludeAtypical, Modifier.inLine()) {
                 Text(
                     stringResource(
                         if (excludeAtypical) R.string.traxk_sleep_cmp_include_atypical
@@ -462,7 +464,7 @@ internal fun SleepInterruptionsCard(interruptions: SleepInterruptions, offWrist:
             )
         }
         if (offWrist.times.isNotEmpty()) {
-            val times = offWrist.times.map { "${clock(it.start, zone)}–${clock(it.end, zone)}" }.joinToString(", ")
+            val times = offWrist.times.map { stringResource(R.string.today_time_range, clock(it.start, zone), clock(it.end, zone)) }.joinToString(", ")
             Text(stringResource(if (offWrist.noted) R.string.traxk_interruptions_noted else R.string.traxk_interruptions_worn, times), style = Omb.text.body, color = c.text)
         }
         if (interruptions.gapCount > 0) {
@@ -557,7 +559,7 @@ internal fun FactorComparisonCard(nights: List<RoutineExperiment.NightRow>) {
         }
         if (automatic) Text(stringResource(R.string.traxk_exp_automatic), style = Omb.text.meta, color = c.textSecondary)
         if (experiment.withDays.isNotEmpty() || experiment.withoutDays.isNotEmpty()) {
-            TextButton(onClick = { showNights = !showNights }) {
+            TextButton(onClick = { showNights = !showNights }, Modifier.inLine()) {
                 Text(stringResource(if (showNights) R.string.traxk_evidence_hide_nights else R.string.traxk_evidence_show_nights))
             }
             if (showNights) {
@@ -586,7 +588,8 @@ private fun factorName(key: String?): String = when (key) {
 @Composable
 private fun ExperimentNights(title: String, days: List<Long>, minutes: Map<Long?, Int?>) {
     val date = ShortDate.WEEKDAY.format(uiLocale())
-    val lines = days.map { day -> "${date.format(LocalDate.ofEpochDay(day))}: ${minutes[day]?.let { hm(it) } ?: "—"}" }
+    val none = stringResource(R.string.no_data)
+    val lines = days.map { day -> "${date.format(LocalDate.ofEpochDay(day)).firstInText()}: ${minutes[day]?.let { hm(it) } ?: none}" }
     Text("$title (${days.size})", style = Omb.text.meta, color = Omb.colors.text)
     if (lines.isNotEmpty()) WholeLines(lines.joinToString("\n"), Omb.text.meta, Omb.colors.textSecondary)
 }

@@ -227,7 +227,7 @@ class LowWindowsTest : WholeTexts() {
         }
         reach("Dias para tentar sincronizar ao acordar")
         assertSees("Escolha os dias")
-        reach("sábado")
+        reach("Sábado")
         tap("Salvar")
         assertGone("Escolha os dias")
         assertSees("6 de 7 dias selecionados")
