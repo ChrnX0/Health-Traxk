@@ -147,9 +147,9 @@ class OpenDuringASyncTest : InTheMorning() {
         see(Route.Sleep())
         tap("Comparar com outras noites")
         tap("Treinou no dia")
-        assertSees("Com: 1 · Sem: 6")
+        assertSees("Noites com: 1 · sem: 6")
         sync { strength(at("18:00", 1)) }
-        assertSees("Com: 2 · Sem: 5")
+        assertSees("Noites com: 2 · sem: 5")
     }
 
     @Test

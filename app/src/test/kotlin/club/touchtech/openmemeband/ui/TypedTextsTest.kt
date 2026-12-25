@@ -167,7 +167,7 @@ class TypedTextsTest : WholeTexts() {
         back()
         tap("Todas")
         tap("Relatório de saúde em PDF")
-        assertKeeps("Contexto", 500)
+        assertKeeps("Observações", 500)
     }
 
     private fun assertKeeps(label: String, letters: Int) {

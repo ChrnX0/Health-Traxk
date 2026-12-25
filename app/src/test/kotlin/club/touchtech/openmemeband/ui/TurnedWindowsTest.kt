@@ -65,7 +65,7 @@ class TurnedWindowsTest : WholeTexts() {
         Window(Route.SettingsSub(SettingsPage.COMPARE_SOURCES), "Dia", says = "Selecionar data"),
         Window(Route.SettingsSub(SettingsPage.CONNECTION), "Conexões recentes", says = "Conexões recentes"),
         Window(Route.SettingsSub(SettingsPage.CONNECTION), "Agenda uma sincronização extra", says = "Escolha um horário"),
-        Window(Route.SettingsSub(SettingsPage.CONNECTION), "Dias da tentativa ao despertar", says = "Escolha os dias"),
+        Window(Route.SettingsSub(SettingsPage.CONNECTION), "Dias para tentar sincronizar ao acordar", says = "Escolha os dias"),
         Window(Route.SettingsSub(SettingsPage.SLEEP_TRACKING), "Dias do resumo matinal", says = "Escolha os dias"),
         Window(Route.SettingsSub(SettingsPage.SENSOR_PROFILES), "Ver mudanças", says = "Isto muda na pulseira"),
         Window(Route.Tasks, "Pagar a conta de luz", "Início", says = "Selecionar data"),
