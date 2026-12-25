@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On the page of a squat, a bench press or a deadlift: where the person's load stands among people who compete, and which of the three the exercise is. -->
+<resources>
+    <string name="comp_title">Among people who compete</string>
+    <!-- After a number or a range, "5 to 13 in 100", and the next sentence says what these people do. -->
+    <string name="comp_of_100">in 100</string>
+    <string name="comp_under">Fewer than\u00A0%1$d</string>
+    <string name="comp_over">More than\u00A0%1$d</string>
+    <!-- %1$s: "40 to 44". -->
+    <string name="comp_men">Lift less than you, among the men aged %1$s and of about your weight who compete in this lift.</string>
+    <string name="comp_women">Lift less than you, among the women aged %1$s and of about your weight who compete in this lift.</string>
+
+    <!-- The loads of these people, from the heaviest down, with the person's own among them. -->
+    <string name="comp_above">Above %1$d in 100</string>
+    <string name="comp_above_half">Above half of them</string>
+    <string name="comp_you">You</string>
+    <string name="comp_weight">Your weight</string>
+    <string name="comp_times">Times your weight</string>
+    <string name="comp_note">These people train to compete: to lift less than half of them is no weakness.</string>
+
+    <!-- What the comparison lacks. -->
+    <string name="comp_lacks_estimate">The comparison needs a set of up to 10\u00A0reps with your heaviest load.</string>
+    <string name="comp_lacks_profile">With your profile, the app shows where your load stands among the people who compete in this lift.</string>
+    <string name="comp_lacks_age">The comparison only holds from %1$d\u00A0to\u00A0%2$d\u00A0years of age, by your age on the day of the record.</string>
+    <!-- %1$s: "57 to 165 kg". -->
+    <string name="comp_lacks_weight">The comparison only holds for people who weigh %1$s, at your age and of your sex. Beyond that, few people compete.</string>
+
+    <!-- Which of the three the exercise is: the row and its sheet. -->
+    <string name="comp_compare">Compare with people who compete</string>
+    <string name="comp_which">Tap to say which lift this is</string>
+    <string name="comp_not">Don\'t compare</string>
+    <string name="comp_ask">Which of these lifts is this exercise? If it is one of them, the app shows where your load stands among the people who compete.</string>
+    <string name="comp_squat">Barbell squat</string>
+    <string name="comp_squat_sub">Bar on the back, no machine</string>
+    <string name="comp_bench">Barbell bench press</string>
+    <string name="comp_bench_sub">On a flat bench, no machine</string>
+    <string name="comp_deadlift">Deadlift</string>
+    <string name="comp_deadlift_sub">Bar from the floor until you stand, conventional or sumo</string>
+    <string name="comp_none">None of them</string>
+    <string name="comp_none_sub">With dumbbells, on a machine or in another way</string>
+
+    <!-- How it is worked out. -->
+    <string name="comp_how_who">The people you are compared with compete in powerlifting, the sport of the squat, the bench press and the deadlift. They are some 185,000, at meets from December 2021 to December 2026 that test for drugs, with no suits or knee wraps that help to lift more. They train for it and don\'t stand for people in general.</string>
+    <string name="comp_how_data">The app took these loads from the open results of the OpenPowerlifting project, with a calculation of its own: they are no official table. With people who were left out of it, each load fell some 2\u00A0people in 100 away from its right place, and 13 at worst.</string>
+    <string name="comp_how_range">The 1RM is an estimate, so your place is a range: for about 2\u00A0in 3\u00A0people, the heaviest load that they would lift once is inside it. A set of 1\u00A0rep needs no estimate and gives a single number. Your age and weight are those of the day of the record.</string>
+    <string name="comp_how_rules">At a meet, the squat goes down until the hips pass the line of the knees, the bench press stops at the chest before going up, and the load counts the weight of the bar. Done in another way, or without counting the bar, the exercise doesn\'t compare.</string>
+    <string name="comp_how_goal">The loads in the list are the ones that these people lifted once. They are no goals and no loads to try.</string>
+</resources>
