@@ -189,7 +189,7 @@ class OpenDuringASyncTest : InTheMorning() {
         tap("Leituras diárias")
         assertTrue("${texts()}", await { nodes().any { "Revisar relatório" in words(it) && it.config.getOrNull(SemanticsProperties.Disabled) == null } })
         sync { store.putMinutes(offset, listOf(MinuteSample(at("08:00", 2), steps = 6_000))) }
-        settle(1500)
+        waitForReaders()
         tap("Revisar relatório")
         val report = reviewedReport()
         val day = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag("pt-BR")).format(LocalDate.now().minusDays(2))

@@ -9,14 +9,18 @@ import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SoftwareKeyStore
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import java.io.File
+import java.time.Duration
 
 /** What each screen says when the band refuses, stays silent or keeps its own value. */
 class BandAnswersTest : RealApp() {
@@ -66,10 +70,27 @@ class BandAnswersTest : RealApp() {
         flip(0)
         val menu = band.appMenu.value
         val workouts = band.workoutList.value
-        band.busyMs = 100
+        band.busyMs = band.answerMs
         tap("Salvar")
         assertTrue("the apps", await { !menu.contentEquals(band.appMenu.value) })
         assertTrue("the workouts", await { !workouts.contentEquals(band.workoutList.value) })
+    }
+
+    /** They were on their way as the connection ended. */
+    @Test
+    fun `answers that come after the band has gone tell nothing of it`() {
+        openConnected()
+        val features = app.features
+        fun told() = features.bandSettings.values.value.keys
+        assertTrue("${told()}", await { SettingKind.HEART_RATE in told() && features.alarms.book.value != null })
+        band.answerMs = 500
+        features.bandSettings.retry(SettingKind.HEART_RATE)
+        features.alarms.refresh()
+        band.disconnect()
+        assertTrue("${told()}", await { told().isEmpty() && features.alarms.book.value == null })
+        pass(Duration.ofSeconds(2))
+        assertEquals(emptySet<SettingKind>(), told())
+        assertNull("its alarms", features.alarms.book.value)
     }
 
     @Test
