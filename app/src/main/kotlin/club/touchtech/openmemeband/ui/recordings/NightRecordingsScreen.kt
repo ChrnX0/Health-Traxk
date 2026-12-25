@@ -34,6 +34,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.card
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.components.rowItems
@@ -127,7 +128,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
         }
         card("notes") {
             val notes = listOfNotNull(R.string.rec_note_needs, R.string.rec_note_unseen.takeIf { !proven }, R.string.rec_note_room, R.string.rec_note_file, R.string.rec_note_doctor)
-            Explain(*notes.map { stringResource(it) }.toTypedArray())
+            Explain(*notes.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
         }
         // Last, as after years of them nobody would get to what comes after.
         nights?.let { all ->
@@ -144,7 +145,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
             }
             val months = all.groupBy { YearMonth.from(it.woke) }
             months.forEach { (month, ofMonth) ->
-                if (months.size > 1) card("$month") { SectionTitle(monthName(month.atDay(1)).replaceFirstChar(Char::titlecase)) }
+                if (months.size > 1) card("$month") { SectionTitle(monthName(month.atDay(1))) }
                 rowItems(ofMonth, key = { it.key }, gap = CARD_GAP) { night -> NightRow(night) { navigator.push(Route.NightRecording(night.key)) } }
             }
         }

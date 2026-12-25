@@ -98,7 +98,7 @@ class SettingWordsTest : RealApp() {
         open()
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
         tap("Restaurar temas, frequência e tom")
-        assertSees("Voltar aos temas, à frequência e ao tom iniciais?")
+        assertSees("Restaurar os temas, a frequência e o tom iniciais?")
         tap("Restaurar")
     }
 

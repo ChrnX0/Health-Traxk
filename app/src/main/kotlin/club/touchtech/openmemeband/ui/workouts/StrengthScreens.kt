@@ -243,7 +243,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     if (deleting) {
         OmbDialog(
             onDismiss = { deleting = false },
-            title = { Text(stringResource(R.string.traxk_strength_delete)) },
+            title = { Text(stringResource(R.string.traxk_strength_delete_q)) },
             confirmButton = {
                 PillButton(stringResource(R.string.traxk_strength_delete), {
                     StrengthLogStore.delete(context, id)

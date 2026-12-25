@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.settings
 
 import club.touchtech.openmemeband.health.BandSyncPlan
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.LocalTime
 import androidx.compose.material3.Text
@@ -18,12 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalConfiguration
 import java.time.DayOfWeek
 import java.time.format.TextStyle
-import android.app.Activity
 import android.content.Intent
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,16 +29,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.data.CompanionLink
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.service.BandService
-import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbDialog
@@ -160,19 +154,11 @@ private fun ConnectionHistoryRow() {
 @Composable
 private fun CompanionRow(address: String?) {
     val context = LocalContext.current
-    val resources = LocalResources.current
-    val messages: AppMessages = viewModel()
     val tick = rememberSettingsResumeTick()
     var refresh by remember { mutableIntStateOf(0) }
-    val associated = remember(address, tick, refresh) { address != null && runCatching { CompanionLink.isAssociated(context, address) }.getOrDefault(false) }
+    val associated = remember(address, tick, refresh) { context.isCompanion(address) }
     var asking by rememberSaveable { mutableStateOf(false) }
-    val dialog = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK && address != null) {
-            // Android 10–12 report the new association only through this result.
-            CompanionLink.observe(context, address)
-        }
-        refresh++
-    }
+    val register = rememberCompanionRequest(address) { refresh++ }
     SettingsSwitchRow(
         stringResource(R.string.companion_title),
         stringResource(if (address == null) R.string.settings_band_none else R.string.settings_companion_sub),
@@ -195,13 +181,7 @@ private fun CompanionRow(address: String?) {
             companionPermissionSpec(),
             onAllow = {
                 asking = false
-                CompanionLink.associate(
-                    activityContext = context,
-                    address = address,
-                    launch = { dialog.launch(IntentSenderRequest.Builder(it).build()) },
-                    onDone = { refresh++ },
-                    onFailed = { error -> messages.show(resources.getString(R.string.companion_failed, error?.toString() ?: "?")) },
-                )
+                register()
             },
             onDismiss = { asking = false },
         )
@@ -265,7 +245,7 @@ internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (In
                             draft = if (selected) draft or bit else draft and bit.inv()
                         }), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = draft and bit != 0, onCheckedChange = null)
-                        Text(day.getDisplayName(TextStyle.FULL_STANDALONE, locale), Modifier.padding(start = 4.dp))
+                        Text(day.getDisplayName(TextStyle.FULL_STANDALONE, locale).firstInText(), Modifier.padding(start = 4.dp))
                     }
                 }
             }

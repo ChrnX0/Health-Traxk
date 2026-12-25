@@ -50,6 +50,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.TextButton
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.features.tellsEndOf
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
@@ -177,7 +178,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                         )
                     } else {
                         PillButton(
-                            stringResource(R.string.mode_start, lastDayName(to)),
+                            stringResource(R.string.mode_start, dayName(to, inside = true)),
                             {
                                 if (chosen != null) {
                                     features.changeMode { start(chosen, to, silence, alarms && connected && on > 0, measure && canMeasure, from) }
@@ -224,7 +225,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                     )
                     if (!connected) BodyNote(stringResource(R.string.band_not_connected))
                     if (elsewhere) BodyNote(stringResource(R.string.mode_other_band))
-                    TextButton(onClick = { features.changeMode { forget(owed) } }, enabled = !busy) { Text(stringResource(R.string.mode_forget)) }
+                    TextButton(onClick = { features.changeMode { forget(owed) } }, Modifier.inLine(), enabled = !busy) { Text(stringResource(R.string.mode_forget)) }
                 }
             }
         }
@@ -291,7 +292,7 @@ private const val SHOWN = 5
 private fun DayFields(from: LocalDate, to: LocalDate, firstUntil: LocalDate, lastFrom: LocalDate?, lastUntil: LocalDate, onChange: (LocalDate, LocalDate) -> Unit) {
     var pickingFirst by rememberSaveable { mutableStateOf(false) }
     var pickingLast by rememberSaveable { mutableStateOf(false) }
-    val days = listOf(dayWithYear(from), dayWithYear(to))
+    val days = listOf(dayName(from), dayName(to))
     // The icon, the space beside it and the sides of a field.
     AdaptiveFields(
         days, Omb.text.rowTitle.copy(fontSize = 16.sp), gap = 10.dp, inset = 62.dp,
@@ -305,14 +306,6 @@ private fun DayFields(from: LocalDate, to: LocalDate, firstUntil: LocalDate, las
 }
 
 private const val YEARS_BACK = 10
-
-/** [dayName], with the year where it isn't this one. */
-@Composable
-private fun dayWithYear(day: LocalDate): String = if (day.year == currentDate().year) dayName(day) else ShortDate.YEAR.format(uiLocale()).format(day)
-
-/** [dayName] inside a sentence: "Turn on until today". */
-@Composable
-private fun lastDayName(day: LocalDate): String = if (day == currentDate()) stringResource(R.string.trends_today_lower) else dayWithYear(day)
 
 @Composable
 private fun daysText(p: LifeModes.Period): String = daysText(LocalDate.ofEpochDay(p.from), LocalDate.ofEpochDay(p.to))
@@ -365,6 +358,6 @@ internal fun LifeModeRow(onOpen: () -> Unit) {
     if (active == null && owed == null) return
     RowGroup {
         owed?.let { row { NavRow(stringResource(R.string.mode_owed_title, stringResource(LifeModeSwitch.name(it.mode))), changedOnBand(it), R.drawable.ic_error, onClick = onOpen) } }
-        active?.let { row { NavRow(stringResource(LifeModeSwitch.name(it.mode)), stringResource(R.string.mode_until, lastDayName(LocalDate.ofEpochDay(it.to))), R.drawable.ic_event_note, onClick = onOpen) } }
+        active?.let { row { NavRow(stringResource(LifeModeSwitch.name(it.mode)), stringResource(R.string.mode_until, dayName(LocalDate.ofEpochDay(it.to), inside = true)), R.drawable.ic_event_note, onClick = onOpen) } }
     }
 }

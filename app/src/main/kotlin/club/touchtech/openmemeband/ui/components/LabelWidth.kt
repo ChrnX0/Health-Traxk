@@ -24,6 +24,14 @@ internal fun labelWidth(labels: List<String>, style: TextStyle): Dp {
     }
 }
 
+/** How tall one line of [style] is, for what stands beside its first line. */
+@Composable
+internal fun lineHeight(style: TextStyle): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(style, density, measurer) { with(density) { measurer.measure("0", style).size.height.toDp() } }
+}
+
 /** The width of the longest word of [texts], which may go on in the next line but not in the middle of a word. */
 @Composable
 internal fun wordWidth(texts: List<String>, style: TextStyle): Dp {

@@ -46,7 +46,7 @@ internal fun EffortCard(day: EffortDay, isToday: Boolean, onProfile: () -> Unit)
     val c = Omb.colors
     val effort = day.effort
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SealedTitle(R.drawable.ic_bolt, stringResource(R.string.effort_title), c.move, effort?.quality)

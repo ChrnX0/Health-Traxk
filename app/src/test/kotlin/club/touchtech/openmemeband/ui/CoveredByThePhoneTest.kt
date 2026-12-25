@@ -263,7 +263,7 @@ class CoveredByThePhoneTest : RealApp() {
         var chosen: LocalDate? = null
         activity.setContent { OpenMemeBandTheme(reduceMotion = true) { PickDateDialog(LocalDate.of(2026, 12, 24), { chosen = it }, {}) } }
         wholeAtTheEnd("31 de dezembro de 2026")
-        tap("dezembro de 2026")
+        tap("Dezembro de 2026")
         assertSees("2031")
         toTheEnd()
         wholeAtTheEnd("2100")

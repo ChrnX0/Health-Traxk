@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.ui.band.rememberNow
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageCards
 import club.touchtech.openmemeband.ui.components.PageColumn
@@ -51,6 +52,7 @@ import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -153,7 +155,8 @@ private fun LightCard(light: LightMovement.Day) {
             // Nought all day long is not brighter at one hour than at another.
             val brightestAt = if (brightest.light > 0) stringResource(R.string.light_brightest_at, clock.at(brightest.time)) else stringResource(R.string.light_brightest)
             FigureOf(formatMinutes(light.brightMinutes), stringResource(R.string.light_of_bright), c.text, size = 48)
-            HeroStats(c.text, stringResource(R.string.light_first_bright) to light.firstBright?.let(clock::at), brightestAt to luxText(brightest.light))
+            val firstBright = light.firstBright?.let { stringResource(R.string.light_first_bright) to clock.at(it) }
+            HeroStats(c.text, *listOfNotNull(firstBright, brightestAt to luxText(brightest.light)).toTypedArray())
         } else {
             Text(stringResource(R.string.light_few), style = Omb.text.body, color = c.textSecondary)
         }
@@ -281,7 +284,7 @@ internal fun NightLightCard(day: LightDay, night: LightMovement.Night, clock: Cl
             StretchColumn(stringResource(R.string.stand_key_asleep), night.asleep, LightMovement.ASLEEP_LUX, clock)
         }
         Explain(stringResource(R.string.light_how_median), stringResource(R.string.light_how_recommended))
-        if (onDay != null) TextButton(onClick = onDay) { Text(stringResource(R.string.light_whole_day)) }
+        if (onDay != null) TextButton(onClick = onDay, Modifier.inLine()) { Text(stringResource(R.string.light_whole_day)) }
     }
 }
 
@@ -291,7 +294,7 @@ private fun StretchColumn(name: String, light: LightMovement.Stretch?, most: Int
     val c = Omb.colors
     Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(name, style = noteStyle(), color = c.textSecondary)
-        Text(light?.let { luxText(it.median) } ?: "—", style = OmbType.figureM, color = c.text)
+        FigureText(light?.let { luxText(it.median) }, OmbType.figureM, c.text, told = true)
         val says = when {
             light == null -> stringResource(R.string.active_few)
             light.above == 0 -> stringResource(R.string.light_never_above, luxText(most))

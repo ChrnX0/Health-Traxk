@@ -129,7 +129,7 @@ class WholeWorkoutTest : RealUse() {
         assertSees(shown().substringAfter(" | ").substringBefore("\n"))
         assertFalse("${texts()}", sees("AO VIVO"))
         // An old pulse isn't the current one.
-        assertSees("– bpm")
+        assertSees("— bpm")
         assertFalse("${texts()}", texts().any { Regex("Zona \\d agora").matches(it) })
         val at = time()
         settle(6_000)

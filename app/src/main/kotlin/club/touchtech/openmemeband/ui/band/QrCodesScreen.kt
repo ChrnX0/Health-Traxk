@@ -286,7 +286,7 @@ internal fun InstallCard(
 ) {
     val c = Omb.colors
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.mintContainer).padding(20.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.mintContainer).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -440,7 +440,7 @@ private fun EditSheet(code: SavedCode, canShow: Boolean, @StringRes why: Int, on
 @Composable
 internal fun PreviewPanel(code: BandCode) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val shape = RoundedCornerShape(20.dp)
+        val shape = OmbShapes.inner
         val name = stringResource(R.string.qrc_preview)
         val mod = if (code.kind == CodeKind.MATRIX) Modifier.width(200.dp).aspectRatio(1f) else Modifier.fillMaxWidth().height(110.dp)
         Box(mod.clip(shape).background(Color.White).padding(10.dp)) { CodePicture(code, Modifier.fillMaxSize().semantics { contentDescription = name }) }

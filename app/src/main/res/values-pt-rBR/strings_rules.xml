@@ -7,8 +7,8 @@
     <string name="rules_add">Nova regra</string>
     <string name="rules_add_sub">Escolha uma. Dá para trocar as palavras depois.</string>
     <string name="rules_add_none">Você já tem todas as regras prontas. Mude as palavras de uma das suas e a versão original volta para cá.</string>
-    <string name="rules_delete">Apagar a regra: %1$s</string>
-    <string name="rules_delete_question">Apagar esta regra?</string>
+    <string name="rules_delete">Excluir a regra: %1$s</string>
+    <string name="rules_delete_question">Excluir a regra “%1$s”?</string>
     <string name="rules_row_none">Nenhuma ligada</string>
     <string name="rules_sentence_when">Quando eu %1$s, %2$s.</string>
     <string name="rules_sentence_meeting">%1$s antes de uma reunião, e até ela acabar, %2$s.</string>

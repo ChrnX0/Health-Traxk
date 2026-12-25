@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.fitSideBySide
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -69,6 +70,7 @@ import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dateTimeText
 import club.touchtech.openmemeband.ui.today.fullDate
+import club.touchtech.openmemeband.ui.today.shortRange
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.math.RoundingMode
@@ -149,7 +151,7 @@ internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
                 }
             }
         }
-        item { Explain(stringResource(R.string.hcx_why_apart), stringResource(R.string.hcx_why_kept)) }
+        item { Explain(stringResource(R.string.hcx_why_apart), stringResource(R.string.hcx_why_kept), modifier = Modifier.onPage()) }
     }
     if (erasing) {
         ConfirmDialog(
@@ -257,7 +259,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
                 omronSource(app) != null -> listOf(R.string.omron_why_apart)
                 else -> listOf(R.string.hcx_one_app, R.string.hcx_why_apart, R.string.hcx_why_kept)
             }
-            Explain(*(listOf(rule, R.string.hcx_week_rule) + apart).map { stringResource(it) }.toTypedArray())
+            Explain(*(listOf(rule, R.string.hcx_week_rule) + apart).map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
         }
     }
 }
@@ -415,7 +417,9 @@ internal fun otherAppName(source: String): String {
     val context = LocalContext.current
     omronSource(source)?.let { return stringResource(it.title) }
     if (isPhoneItself(source)) return stringResource(R.string.hcx_this_phone)
-    return remember(source) { runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrDefault(source) }
+    return remember(source) {
+        runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrNull() ?: KNOWN_APPS[source] ?: source
+    }
 }
 
 /** Who measured something and on which day, kept in one piece when the line breaks: "Omron Connect · Dec 24, 2026". */
@@ -469,7 +473,7 @@ private fun rowNote(key: String, row: ExternalRow): String? {
     val low = row.value2 ?: return null
     val high = row.value3
     return when (key) {
-        "skin_temp" -> if (high == null || low == high) null else "${number(low, 1)}–${externalText(key, high, null)}"
+        "skin_temp" -> if (high == null || low == high) null else shortRange(number(low, 1), externalText(key, high, null))
         "sleep" -> high?.let { stringResource(R.string.hcx_sleep_note, hm(low.roundToInt()), hm(it.roundToInt())) }
         "food" -> high?.let { stringResource(R.string.hcx_food_note, number(low, 0), number(it, 0)) }
         else -> null

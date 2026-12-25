@@ -17,16 +17,21 @@ class TrainingWeeksTest {
     private val today = LocalDate.of(2026, 12, 25)
     private val entries = mutableListOf<WorkoutLog.Entry>()
     private val hearts = mutableMapOf<Long, Heart>()
+    private val ratings = mutableMapOf<Long, Int>()
 
-    /** A workout [back] weeks ago. [zones] are its minutes in each zone, zone 1 first, and [unread] those without a heart rate; what is left of it was below zone 1. */
-    private fun workout(back: Int, minutes: Int, zones: List<Int>? = null, unread: Int = 0, day: Long = 0) {
+    /**
+     * A workout [back] weeks ago. [zones] are its minutes in each zone, zone 1 first, and [unread] those without a heart rate; what is left of it was below
+     * zone 1. [rating] is the number that the user gave to it.
+     */
+    private fun workout(back: Int, minutes: Int, zones: List<Int>? = null, unread: Int = 0, day: Long = 0, rating: Int? = null) {
         val date = today.minusWeeks(back.toLong()).minusDays(day)
         val id = entries.size + 1L
         entries += WorkoutLog.Entry(id, date, minutes * 60, null, null)
         if (zones != null) hearts[id] = Heart(zones.map { it * 60 }, (minutes - unread) * 60)
+        if (rating != null) ratings[id] = rating
     }
 
-    private fun weeks(count: Int = 12): List<Week> = TrainingWeeks.of(entries, hearts, today, DayOfWeek.SUNDAY, count)
+    private fun weeks(count: Int = 12): List<Week> = TrainingWeeks.of(entries, hearts, today, DayOfWeek.SUNDAY, count, ratings)
 
     private fun usual(measure: Measure, at: Int = 11, unusual: Set<Long> = emptySet()) = TrainingWeeks.usual(weeks(), at, measure, entries.minOf { it.date }, unusual)
 
@@ -56,10 +61,71 @@ class TrainingWeeksTest {
     @Test
     fun `a workout is looked at by the same measures as its week`() {
         workout(back = 0, minutes = 60, zones = listOf(10, 20, 15, 10, 5))
-        workout(back = 0, minutes = 30, day = 1)
+        workout(back = 0, minutes = 30, day = 1, rating = 7)
         val (read, silent) = weeks().last().workouts
-        assertEquals(listOf<Int?>(160, 60, 15), Measure.entries.map { it.of(read) })
-        assertEquals(listOf(null, 30, null), Measure.entries.map { it.of(silent) })
+        assertEquals(listOf(160, 60, 15, null), Measure.entries.map { it.of(read) })
+        assertEquals(listOf(null, 30, null, 210), Measure.entries.map { it.of(silent) })
+    }
+
+    @Test
+    fun `a week adds up the numbers that the user gave, each times its minutes`() {
+        workout(back = 0, minutes = 60, rating = 4)
+        workout(back = 0, minutes = 30, rating = 8, day = 1)
+        val week = weeks().last()
+        assertEquals(4 * 60 + 8 * 30, Measure.FELT.of(week))
+        assertEquals(2, week.rated)
+        assertTrue(Measure.FELT.whole(week))
+        assertNull(Measure.EFFORT.of(week), "they never stand in for a heart rate that nobody read")
+        assertFalse(Measure.EFFORT.whole(week))
+    }
+
+    @Test
+    fun `a week with a workout that has no number came to more than its points`() {
+        workout(back = 0, minutes = 60, rating = 4)
+        workout(back = 0, minutes = 60, day = 1)
+        workout(back = 1, minutes = 60)
+        val weeks = weeks()
+        assertEquals(240 to 1, Measure.FELT.of(weeks[11]) to weeks[11].rated)
+        assertFalse(Measure.FELT.whole(weeks[11]))
+        assertNull(Measure.FELT.of(weeks[10]), "nobody knows what a week without any came to")
+        assertEquals(0, Measure.FELT.of(weeks[9]), "a week without workouts came to nothing")
+        assertTrue(Measure.FELT.whole(weeks[9]))
+        val usual = 100..200
+        assertEquals(Position.ABOVE, TrainingWeeks.position(weeks[11], running = false, Measure.FELT, usual))
+        assertNull(TrainingWeeks.position(weeks[11], running = false, Measure.FELT, 100..400), "it may have been more")
+        assertNull(TrainingWeeks.position(weeks[11], running = false, Measure.FELT, 300..400), "nor is it below for certain")
+    }
+
+    @Test
+    fun `a rest is a number too, and a short workout without one changes little`() {
+        workout(back = 0, minutes = 60, rating = 0)
+        assertEquals(0 to true, weeks().last().let { Measure.FELT.of(it) to Measure.FELT.whole(it) })
+        workout(back = 0, minutes = 6, day = 1)
+        assertTrue(Measure.FELT.whole(weeks().last()), "6 of 66 minutes")
+        workout(back = 0, minutes = 6, day = 2)
+        assertFalse(Measure.FELT.whole(weeks().last()), "12 of 72")
+    }
+
+    @Test
+    fun `only weeks with their numbers say what is usual by them`() {
+        (1..7).forEach { back -> workout(back, 60 + back % 3, rating = 5) }
+        assertEquals(0, usual(Measure.FELT).missing)
+        assertTrue(305 in usual(Measure.FELT).range!!)
+        assertEquals(7, usual(Measure.EFFORT).missing)
+        workout(back = 7, minutes = 60, day = 1)
+        assertEquals(1, usual(Measure.FELT).missing)
+        assertEquals(0, usual(Measure.MINUTES).missing)
+    }
+
+    @Test
+    fun `what came before the first number says nothing of what is usual by them`() {
+        workout(back = 11, minutes = 60)
+        (1..3).forEach { back -> workout(back, 60, rating = 5) }
+        assertEquals(4, usual(Measure.FELT).missing, "the weeks without training before it aren't told to come to nothing")
+        assertEquals(0, usual(Measure.MINUTES).missing)
+        workout(back = 7, minutes = 60, rating = 5)
+        assertEquals(0, usual(Measure.FELT).missing, "from then on a week without training came to nothing")
+        assertEquals(0, usual(Measure.FELT).range!!.first)
     }
 
     @Test

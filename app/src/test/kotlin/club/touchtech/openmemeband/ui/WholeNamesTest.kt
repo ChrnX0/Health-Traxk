@@ -1,19 +1,13 @@
 package club.touchtech.openmemeband.ui
 
 import android.app.Activity
-import android.content.ComponentName
 import android.content.Intent
-import android.content.IntentFilter
-import android.content.pm.ActivityInfo
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageInfo
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.net.Uri
 import android.provider.OpenableColumns
-import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -24,7 +18,6 @@ import club.touchtech.openmemeband.data.FaceFiles.Look
 import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.data.SimulatedBand
-import club.touchtech.openmemeband.features.BandNotificationListener
 import club.touchtech.openmemeband.features.BundledApp
 import club.touchtech.openmemeband.features.BundledApps
 import club.touchtech.openmemeband.features.FileJob
@@ -100,26 +93,9 @@ class WholeNamesTest : WholeTexts() {
         }
     }
 
-    /** The phone has an app called [name]. */
-    private fun install(packageName: String, name: String) {
-        val own = ApplicationInfo().also {
-            it.packageName = packageName
-            it.nonLocalizedLabel = name
-        }
-        val main = ActivityInfo().also {
-            it.packageName = packageName
-            it.name = "$packageName.Main"
-            it.applicationInfo = own
-        }
-        val phone = shadowOf(app.packageManager)
-        phone.installPackage(PackageInfo().also { it.packageName = packageName; it.applicationInfo = own })
-        phone.addOrUpdateActivity(main)
-        phone.addIntentFilterForActivity(ComponentName(packageName, main.name), IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
-    }
-
     @Test
     fun `an app has its name whole where its notifications are chosen`() {
-        install(CHAT, "WhatsApp Business")
+        app.putApp(CHAT, "WhatsApp Business")
         app.features.update { it.copy(notificationsOn = true, allowedApps = setOf(CHAT), appRules = mapOf(CHAT to AppRule(titleOnly = true))) }
         atEach(sizes + Size(1.5f)) { size ->
             for (route in listOf(Route.AppPicker, Route.AppRulesList, Route.AppRules(CHAT))) {
@@ -133,7 +109,9 @@ class WholeNamesTest : WholeTexts() {
 
     @Test
     fun `the apps chosen are counted whole beside their icons`() {
-        app.features.update { it.copy(notificationsOn = true, allowedApps = (1..6).map { n -> "com.example.app$n" }.toSet()) }
+        val six = (1..6).map { "com.example.app$it" }.toSet()
+        six.forEach { app.putApp(it, "App") }
+        app.features.update { it.copy(notificationsOn = true, allowedApps = six) }
         atEach(sizes) { size ->
             go(Route.Alerts)
             assertSees("6 apps")
@@ -351,19 +329,23 @@ class WholeNamesTest : WholeTexts() {
 
     @Test
     fun `an app has a long name whole over its rules`() {
-        install(CHAT, "Assistente de Configuração do Samsung Galaxy Watch Active")
+        app.putApp(CHAT, "Assistente de Configuração do Samsung Galaxy Watch Active")
         app.features.update { it.copy(notificationsOn = true, allowedApps = setOf(CHAT)) }
         wholeAtEverySize(Route.AppRules(CHAT), "Regras de Assistente de Configuração do Samsung Galaxy Watch Active")
     }
 
-    /** One of each kind, with the one a Band 10 can't serve, which tells what does the same there. */
+    /** One of each kind, with the one a Band 10 can't serve, which tells what does the same there, and the question that names all of a rule before it goes. */
     @Test
     fun `every rule is whole, and why one never acts`() {
         val rules = listOf(Trigger.TookOff, Trigger.FellAsleep, Trigger.WorkoutStarted, Trigger.BeforeMeeting(10), Trigger.HeartHigh(110, 5))
             .mapIndexed { i, trigger -> AutomationRule("$i", trigger, Action.LetThrough(Audience.PEOPLE), listOf("Mariana do Consultório", "Francisco")) }
         await { app.features.automations.view.value != null }
         app.features.automations.edit { rules }
-        wholeAtEverySize(Route.Automations, "não avisa o app quando sai do pulso") { assertSees("com “Só com a pulseira no corpo” ligado") }
+        wholeAtEverySize(Route.Automations, "não avisa o app quando sai do pulso") {
+            assertSees("com “Só com a pulseira no corpo” ligado")
+            tap("Excluir a regra: Quando eu tirar a pulseira")
+            assertSees("Excluir a regra “Quando eu tirar a pulseira, deixe passar só Mariana do Consultório e Francisco”?")
+        }
     }
 
     @Test
@@ -399,7 +381,7 @@ class WholeNamesTest : WholeTexts() {
             it[city] = 31
         }
         app.features.update { it.copy(weatherOn = true, weatherPlace = city, musicOn = true) }
-        Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", ComponentName(app, BandNotificationListener::class.java).flattenToString())
+        app.letReadNotifications()
         val player = mediaApp(app, "com.example.music")
         shadowOf(app.getSystemService(MediaSessionManager::class.java)).addController(player)
         shadowOf(player).setMetadata(

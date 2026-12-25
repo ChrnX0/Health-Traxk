@@ -58,6 +58,7 @@ import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.axisHours
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.today.monthFormat
 import club.touchtech.openmemeband.ui.today.ShortDate
@@ -234,7 +235,7 @@ internal fun Field(columns: List<RibbonField.Column>, onOpen: (LocalDate) -> Uni
             }
         }
         val markFormat = remember(language, columns.size) { if (columns.size > 60) monthFormat(language, short = true) else ShortDate.DAY.format(language) }
-        val dates = listOf(columns.first(), columns[columns.size / 2], columns.last()).map { it.date.format(markFormat) }
+        val dates = listOf(columns.first(), columns[columns.size / 2], columns.last()).map { it.date.format(markFormat).firstInText() }
         LabelsAlong(dates, Omb.text.meta, c.textSecondary, Modifier.padding(start = gutter))
     }
 }
@@ -251,5 +252,5 @@ private fun tip(column: RibbonField.Column, format: DateTimeFormatter, language:
         apart < 0 -> stringResource(R.string.field_tip_below, hours(-apart))
         else -> stringResource(R.string.field_tip_read, hours(column.hoursRead))
     }
-    return "${column.date.format(format)}\u00A0· $told"
+    return "${column.date.format(format).firstInText()}\u00A0· $told"
 }

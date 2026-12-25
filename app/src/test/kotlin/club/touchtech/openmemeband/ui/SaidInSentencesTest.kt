@@ -22,7 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.TextStyle
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** A day, a value or a count inside a sentence reads as a person would say it. */
@@ -57,12 +57,15 @@ class SaidInSentencesTest : RealUse() {
         said("Pelas suas zonas, salvas: ontem")
     }
 
+    /** "Maior valor em segunda-feira" didn't say the value, and nobody says it so. */
     @Test
-    fun `the lowest value of the week comes with its day`() {
-        for (back in 3L downTo 0) store.putSummary(DailySummary(at(0, back), -10_800, restingHr = 52 + back.toInt()), at(20, back))
+    fun `the lowest and the highest value of the week come with their day`() {
+        for (back in 3L downTo 0) store.putSummary(DailySummary(at(0, back), -10_800, restingHr = 52 + back.toInt(), avgStress = 40 - back.toInt()), at(20, back))
         open(height = 6000)
         go(Tab.TRENDS)
-        said("Menor valor: 52, em ${today.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("pt-BR"))}")
+        val day = DateTimeFormatter.ofPattern("EEE d", Locale.forLanguageTag("pt-BR")).format(today)
+        said("Menor valor: 52 · $day")
+        said("Maior valor: 40 · $day")
     }
 
     @Test

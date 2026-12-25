@@ -133,11 +133,11 @@
     <string name="omron_moved">Houve movimento durante a medida, e isso muda o resultado.</string>
     <string name="omron_cuff">A braçadeira estava frouxa ou mal colocada.</string>
     <string name="omron_wrist">O punho não estava na altura do coração, e isso muda o resultado.</string>
-    <string name="omron_delete">Apagar esta medida</string>
-    <string name="omron_delete_question">Apagar a medida de %1$s deste celular? Ela não volta nas próximas leituras e, com a Conexão Saúde ligada, sai de lá também.</string>
+    <string name="omron_delete">Excluir esta medida</string>
+    <string name="omron_delete_question">Excluir a medida de %1$s deste celular? Ela não volta nas próximas leituras e, com a Conexão Saúde ligada, sai de lá também.</string>
     <string name="omron_delete_warning">As medidas saem deste celular, e não dá para desfazer. Com a Conexão Saúde ligada, as que este app enviou saem de lá também. O que já foi ao backup do Google Drive precisa ser apagado lá.</string>
-    <string name="omron_deleted">Medida apagada.</string>
-    <string name="omron_not_deleted">Não foi possível apagar a medida.</string>
+    <string name="omron_deleted">Medida excluída.</string>
+    <string name="omron_not_deleted">Não foi possível excluir a medida.</string>
 
     <!-- O caminho pelo OMRON connect -->
     <string name="omron_other_way">Ou continue com o OMRON connect</string>

@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.EFFORT
+import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.FELT
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.HARD_MINUTES
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.MINUTES
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Position
@@ -97,8 +98,12 @@ internal data class TrainingPage(
 ) {
     val week: TrainingWeeks.Week get() = weeks.last()
 
-    /** Without a heart rate in any of them there is only their time to tell. */
-    val timeOnly: Boolean get() = unread == 0 && weeks.all { week -> week.workouts.all { it.heart == null } }
+    /** Whether all of them were read and none has a heart rate. */
+    val silent: Boolean get() = unread == 0 && weeks.all { week -> week.workouts.all { it.heart == null } }
+
+    /** What they can be looked at by. The user's own numbers show from the first one that they give. */
+    val measures: List<TrainingWeeks.Measure>
+        get() = TrainingWeeks.Measure.entries.filter { if (it == FELT) weeks.any { week -> week.rated > 0 } else it == MINUTES || !silent }
 
     fun usual(measure: TrainingWeeks.Measure): TrainingWeeks.Usual = TrainingWeeks.usual(weeks, weeks.lastIndex, measure, first, unusual)
 }
@@ -120,7 +125,7 @@ internal fun WeekCard(log: List<WorkoutLog.Entry>, unusual: Set<Long>?, onOpen: 
     val now = weeks.last()
     val most = weeks.maxOf { it.totals.seconds }.coerceAtLeast(1)
     Column(
-        Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onOpen).padding(18.dp),
+        Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onOpen).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -162,7 +167,7 @@ private fun FirstAndLast(weeks: List<TrainingWeeks.Week>) =
 
 // ---------------------------------------------------------------- Page
 
-/** A week of training held against the ones before it: how hard it was on the heart, how long, in which zones, and what each workout brought. */
+/** A week of training held against the ones before it: how hard it was on the heart and to the user, how long, in which zones, and what each workout brought. */
 @Composable
 fun TrainingWeeksScreen(sport: String?, health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = viewModel()) {
     val all by health.workouts.collectAsStateWithLifecycle()
@@ -191,10 +196,11 @@ private fun WeekPage(
             item(key = "empty") { DetailCard { Text(stringResource(R.string.weeks_empty, p.weeks.size), style = Omb.text.cardTitle, color = Omb.colors.text) } }
             return@PageCards
         }
-        val measure = if (p.timeOnly) MINUTES else chosen
+        val measures = p.measures
+        val measure = chosen.takeIf { it in measures } ?: measures.first()
         // Until every workout is read, what their heart rate adds up to isn't told.
-        val reading = p.unread > 0 && measure != MINUTES
-        if (!p.timeOnly) item(key = "measure") { ChoicePills(TrainingWeeks.Measure.entries.map { it to name(it) }, measure, onSelect = onMeasure) }
+        val reading = p.unread > 0 && measure.ofTheHeart
+        if (measures.size > 1) item(key = "measure") { ChoicePills(measures.map { it to name(it) }, measure, onSelect = onMeasure) }
         item(key = "total") {
             DetailCard {
                 val of = sport?.let { workouts.firstOrNull() }?.let(Sports::of)
@@ -205,8 +211,8 @@ private fun WeekPage(
                 if (!reading) AgainstOthers(p, running, measure, onWeek)
             }
         }
-        if (p.timeOnly) item(key = "only-time") { OnlyTime(p.zonesKnown) { n.push(Route.SettingsSub(SettingsPage.PROFILE)) } }
-        if (!p.timeOnly && p.unread == 0) item(key = "zones") { ZonesCard(p.weeks, running) }
+        if (p.silent) item(key = "silent") { NoHeart(p.zonesKnown) { n.push(Route.SettingsSub(SettingsPage.PROFILE)) } }
+        if (!p.silent && p.unread == 0) item(key = "zones") { ZonesCard(p.weeks, running) }
         val those = p.week.workouts.mapNotNull { w -> byStart[w.id]?.let { it to w } }
         if (those.isNotEmpty() && !reading) item(key = "workouts") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -239,8 +245,9 @@ private fun AgainstOthers(page: TrainingPage, running: Boolean, measure: Trainin
     val week = page.week
     val usual = remember(page, measure) { page.usual(measure) }
     WholeText(verdict(week, running, measure, usual), style = Omb.text.body, color = c.text)
-    if (measure != MINUTES && week.effort != null && !week.whole) {
-        Text(stringResource(R.string.weeks_partial, week.readPercent), style = Omb.text.rowSub, color = c.textSecondary)
+    if (measure.isPartOf(week)) {
+        val known = if (measure == FELT) counted(R.plurals.weeks_partly_rated, week.rated, week.workouts.size) else stringResource(R.string.weeks_partial, week.readPercent)
+        Text(known, style = Omb.text.rowSub, color = c.textSecondary)
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Bars(page.weeks, measure, usual.range, onWeek)
@@ -251,6 +258,7 @@ private fun AgainstOthers(page: TrainingPage, running: Boolean, measure: Trainin
         EFFORT -> listOf(R.string.weeks_how_effort, R.string.weeks_how_basis, R.string.weeks_how_usual, R.string.weeks_how_unread, R.string.weeks_how_limits)
         HARD_MINUTES -> listOf(R.string.weeks_how_hard, R.string.weeks_how_usual, R.string.weeks_how_unread, R.string.weeks_how_limits_time)
         MINUTES -> listOf(R.string.weeks_how_usual, R.string.weeks_how_limits_time)
+        FELT -> listOf(R.string.felt_how_points, R.string.weeks_how_usual, R.string.weeks_how_unrated, R.string.weeks_how_limits_time)
     }
     Explain(*notes.map { stringResource(it) }.toTypedArray())
 }
@@ -262,18 +270,17 @@ private fun Bars(weeks: List<TrainingWeeks.Week>, measure: TrainingWeeks.Measure
     name = stringResource(R.string.weeks_chart, name(measure)),
     says = { i ->
         weeks.getOrNull(i)?.let { week ->
-            val partial = measure != MINUTES && week.effort != null && !week.whole
             val worth = if (week.workouts.isEmpty()) stringResource(R.string.weeks_none) else worth(week, measure)
-            stringResource(R.string.today_sub, dates(week), if (partial) stringResource(R.string.weeks_at_least, worth) else worth)
+            stringResource(R.string.today_sub, dates(week), if (measure.isPartOf(week)) stringResource(R.string.weeks_at_least, worth) else worth)
         }
     },
     onOpen = { i -> onWeek(weeks[i].window.start) },
     usual = usual,
 )
 
-/** Why there is only the time to tell, and what to do about it. */
+/** Why nothing is told of the heart rate, and what to do about it. */
 @Composable
-private fun OnlyTime(zonesKnown: Boolean, onProfile: () -> Unit) = DetailCard {
+private fun NoHeart(zonesKnown: Boolean, onProfile: () -> Unit) = DetailCard {
     Text(stringResource(if (zonesKnown) R.string.weeks_only_time else R.string.effort_no_zones), style = Omb.text.body, color = Omb.colors.textSecondary)
     if (!zonesKnown) PillButton(stringResource(R.string.effort_open_profile), onProfile, style = PillStyle.TONAL)
 }
@@ -348,10 +355,11 @@ private fun ZoneLine(color: Color, name: String, about: String, percent: Int) =
 private fun Share(w: HealthStore.Workout, gave: TrainingWeeks.Workout, measure: TrainingWeeks.Measure, onOpen: () -> Unit) {
     val sport = Sports.of(w)
     val value = measure.of(gave)
+    val rating = gave.rating?.takeIf { measure == FELT }?.let { stringResource(R.string.weeks_rating, it) }
     FigureRow(
         stringResource(sport.nameRes),
-        listOfNotNull(dayName(w.start), hm(w.seconds() / 60).takeIf { measure != MINUTES }).joinToString("\u00A0· "),
-        value?.let { told(it, measure) } ?: stringResource(R.string.weeks_no_heart),
+        listOfNotNull(dayName(w.start), hm(w.seconds() / 60).takeIf { measure != MINUTES }, rating).joinToString("\u00A0· "),
+        value?.let { told(it, measure) } ?: unknown(measure),
         style = if (value != null) Omb.text.figureS.copy(fontSize = 18.sp) else Omb.text.rowSub,
         color = if (value != null) Omb.colors.text else Omb.colors.textSecondary,
         onClick = onOpen,
@@ -379,23 +387,33 @@ private fun name(measure: TrainingWeeks.Measure): String = stringResource(
         EFFORT -> R.string.live_effort
         MINUTES -> R.string.workouts_time
         HARD_MINUTES -> R.string.weeks_hard
+        FELT -> R.string.felt_title
     },
 )
 
+private val TrainingWeeks.Measure.ofTheHeart get() = this == EFFORT || this == HARD_MINUTES
+private val TrainingWeeks.Measure.inPoints get() = this == EFFORT || this == FELT
+
+/** Whether what the [week] came to is known only in part, and so was at least that. */
+private fun TrainingWeeks.Measure.isPartOf(week: TrainingWeeks.Week) = of(week) != null && !whole(week)
+
 /** What a week with workouts came to, or that nobody knows. */
 @Composable
-private fun worth(week: TrainingWeeks.Week, measure: TrainingWeeks.Measure): String = measure.of(week)?.let { told(it, measure) } ?: stringResource(R.string.weeks_no_heart)
+private fun worth(week: TrainingWeeks.Week, measure: TrainingWeeks.Measure): String = measure.of(week)?.let { told(it, measure) } ?: unknown(measure)
+
+@Composable
+private fun unknown(measure: TrainingWeeks.Measure): String = stringResource(if (measure == FELT) R.string.weeks_no_rating else R.string.weeks_no_heart)
 
 /** "218 points" or "55 min". */
 @Composable
-private fun told(value: Int, measure: TrainingWeeks.Measure): String = if (measure == EFFORT) counted(R.plurals.effort_points, value) else hm(value)
+private fun told(value: Int, measure: TrainingWeeks.Measure): String = if (measure.inPoints) counted(R.plurals.effort_points, value) else hm(value)
 
 /** Where the [week] is against what is [usual], or how many weeks are missing to say it. */
 @Composable
 private fun verdict(week: TrainingWeeks.Week, running: Boolean, measure: TrainingWeeks.Measure, usual: TrainingWeeks.Usual): String {
     val range = usual.range ?: return counted(if (running) R.plurals.weeks_missing else R.plurals.weeks_were_missing, usual.missing)
     val high = told(range.last, measure)
-    val low = if (measure == EFFORT) count(range.first) else startOfRange(hm(range.first), high)
+    val low = if (measure.inPoints) count(range.first) else startOfRange(hm(range.first), high)
     val between = if (range.first == 0) stringResource(R.string.weeks_range_to, high) else stringResource(R.string.weeks_range, low, high)
     val says = when (TrainingWeeks.position(week, running, measure, range)) {
         null -> R.string.weeks_usual

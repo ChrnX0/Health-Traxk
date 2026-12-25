@@ -86,7 +86,7 @@ fun AppPickerScreen() {
         OmbTopBar(
             stringResource(R.string.alerts_picker_title),
             onBack = { navigator.back() },
-            subtitle = stringResource(R.string.alerts_picker_chosen, s.allowedApps.size),
+            subtitle = stringResource(R.string.alerts_picker_chosen, s.allowedApps.onThisPhone().size),
             closes = true,
         ) {
             PillButton(stringResource(R.string.alerts_picker_done), { navigator.back() }, Modifier.heightIn(min = 40.dp))

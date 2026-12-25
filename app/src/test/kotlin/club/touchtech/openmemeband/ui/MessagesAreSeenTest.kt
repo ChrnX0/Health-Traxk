@@ -413,12 +413,12 @@ class MessagesAreSeenTest : RealApp() {
         band.answerMs = 2_000
         deleteTheFace()
         back()
-        assertInFront("Mostrador apagado")
+        assertInFront("Mostrador excluído")
         go(Route.FacesApps)
         assertSees("Clássico")
         val over = await { said() == null }
         assertTrue("the message stays for good", over)
-        assertFalse("told once more", sees("Mostrador apagado"))
+        assertFalse("told once more", sees("Mostrador excluído"))
     }
 
     /** The card that tells it is the first on the page, and the last face is far below. */
@@ -436,7 +436,7 @@ class MessagesAreSeenTest : RealApp() {
         band.writes = Answers.NO
         tap("Excluir")
         tap("Excluir")
-        assertInFront("Mostradores e apps: a pulseira não apagou o mostrador")
+        assertInFront("Mostradores e apps: a pulseira não excluiu o mostrador")
     }
 
     /** What is left of the card in sight isn't what tells it. */
@@ -450,14 +450,14 @@ class MessagesAreSeenTest : RealApp() {
         band.writes = Answers.NO
         band.answerMs = 4_000
         deleteTheFace()
-        assertInFront("Apagando o mostrador")
+        assertInFront("Excluindo o mostrador")
         val page = nodes().single { SemanticsProperties.VerticalScrollAxisRange in it.config && SemanticsActions.ScrollBy in it.config }
-        val title = find("Apagando o mostrador") { true }.boundsInRoot
+        val title = find("Excluindo o mostrador") { true }.boundsInRoot
         page.config[SemanticsActions.ScrollBy].action?.invoke(0f, title.center.y - page.boundsInRoot.top)
         settle(300)
-        val left = find("Apagando o mostrador") { true }.boundsInRoot
+        val left = find("Excluindo o mostrador") { true }.boundsInRoot
         assertTrue("its title isn't cut: $title, $left", left.height > 0 && left.height < title.height)
-        assertInFront("Mostradores e apps: a pulseira não apagou o mostrador")
+        assertInFront("Mostradores e apps: a pulseira não excluiu o mostrador")
     }
 
     /** Sent, and off to another app while it goes: what it came to is there on the way back, however long that takes. */
@@ -474,16 +474,16 @@ class MessagesAreSeenTest : RealApp() {
         assertTrue(ended())
         aWhile()
         comeBack()
-        assertInFront("a pulseira não apagou o mostrador")
+        assertInFront("a pulseira não excluiu o mostrador")
     }
 
     @Test
     fun `what the page tells by itself isn't said twice`() {
         openConnected()
         deleteTheFace()
-        assertInFront("Mostrador apagado")
+        assertInFront("Mostrador excluído")
         settle(1_000)
-        assertEquals("times it is said", 1, texts().count { "Mostrador apagado" in it })
+        assertEquals("times it is said", 1, texts().count { "Mostrador excluído" in it })
         assertNull("it is the page that tells", said())
     }
 

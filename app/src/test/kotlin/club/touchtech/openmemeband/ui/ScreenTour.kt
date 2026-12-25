@@ -2,8 +2,10 @@ package club.touchtech.openmemeband.ui
 
 import org.robolectric.shadows.ShadowChoreographer
 import club.touchtech.openmemeband.data.BandFaces
+import club.touchtech.openmemeband.data.BandPreferences
 import club.touchtech.openmemeband.data.FaceFiles
 import club.touchtech.openmemeband.data.FaceFiles.Look
+import club.touchtech.openmemeband.data.InputDevices
 import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SoftwareKeyStore
@@ -32,6 +34,7 @@ import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.features.PhotoDraft
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.WeatherPlace
+import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.MyAirClient
 import club.touchtech.openmemeband.health.PretendMyAir
@@ -47,6 +50,7 @@ import club.touchtech.openmemeband.omron.OmronEntry
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -176,6 +180,7 @@ class ScreenTour {
         settle(3000)
         coverAll()
         val band = if ("band" in qualifiers) SimulatedBand(app).also { it.connect() } else null
+        val devices = InputDevices(app)
         if (band != null) settle(2000)
         for (step in steps) {
             when {
@@ -188,6 +193,7 @@ class ScreenTour {
                 step == "nights" -> nights(app)
                 step == "lifts" -> lifts(app)
                 step == "routine" -> routine(app)
+                step == "felt" -> felt(app)
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
                 step == "omron" -> omron(app)
@@ -201,6 +207,8 @@ class ScreenTour {
                 step.startsWith("cities:") -> cities(app, step.drop(7))
                 step.startsWith("room:") -> band!!.weather.room = step.drop(5).toInt()
                 step.startsWith("faces:") -> faces(app, band!!, step.drop(6))
+                step == "camera" -> band!!.appMenu.value = BandPreferences.withCamera()
+                step == "button" -> devices.taken("Xiaomi Smart Band 10")
                 step.startsWith("photos:") -> photos(app, step.drop(7))
                 step.startsWith("later:") -> ShadowSystemClock.advanceBy(Duration.ofMinutes(step.drop(6).toLong()))
                 step == "dump" -> roots().forEach { dump(it.semanticsOwner.rootSemanticsNode, 0) }
@@ -216,6 +224,7 @@ class ScreenTour {
         shot(name)
         println("TOUR OK $name")
         band?.disconnect()
+        devices.forget()
         controller.pause().stop().destroy()
     }
 
@@ -292,6 +301,10 @@ class ScreenTour {
             val at = first.plusDays(day).atTime(18, 5).atZone(ZoneId.systemDefault()).toEpochSecond()
             if (at < System.currentTimeMillis() / 1000) app.putSession(at, *exercises.toTypedArray())
         }
+    }
+
+    private fun felt(app: OpenMemeBandApp) = app.features.health.store.workouts().sortedBy { it.start }.forEachIndexed { i, w ->
+        FeltEffortStore.rate(app, Span(w.start, w.end), listOf(5, 7, 4, 6, 8, 5, 3, 7, 6)[i % 9])
     }
 
     /** Ten days of what the band notes of its own use: what lit its screen, a shower each morning, one night off the wrist, and three charges. */

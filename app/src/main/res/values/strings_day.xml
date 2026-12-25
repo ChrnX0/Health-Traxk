@@ -24,7 +24,7 @@
     <string name="day_nothing">Nothing read today yet</string>
     <string name="day_nothing_past">Nothing was read on this day</string>
     <string name="day_steps">%1$s steps</string>
-    <string name="day_normal">Your normal: %1$s</string>
+    <string name="day_normal">Your usual: %1$s</string>
     <string name="day_half_steps">On half of your days you take %1$s\u00A0to\u00A0%2$s steps by this time</string>
     <string name="day_half_steps_past">On half of your days you take %1$s\u00A0to\u00A0%2$s steps</string>
     <string name="day_half_steps_work">On half of your working days you take %1$s\u00A0to\u00A0%2$s steps by this time</string>
@@ -39,18 +39,18 @@
     <string name="day_before_off">%1$s before days off</string>
     <string name="day_usual_kinds">Time asleep is compared only with that of nights before the same kind of day, of work or off.</string>
     <plurals name="day_nights_missing">
-        <item quantity="one">%1$d more night to know your normal</item>
-        <item quantity="other">%1$d more nights to know your normal</item>
+        <item quantity="one">%1$d more night to know your usual</item>
+        <item quantity="other">%1$d more nights to know your usual</item>
     </plurals>
     <plurals name="day_hours_missing">
         <item quantity="one">%1$d more day to know your usual at these hours</item>
         <item quantity="other">%1$d more days to know your usual at these hours</item>
     </plurals>
     <string name="day_why_readiness">Recovery at %1$d.</string>
-    <string name="day_why_above">What stood out: %1$s above your normal, %2$s.</string>
-    <string name="day_why_below">What stood out: %1$s below your normal, %2$s.</string>
-    <string name="day_why_calm">The night\'s other numbers were within your normal.</string>
-    <string name="day_why_near">The night\'s other numbers were close to your normal.</string>
+    <string name="day_why_above">What stood out: %1$s above your usual, %2$s.</string>
+    <string name="day_why_below">What stood out: %1$s below your usual, %2$s.</string>
+    <string name="day_why_calm">The night’s other numbers were within your usual.</string>
+    <string name="day_why_near">The night’s other numbers were close to your usual.</string>
     <string name="day_stage_deep">Deep sleep</string>
     <string name="day_stage_rem">REM sleep</string>
     <string name="day_stage_light">Light sleep</string>
