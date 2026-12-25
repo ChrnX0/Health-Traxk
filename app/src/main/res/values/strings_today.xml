@@ -104,7 +104,6 @@
     <string name="today_goals_saved">Goals saved</string>
     <string name="today_goals_sent">Goals saved and sent to the band</string>
     <string name="today_goals_send_later">Goals saved. They’ll go to the band when it connects.</string>
-    <string name="today_goals_reorder">Drag to reorder</string>
     <string name="today_goals_remove">Remove %1$s</string>
     <string name="today_goals_less">Less</string>
     <string name="today_goals_more">More</string>
@@ -160,6 +159,7 @@
     <string name="today_stress_high_cap">High</string>
     <string name="today_stress_latest">Latest</string>
     <string name="today_stress_highest">Highest</string>
+    <string name="today_stress_lowest">Lowest</string>
     <string name="today_stress_levels">Time in each stress level</string>
     <string name="today_stress_spot">Stress check on the band</string>
     <string name="today_stress_settings">Stress measuring</string>

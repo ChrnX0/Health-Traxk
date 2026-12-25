@@ -28,7 +28,7 @@ class NightRecordingScreenTest : RealRecordings() {
         assertSees("Noites gravadas")
         val name = texts().first { it.startsWith("Noite de ") }
         tap("Noite de ")
-        assertEquals(listOf("1h 10m", "23:40 – 07:30 · 84 kB"), under("Tempo gravado", 2))
+        assertSees("Tempo gravado 1h 10m 23:40 – 07:30 · 84 kB")
         assertTrue("another name: ${nightNames()} on a page opened from $name", name.startsWith(nightNames().first()))
         assertFalse("a night with nothing wrong", sees("Pode faltar") || sees("cortada"))
     }
@@ -160,7 +160,7 @@ class NightRecordingScreenTest : RealRecordings() {
         ShadowChoreographer.setPaused(true)
         val onTheWayOut = (1..10).map { texts().also { settle(60) } }
         ShadowChoreographer.setPaused(false)
-        assertTrue("the page left at once", onTheWayOut.count { frame -> "Tempo gravado" in frame } > 3)
+        assertTrue("the page left at once", onTheWayOut.count { frame -> frame.any { it.startsWith("Tempo gravado") } } > 3)
         assertSees("Gravação excluída.")
         assertSees("Noites gravadas")
         assertFalse("whoever deleted it is told that it is gone", onTheWayOut.flatten().any { "não está mais no celular" in it })

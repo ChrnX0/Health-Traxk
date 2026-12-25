@@ -39,7 +39,7 @@ class CpapInSleepTest : RealCpap() {
         signedIn()
         page(ago = 1)
         // The mask is in the chart just below, and in full on the page of the night.
-        assertEquals(listOf("Eventos por hora", "0,5", "Tempo de uso", "7h 20m", "Obstrutiva"), under("CPAP", 5))
+        assertEquals(listOf("Eventos por hora 0,5", "Tempo de uso 7h 20m", "Obstrutiva"), under("CPAP", 3))
         assertEquals(
             listOf(
                 "Hipopneia · 00:35 · 14 s · Leve", "Apneia obstrutiva · 02:10 · 18 s · Profundo", "Apneia central · 04:05 · 11 s · Leve",
@@ -56,7 +56,7 @@ class CpapInSleepTest : RealCpap() {
         val on = at("23:50", 1, "07:30")
         app.features.health.store.putCpap(listOf(CpapNight(evening(1), machine = listOf(MachineEvent("maskOn", on), MachineEvent("maskOff", on + 7 * 3600)))))
         page(ago = 1)
-        assertEquals(listOf("em teste", "Máscara", "23:50 – 06:50"), under("CPAP", 3))
+        assertEquals(listOf("em teste", "Máscara 23:50 – 06:50"), under("CPAP", 2))
     }
 
     @Test

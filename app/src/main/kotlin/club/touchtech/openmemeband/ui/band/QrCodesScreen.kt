@@ -69,6 +69,7 @@ import club.touchtech.openmemeband.protocol.features.BandCodes
 import club.touchtech.openmemeband.protocol.features.CodeKind
 import club.touchtech.openmemeband.ui.bandsettings.DragHandle
 import club.touchtech.openmemeband.ui.bandsettings.ReorderColumn
+import club.touchtech.openmemeband.ui.bandsettings.moved
 import club.touchtech.openmemeband.ui.bandsettings.rememberReorderScroll
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -158,7 +159,7 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
                             onChange = { order -> vm.reorder(order.map { it.id }) },
                             scroll = reorder,
                         ) { code, r ->
-                            CodeRow(code, onClick = { editingId = code.id }) { if (codes.size > 1) DragHandle(code.name, r) }
+                            CodeRow(code, if (codes.size > 1) Modifier.moved(code.name, r) else Modifier, onClick = { editingId = code.id }) { if (codes.size > 1) DragHandle(r) }
                         }
                     }
                 }
@@ -225,12 +226,12 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
 // ------------------------------------------------------------------ Pieces
 
 @Composable
-private fun CodeRow(code: SavedCode, onClick: () -> Unit, handle: @Composable () -> Unit) {
+private fun CodeRow(code: SavedCode, modifier: Modifier, onClick: () -> Unit, handle: @Composable () -> Unit) {
     val c = Omb.colors
     val type = CodeType.of(code.text, code.format)
     val detail = codeDetail(type, code.text)?.takeIf { it != code.name }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 68.dp).clickable(onClick = onClick).padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+        modifier.fillMaxWidth().heightIn(min = 68.dp).clickable(onClick = onClick).padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -245,9 +246,8 @@ private fun CodeRow(code: SavedCode, onClick: () -> Unit, handle: @Composable ()
 
 /** The code on white, as the band shows it (barcodes upright, as on paper). */
 @Composable
-private fun CodePicture(code: BandCode?, modifier: Modifier = Modifier, label: String? = null) {
-    val desc = label ?: stringResource(R.string.qrc_preview)
-    Canvas(modifier.background(Color.White).semantics { contentDescription = desc }) {
+private fun CodePicture(code: BandCode?, modifier: Modifier) {
+    Canvas(modifier.background(Color.White)) {
         code ?: return@Canvas
         val bits = BandCodes.bits(code.width, code.height, code.hex)
         if (code.kind == CodeKind.MATRIX) {
@@ -267,6 +267,7 @@ private fun CodePicture(code: BandCode?, modifier: Modifier = Modifier, label: S
     }
 }
 
+/** The picture beside a code's own name, which says enough to a screen reader. */
 @Composable
 private fun CodeThumb(code: BandCode?, size: Dp) {
     Box(Modifier.size(size).clip(RoundedCornerShape(10.dp)).background(Color.White).padding(3.dp)) {
@@ -440,8 +441,9 @@ private fun EditSheet(code: SavedCode, canShow: Boolean, @StringRes why: Int, on
 internal fun PreviewPanel(code: BandCode) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val shape = RoundedCornerShape(20.dp)
+        val name = stringResource(R.string.qrc_preview)
         val mod = if (code.kind == CodeKind.MATRIX) Modifier.width(200.dp).aspectRatio(1f) else Modifier.fillMaxWidth().height(110.dp)
-        Box(mod.clip(shape).background(Color.White).padding(10.dp)) { CodePicture(code, Modifier.fillMaxSize()) }
+        Box(mod.clip(shape).background(Color.White).padding(10.dp)) { CodePicture(code, Modifier.fillMaxSize().semantics { contentDescription = name }) }
         if (code.modulePx < SMALL_PX) Text(stringResource(R.string.qrc_small_warning), style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
 }

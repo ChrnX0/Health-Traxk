@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.dateRange
 import androidx.annotation.DrawableRes
@@ -118,7 +119,7 @@ internal fun TopWithLevel(about: String, level: @Composable () -> Unit, onInfo: 
         // As tall as the button, for the word to stay level with it.
         val side: @Composable () -> Unit = { Box(Modifier.heightIn(min = 32.dp), contentAlignment = Alignment.Center) { level() } }
         TextWithSide(Modifier.weight(1f), gap = 6.dp, oneLine = true, beside = Alignment.Top, under = Alignment.Start, side = side) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp), content = texts)
+            Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp), content = texts)
         }
         InfoButton(stringResource(R.string.info_about, about), Omb.colors.textSecondary, onInfo)
     }

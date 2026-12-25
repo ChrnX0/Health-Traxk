@@ -29,6 +29,7 @@ import club.touchtech.openmemeband.health.NightLow
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.timeFormat
@@ -47,7 +48,7 @@ internal fun NightLowCard(low: NightLow, zone: ZoneId) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SealedTitle(R.drawable.ic_monitor_heart, stringResource(R.string.low_title), c.heart, low.quality)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.saidAsOne(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.sleep_bpm, low.heart.lowest), Modifier.alignByBaseline(), style = Omb.text.figureL, color = c.text)
             Text(stringResource(R.string.low_at, clock.format(Instant.ofEpochSecond(low.heart.lowestAt))), Modifier.alignByBaseline(), style = Omb.text.body, color = c.textSecondary)
         }

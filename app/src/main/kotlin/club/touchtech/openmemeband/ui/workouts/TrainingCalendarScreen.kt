@@ -101,7 +101,7 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RowIconButton(R.drawable.ic_chevron_left, stringResource(R.string.traxk_plan_prev)) { weekStart -= 7 }
                 Text(
-                    stringResource(R.string.traxk_plan_week, dayName(startOf(weekStart)), dayName(startOf(weekStart + 6))),
+                    stringResource(R.string.traxk_plan_week, dayName(startOf(weekStart)), dayName(startOf(weekStart + 6), inside = true)),
                     Modifier.weight(1f),
                     style = Omb.text.rowTitle,
                     color = Omb.colors.text,

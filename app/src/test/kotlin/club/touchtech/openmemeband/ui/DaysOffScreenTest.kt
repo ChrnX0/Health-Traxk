@@ -180,7 +180,7 @@ class DaysOffScreenTest : RealApp() {
         val next = listOf("Ano-Novo" to (1 to 1), "Tiradentes" to (4 to 21), "Natal" to (12 to 25)).sortedBy { (_, day) ->
             listOf(today.year, today.year + 1).map { LocalDate.of(it, day.first, day.second) }.first { it >= today }
         }.map { it.first }
-        assertEquals(next, texts().filter { it in next })
+        assertEquals(next, written().filter { it in next })
     }
 
     @Test

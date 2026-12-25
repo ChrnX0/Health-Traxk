@@ -47,7 +47,7 @@ class ActiveScreenTest : RealApp() {
         "duration_s" to minutes * 60, "avg_hr" to 130,
     )
 
-    private fun says(text: String) = assertTrue("no text is '$text': ${texts().distinct().take(80)}", await { texts().any { it == text } })
+    private fun says(text: String) = assertExactly(text)
 
     /** All of last week worn, with a walk of 60 minutes on Monday and 18 hard minutes of strength training on Wednesday. */
     private fun lastWeek() {
@@ -67,11 +67,20 @@ class ActiveScreenTest : RealApp() {
         go(Route.ActiveMinutes(last.plusDays(2)))
         says("96 de 150 min")
         assertSees("Ficou 54 min abaixo do mínimo recomendado")
-        assertSees("Moderados")
-        says("60 min")
-        says("18 min")
+        says("Moderados 60 min")
+        says("Intensos, valem 2× 18 min")
         assertSees("Bem medido")
         assertFalse("no day of it is left to do more", sees("por dia até"))
+    }
+
+    @Test
+    fun `the chart says on which day there was strength training`() {
+        lastWeek()
+        open()
+        go(Route.ActiveMinutes(last.plusDays(2)))
+        assertSees("Moderados")
+        val tips = tips("Minutos ativos de cada dia")
+        assertEquals("$tips", listOf(3), tips.indices.filter { "Treino de força" in tips[it] })
     }
 
     @Test

@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.fitSideBySide
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -264,7 +265,7 @@ private fun HistoryCard(
     val c = Omb.colors
     val total = kind.day == ExternalDays.Rule.TOTAL
     SettingsCard(null) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (showNewest) {
                 Text(if (value != null) externalText(kind.key, value.value, value.second) else externalText(kind.key, newest.value, newest.value2), style = Omb.text.figureM, color = c.text)
                 val at = if (value != null) dayText(value.to) else dateText(newest.start, zone)
@@ -304,7 +305,7 @@ private fun Figures(vararg figures: Pair<String, String>) = BoxWithConstraints(M
     if (fitSideBySide(figures.map { it.second }, Omb.text.rowTitle, maxWidth, gap, labels = figures.map { it.first })) {
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
             figures.forEach { (label, figure) ->
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f).saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     name(label)
                     value(figure)
                 }
@@ -312,7 +313,7 @@ private fun Figures(vararg figures: Pair<String, String>) = BoxWithConstraints(M
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            figures.forEach { (label, figure) -> BothEnds(start = { name(label) }, end = { value(figure) }) }
+            figures.forEach { (label, figure) -> BothEnds(Modifier.saidAsOne(), start = { name(label) }, end = { value(figure) }) }
         }
     }
 }
@@ -410,11 +411,17 @@ internal fun sourceText(app: String, at: Long): String {
     return stringResource(R.string.today_sub, otherAppName(app), day.replace(' ', '\u00A0'))
 }
 
-/** A weight as every page writes it, without its unit: to the tenth, and half of one goes up, as in the field where it is typed. */
+/** A weight as every page writes it, without its unit: always with its tenth, and half of one goes up, as in the field where it is typed. */
 @Composable
 internal fun weightText(kg: Float): String {
     val locale = uiLocale()
-    return remember(kg, locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1; roundingMode = RoundingMode.HALF_UP }.format(kg) }
+    return remember(kg, locale) {
+        NumberFormat.getNumberInstance(locale).apply {
+            minimumFractionDigits = 1
+            maximumFractionDigits = 1
+            roundingMode = RoundingMode.HALF_UP
+        }.format(kg)
+    }
 }
 
 @Composable

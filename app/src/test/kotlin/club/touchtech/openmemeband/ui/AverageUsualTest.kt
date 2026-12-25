@@ -65,15 +65,15 @@ class AverageUsualTest : InTheMorning() {
     private fun asleep(day: LocalDate = week, period: Period = Period.WEEK) = go(Route.Sleep(day, period))
 
     /** What is written on the page in front, text by text. */
-    private fun written(): List<String> = parts().filter(::inWindow).map(::words).filter(String::isNotEmpty)
+    private fun onPage(): List<String> = parts().filter(::inWindow).map(::words).filter(String::isNotEmpty)
 
-    private fun assertWritten(line: String) = assertTrue("'$line' is not written: ${written()}", await { line in written() })
+    private fun assertWritten(line: String) = assertTrue("'$line' is not written: ${onPage()}", await { line in onPage() })
 
     /** Where the average called [title] falls, as told in its own card, once it is told in the words of [start]. */
     private fun placeUnder(title: String, start: String = ""): String {
-        fun found() = written().dropWhile { it != title }.firstOrNull { "seu normal para uma média" in it }
+        fun found() = onPage().dropWhile { it != title }.firstOrNull { "seu normal para uma média" in it }
         await { found()?.startsWith(start) == true }
-        return found() ?: throw AssertionError("nothing is said of $title: ${written()}")
+        return found() ?: throw AssertionError("nothing is said of $title: ${onPage()}")
     }
 
     @Test
@@ -222,7 +222,7 @@ class AverageUsualTest : InTheMorning() {
         history()
         assertWritten("Abaixo do habitual")
         assertGone("Média de 7 dias")
-        assertEquals("only the time asleep has an average", listOf(placeUnder(SLEEP)), written().filter { "para uma média" in it })
+        assertEquals("only the time asleep has an average", listOf(placeUnder(SLEEP)), onPage().filter { "para uma média" in it })
         aboutTheVariability()
         assertGone("O normal de uma média")
     }
@@ -269,7 +269,7 @@ class AverageUsualTest : InTheMorning() {
             assertGone("para uma média")
         }
         // With no usual to tell of, the chart of the nights on Sono has nothing to explain.
-        val nights = written().dropWhile { it != "Por noite" }.takeWhile { it != "Horário médio de dormir" }
+        val nights = onPage().dropWhile { it != "Por noite" }.takeWhile { it != "Horário médio de dormir" }
         assertEquals("$nights", listOf("Por noite", false), listOf(nights.firstOrNull(), nights.any { "Como é calculado" in it }))
     }
 

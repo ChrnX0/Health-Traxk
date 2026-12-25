@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -95,7 +96,7 @@ class OneNumberTest : RealApp() {
         settle(1500)
         assertSees("8.100")
         // The minutes on the ribbon stay those of the last sync: "7.900 passos 00:00 · 10 min".
-        assertFalse("${texts().filter { "7.900" in it }}", "7.900" in texts())
+        assertEquals(emptyList<String>(), texts().filter { "7.900" in it && "7.900 passos 00:00" !in it })
     }
 
     @Test

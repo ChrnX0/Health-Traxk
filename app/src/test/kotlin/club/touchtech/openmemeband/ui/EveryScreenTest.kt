@@ -41,6 +41,7 @@ class EveryScreenTest : RealApp() {
         fun note(where: String) {
             (badTexts() + unreadTexts()).forEach { found += "$where $it" }
             unnamed().forEach { found += "$where has no name for $it" }
+            scraps().forEach { found += "$where $it" }
         }
         tap(control)
         settle(1000)

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.view.ViewConfiguration
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.data.SimulatedBand
@@ -64,11 +65,12 @@ class TurnedPhoneTest : RealApp() {
         tap("Todos os esportes")
         tap("À mão")
         // Only by hand does each zone have its own buttons.
-        await { texts().count { it == "Mais" } > 4 }
-        val buttons = texts().count { it == "Mais" }
+        fun buttons() = texts().filter { it.startsWith("Mais") }
+        assertTrue("${texts()}", await { buttons().size > 4 })
+        val before = buttons()
         rotate()
-        await { texts().count { it == "Mais" } == buttons }
-        assertEquals(buttons, texts().count { it == "Mais" })
+        await { buttons() == before }
+        assertEquals(before, buttons())
     }
 
     @Test
@@ -145,9 +147,12 @@ class TurnedPhoneTest : RealApp() {
         open(fontScale = 2f, width = 384)
         tap("Editar")
         assertSees("Horas em que ficou em pé")
-        fun top(goal: String) = nodes().first { words(it) == goal }.boundsInRoot.top
+        fun goal(name: String) = nodes().first { words(it).startsWith(name) }
+        fun top(name: String) = goal(name).boundsInRoot.top
         val before = top("Calorias")
-        finger(nodes().first { words(it) == "Arraste para reordenar" }, dy = 190f) {
+        // What it is dragged by has no words: it is at the left edge, halfway down its row.
+        val grip = Offset(36 * activity.resources.displayMetrics.density, (before + goal("Mais, Calorias").boundsInRoot.bottom) / 2)
+        finger(goal("Calorias"), dy = 190f, on = grip) {
             assertTrue("Em pé has not given way", top("Em pé") < top("Calorias"))
             // Android takes the first steps of a finger to tell a drag from a tap.
             val moved = 190f * activity.resources.displayMetrics.density - ViewConfiguration.get(activity).scaledTouchSlop

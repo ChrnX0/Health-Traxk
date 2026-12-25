@@ -64,7 +64,7 @@ internal fun LazyListScope.occurrences(what: Occurrences, day: List<AlertEpisode
         val words = rememberOccurrenceWords()
         val lines = episodes.map { e ->
             if (what == Occurrences.RHYTHM) {
-                OccurrenceLine(words.hours(e), null, lasted(listOf(e)))
+                OccurrenceLine(if (e.end > e.start) words.hours(e) else stringResource(R.string.occ_at, words.hours(e)), null, lasted(listOf(e)))
             } else {
                 OccurrenceLine(words.kind(e.kind), words.hoursAndLimit(e), words.furthest(listOf(e)))
             }
