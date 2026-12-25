@@ -22,6 +22,7 @@ class EveryStoreTest {
         "shared_prefs/last_live_workout.xml" to "diagnostics",
         "shared_prefs/after_workout.xml" to "diagnostics",
         "shared_prefs/phone_workout_reports.xml" to "diagnostics",
+        "shared_prefs/calls.xml" to "a call under way",
         "shared_prefs/live_workout.xml" to "a workout under way",
         "shared_prefs/phone_workout.xml" to "a workout under way",
         "shared_prefs/resting_session.xml" to "a measurement under way",
