@@ -5,12 +5,8 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.app.Person
 import android.companion.CompanionDeviceManager
-import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageInfo
 import android.os.Process
-import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -48,21 +44,15 @@ class CodesOnTheWristTest : WholeTexts() {
 
     @Before
     fun theMessages() {
-        access(true)
-        shadowOf(app.packageManager).installPackage(
-            PackageInfo().apply { packageName = SMS; applicationInfo = ApplicationInfo().apply { packageName = SMS; nonLocalizedLabel = "Mensagens" } },
-        )
+        app.letReadNotifications()
+        app.putApp(SMS, "Mensagens")
     }
 
     @After
     fun noMore() {
         listener?.onListenerDisconnected()
-        access(false)
+        app.letReadNotifications(false)
     }
-
-    private fun access(may: Boolean) = Settings.Secure.putString(
-        app.contentResolver, "enabled_notification_listeners", if (may) ComponentName(app, BandNotificationListener::class.java).flattenToString() else "",
-    )
 
     private fun chosen(vararg apps: String = arrayOf(SMS), on: Boolean = true) {
         app.features.update { it.copy(notificationsOn = on, allowedApps = apps.toSet()) }
@@ -186,15 +176,19 @@ class CodesOnTheWristTest : WholeTexts() {
         assertGone(MISSING)
         chosen()
         assertSees(MISSING)
+        chosen("com.example.left.on.another.phone")
+        assertGone(MISSING)
+        chosen()
+        assertSees(MISSING)
         chosen(apps = emptyArray())
         assertGone(MISSING)
         chosen()
         leave()
-        access(false)
+        app.letReadNotifications(false)
         comeBack()
         assertGone(MISSING)
         leave()
-        access(true)
+        app.letReadNotifications()
         comeBack()
         assertSees(MISSING)
         leave()

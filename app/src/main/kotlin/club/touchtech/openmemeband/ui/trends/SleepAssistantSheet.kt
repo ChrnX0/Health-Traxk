@@ -5,6 +5,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.nav.Route
 import android.content.Context
@@ -203,7 +204,7 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
                     )
                 }
             }
-            TextButton(onClick = { expanded = !expanded }) {
+            TextButton(onClick = { expanded = !expanded }, Modifier.inLine()) {
                 Text(stringResource(if (expanded) R.string.traxk_ai_hide_data else R.string.traxk_ai_preview))
             }
             if (expanded) {
@@ -217,7 +218,7 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (editablePayload != baseData) {
-                    TextButton(onClick = { edited = null }, enabled = !busy) {
+                    TextButton(onClick = { edited = null }, Modifier.inLine(), enabled = !busy) {
                         Text(stringResource(R.string.traxk_ai_reset_preview))
                     }
                 }
@@ -308,7 +309,7 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
             TextButton(onClick = {
                 onDismiss()
                 navigator.push(Route.Tips(AssistantAnswerText.plain(answer).clipWords(500)))
-            }) { Text(stringResource(R.string.traxk_tip_add)) }
+            }, Modifier.inLine()) { Text(stringResource(R.string.traxk_tip_add)) }
         }
         comparison?.let { ComparisonResults(it, currentReference = reference) }
         TextButton(onClick = {
@@ -324,10 +325,10 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
                     }
                 }
             }
-        }, enabled = currentPayload != null && !busy) {
+        }, Modifier.inLine(), enabled = currentPayload != null && !busy) {
             Text(stringResource(R.string.traxk_ai_share_workspace))
         }
-        TextButton(onClick = { showLog = !showLog }) {
+        TextButton(onClick = { showLog = !showLog }, Modifier.inLine()) {
             Text(stringResource(R.string.traxk_ai_log_title))
         }
         if (showLog) {
@@ -357,7 +358,7 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
                 TextButton(onClick = {
                     AssistantHistoryStore.clear(context)
                     logEntries = emptyList()
-                }) {
+                }, Modifier.inLine()) {
                     Text(stringResource(R.string.traxk_ai_log_clear))
                 }
             }
@@ -418,7 +419,7 @@ private fun ProviderKeyFields(credentials: ProviderCredentials, busy: Boolean, p
             credentials.hasSavedKey = false
             credentials.saveKey = false
             credentials.keyState.clearText()
-        }, enabled = !busy) {
+        }, Modifier.inLine(), enabled = !busy) {
             Text(stringResource(R.string.traxk_ai_remove_key))
         }
     }

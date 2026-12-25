@@ -82,7 +82,7 @@ class IrregularRhythmNoticeTest {
         check(at(15))
         assertEquals("Ritmo irregular", notice().says(Notification.EXTRA_TITLE))
         assertEquals(
-            "ter. 10 mar., 14:02 – 14:20. A pulseira notou isto em repouso. Não é um diagnóstico: converse com um profissional de saúde e, " +
+            "Ter. 10 mar., 14:02 – 14:20. A pulseira notou isto em repouso. Não é um diagnóstico: converse com um profissional de saúde e, " +
                 "se não se sentir bem, procure ajuda logo.",
             notice().says(Notification.EXTRA_BIG_TEXT),
         )
@@ -90,7 +90,7 @@ class IrregularRhythmNoticeTest {
         assertEquals(Notification.VISIBILITY_PRIVATE, notice()!!.visibility)
         assertNotEquals(0, notice()!!.flags and Notification.FLAG_AUTO_CANCEL)
         assertSound(true)
-        assertEquals("ter. 10 mar., 14:02 – 14:20", told())
+        assertEquals("Ter. 10 mar., 14:02 – 14:20", told())
         check(at(15, 1))
         assertEquals(null, told())
     }
@@ -109,7 +109,7 @@ class IrregularRhythmNoticeTest {
     fun `more of the same episode isn't told again, whichever piece came first`() {
         rhythm(at(14))
         check(at(15))
-        assertEquals("ter. 10 mar., 14:00 – 14:10", told())
+        assertEquals("Ter. 10 mar., 14:00 – 14:10", told())
         rhythm(at(14, 20))
         check(at(15, 30))
         assertEquals(null, told())
@@ -119,7 +119,7 @@ class IrregularRhythmNoticeTest {
         assertEquals(null, told())
         rhythm(at(16, 10))
         check(at(16, 30))
-        assertEquals("ter. 10 mar., 16:10 – 16:20", told())
+        assertEquals("Ter. 10 mar., 16:10 – 16:20", told())
     }
 
     @Test
@@ -128,8 +128,8 @@ class IrregularRhythmNoticeTest {
         rhythm(at(9))
         rhythm(at(20, on = day.minusDays(1)))
         check(at(15))
-        assertTrue(notice().says(Notification.EXTRA_BIG_TEXT)!!, "ter. 10 mar., 14:00 – 14:10. Foram 3 vezes nos últimos 7 dias. A pulseira notou" in notice().says(Notification.EXTRA_BIG_TEXT)!!)
-        assertEquals("ter. 10 mar., 14:00 – 14:10", told())
+        assertTrue(notice().says(Notification.EXTRA_BIG_TEXT)!!, "Ter. 10 mar., 14:00 – 14:10. Foram 3 vezes nos últimos 7 dias. A pulseira notou" in notice().says(Notification.EXTRA_BIG_TEXT)!!)
+        assertEquals("Ter. 10 mar., 14:00 – 14:10", told())
         check(at(15, 1))
         assertEquals(null, told())
     }
@@ -143,7 +143,7 @@ class IrregularRhythmNoticeTest {
         check(at(15))
         assertFalse(notice().says(Notification.EXTRA_BIG_TEXT)!!, "vezes" in notice().says(Notification.EXTRA_BIG_TEXT)!!)
         // The band didn't say when it ended.
-        assertEquals("qua. 4 mar., 00:00", told())
+        assertEquals("Qua. 4 mar., 00:00", told())
         check(at(15, 1))
         assertEquals(null, told())
     }
@@ -170,7 +170,7 @@ class IrregularRhythmNoticeTest {
         check(at(17, 59))
         assertEquals(null, told())
         check(at(18))
-        assertEquals("ter. 10 mar., 18:00 – 18:10", told())
+        assertEquals("Ter. 10 mar., 18:00 – 18:10", told())
     }
 
     @Test
@@ -203,7 +203,7 @@ class IrregularRhythmNoticeTest {
         rhythm(at(12))
         check(at(12, 30))
         assertSound(false)
-        assertEquals("ter. 10 mar., 12:00 – 12:10", notice().says(Notification.EXTRA_TEXT))
+        assertEquals("Ter. 10 mar., 12:00 – 12:10", notice().says(Notification.EXTRA_TEXT))
         rhythm(at(9, on = day.plusDays(1)))
         check(at(9, 30, day.plusDays(1)))
         assertSound(true)
@@ -219,13 +219,13 @@ class IrregularRhythmNoticeTest {
         check(at(9, 30))
         val (id, given) = onWrist.single()
         assertEquals(system.activeNotifications.single().id, id)
-        assertEquals("ter. 10 mar., 09:00 – 09:10", given.says(Notification.EXTRA_TEXT))
+        assertEquals("Ter. 10 mar., 09:00 – 09:10", given.says(Notification.EXTRA_TEXT))
         rhythm(at(12))
         check(at(12, 30))
         assertEquals(1, onWrist.size)
         rhythm(at(9, on = day.plusDays(1)))
         check(at(9, 30, day.plusDays(1)))
-        assertEquals("qua. 11 mar., 09:00 – 09:10", onWrist.last().second.says(Notification.EXTRA_TEXT))
+        assertEquals("Qua. 11 mar., 09:00 – 09:10", onWrist.last().second.says(Notification.EXTRA_TEXT))
     }
 
     @Test
@@ -237,7 +237,7 @@ class IrregularRhythmNoticeTest {
         assertEquals(0, onWrist.size)
         shadowOf(system).setNotificationsEnabled(true)
         check(at(16))
-        assertEquals("ter. 10 mar., 14:00 – 14:10", told())
+        assertEquals("Ter. 10 mar., 14:00 – 14:10", told())
         // The channel alone, switched off in Android's settings.
         val channel = system.notificationChannels.single().id
         system.deleteNotificationChannel(channel)
@@ -247,7 +247,7 @@ class IrregularRhythmNoticeTest {
         assertEquals(null, told())
         system.deleteNotificationChannel(channel)
         check(at(19))
-        assertEquals("ter. 10 mar., 17:00 – 17:10", told())
+        assertEquals("Ter. 10 mar., 17:00 – 17:10", told())
     }
 
     @Test

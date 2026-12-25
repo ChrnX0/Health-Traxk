@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.data.CompanionLink
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.PairedDevices
@@ -122,9 +121,7 @@ internal fun SetupStepThree(
         val hcGranted = hcAllowed?.granted.orEmpty()
         val grantedPerms = remember(tick, permRefresh, permItems) { permItems.count { it.granted(context) } }
         val allPerms = grantedPerms == permItems.size && permItems.isNotEmpty()
-        val associated = remember(bandAddress, tick, companionRefresh) {
-            bandAddress != null && runCatching { CompanionLink.isAssociated(context, bandAddress) }.getOrDefault(false)
-        }
+        val associated = remember(bandAddress, tick, companionRefresh) { context.isCompanion(bandAddress) }
         val profile = featuresSettings.profile
 
         RowGroup {
@@ -251,7 +248,7 @@ private fun ConnectionCheckBanner(
             val name = state.band?.name ?: stringResource(R.string.band_your_band)
             val level = link.battery?.levelPercent
             Row(
-                Modifier.fillMaxWidth().clip(OmbShapes.banner).background(c.mintContainer).padding(12.dp),
+                Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.mintContainer).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

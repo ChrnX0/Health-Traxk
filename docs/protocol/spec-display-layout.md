@@ -55,14 +55,15 @@ System.10 holds repeated field 1, a DisplayItem:
 
 | Field | Type | Meaning |
 |---|---|---|
-| 1 | string | ID (`code`) |
+| 1 | string | ID (`code`): the name of the app's package on the band, as `com.xiaomi.miwear.remote_camera` for its Camera |
 | 2 | string | Display name, localised by the band |
 | 3 | bool | Hidden |
 | 4 | bool | "Persist": always shown, can't be hidden |
-| 5 | bool | "canMore": may go in the "rarely used" folder |
+| 5 | bool | "canMore": may go in the "rarely used" folder. A Band 10 says true for every app |
 | 6 | bool | "inMore": is in the "rarely used" folder |
 
 - The folder exists when any item has field 5.
+- What fields 1 and 5 hold was read in the program of firmware 3.2.7.
 - **Write order:** the main list, then the rarely-used items, then the hidden items.
 - Write every item back exactly as it was read, each once, changing only fields 3 and 6:
   - moving an item into Hidden sets 3 = true and 6 = false;

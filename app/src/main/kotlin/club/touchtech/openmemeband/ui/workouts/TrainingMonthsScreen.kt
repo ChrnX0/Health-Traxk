@@ -38,6 +38,8 @@ import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
+import club.touchtech.openmemeband.ui.today.firstInText
+import club.touchtech.openmemeband.ui.today.insideText
 import club.touchtech.openmemeband.ui.today.monthFormat
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.hm
@@ -130,7 +132,7 @@ private fun AgainstBefore(log: List<WorkoutLog.Entry>, months: List<WorkoutLog.M
     }
     val sum = remember(log, months) { months.flatMapTo(HashSet()) { it.ids }.let { ids -> WorkoutLog.total(log.filter { it.id in ids }) } }
     Text(
-        stringResource(if (before.whole) R.string.months_before else R.string.months_same_day, says(before.totals, told).replaceFirstChar(Char::lowercase)),
+        stringResource(if (before.whole) R.string.months_before else R.string.months_same_day, says(before.totals, told).insideText()),
         style = Omb.text.body, color = c.text,
     )
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -162,9 +164,9 @@ private fun SportRow(sport: Sports.Sport, total: WorkoutLog.Totals, onOpen: () -
 
 // ---------------------------------------------------------------- Words
 
-/** "dez. de 2026". */
+/** "Dez. de 2026", at the ends of an axis and first in what a touched bar tells. */
 @Composable
-internal fun shortName(month: YearMonth): String = monthFormat(uiLocale(), short = true).format(month)
+internal fun shortName(month: YearMonth): String = monthFormat(uiLocale(), short = true).format(month).firstInText()
 
 /** What they add up to by this measure; null when nobody knows. */
 private fun Told.of(totals: WorkoutLog.Totals): Int? = when (this) {

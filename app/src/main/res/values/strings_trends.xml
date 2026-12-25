@@ -43,14 +43,13 @@
     <string name="trends_mixed_month">A mixed month for your goals.</string>
     <string name="trends_no_goal_data">Your goals fill in as the band syncs.</string>
     <string name="trends_goal_count">%1$d of %2$d</string>
-    <string name="trends_goal_unknown">—</string>
     <string name="trends_goal_row_desc">%1$s: met on %2$d of %3$s</string>
     <string name="trends_goal_row_unknown_desc">%1$s: not measured yet</string>
 
     <!-- Trends: tiles -->
     <string name="trends_sleep_avg">Sleep\u00A0· avg per night</string>
-    <string name="trends_deep_chip">Deep %1$s</string>
-    <string name="trends_rem_chip">REM %1$s</string>
+    <string name="trends_deep_chip">Deep\u00A0%1$s</string>
+    <string name="trends_rem_chip">REM\u00A0%1$s</string>
     <plurals name="trends_nights">
         <item quantity="one">%1$d\u00A0night</item>
         <item quantity="other">%1$d\u00A0nights</item>
@@ -63,21 +62,18 @@
     <string name="trends_goal_met_days">Goal met on %1$d of %2$s</string>
     <string name="trends_resting_hr">Resting heart rate</string>
     <string name="trends_bpm">bpm</string>
-    <string name="trends_lowest_on">Lowest: %1$d, on %2$s</string>
+    <string name="trends_lowest_on">Lowest:\u00A0%1$d\u00A0· %2$s</string>
     <string name="trends_stress">Stress</string>
-    <string name="trends_highest_on">Highest on %1$s</string>
+    <string name="trends_highest_on">Highest:\u00A0%1$d\u00A0· %2$s</string>
     <string name="trends_spo2">SpO₂</string>
     <string name="trends_percent">%1$d%%</string>
     <string name="trends_steady_week">Steady all week</string>
     <string name="trends_steady_month">Steady all month</string>
     <string name="trends_spo2_range">Between %1$d%% and %2$d%%</string>
     <string name="trends_no_data">No data yet</string>
-    <string name="trends_none">—</string>
 
     <!-- Trends: training section (numbers the band works out) -->
     <string name="trends_training">Training</string>
-    <string name="trends_today">Today</string>
-    <string name="trends_today_lower">today</string>
     <string name="trends_load_title">Training load\u00A0· 7\u00A0days</string>
     <string name="trends_load_info_title">Training load</string>
     <string name="trends_load_low">Low</string>
@@ -86,7 +82,7 @@
     <string name="trends_load_very_high">Very high</string>
     <!-- "Today: load 45" -->
     <string name="trends_load_day">%1$s: load %2$d</string>
-    <string name="trends_vitality_title">Vitality\u00A0· 7-day score</string>
+    <string name="trends_vitality_title">Vitality\u00A0· 7\u00A0days</string>
     <string name="trends_vitality_info_title">Vitality</string>
     <!-- "Today: +12 points" -->
     <plurals name="trends_vitality_day">
@@ -111,7 +107,7 @@
     <string name="trends_vo2_measured">Measured %1$s</string>
     <string name="trends_form_title">Form</string>
     <string name="trends_form_fitness">Fitness %1$d</string>
-    <string name="trends_form_fatigue">Fatigue %1$d</string>
+    <string name="trends_form_fatigue">Fatigue\u00A0%1$d</string>
     <string name="trends_form_very_fresh">Well rested</string>
     <string name="trends_form_fresh">Rested</string>
     <string name="trends_form_neutral">Steady</string>
@@ -131,9 +127,9 @@
     <string name="trends_readiness_note">HRV and resting heart rate against what is usual for you, with sleep and recent load</string>
     <string name="trends_hrv_title">Overnight HRV</string>
     <string name="trends_hrv_unit">ms</string>
-    <string name="trends_hrv_within">Typical</string>
-    <string name="trends_hrv_below">Lower than usual</string>
-    <string name="trends_hrv_above">Higher than usual</string>
+    <string name="trends_hrv_within">In your usual</string>
+    <string name="trends_hrv_below">Below your usual</string>
+    <string name="trends_hrv_above">Above your usual</string>
     <!-- "Monday night" -->
     <string name="trends_hrv_night">%1$s\u00A0night</string>
     <string name="trends_hrv_week">7-day average %1$d\u00A0ms</string>
@@ -200,7 +196,7 @@
         <item quantity="other">%1$d naps\u00A0· %2$s</item>
     </plurals>
     <string name="sleep_night_by_night">Night by night</string>
-    <string name="sleep_row_score">Score %1$d</string>
+    <string name="sleep_row_score">Score\u00A0%1$d</string>
     <plurals name="sleep_row_naps">
         <item quantity="one">+%d nap</item>
         <item quantity="other">+%d naps</item>

@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.workouts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +21,7 @@ import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.control.StatusText
 import club.touchtech.openmemeband.ui.control.TestingSeal
@@ -59,7 +59,7 @@ internal fun WristRecordsPage(features: FeaturesViewModel = viewModel(), vm: Wor
                     }
                 }
                 if (state.sendRecordsToBand) {
-                    StatusText(deliveryLine(PhoneSettings.SEND_RECORDS, sendings.deliveries[PhoneSettings.SEND_RECORDS]), Modifier.padding(horizontal = 4.dp))
+                    StatusText(deliveryLine(PhoneSettings.SEND_RECORDS, sendings.deliveries[PhoneSettings.SEND_RECORDS]), Modifier.onPage())
                 }
                 Footnote(stringResource(R.string.wrist_records_warning))
             }
@@ -93,7 +93,7 @@ internal fun WristRecordsPage(features: FeaturesViewModel = viewModel(), vm: Wor
                 stringResource(R.string.wrist_records_how_day, stringResource(R.string.records_leave_out)),
                 stringResource(R.string.wrist_records_how_silent),
                 stringResource(R.string.wrist_records_how_off),
-                label = stringResource(R.string.ux_how_it_works),
+                modifier = Modifier.onPage(), label = stringResource(R.string.ux_how_it_works),
             )
         }
     }

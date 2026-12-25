@@ -29,7 +29,9 @@ import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
+import club.touchtech.openmemeband.protocol.activity.FeltEffort
 import club.touchtech.openmemeband.protocol.activity.HealthExportWindow
+import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span
 import androidx.health.connect.client.records.metadata.Device
@@ -334,7 +336,7 @@ class HealthConnectExport internal constructor(
         withdrawTotalsOnce()
         cutAtWorkoutsOnce(writes, ranges)
         ranges.lastOrNull()?.let { recheckIntensityOnce(writes, it.last) }
-        // A set or a plan added later to a workout the export no longer goes back to.
+        // A set, a plan or a number added later to a workout the export no longer goes back to.
         changedNotes(notes).filter { start -> ranges.none { start in it } }.forEach { start ->
             count(write(writes.intersect(EXERCISE_WRITES), start, start + 1, notes, force = false))
         }
@@ -379,18 +381,28 @@ class HealthConnectExport internal constructor(
 
     private fun can(writes: Set<String>, type: KClass<out Record>) = HealthPermission.getWritePermission(type) in writes
 
-    /** What the user noted that belongs to a recorded workout, by its start: sets, and the plan it fulfils. */
+    /** What the user noted that belongs to a recorded workout, by its start: sets, the plan it fulfils, and how hard it was. */
     private class WorkoutNotes(
         val sets: Map<Long, List<HealthConnectExtras.NotedSet>> = emptyMap(),
         /** Health Connect's id of the planned session. */
         val plans: Map<Long, String> = emptyMap(),
+        /** From 0 to 10, as Health Connect counts too. */
+        val ratings: Map<Long, Int> = emptyMap(),
     ) {
-        val hashes: Map<Long, Int> = (sets.keys + plans.keys).associateWith { HealthConnectExtras.noted(sets[it].orEmpty(), plans[it]) }
+        val hashes: Map<Long, Int> = (sets.keys + plans.keys + ratings.keys).associateWith { HealthConnectExtras.noted(sets[it].orEmpty(), plans[it], ratings[it]) }
     }
+
+    /**
+     * Whether this phone's Health Connect takes the load of a set and how hard a workout was. An older one lets both go without a word, so they
+     * aren't handed over: the workout counts as changed, and goes again, once there is one that takes them.
+     */
+    private fun takesEffort() = access.has(HealthConnectFeatures.FEATURE_EXERCISE_SESSION_IMPROVEMENTS)
+
+    private fun lifts(): List<StrengthLog.Session> = StrengthLogStore.sessions(context).let { if (takesEffort()) it else it.map(HealthConnectExtras::withoutLoads) }
 
     private fun workoutNotes(): WorkoutNotes {
         val workouts = store.workouts().filter { !it.fromFile }
-        val sessions = StrengthLogStore.sessions(context)
+        val sessions = lifts()
         val sets = workouts.associate { w -> w.start to HealthConnectExtras.setsDuring(w, sessions) }.filterValues { it.isNotEmpty() }
         val sent = store.sent(PLANNED, 0, Long.MAX_VALUE).filter { it.install == access.installation && it.uid != null }.associateBy { it.id }
         val plans = if (sent.isEmpty()) emptyMap() else {
@@ -402,7 +414,8 @@ class HealthConnectExport internal constructor(
             TrainingPlan.match(TrainingPlanStore.sessions(context), recorded).entries
                 .mapNotNull { (id, w) -> sent["plan-$id"]?.uid?.let { w.start to it } }.toMap()
         }
-        return WorkoutNotes(sets, plans)
+        val ratings = if (takesEffort()) FeltEffort.of(workouts.map { it.span }, FeltEffortStore.given(context)) else emptyMap()
+        return WorkoutNotes(sets, plans, ratings)
     }
 
     /** Workouts whose notes aren't what Health Connect got. */
@@ -433,7 +446,7 @@ class HealthConnectExport internal constructor(
         }
         if (can(writes, ExerciseSessionRecord::class)) {
             val workouts = store.workouts().filter { !it.fromFile }
-            val alone = StrengthLogStore.sessions(context).filter { s -> workouts.none { it.start <= s.end && it.end >= s.start } }
+            val alone = lifts().filter { s -> workouts.none { it.start <= s.end && it.end >= s.start } }
                 .mapNotNull { s -> HealthConnectExtras.strength(s, zone, ::live)?.let { Span(s.start, s.end) to it } }
             val held = heldStrength(alone, since)
             counts["workout"] = reconcile(STRENGTH, ExerciseSessionRecord::class, 0, alone.map { it.second }.filter { it.id !in held }, force)
@@ -625,7 +638,7 @@ class HealthConnectExport internal constructor(
                         meta("workout-${w.start}"), sport.healthConnect, sport.name, null,
                         HealthConnectExtras.segments(w.start, end, sport.healthConnect, notes.sets[w.start].orEmpty()),
                         if (sport.distance) HealthConnectExtras.laps(w, end, points) else emptyList(),
-                        route, plan,
+                        route, plan, notes.ratings[w.start]?.toFloat(),
                     )
                     val plan = notes.plans[w.start]
                     if (plan == null) add("workout") { session(null) } else {

@@ -162,8 +162,10 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
         if (rule != null) WordSheet(rule, slot, untold, { change -> automations.change(id, change) }) { open = null }
     }
     deleting?.let { id ->
+        // The whole sentence: two rules may begin alike.
+        val rule = rules.firstOrNull { it.id == id } ?: return@let
         ConfirmDialog(
-            question = stringResource(R.string.rules_delete_question),
+            question = stringResource(R.string.rules_delete_question, rulePieces(rule).joinToString("") { it.text }.trimEnd('.')),
             confirm = stringResource(R.string.alarms_delete),
             onConfirm = {
                 deleting = null

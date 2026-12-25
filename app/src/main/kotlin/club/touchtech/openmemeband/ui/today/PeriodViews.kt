@@ -58,8 +58,6 @@ import club.touchtech.openmemeband.ui.theme.OmbType
 import java.time.LocalDate
 import kotlin.math.min
 
-private const val DASH = "—"
-
 /** What every week or month section gets. */
 internal class PeriodContext(
     val data: PeriodData,
@@ -120,7 +118,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
         val c = Omb.colors
         val tally = x.reached(x.vm.target(GoalKind.STEPS)) { it.steps }
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.waterContainer).padding(20.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.waterContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             FigureOf(formatInt(x.total { it.steps } ?: 0), stringResource(R.string.today_steps_lower), c.onWaterContainer)
@@ -150,13 +148,13 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
             { m ->
                 StatCard(
                     R.drawable.ic_straighten, stringResource(R.string.h_distance),
-                    x.total { it.distanceM }?.let { kmText(it, counted.any { d -> d.distanceM == null || d.activity.distanceIsPartial }) } ?: DASH,
+                    x.total { it.distanceM }?.let { kmText(it, counted.any { d -> d.distanceM == null || d.activity.distanceIsPartial }) },
                     m.fillMaxHeight(),
                 )
             },
             { m ->
                 StatCard(
-                    R.drawable.ic_flag, stringResource(R.string.today_best_day, shortDay(best.date)), formatInt(best.steps ?: 0),
+                    R.drawable.ic_flag, stringResource(R.string.today_best_day, shortDay(best.date, inside = true)), formatInt(best.steps ?: 0),
                     m.fillMaxHeight(),
                 )
             },
@@ -178,11 +176,11 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
         val lo = counted.mapNotNull { it.minHr }.minOrNull()
         val hi = counted.mapNotNull { it.maxHr }.maxOrNull()
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.roseContainer).padding(20.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.roseContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             FigureOf(
-                (resting ?: avg)?.toString() ?: DASH,
+                (resting ?: avg)?.toString(),
                 stringResource(if (resting != null) R.string.today_bpm_resting_avg else R.string.today_bpm_avg),
                 c.onRoseContainer,
                 size = 64,
@@ -191,7 +189,7 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
             HeroStats(
                 c.onRoseContainer,
                 stringResource(R.string.h_average) to avg?.toString(),
-                stringResource(R.string.h_range) to if (lo != null && hi != null) "$lo–$hi" else null,
+                stringResource(R.string.h_range) to if (lo != null && hi != null) shortRange("$lo", "$hi") else null,
             )
         }
     }
@@ -230,7 +228,12 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
     occurrences(Occurrences.PULSE, x)
     dayList(x) { d ->
         val range = if (d.minHr != null && d.maxHr != null) stringResource(R.string.today_range, d.minHr, d.maxHr) else null
-        val sub = if (d.restingHr != null || d.avgHr != null) stringResource(R.string.today_hr_day_sub, d.restingHr?.toString() ?: DASH, d.avgHr?.toString() ?: DASH) else null
+        val sub = when {
+            d.restingHr != null && d.avgHr != null -> stringResource(R.string.today_hr_day_sub, d.restingHr.toString(), d.avgHr.toString())
+            d.restingHr != null -> stringResource(R.string.today_resting, d.restingHr)
+            d.avgHr != null -> stringResource(R.string.sleep_nap_hr, d.avgHr)
+            else -> null
+        }
         DayRowText(range ?: d.avgHr?.let { stringResource(R.string.today_bpm_value, it) }, sub)
     }
 }
@@ -309,7 +312,7 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
             { m ->
                 HeroTile(
                     c.mintContainer, c.onMintContainer, R.drawable.ic_self_improvement, stringResource(R.string.h_average),
-                    avg?.toString() ?: DASH,
+                    avg?.toString(),
                     avg?.let { stressLevel(it) } ?: stringResource(R.string.today_no_readings),
                     modifier = m.fillMaxHeight(),
                 )
@@ -317,7 +320,7 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
             { m ->
                 HeroTile(
                     c.sunContainer, c.onSunContainer, R.drawable.ic_calendar_today, stringResource(R.string.today_calmest_day),
-                    calmest.avgStress?.toString() ?: DASH,
+                    calmest.avgStress?.toString(),
                     dayName(calmest.date),
                     modifier = m.fillMaxHeight(),
                 )
@@ -367,7 +370,7 @@ internal fun LazyListScope.energyPeriod(x: PeriodContext) {
             { m ->
                 HeroTile(
                     c.mintContainer, c.onMintContainer, R.drawable.ic_battery_charging, stringResource(R.string.truth_energy_avg_high),
-                    x.average { it.maxEnergy }?.toString() ?: DASH,
+                    x.average { it.maxEnergy }?.toString(),
                     stringResource(R.string.truth_energy_avg_low, x.average { it.minEnergy } ?: 0),
                     modifier = m.fillMaxHeight(),
                 )
@@ -375,7 +378,7 @@ internal fun LazyListScope.energyPeriod(x: PeriodContext) {
             { m ->
                 HeroTile(
                     c.sunContainer, c.onSunContainer, R.drawable.ic_calendar_today, stringResource(R.string.truth_energy_best_day),
-                    best.maxEnergy?.toString() ?: DASH,
+                    best.maxEnergy?.toString(),
                     dayName(best.date),
                     modifier = m.fillMaxHeight(),
                 )
@@ -451,7 +454,7 @@ internal fun LazyListScope.caloriesPeriod(x: PeriodContext) {
         val c = Omb.colors
         val tally = x.reached(x.vm.target(GoalKind.CALORIES)) { it.activeKcal }
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.mintContainer).padding(20.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.mintContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             TextWithSide(
@@ -486,7 +489,7 @@ internal fun LazyListScope.caloriesPeriod(x: PeriodContext) {
         val v = d.activeKcal
         DayRowText(
             v?.let { stringResource(R.string.today_kcal, formatInt(it)) },
-            v?.let { if (it >= goal) stringResource(R.string.today_goal_reached) else stringResource(R.string.today_kcal_short, formatInt(goal - it)) },
+            v?.let { if (it >= goal) stringResource(R.string.today_goal_met) else stringResource(R.string.today_kcal_short, formatInt(goal - it)) },
         )
     }
 }
@@ -509,7 +512,7 @@ private fun LazyListScope.dayList(x: PeriodContext, line: @Composable (PeriodDay
                 row {
                     val l = line(d)
                     FigureRow(
-                        dayName(d.date), l.sub, l.figure ?: DASH, OmbType.figureM.copy(fontSize = 18.sp), if (l.figure != null) c.text else c.textSecondary,
+                        dayName(d.date), l.sub, l.figure, OmbType.figureM.copy(fontSize = 18.sp), if (l.figure != null) c.text else c.textSecondary,
                         onClick = { x.openDay(d.date) },
                     )
                 }
@@ -518,9 +521,10 @@ private fun LazyListScope.dayList(x: PeriodContext, line: @Composable (PeriodDay
     }
 }
 
-/** "Thu 20" for compact labels. */
+/** A day of the week or month that the page is about: "Qua. 24", and "qua. 24" when it stands [inside] a sentence. */
 @Composable
-internal fun shortDay(date: LocalDate): String = ShortDate.IN_PERIOD.format(LocalConfiguration.current.locales[0]).format(date)
+internal fun shortDay(date: LocalDate, inside: Boolean = false): String =
+    ShortDate.IN_PERIOD.format(LocalConfiguration.current.locales[0]).format(date).let { if (inside) it else it.firstInText() }
 
 /**
  * One day of a period chart: a bar from [from] (or the chart's floor) up to [to], or a flat stub

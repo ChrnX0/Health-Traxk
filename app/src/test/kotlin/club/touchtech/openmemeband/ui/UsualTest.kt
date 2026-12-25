@@ -91,7 +91,7 @@ class UsualTest : InTheMorning() {
         val discoveries = said("Sono: ", "No seu normal")
         go(Route.Sleep())
         tap("Comparar com outras noites")
-        val sleep = listOf(discoveries, said("nas 6 semanas anteriores"), said("Início habitual do sono"))
+        val sleep = listOf(discoveries, said("nas 6 semanas anteriores"), said("Seu sono costuma começar"))
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
         return (away + hoje + sleep + learned("Tempo de sono normal") + learned("Horário normal de dormir")).joinToString("\n")
     }
@@ -105,7 +105,7 @@ class UsualTest : InTheMorning() {
         Hora de dormir 23:00
         Sono: 7h 00m. No seu normal: 6h 40m a 7h 20m
         Seu normal: 6h 40m a 7h 20m · 8 noites nas 6 semanas anteriores
-        Início habitual do sono às 23:00 · 8 noites
+        Seu sono costuma começar às 23:00 · 8 noites
         6h 40m a 7h 20m, a partir de 8 dias
         23:00, a partir de 8 dias
     """.trimIndent()
@@ -158,7 +158,7 @@ class UsualTest : InTheMorning() {
         go(Route.Sleep(today.minusDays(5)))
         tap("Comparar com outras noites")
         assertEquals("Seu normal: 3h 32m a 8h 14m · 13 noites nas 6 semanas anteriores", said("nas 6 semanas anteriores"))
-        assertEquals("Início habitual do sono às 01:00 · 13 noites", said("Início habitual do sono"))
+        assertEquals("Seu sono costuma começar às 01:00 · 13 noites", said("Seu sono costuma começar"))
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
         assertEquals("3h 32m a 8h 14m, a partir de 13 dias", under("Tempo de sono normal"))
         assertEquals("01:00, a partir de 13 dias", under("Horário normal de dormir"))
@@ -468,7 +468,7 @@ class UsualTest : InTheMorning() {
             Hora de dormir 22:00
             Sono: 9h 00m. No seu normal: 8h 41m a 9h 19m nas folgas
             Seu normal: 8h 41m a 9h 19m nas folgas · 12 noites nas 6 semanas anteriores
-            Início habitual do sono às 23:00 antes de folgas · 4 noites
+            Seu sono costuma começar às 23:00 antes de folgas · 4 noites
             6h 43m a 7h 17m em dias de trabalho, a partir de 30 dias
             8h 41m a 9h 19m nas folgas, a partir de 12 dias
             22:00 antes de dias de trabalho, a partir de 10 dias
@@ -503,7 +503,7 @@ class UsualTest : InTheMorning() {
             go(Route.Sleep())
             tap("Comparar com outras noites")
         }
-        moves("Início habitual do sono às 23:00 antes de folgas · 4 noites", "Início habitual do sono às 22:00 · 14 noites") {}
+        moves("Seu sono costuma começar às 23:00 antes de folgas · 4 noites", "Seu sono costuma começar às 22:00 · 14 noites") {}
         val learned = { go(Route.SettingsSub(SettingsPage.GUIDANCE)) }
         moves("8h 41m a 9h 19m nas folgas, a partir de 12 dias", "5h 25m a 9h 12m, a partir de 42 dias", learned)
         moves("23:00 antes de folgas, a partir de 4 dias", "22:00, a partir de 14 dias", learned)
@@ -519,14 +519,14 @@ class UsualTest : InTheMorning() {
         assertSees("Dias de trabalho (10 noites): dormir 22:00 · meio da noite 01:30 · acordar 05:00")
         assertSees("Dias livres (4 noites): dormir 23:00 · meio da noite 03:30 · acordar 08:00")
         tap("Ver os números")
-        assertSees("Dormiu às 23:00 · horário habitual 23:00 antes de folgas · comparado com 4 noites")
+        assertSees("Dormiu às 23:00 · horário normal 23:00 antes de folgas · comparado com 4 noites")
         // A day of work among them says as much as another of its kind.
         only(today.minusDays(7), works = true)
         assertSees("Dias de trabalho (11 noites)")
-        assertSees("horário habitual 23:00 antes de folgas · comparado com 3 noites")
+        assertSees("horário normal 23:00 antes de folgas · comparado com 3 noites")
         // With two left there are too few of them to tell their hours apart.
         only(today.minusDays(8)..today.minusDays(7), works = true)
-        assertSees("horário habitual 22:00 · comparado com 14 noites")
+        assertSees("horário normal 22:00 · comparado com 14 noites")
         assertGone("Dias livres (")
     }
 

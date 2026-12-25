@@ -47,6 +47,7 @@ import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.weatherNow
 import club.touchtech.openmemeband.ui.alerts.Access
 import club.touchtech.openmemeband.ui.alerts.SearchField
+import club.touchtech.openmemeband.ui.alerts.onThisPhone
 import club.touchtech.openmemeband.ui.alerts.rememberDenied
 import club.touchtech.openmemeband.ui.band.AlarmsTile
 import club.touchtech.openmemeband.ui.band.BandTabViewModel
@@ -366,7 +367,7 @@ private fun tabValue(id: String, f: ControlFacts, mode: CardMode, vm: BandTabVie
                 if (on == 0) stringResource(R.string.rules_row_none) else pluralStringResource(R.plurals.rules_row_on, on, on)
             }
         }
-        ControlCatalog.ALERTS -> alertsSubtitle(s.notificationsOn, s.allowedApps.size, s.quietHours.enabled, s.quietHours.startMinute, s.quietHours.endMinute)
+        ControlCatalog.ALERTS -> alertsSubtitle(s.notificationsOn, s.allowedApps.onThisPhone().size, s.quietHours.enabled, s.quietHours.startMinute, s.quietHours.endMinute)
         ControlCatalog.WEATHER -> {
             val last by vm.weather.collectAsStateWithLifecycle()
             val music = when {

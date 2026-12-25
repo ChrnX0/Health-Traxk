@@ -28,7 +28,7 @@
     <string name="truth_energy_range">maior\u00A0%1$d\u00A0· menor\u00A0%2$d</string>
     <string name="truth_energy_bar">Da menor à maior carga</string>
     <string name="truth_stood">Em pé por %1$d\u00A0h</string>
-    <string name="truth_energy_lowest">menor %1$d</string>
+    <string name="truth_energy_lowest">menor\u00A0%1$d</string>
     <string name="truth_energy_per_day">Energia por dia</string>
     <string name="truth_breathing">Respiração no sono</string>
     <string name="truth_breathing_value">%1$.1f\u00A0por minuto</string>
@@ -46,5 +46,5 @@
     <string name="truth_breathing_how_seal">O selo diz quanto do sono esses trechos cobrem.</string>
     <string name="truth_breathing_how_usual">Seu normal é onde caem cerca de nove em cada dez noites suas das últimas 6\u00A0semanas, sem as que você marcou como atípicas.</string>
     <string name="truth_breathing_how_limits">Este número ainda não foi conferido com outro aparelho. Compare com as suas outras noites; não serve para diagnóstico.</string>
-    <string name="truth_daily_average_full">média dos dias completos</string>
+    <string name="truth_daily_average_full">média sem hoje</string>
 </resources>

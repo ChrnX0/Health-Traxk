@@ -213,7 +213,11 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     val vitality = Setting(8, 35, 36, 10, 14, Fields().bool(1, false).bool(2, false).encode())
     val goalsShown = Setting(8, 42, 43, 10, 38, BandPreferences.GOALS, BandPreferences.goalsShown)
     val lock = Setting(2, 9, 21, 4, 19, BandPreferences.LOCK, BandPreferences.lock)
-    private val settings = listOf(nightMode, stress, appMenu, workoutList, alwaysOn, raiseToWake, heartRate, spo2, standing, goalAlert, vitality, goalsShown, lock)
+
+    /** Whether its Camera is a remote for the phone's. A Band 10 has no such setting: there it always is. */
+    val cameraRemote = Setting(2, 7, 8, 4, 15, Fields().bool(1, false).encode())
+    private val settings =
+        listOf(nightMode, stress, appMenu, workoutList, alwaysOn, raiseToWake, heartRate, spo2, standing, goalAlert, vitality, goalsShown, lock, cameraRemote)
 
     /** Whether a notification lights its screen up. */
     @Volatile

@@ -72,7 +72,6 @@
     <string name="control_no_night">A Band 10 não aceita o modo noturno pelo celular. Procure nas configurações da própria pulseira.</string>
     <string name="control_no_sleep_mode">A Band 10 não aceita o modo de sono pelo celular. Ative na própria pulseira.</string>
     <string name="control_no_sleep_back">A Band 10 não mostra a noite enviada pelo celular, por isso o app não oferece.</string>
-    <string name="control_no_camera">A Band 10 não respondeu ao controle da câmera, por isso o app não oferece.</string>
     <string name="control_no_sos">A Band 10 não respondeu sobre contatos de emergência, por isso o app não oferece.</string>
     <string name="control_off_wrist_rule">Regra: quando eu tirar a pulseira</string>
     <string name="control_no_off_wrist">A Band 10 não avisa o app quando sai do pulso. Fora dele, a própria pulseira segura notificações e chamadas, com “Só com a pulseira no corpo” ligado.</string>
@@ -132,7 +131,7 @@
     <string name="control_words_mute">silenciar toque ligação chamada</string>
     <string name="control_words_replies">respostas rápidas SMS mensagem texto</string>
     <string name="control_words_rules">por aplicativo filtro palavras regra</string>
-    <string name="control_words_camera">foto disparar controle remoto selfie</string>
+    <string name="control_words_camera_button">foto câmera tirar disparar disparador controle remoto selfie volume botão fotografar</string>
     <string name="control_words_sos">emergência socorro ajuda contato</string>
     <string name="control_words_heart">pulso bpm batimentos frequência cardíaca coração monitoramento alta baixa</string>
     <string name="control_words_rhythm">arritmia fibrilação coração batimentos</string>

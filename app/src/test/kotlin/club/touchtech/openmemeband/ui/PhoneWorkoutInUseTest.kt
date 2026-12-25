@@ -160,7 +160,7 @@ class PhoneWorkoutInUseTest : RealUse() {
         val at = seconds()
         assertTrue("the time goes on", await { seconds() > at + 1 })
         // An old pulse isn't the current one.
-        assertSees("– bpm")
+        assertSees("— bpm")
 
         ShadowSystemClock.advanceBy(Duration.ofSeconds(90))
         band.counters = band.counters.copy(heartRate = 140)

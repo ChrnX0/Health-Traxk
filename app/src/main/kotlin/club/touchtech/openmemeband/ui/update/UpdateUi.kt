@@ -190,7 +190,7 @@ private fun UpdatePromptDialog(
         },
     ) {
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.inner).background(c.surfaceContainer).padding(14.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(stringResource(R.string.upd_whats_new).uppercase(), style = Omb.text.eyebrow, color = c.primary)

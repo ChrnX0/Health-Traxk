@@ -22,6 +22,7 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -50,12 +51,12 @@ internal fun PersonalPatternsCard(day: DayExtras) {
         else -> stringResource(R.string.traxk_pattern_learning)
     }
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(14.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
         Text(note, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-        TextButton(onClick = { expanded = true }) { Text(stringResource(R.string.traxk_pattern_evidence)) }
+        TextButton(onClick = { expanded = true }, Modifier.inLine()) { Text(stringResource(R.string.traxk_pattern_evidence)) }
     }
     if (expanded) {
         OmbSheet(onDismiss = { expanded = false }) {

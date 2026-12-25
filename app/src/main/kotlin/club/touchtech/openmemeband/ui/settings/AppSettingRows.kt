@@ -88,7 +88,7 @@ private fun ThemeOption(@DrawableRes icon: Int, label: String, on: Boolean, onCl
     Row(
         Modifier
             .heightIn(min = 44.dp)
-            .clip(OmbShapes.inner)
+            .clip(OmbShapes.label)
             .background(bg)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = on },

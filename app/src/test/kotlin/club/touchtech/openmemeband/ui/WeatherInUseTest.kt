@@ -74,7 +74,7 @@ class WeatherInUseTest : RealUse() {
         assertFalse("degrees of another city: ${row(ROW)}", "28" in row(ROW))
         go(Route.WeatherMusic)
         assertSees("Curitiba · agora")
-        assertSees("–°")
+        assertSees("Curitiba · agora — ")
     }
 
     @Test

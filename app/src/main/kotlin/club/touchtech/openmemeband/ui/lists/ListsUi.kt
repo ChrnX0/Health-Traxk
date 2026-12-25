@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerFormatter
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -70,12 +71,14 @@ import club.touchtech.openmemeband.ui.components.saidWhenChanged
 import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.components.wholeFrom
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
+import java.util.Locale
 
 /** The designs' filled text field (as in the reminder editor): container colour, rounded top, underline. It grows with what is typed, or the end of a long name would be out of sight. */
 @Composable
@@ -228,6 +231,7 @@ private fun OmbDatePicker(state: DatePickerState) {
             state = state,
             // Lying down, the phone is lower than a month.
             modifier = Modifier.verticalScroll(rememberScrollState()),
+            dateFormatter = remember { CalendarWords(DatePickerDefaults.dateFormatter()) },
             headline = {
                 Text(
                     state.selectedDateMillis?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate().format(format) }.orEmpty(),
@@ -237,6 +241,12 @@ private fun OmbDatePicker(state: DatePickerState) {
             },
         )
     }
+}
+
+/** The month over the days begins with a capital, as on the app's own pages: "Dezembro de 2026". */
+@OptIn(ExperimentalMaterial3Api::class)
+private class CalendarWords(private val words: DatePickerFormatter) : DatePickerFormatter by words {
+    override fun formatMonthYear(monthMillis: Long?, locale: Locale): String? = words.formatMonthYear(monthMillis, locale)?.firstInText()
 }
 
 @Composable

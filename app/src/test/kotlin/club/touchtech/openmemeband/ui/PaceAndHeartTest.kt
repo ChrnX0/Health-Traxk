@@ -67,7 +67,7 @@ class PaceAndHeartTest : RealApp() {
         show()
         assertSees("Mais rápido, com o batimento que esse ritmo pede")
         assertSees("Seu normal: 6:00 /km, em 4 treinos")
-        assertSees("Dentro do seu normal")
+        assertExactly("No seu normal")
     }
 
     @Test
@@ -139,7 +139,7 @@ class PaceAndHeartTest : RealApp() {
         show()
         // 80 standing, and the 62 above it at 6:00 are 67 at 5:33: as many as this run had, with its warm-up.
         assertSees("Linha tracejada: seu normal em 4 treinos, 147 bpm")
-        assertSees("Dentro do seu normal")
+        assertExactly("No seu normal")
         assertSees("Da primeira à segunda metade")
         assertSees("O batimento acompanhou o ritmo do começo ao fim")
     }

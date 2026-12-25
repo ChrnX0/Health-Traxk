@@ -145,7 +145,7 @@ class PhotoFaceOnBandTest : RealApp() {
         band.faces += SimulatedBand.Face(PhotoFaces.ID, "Minhas fotos", current = false, removable = true, version = 2_000_000_000)
         band.tellsVersions = false
         choose(Color.RED)
-        assertRefused("A pulseira não aceitou a versão nova no lugar da antiga. Apague “Minhas fotos” da pulseira e tente de novo.")
+        assertRefused("A pulseira não aceitou a versão nova no lugar da antiga. Exclua “Minhas fotos” da pulseira e tente de novo.")
         assertTrue(ours!!.styles.isEmpty())
     }
 

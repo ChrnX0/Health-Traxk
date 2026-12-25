@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A nota de 0 a 10 que a pessoa dá a cada treino: o cartão na página do treino e o painel em que ela escolhe. -->
+<resources>
+    <string name="felt_title">Sua nota</string>
+    <string name="felt_ask">Quanto este treino exigiu de você?</string>
+    <string name="felt_whole">Pense no treino inteiro, não só no fim.</string>
+    <string name="felt_give">Dar uma nota</string>
+    <string name="felt_change">Mudar a nota</string>
+    <string name="felt_remove">Excluir a nota</string>
+    <string name="felt_of_ten">%1$d\u00A0de\u00A010</string>
+
+    <!-- As palavras da escala publicada em português (Nakamura e outros, 2010). Para 6, 8 e 9 ela não tem: o app diz entre quais ficam. -->
+    <string name="felt_rest">Repouso</string>
+    <string name="felt_very_very_easy">Muito, muito fácil</string>
+    <string name="felt_easy">Fácil</string>
+    <string name="felt_moderate">Moderado</string>
+    <string name="felt_somewhat_hard">Um pouco difícil</string>
+    <string name="felt_hard">Difícil</string>
+    <string name="felt_past_hard">Entre difícil e muito difícil</string>
+    <string name="felt_very_hard">Muito difícil</string>
+    <string name="felt_past_very_hard">Entre muito difícil e máximo</string>
+    <string name="felt_maximal">Máximo</string>
+
+    <!-- Na aba Treinos. %1$s: "7 de 10". -->
+    <string name="felt_kept">Nota guardada: %1$s. Ela fica na página do treino.</string>
+    <string name="felt_no_more">O app não pergunta mais por aqui. Para dar uma nota, abra a página do treino.</string>
+
+    <!-- %1$s: "315 pontos"; %3$s: "45 minutos". -->
+    <string name="felt_points">%1$s pela nota: %2$d\u00A0×\u00A0%3$s de treino</string>
+
+    <!-- Contra os treinos do mesmo esporte feitos antes deste. -->
+    <string name="felt_only">Antes deste, só um treino deste esporte tem nota: %1$s.</string>
+    <plurals name="felt_more">
+        <item quantity="one">Exigiu mais que %1$d\u00A0treino anterior deste esporte que tem nota.</item>
+        <item quantity="other">Exigiu mais que os %1$d\u00A0treinos anteriores deste esporte que têm nota.</item>
+    </plurals>
+    <plurals name="felt_less">
+        <item quantity="one">Exigiu menos que %1$d\u00A0treino anterior deste esporte que tem nota.</item>
+        <item quantity="other">Exigiu menos que os %1$d\u00A0treinos anteriores deste esporte que têm nota.</item>
+    </plurals>
+    <plurals name="felt_all_same">
+        <item quantity="one">A mesma nota de %1$d\u00A0treino anterior deste esporte que tem nota.</item>
+        <item quantity="other">A mesma nota dos %1$d\u00A0treinos anteriores deste esporte que têm nota.</item>
+    </plurals>
+    <!-- %2$s: a lista das três partes abaixo, sem as que dão zero. -->
+    <plurals name="felt_mixed">
+        <item quantity="one">De %1$d\u00A0treino anterior deste esporte que tem nota, %2$s.</item>
+        <item quantity="other">Dos %1$d\u00A0treinos anteriores deste esporte que têm nota, %2$s.</item>
+    </plurals>
+    <plurals name="felt_lower">
+        <item quantity="one">%1$d\u00A0tem nota menor</item>
+        <item quantity="other">%1$d\u00A0têm nota menor</item>
+    </plurals>
+    <plurals name="felt_equal">
+        <item quantity="one">%1$d\u00A0tem a mesma</item>
+        <item quantity="other">%1$d\u00A0têm a mesma</item>
+    </plurals>
+    <plurals name="felt_higher">
+        <item quantity="one">%1$d\u00A0tem nota maior</item>
+        <item quantity="other">%1$d\u00A0têm nota maior</item>
+    </plurals>
+    <string name="felt_chart">Nota dos treinos deste esporte</string>
+
+    <string name="felt_how_scale">A nota vai de 0, repouso, a 10, o maior esforço que você já fez. As palavras são as da escala publicada em português. Para 6, 8 e 9 ela não tem palavra, e o app diz entre quais ficam.</string>
+    <string name="felt_how_points">Os pontos são a nota vezes os minutos do treino. Não usam o batimento, então valem também para musculação e jogos. Em um estudo com ciclismo e basquete, eles acompanharam os pontos feitos pelo batimento, mas com números maiores: não compare com o esforço, que aparece nesta página quando há batimento.</string>
+    <string name="felt_how_when">A nota foi pensada para meia hora depois do fim. Nos estudos ela mudou pouco de 1\u00A0minuto a 14\u00A0dias depois, por isso o app só pergunta de treinos que terminaram nos últimos 14\u00A0dias. Na aba Treinos ele pergunta por 2\u00A0dias, e para depois de 3\u00A0perguntas seguidas sem nota, até você dar uma.</string>
+    <string name="felt_how_limits">É a sua opinião. Não dá para comparar com a nota de outra pessoa, e ela não diz se o treino fez bem nem se foi demais.</string>
+</resources>

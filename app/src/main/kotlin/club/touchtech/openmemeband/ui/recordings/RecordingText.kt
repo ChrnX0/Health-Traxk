@@ -49,6 +49,6 @@ internal fun nightName(evening: LocalDate, woke: LocalDate = evening.plusDays(1)
 @Composable
 internal fun nightFacts(night: KeptRecording): String {
     val began = clock(night.began, night.id.zone)
-    val hours = night.head?.awake?.let { stringResource(R.string.settings_time_range, began, clock(it, night.id.zone)) } ?: began
+    val hours = night.head?.awake?.let { stringResource(R.string.today_time_range, began, clock(it, night.id.zone)) } ?: began
     return stringResource(R.string.today_sub, hours, LocalContext.current.fileSize(night.size))
 }

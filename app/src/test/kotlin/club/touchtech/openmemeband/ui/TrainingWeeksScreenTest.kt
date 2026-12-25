@@ -1,11 +1,13 @@
 package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.putSamples
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.Period
@@ -29,6 +31,9 @@ class TrainingWeeksScreenTest : RealApp() {
 
     /** A run of so many [minutes] in each of the last weeks before this one, the oldest first, in zone 4: four points a minute. */
     private fun before(vararg minutes: Int = USUAL) = minutes.forEachIndexed { i, m -> store.putBeats(at(minutes.size - i), m to 150) }
+
+    /** Gives the workout of so many [minutes] begun [at] then this number, or takes it back. */
+    private fun rate(at: Long, minutes: Int, rating: Int?) = FeltEffortStore.rate(app, Span(at, at + minutes * 60L), rating)
 
     /** The text that begins with [start], whole: what a row or a card says. */
     private fun row(start: String): String {
@@ -93,7 +98,7 @@ class TrainingWeeksScreenTest : RealApp() {
         assertExactly("Abaixo do seu normal, de 69 a 228 pontos")
         tap("Semana anterior")
         assertExactly("120 pontos")
-        assertSees("Dentro do seu normal, ")
+        assertSees("No seu normal, ")
         assertFalse("no week in this one's past is this week", sees("Esta semana"))
     }
 
@@ -244,6 +249,77 @@ class TrainingWeeksScreenTest : RealApp() {
     }
 
     @Test
+    fun `the numbers that the user gave add up too, against their own usual`() {
+        before()
+        USUAL.forEachIndexed { i, m -> rate(at(USUAL.size - i), m, 5) }
+        store.putBeats(at(0), 60 to 150)
+        rate(at(0), 60, 7)
+        page()
+        assertExactly("240 pontos")
+        tap("Sua nota")
+        assertExactly("420 pontos")
+        assertExactly("Já acima do seu normal, de 99 a 273 pontos")
+        assertTrue(row("Corrida ao ar livre"), row("Corrida ao ar livre").endsWith(" · 1h 00m · nota 7 420 pontos"))
+        val told = tips("Sua nota por semana")
+        assertTrue("$told", told[10].endsWith(" · 200 pontos ›"))
+        assertFalse("nothing is missing", sees("o número real pode ser maior"))
+        tap("Semana anterior")
+        assertExactly("200 pontos")
+        assertSees("No seu normal, ")
+    }
+
+    @Test
+    fun `a workout without a number leaves its week's points as the least they were`() {
+        store.putBeats(at(0), 30 to 150)
+        store.putBeats(at(0) + 7_200, 40 to 100, sport = RIDE)
+        rate(at(0), 30, 6)
+        page()
+        tap("Sua nota")
+        assertExactly("180 pontos")
+        assertExactly("Só 1 de 2 treinos tem nota, então o número real pode ser maior.")
+        assertTrue(tips("Sua nota por semana").last(), tips("Sua nota por semana").last().endsWith(" · pelo menos 180 pontos"))
+        assertTrue(row("Ciclismo ao ar livre"), row("Ciclismo ao ar livre").endsWith(" · 40 min Sem nota"))
+        tap("Esforço")
+        assertExactly("160 pontos")
+        assertFalse("the heart rate is all there", sees("o número real pode ser maior"))
+    }
+
+    @Test
+    fun `without a heart rate the numbers still tell how hard it was`() {
+        store.putDone(at(0), STRENGTH, seconds = 2_700)
+        page()
+        assertExactly("45 min")
+        assertFalse("nobody gave one yet", sees("Sua nota"))
+        rate(at(0), 45, 8)
+        tap("Sua nota")
+        assertExactly("360 pontos")
+        assertExactly("Nenhum treino destas semanas tem batimento, então não dá para somar o esforço nem as zonas.")
+        for (gone in listOf("Esforço", "Zonas 4 e 5", "Tempo em cada zona")) assertFalse(gone, sees(gone))
+        rate(at(0), 45, null)
+        assertExactly("45 min")
+        assertGone("Sua nota")
+    }
+
+    @Test
+    fun `a week that nobody gave a number to says so, and one before them all isn't asked for any`() {
+        before(30, 40, 30, 50, 40, 30, 40, 50, 30, 40, 40, 20)
+        rate(at(1), 20, 5)
+        store.putBeats(at(0), 10 to 150)
+        page()
+        tap("Sua nota")
+        assertExactly("Sem nota")
+        assertExactly("Faltam 6 semanas para saber seu normal")
+        tap("Semana anterior")
+        assertExactly("100 pontos")
+        assertExactly("Faltaram 7 semanas antes desta para saber seu normal")
+        tap("Semana anterior")
+        assertExactly("160 pontos")
+        assertFalse("no week up to this one has a number", sees("Sua nota"))
+        tap("Próxima semana")
+        assertExactly("100 pontos")
+    }
+
+    @Test
     fun `how it is worked out is told for what is shown`() {
         before()
         page()
@@ -254,6 +330,12 @@ class TrainingWeeksScreenTest : RealApp() {
         tap("Duração")
         assertFalse(sees("Edwards"))
         assertSees("nove em cada dez das semanas anteriores")
+        rate(at(1), 40, 5)
+        tap("Sua nota")
+        assertSees("Os pontos são a nota vezes os minutos do treino")
+        assertSees("antes da primeira nota")
+        assertSees("não prevê lesão")
+        assertFalse(sees("Edwards"))
     }
 
     private companion object {
@@ -261,5 +343,6 @@ class TrainingWeeksScreenTest : RealApp() {
         val USUAL = intArrayOf(30, 40, 30, 50, 40, 30, 40, 50, 30, 40, 40)
         const val RUN = 1
         const val RIDE = 6
+        const val STRENGTH = 308
     }
 }

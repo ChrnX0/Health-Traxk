@@ -24,6 +24,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.settings.BodyNote
@@ -55,11 +56,11 @@ internal fun TrialCard(state: DiscoveriesViewModel.State, model: DiscoveriesView
     if (running.isEmpty()) BodyNote(stringResource(R.string.disc_trial_intro))
     running.forEach { trial ->
         RunningTrial(trial, state.tonight, model)
-        PillButton(stringResource(R.string.disc_trial_stop), { deleting = trial.id }, style = PillStyle.TEXT)
+        PillButton(stringResource(R.string.disc_trial_stop), { deleting = trial.id }, Modifier.inLine(), style = PillStyle.TEXT)
     }
     over.asReversed().forEach { trial ->
         TrialResult(trial, SelfTrial.evaluate(trial.plan, readings[trial.plan.metric].orEmpty(), trial.notFollowed))
-        PillButton(stringResource(R.string.disc_trial_delete), { deleting = trial.id }, style = PillStyle.TEXT)
+        PillButton(stringResource(R.string.disc_trial_delete), { deleting = trial.id }, Modifier.inLine(), style = PillStyle.TEXT)
     }
     if (running.isEmpty()) PillButton(stringResource(R.string.disc_trial_new), { creating = true })
 

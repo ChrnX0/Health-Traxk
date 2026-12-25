@@ -9,6 +9,13 @@ object BandPreferences {
         }
     }.encode()
 
+    /** Its Camera, as a Band 10 lists it: the code of an app is the name of its package. */
+    const val CAMERA = "com.xiaomi.miwear.remote_camera"
+
+    /** The same apps and its Camera after them, which someone may have [hidden] or put in the folder of the [rare]ly used. */
+    fun withCamera(rare: Boolean = false, hidden: Boolean = false): ByteArray =
+        APPS + Fields().message(1, Fields().text(1, CAMERA).text(2, "Câmera").bool(3, hidden).bool(4, false).bool(5, true).bool(6, rare)).encode()
+
     /** The order of the apps is taken whole or not at all: no to another number of apps than it has, and to one that it doesn't know. */
     val apps = BandMonitors.Ways(
         take = { has, asked ->

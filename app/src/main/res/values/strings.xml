@@ -233,6 +233,7 @@
     <!-- Health tab: synced data -->
     <string name="h_today">Today</string>
     <string name="h_yesterday">Yesterday</string>
+    <string name="h_tomorrow">Tomorrow</string>
     <string name="h_sleep">Sleep</string>
     <string name="h_workouts">Workouts</string>
     <string name="h_never_synced">Not synced yet</string>

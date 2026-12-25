@@ -170,9 +170,11 @@ fun HealthStore.putBandWorkout(w: Workout, file: String) = tx { db ->
 
 internal val Workout.fromBand get() = !confirmed && !imported && !fromFile && !fromPhone
 
+internal val Workout.span get() = RecordedSpan(start, end)
+
 /** The stored records of the session [w] that didn't come from the band. */
 private fun HealthStore.twinsOf(w: Workout): List<Workout> = workoutsIn(w.start, w.end)
-    .filter { !it.fromBand && SessionOverlap.same(RecordedSpan(w.start, w.end), RecordedSpan(it.start, it.end)) }
+    .filter { !it.fromBand && SessionOverlap.same(w.span, it.span) }
 
 /** [band] with its empty fields taken from [other], a second record of the same session. */
 private fun filledFrom(band: Workout, other: Workout) = band.copy(

@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.LightDay
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.FigureWithNotes
 import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -166,7 +167,7 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
             .clip(OmbShapes.tile)
             .background(c.surfaceContainer)
             .clickable(role = Role.Button) { navigator.push(Route.MetricDetail(Metric.STEPS)) }
-            .padding(18.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -175,7 +176,7 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
             }
             TileChevron(c.textSecondary)
         }
-        FigureWithNotes(figure = { Text(steps?.let(::formatInt) ?: "—", style = OmbType.figureXL, color = c.text) }) {
+        FigureWithNotes(figure = { FigureText(steps?.let(::formatInt), OmbType.figureXL, c.text) }) {
             d.distanceM?.let { InfoChip(kmText(it, d.activity.distanceIsPartial), R.drawable.ic_straighten, content = c.text) }
             standing?.let {
                 // Past the goal, "13 of 12 h" reads as a mistake.
@@ -216,7 +217,7 @@ private fun HeartTile(d: DayData, liveHr: Int?, last: Pair<Int, Int>?, modifier:
             TileChevron(c.textSecondary)
         }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(value?.toString() ?: "—", style = OmbType.figureL, color = c.text)
+            FigureText(value?.toString(), OmbType.figureL, c.text, told = true)
             if (value != null) Text(stringResource(R.string.today_bpm), style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text, modifier = Modifier.padding(bottom = 3.dp))
         }
         Sparkline(d.heartRate, c.heart)
@@ -256,7 +257,7 @@ private fun StressTile(d: DayData, modifier: Modifier) {
             Spacer(Modifier.weight(1f))
             TileChevron(c.textSecondary)
         }
-        Text(value?.toString() ?: "—", style = OmbType.figureL, color = c.text)
+        FigureText(value?.toString(), OmbType.figureL, c.text, told = true)
         Sparkline(d.stress, c.energy)
         Spacer(Modifier.weight(1f))
         val min = d.extremes.lowestStress?.value
@@ -307,8 +308,8 @@ private fun ActiveTile(date: LocalDate, modifier: Modifier, active: ActiveViewMo
             Spacer(Modifier.weight(1f))
             TileChevron(c.textSecondary)
         }
-        Text(day?.let { minutesText(it.points) } ?: "—", style = OmbType.figureL, color = c.text)
         val counts = week?.takeIf { it.quality.usable }
+        FigureText(day?.let { minutesText(it.points) }, OmbType.figureL, c.text, told = counts == null)
         Track((counts?.points ?: 0) / ActiveWeek.MINIMUM.toFloat(), c.move.copy(alpha = 0.18f), c.move, 8.dp)
         Text(
             counts?.let { stringResource(R.string.active_week_of, formatInt(it.points), ActiveWeek.MINIMUM) } ?: week?.let { weekText(it) }.orEmpty(),
@@ -331,7 +332,7 @@ private fun LightTile(day: LightDay, modifier: Modifier) {
             Spacer(Modifier.weight(1f))
             TileChevron(c.textSecondary)
         }
-        Text(light?.let { formatMinutes(it.brightMinutes) } ?: "—", style = OmbType.figureL, color = c.text)
+        FigureText(light?.let { formatMinutes(it.brightMinutes) }, OmbType.figureL, c.text, told = true)
         // The same scale on every day: one all in the dark has a line at the bottom, not one stretched over the whole height.
         val points = remember(day) { day.lux.map { (second, lux) -> second to lightOnChart(lux) } }
         Sparkline(points, c.energy, minRange = LIGHT_TOP, from = 0)
@@ -353,7 +354,7 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score:
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.hero)
             .background(c.sleepContainer)
-            .clickable(role = Role.Button) { navigator.push(Route.Sleep(day)) }.padding(18.dp),
+            .clickable(role = Role.Button) { navigator.push(Route.Sleep(day)) }.padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -406,7 +407,7 @@ private fun Spo2Tile(d: DayData, modifier: Modifier) {
             Spacer(Modifier.weight(1f))
             TileChevron(c.textSecondary)
         }
-        Text(value?.let { stringResource(R.string.today_percent, it) } ?: "—", style = OmbType.figureL, color = c.text)
+        FigureText(value?.let { stringResource(R.string.today_percent, it) }, OmbType.figureL, c.text, told = true)
         // The last ten hours with readings, as dots scaled 85–100 %.
         val hours = d.spo2.groupBy { it.first / 3600 }.toSortedMap().values.map { v -> v.map { it.second }.average() }.takeLast(10)
         if (hours.isNotEmpty()) {
