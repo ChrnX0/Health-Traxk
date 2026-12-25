@@ -20,6 +20,7 @@ class EveryStoreTest {
         "shared_prefs/band_notifications.xml" to "the notices this phone sent to the band",
         "shared_prefs/band_link_history.xml" to "how this phone's connection went",
         "shared_prefs/last_live_workout.xml" to "diagnostics",
+        "shared_prefs/after_workout.xml" to "diagnostics",
         "shared_prefs/phone_workout_reports.xml" to "diagnostics",
         "shared_prefs/live_workout.xml" to "a workout under way",
         "shared_prefs/phone_workout.xml" to "a workout under way",

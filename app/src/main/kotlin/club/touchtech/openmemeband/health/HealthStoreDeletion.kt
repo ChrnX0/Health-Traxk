@@ -13,6 +13,9 @@ import club.touchtech.openmemeband.protocol.activity.SleepSession
 /** [ActivityFileId.type] of workout files. */
 private const val TYPE_WORKOUT = 1
 private const val DELETED_SLEEP = 1
+
+/** How far the band's clock, which says when a workout ended, may be from the phone's. */
+private const val CLOCKS_DIFFER_S = 60
 internal const val DELETED_WORKOUT = 2
 
 internal fun spans(db: SQLiteDatabase, sql: String, vararg args: String): List<Span> =
@@ -109,8 +112,11 @@ fun HealthStore.deleteWorkoutsRange(fromSeconds: Long, toSeconds: Long): Int {
         gone.values.forEach { markDeleted(db, DELETED_WORKOUT, it) }
         db.delete("workouts", "start >= ? AND start <= ?", args)
         db.delete("workout_fields", "workout >= ? AND workout <= ?", args)
-        // Workout 0 is where the phone's own points wait for the band's summary, not a workout.
+        // Workout 0 is no workout: the phone's own points wait there for the band's summary, and what was heard after each one's end stays there.
         db.delete("workout_samples", "workout > 0 AND workout >= ? AND workout <= ?", args)
+        gone.values.forEach {
+            db.delete("workout_samples", "workout = 0 AND ts > ? AND ts <= ?", arrayOf(it.start.toString(), (it.end + AfterWorkout.FOLLOW_S + CLOCKS_DIFFER_S).toString()))
+        }
         db.delete("route", "workout > 0 AND workout >= ? AND workout <= ?", args)
         db.execSQL(
             "DELETE FROM health_export_pending WHERE file_key IN " +
