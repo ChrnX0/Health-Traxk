@@ -215,10 +215,27 @@ class ScaleTrendTest {
     }
 
     @Test
+    fun `whoever stopped some weeks ago is told of the two weeks before the last weighing`() {
+        // The thirty days that end on day 69 begin on day 40, and those up to day 60 have ten days of weighings in them.
+        for (until in listOf(60, 69)) {
+            val change = assertNotNull(change(same(0..40), until, 30), "up to day $until")
+            assertEquals(day(26) to day(40), change.from.day to change.to.day)
+        }
+        assertEquals(day(25), change(same(0..40), 54, 30)?.from?.day, "with fifteen days in it, it starts where the period does")
+    }
+
+    @Test
     fun `a period in which nobody was weighed has no change`() {
-        assertNull(change(same(0..40), 71, 30))
-        assertNull(change(same(0..40), 60, 30), "ten days of weighings are in it, from its first day on")
-        assertEquals(day(40), change(same(0..40), 55, 30)?.to?.day, "and here fifteen")
+        assertNull(change(same(0..40), 70, 30))
+        assertNull(change(same(0..40), 200, 30))
+    }
+
+    @Test
+    fun `a start under two weeks from the end is looked for further back, but not more than four weeks before the period`() {
+        // Of the thirty days up to day 60, which begin on day 31, only the last ten have weighings.
+        val readings = { back: Int -> same(listOf(31 - back)) + same(51..60) }
+        assertEquals(day(4), change(readings(27), 60, 30)?.from?.day)
+        assertNull(change(readings(28), 60, 30))
     }
 
     // ------------------------------------------------------------------ What is more than water

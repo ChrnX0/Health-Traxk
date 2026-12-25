@@ -127,14 +127,16 @@ public object ScaleTrend {
 
     /**
      * How the trend changed in the [reach] days up to [until], out of all the [days]. It ends at the last weighing in them, and starts where the trend stood
-     * as they began: at the last weighing up to their first day, if it isn't more than four weeks before, or at the first one in them. If the trend isn't firm
-     * there but is within the next four weeks, it starts then. Null without two ends [APART] days from each other.
+     * as they began: at the last weighing up to their first day, or up to two weeks before the end for whoever stopped soon after it. One of more than four weeks
+     * before them is too old, and the first in them takes its place. If the trend isn't firm there but is within the next four weeks, it starts then.
+     * Null without two ends [APART] days from each other.
      */
     public fun change(days: List<Day>, until: LocalDate, reach: Int): Change? {
         val first = until.minusDays(reach - 1L)
         val to = days.lastOrNull { it.day in first..until } ?: return null
-        val before = days.lastOrNull { it.day < first && it.day > first.minusDays(WEEKS.toLong()) }?.takeIf { days.none { d -> d.day == first } }
-        val starts = (listOfNotNull(before) + days.filter { it.day in first..until }).filter { it.day <= to.day.minusDays(APART.toLong()) }
+        val latest = to.day.minusDays(APART.toLong())
+        val before = days.lastOrNull { it.day <= minOf(first, latest) && it.day > first.minusDays(WEEKS.toLong()) }
+        val starts = listOfNotNull(before) + days.filter { it.day > first && it.day <= latest }
         val from = starts.firstOrNull { it.firm && it.day < starts.first().day.plusDays(WEEKS.toLong()) } ?: starts.firstOrNull() ?: return null
         return Change(from, to)
     }
