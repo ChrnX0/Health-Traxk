@@ -1,5 +1,9 @@
 package club.touchtech.openmemeband.protocol.discovery
 
+import club.touchtech.openmemeband.protocol.activity.DayKind
+import club.touchtech.openmemeband.protocol.activity.WorkCalendar
+import club.touchtech.openmemeband.protocol.activity.alike
+import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sqrt
@@ -21,6 +25,8 @@ public class PersonalRange internal constructor(
     public val high: Double,
     private val centre: Double,
     private val spread: Double,
+    /** The kind of day its nights end on, when they all end on one kind because the night told of does. */
+    public val of: DayKind? = null,
 ) {
     public enum class Position { BELOW, WITHIN, ABOVE }
 
@@ -59,7 +65,9 @@ public class PersonalRange internal constructor(
         private const val MIDDLE_MARGIN = 1.07 * 1.96
 
         /** Null with fewer than [MIN_NIGHTS] usable nights. */
-        public fun of(metric: NightMetric, nights: List<Reading>): PersonalRange? {
+        public fun of(metric: NightMetric, nights: List<Reading>): PersonalRange? = of(metric, nights, null)
+
+        private fun of(metric: NightMetric, nights: List<Reading>, kind: DayKind?): PersonalRange? {
             val values = nights.usable().map { metric.scaled(it.value) }
             val (centre, spread) = middle(values, metric.step) ?: return null
             val margin = MIDDLE_MARGIN * spread / sqrt(values.size.toDouble())
@@ -70,6 +78,7 @@ public class PersonalRange internal constructor(
                 metric.unscaled(centre + WIDTH * spread),
                 centre,
                 spread,
+                kind,
             )
         }
 
@@ -94,16 +103,32 @@ public class PersonalRange internal constructor(
         }
 
         /** What was usual on the morning of [day], from the nights [counted] for it. */
-        public fun before(metric: NightMetric, nights: List<Reading>, day: Long, source: String? = null, unusual: Set<Long> = emptySet()): PersonalRange? =
-            of(metric, counted(metric, nights, day, source, unusual))
+        public fun before(
+            metric: NightMetric, nights: List<Reading>, day: Long, source: String? = null, unusual: Set<Long> = emptySet(),
+            calendar: WorkCalendar? = null, kind: DayKind? = calendar?.kind(LocalDate.ofEpochDay(day)),
+        ): PersonalRange? {
+            val all = within(WINDOW_DAYS, metric, nights, day, source, unusual)
+            val alike = all.before(kind, metric, calendar)
+            return of(metric, alike ?: all, kind.takeIf { alike != null })
+        }
 
         /**
          * The nights that tell what was usual on the morning of [day]: those of the [WINDOW_DAYS] before it, without
-         * the [unusual] days, and only from the same [source]. The time asleep is the exception: the band works it
-         * out, and an import only passes it on. How many there are says how many are still missing.
+         * the [unusual] days, and only from the same [source]. How many there are says how many are still missing.
+         *
+         * The time asleep is the exception twice. The band works it out, and an import only passes it on, so its source doesn't
+         * matter. And when somebody has to get up decides it, so by the [calendar] only the nights before a day of the same kind
+         * count, of work or off, from [DayKind.MIN_DAYS] of them on.
          */
-        public fun counted(metric: NightMetric, nights: List<Reading>, day: Long, source: String? = null, unusual: Set<Long> = emptySet()): List<Reading> =
-            within(WINDOW_DAYS, metric, nights, day, source, unusual)
+        public fun counted(
+            metric: NightMetric, nights: List<Reading>, day: Long, source: String? = null, unusual: Set<Long> = emptySet(), calendar: WorkCalendar? = null,
+        ): List<Reading> {
+            val all = within(WINDOW_DAYS, metric, nights, day, source, unusual)
+            return all.before(calendar?.kind(LocalDate.ofEpochDay(day)), metric, calendar) ?: all
+        }
+
+        private fun List<Reading>.before(kind: DayKind?, metric: NightMetric, calendar: WorkCalendar?): List<Reading>? =
+            if (kind == null || calendar == null || metric != NightMetric.SLEEP_MINUTES) null else alike(kind) { calendar.kind(LocalDate.ofEpochDay(it.day)) }
 
         /** [counted] for a number that isn't a [NightMetric]: every value is one, zero too. */
         public fun counted(nights: List<Reading>, day: Long, unusual: Set<Long>): List<Reading> =

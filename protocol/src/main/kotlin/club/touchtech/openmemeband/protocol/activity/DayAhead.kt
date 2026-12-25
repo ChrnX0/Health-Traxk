@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.protocol.activity
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.HolidayYear
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
 
@@ -45,6 +46,17 @@ public object DayAhead {
         return if (today > now.toEpochSecond()) today else now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone).toEpochSecond()
     }
 
+    /**
+     * The next time somebody usually goes to bed. [usual] is the minute at which they do before a given day, which on the eve of a day off
+     * is another one than on that of a day of work; from noon on it belongs to the evening before that day.
+     */
+    public fun nextBedtime(now: ZonedDateTime, usual: (LocalDate) -> Int?): Long? = (0L..2L).firstNotNullOfOrNull { ahead ->
+        val day = now.toLocalDate().plusDays(ahead)
+        usual(day)?.let { minute ->
+            day.minusDays(if (minute < NOON) 0 else 1).atTime(minute / 60, minute % 60).atZone(now.zone).toEpochSecond()
+        }?.takeIf { it > now.toEpochSecond() }
+    }
+
     /** Midnight, or the alarm that ends the coming night when it rings before noon tomorrow. */
     public fun end(now: ZonedDateTime, alarm: Long?): Long {
         val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
@@ -52,6 +64,7 @@ public object DayAhead {
     }
 
     private const val TAIL_SECONDS = 1800L
+    private const val NOON = 12 * 60
 
     /** How far ahead an alarm for working days is looked for. */
     private const val MOST_DAYS_OFF = 366L

@@ -63,4 +63,13 @@ class MorningSummaryTest {
     fun `says nothing of the duration while the usual is unknown`() {
         assertEquals(emptyList(), MorningSummary.build(390, null, 0L, 0, null, null))
     }
+
+    @Test
+    fun `the bedtime says before which kind of day it is usual`() {
+        val timing = SleepTiming(typicalMinute = 23 * 60, usualDeviationMinutes = 20, nights = 4, of = DayKind.OFF)
+        // In bed at midnight.
+        val bedtime = MorningSummary.build(null, null, 0L, 0, timing, null).last()
+        assertEquals(MorningSummary.Kind.BEDTIME_LATE, bedtime.kind)
+        assertEquals(DayKind.OFF, bedtime.usualOf)
+    }
 }

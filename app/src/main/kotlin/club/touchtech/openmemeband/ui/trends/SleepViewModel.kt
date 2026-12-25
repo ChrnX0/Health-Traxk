@@ -23,6 +23,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.allDaySleepRawFiles
 import club.touchtech.openmemeband.health.hiddenSleeps
@@ -36,6 +37,7 @@ import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.SleepScores
+import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.recordingsOf
@@ -57,6 +59,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepReadingSeries
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.today.Period
 import java.time.LocalDate
@@ -306,6 +309,11 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The mornings that say nothing of what is usual; null until they have been read, so no page counts one of them at first. */
     internal val unusual: StateFlow<Set<Long>?> = combine(SleepDiaryStore.changes, LifeModeStore.changes) { _, _ -> unusualDays(application) }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Which days the user works and which they have off, for what a night is held against; null until it has been read. */
+    internal val calendar: StateFlow<WorkCalendar?> = combine(WorkWeekStore.changes, DaysOffStore.changes) { _, _ -> DaysOffStore.calendar(application) }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

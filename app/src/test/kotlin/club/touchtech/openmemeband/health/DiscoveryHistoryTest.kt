@@ -2,8 +2,10 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
+import club.touchtech.openmemeband.protocol.activity.MarkedDays
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.ChangeDay
@@ -126,10 +128,15 @@ class DiscoveryHistoryTest {
         midnight(date.minusDays(3)).let { store.putSleep(HealthStore.Sleep(it + 28_800, it + 34_200, -10_800, 10, 60, 10, 5, 80, 55, 96, false), emptyList(), "again") }
         midnight(date.minusDays(4)).let { store.putSleep(HealthStore.Sleep(it + 50_400, it + 57_600, -10_800, 10, 90, 10, 5, 80, 55, 96, true), emptyList(), "nap") }
         for (back in 8L..14) SleepDiaryStore.save(context, day - back, SleepDiaryStore.Entry(factors = setOf(SleepDiaryStore.Factor.TRAVEL.key)))
-        val history = DiscoveryHistory.read(context, store, date.minusDays(60), date, zone).usual(NightMetric.SLEEP_MINUTES, day)!!
-        val pages = store.sleeps(0, Long.MAX_VALUE).byDay(zone).usualSleep(date, unusualDays(context))!!
-        assertEquals("42 days but for the seven away", 35, history.typical.nights)
-        assertEquals(Triple(history.typical, history.low, history.high), Triple(pages.typical, pages.low, pages.high))
+        // With every day alike, and then with this one and the day after it off.
+        val nights = listOf(emptySet(), setOf(date.dayOfWeek, date.dayOfWeek + 1)).map { free ->
+            WorkWeekStore.change(context) { free }
+            val history = DiscoveryHistory.read(context, store, date.minusDays(60), date, zone).usual(NightMetric.SLEEP_MINUTES, day)!!
+            val pages = store.sleeps(0, Long.MAX_VALUE).byDay(zone).usualSleep(date, unusualDays(context), DaysOffStore.calendar(context))!!
+            assertEquals(listOf(history.typical, history.low, history.high, history.of), listOf(pages.typical, pages.low, pages.high, pages.of))
+            history.typical.nights
+        }
+        assertEquals("42 days but for the seven away, and of those the ones before a day off", listOf(35, 10), nights)
     }
 
     @Test
@@ -148,6 +155,9 @@ class DiscoveryHistoryTest {
         assertEquals("the user was ill", setOf(day - 1), usual().unusual)
         LifeModeStore.save(context, LifeModes.Period("trip", LifeMode.TRAVEL, day - 5, day - 4))
         assertEquals("and away", setOf(day - 1, day - 4, day - 5), usual().unusual)
+        assertEquals("a Thursday", DayKind.WORK, usual().calendar!!.kind(date))
+        DaysOffStore.save(context, DaysOffStore.Own("off", "", MarkedDays(date, date, works = false, everyYear = false)))
+        assertEquals("off, as the user marked", DayKind.OFF, usual().calendar!!.kind(date))
         val noon = (midnight(date) + 43_200) * 1000
         FirmwareAnswersStore.record(context, "band", "3.2.7", mapOf("a" to true), noon - 3 * 86_400_000L)
         FirmwareAnswersStore.record(context, "band", "3.2.8", mapOf("a" to true), noon)

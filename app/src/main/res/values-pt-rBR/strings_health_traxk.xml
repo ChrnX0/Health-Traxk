@@ -170,8 +170,6 @@
     <string name="traxk_sleep_evidence_missing">%1$s: sem leituras disponíveis para esta noite.</string>
     <string name="traxk_readings_single_hours">Horas com apenas uma leitura: %1$d. Isso indica cobertura, não a precisão da medição.</string>
     <string name="traxk_sleep_week_pattern">Horários típicos por dia de despertar\u00A0· últimas 2\u00A0semanas</string>
-    <string name="traxk_sleep_weekdays">Segunda a sexta</string>
-    <string name="traxk_sleep_weekends">Sábado e domingo</string>
     <string name="traxk_sleep_week_pattern_row">%1$s (%2$s): dormir %3$s\u00A0· ponto médio %4$s\u00A0· acordar\u00A0%5$s</string>
     <string name="traxk_band_morning_days">Dias da tentativa ao despertar</string>
     <string name="traxk_band_morning_days_selected">%1$d de 7\u00A0dias selecionados</string>
