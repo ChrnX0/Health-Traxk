@@ -2,16 +2,20 @@ package club.touchtech.openmemeband.ui.workouts
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -19,11 +23,14 @@ import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.UsualCalories
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -31,8 +38,8 @@ import java.text.NumberFormat
 import java.time.ZoneId
 import kotlin.math.abs
 
-/** One exercise of the strength log done during the workout, and how it went the time before. */
-internal data class LiftedExercise(val name: String, val sets: List<StrengthLog.Entry>, val before: List<StrengthLog.Entry>?)
+/** One exercise of the strength log done during the workout, how it went the time before, and the records that it [took] from other sessions. */
+internal data class LiftedExercise(val name: String, val sets: List<StrengthLog.Entry>, val before: List<StrengthLog.Entry>?, val took: List<StrengthRecords.Kind>)
 
 /** What opens a workout: how it compares with the user's own, its ribbon, and what it asks of the next one. */
 internal data class WorkoutStoryPage(
@@ -133,19 +140,23 @@ internal fun WorkoutRibbon(ribbon: DayRibbon.Day, page: WorkoutStoryPage, second
     }
 }
 
+/** What was lifted in the workout. An exercise opens its own page. */
 @Composable
-internal fun WorkoutLifts(lifts: List<LiftedExercise>) {
+internal fun WorkoutLifts(lifts: List<LiftedExercise>, onOpen: (String) -> Unit) {
     val c = Omb.colors
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(stringResource(R.string.wstory_lifts), style = Omb.text.cardTitle, color = c.text)
+    Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(vertical = 10.dp)) {
+        Text(stringResource(R.string.wstory_lifts), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = Omb.text.cardTitle, color = c.text)
         lifts.forEach { lift ->
-            Column {
-                Text(lift.name, style = Omb.text.rowTitle, color = c.text)
-                Text(setsText(lift.sets), style = Omb.text.body, color = c.text)
-                lift.before?.let { Text(stringResource(R.string.wstory_lift_before, setsText(it)), style = Omb.text.rowSub, color = c.textSecondary) }
+            TextWithSide(
+                Modifier.fillMaxWidth().clickable { onOpen(lift.name) }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 6.dp),
+                side = { Icon(painterResource(R.drawable.ic_chevron_right), null, tint = c.textSecondary) },
+            ) {
+                Column {
+                    WholeText(lift.name, style = Omb.text.rowTitle, color = c.text)
+                    Text(setsText(lift.sets), style = Omb.text.body, color = c.text)
+                    if (lift.took.isNotEmpty()) Text(stringResource(R.string.lift_to_beat, names(lift.took)), style = Omb.text.rowSub, color = c.text)
+                    lift.before?.let { Text(stringResource(R.string.wstory_lift_before, setsText(it)), style = Omb.text.rowSub, color = c.textSecondary) }
+                }
             }
         }
     }
@@ -153,7 +164,7 @@ internal fun WorkoutLifts(lifts: List<LiftedExercise>) {
 
 /** "8 × 40 kg · 8 × 40 kg · 6", in the order they were done. */
 @Composable
-private fun setsText(sets: List<StrengthLog.Entry>): String {
+internal fun setsText(sets: List<StrengthLog.Entry>): String {
     val number = NumberFormat.getNumberInstance(locale())
     return sets.sortedBy { it.at }.map { s -> s.kg?.let { stringResource(R.string.wstory_set, s.reps, number.format(it)) } ?: s.reps.toString() }.joinToString("\u00A0· ")
 }

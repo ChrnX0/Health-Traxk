@@ -35,3 +35,6 @@ public data class RecordProgress<K>(
 
 /** A record of a workout: [value] beat the one [before], and held until the [next]. It is the best of [measured] workouts, or was. */
 public data class RecordTaken<K>(val kind: K, val value: Int, val before: RecordMark?, val next: RecordMark?, val measured: Int)
+
+/** When the last workout to beat one of these records began; null when none was ever beaten. */
+public fun <K> List<RecordProgress<K>>.latest(): Long? = filter { it.before != null }.maxOfOrNull { it.standing.start }

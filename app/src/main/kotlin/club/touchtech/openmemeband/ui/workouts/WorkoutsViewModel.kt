@@ -37,6 +37,7 @@ import club.touchtech.openmemeband.protocol.activity.RouteMatch
 import club.touchtech.openmemeband.protocol.activity.SplitReadings
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.UsualCalories
 import club.touchtech.openmemeband.protocol.activity.WorkoutCalories
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
@@ -140,10 +141,14 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         val usual = others.mapNotNull { x -> x.avgHr?.takeIf { it > 0 } }.sorted().takeIf { it.size >= WorkoutStory.MIN_OTHERS }?.let { it[it.size / 2] }
         val moves = extras.samples.associate { it.time to it.cadence }
         val sessions = StrengthLogStore.sessions(getApplication())
+        val exercises by lazy { StrengthRecords.of(sessions) }
         val lifts = sessions.filter { s -> !s.estimated && s.end >= w.start && s.start <= w.end }.flatMap { s ->
             s.exercises.mapNotNull { e ->
                 e.sets.filter { it.at in w.start - SET_SLACK_S..w.end + SET_SLACK_S }.takeIf { it.isNotEmpty() }
-                    ?.let { LiftedExercise(e.name, it, StrengthLog.previous(sessions, e.name, s.start)?.sets) }
+                    ?.let { sets ->
+                        val took = exercises.firstOrNull { it.isCalled(e.name) }?.takenWith(s.start, sets).orEmpty()
+                        LiftedExercise(e.name, sets, StrengthLog.previous(sessions, e.name, s.start)?.sets, took)
+                    }
             }
         }
         WorkoutStoryPage(

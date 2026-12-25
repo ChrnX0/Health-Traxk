@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The exercises of the strength log: how each one has gone, and its records. -->
+<resources>
+    <string name="lift_exercises">Exercises</string>
+    <string name="lift_strength">Strength exercises</string>
+    <plurals name="lift_count">
+        <item quantity="one">%d\u00A0exercise</item>
+        <item quantity="other">%d\u00A0exercises</item>
+    </plurals>
+    <string name="lift_all">See all the exercises</string>
+    <string name="lift_page">Progress and records</string>
+    <plurals name="lift_sessions">
+        <item quantity="one">%d\u00A0session</item>
+        <item quantity="other">%d\u00A0sessions</item>
+    </plurals>
+    <plurals name="lift_reps">
+        <item quantity="one">%d\u00A0rep</item>
+        <item quantity="other">%d\u00A0reps</item>
+    </plurals>
+    <string name="lift_progress">Progress</string>
+    <string name="lift_load">Heaviest load</string>
+    <string name="lift_one_rep_max">Estimated 1RM</string>
+    <string name="lift_set_volume">Volume in a set</string>
+    <string name="lift_session_volume">Volume in the session</string>
+    <string name="lift_set_reps">Reps in a set</string>
+    <string name="lift_session_reps">Reps in the session</string>
+    <string name="lift_last">Last session: %1$s</string>
+    <string name="lift_chart">The line goes from %1$s to %2$s. The solid dots beat the record of their time.</string>
+    <string name="lift_by_reps">Heaviest load by reps</string>
+    <string name="lift_sessions_title">Sessions</string>
+    <string name="lift_to_beat">Record: %1$s</string>
+    <string name="lift_took">record: %1$s</string>
+    <string name="lift_none">There are no more sets of this exercise written down.</string>
+    <string name="lift_empty">Once you write down your first set, the progress and the records of each exercise show up here.</string>
+    <string name="lift_how_max">1RM is the load you could lift only once. The estimate uses Brzycki\'s equation, load\u00A0× 36\u00A0÷ (37\u00A0− reps), on sets of up to 10 reps. Above that, all six equations compared in a study of 220 men were off.</string>
+    <string name="lift_how_limit">The equation assumes a set taken until no more reps were possible: if you had strength left, your maximum is higher. It was checked on the bench press; on the leg press, where people do more reps at the same share of their maximum, it goes over the real one. Use it to compare yourself with yourself, not to pick a load to try.</string>
+    <string name="lift_how_volume">Volume is reps\u00A0× load, added up.</string>
+    <string name="lift_how_body">Sets with body weight alone count in reps, because their load wasn\'t written down.</string>
+    <string name="lift_how_names">Each name is one exercise, with or without capitals: “Bench press” and “incline bench press” are two.</string>
+</resources>
