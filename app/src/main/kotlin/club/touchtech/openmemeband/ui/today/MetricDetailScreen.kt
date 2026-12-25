@@ -317,7 +317,7 @@ fun MetricDetailScreen(
                         if (known > 0) {
                             item(key = "day-coverage") {
                                 DetailCard {
-                                    Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = Omb.colors.text)
+                                    Text(stringResource(R.string.traxk_cover_days_title), style = Omb.text.cardTitle, color = Omb.colors.text)
                                     Text(stringResource(R.string.traxk_cover_days, known, x.daysDue { it.of(metric) != null }), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                                 }
                             }
@@ -391,7 +391,7 @@ private fun hourRows(metric: Metric, d: DayData, readings: List<VitalReading>): 
         val average = written(metric, values.average().roundToInt())
         TableRow(
             clock.ofDay(d.date, h * 3600),
-            if (values.size == 1) average else stringResource(R.string.traxk_table_hour, average, written(metric, values.min()), written(metric, values.max()), values.size),
+            if (values.size == 1) average else stringResource(R.string.traxk_table_hour, average, written(metric, values.min()), written(metric, values.max()), counted(R.plurals.count_readings, values.size)),
         )
     }
 }
@@ -932,7 +932,7 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
                     c.onSunContainer,
                     *listOfNotNull(
                         latest?.let { stringResource(R.string.today_stress_latest) to it.toString() },
-                        stringResource(R.string.h_lowest) to d.extremes.lowestStress?.value?.toString(),
+                        stringResource(R.string.today_stress_lowest) to d.extremes.lowestStress?.value?.toString(),
                         stringResource(R.string.today_stress_highest) to d.extremes.highestStress?.value?.toString(),
                     ).toTypedArray(),
                 )
@@ -1002,7 +1002,7 @@ private fun StressPlace(level: DayLevel) {
         PersonalRange.Position.WITHIN -> stringResource(R.string.disc_usual_hours_within)
         PersonalRange.Position.ABOVE -> stringResource(R.string.disc_usual_hours_above)
         PersonalRange.Position.BELOW -> stringResource(R.string.disc_usual_hours_below)
-        null -> stringResource(R.string.disc_usual_hours_missing, PersonalRange.MIN_NIGHTS - level.days)
+        null -> counted(R.plurals.day_hours_missing, PersonalRange.MIN_NIGHTS - level.days)
     }
     Text(onDays(said, level.of), style = Omb.text.rowSub, color = if (level.position.out) Omb.colors.energy else Omb.colors.textSecondary)
 }

@@ -244,7 +244,7 @@ private fun syncedText(sync: ActivitySyncer.Status): String {
         minutes < 1 -> stringResource(R.string.workouts_synced_now)
         minutes < 60 -> stringResource(R.string.workouts_synced_min, minutes.toInt())
         minutes < 24 * 60 -> stringResource(R.string.workouts_synced_hours, (minutes / 60).toInt())
-        else -> stringResource(R.string.workouts_synced_on, dayName(last / 1000))
+        else -> stringResource(R.string.workouts_synced_on, dayName(last / 1000, inside = true))
     }
 }
 

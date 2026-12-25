@@ -127,7 +127,7 @@
     <string name="settings_setup_key_body">Após esta configuração, o app pode reconectar automaticamente.</string>
     <string name="settings_setup_paired">Pareada\u00A0· dispositivos próximos permitidos</string>
     <string name="settings_setup_paired_no_nearby">Pareada\u00A0· falta permitir dispositivos próximos</string>
-    <string name="settings_setup_key_format">32 caracteres, de 0 a 9 e de a a f</string>
+    <string name="settings_setup_key_format">32 caracteres: números e letras de A a F</string>
     <string name="settings_setup_key_placeholder">Cole ou digite a chave</string>
     <string name="settings_setup_saved_key">Final da chave salva: %1$s</string>
     <string name="settings_setup_find_logs">Buscar no Mi Fitness</string>

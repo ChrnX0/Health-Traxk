@@ -270,8 +270,8 @@
     <string name="h_import_choose">Choose export files</string>
     <string name="h_import_hc">Only the last 30\u00A0days go to Health Connect on their own. Tap below to send the whole history.</string>
     <plurals name="h_import_progress">
-        <item quantity="one">%1$d record so far</item>
-        <item quantity="other">%1$d records so far</item>
+        <item quantity="one">%1$,d\u00A0record so far</item>
+        <item quantity="other">%1$,d\u00A0records so far</item>
     </plurals>
     <string name="h_import_password_title">Export password</string>
     <string name="h_import_password_body">The password from Xiaomi\'s email. It\'s used for this import only and isn\'t saved. Leave it empty for CSV files you already unzipped.</string>

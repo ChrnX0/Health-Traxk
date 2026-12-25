@@ -391,7 +391,7 @@ private fun ZoneRows(zones: HeartZones, colors: List<Color>, workoutSeconds: Int
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             when {
-                zones.own != null -> stringResource(R.string.traxk_zones_counted_own, dayName(zones.own.savedAt / 1000))
+                zones.own != null -> stringResource(R.string.traxk_zones_counted_own, dayName(zones.own.savedAt / 1000, inside = true))
                 zones.fromBand -> stringResource(R.string.workouts_zones_by_band)
                 else -> stringResource(R.string.workouts_zones_by_max, zones.maxHr ?: 0)
             },

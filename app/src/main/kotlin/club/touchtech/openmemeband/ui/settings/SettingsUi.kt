@@ -179,25 +179,32 @@ internal fun SettingsSwitchRow(
 
 /** A titled group: eyebrow, then the rounded rows, 8 dp apart as in the design. */
 internal fun LazyListScope.settingsSection(@StringRes title: Int, build: RowGroupScope.() -> Unit) {
-    item {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle(stringResource(title))
-            RowGroup(build = build)
-        }
+    item { Section(stringResource(title), build) }
+}
+
+/** A group of rows under its title. */
+@Composable
+internal fun Section(title: String, build: RowGroupScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(title)
+        RowGroup(build = build)
     }
 }
 
+/** What only has its place in a group: a switch or a time on its own in a card has no ground, and begins further in than all the rest of the card. */
+internal object InnerRows
+
 /** Rows inside a card, on the surface colour with hairlines between them. */
 @Composable
-internal fun InnerGroup(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(OmbShapes.inner).background(Omb.colors.surface), content = content)
+internal fun InnerGroup(content: @Composable InnerRows.() -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(OmbShapes.inner).background(Omb.colors.surface)) { InnerRows.content() }
 }
 
 /** The hairline colour between inner rows; null means the container colour. */
 internal val LocalInnerDivider = staticCompositionLocalOf<Color?> { null }
 
 @Composable
-internal fun InnerDivider() {
+internal fun InnerRows.InnerDivider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(LocalInnerDivider.current ?: Omb.colors.surfaceContainer))
 }
 
@@ -210,7 +217,7 @@ private fun InnerRow(modifier: Modifier, side: @Composable () -> Unit, texts: @C
 
 /** A compact switch row for inside a card's [InnerGroup]. */
 @Composable
-internal fun InnerSwitch(title: String, subtitle: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+internal fun InnerRows.InnerSwitch(title: String, subtitle: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     InnerRow(Modifier.heightIn(min = 60.dp).clickable(enabled = enabled, role = Role.Switch) { onChange(!checked) }, side = { OmbSwitch(title, checked, onChange, enabled) }) {
         Column {
             val alpha = if (enabled) 1f else 0.5f
@@ -223,7 +230,7 @@ internal fun InnerSwitch(title: String, subtitle: String?, checked: Boolean, ena
 /** A label above a chip choice, inside a card. */
 @Composable
 internal fun ChoiceLabel(text: String) {
-    Text(text, style = Omb.text.chip, color = Omb.colors.text, modifier = Modifier.padding(horizontal = 4.dp))
+    Text(text, style = Omb.text.chip, color = Omb.colors.text)
 }
 
 /** Round ends for a choice of one line. Those of a circle would cut the letters of a second one. */
@@ -256,7 +263,7 @@ internal fun <T> ChoicePills(options: List<Pair<T, String>>, selected: T, enable
 
 /** A "From 09:00" row that opens the time picker. */
 @Composable
-internal fun TimePickRow(label: String, time: DayTime, enabled: Boolean = true, onChange: (DayTime) -> Unit) {
+internal fun InnerRows.TimePickRow(label: String, time: DayTime, enabled: Boolean = true, onChange: (DayTime) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val alpha = if (enabled) 1f else 0.5f
     InnerRow(

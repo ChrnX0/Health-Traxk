@@ -27,6 +27,7 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
@@ -95,7 +96,7 @@ private fun SignalLine(u: DiscoveryReport.Usual, readings: List<Reading>, apart:
     val range = u.range
     val value = amount(u.metric, u.newest.value)
     val state = if (range == null) {
-        stringResource(R.string.disc_usual_missing, PersonalRange.MIN_NIGHTS - u.nightsBefore)
+        counted(R.plurals.day_nights_missing, PersonalRange.MIN_NIGHTS - u.nightsBefore)
     } else {
         stringResource(
             when (range.position(u.newest.value)) {

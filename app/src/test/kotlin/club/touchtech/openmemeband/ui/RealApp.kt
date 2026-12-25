@@ -637,6 +637,23 @@ abstract class RealApp {
         assertTrue("'$text' is not on screen: ${texts().distinct().take(80)}", there)
     }
 
+    /** What is written right after [title], once the title is there. */
+    protected fun under(title: String): String {
+        await { after(title) != null }
+        return after(title).orEmpty()
+    }
+
+    /** Waits until what is under [title] has [text] in it. */
+    protected fun assertUnder(title: String, text: String) {
+        val there = await { text in after(title).orEmpty() }
+        assertTrue("under '$title' there is '${after(title)}' and not '$text': ${texts().distinct().take(80)}", there)
+    }
+
+    private fun after(title: String): String? {
+        val written = parts().filter { SemanticsActions.GetTextLayoutResult in it.config }.map(::words)
+        return written.indexOf(title).takeIf { it >= 0 }?.let { written.getOrNull(it + 1) }
+    }
+
     protected fun find(label: String, among: () -> List<SemanticsNode> = ::nodes, has: (SemanticsNode) -> Boolean): SemanticsNode {
         await { among().any { has(it) && label in words(it) } }
         val able = among().filter(has)
@@ -786,7 +803,7 @@ abstract class RealApp {
         private const val DATABASE_QUEUE = "android.database.sqlite.SQLiteConnectionPool"
 
         /** What the app writes after a number, or after an hour, and that never goes to the next line without it. */
-        const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|spm|ppm|km/h|W|ml|m[lL]/kg/min|mg/dL|mmHg|MB|lux|AM|PM|/km"
+        const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|passos/min|steps/min|(?:a|per) min(?:ute)?|por min(?:uto)?|km/h|W|ml|m[lL]/kg/min|mg/dL|mmHg|MB|lux|AM|PM|/km"
 
         /** The words for a stretch of time, which stay with their number too: "19 horas", also where Android writes it. */
         const val TIMES = "segundos?|minutos?|horas?|dias?|noites?|semanas?|mês|meses|anos?|seconds?|minutes?|hours?|days?|nights?|weeks?|months?|years?"

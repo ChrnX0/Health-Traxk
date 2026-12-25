@@ -52,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.Hyphens
@@ -90,6 +91,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -369,7 +371,7 @@ private fun PhotoFaceRow(onOpen: () -> Unit) = RowGroup {
 private fun ListHeading(title: String, count: String?) {
     BothEnds(
         Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
-        start = { Text(title.uppercase(), style = Omb.text.eyebrow, color = Omb.colors.primary) },
+        start = { WholeText(title, Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() }) },
         end = { if (count != null) Text(count, style = Omb.text.meta, color = Omb.colors.textSecondary) },
     )
 }

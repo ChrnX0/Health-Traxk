@@ -358,7 +358,7 @@ internal fun LazyListScope.energyPeriod(x: PeriodContext) {
             },
             { m ->
                 HeroTile(
-                    c.primaryContainer, c.onPrimaryContainer, R.drawable.ic_calendar_today, stringResource(R.string.truth_energy_best_day),
+                    c.sunContainer, c.onSunContainer, R.drawable.ic_calendar_today, stringResource(R.string.truth_energy_best_day),
                     best.maxEnergy?.toString() ?: DASH,
                     dayName(best.date),
                     modifier = m.fillMaxHeight(),

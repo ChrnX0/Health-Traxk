@@ -53,6 +53,7 @@ import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.datePattern
 import club.touchtech.openmemeband.ui.today.timeFormat
+import club.touchtech.openmemeband.ui.today.word
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -95,16 +96,16 @@ internal fun twoDecimals(v: Double): String = String.format(locale, "%.2f", v)
 
 private fun at(epoch: Long, zone: ZoneId = ZoneId.systemDefault()): ZonedDateTime = Instant.ofEpochSecond(epoch).atZone(zone)
 
-/** "Today", "Yesterday" or "Wed 25 Nov" (with the year when it isn't this one). */
+/** "Today", "Yesterday" or "Wed 25 Nov" (with the year when it isn't this one), and "yesterday" when it stands [inside] a sentence. */
 @Composable
-internal fun dayName(epoch: Long, zone: ZoneId = currentZone()): String {
+internal fun dayName(epoch: Long, zone: ZoneId = currentZone(), inside: Boolean = false): String {
     val dt = at(epoch, zone)
     // Read for the change of day alone: in [zone] the date can be another one.
     currentDate()
     val today = LocalDate.now(zone)
     return when (dt.toLocalDate()) {
-        today -> stringResource(R.string.workouts_today)
-        today.minusDays(1) -> stringResource(R.string.workouts_yesterday)
+        today -> word(R.string.workouts_today, inside)
+        today.minusDays(1) -> word(R.string.workouts_yesterday, inside)
         else -> {
             val skeleton = if (dt.year == today.year) "EEEdMMM" else "EEEdMMMy"
             DateTimeFormatter.ofPattern(datePattern(locale, skeleton)).format(dt)

@@ -68,6 +68,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ConnectionBanner
@@ -360,7 +361,7 @@ private fun SyncSheet(health: HealthViewModel, vm: TodayViewModel, setup: SetupV
                 sync.running && sync.total > 0 -> stringResource(R.string.traxk_sync_files_progress, sync.done, sync.total)
                 sync.running -> stringResource(R.string.trends_syncing)
                 sync.interrupted -> stringResource(R.string.traxk_sync_interrupted)
-                else -> stringResource(R.string.traxk_sync_queue_band_idle, queue?.unparsedFiles ?: 0)
+                else -> stringResource(R.string.traxk_sync_queue_band_idle, counted(R.plurals.count_files, queue?.unparsedFiles ?: 0))
             }
             Text(bandQueueText, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             Text(
@@ -621,7 +622,7 @@ private fun syncLine(sync: ActivitySyncer.Status, connected: Boolean): String {
         !connected -> {
             val date = Instant.ofEpochMilli(last).atZone(currentZone()).toLocalDate()
             val time = clock.at(last / 1000)
-            if (date == currentDate()) stringResource(R.string.today_last_synced, time) else stringResource(R.string.today_last_synced_on, dayName(date), time)
+            if (date == currentDate()) stringResource(R.string.today_last_synced, time) else stringResource(R.string.today_last_synced_on, dayName(date, inside = true), time)
         }
         else -> {
             val minutes = ((now - last) / 60_000).toInt().coerceAtLeast(0)
@@ -631,7 +632,7 @@ private fun syncLine(sync: ActivitySyncer.Status, connected: Boolean): String {
                 else -> {
                     val date = Instant.ofEpochMilli(last).atZone(currentZone()).toLocalDate()
                     val time = clock.at(last / 1000)
-                    if (date == currentDate()) stringResource(R.string.today_synced_at, time) else stringResource(R.string.today_last_synced_on, dayName(date), time)
+                    if (date == currentDate()) stringResource(R.string.today_synced_at, time) else stringResource(R.string.today_last_synced_on, dayName(date, inside = true), time)
                 }
             }
         }

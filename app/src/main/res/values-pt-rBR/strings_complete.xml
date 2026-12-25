@@ -33,7 +33,7 @@
     <string name="alerts_calls_on">Mostrar chamadas recebidas</string>
     <string name="alerts_calls_on_sub">Veja quem está ligando, silencie ou recuse a chamada.</string>
     <string name="alerts_clear_phone">Dispensar também no celular</string>
-    <string name="alerts_clear_phone_sub">Ao dispensar uma notificação na pulseira, remova-a também do celular.</string>
+    <string name="alerts_clear_phone_sub">Ao dispensar uma notificação na pulseira, remove também do celular.</string>
     <string name="alerts_emoji_names">Emojis pelo nome</string>
     <string name="alerts_emoji_names_off_sub">A pulseira só tem o desenho de 100 emojis. Os outros ficam de fora</string>
     <string name="alerts_emoji_names_sub">A pulseira só tem o desenho de 100 emojis. Os outros vão como [bolo]</string>
@@ -146,7 +146,6 @@
     <string name="alerts_rules_priority">Prioridade</string>
     <string name="alerts_rules_priority_sub">Avisa mesmo no horário silencioso, no Não perturbe e com a tela ligada</string>
     <string name="alerts_rules_repeat">Vibrar de novo enquanto não for lida</string>
-    <string name="alerts_rules_row_custom">%1$s\u00A0· personalizados:\u00A0%2$d</string>
     <string name="alerts_rules_row_default">%1$s\u00A0· todos no padrão</string>
     <string name="alerts_rules_row_title">Regras por app</string>
     <string name="alerts_rules_s_cooldown">no máximo a cada %1$s</string>
@@ -268,7 +267,7 @@
     </plurals>
     <string name="band_find_phone_silent">Tocando mesmo com o celular no silencioso</string>
     <string name="band_find_stop">Parar de vibrar</string>
-    <string name="band_full">A pulseira está cheia (limite: %1$d).</string>
+    <string name="band_full">A pulseira está cheia: cabem até %1$d.</string>
     <string name="band_here">Aqui\u00A0· %1$s</string>
     <string name="band_how_to">Como fazer</string>
     <string name="band_in_use">Em uso</string>
@@ -406,7 +405,7 @@
     <string name="bandsettings_nav_body_no_access">Permita o acesso às notificações para o app ler as rotas do Maps.</string>
     <string name="bandsettings_nav_body_off">As rotas não estão sendo enviadas.</string>
     <string name="bandsettings_nav_body_ready">O miniapp de navegação abre sozinho quando você inicia uma rota.</string>
-    <string name="bandsettings_nav_build">Versão %1$d</string>
+    <string name="bandsettings_nav_build">%1$d</string>
     <string name="bandsettings_nav_hero">As curvas do Google Maps no seu pulso</string>
     <string name="bandsettings_nav_missing">Não instalado</string>
     <string name="bandsettings_nav_unknown">Pulseira desconectada</string>
@@ -434,7 +433,7 @@
     <string name="bandsettings_nav_update">Atualizar para %1$s</string>
     <string name="bandsettings_nav_update_sub">Este app inclui uma navegação mais nova</string>
     <string name="bandsettings_nav_version">Versão</string>
-    <string name="bandsettings_nav_version_value">%1$s (versão %2$d)</string>
+    <string name="bandsettings_nav_version_value">%1$s (%2$d)</string>
     <string name="bandsettings_perm_bg_allow">Permitir o tempo todo</string>
     <string name="bandsettings_perm_bg_body">Para o clima acompanhar você com o app fechado, o Android precisa da localização em “Permitir o tempo todo”. Escolha essa opção na próxima tela.</string>
     <string name="bandsettings_perm_bg_title">Acompanhar você o tempo todo</string>
@@ -568,9 +567,9 @@
     <string name="h_import_password_body">A senha enviada por e-mail pela Xiaomi. Ela é usada apenas nesta importação e não é salva. Deixe em branco se os arquivos CSV já estiverem descompactados.</string>
     <string name="h_import_password_title">Senha da exportação</string>
     <plurals name="h_import_progress">
-        <item quantity="one">%1$d registro até agora</item>
-        <item quantity="many">%1$d registros até agora</item>
-        <item quantity="other">%1$d registros até agora</item>
+        <item quantity="one">%1$,d\u00A0registro até agora</item>
+        <item quantity="many">%1$,d\u00A0registros até agora</item>
+        <item quantity="other">%1$,d\u00A0registros até agora</item>
     </plurals>
     <string name="import_device">%1$s\u00A0· %2$s</string>
     <string name="info_form_how">Um número negativo não é ruim. Ele indica que esta semana foi mais intensa do que sua média de 6\u00A0semanas, o que é normal quando você aumenta o ritmo. Um número positivo indica um período mais leve ou de descanso. Use como contexto, junto com o que você sente, e não como nota.</string>
@@ -713,15 +712,11 @@
     <string name="settings_companion_sub">Reconecta quando a pulseira está por perto</string>
     <string name="settings_conn_footnote">O Health-Traxk mantém a conexão em segundo plano para receber alertas, atualizar o clima e sincronizar dados.</string>
     <string name="settings_csv_sub">Totais diários, minutos, sono e percursos</string>
-    <string name="settings_data_files">arquivos</string>
     <string name="settings_data_files_body">Leia os arquivos novamente após uma atualização do app ou compartilhe-os para ajudar a decifrar o formato.</string>
     <string name="settings_data_files_title">Arquivos da pulseira</string>
-    <string name="settings_data_minutes">minutos</string>
-    <string name="settings_data_sleeps">sono</string>
-    <string name="settings_data_summary">Arquivos:\u00A0%1$d\u00A0· sono:\u00A0%2$d\u00A0· treinos:\u00A0%3$d</string>
     <plurals name="settings_developer_hub_sub_count">
-        <item quantity="one">Compartilhar registros\u00A0· %1$d mensagem não tratada</item>
-        <item quantity="other">Compartilhar registros\u00A0· %1$d mensagens não tratadas</item>
+        <item quantity="one">Compartilhar registros\u00A0· %1$,d\u00A0mensagem não tratada</item>
+        <item quantity="other">Compartilhar registros\u00A0· %1$,d\u00A0mensagens não tratadas</item>
     </plurals>
     <string name="settings_footer">Health-Traxk %1$s\u00A0· código aberto (GPLv3)</string>
     <string name="settings_goal_calories">%1$s\u00A0kcal</string>
@@ -753,8 +748,8 @@
     <string name="settings_import_running">Importando…</string>
     <string name="settings_import_sub">Traga seu histórico antigo uma única vez</string>
     <plurals name="settings_inspector_count">
-        <item quantity="one">%1$d mensagem não tratada</item>
-        <item quantity="other">%1$d mensagens não tratadas</item>
+        <item quantity="one">%1$,d\u00A0mensagem não tratada</item>
+        <item quantity="other">%1$,d\u00A0mensagens não tratadas</item>
     </plurals>
     <string name="settings_inspector_received">Recebidas (%1$d)</string>
     <string name="settings_inspector_send">Consultar a pulseira</string>
@@ -936,7 +931,7 @@
     </plurals>
     <string name="trends_hrv_unit">ms</string>
     <string name="trends_load_day">%1$s\u00A0· carga\u00A0%2$d</string>
-    <string name="trends_lowest_on">Menor valor em %2$s\u00A0· %1$d</string>
+    <string name="trends_lowest_on">Menor valor: %1$d, em %2$s</string>
     <string name="trends_mixed_month">As metas variaram ao longo do mês.</string>
     <string name="trends_mixed_week">As metas variaram ao longo da semana.</string>
     <plurals name="trends_nights">
@@ -1056,7 +1051,7 @@
         <item quantity="one">+%1$d ponto</item>
         <item quantity="other">+%1$d pontos</item>
     </plurals>
-    <string name="workouts_value_spm">%1$d\u00A0ppm</string>
+    <string name="workouts_value_spm">%1$d\u00A0passos/min</string>
     <string name="workouts_value_vo2">%1$d\u00A0ml/kg/min</string>
     <string name="workouts_zone_1">Zona 1</string>
     <string name="workouts_zone_2">Zona 2</string>

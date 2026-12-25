@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.today
 import android.content.Context
 import android.text.format.DateFormat
 import android.text.format.DateUtils
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -165,17 +166,21 @@ fun dayTitle(day: LocalDate): String {
     }
 }
 
-/** "Today", "Yesterday" or "Mon 24 Nov" for detail screen subtitles. */
+/** "Today", "Yesterday" or "Mon 24 Nov" for detail screen subtitles, and "yesterday" when it stands [inside] a sentence. */
 @Composable
-fun dayName(day: LocalDate): String {
+fun dayName(day: LocalDate, inside: Boolean = false): String {
     val locale = LocalConfiguration.current.locales[0]
     val today = currentDate()
     return when (day) {
-        today -> stringResource(R.string.h_today)
-        today.minusDays(1) -> stringResource(R.string.h_yesterday)
+        today -> word(R.string.h_today, inside)
+        today.minusDays(1) -> word(R.string.h_yesterday, inside)
         else -> ShortDate.WEEKDAY.format(locale).format(day)
     }
 }
+
+/** A word that has a capital where it begins a text, and none [inside] one. */
+@Composable
+internal fun word(@StringRes id: Int, inside: Boolean): String = stringResource(id).let { if (inside) it.replaceFirstChar(Char::lowercase) else it }
 
 /** "Today, 08:40" for a reading's time. */
 @Composable

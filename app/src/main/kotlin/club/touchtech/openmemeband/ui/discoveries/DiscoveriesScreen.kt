@@ -152,7 +152,7 @@ private fun SentinelCard(
         when {
             result.checked == 0 -> Finding(stringResource(R.string.disc_dont_know), stringResource(R.string.disc_sentinel_missing, PersonalRange.MIN_NIGHTS))
             result.alerts.isEmpty() -> Finding(stringResource(R.string.disc_sentinel_none, counted(R.plurals.count_nights_checked, result.checked)))
-            else -> Finding(stringResource(R.string.disc_sentinel_count, result.alerts.size, counted(R.plurals.count_nights_checked, result.checked)), stringResource(R.string.ux_disc_reason).takeIf { result.alerts.any(asking) })
+            else -> Finding(stringResource(R.string.disc_sentinel_count, counted(R.plurals.count_warnings, result.alerts.size), counted(R.plurals.count_nights_checked, result.checked)), stringResource(R.string.ux_disc_reason).takeIf { result.alerts.any(asking) })
         }
         val newestFirst = result.alerts.asReversed()
         newestFirst.take(if (all) newestFirst.size else ALERTS_SHOWN).forEach { alert ->
@@ -176,7 +176,7 @@ private fun SentinelCard(
             PillButton(stringResource(R.string.disc_sentinel_all, newestFirst.size), { all = true }, style = PillStyle.TONAL)
         }
         NightSentinel.justified(result.alerts, reasons)?.let {
-            BodyNote(stringResource(R.string.disc_sentinel_justified, it.value.roundToInt(), it.nights, it.low.roundToInt(), it.high.roundToInt()))
+            BodyNote(stringResource(R.string.disc_sentinel_justified, it.value.roundToInt(), counted(R.plurals.count_answers, it.nights), it.low.roundToInt(), it.high.roundToInt()))
         }
         MorningWarning(NightSentinel.live(result, reasons), result.checked)
         val how = stringResource(R.string.disc_sentinel_intro)
@@ -196,7 +196,7 @@ private fun MorningWarning(live: NightSentinel.Live, checked: Int) {
     }
     when {
         live == NightSentinel.Live.READY || on ->
-            SwitchListRow(stringResource(R.string.sentinel_morning_title), stringResource(R.string.sentinel_morning_sub), on, onChange = set)
+            SwitchListRow(stringResource(R.string.sentinel_morning_title), stringResource(R.string.sentinel_morning_sub), on, margin = 0.dp, onChange = set)
         live == NightSentinel.Live.TOO_FEW_NIGHTS -> BodyNote(stringResource(R.string.sentinel_morning_nights, checked, NightSentinel.LIVE_NIGHTS))
         live == NightSentinel.Live.UNANSWERED -> BodyNote(stringResource(R.string.sentinel_morning_unanswered))
         else -> BodyNote(stringResource(R.string.sentinel_morning_wrong))
@@ -264,7 +264,7 @@ private fun ConstancyCard(report: DiscoveryReport) = SettingsCard(stringResource
     }
     Explain(
         stringResource(R.string.disc_constancy_intro),
-        stringResource(R.string.disc_constancy_margin, same.low.roundToInt(), same.high.roundToInt(), same.nights, now.index.roundToInt()),
+        stringResource(R.string.disc_constancy_margin, same.low.roundToInt(), same.high.roundToInt(), counted(R.plurals.count_nights, same.nights), now.index.roundToInt()),
     )
 }
 

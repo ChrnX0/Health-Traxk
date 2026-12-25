@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -107,12 +108,12 @@ internal fun WorkoutConclusion(page: WorkoutStoryPage, zone: ZoneId) {
             Text(if (inDrop) stringResource(R.string.wstory_drop, value) else figure(value), style = Omb.text.figureS, color = ink)
             // Next to a pace of its own, the usual heart rate is the one at that pace.
             val about = if (page.heart != null && !inPace && !inDrop) R.string.wstory_usual_at_pace else R.string.wstory_usual_is
-            Text(stringResource(about, figure(usual), s.others), style = Omb.text.rowSub, color = c.textSecondary)
+            Text(stringResource(about, figure(usual), counted(R.plurals.count_workouts, s.others)), style = Omb.text.rowSub, color = c.textSecondary)
         } else if (s.kind == WorkoutStory.Kind.TOO_FEW) {
             Text(stringResource(R.string.wstory_too_few_why, WorkoutStory.MIN_OTHERS, s.others), style = Omb.text.rowSub, color = c.textSecondary)
         }
         page.recoveredAt?.let {
-            Text(stringResource(R.string.wstory_next, dayName(it, zone).replaceFirstChar(Char::lowercase), timeOfDay(it, zone)), style = Omb.text.rowSub, color = c.textSecondary)
+            Text(stringResource(R.string.wstory_next, dayName(it, zone, inside = true), timeOfDay(it, zone)), style = Omb.text.rowSub, color = c.textSecondary)
         }
     }
 }

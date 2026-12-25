@@ -83,7 +83,7 @@ class SignalPagesTest : InTheMorning() {
         for (back in 0L..4) day(back)
         open()
         go(Route.MetricDetail(Metric.HEART_RATE))
-        assertSees("Noites que faltam para saber seu normal: 3")
+        assertSees("Faltam 3 noites para saber seu normal")
         tap("Semana")
         assertSees("Por dia")
         assertGone("seu normal")

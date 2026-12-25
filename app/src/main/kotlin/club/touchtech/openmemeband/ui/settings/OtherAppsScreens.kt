@@ -410,11 +410,17 @@ internal fun sourceText(app: String, at: Long): String {
     return stringResource(R.string.today_sub, otherAppName(app), day.replace(' ', '\u00A0'))
 }
 
-/** A weight as every page writes it, without its unit: to the tenth, and half of one goes up, as in the field where it is typed. */
+/** A weight as every page writes it, without its unit: always with its tenth, and half of one goes up, as in the field where it is typed. */
 @Composable
 internal fun weightText(kg: Float): String {
     val locale = uiLocale()
-    return remember(kg, locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1; roundingMode = RoundingMode.HALF_UP }.format(kg) }
+    return remember(kg, locale) {
+        NumberFormat.getNumberInstance(locale).apply {
+            minimumFractionDigits = 1
+            maximumFractionDigits = 1
+            roundingMode = RoundingMode.HALF_UP
+        }.format(kg)
+    }
 }
 
 @Composable

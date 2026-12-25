@@ -1,0 +1,92 @@
+package club.touchtech.openmemeband.ui
+
+import android.graphics.Bitmap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import club.touchtech.openmemeband.health.DiscoveryStore
+import club.touchtech.openmemeband.health.SentinelMorning
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.SelfTrial
+import club.touchtech.openmemeband.ui.nav.Metric
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.today.Period
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The texts of a card begin where its title does. A row that is further in has a ground of its own, which shows why. */
+class RowsLineUpTest : WholeTexts() {
+    private fun node(text: String): SemanticsNode {
+        fun there() = parts().firstOrNull { SemanticsActions.GetTextLayoutResult in it.config && words(it) == text }
+        assertTrue("nothing says just '$text': ${texts().distinct().take(80)}", await { there() != null })
+        return there()!!
+    }
+
+    /** Where [text] begins, in dp. */
+    private fun left(text: String): Float = node(text).let { it.boundsInRoot.left / it.layoutInfo.density.density }
+
+    /** The colour that [text] stands on. */
+    private fun Bitmap.under(text: String): Int = node(text).boundsInRoot.let { getPixel((it.left - 4).toInt(), it.center.y.toInt()) }
+
+    private fun assertOnItsOwn(card: String, vararg rows: String) {
+        assertSees(card)
+        val page = screen()
+        for (row in rows) assertNotEquals("nothing sets '$row' apart from its card", page.under(card), page.under(row))
+    }
+
+    @Test
+    fun `the switches of a finding begin where its title does`() {
+        aDay()
+        SentinelMorning.setEnabled(app, true)
+        val plan = SelfTrial.plan(NightMetric.SLEEP_MINUTES, today.toEpochDay() - 3, SelfTrial.MIN_BLOCKS, 1, 7)
+        DiscoveryStore.save(app, DiscoveryStore.Trial("t", "caffeine", plan))
+        show()
+        go(Route.Discoveries)
+        assertEquals(left("Noites em que o corpo estava sob esforço"), left("Avisar de manhã"))
+        assertEquals(left("Teste em mim"), left("Segui o plano"))
+    }
+
+    @Test
+    fun `a switch inside a card has a ground of its own`() {
+        show()
+        go(Route.SettingsSub(SettingsPage.GUIDANCE))
+        assertOnItsOwn("Resumo matinal", "Tempo de sono", "Horário de dormir", "Qualidade do registro", "Só a linha principal")
+        assertOnItsOwn("O que conta na sua recuperação", "VFC da noite", "Pontuação do sono")
+        assertOnItsOwn("Alertas pessoais", "VFC baixa para você")
+        tap("VFC baixa para você")
+        assertOnItsOwn("Alertas pessoais", "Das", "Até")
+        go(Route.SettingsSub(SettingsPage.DIAGNOSTICS))
+        assertOnItsOwn("Mostrar", "Registro do app")
+    }
+
+    @Test
+    fun `the name of a choice begins where the title of its card does`() {
+        show()
+        go(Route.SettingsSub(SettingsPage.GUIDANCE))
+        for (name in listOf("Temas", "Frequência")) assertEquals(name, left("Resumo matinal"), left(name))
+        assertEquals(left("Alertas pessoais"), left("O que conta na sua recuperação"))
+    }
+
+    @Test
+    fun `the best day has the same card for energy as for stress`() {
+        aDay()
+        show()
+        go(Route.MetricDetail(Metric.STRESS, period = Period.WEEK))
+        assertSees("Dia com menor estresse")
+        val calmest = screen().under("Dia com menor estresse")
+        go(Route.MetricDetail(Metric.ENERGY, period = Period.WEEK))
+        assertSees("Dia mais carregado")
+        assertEquals(calmest, screen().under("Dia mais carregado"))
+    }
+
+    @Test
+    fun `the lists of faces and of apps have titles like any other`() {
+        show()
+        go(Route.FacesApps)
+        for (title in listOf("Mostradores", "Apps da pulseira")) assertTrue("$title isn't a title", SemanticsProperties.Heading in node(title).config)
+        assertEquals(colour("Mostradores e apps"), colour("Mostradores"))
+    }
+}

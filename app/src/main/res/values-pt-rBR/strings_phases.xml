@@ -2,9 +2,9 @@
 <resources>
     <!-- Phase 1: Health Connect per-type status matrix (idea 064) -->
     <plurals name="traxk_hc_type_last">
-        <item quantity="one">%1$d enviado\u00A0· %2$s</item>
-        <item quantity="many">%1$d enviados\u00A0· %2$s</item>
-        <item quantity="other">%1$d enviados\u00A0· %2$s</item>
+        <item quantity="one">%1$,d\u00A0enviado\u00A0· %2$s</item>
+        <item quantity="many">%1$,d\u00A0enviados\u00A0· %2$s</item>
+        <item quantity="other">%1$,d\u00A0enviados\u00A0· %2$s</item>
     </plurals>
     <string name="traxk_hc_type_steps">Passos</string>
     <string name="traxk_hc_type_distance">Distância</string>
@@ -16,7 +16,7 @@
     <string name="traxk_hc_type_workout">Treinos</string>
     <string name="traxk_hc_type_route">Rotas de treino</string>
     <string name="traxk_hc_type_vo2">VO₂ máx.</string>
-    <string name="traxk_hc_type_hrv">VFC (RMSSD)</string>
+    <string name="traxk_hc_type_hrv">Variação do coração (VFC)</string>
     <string name="traxk_hc_type_speed">Velocidade nos treinos</string>
     <string name="traxk_hc_type_cadence">Cadência nos treinos</string>
     <string name="traxk_hc_type_climb">Subida acumulada</string>
@@ -69,8 +69,8 @@
 
     <string name="traxk_morning_title">Resumo matinal</string>
     <string name="traxk_morning_evidence">Ver os números</string>
-    <string name="traxk_morning_evidence_sleep">Dormindo\u00A0%1$s\u00A0· habitual\u00A0%2$s\u00A0· noites comparadas: %3$d</string>
-    <string name="traxk_morning_evidence_bedtime">Dormiu às %1$s\u00A0· horário habitual %2$s\u00A0· noites comparadas: %3$d</string>
+    <string name="traxk_morning_evidence_sleep">Dormindo\u00A0%1$s\u00A0· habitual\u00A0%2$s\u00A0· comparado com %3$s</string>
+    <string name="traxk_morning_evidence_bedtime">Dormiu às %1$s\u00A0· horário habitual %2$s\u00A0· comparado com %3$s</string>
     <string name="traxk_morning_evidence_coverage">Noite registrada: %1$d%%\u00A0· sem registro: %2$d\u00A0min</string>
     <string name="traxk_morning_hide_evidence">Ocultar os números</string>
     <string name="traxk_morning_local_note">Feito neste celular, com o que a pulseira mediu. Nada é enviado.</string>
@@ -137,9 +137,9 @@
 
     <!-- Phase 7: Sync queue (001), reconnect diagnostics (004), interruptions (026), SpO2 histogram (030), experiments (038-040), context tags (041), workout comparison (058), granular delete (088) -->
     <string name="traxk_sync_queue_title">Fila de sincronização</string>
-    <string name="traxk_sync_queue_band_idle">Nada chegando da pulseira\u00A0· arquivos por ler: %1$d</string>
-    <string name="traxk_sync_queue_local">Arquivos guardados neste celular: %1$d</string>
-    <string name="traxk_sync_queue_hc">Arquivos à espera de ir para a Conexão Saúde: %1$d</string>
+    <string name="traxk_sync_queue_band_idle">Nada chegando da pulseira\u00A0· %1$s por ler</string>
+    <string name="traxk_sync_queue_local">Arquivos guardados neste celular: %1$,d</string>
+    <string name="traxk_sync_queue_hc">Arquivos à espera de ir para a Conexão Saúde: %1$,d</string>
 
     <string name="traxk_diag_title">Diagnóstico da conexão</string>
     <string name="traxk_diag_connected">Conectada e pronta para sincronizar.</string>
@@ -168,7 +168,7 @@
 
 
     <string name="traxk_exp_title">Comparar noites com e sem</string>
-    <string name="traxk_exp_counts">Noites com: %1$d\u00A0· sem:\u00A0%2$d\u00A0· %3$s</string>
+    <string name="traxk_exp_counts">%1$s com\u00A0· %2$s sem\u00A0· %3$s</string>
     <string name="traxk_exp_strength_low">faltam noites</string>
     <string name="traxk_exp_strength_prelim">ainda são poucas</string>
     <string name="traxk_exp_strength_mod">dá para comparar</string>
@@ -196,13 +196,13 @@
     <string name="traxk_delete_range_all">Tudo</string>
     <string name="traxk_delete_action">Apagar dados selecionados</string>
     <plurals name="traxk_delete_question">
-        <item quantity="one">Apagar %d\u00A0registro?</item>
-        <item quantity="other">Apagar %d\u00A0registros?</item>
+        <item quantity="one">Apagar %,d\u00A0registro?</item>
+        <item quantity="other">Apagar %,d\u00A0registros?</item>
     </plurals>
     <string name="traxk_delete_none">Nenhum registro para apagar nesta escolha.</string>
     <string name="traxk_delete_confirm_warning">Só o que está neste celular é apagado, e não dá para desfazer. O que já foi enviado à Conexão Saúde ou ao backup do Google Drive precisa ser apagado lá.</string>
     <string name="traxk_delete_confirm_button">Apagar deste celular</string>
-    <string name="traxk_delete_done_count">Registros apagados: %1$d.</string>
+    <string name="traxk_delete_done_count">Registros apagados: %1$,d.</string>
 
     <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
     <string name="traxk_battery_sync_title">Economizar bateria ao sincronizar</string>
@@ -228,15 +228,14 @@
 
     <string name="traxk_import_auditing">Conferindo os arquivos…</string>
     <string name="traxk_import_audit_start">Ver o que será importado</string>
-    <string name="traxk_import_audit_progress">Registros lidos: %1$d. Nada mudou no app ainda.</string>
+    <string name="traxk_import_audit_progress">Registros lidos: %1$,d. Nada mudou no app ainda.</string>
     <string name="traxk_import_audit_title">Antes de importar</string>
     <string name="traxk_import_audit_no_write">Nada foi importado ainda. Confira os números e confirme.</string>
     <string name="traxk_import_audit_valid">Registros encontrados</string>
     <string name="traxk_import_audit_pending">Novos</string>
     <string name="traxk_import_audit_duplicates">Já no app</string>
     <string name="traxk_import_audit_incompatible">Ficam de fora</string>
-    <string name="traxk_import_audit_category_row">%1$s: %2$d para importar\u00A0· %3$d já no app</string>
-    <string name="traxk_import_audit_meta">Tabelas encontradas: %1$d\u00A0· Arquivos ignorados: %2$d\u00A0· Linhas lidas: %3$d</string>
+    <string name="traxk_import_audit_category_row">%1$s: %2$,d para importar\u00A0· %3$,d já no app</string>
     <string name="traxk_import_audit_unknown_keys">Tipos de dado que o app não conhece: %1$s</string>
     <string name="traxk_import_audit_nothing_pending">Tudo o que dá para importar destes arquivos já está no app.</string>
     <string name="traxk_import_audit_confirm">Confirmar importação</string>
@@ -262,7 +261,7 @@
     <string name="phase9_rest_span">Da primeira à última leitura: %1$d\u00A0segundos. Pode ter havido falhas no meio.</string>
     <string name="phase9_rest_save">Salvar a medição</string>
     <string name="phase9_rest_retry">Recomeçar</string>
-    <string name="phase9_rest_last">Última medição: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, de %5$d a %6$d\u00A0· segundos com leitura: %3$d</string>
+    <string name="phase9_rest_last">Última medição: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, de %5$d a %6$d\u00A0· %3$d\u00A0s com leitura</string>
     <string name="phase9_routine_title">Rotina para dormir</string>
     <string name="phase9_routine_explain">Escolha a hora do lembrete. O Android pode atrasar ou pular o lembrete para economizar bateria. Ao salvar, ele já fica ligado.</string>
     <string name="phase9_routine_channel">Lembrete para dormir</string>
@@ -481,7 +480,7 @@
     <string name="traxk_sport_pick">Qual esporte?</string>
     <string name="traxk_suggest_title">Isto foi um treino?</string>
     <string name="traxk_suggest_when">%1$s, das %2$s às %3$s (%4$d\u00A0min)</string>
-    <string name="traxk_suggest_why_steps">Em %1$d destes %2$d\u00A0minutos você deu pelo menos %3$d passos. O ritmo típico foi de %4$d passos por minuto.</string>
+    <string name="traxk_suggest_why_steps">Em %1$d destes %2$d\u00A0minutos você deu pelo menos %3$d\u00A0passos. O ritmo típico foi de %4$d\u00A0passos por minuto.</string>
     <string name="traxk_suggest_why_heart">Seus batimentos ficaram altos: média de %1$d\u00A0bpm em %2$s, com poucos passos.</string>
     <string name="traxk_suggest_add">Adicionar treino</string>
     <string name="traxk_suggest_dismiss">Não foi</string>
@@ -549,7 +548,6 @@
     <string name="traxk_strength_title">Registro de força</string>
     <string name="traxk_strength_start">Nova sessão</string>
     <string name="traxk_strength_session">Sessão de força</string>
-    <string name="traxk_strength_sets">Séries: %1$d</string>
     <string name="traxk_strength_volume">%1$s\u00A0kg no total</string>
     <string name="traxk_strength_set">%1$d\u00A0×\u00A0%2$s\u00A0kg</string>
     <string name="traxk_strength_set_body">%1$d\u00A0× peso do corpo</string>
@@ -596,7 +594,7 @@
     <string name="traxk_symptom_rest">Frequência em repouso</string>
     <string name="traxk_symptom_workout">Tempo de treino</string>
     <string name="traxk_symptom_few">Precisa de %1$d\u00A0dias com ele e %2$d sem, com medição</string>
-    <string name="traxk_symptom_medians">Com ele: %1$s (dias: %2$d). Sem: %3$s (dias: %4$d)</string>
+    <string name="traxk_symptom_medians">Com ele: %1$s (%2$s). Sem: %3$s (%4$s)</string>
     <string name="traxk_symptom_compare_note">Cada número é o valor do meio dos últimos %1$d\u00A0dias. Uma diferença aqui não mostra o que causa o quê.</string>
     <string name="traxk_symptom_note">O diário fica neste celular e nos seus backups. Ele não substitui orientação médica: se o sintoma for forte ou persistir, procure um profissional de saúde.</string>
     <string name="traxk_tip_title">Dicas em teste</string>
@@ -676,12 +674,11 @@
     <string name="traxk_keep_raw_sub">Só arquivos já lidos e exportados. As leituras ficam, mas uma correção futura na leitura não alcançará esses dias. Arquivos de sono e treino são sempre mantidos.</string>
     <string name="traxk_keep_confirm">Apagar os itens mais antigos?</string>
     <string name="traxk_keep_confirm_body">Tudo deste tipo com mais de %1$d\u00A0dias é apagado agora e, depois, uma vez por dia. Não dá para desfazer.</string>
-    <string name="traxk_keep_count">Itens que sairiam agora: %1$d.</string>
+    <string name="traxk_keep_count">Itens que sairiam agora: %1$,d.</string>
     <string name="traxk_keep_confirm_button">Aplicar este prazo</string>
     <string name="traxk_keep_backups">O Google Drive guarda uma única cópia, substituída a cada backup, e os backups salvos em arquivo ficam sob seu controle. Por isso nenhum dos dois tem prazo aqui.</string>
     <string name="traxk_report_title">Relatório de diagnóstico</string>
     <string name="traxk_report_intro">Escolha o que entra. Cada parte aparece exatamente como será compartilhada; a versão do app e a hora sempre vão junto.</string>
-    <string name="traxk_report_lines">Linhas: %1$d</string>
     <string name="traxk_report_show">Mostrar</string>
     <string name="traxk_report_hide">Ocultar</string>
     <string name="traxk_report_tail">Aqui aparece só o final; o compartilhamento leva tudo.</string>
@@ -703,7 +700,7 @@
     <string name="traxk_guide_frequency">Frequência</string>
     <string name="traxk_guide_daily">Todo dia</string>
     <string name="traxk_guide_weekdays">Segunda a sexta</string>
-    <string name="traxk_guide_changes">Só quando algo foge do usual</string>
+    <string name="traxk_guide_changes">Só quando algo foge do normal</string>
     <string name="traxk_guide_short">Só a linha principal</string>
     <string name="traxk_guide_ai">Respostas da IA</string>
     <string name="traxk_guide_ai_sub">O tom pedido ao provedor. Não muda quais dados são enviados.</string>
@@ -725,14 +722,14 @@
     <string name="traxk_learned_none">Ainda não há noites suficientes</string>
     <string name="traxk_learned_value">%1$s, a partir de %2$s</string>
     <string name="traxk_learned_range">%1$s a %2$s, a partir de %3$s</string>
-    <string name="traxk_learned_sleep">Tempo de sono usual</string>
-    <string name="traxk_learned_bedtime">Horário usual de dormir</string>
-    <string name="traxk_learned_hrv">VFC noturna usual</string>
-    <string name="traxk_learned_resting">Frequência de repouso usual</string>
+    <string name="traxk_learned_sleep">Tempo de sono normal</string>
+    <string name="traxk_learned_bedtime">Horário normal de dormir</string>
+    <string name="traxk_learned_hrv">VFC normal da noite</string>
+    <string name="traxk_learned_resting">Frequência em repouso normal</string>
     <string name="traxk_learned_zones">Suas zonas por esporte</string>
-    <string name="traxk_learned_zones_sub">Esportes com zonas próprias: %1$d</string>
+    <string name="traxk_learned_zones_none">Nenhum esporte</string>
     <string name="traxk_learned_adjusted">Noites que você corrigiu</string>
-    <string name="traxk_learned_adjusted_sub">Corrigidas: %1$d</string>
+    <string name="traxk_learned_adjusted_none">Nenhuma</string>
     <string name="traxk_learned_tips">Dicas que você testou</string>
     <string name="traxk_learned_tips_sub">O que ajudou e o que não ajudou</string>
     <string name="traxk_learned_note">Essas referências vêm só dos dias recentes neste celular e mudam com eles. Não são metas nem diagnóstico.</string>
@@ -747,14 +744,15 @@
     <string name="traxk_table_title">Histórico, dia a dia</string>
     <string name="traxk_table_nothing">Nada registrado</string>
     <string name="traxk_table_sleep_score">Pontuação do sono</string>
-    <string name="traxk_table_hour">Média\u00A0%1$s\u00A0· de %2$s a %3$s\u00A0· leituras:\u00A0%4$d</string>
+    <string name="traxk_table_hour">Média\u00A0%1$s\u00A0· de %2$s a %3$s\u00A0· %4$s</string>
     <string name="traxk_table_low">mínima %1$s</string>
     <string name="traxk_table_high">máxima %1$s</string>
     <string name="traxk_table_span">%1$s\u00A0– %2$s</string>
     <string name="traxk_table_stage_unknown">Dormindo, sem estágio registrado</string>
     <string name="traxk_table_stage_out">Fora da cama</string>
-    <string name="traxk_cover_days">Dias com dados: %1$d de %2$d. As médias usam só esses dias.</string>
-    <string name="traxk_cover_hours">Horas com leitura: %1$d de %2$d. Uma hora sem leitura é desconhecida, não zero.</string>
+    <string name="traxk_cover_days">%1$d de %2$d. As médias usam só esses dias.</string>
+    <string name="traxk_cover_days_title">Dias com leitura</string>
+    <string name="traxk_cover_hours">%1$d de %2$d. Uma hora sem leitura é desconhecida, não zero.</string>
     <string name="traxk_trend_quarter">Trimestre</string>
     <string name="traxk_trend_last_quarter">Estas 13\u00A0semanas</string>
     <string name="traxk_trend_week_avg">média de %1$s por dia</string>
@@ -869,8 +867,8 @@
     <string name="traxk_fwmap_row_sub">Recursos e medições, por firmware</string>
     <string name="traxk_fwmap_intro">Registrado a partir de respostas reais, para cada modelo e versão de firmware que este app já conectou.</string>
     <string name="traxk_fwmap_empty">Nada registrado ainda. Conecte a pulseira e aguarde um minuto.</string>
-    <string name="traxk_fwmap_yes">respondeu</string>
-    <string name="traxk_fwmap_no">recusou ou não respondeu</string>
+    <string name="traxk_fwmap_yes">Respondeu</string>
+    <string name="traxk_fwmap_no">Recusou ou não respondeu</string>
     <string name="traxk_fwmap_never">Não perguntado neste modelo</string>
     <string name="traxk_fwmap_never_note">No firmware 3.2.7 a pulseira recusa estes, não responde a eles ou não faz nada com eles, então o app não pergunta.</string>
     <string name="traxk_fwmap_measured">Último registro de cada medida</string>
@@ -888,7 +886,7 @@
     <string name="traxk_tracks_body">Escolha os arquivos que você exportou do Strava, Garmin Connect, Samsung Health ou outro app. Você vê o que há em cada um antes de salvar.</string>
     <string name="traxk_tracks_choose">Escolher arquivos</string>
     <string name="traxk_tracks_import">Importar selecionados (%1$d)</string>
-    <string name="traxk_tracks_done">Treinos importados: %1$d</string>
+    <string name="traxk_tracks_done">Treinos importados: %1$,d</string>
     <string name="traxk_tracks_note">Um treino que divide horário com outro já registrado não é importado, então nada é substituído. Os treinos importados não vão para a Conexão Saúde.</string>
     <string name="traxk_tracks_unknown">Arquivos em outro formato: %1$d</string>
     <string name="traxk_tracks_damaged">Arquivos que não puderam ser lidos: %1$d</string>
@@ -926,15 +924,15 @@
     <string name="traxk_cycle_import_none">Nenhuma menstruação nova encontrada</string>
     <string name="traxk_cycle_import_failed">Não foi possível ler as menstruações da Conexão Saúde</string>
     <plurals name="traxk_shared_left_out">
-        <item quantity="one">%d treino não enviado: outro app já tem</item>
-        <item quantity="many">%d treinos não enviados: outro app já tem</item>
-        <item quantity="other">%d treinos não enviados: outro app já tem</item>
+        <item quantity="one">%,d\u00A0treino não enviado: outro app já tem</item>
+        <item quantity="many">%,d\u00A0treinos não enviados: outro app já tem</item>
+        <item quantity="other">%,d\u00A0treinos não enviados: outro app já tem</item>
     </plurals>
     <string name="traxk_workout_imported">Importado da sua exportação do Mi Fitness.</string>
     <plurals name="traxk_share_days">
-        <item quantity="one">%1$d\u00A0dia</item>
-        <item quantity="many">%1$d\u00A0dias</item>
-        <item quantity="other">%1$d\u00A0dias</item>
+        <item quantity="one">%1$,d\u00A0dia</item>
+        <item quantity="many">%1$,d\u00A0dias</item>
+        <item quantity="other">%1$,d\u00A0dias</item>
     </plurals>
     <string name="traxk_move_title">Mudar para outro celular</string>
     <string name="traxk_move_sub">Pelo Wi-Fi, direto de um celular para o outro</string>
@@ -971,9 +969,9 @@
     <string name="traxk_share_log">Leituras recentes</string>
     <string name="traxk_share_nothing_named">Dado desconhecido</string>
     <plurals name="traxk_share_rows">
-        <item quantity="one">%1$d linha lida</item>
-        <item quantity="many">%1$d linhas lidas</item>
-        <item quantity="other">%1$d linhas lidas</item>
+        <item quantity="one">%1$,d\u00A0linha lida</item>
+        <item quantity="many">%1$,d\u00A0linhas lidas</item>
+        <item quantity="other">%1$,d\u00A0linhas lidas</item>
     </plurals>
     <string name="traxk_share_allowed">Permitida</string>
     <string name="traxk_share_unknown_key">Recusada: chave errada</string>
@@ -1133,19 +1131,69 @@
         <item quantity="other">%1$d\u00A0meses antes</item>
     </plurals>
     <plurals name="count_nights">
-        <item quantity="one">%1$d\u00A0noite</item>
-        <item quantity="many">%1$d\u00A0noites</item>
-        <item quantity="other">%1$d\u00A0noites</item>
+        <item quantity="one">%1$,d\u00A0noite</item>
+        <item quantity="many">%1$,d\u00A0noites</item>
+        <item quantity="other">%1$,d\u00A0noites</item>
     </plurals>
     <plurals name="count_days">
-        <item quantity="one">%1$d\u00A0dia</item>
-        <item quantity="many">%1$d\u00A0dias</item>
-        <item quantity="other">%1$d\u00A0dias</item>
+        <item quantity="one">%1$,d\u00A0dia</item>
+        <item quantity="many">%1$,d\u00A0dias</item>
+        <item quantity="other">%1$,d\u00A0dias</item>
+    </plurals>
+    <plurals name="count_files">
+        <item quantity="one">%1$,d\u00A0arquivo</item>
+        <item quantity="many">%1$,d\u00A0arquivos</item>
+        <item quantity="other">%1$,d\u00A0arquivos</item>
+    </plurals>
+    <plurals name="count_files_ignored">
+        <item quantity="one">%1$,d\u00A0arquivo ignorado</item>
+        <item quantity="many">%1$,d\u00A0arquivos ignorados</item>
+        <item quantity="other">%1$,d\u00A0arquivos ignorados</item>
+    </plurals>
+    <plurals name="count_tables">
+        <item quantity="one">%1$d\u00A0tabela</item>
+        <item quantity="many">%1$d\u00A0tabelas</item>
+        <item quantity="other">%1$d\u00A0tabelas</item>
+    </plurals>
+    <plurals name="count_lines">
+        <item quantity="one">%1$,d\u00A0linha</item>
+        <item quantity="many">%1$,d\u00A0linhas</item>
+        <item quantity="other">%1$,d\u00A0linhas</item>
+    </plurals>
+    <plurals name="count_sleeps">
+        <item quantity="one">%1$,d\u00A0período de sono</item>
+        <item quantity="many">%1$,d\u00A0períodos de sono</item>
+        <item quantity="other">%1$,d\u00A0períodos de sono</item>
+    </plurals>
+    <plurals name="count_sets">
+        <item quantity="one">%1$d\u00A0série</item>
+        <item quantity="many">%1$d\u00A0séries</item>
+        <item quantity="other">%1$d\u00A0séries</item>
+    </plurals>
+    <plurals name="count_warnings">
+        <item quantity="one">%1$d\u00A0aviso</item>
+        <item quantity="many">%1$d\u00A0avisos</item>
+        <item quantity="other">%1$d\u00A0avisos</item>
+    </plurals>
+    <plurals name="count_answers">
+        <item quantity="one">%1$d\u00A0resposta</item>
+        <item quantity="many">%1$d\u00A0respostas</item>
+        <item quantity="other">%1$d\u00A0respostas</item>
+    </plurals>
+    <plurals name="count_custom">
+        <item quantity="one">%1$d\u00A0personalizado</item>
+        <item quantity="many">%1$d\u00A0personalizados</item>
+        <item quantity="other">%1$d\u00A0personalizados</item>
+    </plurals>
+    <plurals name="count_false_alarms">
+        <item quantity="one">%1$d\u00A0alarme falso</item>
+        <item quantity="many">%1$d\u00A0alarmes falsos</item>
+        <item quantity="other">%1$d\u00A0alarmes falsos</item>
     </plurals>
     <plurals name="count_readings">
-        <item quantity="one">%1$d\u00A0leitura</item>
-        <item quantity="many">%1$d\u00A0leituras</item>
-        <item quantity="other">%1$d\u00A0leituras</item>
+        <item quantity="one">%1$,d\u00A0leitura</item>
+        <item quantity="many">%1$,d\u00A0leituras</item>
+        <item quantity="other">%1$,d\u00A0leituras</item>
     </plurals>
     <plurals name="count_hours">
         <item quantity="one">%1$d\u00A0hora</item>
@@ -1153,14 +1201,14 @@
         <item quantity="other">%1$d\u00A0horas</item>
     </plurals>
     <plurals name="count_minutes">
-        <item quantity="one">%1$d\u00A0minuto</item>
-        <item quantity="many">%1$d\u00A0minutos</item>
-        <item quantity="other">%1$d\u00A0minutos</item>
+        <item quantity="one">%1$,d\u00A0minuto</item>
+        <item quantity="many">%1$,d\u00A0minutos</item>
+        <item quantity="other">%1$,d\u00A0minutos</item>
     </plurals>
     <plurals name="count_workouts">
-        <item quantity="one">%1$d\u00A0treino</item>
-        <item quantity="many">%1$d\u00A0treinos</item>
-        <item quantity="other">%1$d\u00A0treinos</item>
+        <item quantity="one">%1$,d\u00A0treino</item>
+        <item quantity="many">%1$,d\u00A0treinos</item>
+        <item quantity="other">%1$,d\u00A0treinos</item>
     </plurals>
     <plurals name="count_signals">
         <item quantity="one">%1$d\u00A0sinal</item>
@@ -1173,49 +1221,49 @@
         <item quantity="other">%1$d\u00A0pontos</item>
     </plurals>
     <plurals name="count_nights_checked">
-        <item quantity="one">%1$d\u00A0noite conferida</item>
-        <item quantity="many">%1$d\u00A0noites conferidas</item>
-        <item quantity="other">%1$d\u00A0noites conferidas</item>
+        <item quantity="one">%1$,d\u00A0noite conferida</item>
+        <item quantity="many">%1$,d\u00A0noites conferidas</item>
+        <item quantity="other">%1$,d\u00A0noites conferidas</item>
     </plurals>
     <plurals name="count_workouts_recorded">
-        <item quantity="one">%1$d treino registrado</item>
-        <item quantity="many">%1$d treinos registrados</item>
-        <item quantity="other">%1$d treinos registrados</item>
+        <item quantity="one">%1$,d\u00A0treino registrado</item>
+        <item quantity="many">%1$,d\u00A0treinos registrados</item>
+        <item quantity="other">%1$,d\u00A0treinos registrados</item>
     </plurals>
     <plurals name="count_nights_earlier">
-        <item quantity="one">%1$d\u00A0noite anterior</item>
-        <item quantity="many">%1$d\u00A0noites anteriores</item>
-        <item quantity="other">%1$d\u00A0noites anteriores</item>
+        <item quantity="one">%1$,d\u00A0noite anterior</item>
+        <item quantity="many">%1$,d\u00A0noites anteriores</item>
+        <item quantity="other">%1$,d\u00A0noites anteriores</item>
     </plurals>
     <plurals name="traxk_import_minutes">
-        <item quantity="one">%1$d\u00A0minuto</item>
-        <item quantity="many">%1$d\u00A0minutos</item>
-        <item quantity="other">%1$d\u00A0minutos</item>
+        <item quantity="one">%1$,d\u00A0minuto</item>
+        <item quantity="many">%1$,d\u00A0minutos</item>
+        <item quantity="other">%1$,d\u00A0minutos</item>
     </plurals>
     <plurals name="traxk_import_days">
-        <item quantity="one">%1$d total diário</item>
-        <item quantity="many">%1$d totais diários</item>
-        <item quantity="other">%1$d totais diários</item>
+        <item quantity="one">%1$,d\u00A0total diário</item>
+        <item quantity="many">%1$,d\u00A0totais diários</item>
+        <item quantity="other">%1$,d\u00A0totais diários</item>
     </plurals>
     <plurals name="traxk_import_nights">
-        <item quantity="one">%1$d registro de sono (%2$d com pontuação)</item>
-        <item quantity="many">%1$d registros de sono (%2$d com pontuação)</item>
-        <item quantity="other">%1$d registros de sono (%2$d com pontuação)</item>
+        <item quantity="one">%1$,d\u00A0registro de sono (%2$,d\u00A0com pontuação)</item>
+        <item quantity="many">%1$,d\u00A0registros de sono (%2$,d\u00A0com pontuação)</item>
+        <item quantity="other">%1$,d\u00A0registros de sono (%2$,d\u00A0com pontuação)</item>
     </plurals>
     <plurals name="traxk_import_workouts">
-        <item quantity="one">%1$d\u00A0treino</item>
-        <item quantity="many">%1$d\u00A0treinos</item>
-        <item quantity="other">%1$d\u00A0treinos</item>
+        <item quantity="one">%1$,d\u00A0treino</item>
+        <item quantity="many">%1$,d\u00A0treinos</item>
+        <item quantity="other">%1$,d\u00A0treinos</item>
     </plurals>
     <plurals name="traxk_import_measurements">
-        <item quantity="one">%1$d\u00A0medição</item>
-        <item quantity="many">%1$d\u00A0medições</item>
-        <item quantity="other">%1$d\u00A0medições</item>
+        <item quantity="one">%1$,d\u00A0medição</item>
+        <item quantity="many">%1$,d\u00A0medições</item>
+        <item quantity="other">%1$,d\u00A0medições</item>
     </plurals>
     <plurals name="traxk_import_vo2">
-        <item quantity="one">%1$d leitura de VO₂ máx.</item>
-        <item quantity="many">%1$d leituras de VO₂ máx.</item>
-        <item quantity="other">%1$d leituras de VO₂ máx.</item>
+        <item quantity="one">%1$,d\u00A0leitura de VO₂ máx.</item>
+        <item quantity="many">%1$,d\u00A0leituras de VO₂ máx.</item>
+        <item quantity="other">%1$,d\u00A0leituras de VO₂ máx.</item>
     </plurals>
     <string name="aqi_good">boa</string>
     <string name="aqi_moderate">moderada</string>

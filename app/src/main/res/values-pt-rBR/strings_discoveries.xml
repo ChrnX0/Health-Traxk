@@ -16,16 +16,15 @@
     <string name="disc_unit_bpm">%1$s\u00A0bpm</string>
     <string name="disc_unit_ms">%1$s\u00A0ms</string>
     <string name="disc_unit_percent">%1$s%%</string>
-    <string name="disc_unit_breaths">%1$s resp./min</string>
-    <string name="disc_coverage_title">Dias com leitura: %1$d</string>
+    <string name="disc_unit_breaths">%1$s\u00A0por minuto</string>
+    <string name="disc_coverage_title">Dias com leitura: %1$,d</string>
     <string name="disc_coverage_empty">Ainda não há noites. Durma com a pulseira e sincronize.</string>
-    <string name="disc_coverage_part">%1$s: %2$d</string>
+    <string name="disc_coverage_part">%1$s:\u00A0%2$,d</string>
     <string name="disc_usual_title">Seu normal</string>
     <string name="disc_usual_intro">A última noite contra as suas %1$d\u00A0semanas anteriores, sem as noites que você marcou como atípicas. Cerca de nove em cada dez noites caem na faixa, então uma em dez fora dela é comum.</string>
     <string name="disc_usual_apart">Os pontos vazados são noites que não contam para a faixa.</string>
     <!-- Uma noite dessas, tocada no gráfico: "12 de dez. · 7h 02m · não conta" -->
     <string name="disc_usual_not_counted">%1$s\u00A0· não conta</string>
-    <string name="disc_usual_missing">Noites que faltam para saber seu normal: %1$d</string>
     <!-- Na página do pulso e na do oxigênio. "Fora do seu normal em 2 de 7 dias" -->
     <string name="disc_usual_days_out">Fora do seu normal em %1$d de %2$s</string>
     <string name="disc_usual_days_within">No seu normal em %1$d de %2$s</string>
@@ -37,7 +36,6 @@
     <string name="disc_usual_hours_within">No seu normal para as horas medidas</string>
     <string name="disc_usual_hours_above">Acima do seu normal para as horas medidas</string>
     <string name="disc_usual_hours_below">Abaixo do seu normal para as horas medidas</string>
-    <string name="disc_usual_hours_missing">Dias que faltam para saber seu normal nestas horas: %1$d</string>
     <string name="disc_usual_hours_legend">Seu normal em cada hora</string>
     <!-- Uma hora tocada no gráfico: "08:07 · 41 · leve · seu normal: 39 a 43" -->
     <string name="disc_usual_hours_tip">%1$s\u00A0· seu normal: %2$d a %3$d</string>
@@ -47,7 +45,7 @@
     <string name="disc_sentinel_intro">São as manhãs em que o app teria avisado, usando só as noites anteriores a cada uma. Você teve um motivo, como doença, álcool, calor ou treino pesado?</string>
     <string name="disc_sentinel_missing">São precisos dois sinais na mesma noite, cada um com %1$d\u00A0noites anteriores.</string>
     <string name="disc_sentinel_none">Nenhum aviso em %1$s</string>
-    <string name="disc_sentinel_count">Avisos: %1$d, em %2$s</string>
+    <string name="disc_sentinel_count">%1$s, em %2$s</string>
     <string name="disc_sentinel_signal">%1$s: %2$s (normal %3$s)</string>
     <string name="disc_sentinel_yes">Teve motivo</string>
     <string name="disc_sentinel_no">Sem motivo</string>
@@ -55,7 +53,7 @@
     <string name="disc_sentinel_marked">Você marcou dias deste aviso como fora do comum, então ele teve motivo.</string>
     <string name="disc_sentinel_mark">Marcar como doença, viagem ou plantão</string>
     <string name="disc_sentinel_all">Mostrar todos os %1$d</string>
-    <string name="disc_sentinel_justified">Dos avisos que você respondeu, %1$d%% tiveram motivo (respostas: %2$d, margem de %3$d%% a %4$d%%).</string>
+    <string name="disc_sentinel_justified">Dos avisos que você respondeu, %1$d%% tiveram motivo (%2$s, margem de %3$d%% a %4$d%%).</string>
     <string name="disc_sentinel_limits" formatted="false">Foi ajustada para avisar pouco e perde mudanças moderadas: em noites simuladas com dois sinais, achou 80% das fortes e 11% das moderadas. Sem aviso não quer dizer que está tudo bem.</string>
     <string name="disc_change_title">O dia em que o número mudou</string>
     <string name="disc_change_loading">Procurando mudanças…</string>
@@ -71,7 +69,7 @@
     <string name="disc_constancy_intro">A chance de você estar no mesmo estado, dormindo ou acordado, na mesma hora do dia seguinte. Últimos 30\u00A0dias.</string>
     <string name="disc_constancy_missing">São precisos %1$d pares de noites seguidas.</string>
     <string name="disc_constancy_value">%1$d%% do tempo igual</string>
-    <string name="disc_constancy_margin">Margem de %1$d%% a %2$d%%, noites: %3$d. Na escala usada em estudos: %4$d.</string>
+    <string name="disc_constancy_margin">Margem de %1$d%% a %2$d%%, em %3$s. Na escala usada em estudos: %4$d.</string>
     <string name="disc_constancy_same">Nos 30\u00A0dias anteriores foi %1$d%%. A diferença pode ser acaso.</string>
     <string name="disc_constancy_up">Mais constante que nos 30\u00A0dias anteriores (%1$d%%).</string>
     <string name="disc_constancy_down">Menos constante que nos 30\u00A0dias anteriores (%1$d%%).</string>
@@ -98,10 +96,10 @@
     <string name="disc_trial_delete_body">O sorteio e suas marcações são apagados. Suas noites ficam.</string>
     <string name="disc_trial_pair">%1$s e %2$s</string>
     <string name="disc_trial_not_enough">Não sei: só %1$d blocos têm leitura dos dois lados, e são precisos %2$d.</string>
-    <string name="disc_trial_raises">Aumenta: %1$s nas noites com (margem de %2$s a %3$s, noites: %4$d).</string>
-    <string name="disc_trial_lowers">Diminui: %1$s nas noites com (margem de %2$s a %3$s, noites: %4$d).</string>
-    <string name="disc_trial_no_difference">Sem diferença que importe: %1$s (margem de %2$s a %3$s, noites: %4$d).</string>
-    <string name="disc_trial_unknown">Não sei: mediu %1$s, mas a margem, de %2$s a %3$s, cabe tanto nada quanto algo que importa (noites: %4$d).</string>
+    <string name="disc_trial_raises">Aumenta: %1$s nas noites com (margem de %2$s a %3$s, em %4$s).</string>
+    <string name="disc_trial_lowers">Diminui: %1$s nas noites com (margem de %2$s a %3$s, em %4$s).</string>
+    <string name="disc_trial_no_difference">Sem diferença que importe: %1$s (margem de %2$s a %3$s, em %4$s).</string>
+    <string name="disc_trial_unknown">Não sei: mediu %1$s em %4$s, mas a margem, de %2$s a %3$s, cabe tanto nada quanto algo que importa.</string>
     <string name="disc_trial_skipped">Noites fora do plano: %1$d. Elas contam mesmo assim, porque tirá-las estragaria o sorteio.</string>
     <string name="disc_trial_pick_factor">O que testar</string>
     <string name="disc_trial_other">Outra coisa</string>

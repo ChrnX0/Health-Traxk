@@ -160,6 +160,7 @@
     <string name="today_stress_high_cap">High</string>
     <string name="today_stress_latest">Latest</string>
     <string name="today_stress_highest">Highest</string>
+    <string name="today_stress_lowest">Lowest</string>
     <string name="today_stress_levels">Time in each stress level</string>
     <string name="today_stress_spot">Stress check on the band</string>
     <string name="today_stress_settings">Stress measuring</string>

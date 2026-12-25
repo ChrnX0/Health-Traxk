@@ -741,6 +741,8 @@ fun SwitchListRow(
     @DrawableRes icon: Int? = null,
     iconContainer: Color = Omb.colors.primaryContainer,
     iconContent: Color = Omb.colors.onPrimaryContainer,
+    // As in [ListRow]: 0 inside a card that has a margin of its own.
+    margin: Dp = 16.dp,
     onChange: (Boolean) -> Unit,
 ) {
     ListRow(
@@ -750,6 +752,7 @@ fun SwitchListRow(
         onClick = { onChange(!checked) },
         leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
         trailing = { OmbSwitch(title, checked, onChange, enabled) },
+        margin = margin,
     )
 }
 

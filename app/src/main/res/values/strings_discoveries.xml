@@ -16,16 +16,15 @@
     <string name="disc_unit_bpm">%1$s\u00A0bpm</string>
     <string name="disc_unit_ms">%1$s\u00A0ms</string>
     <string name="disc_unit_percent">%1$s%%</string>
-    <string name="disc_unit_breaths">%1$s breaths/min</string>
-    <string name="disc_coverage_title">Days with readings: %1$d</string>
+    <string name="disc_unit_breaths">%1$s\u00A0a minute</string>
+    <string name="disc_coverage_title">Days with readings: %1$,d</string>
     <string name="disc_coverage_empty">There are no nights yet. Sleep with the band on and sync.</string>
-    <string name="disc_coverage_part">%1$s: %2$d</string>
+    <string name="disc_coverage_part">%1$s:\u00A0%2$,d</string>
     <string name="disc_usual_title">Your usual</string>
     <string name="disc_usual_intro">The latest night against your own %1$d\u00A0weeks before it, without the nights you marked as unusual. About nine in ten nights fall inside the range, so one in ten outside is ordinary.</string>
     <string name="disc_usual_apart">Hollow dots are nights that don’t count towards the range.</string>
     <!-- One of those nights, touched on the chart: "Dec 12 · 7h 02m · not counted" -->
     <string name="disc_usual_not_counted">%1$s\u00A0· not counted</string>
-    <string name="disc_usual_missing">Nights still needed to know your usual: %1$d</string>
     <!-- On the page of the pulse and on that of the oxygen. "Outside your usual on 2 of 7 days" -->
     <string name="disc_usual_days_out">Outside your usual on %1$d of %2$s</string>
     <string name="disc_usual_days_within">In your usual on %1$d of %2$s</string>
@@ -37,7 +36,6 @@
     <string name="disc_usual_hours_within">In your usual for the hours measured</string>
     <string name="disc_usual_hours_above">Above your usual for the hours measured</string>
     <string name="disc_usual_hours_below">Below your usual for the hours measured</string>
-    <string name="disc_usual_hours_missing">Days still needed to know your usual at these hours: %1$d</string>
     <string name="disc_usual_hours_legend">Your usual at each hour</string>
     <!-- An hour touched on the chart: "8:07 AM · 41 · mild · your usual: 39 to 43" -->
     <string name="disc_usual_hours_tip">%1$s\u00A0· your usual: %2$d to %3$d</string>
@@ -47,7 +45,7 @@
     <string name="disc_sentinel_intro">These are the mornings on which the app would have warned you, using only the nights before each one. Did you have a reason, such as illness, alcohol, heat or hard training?</string>
     <string name="disc_sentinel_missing">It takes two signals on the same night, each with %1$d earlier nights.</string>
     <string name="disc_sentinel_none">No warnings in %1$s</string>
-    <string name="disc_sentinel_count">Warnings: %1$d, in %2$s</string>
+    <string name="disc_sentinel_count">%1$s, in %2$s</string>
     <string name="disc_sentinel_signal">%1$s: %2$s (usual %3$s)</string>
     <string name="disc_sentinel_yes">Had a reason</string>
     <string name="disc_sentinel_no">No reason</string>
@@ -55,7 +53,7 @@
     <string name="disc_sentinel_marked">You marked days of this warning as out of the ordinary, so it had a reason.</string>
     <string name="disc_sentinel_mark">Mark as illness, trip or shifts</string>
     <string name="disc_sentinel_all">Show all %1$d</string>
-    <string name="disc_sentinel_justified">Of the warnings you answered, %1$d%% had a reason (answers: %2$d, margin %3$d%% to %4$d%%).</string>
+    <string name="disc_sentinel_justified">Of the warnings you answered, %1$d%% had a reason (%2$s, margin %3$d%% to %4$d%%).</string>
     <string name="disc_sentinel_limits" formatted="false">It is tuned to stay quiet and misses moderate changes: in simulated nights with two signals it found 80% of the strong ones and 11% of the moderate ones. No warning doesn\'t mean all is well.</string>
     <string name="disc_change_title">The day the number changed</string>
     <string name="disc_change_loading">Looking for changes…</string>
@@ -71,7 +69,7 @@
     <string name="disc_constancy_intro">The chance of being in the same state, asleep or awake, at the same time a day later. Last 30\u00A0days.</string>
     <string name="disc_constancy_missing">It takes %1$d pairs of nights in a row.</string>
     <string name="disc_constancy_value">%1$d%% of the time the same</string>
-    <string name="disc_constancy_margin">Margin %1$d%% to %2$d%%, nights: %3$d. On the scale used in studies: %4$d.</string>
+    <string name="disc_constancy_margin">Margin %1$d%% to %2$d%%, over %3$s. On the scale used in studies: %4$d.</string>
     <string name="disc_constancy_same">The 30\u00A0days before had %1$d%%. The difference could be chance.</string>
     <string name="disc_constancy_up">Steadier than in the 30\u00A0days before (%1$d%%).</string>
     <string name="disc_constancy_down">Less steady than in the 30\u00A0days before (%1$d%%).</string>
@@ -98,10 +96,10 @@
     <string name="disc_trial_delete_body">The draw and your marks are deleted. Your nights stay.</string>
     <string name="disc_trial_pair">%1$s and %2$s</string>
     <string name="disc_trial_not_enough">I don\'t know: only %1$d blocks have readings on both sides, and it takes %2$d.</string>
-    <string name="disc_trial_raises">It raises it: %1$s on nights with (margin %2$s to %3$s, nights: %4$d).</string>
-    <string name="disc_trial_lowers">It lowers it: %1$s on nights with (margin %2$s to %3$s, nights: %4$d).</string>
-    <string name="disc_trial_no_difference">No difference that matters: %1$s (margin %2$s to %3$s, nights: %4$d).</string>
-    <string name="disc_trial_unknown">I don\'t know: it measured %1$s, but the margin, %2$s to %3$s, holds both nothing and something that matters (nights: %4$d).</string>
+    <string name="disc_trial_raises">It raises it: %1$s on nights with (margin %2$s to %3$s, over %4$s).</string>
+    <string name="disc_trial_lowers">It lowers it: %1$s on nights with (margin %2$s to %3$s, over %4$s).</string>
+    <string name="disc_trial_no_difference">No difference that matters: %1$s (margin %2$s to %3$s, over %4$s).</string>
+    <string name="disc_trial_unknown">I don\'t know: it measured %1$s over %4$s, but the margin, %2$s to %3$s, holds both nothing and something that matters.</string>
     <string name="disc_trial_skipped">Nights off the plan: %1$d. They still count, because leaving them out would bias the draw.</string>
     <string name="disc_trial_pick_factor">What to test</string>
     <string name="disc_trial_other">Something else</string>

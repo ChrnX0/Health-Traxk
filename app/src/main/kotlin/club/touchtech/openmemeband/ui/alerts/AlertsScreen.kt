@@ -233,7 +233,7 @@ fun AlertsScreen() {
                     val apps = pluralStringResource(R.plurals.alerts_apps_count, rulePackages.size, rulePackages.size)
                     NavRow(
                         stringResource(R.string.alerts_rules_row_title),
-                        if (customCount == 0) stringResource(R.string.alerts_rules_row_default, apps) else stringResource(R.string.alerts_rules_row_custom, apps, customCount),
+                        if (customCount == 0) stringResource(R.string.alerts_rules_row_default, apps) else stringResource(R.string.today_sub, apps, counted(R.plurals.count_custom, customCount)),
                         icon = R.drawable.ic_tune,
                         iconContainer = Omb.colors.sunContainer,
                         iconContent = Omb.colors.onSunContainer,
