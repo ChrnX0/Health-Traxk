@@ -325,7 +325,7 @@ private fun GranularDeleteCard(health: HealthViewModel) {
                 Text(counted(R.plurals.traxk_delete_question, picked.count.all), style = Omb.text.sheetTitle, color = Omb.colors.text)
                 val chosen = listOfNotNull(picked.kind.label, picked.time.label.takeIf { picked.kind != RecordKind.CONNECTIONS }).map { stringResource(it) }
                 Text(chosen.joinToString("\u00A0· "), style = Omb.text.cardTitle, color = Omb.colors.text)
-                BodyNote(stringResource(R.string.traxk_delete_confirm_warning))
+                BodyNote(stringResource(if (picked.kind == RecordKind.OMRON) R.string.omron_delete_warning else R.string.traxk_delete_confirm_warning))
                 if (picked.count.cpap > 0) BodyNote(stringResource(R.string.cpap_with_sleep_deleted))
                 PillButton(
                     stringResource(R.string.traxk_delete_confirm_button),

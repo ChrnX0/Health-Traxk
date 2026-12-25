@@ -1,6 +1,9 @@
 package club.touchtech.openmemeband.health
 
 import androidx.health.connect.client.records.ActivityIntensityRecord
+import androidx.health.connect.client.records.BasalMetabolicRateRecord
+import androidx.health.connect.client.records.BloodPressureRecord
+import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseCompletionGoal
 import androidx.health.connect.client.records.ExerciseLap
 import androidx.health.connect.client.records.ExerciseSegment
@@ -10,9 +13,13 @@ import androidx.health.connect.client.records.PlannedExerciseBlock
 import androidx.health.connect.client.records.PlannedExerciseSessionRecord
 import androidx.health.connect.client.records.PlannedExerciseStep
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Length
 import androidx.health.connect.client.units.Mass
+import androidx.health.connect.client.units.Percentage
+import androidx.health.connect.client.units.Power
+import androidx.health.connect.client.units.Pressure
 import club.touchtech.openmemeband.protocol.activity.ActivityIntensity
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
@@ -31,7 +38,11 @@ import java.time.ZoneOffset
  * [Made.hash] of what it says: the export sends only what differs from what is already there.
  */
 internal object HealthConnectExtras {
-    class Made(val id: String, val start: Long, val hash: Int, val record: Record)
+    /**
+     * Something to send under its [id], of what happened from [start] to [end]. The [record] is made only when it goes, for there can be years of them; with
+     * null it can't go yet.
+     */
+    class Made(val id: String, val start: Long, val hash: Int, val end: Long = start, val record: () -> Record?)
 
     /** [minutes] are the ones that may be active, each with its time zone ([maybeActive]). */
     fun intensity(
@@ -49,10 +60,9 @@ internal object HealthConnectExtras {
                 ActivityIntensity.Level.MODERATE -> ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_MODERATE
                 ActivityIntensity.Level.VIGOROUS -> ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_VIGOROUS
             }
-            Made(
-                id, b.start, listOf(b.end, b.level.name).hashCode(),
-                ActivityIntensityRecord(Instant.ofEpochSecond(b.start), zone, Instant.ofEpochSecond(b.end), zone, meta(id), type),
-            )
+            Made(id, b.start, listOf(b.end, b.level.name).hashCode()) {
+                ActivityIntensityRecord(Instant.ofEpochSecond(b.start), zone, Instant.ofEpochSecond(b.end), zone, meta(id), type)
+            }
         }
     }
 
@@ -60,13 +70,12 @@ internal object HealthConnectExtras {
         val id = "breath-${b.start}"
         val start = Instant.ofEpochSecond(b.start)
         val end = start.plusSeconds(b.seconds.toLong())
-        Made(
-            id, b.start, b.seconds,
+        Made(id, b.start, b.seconds) {
             MindfulnessSessionRecord(
                 start, zone.rules.getOffset(start), end, zone.rules.getOffset(end), meta(id),
                 MindfulnessSessionRecord.MINDFULNESS_SESSION_TYPE_BREATHING,
-            ),
-        )
+            )
+        }
     }
 
     /**
@@ -87,15 +96,38 @@ internal object HealthConnectExtras {
             val blocks = listOf(PlannedExerciseBlock(repetitions = 1, steps = listOf(step)))
             val date = LocalDate.ofEpochDay(s.day)
             val minute = s.minuteOfDay
-            val record = if (minute == null) {
-                PlannedExerciseSessionRecord(meta(id), date, length, blocks, type, sport?.name)
-            } else {
-                val start = date.atStartOfDay().plusMinutes(minute.toLong()).atZone(zone)
-                val end = start.plus(length)
-                PlannedExerciseSessionRecord(start.toInstant(), start.offset, end.toInstant(), end.offset, meta(id), blocks, type, sport?.name)
+            Made(id, date.atStartOfDay(ZoneOffset.UTC).toEpochSecond(), listOf(s.day, minute, s.sport, s.minutes, s.distanceM).hashCode()) {
+                if (minute == null) {
+                    PlannedExerciseSessionRecord(meta(id), date, length, blocks, type, sport?.name)
+                } else {
+                    val start = date.atStartOfDay().plusMinutes(minute.toLong()).atZone(zone)
+                    val end = start.plus(length)
+                    PlannedExerciseSessionRecord(start.toInstant(), start.offset, end.toInstant(), end.offset, meta(id), blocks, type, sport?.name)
+                }
             }
-            Made(id, date.atStartOfDay(ZoneOffset.UTC).toEpochSecond(), listOf(s.day, minute, s.sport, s.minutes, s.distanceM).hashCode(), record)
         }
+
+    /** Under which name one of the [measured] goes. */
+    fun id(row: ExternalRow): String = "${row.kind}-${row.uid}"
+
+    /**
+     * What the person's own scale or monitor measured of one kind. Its other numbers and the monitor's warnings have no place there. A device whose clock is
+     * ahead tells of hours yet to come, which Health Connect refuses: those wait until it is [now] that late.
+     */
+    fun measured(rows: List<ExternalRow>, now: Long, meta: (String) -> Metadata): List<Made> = rows.map { row ->
+        val id = id(row)
+        Made(id, row.start, listOf(row.start, row.tz, row.value, row.value2).hashCode()) {
+            val at = Instant.ofEpochSecond(row.start)
+            val zone = row.tz?.let(::offsetOf)
+            if (row.start > now) null else when (row.kind) {
+                "weight" -> WeightRecord(at, zone, Mass.kilograms(row.value), meta(id))
+                "body_fat" -> BodyFatRecord(at, zone, Percentage(row.value), meta(id))
+                "bmr" -> BasalMetabolicRateRecord(at, zone, Power.kilocaloriesPerDay(row.value), meta(id))
+                "pressure" -> BloodPressureRecord(at, zone, meta(id), Pressure.millimetersOfMercury(row.value), Pressure.millimetersOfMercury(row.value2 ?: 0.0))
+                else -> error(row.kind)
+            }
+        }
+    }
 
     /** A noted set with its place in its exercise. */
     data class NotedSet(val exercise: String, val index: Int, val set: StrengthLog.Entry)
@@ -144,10 +176,9 @@ internal object HealthConnectExtras {
         val start = Instant.ofEpochSecond(session.start)
         val end = Instant.ofEpochSecond(session.end)
         val segments = segments(session.start, session.end, type, sets)
-        return Made(
-            id, session.start, noted(sets, null),
-            ExerciseSessionRecord(start, zone.rules.getOffset(start), end, zone.rules.getOffset(end), meta(id), type, segments = segments),
-        )
+        return Made(id, session.start, noted(sets, null), session.end) {
+            ExerciseSessionRecord(start, zone.rules.getOffset(start), end, zone.rules.getOffset(end), meta(id), type, segments = segments)
+        }
     }
 
     /** What the user's notes add to a workout, as one number to tell whether they changed. */

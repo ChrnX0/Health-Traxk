@@ -99,7 +99,7 @@ class HealthStoreOmronTest {
 
     // --- beside what other apps tell ---
 
-    private fun theirs(time: String, kg: Double) = ExternalRow("w$time", "weight", at(time), at(time), null, kg, app = "com.scale")
+    private fun theirs(time: String, kg: Double, app: String = "com.scale") = ExternalRow("$app $time", "weight", at(time), at(time), null, kg, app = app)
 
     @Test
     fun `each measure that other apps tell too comes in their form, without what the device couldn't tell`() {
@@ -127,13 +127,24 @@ class HealthStoreOmronTest {
     }
 
     @Test
-    fun `they and those of other apps are one list, and of two from the same moment the own one comes first`() {
+    fun `they and those of other apps are one list, each measurement once, and of two from the same moment the own one comes first`() {
         put(weighing("22T07:05", 6, kg = 81.0), weighing("24T07:05", 7))
-        store.putExternal(listOf(theirs("21T07:05", 82.0), theirs("23T07:05", 80.5), theirs("24T07:05", 80.0)), 1)
+        store.putExternal(listOf(theirs("21T07:05", 82.0), theirs("22T07:05", 81.4), theirs("23T07:05", 80.5), theirs("24T07:05", 80.0)), 1)
         fun list(limit: Int = 9, others: Boolean = true) = store.measured("weight", at("22T00:00"), at("25T00:00"), limit, others).map { it.value }
-        assertEquals(listOf(80.05, 80.0, 80.5, 81.0), list())
-        assertEquals(listOf(80.05, 80.0, 80.5), list(limit = 3))
+        assertEquals("80 is what the other app made of 80.05, and 81.4 is somebody stepping on again", listOf(80.05, 80.5, 81.0, 81.4), list())
+        assertEquals(listOf(80.05, 80.5), list(limit = 2))
         assertEquals(listOf(80.05, 81.0), list(others = false))
+        assertEquals("all that each of them has", listOf(80.05, 80.0, 80.5, 81.0, 81.4), store.recorded("weight", at("22T00:00"), at("25T00:00")).map { it.value })
+    }
+
+    @Test
+    fun `however many apps repeat the own ones, as many come as were asked for`() {
+        fun kg(day: Int) = 60.0 + day
+        for (day in 20..24) put(weighing("${day}T07:05", day, kg(day)))
+        val repeated = (20..24).flatMap { day -> listOf("com.one", "com.two", "com.three").map { theirs("${day}T07:05", kg(day), it) } }
+        store.putExternal(repeated + (11..19).map { theirs("${it}T07:05", kg(it)) }, 1)
+        assertEquals((16..24).reversed().map(::kg), store.measured("weight", 0, Long.MAX_VALUE, limit = 9).map { it.value })
+        assertEquals("there are no more", 14, store.measured("weight", 0, Long.MAX_VALUE, limit = 15).size)
     }
 
     // --- deleting ---

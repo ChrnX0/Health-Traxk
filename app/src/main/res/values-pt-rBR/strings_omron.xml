@@ -123,14 +123,19 @@
     <string name="omron_bmi">IMC</string>
     <string name="omron_measured">Medidas</string>
     <string name="omron_over_time">Ao longo do tempo</string>
-    <string name="omron_why_apart">O que os seus aparelhos mediram fica separado aqui. Nunca entra nos números, notas ou tendências da pulseira. Só o peso sai daqui: o último medido vai para o seu perfil e para a pulseira, até você digitar outro.</string>
+    <string name="omron_send">Enviar à Conexão Saúde</string>
+    <string name="omron_send_missing">Falta permitir: %1$s</string>
+    <string name="omron_together">Todos juntos</string>
+    <string name="omron_why_together">Aqui estão juntos o que os seus aparelhos mediram e o que outros apps gravaram, cada medida uma vez só. Nada disso entra nos números, notas ou tendências da pulseira. Só o peso é usado em outro lugar do app: o último medido vai para o seu perfil e para a pulseira, até você digitar outro.</string>
+    <string name="omron_why_apart">O que os seus aparelhos mediram fica separado aqui. Nunca entra nos números, notas ou tendências da pulseira. Só o peso é usado em outro lugar do app: o último medido vai para o seu perfil e para a pulseira, até você digitar outro.</string>
     <string name="omron_flagged">com aviso do medidor</string>
     <string name="omron_irregular">O medidor notou batimentos irregulares nesta medida. Se isso se repetir, conte ao seu médico.</string>
     <string name="omron_moved">Houve movimento durante a medida, e isso muda o resultado.</string>
     <string name="omron_cuff">A braçadeira estava frouxa ou mal colocada.</string>
     <string name="omron_wrist">O punho não estava na altura do coração, e isso muda o resultado.</string>
     <string name="omron_delete">Apagar esta medida</string>
-    <string name="omron_delete_question">Apagar a medida de %1$s deste celular? Ela não volta nas próximas leituras.</string>
+    <string name="omron_delete_question">Apagar a medida de %1$s deste celular? Ela não volta nas próximas leituras e, com a Conexão Saúde ligada, sai de lá também.</string>
+    <string name="omron_delete_warning">As medidas saem deste celular, e não dá para desfazer. Com a Conexão Saúde ligada, as que este app enviou saem de lá também. O que já foi ao backup do Google Drive precisa ser apagado lá.</string>
     <string name="omron_deleted">Medida apagada.</string>
     <string name="omron_not_deleted">Não foi possível apagar a medida.</string>
 
@@ -144,7 +149,7 @@
     <!-- Como funciona -->
     <string name="omron_note_weight">O último peso vai para o seu perfil e para a pulseira, até você digitar outro.</string>
     <string name="omron_note_reads">O app só lê: não muda nada no aparelho. Por isso o símbolo de memória dele pode continuar piscando, como se as medidas não tivessem sido enviadas.</string>
-    <string name="omron_note_kept">As medidas ficam neste celular e entram nos seus backups e exportações. A chave que abre o aparelho fica protegida e fora deles.</string>
+    <string name="omron_note_kept">As medidas ficam neste celular e entram nos seus backups e exportações. A chave que abre o aparelho fica protegida e fora deles. Com a Conexão Saúde ligada, o que ela aceita das medidas também vai para lá.</string>
     <string name="omron_note_scale">A balança guarda as últimas 30 medidas de cada pessoa. A medida de convidado e a que mostra só o peso não ficam na memória dela, então não chegam aqui.</string>
     <string name="omron_note_monitor">O medidor guarda as últimas 100 medidas de cada usuário. Leia antes que as mais antigas saiam da memória dele.</string>
     <string name="omron_note_clock">A hora de cada medida é a do relógio do aparelho. Se ele estiver errado, a hora aqui também estará.</string>

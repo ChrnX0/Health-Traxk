@@ -920,7 +920,7 @@
     <string name="traxk_sources_none">sem dados</string>
     <string name="traxk_sources_bpm">%1$s\u00A0bpm</string>
     <string name="traxk_sources_min">%1$s\u00A0min</string>
-    <string name="traxk_shared_title">Não repetir treinos e noites</string>
+    <string name="traxk_shared_title">Não repetir treinos, noites e medidas</string>
     <string name="traxk_shared_sub">Deixa de fora o que outro app já gravou na Conexão Saúde</string>
     <string name="traxk_cycle_import">Importar da Conexão Saúde</string>
     <string name="traxk_cycle_import_note">Traz menstruações já encerradas registradas em outros apps. As que você registrou aqui ficam como estão.</string>

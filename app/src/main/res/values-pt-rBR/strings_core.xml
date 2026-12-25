@@ -252,7 +252,7 @@
     <string name="h_trend_month">Mês</string>
     <string name="h_hc_title">Conexão Saúde</string>
     <string name="h_hc_switch">Sincronizar com a Conexão Saúde</string>
-    <string name="h_hc_switch_sub">Envia o que a pulseira mediu e lê o que outros apps gravaram, em segundo plano</string>
+    <string name="h_hc_switch_sub">Envia o que a pulseira, a balança e o medidor de pressão mediram e lê o que outros apps gravaram, em segundo plano</string>
     <string name="h_hc_export_all">Enviar todo o histórico</string>
     <string name="h_hc_open">Abrir Conexão Saúde</string>
     <string name="h_hc_missing">A Conexão Saúde não está disponível neste celular.</string>

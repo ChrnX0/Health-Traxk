@@ -97,6 +97,7 @@ class WordingTest : RealApp() {
             R.plurals.count_workouts, R.plurals.count_workouts_recorded, R.plurals.traxk_workouts_count, R.plurals.traxk_share_rows, R.plurals.traxk_delete_question,
             R.plurals.backup_saved, R.plurals.h_import_progress, R.plurals.settings_inspector_count, R.plurals.settings_developer_hub_sub_count,
             R.plurals.traxk_route_preview_count, R.plurals.traxk_hc_pending_files, R.plurals.traxk_band_saved_files, R.plurals.traxk_shared_left_out, R.plurals.truth_conn_erase_body,
+            R.plurals.hcx_state_held,
             R.plurals.traxk_import_minutes, R.plurals.traxk_import_days, R.plurals.traxk_import_workouts, R.plurals.traxk_import_measurements, R.plurals.traxk_import_vo2,
         ).map { activity.resources.getQuantityString(it, 1_234, 1_234) } +
             activity.resources.getQuantityString(R.plurals.traxk_hc_type_last, 1_234, 1_234, "ontem") + activity.resources.getQuantityString(R.plurals.traxk_import_nights, 1_234, 1_234, 1_234) +

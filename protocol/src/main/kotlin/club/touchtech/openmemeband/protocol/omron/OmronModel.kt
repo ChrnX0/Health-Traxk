@@ -15,6 +15,8 @@ public data class OmronShelf(val newest: Int?, val holds: Int)
  * one.
  */
 public enum class OmronModel(
+    /** What Omron calls it, the same in every language. */
+    public val code: String,
     /** How many people it tells apart. */
     public val people: Int,
     /** How many measurements it keeps for each of them. */
@@ -30,10 +32,10 @@ public enum class OmronModel(
     public val clock: OmronBlock?,
 ) {
     /** The HBF-222T, which has other names in some countries: VIVA, BCM-500. */
-    SCALE(4, 30, 32, 1, listOf(0x02C0, 0x06A0, 0x0A80, 0x0E60), OmronBlock(0x01A0, 8), null),
+    SCALE("HBF-222T", 4, 30, 32, 1, listOf(0x02C0, 0x06A0, 0x0A80, 0x0E60), OmronBlock(0x01A0, 8), null),
 
     /** The HEM-6232T: RS7 Intelli IT, BP4350. */
-    PRESSURE(2, 100, 14, 3, listOf(0x02E8, 0x0860), OmronBlock(0x0260, 16), OmronBlock(0x028C, 16)),
+    PRESSURE("HEM-6232T", 2, 100, 14, 3, listOf(0x02E8, 0x0860), OmronBlock(0x0260, 16), OmronBlock(0x028C, 16)),
     ;
 
     /** The first [places] of a [person], both counted from zero. A measurement is never parted between two of these. */

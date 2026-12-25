@@ -318,7 +318,7 @@ class SentToHealthConnectTest : RealApp() {
         go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
         assertSees("1 treino não enviado: outro app já tem")
         val works = WorkManager.getInstance(app).also { it.cancelUniqueWork(ON_CHANGE).result.get() }
-        tap("Não repetir treinos e noites")
+        tap("Não repetir treinos, noites e medidas")
         assertGone("outro app já tem")
         assertTrue("nothing asked for it to be sent", await { works.getWorkInfosForUniqueWork(ON_CHANGE).get().any { !it.state.isFinished } })
         assertTrue(runBlocking { hub.exportPending() })

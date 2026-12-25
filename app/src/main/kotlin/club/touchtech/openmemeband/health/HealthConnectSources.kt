@@ -3,12 +3,16 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.BasalMetabolicRateRecord
+import androidx.health.connect.client.records.BloodPressureRecord
+import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.MenstruationPeriodRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -110,12 +114,10 @@ class HealthConnectSources(private val context: Context, private val store: Heal
         )
         val CYCLE_PERMISSION: String = HealthPermission.getReadPermission(MenstruationPeriodRecord::class)
 
-        /** Background too, because the export runs after a sync with the app closed. */
-        val WORKOUT_PERMISSIONS: Set<String> = setOf(
-            HealthPermission.getReadPermission(ExerciseSessionRecord::class),
-            HealthPermission.getReadPermission(SleepSessionRecord::class),
-            HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND,
-        )
+        /** To know what other apps already have. Background too, because the export runs after a sync with the app closed. */
+        val SHARED_PERMISSIONS: Set<String> = listOf(
+            ExerciseSessionRecord::class, SleepSessionRecord::class, WeightRecord::class, BodyFatRecord::class, BasalMetabolicRateRecord::class, BloodPressureRecord::class,
+        ).mapTo(hashSetOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND)) { HealthPermission.getReadPermission(it) }
         val WORKOUT_PERMISSION: String = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
 
         /** Hands [take] every record of [type] that touches [from]..[until], a page at a time. */
