@@ -53,9 +53,9 @@
     <string name="ux_how_it_works">How it works</string>
     <string name="ux_disc_all_usual">Last night was usual for you</string>
     <string name="ux_disc_some_out">%1$d of %2$d signals outside your usual last night</string>
-    <string name="ux_disc_within">In your usual: %1$s to %2$s</string>
-    <string name="ux_disc_above">Above your usual: %1$s to %2$s</string>
-    <string name="ux_disc_below">Below your usual: %1$s to %2$s</string>
+    <string name="ux_disc_within">In your usual: %1$s\u00A0to\u00A0%2$s</string>
+    <string name="ux_disc_above">Above your usual: %1$s\u00A0to\u00A0%2$s</string>
+    <string name="ux_disc_below">Below your usual: %1$s\u00A0to\u00A0%2$s</string>
     <string name="ux_disc_reason">Was there a reason, such as illness, alcohol, heat or a hard workout?</string>
     <string name="ux_explore_first">Compare</string>
     <string name="ux_explore_second">With</string>

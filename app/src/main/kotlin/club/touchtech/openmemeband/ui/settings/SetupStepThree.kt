@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -119,10 +118,8 @@ internal fun SetupStepThree(
         val available = availability == HealthConnectExport.Availability.AVAILABLE
         val hcEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
         val hcStatus by health.healthConnect.collectAsStateWithLifecycle()
-        val hcWanted by produceState(emptySet<String>(), available) { value = if (available) health.healthConnectWanted() else emptySet() }
-        val hcGranted by produceState(emptySet<String>(), tick, hcStatus, available, hcWanted) {
-            value = if (available) runCatching { health.healthConnectGranted().intersect(hcWanted) }.getOrDefault(emptySet()) else emptySet()
-        }
+        val hcAllowed = healthConnectAllowed(health, available, tick, hcStatus)
+        val hcGranted = hcAllowed?.granted.orEmpty()
         val grantedPerms = remember(tick, permRefresh, permItems) { permItems.count { it.granted(context) } }
         val allPerms = grantedPerms == permItems.size && permItems.isNotEmpty()
         val associated = remember(bandAddress, tick, companionRefresh) {
@@ -137,11 +134,12 @@ internal fun SetupStepThree(
                     ListRow(
                         title = stringResource(R.string.h_hc_title),
                         subtitle = if (hcDone) {
-                            stringResource(R.string.settings_setup_hc_done, hcGranted.size, hcWanted.size)
+                            stringResource(R.string.settings_setup_hc_done, hcGranted.size, hcAllowed?.wanted.orEmpty().size)
                         } else {
                             stringResource(R.string.settings_setup_hc_sub)
                         },
-                        onClick = { if (hcGranted.isEmpty()) askHc = true else health.setHealthConnect(true) },
+                        // A finger quicker than the answer would be asked for what was allowed long ago.
+                        onClick = if (hcAllowed == null) null else ({ if (hcGranted.isEmpty()) askHc = true else health.setHealthConnect(true) }),
                         leading = { IconTile(R.drawable.ic_sync, c.mintContainer, c.onMintContainer) },
                         trailing = { if (hcDone) AllowedChip() else Chevron() },
                     )

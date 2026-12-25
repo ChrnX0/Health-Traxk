@@ -123,9 +123,11 @@ private fun ConnectionHistoryRow() {
         val note = ev.note.takeUnless { it.isBlank() || it in ConnectionHistoryStore.PLAIN_NOTES }
         return "${dateTime(context, ev.timestampMillis)}\u00A0· $label" + if (note != null) " ($note)" else ""
     }
+    // Lost and back within a minute leaves lines that read the same. Each is told once here, and all of them in the window.
+    val latest = events.asSequence().map { line(it) }.distinct().take(3).joinToString("\n")
     SettingsNavRow(
         stringResource(R.string.settings_conn_history_row),
-        if (events.isEmpty()) stringResource(R.string.settings_conn_history_empty) else events.take(3).joinToString("\n") { line(it) },
+        latest.ifEmpty { stringResource(R.string.settings_conn_history_empty) },
         icon = R.drawable.ic_bluetooth,
         enabled = events.isNotEmpty(),
     ) { open = true }

@@ -82,9 +82,12 @@ internal fun StrengthLogScreen() {
     PushedScreen(stringResource(R.string.traxk_strength_title), onBack = { n.back() }, gap = 0.dp) {
         card("start") { PillButton(stringResource(R.string.traxk_strength_start), { n.push(Route.StrengthSession(System.currentTimeMillis() / 1000)) }, icon = R.drawable.ic_add) }
         val (sessions, measured) = log ?: return@PushedScreen
-        if (measured) {
+        if (sessions.any { it.setCount > 0 }) {
             card("exercises") {
-                RowGroup { row { NavRow(stringResource(R.string.lift_exercises), stringResource(R.string.lift_page), R.drawable.ic_nav_trends) { n.push(Route.StrengthExercises) } } }
+                RowGroup {
+                    if (measured) row { NavRow(stringResource(R.string.lift_exercises), stringResource(R.string.lift_page), R.drawable.ic_nav_trends) { n.push(Route.StrengthExercises) } }
+                    row { NavRow(stringResource(R.string.muscle_title), stringResource(R.string.muscle_page), R.drawable.ic_accessibility) { n.push(Route.MuscleSets) } }
+                }
             }
         }
         rowItems(sessions, key = { it.id }, gap = CARD_GAP) { s -> SessionRow(s) { n.push(Route.StrengthSession(s.start)) } }

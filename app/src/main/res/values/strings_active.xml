@@ -14,10 +14,10 @@
     </plurals>
     <string name="active_left_pace">%1$s That is %2$d\u00A0min a day until %3$s.</string>
     <string name="active_left_last_day">%1$s The week ends today.</string>
-    <string name="active_within">Within what is recommended, %1$d to %2$d\u00A0min a week.</string>
+    <string name="active_within">Within what is recommended, %1$d\u00A0to\u00A0%2$d\u00A0min a week.</string>
     <string name="active_above">Above %1$d\u00A0min, the top of what is recommended. Going past it does you even more good.</string>
     <string name="active_was_below">Ended %1$d\u00A0min below the recommended minimum.</string>
-    <string name="active_was_within">Ended within what is recommended, %1$d to %2$d\u00A0min a week.</string>
+    <string name="active_was_within">Ended within what is recommended, %1$d\u00A0to\u00A0%2$d\u00A0min a week.</string>
     <string name="active_was_above">Went past %1$d\u00A0min, the top of what is recommended.</string>
     <plurals name="active_unread">
         <item quantity="one">No readings on %1$d\u00A0day, so the week had at least this much.</item>
@@ -26,7 +26,7 @@
     <string name="active_few">Too few readings</string>
     <string name="active_not_enough">Too few readings this week to add up the minutes.</string>
     <string name="active_usual">Your average over the %1$d\u00A0weeks before with readings: %2$s\u00A0min.</string>
-    <string name="active_meter">Bar from 0 to %1$d\u00A0min, with the minimum at %2$d</string>
+    <string name="active_meter">Bar from 0\u00A0to\u00A0%1$d\u00A0min, with the minimum at %2$d</string>
     <string name="active_moderate">Moderate</string>
     <string name="active_vigorous">Vigorous, worth 2×</string>
     <plurals name="active_n_moderate">
@@ -65,7 +65,7 @@
     <string name="active_by_week_spoken">Active minutes of the last %1$d\u00A0weeks</string>
     <string name="active_minimum">Minimum of %1$d\u00A0min</string>
     <string name="active_how_band" formatted="false">The band grades each minute. In a recorded workout it goes by heart rate: moderate from about 64% of your highest and vigorous from about 77%. Outside workouts it goes by a brisk pace, about 100 steps a minute or more. A vigorous minute counts double, the rule used to add the two up.</string>
-    <string name="active_how_who">The World Health Organization recommends adults 150 to 300 moderate minutes a week, or 75 to 150 vigorous ones, or a mix of the two, and strength training on 2\u00A0days or more (2020 guidelines). Every minute counts, even on its own.</string>
+    <string name="active_how_who">The World Health Organization recommends adults 150\u00A0to\u00A0300 moderate minutes a week, or 75\u00A0to\u00A0150 vigorous ones, or a mix of the two, and strength training on 2\u00A0days or more (2020 guidelines). Every minute counts, even on its own.</string>
     <string name="active_how_strength">In strength training the heart speeds up more than the body uses oxygen. So those minutes are worth less as aerobic exercise than running or cycling ones (Collins et al., 1991). A strength day counts with the workout recorded on the band or with sets written down in the app.</string>
     <string name="active_how_gaps">Without the band on the wrist nothing is counted. The mark shows how much of the days was measured. When a minute comes without its intensity, the app works it out from steps and heart rate and says how many there were.</string>
     <string name="today_card_energy_note">Only shows when the band sends it</string>

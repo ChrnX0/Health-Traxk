@@ -1,6 +1,5 @@
 <resources>
     <string name="feat_wearing_other">Outros</string>
-    <string name="nr_off">Desativado</string>
     <string name="set_reading">Consultando a pulseira…</string>
     <string name="set_raise_off">Desativado</string>
     <string name="alerts_title">Alertas e chamadas</string>

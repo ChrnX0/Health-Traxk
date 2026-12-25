@@ -51,6 +51,7 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.today.Period
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -174,6 +175,7 @@ class ScreenTour {
                 step == "lost" -> app.features.health.gps.onDisconnected()
                 step == "nights" -> nights(app)
                 step == "lifts" -> lifts(app)
+                step == "routine" -> routine(app)
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
                 step.startsWith("page:") -> {
@@ -262,6 +264,21 @@ class ScreenTour {
             w.start + 240, "Supino reto" to "10x${50 + more} 8x${55 + more} 6x${60 + more}", "Agachamento" to "10x${70 + 2 * more} 8x${80 + 2 * more} 5x${90 + 2 * more}",
             "Barra fixa" to "${6 + i % 4} ${6 + i % 3} 5",
         )
+    }
+
+    /** Three sessions in each of the last fourteen weeks, every one for muscles of its own. In the last whole week there is an exercise that the app doesn't know. */
+    private fun routine(app: OpenMemeBandApp) = (13L downTo 0L).forEach { back ->
+        val first = Period.WEEK.startOf(LocalDate.now()).minusWeeks(back)
+        val more = listOf(1, 0, 2, 1)[(back % 4).toInt()]
+        fun sets(n: Int, each: String) = List(n) { each }.joinToString(" ")
+        val push = listOf("Supino reto" to sets(4 + more, "8x60"), "Desenvolvimento com halteres" to sets(3, "10x16"), "Tríceps na polia" to sets(3, "12x25"))
+        val pull = listOf("Barra fixa" to sets(3, "8"), "Remada curvada" to sets(3 + more, "10x50"), "Rosca direta" to sets(3, "12x25"))
+        val legs = listOf("Agachamento" to sets(4, "8x80"), "Leg press" to sets(3 + more, "10x160"), "Stiff" to sets(3, "10x60"), "Panturrilha em pé" to sets(3, "15x40"))
+        val odd = if (back == 1L) listOf("Circuito do professor" to sets(3, "15")) else emptyList()
+        listOf(1L to push, 3L to pull, 5L to legs + odd).forEach { (day, exercises) ->
+            val at = first.plusDays(day).atTime(18, 5).atZone(ZoneId.systemDefault()).toEpochSecond()
+            if (at < System.currentTimeMillis() / 1000) app.putSession(at, *exercises.toTypedArray())
+        }
     }
 
     /** Ten days of what the band notes of its own use: what lit its screen, a shower each morning, one night off the wrist, and three charges. */
@@ -410,28 +427,34 @@ class ScreenTour {
 
     private fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
 
+    /** Whether [n] is on the page in front. The weeks beside it are ready too, with buttons, charts and lists of their own. */
+    private fun inFront(n: SemanticsNode): Boolean = n.positionInRoot.x in 0f..<(n.root as View).width.toFloat()
+
+    /** All there is, what is in front first. */
+    private fun nodes(): List<SemanticsNode> = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }.sortedBy { !inFront(it) }
+
     private fun tap(label: String) {
-        val nodes = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }
-        val hit = nodes.filter { it.config.getOrNull(SemanticsActions.OnClick) != null }.let { c ->
+        val hit = nodes().filter { it.config.getOrNull(SemanticsActions.OnClick) != null }.let { c ->
             c.firstOrNull { words(it) == label } ?: c.firstOrNull { words(it).startsWith(label) } ?: c.firstOrNull { words(it).contains(label, true) }
         }
         if (hit == null) println("TOUR no '$label'") else hit.config[SemanticsActions.OnClick].action?.invoke()
     }
 
     private fun type(label: String, text: String) {
-        val field = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }.firstOrNull { it.config.getOrNull(SemanticsActions.SetText) != null && label in words(it) }
+        val field = nodes().firstOrNull { it.config.getOrNull(SemanticsActions.SetText) != null && label in words(it) }
         if (field == null) println("TOUR no field '$label'") else field.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
     }
 
     /** The next value of the chart on the card that has [label], as a screen reader asks for it. */
     private fun pick(label: String) {
-        val chart = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }.lastOrNull { n -> SemanticsActions.CustomActions in n.config && listOfNotNull(n, n.parent).any { label in words(it) } }
+        val charts = nodes().filter { n -> SemanticsActions.CustomActions in n.config && listOfNotNull(n, n.parent).any { label in words(it) } }
+        val chart = charts.lastOrNull(::inFront) ?: charts.lastOrNull()
         if (chart == null) println("TOUR no chart '$label'") else chart.config[SemanticsActions.CustomActions].first().action()
     }
 
     private fun scroll(dp: Float) {
         val px = dp * activity.resources.displayMetrics.density
-        roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }
+        nodes()
             .filter { it.config.getOrNull(SemanticsActions.ScrollBy) != null && it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
             .maxByOrNull { it.size.height }?.config?.get(SemanticsActions.ScrollBy)?.action?.invoke(0f, px)
     }

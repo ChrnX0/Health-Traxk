@@ -25,12 +25,12 @@
     <string name="day_nothing_past">Nothing was read on this day</string>
     <string name="day_steps">%1$s steps</string>
     <string name="day_normal">Your normal: %1$s</string>
-    <string name="day_half_steps">On half of your days you take %1$s to %2$s steps by this time</string>
-    <string name="day_half_steps_past">On half of your days you take %1$s to %2$s steps</string>
-    <string name="day_half_steps_work">On half of your working days you take %1$s to %2$s steps by this time</string>
-    <string name="day_half_steps_work_past">On half of your working days you take %1$s to %2$s steps</string>
-    <string name="day_half_steps_off">On half of your days off you take %1$s to %2$s steps by this time</string>
-    <string name="day_half_steps_off_past">On half of your days off you take %1$s to %2$s steps</string>
+    <string name="day_half_steps">On half of your days you take %1$s\u00A0to\u00A0%2$s steps by this time</string>
+    <string name="day_half_steps_past">On half of your days you take %1$s\u00A0to\u00A0%2$s steps</string>
+    <string name="day_half_steps_work">On half of your working days you take %1$s\u00A0to\u00A0%2$s steps by this time</string>
+    <string name="day_half_steps_work_past">On half of your working days you take %1$s\u00A0to\u00A0%2$s steps</string>
+    <string name="day_half_steps_off">On half of your days off you take %1$s\u00A0to\u00A0%2$s steps by this time</string>
+    <string name="day_half_steps_off_past">On half of your days off you take %1$s\u00A0to\u00A0%2$s steps</string>
     <string name="day_normal_sleep">You usually sleep %1$s</string>
     <!-- After what is usual, when it only holds for one kind of day: "6h 40m to 7h 20m on working days" -->
     <string name="day_usual_work">%1$s on working days</string>
@@ -60,10 +60,6 @@
     <string name="day_metric_hrv">Heart rate variability</string>
     <string name="day_metric_breathing">Breathing asleep</string>
     <string name="day_metric_oxygen">Oxygen asleep</string>
-    <string name="day_unit_bpm">%1$d\u00A0bpm</string>
-    <string name="day_unit_ms">%1$d\u00A0ms</string>
-    <string name="day_unit_percent">%1$d%%</string>
-    <string name="day_unit_breaths">%1$s\u00A0per min</string>
     <string name="day_section">Your day</string>
     <string name="day_now">now</string>
     <string name="day_now_pulse">now, %1$d\u00A0bpm</string>

@@ -17,7 +17,7 @@
     <string name="light_brightest">Mais forte</string>
     <string name="light_brightest_at">Mais forte, às %1$s</string>
     <string name="light_lux">%1$s\u00A0lux</string>
-    <string name="light_lux_range">%1$s a %2$s\u00A0lux</string>
+    <string name="light_lux_range">%1$s\u00A0a\u00A0%2$s\u00A0lux</string>
     <string name="light_lux_up_to">até %1$s\u00A0lux</string>
     <string name="light_lux_from">%1$s\u00A0lux ou mais</string>
     <string name="light_few">Poucos minutos medidos fora do sono para dizer quanta luz este dia teve.</string>
@@ -57,7 +57,7 @@
     <string name="light_how_average">A média é a dos dias com 10\u00A0horas ou mais medidas fora do sono, sem o de hoje.</string>
     <string name="light_rhythm">O ritmo dos seus dias</string>
     <string name="light_rhythm_hours">Movimento de cada hora nos %1$d\u00A0dias</string>
-    <string name="light_average_range">média de %1$s, de %2$s a %3$s</string>
+    <string name="light_average_range">média de %1$s, de %2$s\u00A0a\u00A0%3$s</string>
     <string name="light_less">menos</string>
     <string name="light_more">mais movimento</string>
     <string name="light_blank">em branco: não medido</string>
@@ -67,7 +67,7 @@
     <string name="light_breaks">Quebras no dia</string>
     <string name="light_breaks_sub">perto de 0: um bloco só; perto de 2: muda a toda hora</string>
     <string name="light_contrast">Contraste</string>
-    <string name="light_contrast_sub">entre as horas mais ativas e as mais paradas, de 0 a 1</string>
+    <string name="light_contrast_sub">entre as horas mais ativas e as mais paradas, de 0\u00A0a\u00A01</string>
     <string name="light_still_hours">5\u00A0horas mais paradas</string>
     <string name="light_active_hours">10\u00A0horas mais ativas</string>
     <string name="light_begin_at">começam às</string>

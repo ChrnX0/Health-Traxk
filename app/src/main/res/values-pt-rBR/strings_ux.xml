@@ -53,9 +53,9 @@
     <string name="ux_how_it_works">Como funciona</string>
     <string name="ux_disc_all_usual">Sua última noite foi normal para você</string>
     <string name="ux_disc_some_out">%1$d de %2$d sinais fora do seu normal na última noite</string>
-    <string name="ux_disc_within">No seu normal: %1$s a %2$s</string>
-    <string name="ux_disc_above">Acima do seu normal: %1$s a %2$s</string>
-    <string name="ux_disc_below">Abaixo do seu normal: %1$s a %2$s</string>
+    <string name="ux_disc_within">No seu normal: %1$s\u00A0a\u00A0%2$s</string>
+    <string name="ux_disc_above">Acima do seu normal: %1$s\u00A0a\u00A0%2$s</string>
+    <string name="ux_disc_below">Abaixo do seu normal: %1$s\u00A0a\u00A0%2$s</string>
     <string name="ux_disc_reason">Houve um motivo, como doença, álcool, calor ou treino pesado?</string>
     <string name="ux_explore_first">Comparar</string>
     <string name="ux_explore_second">Com</string>

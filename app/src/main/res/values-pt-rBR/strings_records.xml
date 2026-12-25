@@ -32,7 +32,7 @@
     <string name="records_how_impossible">Fica de fora a distância ou a subida que ninguém consegue fazer: a pé, mais rápida que o recorde mundial daquela distância; nos outros esportes, acima de 72\u00A0km/h na média do treino inteiro; e subir mais de 42\u00A0m por minuto.</string>
     <string name="records_how_times">O melhor tempo de uma distância é o do trecho mais rápido desse tamanho, em qualquer parte de um treino a pé ou de bicicleta que tenha rota do GPS. Paradas no meio dele contam. Se algum trecho sair rápido demais para ser verdade, como 1\u00A0km a pé abaixo do recorde mundial, nenhum tempo daquele treino conta.</string>
     <string name="records_how_down">Descida ajuda: “desceu 39\u00A0m” é quanto o trecho terminou mais baixo. Na corrida de rua, um tempo só vale como recorde em um percurso que desce no máximo 1\u00A0m por quilômetro.</string>
-    <string name="records_how_gps" formatted="false">O GPS também erra: em um teste com 8 relógios esportivos, a distância saiu em média de 3% a 6% diferente da real. Um recorde por pouco pode ser só isso.</string>
+    <string name="records_how_gps" formatted="false">O GPS também erra: em um teste com 8 relógios esportivos, a distância saiu em média de 3%\u00A0a\u00A06% diferente da real. Um recorde por pouco pode ser só isso.</string>
     <string name="records_how_out">Se um treino ficou ligado por engano ou mediu errado, abra a página dele e toque em “Não contar nos recordes”.</string>
 
     <!-- Os melhores tempos dentro de um treino. -->
@@ -43,6 +43,6 @@
     <string name="times_how_stretch">Cada tempo é o do trecho mais rápido daquele tamanho, em qualquer parte do treino. Por isso o melhor 1\u00A0km pode ser mais rápido que todas as parciais.</string>
     <string name="times_how_stops">Paradas no meio do trecho contam, como em uma prova.</string>
     <string name="times_how_whole">Só tem tempo a distância feita por inteiro: 4,96\u00A0km aparecem como 5,0\u00A0km na página e não têm tempo de 5\u00A0km.</string>
-    <string name="times_how_wrong" formatted="false">Os tempos saem da rota do GPS, ajustada à distância do treino. Quando as duas não combinam, ou quando algum trecho sai rápido demais para ser verdade, não há nenhum. Se o GPS perdeu a parte mais rápida, falta o tempo dela. O GPS também erra: em um teste com 8 relógios esportivos, a distância saiu em média de 3% a 6% diferente da real, e poucos segundos a mais ou a menos podem ser só isso.</string>
+    <string name="times_how_wrong" formatted="false">Os tempos saem da rota do GPS, ajustada à distância do treino. Quando as duas não combinam, ou quando algum trecho sai rápido demais para ser verdade, não há nenhum. Se o GPS perdeu a parte mais rápida, falta o tempo dela. O GPS também erra: em um teste com 8 relógios esportivos, a distância saiu em média de 3%\u00A0a\u00A06% diferente da real, e poucos segundos a mais ou a menos podem ser só isso.</string>
     <string name="times_how_down" formatted="false">Descida deixa o tempo melhor do que seria no plano. O trecho avisa quando terminou pelo menos 20\u00A0m mais baixo e desceu 1% ou mais.</string>
 </resources>

@@ -169,7 +169,7 @@
     <string name="today_relax_off">relax reminders off</string>
     <string name="today_average_today">Average today</string>
     <string name="today_time_asleep">%1$s\u00A0· asleep</string>
-    <string name="today_spo2_scale" formatted="false">85\u00A0– 100%</string>
+    <string name="today_spo2_scale" formatted="false">85\u00A0–\u00A0100%</string>
     <string name="today_asleep_range">Asleep %1$s–%2$s</string>
     <string name="today_below_percent">Below %1$d%%</string>
     <string name="today_during_sleep">During sleep</string>
@@ -216,7 +216,7 @@
     <string name="today_calmest_day">Calmest day</string>
     <string name="today_stress_per_day">Stress per day</string>
     <string name="today_spo2_per_day">Blood oxygen per day</string>
-    <string name="today_percent_scale">%1$d\u00A0– 100%%</string>
+    <string name="today_percent_scale">%1$d\u00A0–\u00A0100%%</string>
     <string name="today_lowest_value">Lowest %1$d%%</string>
     <string name="today_kcal_active">active kcal</string>
     <string name="today_kcal_per_day">Active calories per day</string>
@@ -232,9 +232,9 @@
     <string name="readiness_reason_load">Recent training load has been higher</string>
     <string name="readiness_reason_none">Nothing lowered your score much</string>
     <!-- Input chips: "HRV 48 ms · your usual 45 to 62", "Resting HR 58 · your usual 50 to 57" -->
-    <string name="readiness_chip_hrv">HRV %1$d\u00A0ms\u00A0· your usual %2$d to %3$d</string>
+    <string name="readiness_chip_hrv">HRV %1$d\u00A0ms\u00A0· your usual %2$d\u00A0to\u00A0%3$d</string>
     <string name="readiness_chip_sleep">Sleep score %1$d</string>
-    <string name="readiness_chip_resting_hr">Resting heart rate %1$d\u00A0· your usual %2$d to %3$d</string>
+    <string name="readiness_chip_resting_hr">Resting heart rate %1$d\u00A0· your usual %2$d\u00A0to\u00A0%3$d</string>
     <string name="readiness_chip_form">Form the day before: %1$s</string>
     <string name="readiness_chip_recovery">Recovery %1$d\u00A0h left</string>
     <!-- "Readiness starts after 7 nights of HRV (4 so far)" -->
