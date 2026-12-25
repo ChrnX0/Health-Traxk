@@ -38,6 +38,12 @@ class KeptWindowsTest {
         assertEquals("keep it with retain", emptyList<String>(), types.filterNot { canBeWritten(it, everything) })
     }
 
+    /** A list alone forgets its place while its cards are still being read: Histórico was back at its top each time that Android had ended the app. */
+    @Test
+    fun `every list is one that keeps its place`() {
+        assertEquals("use CardList", listOf("Components.kt"), code.filter { (_, text) -> "LazyColumn(" in text }.keys.toList())
+    }
+
     /** Whether [type], such as `LinkError` or `TrainingPlan.Session`, is an enum or says of itself that it can be written out. */
     private fun canBeWritten(type: String, among: List<String>): Boolean {
         val outer = type.substringBeforeLast('.', "").substringAfterLast('.')

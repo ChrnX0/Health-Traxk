@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -43,6 +42,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.appLabel
 import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.CardList
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageColumn
@@ -108,11 +108,7 @@ fun AppRulesScreen(packageName: String) {
             onBack = { navigator.back() },
             icon = { AppIcon(packageName, 32.dp, RoundedCornerShape(10.dp)) },
         )
-        LazyColumn(
-            Modifier.page(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+        CardList(Modifier.page(), PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp), gap = 16.dp) {
             item {
                 Column(
                     Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primary).padding(horizontal = 20.dp, vertical = 16.dp),
