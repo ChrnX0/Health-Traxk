@@ -28,8 +28,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -190,7 +188,6 @@ internal fun Field(columns: List<RibbonField.Column>, onOpen: (LocalDate) -> Uni
     val c = Omb.colors
     val colors = ribbonColors()
     val language = locale()
-    val about = stringResource(R.string.field_about)
     val dayFormat = remember(language) { ShortDate.WEEKDAY.format(language) }
     val hours = listOf(0, 6, 12, 18, 24)
     val marks = if (is24Hour()) hours.map { "$it\u00A0h" } else axisHours()
@@ -208,8 +205,9 @@ internal fun Field(columns: List<RibbonField.Column>, onOpen: (LocalDate) -> Uni
             }
             ChartScrub(
                 slots = columns.size,
+                name = stringResource(R.string.field_about),
                 tip = { i -> columns[i].takeIf { it.hoursRead > 0 }?.let { tip(it, dayFormat, language) } },
-                modifier = Modifier.weight(1f).height(height).semantics { contentDescription = about },
+                modifier = Modifier.weight(1f).height(height),
                 guide = c.text,
                 onOpen = { onOpen(columns[it].date) },
             ) {

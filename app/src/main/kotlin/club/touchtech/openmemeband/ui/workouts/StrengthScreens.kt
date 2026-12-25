@@ -46,6 +46,7 @@ import club.touchtech.openmemeband.ui.lists.RowIconButton
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.text.NumberFormat
@@ -218,10 +219,10 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                 PillButton(stringResource(R.string.traxk_strength_delete), {
                     StrengthLogStore.delete(context, id)
                     n.back()
-                }, style = PillStyle.TEXT)
+                }, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer)
             },
             dismissButton = { PillButton(stringResource(R.string.cancel), { deleting = false }, style = PillStyle.TEXT) },
-        ) { Text(stringResource(R.string.traxk_strength_delete_body)) }
+        ) { BodyNote(stringResource(R.string.traxk_strength_delete_body)) }
     }
 }
 

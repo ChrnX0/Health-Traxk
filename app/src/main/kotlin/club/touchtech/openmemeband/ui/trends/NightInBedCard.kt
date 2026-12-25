@@ -16,8 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.NightInBed
@@ -147,10 +145,10 @@ private fun InBedStrip(night: TimeInBed, parts: List<TimeInBed.Part>, zone: Zone
         State.ASLEEP to stringResource(R.string.sleep_asleep),
         State.UNKNOWN to stringResource(R.string.traxk_sleep_stage_missing),
     )
-    val description = stringResource(R.string.bed_chart)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ChartScrub(
             slots = parts.size,
+            name = stringResource(R.string.bed_chart),
             tip = { i ->
                 parts.getOrNull(i)?.let {
                     stringResource(
@@ -163,7 +161,7 @@ private fun InBedStrip(night: TimeInBed, parts: List<TimeInBed.Part>, zone: Zone
             center = { i -> parts[i].let { (at(it.start) + at(it.end)) / 2 } },
             slotAt = { f -> parts.indexOfLast { at(it.start) <= f } },
         ) { picked ->
-            Canvas(Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(6.dp)).semantics { contentDescription = description }) {
+            Canvas(Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(6.dp))) {
                 val gap = 2.dp.toPx()
                 parts.forEachIndexed { i, part ->
                     val from = size.width * at(part.start)

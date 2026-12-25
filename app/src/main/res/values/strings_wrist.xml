@@ -85,13 +85,18 @@
         <item quantity="one">%1$d signal of your body moved. Take the day as you feel, and see what changed.</item>
         <item quantity="other">%1$d signals of your body moved together. Take the day as you feel, and see what changed.</item>
     </plurals>
-    <string name="live_workout_no_pulse_since">No heart rate since %1$s</string>
-    <string name="live_workout_lost_since">Out of touch with the band since %1$s</string>
-    <string name="live_workout_title_paused">Paused\u00A0· %1$s</string>
-    <string name="live_workout_title_lost">No contact\u00A0· %1$s</string>
-    <string name="live_workout_battery">Band %1$d%%</string>
+    <string name="live_workout_no_pulse_since">No heart rate since\u00A0%1$s</string>
+    <string name="live_workout_lost_since">Out of touch with the band since\u00A0%1$s</string>
+    <string name="live_workout_lost_since_short">No contact since\u00A0%1$s</string>
+    <string name="live_workout_since">Since\u00A0%1$s</string>
+    <string name="live_workout_no_pulse_short">No heart rate</string>
+    <string name="live_workout_no_pulse_shortest">No bpm</string>
+    <string name="live_workout_paused">Paused</string>
+    <string name="live_workout_lost">No contact</string>
+    <string name="live_workout_battery">Band\u00A0%1$d%%</string>
     <string name="live_workout_gps">Phone GPS on</string>
-    <string name="live_workout_time">Time %1$s</string>
+    <string name="live_workout_gps_short">GPS</string>
+    <string name="live_workout_time">Time\u00A0%1$s</string>
     <string name="live_workout_zone">bpm\u00A0· Z%1$d</string>
     <string name="live_workout_time_label">Time</string>
     <string name="live_workout_band">Band</string>
@@ -101,4 +106,5 @@
     <string name="live_workout_pause">Pause</string>
     <string name="live_workout_resume">Resume</string>
     <string name="live_workout_finish">End</string>
+    <string name="live_workout_finish_short">End</string>
 </resources>

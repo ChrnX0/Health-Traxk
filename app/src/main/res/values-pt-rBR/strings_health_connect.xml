@@ -30,9 +30,13 @@
     <string name="hcx_why_month">O que a pulseira grava vai sozinho. De um histórico importado ou restaurado vão sozinhos só os últimos 30\u00A0dias, e assim também com um tipo que você permitir depois. Enviar todo o histórico manda o resto.</string>
     <string name="hcx_why_twice">Um treino ou uma noite que outro app já gravou não é enviado de novo. Passos, distância e calorias são: a própria Conexão Saúde conta só um app por vez, na ordem que você define lá.</string>
     <string name="hcx_why_intensity" formatted="false">Os minutos ativos usam a intensidade que a pulseira mede a cada minuto. Onde ela não vem, valem os passos, 100 por minuto para moderado e 130 para intenso, e durante um treino o batimento, 64% e 77% do seu máximo.</string>
-    <string name="hcx_why_notes">As séries que você anota vão dentro do treino, com repetições e carga. Um treino planejado só vai quando tem duração. Suas anotações e seus sintomas nunca saem do app.</string>
+    <string name="hcx_why_notes">As séries que você anota vão dentro do treino, com repetições e carga. Um treino planejado só vai quando tem duração. Suas anotações e seus sintomas nunca vão para a Conexão Saúde.</string>
     <string name="hcx_why_apart">O que outros apps gravaram fica separado aqui. Nunca entra nos números, notas ou tendências da pulseira. Só o peso sai daqui: o último medido vai para o seu perfil e para a pulseira, até você digitar outro.</string>
     <string name="hcx_why_kept">Peso, pressão, sono e treinos ficam guardados por inteiro. Tipos com centenas de leituras por dia, como batimentos, guardam os últimos 90\u00A0dias. O que for apagado na Conexão Saúde some daqui também.</string>
+    <string name="hcx_forget">Apagar estas cópias</string>
+    <string name="hcx_forget_sub">O app não está lendo a Conexão Saúde. Elas ficam aqui até você apagar.</string>
+    <string name="hcx_forget_q">Apagar deste celular o que o app copiou de outros apps? Os registros continuam nesses apps, e o peso do seu perfil fica como está. Não dá para desfazer.</string>
+    <string name="hcx_forget_do">Apagar</string>
     <string name="hcx_empty_off_title">Ligue a Conexão Saúde para ver isto</string>
     <string name="hcx_empty_title">Nenhum outro app gravou nada ainda</string>
     <string name="hcx_empty_body">Assim que outro app gravar na Conexão Saúde, como o de uma balança, aparece aqui.</string>
@@ -130,4 +134,30 @@
     <string name="hcx_send_again">Enviar</string>
     <string name="hcx_by_day">Por dia</string>
     <string name="hcx_by_week">Por semana</string>
+    <string name="hc_privacy_title">Como o Health-Traxk usa dados de saúde</string>
+    <string name="hc_privacy_sub">O que fica aqui, o que sai e como apagar</string>
+    <string name="hc_privacy_here_title">Fica neste celular e na pulseira</string>
+    <string name="hc_privacy_here_band">O que a pulseira mede: passos, distância, calorias, frequência cardíaca, oxigênio no sangue, estresse, sono, treinos e rotas. O resto o app calcula aqui mesmo, como a variabilidade cardíaca da noite.</string>
+    <string name="hc_privacy_here_use">O que a pulseira anota de si: quando você a pôs e tirou, as cargas e quando a tela acendeu.</string>
+    <string name="hc_privacy_here_written">O que você escreve: peso, diário, sintomas, ciclo, treinos e anotações.</string>
+    <string name="hc_privacy_here_sent">A pulseira recebe daqui o seu perfil, as metas e, para o app Traxk dela, a última noite. O ciclo só vai se você ligar o acompanhamento.</string>
+    <string name="hc_privacy_here_night">A gravação da noite, se você ligar. Ela não entra nos backups nem na troca de celular.</string>
+    <string name="hc_privacy_here_nobody">O app não tem servidor, cadastro nem anúncios. Quem o faz não recebe nada disso.</string>
+    <string name="hc_privacy_in_title">Vem de outros apps</string>
+    <string name="hc_privacy_in_what">Com a sua permissão, o app lê na Conexão Saúde o que outros apps gravaram e guarda uma cópia neste celular: corpo, coração e circulação, sinais vitais, atividade, treinos, sono e mente, alimentação e água.</string>
+    <string name="hc_privacy_in_when">Ler com o app fechado e buscar o que tem mais de 30\u00A0dias pedem uma permissão a mais cada. Menstruações só são lidas quando você pede para importar.</string>
+    <string name="hc_privacy_in_gone">Se você tirar uma permissão, a cópia do que ela deixava ler é apagada na leitura seguinte.</string>
+    <string name="hc_privacy_out_title">Só sai daqui se você ligar ou pedir</string>
+    <string name="hc_privacy_out_hc">O que a pulseira mediu e os treinos que você anotou ou planejou, dos tipos que você permitir. Os apps que você autorizar lá podem ler.</string>
+    <string name="hc_privacy_out_drive">Uma cópia automática, cifrada com a sua senha.</string>
+    <string name="hc_privacy_out_ai_title">Consultas à IA</string>
+    <string name="hc_privacy_out_ai">Sua pergunta e o relatório da noite, que você confere antes de enviar, para o serviço que você escolher.</string>
+    <string name="hc_privacy_out_share">Passos, batimentos, sono ou treinos, só para ler, com uma chave que vence e que você pode cancelar.</string>
+    <string name="hc_privacy_out_files_title">Arquivos que você salva ou compartilha</string>
+    <string name="hc_privacy_out_files">Backups e exportações saem sem senha: quem receber o arquivo pode ler.</string>
+    <string name="hc_privacy_erase_title">Para apagar</string>
+    <string name="hc_privacy_erase_here">No app, abra %1$s, %2$s e %3$s. Lá está “%4$s”.</string>
+    <string name="hc_privacy_erase_copies">O que veio de outros apps: na página %1$s do app, desligue a sincronização e abra %2$s. Lá está “%3$s”.</string>
+    <string name="hc_privacy_erase_all">Desinstalar o app apaga tudo o que ele guarda neste celular.</string>
+    <string name="hc_privacy_erase_there">O que já saiu daqui precisa ser apagado onde está: na pulseira, na Conexão Saúde, no Google Drive ou no app que recebeu.</string>
 </resources>

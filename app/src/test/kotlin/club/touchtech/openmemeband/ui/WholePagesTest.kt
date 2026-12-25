@@ -111,7 +111,7 @@ class WholePagesTest : WholeTexts() {
         noticed()
         show(language, fontScale, twelve, bold, width)
         val found = mutableListOf<String>()
-        fun note(where: Any) = wrong().forEach { found += "$where $it" }
+        fun note(where: Any) = (wrong() + unnamed().map { "has no name for $it" }).forEach { found += "$where $it" }
         for (tab in Tab.entries) {
             go(tab)
             note(tab)
@@ -199,7 +199,7 @@ class WholePagesTest : WholeTexts() {
         settle(240)
         for (told in listOf("Light · 11:28 PM–1:10 AM · 1h 42m", "Heart rate (bpm) · 60 at 12:00 AM")) {
             assertTrue("${lines(told)}", lines(told).size <= 3)
-            val bubble = nodes().first { words(it) == told }
+            val bubble = parts().first { words(it) == told }
             assertEquals("'$told' ends where its card does", bubble.size.width, bubble.boundsInRoot.width.toInt())
         }
     }

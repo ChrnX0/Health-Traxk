@@ -1,18 +1,20 @@
 package club.touchtech.openmemeband.service
 
 import android.Manifest
+import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.view.View
-import android.view.ViewGroup
-import android.widget.FrameLayout
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.PhoneGps
+import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
+import club.touchtech.openmemeband.ui.cutTexts
+import club.touchtech.openmemeband.ui.shown
 import java.io.File
 import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,24 +45,22 @@ class Android17Runner(test: Class<*>) : Runner() {
     override fun run(notifier: RunNotifier) = real?.run(notifier) ?: notifier.fireTestIgnored(skipped)
 }
 
-/**
- * The workout notification as Android 17 lays it out: numbers side by side, and fit to be a live update.
- * With NOTIFICATION_PHOTOS set to a folder it also leaves pictures there, drawn by Android's own layouts (not One UI's).
- */
+/** The workout notification in each of its states, posted by the app and laid out by the Android of the test. */
 @OptIn(ExperimentalCoroutinesApi::class)
-@RunWith(Android17Runner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], application = android.app.Application::class, qualifiers = "pt-rBR-w384dp-h800dp-xxhdpi")
-class NotificationOnAndroid17Test {
-    private val context: Context get() = RuntimeEnvironment.getApplication()
+abstract class PostedWorkout {
+    protected val context: Application get() = RuntimeEnvironment.getApplication()
 
     @Before
-    fun allow() = shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+    fun allow() {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        // The phone has been on for long enough for a workout to have begun.
+        ShadowSystemClock.advanceBy(Duration.ofHours(2))
+    }
 
-    private fun posted(state: (now: Long) -> PhoneGps.State, link: LinkState = LinkState.Connected(battery = BatteryStatus(55, false))): Notification {
+    protected fun posted(state: (now: Long) -> PhoneGps.State, link: LinkState = LinkState.Connected(battery = BatteryStatus(55, false))): Notification {
         var posted: Notification? = null
         runTest {
-            ShadowSystemClock.advanceBy(Duration.ofHours(2))
             WorkoutNotification(context, backgroundScope) { 185 }.start(MutableStateFlow(state(android.os.SystemClock.elapsedRealtime())), MutableStateFlow(link))
             advanceTimeBy(100)
             posted = shadowOf(context.getSystemService(NotificationManager::class.java)).getNotification(WorkoutNotification.ID)
@@ -68,9 +68,9 @@ class NotificationOnAndroid17Test {
         return posted!!
     }
 
-    private fun strength(now: Long) = PhoneGps.State(running = true, sport = 308, startedAt = now - 1_100_000, heartRate = 128, pulseAt = now)
+    protected fun strength(now: Long) = PhoneGps.State(running = true, sport = 308, startedAt = now - 1_100_000, heartRate = 128, pulseAt = now)
 
-    private val states: Map<String, Pair<(Long) -> PhoneGps.State, LinkState>> = LinkState.Connected(battery = BatteryStatus(55, false)).let { on ->
+    protected val states: Map<String, Pair<(Long) -> PhoneGps.State, LinkState>> = LinkState.Connected(battery = BatteryStatus(55, false)).let { on ->
         mapOf(
             "sem-calorias" to (::strength to on),
             "com-calorias" to ({ n: Long -> strength(n).copy(kcal = 143) } to on),
@@ -84,6 +84,78 @@ class NotificationOnAndroid17Test {
         )
     }
 
+    /** With any size of letters, in both languages. Closed, the title is what has to be whole. */
+    @Test
+    fun `nothing that it says ends in dots`() {
+        val cut = listOf("pt-rBR", "en-rUS").flatMap { language ->
+            RuntimeEnvironment.setQualifiers("+$language")
+            cutTexts(context) { states.mapValues { (_, state) -> posted(state.first, state.second) } }.map { "$language, $it" }
+        }
+        assertEquals("", cut.joinToString("\n"))
+    }
+
+    /** With the screen's zoom the same phone has a window of 360 dp, and at most of 320. */
+    @Test
+    fun `nothing ends in dots with the zoom of the screen`() {
+        val cut = listOf(360, 320).flatMap { width ->
+            RuntimeEnvironment.setQualifiers("+sw${width}dp-w${width}dp")
+            cutTexts(context, listOf(1f, 1.3f, 2f)) { states.mapValues { (_, state) -> posted(state.first, state.second) } }.map { "$width dp, $it" }
+        }
+        assertEquals("", cut.joinToString("\n"))
+    }
+
+    /**
+     * Closed, it has one line under the title, and a number that ends in "…" would be read as another one.
+     * Where the numbers are side by side Android writes that line by itself.
+     */
+    @Test
+    fun `closed, its line is whole`() {
+        val cut = listOf("pt-rBR", "en-rUS").flatMap { language ->
+            listOf(384, 360, 320).flatMap { width ->
+                RuntimeEnvironment.setQualifiers("+$language-sw${width}dp-w${width}dp")
+                listOf(1f, 1.15f, 1.3f, 1.5f, 2f).flatMap { letters ->
+                    RuntimeEnvironment.setFontScale(letters)
+                    states.mapValues { (_, state) -> posted(state.first, state.second) }.filterValues { !it.sideBySide }.flatMap { (name, notification) ->
+                        val line = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+                        val twice = listOf("\"$line\" is the title again").filter { line == notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString() }
+                        (twice + notification.cutTexts(context, opened = false).filter { it.startsWith("\"$line\"") }).map { "$language, $width dp, $name, letters ${letters}x: $it" }
+                    }
+                }
+            }
+        }
+        assertEquals("", cut.joinToString("\n"))
+    }
+
+    protected val Notification.sideBySide: Boolean get() = extras.getString(Notification.EXTRA_TEMPLATE).orEmpty().endsWith("MetricStyle")
+
+    /** The app measures a title to know whether it fits. One name in five, from the widest to the narrowest. */
+    @Test
+    fun `the name of any sport is whole`() {
+        val cut = listOf("pt-rBR", "en-rUS").flatMap { language ->
+            RuntimeEnvironment.setQualifiers("+$language")
+            val names = SportCodes.all.map { context.getString(it.nameRes) to it.code }.sortedByDescending { Paint().measureText(it.first) }.filterIndexed { i, _ -> i % 5 == 0 }
+            cutTexts(context, listOf(1f, 1.15f, 1.3f)) {
+                names.flatMap { (name, sport) ->
+                    listOf(name to posted({ strength(it).copy(sport = sport, kcal = 143) }), "$name, paused" to posted({ strength(it).copy(sport = sport, pausedAt = it - 60_000) }))
+                }.toMap()
+            }.map { "$language, $it" }
+        }
+        assertEquals("", cut.joinToString("\n"))
+    }
+}
+
+/** As Android 15 lays it out: a line of text, and all of it once it is opened. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class, qualifiers = "pt-rBR-w384dp-h800dp-xxhdpi")
+class WorkoutNotificationTextsTest : PostedWorkout()
+
+/**
+ * As Android 17 lays it out: numbers side by side, and fit to be a live update.
+ * With NOTIFICATION_PHOTOS set to a folder it also leaves pictures there, drawn by Android's own layouts (not One UI's).
+ */
+@RunWith(Android17Runner::class)
+@Config(sdk = [37], application = Application::class, qualifiers = "pt-rBR-w384dp-h800dp-xxhdpi")
+class NotificationOnAndroid17Test : PostedWorkout() {
     @Test
     fun `the numbers are metrics and it can be promoted`() {
         val n = posted({ strength(it).copy(kcal = 143) })
@@ -101,13 +173,34 @@ class NotificationOnAndroid17Test {
     }
 
     @Test
-    fun `a distance comes before the calories, and the battery keeps its place in the header`() {
+    fun `a distance comes before the calories`() {
         val n = posted({ strength(it).copy(sport = 1, kcal = 143, distanceM = 3_214, active = true) })
         val style = Notification.Builder.recoverBuilder(context, n).style as Notification.MetricStyle
         assertEquals(listOf("bpm · Z2", "Tempo", "km"), style.metrics.map { it.label.toString().replace('\u00a0', ' ') })
         assertEquals("3,21", (style.metrics[2].value as Notification.Metric.FixedText).value.toString())
-        assertEquals("55% 🔋", n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
         assertTrue(n.hasPromotableCharacteristics())
+    }
+
+    /** The two share a line, in which the name of the app is too. */
+    @Test
+    fun `the battery is in the header where the title leaves room for it`() {
+        fun header(state: PhoneGps.State.() -> PhoneGps.State) = posted({ strength(it).copy(kcal = 143).state() }).extras.let { "${it.getCharSequence(Notification.EXTRA_TITLE)}, ${it.getCharSequence(Notification.EXTRA_SUB_TEXT)}" }
+        assertEquals("Pausado, 55% 🔋", header { copy(pausedAt = pulseAt) })
+        assertEquals("Corrida ao ar livre, null", header { copy(sport = 1) })
+        // Before the first distance and the first calories the battery is one of the numbers, and the header says that the phone's GPS is on.
+        assertEquals("Pausado, GPS", header { copy(kcal = null, active = true, pausedAt = pulseAt) })
+    }
+
+    /** Larger letters, or a narrower window, leave too little to three numbers side by side. */
+    @Test
+    fun `the numbers are side by side where each has room`() {
+        fun side() = Notification.Builder.recoverBuilder(context, posted({ strength(it).copy(kcal = 143) })).style is Notification.MetricStyle
+        assertTrue(side())
+        RuntimeEnvironment.setFontScale(1.5f)
+        assertEquals(false, side())
+        RuntimeEnvironment.setFontScale(1f)
+        RuntimeEnvironment.setQualifiers("+sw320dp-w320dp")
+        assertEquals(false, side())
     }
 
     @Test
@@ -125,22 +218,16 @@ class NotificationOnAndroid17Test {
             RuntimeEnvironment.setFontScale(scale)
             for ((name, state) in states) {
                 val n = posted(state.first, state.second)
-                val builder = Notification.Builder.recoverBuilder(context, n)
-                draw(builder.createBigContentView() ?: builder.createContentView(), night, File(out, "$name-$look-aberta.png"))
-                draw(Notification.Builder.recoverBuilder(context, n).createContentView(), night, File(out, "$name-$look-fechada.png"))
+                draw(n.shown(context, opened = true), night, File(out, "$name-$look-aberta.png"))
+                draw(n.shown(context, opened = false), night, File(out, "$name-$look-fechada.png"))
             }
         }
     }
 
-    private fun draw(views: android.widget.RemoteViews, night: Boolean, to: File) {
-        val frame = FrameLayout(context)
-        frame.setBackgroundColor(if (night) Color.rgb(32, 33, 36) else Color.WHITE)
-        frame.addView(views.apply(context, frame), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        val width = (360 * context.resources.displayMetrics.density).toInt()
-        frame.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        frame.layout(0, 0, frame.measuredWidth, frame.measuredHeight)
-        val picture = Bitmap.createBitmap(frame.measuredWidth, frame.measuredHeight, Bitmap.Config.ARGB_8888)
-        frame.draw(Canvas(picture))
+    private fun draw(shown: View, night: Boolean, to: File) {
+        shown.setBackgroundColor(if (night) Color.rgb(32, 33, 36) else Color.WHITE)
+        val picture = Bitmap.createBitmap(shown.width, shown.height, Bitmap.Config.ARGB_8888)
+        shown.draw(Canvas(picture))
         to.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }
