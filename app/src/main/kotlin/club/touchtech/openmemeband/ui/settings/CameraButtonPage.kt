@@ -313,6 +313,7 @@ private fun registerSpec() = PermissionSpec(
     body = stringResource(R.string.camera_button_perm_body),
     reasons = listOf(
         stringResource(R.string.camera_button_perm_also, stringResource(R.string.companion_title)),
+        companionSubtitle(),
         stringResource(R.string.camera_button_perm_undo, stringResource(R.string.settings_connection_hub_title)),
     ),
     privacy = stringResource(R.string.settings_perm_companion_privacy),

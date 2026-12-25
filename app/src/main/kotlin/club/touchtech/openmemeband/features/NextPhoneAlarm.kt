@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -20,8 +19,7 @@ import kotlinx.coroutines.flow.callbackFlow
  */
 internal fun AlarmManager.nextPhoneAlarm(): Long? = nextAlarmClock?.takeIf { next ->
     val touched = next.showIntent ?: return@takeIf true
-    // Before Android 12 nobody tells what a touch would open.
-    isAnAlarm(touched.creatorPackage, opensPage = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || touched.isActivity)
+    isAnAlarm(touched.creatorPackage, touched.opensPage)
 }?.triggerTime
 
 /** Something each time the phone's next alarm is another, as when someone sets one in its clock. */

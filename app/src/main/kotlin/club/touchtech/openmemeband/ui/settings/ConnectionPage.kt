@@ -39,7 +39,6 @@ import club.touchtech.openmemeband.service.BandService
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbDialog
-import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -158,10 +157,9 @@ private fun CompanionRow(address: String?) {
     var refresh by remember { mutableIntStateOf(0) }
     val associated = remember(address, tick, refresh) { context.isCompanion(address) }
     var asking by rememberSaveable { mutableStateOf(false) }
-    val register = rememberCompanionRequest(address) { refresh++ }
     SettingsSwitchRow(
         stringResource(R.string.companion_title),
-        stringResource(if (address == null) R.string.settings_band_none else R.string.settings_companion_sub),
+        if (address == null) stringResource(R.string.settings_band_none) else companionSubtitle(),
         checked = associated,
         icon = R.drawable.ic_watch,
         iconContainer = Omb.colors.mintContainer,
@@ -176,16 +174,7 @@ private fun CompanionRow(address: String?) {
             refresh++
         }
     }
-    if (asking && address != null) {
-        PermissionSheet(
-            companionPermissionSpec(),
-            onAllow = {
-                asking = false
-                register()
-            },
-            onDismiss = { asking = false },
-        )
-    }
+    RegisterBand(address, asking, companionPermissionSpec(), onClose = { asking = false }, onChange = { refresh++ })
 }
 
 /**

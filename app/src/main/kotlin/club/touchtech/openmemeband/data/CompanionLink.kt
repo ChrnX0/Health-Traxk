@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.annotation.RequiresApi
+import club.touchtech.openmemeband.features.BandNotificationListener
 
 /**
  * Registers the band with Android's companion device manager. Once the user confirms, the system
@@ -30,6 +31,12 @@ object CompanionLink {
             cdm.associations.any { it.equals(address, ignoreCase = true) }
         }
     }
+
+    /** Whether any band is registered. Android then gives the app, whole, the notifications with verification codes. */
+    fun any(context: Context): Boolean = runCatching {
+        val cdm = context.getSystemService(CompanionDeviceManager::class.java) ?: return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) cdm.myAssociations.isNotEmpty() else @Suppress("DEPRECATION") cdm.associations.isNotEmpty()
+    }.getOrDefault(false)
 
     /**
      * Starts the association flow for [address]. [launch] must start the IntentSender for a result
@@ -55,6 +62,7 @@ object CompanionLink {
             // Android 13+: the user confirmed.
             override fun onAssociationCreated(associationInfo: AssociationInfo) {
                 observe(activityContext, address)
+                BandNotificationListener.bindAgain(activityContext)
                 onDone()
             }
 

@@ -47,6 +47,7 @@ class WholeCameraButtonTest : WholeTexts() {
             val before = still().map { "not linked: $it" }
             tap(told(R.string.camera_button_link))
             assertSees(told(R.string.camera_button_perm_body))
+            assertSees(told(R.string.settings_companion_codes_sub))
             val sheet = still().map { "to register: $it" }
             tap(told(R.string.perm_not_now))
             shadowOf(companions).addAssociation(SimulatedBand.ADDRESS)

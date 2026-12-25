@@ -180,7 +180,9 @@ The phone takes up to about 90 seconds to notice that the band is gone, and unti
 
 7/8 carries `openOnPhone` (field 2) = `NotificationId{1: id, 2: package (maybe truncated), 4: key}`. The band only offers this if 7/0 had `key` and `openOnPhone = true`.
 
-How to implement: look up the `id` and fire the notification's `contentIntent`. If it is missing, launch the app's launcher intent. No reply is sent. Firing a `PendingIntent` from a foreground service or notification listener is allowed under Android's background-start limits.
+How to implement: look up the `id` and fire the notification's `contentIntent`. No reply is sent.
+
+**The page only opens with a band registered with Android** (`CompanionDeviceManager`). Seen on an Android 17 emulator, with the screen on and off: without an association, `PendingIntent.send` from the app in the background looks fine and opens nothing (`BAL_BLOCK` in logcat); once there is one, the same press opens the other app at once, and wakes the phone. Neither a foreground service, nor the access to the notifications, nor `MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS` is enough. An intent that isn't a page (`PendingIntent.isActivity`, Android 12) works either way. So the app sends `openOnPhone = true` only for what would open.
 
 **Reply actions for normal notifications (e.g. a chat reply): not supported.** Tested on a Band 10 (fw 3.2.7): with `repliesAllowed` (field 11) set on chat notifications, the band showed only dismiss and "Open on phone", and sent nothing new. Field 11 only works for calls. Message replies need a band app of their own.
 

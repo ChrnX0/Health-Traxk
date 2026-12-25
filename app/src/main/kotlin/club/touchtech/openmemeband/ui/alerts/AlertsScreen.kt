@@ -115,6 +115,7 @@ fun AlertsScreen() {
     val entries: ListsEntryViewModel = viewModel()
     val sosShown by entries.sosVisible.collectAsStateWithLifecycle()
     val favouritesShown = support[BandSupport.FAVOURITES] != false
+    val register = rememberRegisterHint(resume)
     val chosen = s.allowedApps.onThisPhone()
     val ruled = (s.allowedApps + s.appRules.keys).onThisPhone()
 
@@ -144,6 +145,7 @@ fun AlertsScreen() {
                 onChoose = { navigator.push(Route.AppPicker) },
             )
         }
+        if (register.shown && hasAccess && s.notificationsOn && chosen.isNotEmpty()) item { RegisterHintRow(register) }
 
         section(R.string.alerts_when_to_buzz) {
             if (!s.notificationsOn || !hasAccess) row { ListRow(stringResource(R.string.alerts_when_off), stringResource(R.string.alerts_when_off_sub), leading = { IconTile(R.drawable.ic_notifications) }) }
