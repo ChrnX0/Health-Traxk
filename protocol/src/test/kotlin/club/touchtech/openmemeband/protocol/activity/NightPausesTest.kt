@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.data.Span
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.sin
@@ -194,6 +195,37 @@ class NightPausesTest {
         assertEquals(MetricQuality.Grade.NOT_ENOUGH, NightPauses.quality(clear = 5, due = 5).grade)
         assertEquals(MetricQuality.Grade.GOOD to 80, NightPauses.quality(clear = 72, due = 90).let { it.grade to it.coveragePercent })
         assertEquals(MetricQuality.Grade.NOT_ENOUGH, NightPauses.quality(clear = 0, due = 0).grade)
+    }
+
+    // --- what a screen says of it ---
+
+    /** A night whose clear stretches are the numbers in [signs], from falling asleep on, each with the sign or without it. */
+    private fun night(signs: Map<Int, Boolean>, due: Int = signs.size) =
+        PauseNight(signs.map { (place, sign) -> PauseStretch(BED + place * 300L, BED + place * 300L + 300, sign) }, due)
+
+    @Test
+    fun `stretches with the sign that touch are one part of the night`() {
+        // Nobody knows what happened in the fifth.
+        val night = night(mapOf(0 to true, 1 to true, 2 to false, 3 to true, 5 to true, 6 to true, 7 to true))
+        assertEquals(listOf(Span(BED, BED + 600), Span(BED + 900, BED + 1_200), Span(BED + 1_500, BED + 2_400)), night.signs)
+        assertEquals(emptyList(), night(mapOf(0 to false, 1 to false)).signs)
+        assertEquals(emptyList(), PauseNight(emptyList(), 4).signs)
+    }
+
+    @Test
+    fun `more than a quarter of the clear sleep is more than almost anybody without pauses had`() {
+        fun many(signs: Int, clear: Int, due: Int = clear) = night((0 until clear).associateWith { it < signs }, due).many
+        assertEquals(listOf(false, true), listOf(many(2, 8), many(3, 8)))
+        // Beside what was clear, not all that was slept.
+        assertEquals(listOf(false, true), listOf(many(10, 40, due = 60), many(11, 40, due = 60)))
+        assertEquals(false, PauseNight(emptyList(), 4).many)
+    }
+
+    @Test
+    fun `a moment belongs to the clear stretch that it falls in`() {
+        val night = night(mapOf(0 to true, 1 to false, 3 to true))
+        val found = listOf(-1L, 0L, 299L, 300L, 599L, 600L, 899L, 900L, 1_199L, 1_200L).map { night.at(BED + it)?.let { stretch -> place(stretch.start, asleep = 0) } }
+        assertEquals(listOf(null, 0, 0, 1, 1, null, null, 3, 3, null), found)
     }
 
     private companion object {

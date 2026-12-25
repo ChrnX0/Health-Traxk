@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.data.Span
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.round
@@ -13,7 +14,20 @@ public data class PauseNight(
     val stretches: List<PauseStretch>,
     /** How many stretches were slept through for at least half of their time, clear or not. */
     val due: Int,
-)
+) {
+    /** The parts of the night with the sign: stretches that have it and touch are one. */
+    public val signs: List<Span>
+        get() = stretches.filter { it.sign }.fold(emptyList()) { parts, next ->
+            val last = parts.lastOrNull()
+            if (last?.end == next.start) parts.dropLast(1) + Span(last.start, next.end) else parts + Span(next.start, next.end)
+        }
+
+    /** Whether over a quarter of the clear stretches have the sign: only 1 did of the 105 people with fewer than 5 pauses an hour on whom this was tried. */
+    public val many: Boolean get() = stretches.count { it.sign } * 4 > stretches.size
+
+    /** The clear stretch that [time] (Unix s) falls in. A pause belongs to the one in which it ended, as when this was tried. */
+    public fun at(time: Long): PauseStretch? = stretches.firstOrNull { time in it.start until it.end }
+}
 
 /**
  * Where in a night the beats of the band's all-day sleep file carry the sign of pauses in the breathing (spec-hrv-vo2-load.md §8.4). The heart slows

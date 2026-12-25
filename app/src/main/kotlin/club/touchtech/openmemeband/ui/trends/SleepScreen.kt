@@ -143,11 +143,14 @@ import club.touchtech.openmemeband.health.last
 import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.MotionStretch
+import club.touchtech.openmemeband.protocol.activity.NightPauses
+import club.touchtech.openmemeband.protocol.activity.PauseNight
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
 import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.Swatch
@@ -336,6 +339,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val loaded by produceState(known, day, version) { value = sleepVm.loadDay(day) }
                 val recordingChanges by sleepVm.recordingChanges.collectAsStateWithLifecycle()
                 val recordings by produceState(emptyList<KeptRecording>(), day, recordingChanges) { value = sleepVm.recordings(day) }
+                // Worked out only for a page whose readings are open: it reads every beat of the night.
+                val pauses by produceState<PauseNight?>(null, day, version, readingsOpen) { if (readingsOpen) value = sleepVm.pauses(day) }
                 val story by produceState<NightStory?>(null, day, version, saidVersion) {
                     value = if (day.main.nap) null else stories.load(day, version * 31 + saidVersion)
                 }
@@ -538,6 +543,9 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                             ) {
                                 details.breathing?.let { breaths ->
                                     NightBreathingCard(breaths, details.breathingStretches, vitals.firstOrNull { it.metric == NightMetric.BREATHING }, s, displayZone)
+                                }
+                                pauses?.takeIf { NightPauses.quality(it.stretches.size, it.due).usable }?.let { signs ->
+                                    NightPausesCard(signs, Span(night.session.start, night.session.end), details.cpap?.night, displayZone)
                                 }
                                 SleepEvidenceCard(night, details.readings, details.readingSources)
                                 if (night.stages.isNotEmpty() || offWrist.times.isNotEmpty()) {
