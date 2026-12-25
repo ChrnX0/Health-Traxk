@@ -145,6 +145,12 @@ class BandSettingsSync(
         }
     }
 
+    /** Whether [kind] was asked for and the band can still tell it. */
+    private fun isComing(kind: SettingKind): Boolean {
+        val asked = askedAt[kind] ?: return false
+        return asked >= (saidAt[kind] ?: 0) && SystemClock.elapsedRealtime() - asked < READ_TIMEOUT_MS
+    }
+
     /** False when [kind] was asked for a moment ago. */
     private fun claim(kind: SettingKind): Boolean {
         val now = SystemClock.elapsedRealtime()
@@ -324,10 +330,12 @@ class BandSettingsSync(
         pending[kind] = write
         earlier?.timer?.cancel()
         _values.update { it + (kind to raw) }
+        // No answer will come to what is taken without a word. A reading asked for before says nothing of the write, though.
+        val firstWait = if (kind in WITHOUT_A_WORD && !isComing(kind)) READ_SPACING_MS else READ_TIMEOUT_MS
         write.timer = scope.launch {
             // Normally the acknowledgement starts the read-back; without one, ask anyway.
-            repeat(MAX_ATTEMPTS) {
-                delay(READ_TIMEOUT_MS)
+            repeat(MAX_ATTEMPTS) { attempt ->
+                delay(if (attempt == 0) firstWait else READ_TIMEOUT_MS)
                 unanswered -= kind
                 write.answered = true
                 refresh(kind)
@@ -481,6 +489,9 @@ class BandSettingsSync(
         const val IRREGULAR_RHYTHM = "part_irregular_rhythm"
         const val SPO2_FREQUENCY = "part_spo2_frequency"
         const val STANDING_PAUSE = "part_standing_pause"
+
+        /** What a Band 10 takes, and never says that it did (docs/protocol/spec-band-settings-extra.md §7). */
+        private val WITHOUT_A_WORD = setOf(SettingKind.GOALS_SHOWN)
 
         private const val READ_TIMEOUT_MS = 5_000L
         private const val READ_SPACING_MS = 400L

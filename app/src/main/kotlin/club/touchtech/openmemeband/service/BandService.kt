@@ -49,11 +49,13 @@ class BandService : Service() {
             }
         }
     }
+
+    /** Turned off counts too: until the next try, which can be minutes away, the app would go on saying that it reconnects by itself. */
     private val bluetoothEvents = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED &&
-                intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) == BluetoothAdapter.STATE_ON
-            ) manager.nudge()
+            if (intent.action != BluetoothAdapter.ACTION_STATE_CHANGED) return
+            val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)
+            if (state == BluetoothAdapter.STATE_ON || state == BluetoothAdapter.STATE_OFF) manager.nudge()
         }
     }
 
