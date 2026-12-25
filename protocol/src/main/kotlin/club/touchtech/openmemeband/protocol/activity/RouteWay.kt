@@ -10,6 +10,9 @@ public class RouteWay private constructor(
     private val marks: List<Mark>,
     /** Whether the route goes with the workout's distance well enough to say in how long a part of it was gone. */
     public val sure: Boolean,
+    /** How long the workout was: [shown] metres in [lasted] seconds, stops and all. */
+    private val shown: Int,
+    private val lasted: Double,
 ) {
     /** [metres] of the way, gone between two moments in Unix seconds. It begins [start] metres after the route does. */
     public data class Stretch(val from: Double, val to: Double, val start: Double, val metres: Double) {
@@ -30,7 +33,10 @@ public class RouteWay private constructor(
         return if (rest >= SHORTEST) out + Stretch(out.last().to, marks.last().time, whole * KM, rest) else out
     }
 
-    /** The least time in which [metres] were gone, wherever along the way that was. A stop in the middle counts. Null when the way is shorter. */
+    /**
+     * The least time in which [metres] were gone, wherever along the way that was. A stop in the middle counts. Null when the way is shorter, or when
+     * the workout as a whole was faster than that: then it was gone where the route isn't known.
+     */
     public fun fastest(metres: Double): Stretch? {
         if (this.metres < metres - NEAR) return null
         var best: Stretch? = null
@@ -43,7 +49,9 @@ public class RouteWay private constructor(
             consider(leaving(m.metres), arriving(m.metres + metres), m.metres)
         }
         for (m in marks) if (m.metres >= metres) consider(leaving(m.metres - metres), arriving(m.metres), m.metres - metres)
-        return best
+        // Of so many such stretches in the workout, the fastest took no longer than all of them do on average.
+        val times = (shown / metres).toInt()
+        return best?.takeIf { (it.to - it.from) * LONGER * times <= lasted }
     }
 
     /** How many metres lower a [stretch] ended than it began; null when either height is unknown. */
@@ -77,7 +85,8 @@ public class RouteWay private constructor(
          * Its steps are those of [RouteMeter], which the distance of a workout recorded by the phone is made of.
          */
         public fun of(route: List<PhoneFix>, shown: Int?, from: Long, to: Long, onFoot: Boolean): RouteWay? {
-            val meter = RouteMeter(if (onFoot) RouteMeter.FASTEST_ON_FOOT else RouteMeter.FASTEST)
+            val fastest = if (onFoot) RouteMeter.FASTEST_ON_FOOT else RouteMeter.FASTEST
+            val meter = RouteMeter(fastest)
             val steps = route.mapNotNull { fix -> if (meter.add(fix)) Mark(fix.time.toDouble(), meter.metres, fix.altitudeM) else null }
             if (steps.size < 2) return null
             val each = steps.zipWithNext { a, b -> b.metres - a.metres to b.time - a.time }
@@ -89,6 +98,9 @@ public class RouteWay private constructor(
             val ratio = if (shown != null && length > 0) shown / length else 0.0
             // The meter begins anew where a place far off turned out to be right: nobody knows what was gone until there.
             val whole = route.first().time - from <= END_S && to - route.last().time <= END_S && each.indices.all { gone[it] > 0 && gone[it] == each[it].first }
+            // What the route lacks was gone while the place wasn't known, and there is a limit to how fast.
+            val unseen = maxOf(route.first().time - from, 0) + maxOf(to - route.last().time, 0) + each.filter { (_, seconds) -> seconds > HOLE_S }.sumOf { it.second }
+            val fits = (shown ?: 0) * LONGER - length <= unseen * fastest
             val scale = when {
                 ratio < LONGER -> 1.0
                 ratio <= A_LITTLE_SHORTER -> ratio
@@ -105,7 +117,7 @@ public class RouteWay private constructor(
                 total += metres * scale
                 marks += Mark(next.time, total, next.height)
             }
-            return RouteWay(marks, sure = ratio >= LONGER)
+            return RouteWay(marks, sure = ratio >= LONGER && fits, shown ?: 0, lasted = maxOf((to - from).toDouble(), marks.last().time - marks.first().time))
         }
 
         private const val KM = 1_000.0

@@ -53,6 +53,8 @@ class BestTimesTest {
     fun `a route that doesn't go with the distance tells no time`() {
         assertEquals(emptyList(), times(route(2_000 to 4.0), shown = 5_000))
         assertEquals(3, times(route(2_000 to 4.0), shown = 8_000).size)
+        // A ride of 26 km in 70 minutes whose route has 9.4: 5 km in 37 minutes would be told next to 22 km an hour.
+        assertEquals(emptyList(), times(route(4_200 to 2.245), shown = 26_040, onFoot = false))
     }
 
     @Test

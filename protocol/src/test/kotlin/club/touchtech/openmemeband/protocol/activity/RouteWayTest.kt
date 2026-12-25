@@ -140,10 +140,37 @@ class RouteWayTest {
         // The phone keeps only the steps of its own routes, so the metres after the last one are missing, however long it stood there.
         val steps = going(1_249 to 4.0)
         assertEquals(5_003.0, assertNotNull(RouteWay.of(steps, 5_003, begin, steps.last().time + 90, onFoot = true)).metres, 0.5)
-        // Much shorter: there are holes, and what was gone took no less than this.
-        val holes = way(going(1_000 to 4.0), shown = 5_000)
-        assertTrue(holes.sure)
-        assertEquals(4_000.0, holes.metres, 0.5)
+    }
+
+    @Test
+    fun `what the route lacks of the distance has to fit into the time that it lacks`() {
+        val route = going(1_000 to 4.0)
+        // 4 km of the 5, with a place every five seconds from the beginning to the end: one of the two is wrong, and nobody knows which.
+        assertFalse(way(route, shown = 5_000).sure)
+        // Without the first four minutes, what is there took as long as it says.
+        val late = assertNotNull(RouteWay.of(route, 5_000, begin - 250, route.last().time, onFoot = true))
+        assertTrue(late.sure)
+        assertEquals(4_000.0, late.metres, 0.5)
+        val early = assertNotNull(RouteWay.of(route, 5_000, begin, route.last().time + 250, onFoot = true))
+        assertTrue(early.sure)
+        // A minute with no fixes in the middle: some 500 m could have been gone in it, but not 5 km.
+        val hole = route.filter { it.time - begin !in 400..460 }
+        assertEquals(listOf(true, false), listOf(5_000, 10_000).map { way(hole, shown = it).sure })
+    }
+
+    @Test
+    fun `the fastest of the part that is known isn't told when the workout was faster than that`() {
+        // 10 km in 50 minutes, and the route has 30 of them: 5 km in which each took 6 minutes. The other half took 4 each.
+        fun part(speed: Double, seconds: Int) = assertNotNull(RouteWay.of(going(seconds to speed), 10_000, begin, begin + 3_000, onFoot = true))
+        val slow = part(5_000 / 1_800.0, 1_800)
+        assertTrue(slow.sure)
+        assertEquals(listOf(null, null), listOf(1_000.0, 5_000.0).map { slow.fastest(it) })
+        val fast = part(5_000 / 1_200.0, 1_200)
+        assertEquals(listOf(240, 1_200), listOf(1_000.0, 5_000.0).map { fast.fastest(it)?.seconds })
+        // At the pace of the whole workout it can be the fastest, give or take what a route is off by.
+        assertEquals(330, part(1_000 / 330.0, 1_800).fastest(1_000.0)?.seconds)
+        // A long stop is part of what the workout took.
+        assertEquals(1_250 + 900, way(going(500 to 4.0, 900 to 0.0, 750 to 4.0)).fastest(5_000.0)?.seconds)
     }
 
     @Test
