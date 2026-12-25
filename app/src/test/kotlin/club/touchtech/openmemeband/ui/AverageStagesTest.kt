@@ -77,7 +77,7 @@ class AverageStagesTest : InTheMorning() {
             "Profundo" to listOf("1h 15m · 20%", "No seu normal: 1h 02m a 1h 22m"),
             "Leve" to listOf("3h 19m · 54%", "No seu normal: 3h 10m a 3h 38m"),
             "REM" to listOf("1h 16m · 20%", "No seu normal: 1h 02m a 1h 27m"),
-            "Acordado" to listOf("22 min · 6%", "No seu normal: 18 min a 27 min"),
+            "Acordado" to listOf("22 min · 6%", "No seu normal: 18 a 27 min"),
         )
         assertEquals("one line for each stage, and what they are the usual of", 5, usual().size)
         assertEquals("O seu normal aqui é o da média de noites com esta duração.", usual().last())
@@ -107,7 +107,7 @@ class AverageStagesTest : InTheMorning() {
         assertTold(
             "Profundo" to listOf("1h 00m · 15%", "Abaixo do seu normal: 1h 04m a 1h 19m"),
             "REM" to listOf("1h 16m · 20%", "No seu normal: 1h 05m a 1h 24m"),
-            "Acordado" to listOf("40 min · 10%", "Acima do seu normal: 21 min a 27 min"),
+            "Acordado" to listOf("40 min · 10%", "Acima do seu normal: 21 a 27 min"),
         )
     }
 
