@@ -1,7 +1,7 @@
 """Run after seed.py: adds body energy to the minutes, synthetic all-day sleep files (movement of every second and the breathing
-of each still stretch) for the last 60 nights, and what the band says of each workout: the other fields of its summary and the
-calories of every second.
-python seed_extra.py health.db"""
+of each still stretch) for the last NIGHTS (60 when not told), and what the band says of each workout: the other fields of its
+summary and the calories of every second.
+python seed_extra.py health.db [NIGHTS]"""
 import sqlite3,random,sys,zlib
 from struct import pack
 random.seed(11); db=sqlite3.connect(sys.argv[1]); c=db.cursor()
@@ -32,7 +32,7 @@ def night(a,b,stages):
         if said: out+=pk(0x0A,end,said)
     return out
 c.execute("delete from raw_files where subtype=8 and type=0")
-for a,b in sl[-60:]:
+for a,b in sl[-(int(sys.argv[2]) if len(sys.argv)>2 else 60):]:
     stages=c.execute("select start,end_ts,stage from sleep_stages where session=? order by start",(a,)).fetchall()
     # app ordinals AWAKE LIGHT DEEP REM are the file's own codes 0..3
     body=bytes([0b11110000,1])+pack("<II",a,b)+bytes([80])+pack("<HHI",60,3,a)+bytes([60,58,59])

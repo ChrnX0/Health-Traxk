@@ -20,7 +20,7 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.chartCard
-import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.standingOut
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.formatMinutes
 
@@ -50,8 +50,7 @@ internal fun WorkoutCaloriesCard(calories: WorkoutCalories, active: Int, total: 
             mirrorInRtl = true,
         ) { picked ->
             Columns(rates.size, 96.dp, 2.dp, title, line = usual?.let { it.perMinute.toFloat() / top }) { i ->
-                val color = if (i == calories.peak) c.move else c.move.copy(alpha = 0.45f)
-                rates[i]?.let { listOf(it.toFloat() / top to color.dimmedUnless(i == picked, picked != null)) }.orEmpty()
+                rates[i]?.let { listOf(it.toFloat() / top to c.move.standingOut(i == calories.peak, i == picked, picked != null)) }.orEmpty()
             }
         }
         LabelsAlong(listOf(clock(0), clock(minOf(rates.size * calories.stretchS, length))), Omb.text.meta, c.textSecondary)

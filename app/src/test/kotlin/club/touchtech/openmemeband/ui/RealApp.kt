@@ -43,6 +43,7 @@ import androidx.work.WorkManager
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
@@ -70,6 +71,9 @@ import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
+import org.junit.Rule
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -117,6 +121,12 @@ abstract class RealApp {
     /** What nobody caught. On a phone each of them closes the app; here it would only be a line in the log. */
     private val crashes = CopyOnWriteArrayList<String>()
     private var handlerBefore: Thread.UncaughtExceptionHandler? = null
+
+    /** The report of a test that failed has what the app wrote down as well: the screen it ended on seldom tells why. */
+    @get:Rule
+    val inTheReport = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) = System.err.println("The log of the app in $description:\n${LogBook.tail.value.joinToString("\n")}")
+    }
 
     @Before
     fun watchForCrashes() {
@@ -186,6 +196,7 @@ abstract class RealApp {
         runBlocking { FeatureSettings(app).update { FeatureState() } }
         emptyDatabase()
         for (dir in setOf(app.features.health.store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
+        app.features.health.store.forgetCache()
         SleepMarksStore.forgetCache()
         SleepAdjustmentsStore.forgetCache()
         WorkoutGps.users.value = emptySet()
@@ -373,11 +384,14 @@ abstract class RealApp {
         settle(1500)
     }
 
+    /** Whether the app waits as long as it says. Only for what tells the time by the clock on the wall while it waits: nobody can move that one ahead. */
+    protected open val inRealTime = false
+
     /** Lets the readers finish (real threads) and then the screen (the paused main looper). */
     protected fun settle(ms: Long) {
         val looper = shadowOf(Looper.getMainLooper())
         repeat((ms / 60).toInt().coerceAtLeast(1)) {
-            Thread.sleep(20)
+            if (inRealTime) Thread.sleep(20) else DelayClock.giveTime(20)
             looper.idleFor(Duration.ofMillis(60))
             // Nothing draws a frame here on its own, and Compose lays out what changed only when one is drawn.
             windows().forEach { view ->
@@ -535,17 +549,23 @@ abstract class RealApp {
         return done()
     }
 
+    /** Lets [time] go by for what the app does after a while: a stream ends five seconds after its page, a message goes away. */
+    protected fun pass(time: Duration) {
+        val end = DelayClock.now() + time.toNanos()
+        while (DelayClock.now() < end) settle(180)
+    }
+
     /** Waits until nothing has been asked of the health database for a second: from there on a test can count what is. */
     protected fun waitForReaders() {
         val store = app.features.health.store
         var last = store.operations()
-        var since = System.nanoTime()
+        var since = DelayClock.now()
         assertTrue("the database is never left alone", await {
             if (store.operations() != last) {
                 last = store.operations()
-                since = System.nanoTime()
+                since = DelayClock.now()
             }
-            System.nanoTime() - since > Duration.ofSeconds(1).toNanos()
+            DelayClock.now() - since > Duration.ofSeconds(1).toNanos()
         })
     }
 
@@ -679,11 +699,12 @@ abstract class RealApp {
     }
 
     companion object {
-        /** Before the app starts, because it opens Health Connect on its own. */
+        /** Before the app starts, because it opens Health Connect on its own, and goes to sleep by the clock there is. */
         @BeforeClass
         @JvmStatic
-        fun madeUpHealthConnect() {
+        fun beforeTheApp() {
             HealthConnectAccess.replacement = ::TourHealthConnect
+            DelayClock.install()
         }
 
         /** How the log tells that a task ended with an error, or that a message of the band was lost to one. */

@@ -39,6 +39,7 @@ import club.touchtech.openmemeband.data.RetentionPrefs
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.diagnostics.LogExport
 import club.touchtech.openmemeband.health.AssistantVault
+import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.LifeModeStore
@@ -356,9 +357,10 @@ internal fun GuidancePage() {
         value = withContext(Dispatchers.IO) {
             val store = HealthStore.get(context)
             val zone = ZoneId.systemDefault()
+            val today = LocalDate.now(zone)
             Learned(
                 SleepReferences.latest(context, store),
-                ReadinessCalc.days(store, listOf(LocalDate.now(zone)), zone).firstOrNull(),
+                ReadinessCalc.days(store, listOf(today), zone, history = DiscoveryHistory.upTo(context, store, today, zone)).firstOrNull(),
                 SportZonesStore.all(context).map { it.sport }.distinct().size,
                 SleepAdjustmentsStore.count(context),
             )

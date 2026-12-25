@@ -49,6 +49,10 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,10 +105,10 @@ class OpenedFromOutsideTest : InTheMorning() {
         return intentOfWidget(id)
     }
 
-    /** What a tap on the widget [id] starts, as it was last drawn. */
+    /** What a tap on the widget [id] starts, as it was last drawn. The app draws it again five seconds after something new came. */
     private fun intentOfWidget(id: Int): Intent {
         shadowOf(AppWidgetManager.getInstance(app)).getViewFor(id).findViewById<View>(R.id.widget_root).performClick()
-        return shadowOf(app).nextStartedActivity
+        return Intent(shadowOf(app).nextStartedActivity)
     }
 
     /** As Android's share sheet hands something over to one of the apps in it. */
@@ -417,12 +421,17 @@ class OpenedFromOutsideTest : InTheMorning() {
         }
     }
 
+    private fun drawing(): Set<Job> = HomeWidgets.scope.coroutineContext.job.children.toSet()
+
     /** A widget drawn when the night that ended yesterday was the last one, and since then another one has come. */
     private fun widgetOfYesterday(id: Int? = null): Int {
         for (back in 2L..20) night(back, "23:00" to "06:40")
         night(1, "22:00" to "07:10")
+        val always = drawing()
         HomeWidgets.setShowsSleep(app, true)
         val widget = generateSequence { put(SleepWidget::class.java) }.first { id == null || it == id }
+        // The app draws them in the background as well. Late, that would be with the night that comes next.
+        runBlocking { (drawing() - always).joinAll() }
         HomeWidgets.draw(app, SleepWidget::class.java, intArrayOf(widget))
         night(0, "23:00" to "06:10")
         return widget
@@ -431,9 +440,10 @@ class OpenedFromOutsideTest : InTheMorning() {
     @Test
     fun `the widget of sleep opens the night it shows`() {
         val widget = widgetOfYesterday()
+        val asDrawn = intentOfWidget(widget)
         open()
         go(Tab.BAND)
-        openFrom(intentOfWidget(widget))
+        openFrom(asDrawn)
         assertInFront("not drawn again since the last night came", "Sono")
         assertInFront("not drawn again since the last night came", "9h 10m")
         openFrom(intentOf(SleepWidget::class.java, widget))
@@ -446,10 +456,11 @@ class OpenedFromOutsideTest : InTheMorning() {
         val widget = widgetOfYesterday(BRIEFING)
         SleepBriefing.setEnabled(app, true)
         SleepBriefing.deliver(app)
+        val asDrawn = intentOfWidget(widget)
         open()
         openFrom(intentOf(BRIEFING))
         assertInFront("the notice", "7h 10m")
-        openFrom(intentOfWidget(widget))
+        openFrom(asDrawn)
         assertInFront("the widget", "9h 10m")
     }
 

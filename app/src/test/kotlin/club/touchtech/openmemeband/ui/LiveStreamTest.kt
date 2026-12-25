@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.BandMinute
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthHub
@@ -69,11 +70,11 @@ class LiveStreamTest : RealUse() {
         repeat(3) {
             ShadowSystemClock.advanceBy(Duration.ofSeconds(11))
             // Drawing moves the phone's clock three times as fast as the app's own looks at it go by, so nothing is drawn here.
-            val limit = System.nanoTime() + Duration.ofSeconds(20).toNanos()
+            val limit = DelayClock.now() + Duration.ofSeconds(20).toNanos()
             var gone = false
-            while (heardAt != SystemClock.elapsedRealtime() && System.nanoTime() < limit) {
+            while (heardAt != SystemClock.elapsedRealtime() && DelayClock.now() < limit) {
                 gone = gone || app.features.health.live.value == null
-                Thread.sleep(5)
+                DelayClock.giveTime(5)
             }
             assertEquals("not asked again, $asked requests", SystemClock.elapsedRealtime(), heardAt)
             assertFalse("it came and went", gone)
@@ -150,8 +151,7 @@ class LiveStreamTest : RealUse() {
         assertTrue("${texts()}", await { live() })
         val before = ended
         go(Route.MetricDetail(Metric.HEART_RATE))
-        val covered = System.nanoTime() + Duration.ofSeconds(8).toNanos()
-        assertTrue(await { System.nanoTime() > covered })
+        pass(Duration.ofSeconds(8))
         assertEquals("$asked requests: ${texts()}", before, ended)
         band.counters = band.counters.copy(heartRate = 93)
         assertSees("93 bpm")
