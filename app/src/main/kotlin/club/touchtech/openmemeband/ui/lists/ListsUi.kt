@@ -1,9 +1,7 @@
 package club.touchtech.openmemeband.ui.lists
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.KeepFirst
 import club.touchtech.openmemeband.ui.components.NoLineBreaks
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -103,7 +102,7 @@ internal fun FilledField(
                 val w = (if (focused) 2.dp else 1.dp).toPx()
                 drawLine(line, Offset(0f, size.height - w / 2), Offset(size.width, size.height - w / 2), w)
             }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Text(label, Modifier.forTheEye(), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = if (focused) c.primary else c.textSecondary)
         BasicTextField(
@@ -121,18 +120,17 @@ internal fun FilledField(
     }
 }
 
-/** An outlined box that opens a picker ("Date / Mon 30 Nov"). */
+/** A field that opens a picker ("Date / Mon 30 Nov"). It stands on a page or a sheet by itself, so it is a card like those around it. */
 @Composable
 internal fun PickerField(label: String, value: String, @DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Omb.colors
-    val shape = RoundedCornerShape(16.dp)
     Row(
         modifier
             .heightIn(min = 60.dp)
-            .clip(shape)
-            .border(BorderStroke(1.dp, c.textSecondary.copy(alpha = 0.5f)), shape)
+            .clip(OmbShapes.group)
+            .background(c.surfaceContainer)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

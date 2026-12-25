@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,5 +54,5 @@ internal fun OwnWindow(onDismiss: () -> Unit, window: @Composable () -> Unit) {
         SensitiveLock.locked.first { !it }
         unlocked = true
     }
-    if (unlocked && tab?.wait != true) window()
+    if (unlocked && tab?.wait != true) CompositionLocalProvider(LocalNamesOfLine provides null, window)
 }

@@ -64,7 +64,6 @@ import club.touchtech.openmemeband.ui.alerts.rememberPermissionFlow
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.rememberNow
-import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -78,6 +77,7 @@ import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.switched
@@ -351,38 +351,48 @@ private fun WeatherHero(s: FeatureState, snapshots: Map<WeatherPlace, WeatherSna
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primary).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.Top) {
+        Row(verticalAlignment = if (snap == null) Alignment.CenterVertically else Alignment.Top) {
             Column(Modifier.weight(1f).saidAsOne()) {
                 val place = s.weatherPlace
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (place != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (s.weatherFollow) Icon(painterResource(R.drawable.ic_gps_fixed), stringResource(R.string.bandsettings_place_follow), Modifier.size(14.dp), tint = c.onPrimary)
                     Text(
-                        if (place != null) stringResource(R.string.bandsettings_weather_place_now, place.name) else stringResource(R.string.feat_weather_no_place),
+                        if (snap == null) place.name else stringResource(R.string.bandsettings_weather_place_now, place.name),
                         style = Omb.text.chip,
                         color = c.onPrimary,
                     )
                 }
-                // Without a forecast, the line under it says why.
-                FigureText(
-                    snap?.let { stringResource(R.string.bandsettings_weather_temp, s.shown(it.current.temperatureC)) },
-                    Omb.text.figureHero.copy(fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = (-0.025).em),
-                    c.onPrimary, told = true,
-                )
-                val today = snap?.daily?.firstOrNull()
-                val humidity = snap?.current?.humidityPercent
-                Text(
-                    when {
-                        !s.weatherOn -> stringResource(R.string.band_weather_off)
-                        today != null && humidity != null -> stringResource(R.string.bandsettings_weather_range, s.shown(today.maxC), s.shown(today.minC), humidity)
-                        today != null -> stringResource(R.string.bandsettings_weather_range_only, s.shown(today.maxC), s.shown(today.minC))
-                        humidity != null -> stringResource(R.string.bandsettings_weather_humidity, humidity)
-                        snap != null -> stringResource(R.string.bandsettings_weather_no_forecast)
-                        place == null -> stringResource(R.string.bandsettings_weather_pick_place)
-                        else -> stringResource(R.string.bandsettings_weather_waiting)
-                    },
-                    style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
-                    color = c.onPrimary,
-                )
+                if (snap == null) {
+                    // Without a forecast there is no figure: why stands in its place.
+                    WholeText(
+                        stringResource(
+                            when {
+                                !s.weatherOn -> R.string.band_weather_off
+                                place == null -> R.string.bandsettings_weather_pick_place
+                                else -> R.string.bandsettings_weather_waiting
+                            },
+                        ),
+                        Omb.text.hero, c.onPrimary,
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.bandsettings_weather_temp, s.shown(snap.current.temperatureC)),
+                        style = Omb.text.figureHero.copy(fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = (-0.025).em),
+                        color = c.onPrimary,
+                    )
+                    val today = snap.daily.firstOrNull()
+                    val humidity = snap.current.humidityPercent
+                    Text(
+                        when {
+                            today != null && humidity != null -> stringResource(R.string.bandsettings_weather_range, s.shown(today.maxC), s.shown(today.minC), humidity)
+                            today != null -> stringResource(R.string.bandsettings_weather_range_only, s.shown(today.maxC), s.shown(today.minC))
+                            humidity != null -> stringResource(R.string.bandsettings_weather_humidity, humidity)
+                            else -> stringResource(R.string.bandsettings_weather_no_forecast)
+                        },
+                        style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
+                        color = c.onPrimary,
+                    )
+                }
             }
             val condition = snap?.current?.condition
             Icon(painterResource(conditionIcon(condition)), condition?.let { stringResource(conditionName(it)) }, Modifier.size(56.dp), tint = c.sunContainer)

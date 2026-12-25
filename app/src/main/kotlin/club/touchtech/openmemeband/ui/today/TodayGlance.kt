@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.wordWidth
 import club.touchtech.openmemeband.ui.discoveries.amount
@@ -292,7 +293,7 @@ private fun VitalTile(v: Vital, onClick: (() -> Unit)?) {
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.saidAsOne()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.nameOfCell(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(v.metric.icon), null, Modifier.size(16.dp), tint = v.metric.tint())
             Text(stringResource(v.metric.shortTitle), Modifier.weight(1f), style = Omb.text.rowSub, color = c.textSecondary)
             v.quality?.let { QualityMark(it, label = false) }

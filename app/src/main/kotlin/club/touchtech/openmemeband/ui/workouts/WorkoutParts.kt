@@ -50,6 +50,7 @@ import club.touchtech.openmemeband.ui.components.NO_FIGURE
 import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -118,9 +119,9 @@ internal fun whenText(epoch: Long, inside: Boolean = false): String = stringReso
 
 /** A small label above a value, as the stat grids use, and what is said about it under the value. */
 @Composable
-internal fun StatCell(label: String, value: String, labelColor: Color, valueColor: Color, modifier: Modifier = Modifier, note: String? = null) {
-    Column(modifier.saidAsOne()) {
-        Text(label, style = Omb.text.meta, color = labelColor)
+private fun StatCell(label: String, value: String, labelColor: Color, valueColor: Color, note: String?) {
+    Column(Modifier.saidAsOne()) {
+        Text(label, Modifier.nameOfCell(), style = Omb.text.meta, color = labelColor)
         Text(value, style = Omb.text.cardTitle, color = valueColor)
         if (note != null) Text(note, style = Omb.text.meta, color = labelColor)
     }
@@ -135,7 +136,7 @@ internal fun StatGrid(cells: List<Pair<String, String>>, maxColumns: Int, labelC
 @Composable
 internal fun MeasureGrid(cells: List<Measure>, maxColumns: Int, labelColor: Color, valueColor: Color, rowGap: Dp, colGap: Dp = 8.dp) =
     EvenColumns(if (largeText) minOf(maxColumns, 2) else maxColumns, colGap, lineGap = rowGap) {
-        cells.forEach { StatCell(it.label, it.value, labelColor, valueColor, note = it.note) }
+        cells.forEach { StatCell(it.label, it.value, labelColor, valueColor, it.note) }
     }
 
 /** A figure with its unit underneath ("28:41" over "time"). */

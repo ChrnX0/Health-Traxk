@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -183,20 +182,13 @@ internal val largeText: Boolean
 internal val lowWindow: Boolean
     @Composable get() = LocalWindowInfo.current.containerDpSize.height < 480.dp
 
-/** Two cards at regular widths, one per row when the available text area is narrow. */
+/** Two cards at regular widths, as tall as each other, or one per row when the available text area is narrow. */
 @Composable
 fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < 340.dp || largeText) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                first(Modifier.fillMaxWidth().height(IntrinsicSize.Min))
-                second(Modifier.fillMaxWidth().height(IntrinsicSize.Min))
-            }
-        } else {
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                first(Modifier.weight(1f))
-                second(Modifier.weight(1f))
-            }
+        EvenColumns(if (maxWidth < 340.dp || largeText) 1 else 2, gap = 10.dp, always = true) {
+            first(Modifier)
+            second(Modifier)
         }
     }
 }

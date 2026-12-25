@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutModifier
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
@@ -85,26 +89,67 @@ private fun MeasureScope.drawnSmaller(part: Measurable, constraints: Constraints
 }
 
 /**
- * [cells] of the same width, up to [most] to a line, and fewer where a word of one of them would be split. The words decide, so it is right for
- * any text size and any window. The cells of a line are as tall as the tallest. With [stretch], the last line has no empty place: its cells share it.
+ * [cells] of the same width, up to [most] to a line, and fewer where a word of one of them would be split, unless there are to be [always] as many. The
+ * words decide, so it is right for any text size and any window. The cells of a line are as tall as the tallest, and what stands under each [nameOfCell]
+ * begins at one height. With [stretch], the last line has no empty place: its cells share it.
  */
 @Composable
-internal fun EvenColumns(most: Int, gap: Dp, modifier: Modifier = Modifier, lineGap: Dp = gap, stretch: Boolean = false, cells: @Composable () -> Unit) =
-    Layout(cells, modifier.fillMaxWidth(), EvenPolicy(most, gap, lineGap, stretch))
+internal fun EvenColumns(
+    most: Int, gap: Dp, modifier: Modifier = Modifier, lineGap: Dp = gap, stretch: Boolean = false, always: Boolean = false, cells: @Composable () -> Unit,
+) {
+    val names = remember { NamesOfLine() }
+    Layout({ CompositionLocalProvider(LocalNamesOfLine provides names, cells) }, modifier.fillMaxWidth(), EvenPolicy(most, gap, lineGap, stretch, always, names))
+}
 
-private data class EvenPolicy(val most: Int, val gap: Dp, val lineGap: Dp, val stretch: Boolean) : MeasurePolicy {
+/** For what stands over the figure of a cell: the figures of a line stay on one line where one name takes two lines and another one. Elsewhere it changes nothing. */
+@Composable
+internal fun Modifier.nameOfCell(): Modifier = LocalNamesOfLine.current?.let { then(it.name) } ?: this
+
+/** Null in a window of its own: what a cell opens is in no line. */
+internal val LocalNamesOfLine = staticCompositionLocalOf<NamesOfLine?> { null }
+
+/** How tall the names are in the line of cells that is being measured. */
+internal class NamesOfLine {
+    private var tallest = 0
+    private var room = 0
+
+    val name = object : LayoutModifier {
+        override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int {
+            val own = measurable.maxIntrinsicHeight(width)
+            tallest = maxOf(tallest, own)
+            return maxOf(own, room)
+        }
+
+        // Compose measures again whatever was asked for its height, also where the line hands it the same room as before.
+        override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+            val laid = measurable.measure(constraints)
+            return layout(laid.width, maxOf(laid.height, room)) { laid.placeRelative(0, 0) }
+        }
+    }
+
+    /** The [height] of a line's cells once their names are as tall as the tallest: they are asked for it again when that is known. */
+    fun evened(height: () -> Int): Int {
+        tallest = 0
+        room = 0
+        val own = height()
+        room = tallest
+        return if (room == 0) own else height()
+    }
+}
+
+private data class EvenPolicy(val most: Int, val gap: Dp, val lineGap: Dp, val stretch: Boolean, val always: Boolean, val names: NamesOfLine) : MeasurePolicy {
     private fun List<IntrinsicMeasurable>.longestWord() = maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
 
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val between = gap.roundToPx()
-        val longest = measurables.longestWord()
+        val longest = if (always) 0 else measurables.longestWord()
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxIntrinsicWidth(measurables, Constraints.Infinity)
         fun share(columns: Int) = (width - between * (columns - 1)) / columns
         // Three to a line and one alone under them would look like a mistake.
         val columns = (most downTo 2).firstOrNull { share(it) >= longest && (it == 2 || it == most || measurables.size % it != 1) } ?: 1
         val lines = measurables.chunked(columns).map { line ->
             val wide = share(if (stretch) line.size else columns)
-            val tall = line.maxOf { it.maxIntrinsicHeight(wide) }
+            val tall = names.evened { line.maxOf { it.maxIntrinsicHeight(wide) } }
             line.map { it.measure(Constraints(minWidth = wide, maxWidth = wide, minHeight = tall)) }
         }
         val heights = lines.map { line -> line.maxOf { it.height } }

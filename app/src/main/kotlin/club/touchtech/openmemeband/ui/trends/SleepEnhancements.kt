@@ -308,7 +308,7 @@ internal fun SleepMarkSheet(session: HealthStore.Sleep, whenText: String, onPick
 
 /** Sessions hidden with [SleepMarkSheet], each with a way back. */
 @Composable
-internal fun HiddenSleepsSheet(hidden: List<HealthStore.Sleep>, whenText: (HealthStore.Sleep) -> String, onRestore: (HealthStore.Sleep) -> Unit, onDismiss: () -> Unit) {
+internal fun HiddenSleepsSheet(hidden: List<HealthStore.Sleep>, whenText: @Composable (HealthStore.Sleep) -> String, onRestore: (HealthStore.Sleep) -> Unit, onDismiss: () -> Unit) {
     OmbSheet(onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.traxk_mark_hidden_title), style = Omb.text.sheetTitle, color = Omb.colors.text)

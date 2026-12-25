@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -53,7 +52,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ago
-import club.touchtech.openmemeband.ui.today.fullDate
+import club.touchtech.openmemeband.ui.today.dayName
 import java.time.Instant
 import java.time.ZoneId
 
@@ -289,7 +288,7 @@ internal fun historyTitle(history: HealthConnectExport.History): String =
 /** The day that the history got to, once some of it went. */
 @Composable
 private fun reachedDay(history: HealthConnectExport.History): String? = history.next?.takeIf { it > history.from }
-    ?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(fullDate(LocalConfiguration.current.locales[0])) }
+    ?.let { dayName(Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).toLocalDate(), inside = true) }
 
 /** How far the history got, by the day that it got to. */
 @Composable

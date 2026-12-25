@@ -48,6 +48,7 @@ import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -58,8 +59,8 @@ import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.axisHours
+import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.firstInText
-import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.today.monthFormat
 import club.touchtech.openmemeband.ui.today.ShortDate
 import kotlinx.coroutines.Dispatchers
@@ -151,15 +152,11 @@ internal fun RibbonFieldScreen(model: RibbonFieldViewModel = viewModel(), health
         }
         item(key = "field") {
             SettingsCard(null) {
-                val format = fullDate(locale())
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { back++ }) {
                         Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.trends_prev_period), tint = Omb.colors.text)
                     }
-                    Text(
-                        stringResource(R.string.field_from_to, window.start.format(format), window.endInclusive.format(format)),
-                        Modifier.weight(1f), style = Omb.text.rowTitle, color = Omb.colors.text, textAlign = TextAlign.Center,
-                    )
+                    WholeText(dateRange(window.start, window.endInclusive), Omb.text.rowTitle, Omb.colors.text, Modifier.weight(1f), TextAlign.Center)
                     IconButton(onClick = { back-- }, enabled = back > 0) {
                         Icon(
                             painterResource(R.drawable.ic_chevron_right), stringResource(R.string.trends_next_period),

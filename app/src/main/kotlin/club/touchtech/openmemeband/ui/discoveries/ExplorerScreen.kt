@@ -70,6 +70,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.Track
+import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.shortRange
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.LocalDate
@@ -378,7 +379,6 @@ private fun LineTitle(measure: Measure, values: List<Double?>) {
 @Composable
 private fun pairRows(pair: MeasurePair): List<TableRow> {
     val language = uiLocale()
-    val format = remember(language) { ShortDate.YEAR.format(language) }
     val name1 = measureName(pair.first)
     val name2 = measureName(pair.second)
     val short = remember(language) { ShortDate.DAY.format(language) }
@@ -386,6 +386,6 @@ private fun pairRows(pair: MeasurePair): List<TableRow> {
     val later = List(pair.b.size) { i -> if (pair.lag == 0) name2 else stringResource(R.string.explore_on_day, name2, pair.day(i + pair.lag).format(short)) }
     return pair.a.indices.reversed().filter { pair.a[it] != null || pair.b[it] != null }.map { i ->
         val parts = listOfNotNull(pair.a[i]?.let { "$name1: ${measureText(pair.first, it)}" }, pair.b[i]?.let { "${later[i]}: ${measureText(pair.second, it)}" })
-        TableRow(pair.day(i).format(format), parts.joinToString(". "))
+        TableRow(dayName(pair.day(i)), parts.joinToString(". "))
     }
 }
