@@ -6,11 +6,16 @@ import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.request.ChangesTokenRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
+import androidx.health.connect.client.response.ChangesResponse
+import androidx.health.connect.client.response.InsertRecordsResponse
+import androidx.health.connect.client.response.ReadRecordsResponse
 import androidx.health.connect.client.testing.FakeHealthConnectClient
 import androidx.health.connect.client.testing.FakePermissionController
 import androidx.health.connect.client.time.TimeRangeFilter
 import java.time.Instant
+import kotlin.reflect.KClass
 import org.robolectric.RuntimeEnvironment
 
 /** Health Connect made up: Google's fake client, every type available, and other apps that write to it. */
@@ -21,6 +26,12 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
 
     /** Features this phone's Health Connect lacks. */
     var missing: Set<Int> = emptySet()
+
+    /** One call of the app: it [writes] or reads, and [takesBack] the records with these names. */
+    class Call(val writes: Boolean, val takesBack: List<String> = emptyList())
+
+    /** Hears of every call the app makes, before it is answered. What it throws is what the app gets. */
+    var onCall: (Call) -> Unit = {}
 
     /** The most places of routes that came back in one answer, which the app had to have room for at once. */
     var mostPlaces = 0
@@ -35,10 +46,40 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
     }
 
     private val answers = object : HealthConnectClient by fake {
-        override suspend fun <T : Record> readRecords(request: ReadRecordsRequest<T>) = fake.readRecords(request).also { note(it.records) }
+        private fun reads() = onCall(Call(writes = false))
+
+        override suspend fun insertRecords(records: List<Record>): InsertRecordsResponse {
+            onCall(Call(writes = true))
+            return fake.insertRecords(records)
+        }
+
+        override suspend fun deleteRecords(recordType: KClass<out Record>, recordIdsList: List<String>, clientRecordIdsList: List<String>) {
+            onCall(Call(writes = true, takesBack = recordIdsList + clientRecordIdsList))
+            fake.deleteRecords(recordType, recordIdsList, clientRecordIdsList)
+        }
+
+        override suspend fun deleteRecords(recordType: KClass<out Record>, timeRangeFilter: TimeRangeFilter) {
+            onCall(Call(writes = true))
+            fake.deleteRecords(recordType, timeRangeFilter)
+        }
+
+        override suspend fun <T : Record> readRecords(request: ReadRecordsRequest<T>): ReadRecordsResponse<T> {
+            reads()
+            return fake.readRecords(request).also { note(it.records) }
+        }
+
+        override suspend fun getChangesToken(request: ChangesTokenRequest): String {
+            reads()
+            return fake.getChangesToken(request)
+        }
+
         override suspend fun getChanges(changesToken: String) = getChanges(changesToken, fake.pageSizeGetChanges)
-        override suspend fun getChanges(changesToken: String, pageSize: Int) = fake.getChanges(changesToken, minOf(pageSize, fake.pageSizeGetChanges))
-            .also { answer -> note(answer.changes.mapNotNull { (it as? UpsertionChange)?.record }) }
+
+        override suspend fun getChanges(changesToken: String, pageSize: Int): ChangesResponse {
+            reads()
+            return fake.getChanges(changesToken, minOf(pageSize, fake.pageSizeGetChanges))
+                .also { answer -> note(answer.changes.mapNotNull { (it as? UpsertionChange)?.record }) }
+        }
     }
 
     override fun client(): HealthConnectClient = answers
@@ -54,7 +95,7 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
         }
     }
 
-    fun allow(vararg types: kotlin.reflect.KClass<out Record>, more: Set<String> = emptySet()) =
+    fun allow(vararg types: KClass<out Record>, more: Set<String> = emptySet()) =
         permissions.replaceGrantedPermissions(types.mapTo(HashSet()) { HealthPermission.getReadPermission(it) } + more)
 
     /** [app] takes back all it wrote of a type. Told a time range instead, the fake client would take back everybody's, which Android doesn't. */

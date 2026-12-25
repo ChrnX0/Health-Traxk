@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ActivityIntensityRecord
+import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
@@ -554,6 +555,33 @@ class HealthConnectWriteTest {
         export.export()
         assertEquals(emptySet<String>(), workoutsThere())
         assertEquals(setOf("vo2-$hour"), ids(connect.there<Vo2MaxRecord>()))
+    }
+
+    @Test
+    fun `one kind sent again leaves out what another app has too`() = runBlocking {
+        val shared = hour - 90 * 86_400
+        store.putWorkout(workout(shared).copy(ascentM = 80), "band")
+        store.putWorkout(workout(hour).copy(ascentM = 40), "band")
+        ranWithAnotherApp(shared)
+        export.exportAll()
+        assertEquals(setOf("climb-$hour"), ids(connect.there<ElevationGainedRecord>()))
+        export.exportCategory(HealthPermission.getWritePermission(ElevationGainedRecord::class))
+        assertEquals(setOf("climb-$hour"), ids(connect.there<ElevationGainedRecord>()))
+    }
+
+    @Test
+    fun `a part Health Connect won't let go keeps its workout there, and no other`() = runBlocking {
+        val starts = List(4) { hour - (it + 1) * 86_400 }
+        starts.forEach { store.putWorkout(workout(it).copy(ascentM = 40), "band") }
+        export.exportAll()
+        starts.forEach { ranWithAnotherApp(it) }
+        connect.onCall = { require("health-traxk-climb-${starts[1]}" !in it.takesBack) { "not now" } }
+        export.exportAll()
+        assertEquals(setOf("workout-${starts[1]}"), workoutsThere())
+        assertEquals(setOf("climb-${starts[1]}"), ids(connect.there<ElevationGainedRecord>()))
+        connect.onCall = {}
+        export.exportAll()
+        assertEquals(emptySet<String>(), workoutsThere() + ids(connect.there<ElevationGainedRecord>()))
     }
 
     @Test
