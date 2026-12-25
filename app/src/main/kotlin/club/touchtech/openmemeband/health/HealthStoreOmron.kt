@@ -1,0 +1,143 @@
+package club.touchtech.openmemeband.health
+
+import android.content.ContentValues
+import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.protocol.omron.BodyReading
+import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.protocol.omron.OmronReading
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
+import club.touchtech.openmemeband.protocol.omron.PressureReading
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+// What the person's own scale and blood pressure monitor measured, read from the devices themselves: never mixed with what the band recorded.
+// One subject of [HealthStore], which holds the database itself.
+
+/**
+ * A measurement as this phone keeps it. [id] is the hour on the device's clock, on a scale with its own count beside it: this way the same one
+ * read twice is one, wherever the phone is by then. [tz] is seconds from UTC.
+ */
+internal data class OwnReading<out T : OmronReading>(val id: Long, val at: Long, val tz: Int, val reading: T)
+
+private val OmronModel.table: String get() = if (this == OmronModel.SCALE) "body_readings" else "pressure_readings"
+
+/** In `deleted_records`, a measurement of each device by its id, and not a stretch of time as most kinds are. */
+private val OmronModel.deleted: Int get() = if (this == OmronModel.SCALE) 4 else 5
+
+private val OmronReading.model: OmronModel get() = if (this is BodyReading) OmronModel.SCALE else OmronModel.PRESSURE
+
+private val OmronReading.id: Long get() = at.toEpochSecond(ZoneOffset.UTC).let { if (this is BodyReading) it shl 16 or number.toLong() else it }
+
+private fun clock(seconds: Long): LocalDateTime = LocalDateTime.ofEpochSecond(seconds, 0, ZoneOffset.UTC)
+
+private fun ContentValues.put(reading: OmronReading) = when (reading) {
+    is BodyReading -> {
+        put("number", reading.number)
+        put("kg", reading.kg)
+        put("fat", reading.fat)
+        put("muscle", reading.muscle)
+        put("visceral", reading.visceral)
+        put("bmr", reading.bmr)
+        put("bmi", reading.bmi)
+    }
+    is PressureReading -> {
+        put("systolic", reading.systolic)
+        put("diastolic", reading.diastolic)
+        put("pulse", reading.pulse)
+        put("moved", reading.moved)
+        put("irregular", reading.irregular)
+        put("cuff_well", reading.cuffWell)
+        put("wrist_well", reading.wristWell)
+    }
+}
+
+/**
+ * Keeps those of the [records] that aren't here yet, but for what the person deleted. The devices know no time zone, so their hours are taken
+ * as those of [zone]. Returns how many came new; with none, nobody is told that the store changed.
+ */
+internal fun HealthStore.putOmron(records: List<OmronRecord>, zone: ZoneId = ZoneId.systemDefault()): Int {
+    var new = 0
+    tx { db ->
+        val deleted = OmronModel.entries.associateWith { model ->
+            db.rawQuery("SELECT start FROM deleted_records WHERE kind = ${model.deleted}", null).use { c -> c.map { it.getLong(0) } }.toSet()
+        }
+        records.filter { it.reading.id !in deleted.getValue(it.reading.model) }.forEach { record ->
+            val time = record.reading.at.atZone(zone)
+            val values = ContentValues().apply {
+                put("id", record.reading.id)
+                put("at", time.toEpochSecond())
+                put("tz", time.offset.totalSeconds)
+                put(record.reading)
+                put("raw", record.bytes.toHexString())
+            }
+            if (db.insertWithOnConflict(record.reading.model.table, null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1L) new++
+        }
+    }
+    if (new > 0) notifyChanged()
+    return new
+}
+
+private fun HealthStore.readings(model: OmronModel, columns: String, from: Long, to: Long, limit: Int) = readableDatabase.rawQuery(
+    "SELECT id, at, tz, $columns FROM ${model.table} WHERE at >= ? AND at < ? ORDER BY at DESC, id DESC LIMIT ?",
+    arrayOf(from.toString(), to.toString(), limit.toString()),
+)
+
+/** What the scale measured from [from] until [to], newest first. */
+internal fun HealthStore.bodyReadings(from: Long, to: Long, limit: Int = Int.MAX_VALUE): List<OwnReading<BodyReading>> =
+    readings(OmronModel.SCALE, "kg, fat, muscle, visceral, bmr, bmi, number", from, to, limit).use { c ->
+        c.map {
+            val id = it.getLong(0)
+            OwnReading(id, it.getLong(1), it.getInt(2), BodyReading(clock(id shr 16), it.getDouble(3), it.dbl(4), it.dbl(5), it.int(6), it.int(7), it.dbl(8), it.getInt(9)))
+        }
+    }
+
+/** What the monitor measured from [from] until [to], newest first. */
+internal fun HealthStore.pressureReadings(from: Long, to: Long, limit: Int = Int.MAX_VALUE): List<OwnReading<PressureReading>> =
+    readings(OmronModel.PRESSURE, "systolic, diastolic, pulse, moved, irregular, cuff_well, wrist_well", from, to, limit).use { c ->
+        c.map {
+            val id = it.getLong(0)
+            fun yes(column: Int) = it.getInt(column) == 1
+            OwnReading(id, it.getLong(1), it.getInt(2), PressureReading(clock(id), it.getInt(3), it.getInt(4), it.getInt(5), yes(6), yes(7), yes(8), yes(9)))
+        }
+    }
+
+/** Deletes those that [where] finds and remembers them, so that the next reading of the device doesn't bring them back. */
+private fun delete(db: SQLiteDatabase, model: OmronModel, where: String, vararg args: Long): Int {
+    val values = args.map(Long::toString).toTypedArray()
+    db.execSQL("INSERT OR REPLACE INTO deleted_records (kind, start, end_ts) SELECT ${model.deleted}, id, at FROM ${model.table} WHERE $where", values)
+    return db.delete(model.table, where, values)
+}
+
+/** Deletes one, as when the scale took somebody else for the person. */
+internal fun HealthStore.deleteOmron(model: OmronModel, id: Long) {
+    var deleted = 0
+    tx { deleted = delete(it, model, "id = ?", id) }
+    if (deleted > 0) notifyChanged()
+}
+
+private const val IN_RANGE = "at >= ? AND at <= ?"
+
+/** How many measurements of both devices [deleteOmronRange] would delete. */
+internal fun HealthStore.countOmronRange(from: Long, to: Long): Int = OmronModel.entries.sumOf { model ->
+    readableDatabase.rawQuery("SELECT COUNT(*) FROM ${model.table} WHERE $IN_RANGE", arrayOf(from.toString(), to.toString())).use { it.moveToFirst(); it.getInt(0) }
+}
+
+/** Deletes what both devices measured from [from] to [to], Unix seconds. */
+internal fun HealthStore.deleteOmronRange(from: Long, to: Long): Int {
+    var deleted = 0
+    tx { db -> deleted = OmronModel.entries.sumOf { delete(db, it, IN_RANGE, from, to) } }
+    if (deleted > 0) notifyChanged()
+    return deleted
+}
+
+/** Leaves nothing that a [model] measured, not even which ones were deleted: what the device still has may all come again. */
+internal fun HealthStore.forgetOmron(model: OmronModel): Int {
+    var gone = 0
+    tx { db ->
+        gone = db.delete(model.table, "1", null)
+        db.delete("deleted_records", "kind = ${model.deleted}", null)
+    }
+    if (gone > 0) notifyChanged()
+    return gone
+}

@@ -82,6 +82,8 @@ object HealthDataExport {
         Table("band_usage", "at", null, { listOf(Extra("what") { BandUse.word(it.usageLine()) }) }),
         Table("cpap_nights", "evening", null, day = true),
         Table("cpap_events", "start", null, { listOf(Extra("evening_date") { c -> LocalDate.ofEpochDay(c.getLong(c.getColumnIndexOrThrow("evening"))).toString() }) }),
+        Table("body_readings", "at", "tz"),
+        Table("pressure_readings", "at", "tz"),
     )
 
     private val iso = DateTimeFormatter.ISO_OFFSET_DATE_TIME
