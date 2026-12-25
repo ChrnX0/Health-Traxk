@@ -42,7 +42,7 @@ class TwoAtOnceTest : InTheMorning() {
         for (back in 1L..7) night(back, "23:00" to "06:30")
         night(0, "23:00" to "03:00")
         twice({ night(0, "04:00" to "06:30") }) { MorningNotification.maybeNotifyLatestNight(it, store) }
-        assertTrue(told(41081), "1h 00m shorter" in told(41081))
+        assertTrue(told(41081), "You slept 6h 30m" in told(41081))
     }
 
     @Test

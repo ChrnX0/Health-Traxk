@@ -185,7 +185,7 @@
     <string name="settings_state_connecting_sub">Aguardando a conexão com a pulseira.</string>
     <string name="settings_state_no_answer">Sem resposta</string>
     <string name="settings_state_no_answer_sub">A pulseira não respondeu a esta consulta.</string>
-    <string name="settings_state_not_offered_sub">Opção indisponível no firmware conectado.</string>
+    <string name="settings_state_not_offered_sub">Esta versão da pulseira não tem esta opção.</string>
     <string name="set_hr_title">Frequência cardíaca</string>
     <string name="set_hr_on">Medir durante o dia</string>
     <string name="set_hr_interval">Intervalo entre medições</string>
@@ -245,10 +245,8 @@
     <string name="h_no_workouts_title">Sem treinos</string>
     <string name="h_no_workouts_body">Comece por aqui ou pela pulseira. Ao ar livre, o GPS do celular grava o trajeto, que aparece aqui também.</string>
     <string name="h_steps">Passos</string>
-    <string name="h_pace">Ritmo</string>
     <string name="h_cadence">Cadência</string>
     <string name="h_ascent">Ganho de elevação</string>
-    <string name="h_effect">Efeito do treino</string>
     <string name="h_load">Carga</string>
     <string name="h_route">Percurso</string>
     <string name="h_trend_week">Semana</string>
@@ -270,7 +268,6 @@
     <string name="h_import_title">Importar do Mi Fitness</string>
     <string name="h_import_choose">Selecionar os arquivos</string>
     <string name="h_import_hc">Vão sozinhos para a Conexão Saúde só os últimos 30\u00A0dias. Toque abaixo para enviar todo o histórico.</string>
-    <string name="h_import_start">Importar</string>
     <string name="h_import_password">Senha</string>
     <string name="chart_next_value">Próximo valor</string>
     <string name="chart_previous_value">Valor anterior</string>

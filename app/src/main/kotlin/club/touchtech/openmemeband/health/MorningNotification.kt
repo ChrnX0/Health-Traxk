@@ -6,6 +6,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -16,6 +17,7 @@ import club.touchtech.openmemeband.protocol.activity.Guidance
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
 import club.touchtech.openmemeband.says
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import java.time.LocalDate
@@ -32,6 +34,27 @@ internal fun nightMoved(context: Context, id: Int, text: String, toldMinutes: In
     val shown = context.getSystemService(NotificationManager::class.java)?.activeNotifications?.firstOrNull { it.id == id }
     return if (shown != null) shown.notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() != text
     else toldMinutes > 0 && minutes != null && minutes - toldMinutes >= GREW_MIN
+}
+
+/** An observation in words, the same on the notice and on the page. */
+internal fun MorningSummary.Observation.words(resources: Resources): String {
+    val slept = formatMinutes(measuredMinutes)
+    val off = formatMinutes(primaryMinutes)
+    fun usual(minutes: Int) = resources.onDays(formatMinutes(minutes), usualOf)
+    return when (kind) {
+        MorningSummary.Kind.SLEEP_SHORT -> resources.getString(R.string.traxk_morning_sleep_short, slept, off, usual(referenceMinutes))
+        MorningSummary.Kind.SLEEP_LONG -> resources.getString(R.string.traxk_morning_sleep_long, slept, off, usual(referenceMinutes))
+        MorningSummary.Kind.SLEEP_ON_TARGET ->
+            resources.getString(R.string.traxk_morning_sleep_on_target, slept, formatMinutes(usualRange.first), usual(usualRange.last))
+        MorningSummary.Kind.SLEEP_MEASURED -> resources.getString(R.string.traxk_morning_sleep, slept)
+        MorningSummary.Kind.SLEEP_MISSING -> resources.getString(R.string.traxk_morning_sleep_missing)
+        MorningSummary.Kind.BEDTIME_LATE -> resources.getString(R.string.traxk_morning_bedtime_late, off)
+        MorningSummary.Kind.BEDTIME_EARLY -> resources.getString(R.string.traxk_morning_bedtime_early, off)
+        MorningSummary.Kind.BEDTIME_CLOSE -> resources.getString(R.string.traxk_morning_bedtime_close)
+        MorningSummary.Kind.COVERAGE_LOW, MorningSummary.Kind.COVERAGE_GOOD ->
+            if (gapCount == 0) resources.getString(R.string.traxk_morning_coverage, coveragePercent)
+            else resources.counted(R.plurals.traxk_morning_coverage_gaps, gapCount, coveragePercent)
+    }
 }
 
 /**
@@ -73,36 +96,12 @@ internal object MorningNotification {
             confidence = confidence,
         ).let { Guidance.morning(it, GuidancePrefs.morning(context), latest.date.dayOfWeek) } ?: return
         val body = if (observations.isNotEmpty()) {
-            observations.joinToString(" ") { formatObservation(context, it) }
+            observations.joinToString(" ") { it.words(context.resources) }
         } else {
             val minutes = latest.sleptMinutes ?: return
-            context.getString(R.string.traxk_morning_notif_fallback, formatHm(context, minutes))
+            context.getString(R.string.traxk_morning_sleep, formatMinutes(minutes))
         }
         postIfNew(context, night.start, night.end, body, latest.sleptMinutes, latest.date)
-    }
-
-    private fun formatHm(context: Context, minutes: Int): String =
-        formatMinutes(minutes)
-
-    private fun formatObservation(context: Context, obs: MorningSummary.Observation): String = when (obs.kind) {
-        MorningSummary.Kind.SLEEP_SHORT ->
-            context.getString(R.string.traxk_morning_sleep_short, formatHm(context, obs.primaryMinutes), context.onDays(formatHm(context, obs.referenceMinutes), obs.usualOf))
-        MorningSummary.Kind.SLEEP_LONG ->
-            context.getString(R.string.traxk_morning_sleep_long, formatHm(context, obs.primaryMinutes), context.onDays(formatHm(context, obs.referenceMinutes), obs.usualOf))
-        MorningSummary.Kind.SLEEP_ON_TARGET ->
-            context.getString(R.string.traxk_morning_sleep_on_target, formatHm(context, obs.usualRange.first), context.onDays(formatHm(context, obs.usualRange.last), obs.usualOf))
-        MorningSummary.Kind.SLEEP_MISSING ->
-            context.getString(R.string.traxk_morning_sleep_missing)
-        MorningSummary.Kind.BEDTIME_LATE ->
-            context.getString(R.string.traxk_morning_bedtime_late, formatHm(context, obs.primaryMinutes))
-        MorningSummary.Kind.BEDTIME_EARLY ->
-            context.getString(R.string.traxk_morning_bedtime_early, formatHm(context, obs.primaryMinutes))
-        MorningSummary.Kind.BEDTIME_CLOSE ->
-            context.getString(R.string.traxk_morning_bedtime_close)
-        MorningSummary.Kind.COVERAGE_LOW ->
-            context.getString(R.string.traxk_morning_coverage_low, obs.coveragePercent, obs.gapCount)
-        MorningSummary.Kind.COVERAGE_GOOD ->
-            context.getString(R.string.traxk_morning_coverage_good, obs.coveragePercent, obs.gapCount)
     }
 
     /** The band can send a night again with its times moved: one that shares time with the last told is the same. */

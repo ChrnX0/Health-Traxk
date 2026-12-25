@@ -26,6 +26,7 @@ class GuidanceTest {
         assertNull(Guidance.morning(usual, prefs, DayOfWeek.MONDAY))
         assertEquals(late, Guidance.morning(late, prefs, DayOfWeek.MONDAY))
         assertNull(Guidance.morning(late, prefs.copy(topics = setOf(Guidance.Topic.DURATION)), DayOfWeek.MONDAY))
+        assertNull(Guidance.morning(listOf(o(MorningSummary.Kind.SLEEP_MEASURED)), prefs, DayOfWeek.MONDAY), "with no usual there is nothing out of it")
     }
 
     @Test

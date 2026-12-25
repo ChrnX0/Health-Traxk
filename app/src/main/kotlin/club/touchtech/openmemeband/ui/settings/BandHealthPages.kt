@@ -241,7 +241,7 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
     val context = LocalContext.current
     var briefing by remember { mutableStateOf(SleepBriefing.enabled(context)) }
     var briefingDays by remember { mutableIntStateOf(SleepBriefing.days(context)) }
-    var permissionDenied by remember { mutableStateOf(false) }
+    var permissionDenied by rememberSaveable { mutableStateOf(false) }
     // Taken back in Android's settings, nothing would arrive: then the switch is off as well.
     val resume = rememberResumeTick()
     val allowed = remember(resume, briefing, permissionDenied) { SleepBriefing.hasPermission(context) }

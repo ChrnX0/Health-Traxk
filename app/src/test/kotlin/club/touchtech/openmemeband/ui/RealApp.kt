@@ -59,8 +59,10 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import java.io.File
+import java.text.DateFormatSymbols
 import java.time.Duration
 import java.time.LocalDate
+import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import kotlin.coroutines.ContinuationInterceptor
@@ -486,6 +488,9 @@ abstract class RealApp {
     /** Texts where a line may end between a number and its unit, or between an hour and its AM or PM: the space there is one that breaks. */
     protected fun looseUnits(): List<String> = laidOut { LOOSE_UNIT.containsMatchIn(it.layoutInput.text.text) }
 
+    /** Texts where a line may end between a day and its month, "24" and "de dez." or "Dec" and "24", or between "qua." and "24" with no month. */
+    protected fun looseDays(): List<String> = laidOut { LOOSE_DAY.containsMatchIn(it.layoutInput.text.text) }
+
     /** Texts with a line that starts with the mark between two facts, or between the ends of a range: "· 140 bpm", "– 06:16". */
     protected fun looseMarks(): List<String> = laidOut { laid ->
         val text = laid.layoutInput.text.text
@@ -494,7 +499,7 @@ abstract class RealApp {
 
     /** What is wrong with the texts on screen: one that is cut, a word torn in two, a number that a line may part from its unit, a mark at the start of a line. */
     protected fun badTexts(): List<String> = cutTexts().map { "cuts '$it'" } + brokenWords().map { "tears a word of '$it'" } +
-        looseUnits().map { "may part a number of '$it'" } + looseMarks().map { "starts a line of '$it' with its mark" }
+        looseUnits().map { "may part a number of '$it'" } + looseDays().map { "may part a date of '$it'" } + looseMarks().map { "starts a line of '$it' with its mark" }
 
     /** Texts that can't be read whole where they are drawn, also those inside a chart: covered, cut by a round corner, or two in one place. */
     protected fun unreadTexts(): List<String> = windows().flatMap(DrawnTexts::unread)
@@ -509,6 +514,16 @@ abstract class RealApp {
     protected fun lines(text: String): List<String> {
         val laid = laid(text)
         return (0 until laid.lineCount).map { laid.layoutInput.text.text.substring(laid.getLineStart(it), laid.getLineEnd(it)).trim().replace('\u00a0', ' ') }
+    }
+
+    /** The report for the doctor as it is read before it's shared: each of its texts on a line, with an empty one before a title. */
+    protected fun reviewedReport(): String {
+        assertSees("Revise antes de compartilhar")
+        val all = nodes()
+        val first = all.indexOfFirst { words(it) == "Health-Traxk | Relatório de saúde" }
+        assertTrue("no report: ${texts()}", first >= 0)
+        return all.subList(first, all.indexOfFirst { words(it) == "Compartilhar PDF" })
+            .joinToString("\n") { if (it.config.contains(SemanticsProperties.Heading)) "\n${words(it)}" else words(it) }.trim()
     }
 
     /** The colour in which [text], or the first one that has it, is written. */
@@ -634,6 +649,10 @@ abstract class RealApp {
         settle(400)
     }
 
+    /** What the field under [label] holds. */
+    protected fun typed(label: String): String =
+        find(label) { it.config.getOrNull(SemanticsActions.SetText) != null }.config[SemanticsProperties.EditableText].text
+
     /** A finger on what can be pressed and is called [label], moved by [dy] dp before it lifts. */
     protected fun touch(label: String, dy: Float = 0f) = finger(find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }, dy)
 
@@ -753,6 +772,20 @@ abstract class RealApp {
         /** A number and what is held to it. A long row of digits with nothing between them is a code. */
         private val NUMBER = Regex("[^\\p{L}\\d\\s]?(?!\\d{8})\\d[\\d.,:/'\"′″]*[\\p{L}%°²/]*(\u00a0[\\d.,:]*[\\p{L}%°²/]*)*[.,;!?)]*")
         private val LOOSE_UNIT = Regex("\\d\\+? ($UNITS|$TIMES)(?![\\p{L}\\d/])")
+
+        /** The names of the months, whole and short. */
+        private fun months(language: String) = DateFormatSymbols(Locale.forLanguageTag(language)).run { months + shortMonths }.filter { it.isNotEmpty() }
+            .joinToString("|", "(?:", ")", transform = Regex::escape)
+
+        /** The names of the days of the week, whole and short. */
+        private fun days(language: String) = DateFormatSymbols(Locale.forLanguageTag(language)).run { weekdays + shortWeekdays }.filter { it.isNotEmpty() }
+            .joinToString("|", "(?:", ")", transform = Regex::escape)
+
+        /** A day and its month, or a day of the week and its number where no month comes after them. */
+        private val LOOSE_DAY = Regex(
+            "\\b\\d{1,2}(?: de[ \u00a0]|\u00a0de | )${months("pt-BR")}(?!\\p{L})|\\b${months("en-US")} \\d{1,2}(?![\\d:])|" +
+                "\\b(?:${days("pt-BR")}|${days("en-US")}) \\d{1,2}(?![\\d:]|[ \u00a0](?:de[ \u00a0])?${months("pt-BR")})",
+        )
 
         /** What stands between two facts, or between the ends of a range. */
         const val MARKS = "·–—→×"

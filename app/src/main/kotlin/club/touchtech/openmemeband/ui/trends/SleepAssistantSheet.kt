@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.trends
 
-import androidx.compose.runtime.retain.RetainObserver
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.contentDescription
@@ -65,16 +64,13 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
+import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.dateTimeText
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -102,17 +98,6 @@ private fun rememberCredentials(provider: SleepAssistantProvider, task: Guidance
     return retain(provider) { ProviderCredentials(context, provider, task) }
 }
 
-/** Where a question runs. Turning the phone doesn't stop it; closing the sheet does. */
-private class AskScope : RetainObserver {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    override fun onRetained() = Unit
-    override fun onEnteredComposition() = Unit
-    override fun onExitedComposition() = Unit
-    override fun onRetired() = scope.cancel()
-    override fun onUnused() = scope.cancel()
-}
-
 /** One provider's answer to a comparison, or the reason it failed. */
 private data class ProviderOutcome(val provider: SleepAssistantProvider, val model: String, val answer: String?, val error: String?)
 
@@ -124,7 +109,8 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
     val context = LocalContext.current
     val resources = LocalResources.current
     val navigator = nav
-    val scope = retain { AskScope() }.scope
+    // Turning the phone doesn't stop a question under way; closing the sheet does.
+    val scope = retainScope()
     val guardExport = rememberSensitiveExport()
     val report by produceState<String?>(null, night) { value = health.sleepReport(night) }
     var provider by rememberSaveable { mutableStateOf(GuidancePrefs.choice(context, GuidancePrefs.Task.SLEEP)?.provider ?: SleepAssistantProvider.CLAUDE) }

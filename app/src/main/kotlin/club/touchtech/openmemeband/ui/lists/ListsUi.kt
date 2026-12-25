@@ -67,13 +67,12 @@ import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.components.wholeFrom
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** The designs' filled text field (as in the reminder editor): container colour, rounded top, underline. It grows with what is typed, or the end of a long name would be out of sight. */
 @Composable
@@ -218,7 +217,7 @@ private val CALENDAR_WIDTH = 360.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OmbDatePicker(state: DatePickerState) {
-    val format = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }.withLocale(uiLocale())
+    val format = fullDate(uiLocale())
     // Its grid has fixed cells: past this size the days touch and the arrow to the next month is pushed out.
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {

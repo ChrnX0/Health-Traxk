@@ -10,8 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -27,6 +26,7 @@ import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.dateTimeText
@@ -40,7 +40,7 @@ import kotlinx.coroutines.withContext
 internal fun BackupRow(health: HealthViewModel = viewModel()) {
     val context = LocalContext.current.applicationContext
     val resources = LocalResources.current
-    var busy by remember { mutableStateOf(false) }
+    var busy by retain { mutableStateOf(false) }
     val guardExport = rememberSensitiveExport()
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -83,12 +83,13 @@ internal fun RestoreRow() {
  */
 @Composable
 internal fun rememberRestoreBackupAction(): Pair<Boolean, () -> Unit> {
-    val context = LocalContext.current
+    val context = LocalContext.current.applicationContext
     val resources = LocalResources.current
     val messages: AppMessages = viewModel()
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var staged by remember { mutableStateOf<AppBackup.Summary?>(null) }
+    // A backup of years takes a while to read, and the phone may be turned meanwhile.
+    val scope = retainScope()
+    var busy by retain { mutableStateOf(false) }
+    var staged by retain { mutableStateOf<AppBackup.Summary?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         busy = true
