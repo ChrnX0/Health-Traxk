@@ -5,7 +5,7 @@ Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui
 O GitHub faz isso em dois momentos (`.github/workflows/phone.yml`):
 
 - **Em cada pull request**, por 150 segundos, com o APK daquela conferência por cima da versão publicada. O tempo é dividido entre as quatro abas. O emulador é preparado enquanto o APK é compilado, para a conferência não ficar mais longa.
-- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela com o que estava aberto e escrito.
+- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela com o que estava aberto e escrito. Cada dia o celular está de um jeito (`LOOKS` no `walk.py`): como vem; com a letra e o tamanho da tela no máximo e em negrito; deitado e escuro; ou um tablet. `workflow_dispatch` escolhe um deles.
 
 O que ele viu fica 14 dias no artefato `phone`: `001.webp` em diante são as fotos das páginas, `trees.txt` os textos e botões de cada uma, `pressed.txt` tudo o que foi apertado, `works.txt` como terminou cada trabalho em segundo plano e `log.txt` o registro do Android.
 
@@ -15,7 +15,7 @@ A imagem precisa permitir `adb root` (sem Google Play), e o programa só aceita 
 
 ```bash
 python3 tools/phone/walk.py emulator-5554 days antes.apk --days 120                       # instala a versão de antes e inventa os dias
-python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills --out /tmp/passeio
+python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills --look largest --out /tmp/passeio
 ```
 
 `git rev-list --first-parent -n 50 origin/main | tools/phone/published.sh antes.apk` baixa a versão publicada mais nova. No artefato `health-traxk-debug` de qualquer conferência, o APK certo é `published/app-published.apk`: o de `debug` não é o que as pessoas instalam.

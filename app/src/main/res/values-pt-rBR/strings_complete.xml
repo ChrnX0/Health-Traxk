@@ -594,7 +594,7 @@
     <string name="info_vitality_how">Os pontos vêm do movimento diário e dos treinos, então caminhadas e tarefas de casa também contam. É uma referência semanal, não algo que você precise levar ao máximo todos os dias.</string>
     <string name="info_vitality_what">Os pontos de atividade dos últimos 7\u00A0dias, obtidos com movimento de intensidade baixa, média e alta. A meta semanal é 100.</string>
     <string name="info_vo2_how">Estimativas feitas no pulso variam com calor, subidas, fadiga ou ruído do GPS. Observe a mudança ao longo de meses, não de uma semana para outra, e lembre que as faixas de idade são médias amplas.</string>
-    <string name="info_vo2_what">A estimativa da pulseira para sua capacidade aeróbica (consumo máximo de oxigênio), atualizada com corridas ao ar livre e caminhadas rápidas que tenham frequência cardíaca e ritmo.</string>
+    <string name="info_vo2_what">A estimativa da pulseira para sua capacidade aeróbica (consumo máximo de oxigênio). Ela pode vir de corrida, caminhada, trilha, bicicleta e esteira, nunca de treino de força.</string>
     <string name="inspector_clear">Limpar</string>
     <string name="inspector_empty">Nada ainda.</string>
     <string name="inspector_hint">Mensagens da pulseira que o Health-Traxk ainda não trata, decodificadas campo a campo. Úteis para desenvolver novos recursos.</string>

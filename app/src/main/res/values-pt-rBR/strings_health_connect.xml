@@ -106,7 +106,7 @@
     <string name="hcx_k_heart_rate">Frequência cardíaca</string>
     <string name="hcx_k_resting_hr">Frequência em repouso</string>
     <string name="hcx_k_hrv">Variação do coração (VFC)</string>
-    <string name="hcx_k_vo2">VO₂ máx.</string>
+    <string name="hcx_k_vo2">VO₂ máximo</string>
     <string name="hcx_k_spo2">Oxigênio no sangue</string>
     <string name="hcx_k_breathing">Frequência respiratória</string>
     <string name="hcx_k_glucose">Glicose no sangue</string>
