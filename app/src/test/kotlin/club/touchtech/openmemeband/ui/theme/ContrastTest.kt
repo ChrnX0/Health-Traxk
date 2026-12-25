@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -36,6 +37,18 @@ class ContrastTest {
                 "inverse action" to (c.inversePrimary to c.inverseSurface),
             )
             pairs.forEach { (name, p) -> assertTrue(ratio(p.first, p.second) >= 7f, "$name, dark=${c.isDark}: ${ratio(p.first, p.second)}") }
+        }
+    }
+
+    /** It was the colour of the page, and so nothing at the end of a page or on a sheet: "Ver em texto" was just words in bold. */
+    @Test
+    fun `the ground of a tonal button shows on the page and on a card`() {
+        for (c in listOf(LightOmbColors, DarkOmbColors, LightContrastColors, DarkContrastColors)) {
+            for ((where, back) in mapOf("the page" to c.surface, "a card" to c.surfaceContainer)) {
+                val ground = c.tonal.compositeOver(back)
+                assertTrue(ratio(ground, back) >= 1.15f, "on $where, dark=${c.isDark}: ${ratio(ground, back)}")
+                assertTrue(ratio(c.text, ground) >= 7f, "its words on $where, dark=${c.isDark}: ${ratio(c.text, ground)}")
+            }
         }
     }
 

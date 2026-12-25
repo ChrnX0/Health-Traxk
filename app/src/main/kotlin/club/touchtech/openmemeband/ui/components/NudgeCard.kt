@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -24,8 +25,9 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /**
- * A card at the top of Today that suggests something (an update, a star): icon disc, title and
- * line, one pill action and a close button. It stays until acted on or closed.
+ * A card at the top of a page that asks or suggests something (an update, a star, how hard a workout was): icon disc, title and
+ * line, one pill action and a close button. The action stands under the texts, unless both have room for a single line beside it.
+ * The card stays until acted on or closed.
  */
 @Composable
 fun NudgeCard(
@@ -49,14 +51,14 @@ fun NudgeCard(
             .background(c.surfaceContainer)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(disc), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(DISC).clip(CircleShape).background(disc), contentAlignment = Alignment.Center) {
             Icon(painterResource(icon), null, Modifier.size(22.dp), tint = mark)
         }
-        TextWithAction(Modifier.weight(1f), action = { if (action != null) PillButton(action, onAction) }) {
-            Column {
+        TextWithSide(Modifier.weight(1f), below = 8.dp, oneLine = true, under = Alignment.Start, side = { if (action != null) PillButton(action, onAction) }) {
+            // Two lines stand beside the middle of the disc, and more begin with it.
+            Column(Modifier.heightIn(min = DISC), verticalArrangement = Arrangement.Center) {
                 WholeText(title, style = Omb.text.tileLabel, color = c.text)
                 if (subtitle != null) WholeText(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
             }
@@ -64,8 +66,10 @@ fun NudgeCard(
         Icon(
             painterResource(R.drawable.ic_close),
             closeLabel,
-            Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose).padding(6.dp),
+            Modifier.padding(vertical = (DISC - 32.dp) / 2).size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose).padding(6.dp),
             tint = c.textSecondary,
         )
     }
 }
+
+private val DISC = 44.dp

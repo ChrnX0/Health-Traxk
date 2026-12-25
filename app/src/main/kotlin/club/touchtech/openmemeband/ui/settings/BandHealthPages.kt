@@ -7,12 +7,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -572,16 +574,18 @@ internal fun ScheduleTimesSheet(which: ScheduleSheet, features: FeaturesViewMode
             )
         }
         if (raw == null) {
-            when (state) {
-                BandValueState.NO_ANSWER -> BandStateRow(
-                    BandState.DIDNT_ANSWER,
-                    stringResource(R.string.settings_state_no_answer),
-                    stringResource(R.string.settings_state_no_answer_sub),
-                    stringResource(R.string.set_try_again),
-                ) { features.retrySetting(kind) }
-                BandValueState.REFUSED -> RefusedRow { features.retrySetting(kind) }
-                BandValueState.READING, BandValueState.CONNECTING -> BandStateRow(BandState.LOADING, stringResource(R.string.set_reading), null, null) {}
-                else -> ConnectFirstRow()
+            Box(Modifier.clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp)) {
+                when (state) {
+                    BandValueState.NO_ANSWER -> BandStateRow(
+                        BandState.DIDNT_ANSWER,
+                        stringResource(R.string.settings_state_no_answer),
+                        stringResource(R.string.settings_state_no_answer_sub),
+                        stringResource(R.string.set_try_again),
+                    ) { features.retrySetting(kind) }
+                    BandValueState.REFUSED -> RefusedRow { features.retrySetting(kind) }
+                    BandValueState.READING, BandValueState.CONNECTING -> BandStateRow(BandState.LOADING, stringResource(R.string.set_reading), null, null) {}
+                    else -> ConnectFirstRow()
+                }
             }
         } else if (which == ScheduleSheet.STANDING) {
             val stand = StandingSettings.read(raw)

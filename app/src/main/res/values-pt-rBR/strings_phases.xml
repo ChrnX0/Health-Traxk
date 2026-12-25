@@ -515,7 +515,6 @@
     <string name="traxk_plan_title">Calendário de treino</string>
     <string name="traxk_plan_prev">Semana anterior</string>
     <string name="traxk_plan_next">Próxima semana</string>
-    <string name="traxk_plan_week">%1$s a %2$s</string>
     <string name="traxk_plan_min">%1$d\u00A0min</string>
     <string name="traxk_plan_volume">%1$s registrados</string>
     <string name="traxk_plan_goal_min">Sua meta: %1$s por semana</string>

@@ -174,7 +174,7 @@ class StringsTest {
     /** "Resting 54 · average" at the end of a line and "81" alone on the next: a word stays with the number that it speaks of. */
     @Test
     fun `a word between two marks stays with its number`() {
-        val loose = Regex("(>|· )[\\p{L}-]+[:.]? %(\\d\\\$)?d(?=\\\\u00A0·|<)")
+        val loose = Regex("(>|· )[\\p{L}-]+[:.]? %(\\d\\\$)?d(?:\\\\u00A0(?:de|of)\\\\u00A0%(\\d\\\$)?d)?(?=\\\\u00A0·|<)")
         // "%1$s: %2$d" and nothing more is a part of a list, put together with marks in the code.
         val part = Regex(">%\\d\\\$s: %\\d\\\$d<")
         val found = listOf("values", "values-pt-rBR").flatMap { folder ->
@@ -320,7 +320,7 @@ class StringsTest {
     /** "44 – 156" in Portuguese, "44–156" in English, where only whole dates have the spaces: what joins the two ends is a text, and none of the code writes it. */
     @Test
     fun `a range is written the way its language writes it`() {
-        val code = code("").filter { (_, line) -> Regex("(?:\\}|\\$\\w+)–\\$|\\\\u00A0–\\\\u00A0\\$").containsMatchIn(line) }.map { (file, line) -> "$file: $line" }
+        val code = code("").filter { (_, line) -> Regex("(?:\\}|\\$\\w+)(?:\\\\u00A0| )?–(?:\\\\u00A0| )?\\$").containsMatchIn(line) }.map { (file, line) -> "$file: $line" }
         val end = "%\\d\\$[\\d.,]*[ds](?:%%)?"
         val texts = mapOf("values" to Regex("$end\\\\u00A0–(?: |\\\\u00A0)$end"), "values-pt-rBR" to Regex("$end–$end")).flatMap { (folder, wrong) ->
             (strings(folder) - "today_date_range").filterValues(wrong::containsMatchIn).map { (name, text) -> "$folder $name: $text" }

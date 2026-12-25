@@ -45,6 +45,7 @@ import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
+import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.trends.FreeDaysSheet
@@ -162,7 +163,7 @@ private fun BrazilHoliday.next(today: LocalDate): LocalDate = listOf(today.year,
 @Composable
 private fun kindOf(works: Boolean): String = stringResource(if (works) R.string.daysoff_kind_work else R.string.daysoff_kind_off)
 
-/** "Day off · Mon 11 Jan to Sat 30 Jan · every year". */
+/** "Day off · 11–30 Jan · every year". */
 @Composable
 private fun describe(own: DaysOffStore.Own, today: LocalDate): String {
     val days = own.days
@@ -171,7 +172,7 @@ private fun describe(own: DaysOffStore.Own, today: LocalDate): String {
     val named = own.name.isNotEmpty()
     return listOfNotNull(
         kindOf(days.works).takeIf { named },
-        if (days.from == days.to) dayName(days.from, inside = named) else stringResource(R.string.daysoff_range, dayName(days.from, inside = named), dayName(days.to, inside = true)),
+        if (days.from == days.to) dayName(days.from, inside = named) else dateRange(days.from, days.to),
         if (days.everyYear) stringResource(R.string.daysoff_every_year) else null,
         if (next == null) stringResource(R.string.daysoff_over) else null,
     ).joinToString("\u00A0· ")

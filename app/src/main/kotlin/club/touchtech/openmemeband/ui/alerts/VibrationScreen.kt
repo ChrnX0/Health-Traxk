@@ -43,7 +43,6 @@ import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.band.ExtendedFab
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
-import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -115,10 +114,9 @@ fun VibrationScreen() {
                     }
                 }
                 item(key = "yours") {
-                    BothEnds(
-                        start = { SectionTitle(stringResource(R.string.vib_yours)) },
-                        end = { s.maxPatterns?.let { CapacityChip(stringResource(R.string.band_capacity, s.customIds.size, it)) } },
-                    )
+                    SectionTitle(stringResource(R.string.vib_yours)) {
+                        s.maxPatterns?.let { CapacityChip(stringResource(R.string.band_capacity, s.customIds.size, it)) }
+                    }
                 }
                 item(key = "list") {
                     if (listed.isEmpty()) {
@@ -275,7 +273,6 @@ private fun ChoiceSheet(alert: VibrationAssignment, settings: VibrationSettings,
 private fun VibrationSheet(v: Listed, vm: VibrationsViewModel, onClose: () -> Unit) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
-    val quiet = Omb.colors.surfaceContainer
 
     OmbSheet(onClose) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -305,11 +302,10 @@ private fun VibrationSheet(v: Listed, vm: VibrationsViewModel, onClose: () -> Un
                 { if (v.rhythm != null) vm.play(v.rhythm) else if (v.id != null) vm.playStored(v.events.firstOrNull() ?: APP_NOTIFICATION, v.id) },
                 style = PillStyle.TONAL,
                 icon = R.drawable.ic_play_arrow,
-                container = quiet,
             )
             // The app finds its own ready-made ones by their names.
-            if (v.id != null && v.preset == null) PillButton(stringResource(R.string.vib_rename), { renaming = true }, style = PillStyle.TONAL, icon = R.drawable.ic_edit, container = quiet)
-            PillButton(stringResource(R.string.alarms_delete), { deleting = true }, style = PillStyle.TONAL, icon = R.drawable.ic_delete_outline, container = quiet, content = Omb.colors.onRoseContainer)
+            if (v.id != null && v.preset == null) PillButton(stringResource(R.string.vib_rename), { renaming = true }, style = PillStyle.TONAL, icon = R.drawable.ic_edit)
+            PillButton(stringResource(R.string.alarms_delete), { deleting = true }, style = PillStyle.TONAL, icon = R.drawable.ic_delete_outline, content = Omb.colors.onRoseContainer)
         }
         if (v.rhythm == null) Footnote(stringResource(R.string.vib_test_stored))
     }

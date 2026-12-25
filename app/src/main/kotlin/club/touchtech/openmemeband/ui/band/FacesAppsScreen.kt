@@ -51,7 +51,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.Hyphens
@@ -76,7 +75,6 @@ import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.ui.LocalOpenSheets
 import club.touchtech.openmemeband.ui.appIsSeen
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
-import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -90,7 +88,6 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
-import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -175,7 +172,9 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
             return@PushedScreen
         }
 
-        item(key = "faces-head") { ListHeading(stringResource(R.string.fa_faces), stringResource(R.string.band_on_band, f.size)) }
+        item(key = "faces-head") {
+            SectionTitle(stringResource(R.string.fa_faces)) { Text(stringResource(R.string.band_on_band, f.size), style = Omb.text.meta, color = Omb.colors.textSecondary) }
+        }
         item(key = "faces") {
             if (f.isEmpty()) {
                 Footnote(stringResource(R.string.fa_none))
@@ -215,7 +214,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
 
         item(key = "photo-face") { PhotoFaceRow { navigator.push(Route.PhotoFace) } }
 
-        item(key = "apps-head") { ListHeading(stringResource(R.string.band_apps_title), null) }
+        item(key = "apps-head") { SectionTitle(stringResource(R.string.band_apps_title)) }
         item(key = "apps") {
             if (a.isEmpty()) {
                 Footnote(stringResource(R.string.fa_none))
@@ -364,15 +363,6 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
 @Composable
 private fun PhotoFaceRow(onOpen: () -> Unit) = RowGroup {
     row { NavRow(stringResource(R.string.photo_face_row), stringResource(R.string.photo_face_row_sub), icon = R.drawable.ic_image, onClick = onOpen) }
-}
-
-@Composable
-private fun ListHeading(title: String, count: String?) {
-    BothEnds(
-        Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
-        start = { WholeText(title, Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() }) },
-        end = { if (count != null) Text(count, style = Omb.text.meta, color = Omb.colors.textSecondary) },
-    )
 }
 
 /**

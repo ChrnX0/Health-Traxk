@@ -54,6 +54,20 @@ class FeltEffortQuestionTest : RealUse() {
         assertEquals(listOf(Given(mine, 7)), FeltEffortStore.given(app))
     }
 
+    /** Squeezed beside the button, the question took three lines and the workout four. */
+    @Test
+    fun `the question has the whole card for itself, and the button stands under it`() {
+        done()
+        open(width = 384)
+        tap("Treinos")
+        assertAsks("Corrida ao ar livre")
+        fun place(words: String) = parts().first { words(it) == words }.boundsInRoot
+        val (question, workout, button) = listOf(ASK, asked()!!, "Dar uma nota").map(::place)
+        assertEquals("${lines(ASK)}", 2, lines(ASK).size)
+        assertTrue("the button stands beside the texts", button.top >= workout.bottom)
+        assertTrue("what closes the card isn't at its top", place("Agora não").center.y < question.bottom)
+    }
+
     @Test
     fun `left for later it isn't asked about here again, and its page still asks`() {
         val mine = done()

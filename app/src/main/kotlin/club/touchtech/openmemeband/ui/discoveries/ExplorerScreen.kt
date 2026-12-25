@@ -174,7 +174,7 @@ internal fun ExplorerScreen(model: ExplorerViewModel = viewModel()) {
                 Answer(pair)
                 SettingsCard(null) {
                     // Always here: with nothing in this window, a longer one can still have readings.
-                    Segmented(SPANS.map { it to if (it == YEAR) stringResource(R.string.field_year) else stringResource(R.string.explore_days, it) }, span, { span = it })
+                    Segmented(SPANS.map { it to if (it == YEAR) stringResource(R.string.field_year) else stringResource(R.string.explore_days, it) }, span, { span = it }, track = Omb.colors.surface)
                     if (pair.hasAny) PairChart(pair) else BodyNote(stringResource(R.string.trends_no_data))
                 }
                 if (pair.hasAny) TableButton({ table = true })

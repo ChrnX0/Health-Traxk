@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Health Connect: what goes out, what comes in and other apps' data. -->
 <resources>
-    <string name="hcx_counts">Grava %1$d de %2$d tipos\u00A0· lê %3$d\u00A0de\u00A0%4$d</string>
+    <string name="hcx_counts">Grava %1$d de %2$d tipos\u00A0· lê\u00A0%3$d\u00A0de\u00A0%4$d</string>
     <string name="hcx_off">Nada sai nem entra</string>
     <string name="hcx_on">Em dia com os outros apps</string>
     <string name="hcx_waiting">Esperando a primeira troca</string>
