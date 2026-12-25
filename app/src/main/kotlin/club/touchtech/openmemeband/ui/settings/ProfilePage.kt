@@ -6,8 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,8 +20,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -236,7 +234,7 @@ internal fun ProfileEditorSheet(
             TimeLikeRow(stringResource(R.string.prof_birthday), birthday.format(fullDate(uiLocale()))) { pickingDate = true }
         }
         ChoiceLabel(stringResource(R.string.prof_sex))
-        ChoicePillsOnSheet(listOf(1 to stringResource(R.string.prof_male), 2 to stringResource(R.string.prof_female)), sex) { sex = it }
+        ChoicePills(listOf(1 to stringResource(R.string.prof_male), 2 to stringResource(R.string.prof_female)), sex) { sex = it }
         SectionTitle(stringResource(R.string.settings_profile_band_goals), Modifier.padding(start = 0.dp))
         TwoFields(R.string.prof_steps, R.string.prof_calories, { label, room -> NumberField(label, steps, room) { steps = it } }) { label, room ->
             NumberField(label, calories, room) { calories = it }
@@ -272,24 +270,6 @@ private fun TimeLikeRow(label: String, value: String, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         side = { Text(value, style = Omb.text.chip, color = Omb.colors.primary) },
     ) { Text(label, style = Omb.text.rowTitle, color = Omb.colors.text) }
-}
-
-/** Pills on a sheet: unselected ones on the container colour so they show against the surface. */
-@Composable
-private fun <T> ChoicePillsOnSheet(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { (value, label) ->
-            val on = value == selected
-            PillButton(
-                label,
-                { onSelect(value) },
-                Modifier.semantics { this.selected = on },
-                style = PillStyle.FILLED,
-                container = if (on) Omb.colors.primary else Omb.colors.surfaceContainer,
-                content = if (on) Omb.colors.onPrimary else Omb.colors.text,
-            )
-        }
-    }
 }
 
 /** Two fields with their names whole. */

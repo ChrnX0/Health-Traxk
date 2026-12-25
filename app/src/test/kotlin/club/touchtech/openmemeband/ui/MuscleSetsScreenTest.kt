@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import club.touchtech.openmemeband.health.ExerciseMusclesStore
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.today.Period
@@ -41,7 +42,7 @@ class MuscleSetsScreenTest : RealApp() {
 
     /** What is chosen in the sheet: the muscles that do the work, and those that help. */
     private fun chosen(): Pair<List<String>, List<String>> {
-        val of = NAMES.associateWith { chips(it).map { chip -> chip.config.getOrNull(SemanticsProperties.Selected) == true } }
+        val of = NAMES.associateWith { chips(it).map { chip -> chip.config.getOrNull(SemanticsProperties.ToggleableState) == ToggleableState.On } }
         return of.filterValues { it.firstOrNull() == true }.keys.toList() to of.filterValues { it.getOrNull(1) == true }.keys.toList()
     }
 

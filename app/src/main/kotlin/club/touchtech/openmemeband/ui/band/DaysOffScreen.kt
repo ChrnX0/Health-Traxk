@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +42,7 @@ import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.dateRange
@@ -242,10 +242,7 @@ private fun OwnDaysSheet(own: DaysOffStore.Own?, today: LocalDate, onSave: (Days
 
     OmbSheet(onDismiss) {
         Text(stringResource(if (own == null) R.string.daysoff_new else R.string.daysoff_edit), style = BandType.sheetTitle, color = Omb.colors.text)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceChip(kindOf(works = false), !works) { works = false }
-            ChoiceChip(kindOf(works = true), works) { works = true }
-        }
+        ChoicePills(listOf(false, true).map { it to kindOf(works = it) }, works) { works = it }
         FilledField(stringResource(R.string.daysoff_name), name, { name = it }, max = NAME_MAX)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PickerField(stringResource(R.string.daysoff_from), dayName(from), R.drawable.ic_calendar_today, { pickingFrom = true }, Modifier.fillMaxWidth())

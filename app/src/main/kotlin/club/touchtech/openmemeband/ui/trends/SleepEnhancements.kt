@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +42,9 @@ import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.components.KeepFirst
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.OptionPill
+import club.touchtech.openmemeband.ui.components.Options
+import club.touchtech.openmemeband.ui.components.Pick
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.TextButton
@@ -129,36 +131,14 @@ internal fun SleepDiarySheet(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.traxk_diary_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
             Text(stringResource(R.string.traxk_diary_quality), style = Omb.text.rowTitle, color = Omb.colors.text)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (1..5).forEach { value ->
-                    FilterChip(
-                        selected = quality == value,
-                        onClick = { quality = value.takeIf { quality != value } },
-                        label = { Text("$value/5") },
-                    )
-                }
-            }
+            Options { (1..5).forEach { value -> OptionPill("$value/5", quality == value, Pick.ONE_OR_NONE) { quality = value.takeIf { quality != value } } } }
             Text(stringResource(R.string.traxk_diary_energy), style = Omb.text.rowTitle, color = Omb.colors.text)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (1..5).forEach { value ->
-                    FilterChip(
-                        selected = energy == value,
-                        onClick = { energy = value.takeIf { energy != value } },
-                        label = { Text("$value/5") },
-                    )
-                }
-            }
+            Options { (1..5).forEach { value -> OptionPill("$value/5", energy == value, Pick.ONE_OR_NONE) { energy = value.takeIf { energy != value } } } }
             Text(stringResource(R.string.traxk_diary_factors), style = Omb.text.rowTitle, color = Omb.colors.text)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Options {
                 SleepDiaryStore.Factor.entries.forEach { factor ->
-                    val selected = factor.key in factors
-                    FilterChip(
-                        selected = selected,
-                        onClick = {
-                            factors = if (selected) factors - factor.key else factors + factor.key
-                        },
-                        label = { Text(stringResource(diaryFactorLabel(factor))) },
-                    )
+                    val on = factor.key in factors
+                    OptionPill(stringResource(diaryFactorLabel(factor)), on, Pick.ANY) { factors = if (on) factors - factor.key else factors + factor.key }
                 }
             }
             OutlinedTextField(

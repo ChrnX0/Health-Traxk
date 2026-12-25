@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.ui.trends
 import android.content.res.Resources
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.semantics.semantics
 import club.touchtech.openmemeband.health.inBedMinutes
 import club.touchtech.openmemeband.health.lengthMinutes
 import club.touchtech.openmemeband.health.napMinutes
@@ -16,6 +15,10 @@ import club.touchtech.openmemeband.protocol.activity.SleepDebt
 import club.touchtech.openmemeband.protocol.activity.SleepNeed
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.ui.components.FigureText
+import club.touchtech.openmemeband.ui.components.OmbSwitch
+import club.touchtech.openmemeband.ui.components.OptionPill
+import club.touchtech.openmemeband.ui.components.Options
+import club.touchtech.openmemeband.ui.components.Pick
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
@@ -38,6 +41,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
+import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.goTo
 import androidx.compose.animation.animateContentSize
@@ -64,8 +68,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -680,14 +682,8 @@ private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, ma
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.traxk_sleep_compare_periods), style = Omb.text.cardTitle, color = c.text)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (n in 1..maximum) {
-                FilterChip(
-                    selected = n == offset, onClick = { offset = n },
-                    label = { Text(pluralStringResource(if (current.period == Period.MONTH) R.plurals.sleep_compare_months_before else R.plurals.sleep_compare_weeks_before, n, n)) },
-                )
-            }
-        }
+        val before = if (current.period == Period.MONTH) R.plurals.sleep_compare_months_before else R.plurals.sleep_compare_weeks_before
+        ChoicePills((1..maximum).map { it to pluralStringResource(before, it, it) }, offset) { offset = it }
         comparison?.let { (latest, prior) ->
             listOf(current.start to latest, otherStart to prior).forEach { (date, stats) ->
                 Text(stringResource(R.string.traxk_sleep_compare_since, dayName(date, inside = true)), style = Omb.text.rowTitle, color = c.text)
@@ -744,17 +740,15 @@ private fun SleepDiaryCard(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.traxk_sleep_diary), style = Omb.text.cardTitle, color = c.text)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Options {
             SleepRating.entries.forEach { rating ->
                 val label = when (rating) {
                     SleepRating.TIRED -> R.string.traxk_sleep_diary_tired
                     SleepRating.OKAY -> R.string.traxk_sleep_diary_okay
                     SleepRating.RESTED -> R.string.traxk_sleep_diary_rested
                 }
-                val selected = record?.rating == rating
-                FilterChip(selected = selected, enabled = record != null,
-                    onClick = { vm.rateNight(date, if (selected) null else rating) },
-                    label = { Text(stringResource(label)) })
+                val on = record?.rating == rating
+                OptionPill(stringResource(label), on, Pick.ONE_OR_NONE, enabled = record != null) { vm.rateNight(date, if (on) null else rating) }
             }
         }
         full?.let {
@@ -770,23 +764,20 @@ private fun SleepDiaryCard(
         }
         if (record != null && open) {
             Text(stringResource(R.string.traxk_diary_quality), style = Omb.text.tileLabel, color = c.text)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Options {
                 (1..5).forEach { quality ->
-                    val selected = full?.quality == quality
-                    FilterChip(selected = selected, onClick = { vm.rateQuality(date, if (selected) null else quality) },
-                        label = { Text("$quality/5") })
+                    val on = full?.quality == quality
+                    OptionPill("$quality/5", on, Pick.ONE_OR_NONE) { vm.rateQuality(date, if (on) null else quality) }
                 }
             }
             Text(stringResource(R.string.traxk_diary_tags), style = Omb.text.tileLabel, color = c.text)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Options {
                 // The common ones, and whatever else the full diary has for this morning.
                 SleepDiaryStore.Factor.entries.filter { it in QUICK_FACTORS || (it != SleepDiaryStore.Factor.ATYPICAL && it.key in factors) }.forEach { factor ->
                     val on = factor.key in factors
-                    FilterChip(selected = on, onClick = { vm.setFactor(date, factor, !on) }, label = { Text(stringResource(diaryFactorLabel(factor))) })
+                    OptionPill(stringResource(diaryFactorLabel(factor)), on, Pick.ANY) { vm.setFactor(date, factor, !on) }
                 }
-                record.tags.forEach { label ->
-                    FilterChip(selected = true, onClick = { vm.toggleNightTag(date, label) }, label = { Text(label) })
-                }
+                record.tags.forEach { label -> OptionPill(label, on = true, Pick.ANY) { vm.toggleNightTag(date, label) } }
             }
             TextButton(onClick = { editTag = true }, Modifier.inLine(), enabled = record.tags.size < 8) {
                 Text(stringResource(R.string.traxk_diary_add_tag))
@@ -798,7 +789,7 @@ private fun SleepDiaryCard(
                 val name = stringResource(R.string.traxk_diary_unusual)
                 Text(name, Modifier.weight(1f).forTheEye(), style = Omb.text.body)
                 // Travel, illness or a shift change already make it one; those are taken back above, and a life mode where it was turned on.
-                Switch(checked = unusual, modifier = Modifier.semantics { contentDescription = name }, enabled = marked || !unusual, onCheckedChange = { vm.setFactor(date, SleepDiaryStore.Factor.ATYPICAL, it) })
+                OmbSwitch(name, unusual, { vm.setFactor(date, SleepDiaryStore.Factor.ATYPICAL, it) }, enabled = marked || !unusual)
             }
             if (unusual) Text(
                 if (mode == null) stringResource(R.string.traxk_diary_unusual_note)

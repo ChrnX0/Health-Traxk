@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +36,7 @@ import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.discoveries.CHOOSABLE
 import club.touchtech.openmemeband.ui.discoveries.factorName
+import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.firstInText
@@ -122,9 +121,7 @@ private fun ComparedCard(@StringRes title: Int, content: @Composable ColumnScope
 private fun HabitChips(@StringRes title: Int?, habits: List<String>, shown: String, onChoose: (String) -> Unit) {
     if (habits.isEmpty()) return
     if (title != null) Text(stringResource(title), style = Omb.text.tileLabel, color = Omb.colors.text)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        habits.forEach { FilterChip(selected = it == shown, onClick = { onChoose(it) }, label = { Text(habitName(it)) }) }
-    }
+    ChoicePills(habits.map { it to habitName(it) }, shown, onSelect = onChoose)
 }
 
 @Composable

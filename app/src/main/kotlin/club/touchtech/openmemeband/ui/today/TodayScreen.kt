@@ -28,7 +28,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -68,6 +67,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.FigureText
+import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
@@ -481,9 +481,7 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
                         modifier = Modifier.semantics { contentDescription = moveUp }) { Text("↑", Modifier.forTheEye()) }
                     TextButton(enabled = index < draftOrder.lastIndex, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, 1) },
                         modifier = Modifier.semantics { contentDescription = moveDown }) { Text("↓", Modifier.forTheEye()) }
-                    Switch(checked = id !in draft, onCheckedChange = { visible ->
-                        draft = if (visible) draft - id else draft + id
-                    }, modifier = Modifier.semantics { contentDescription = labelText })
+                    OmbSwitch(labelText, id !in draft, { visible -> draft = if (visible) draft - id else draft + id })
                 }
             }) {
                 Column {

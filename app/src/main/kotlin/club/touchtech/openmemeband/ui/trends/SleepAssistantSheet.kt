@@ -2,8 +2,10 @@ package club.touchtech.openmemeband.ui.trends
 
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import club.touchtech.openmemeband.ui.components.OmbSwitch
+import club.touchtech.openmemeband.ui.components.OptionPill
+import club.touchtech.openmemeband.ui.components.Options
+import club.touchtech.openmemeband.ui.components.Pick
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.nav.nav
@@ -12,7 +14,6 @@ import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,10 +24,8 @@ import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -68,6 +67,7 @@ import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.dateTimeText
 import kotlin.math.roundToInt
@@ -193,15 +193,10 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
             SwitchLine(stringResource(R.string.traxk_ai_include_dates), includeDates, !busy) { includeDates = it }
             SwitchLine(stringResource(R.string.traxk_ai_strip_meta), stripSourceMeta, !busy) { stripSourceMeta = it }
             Text(stringResource(R.string.traxk_ai_categories), style = Omb.text.body, color = Omb.colors.text)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Options {
                 SleepReportExport.Category.entries.forEach { category ->
                     val kept = category !in leftOut
-                    FilterChip(
-                        selected = kept,
-                        enabled = !busy,
-                        label = { Text(stringResource(category.label())) },
-                        onClick = { leftOut = if (kept) leftOut + category else leftOut - category },
-                    )
+                    OptionPill(stringResource(category.label()), kept, Pick.ANY, enabled = !busy) { leftOut = if (kept) leftOut + category else leftOut - category }
                 }
             }
             TextButton(onClick = { expanded = !expanded }, Modifier.inLine()) {
@@ -381,16 +376,7 @@ private fun ProviderChips(
     enabled: Boolean,
     onSelect: (SleepAssistantProvider) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { option ->
-            FilterChip(
-                selected = selected == option,
-                enabled = enabled,
-                label = { Text(option.label) },
-                onClick = { if (selected != option) onSelect(option) },
-            )
-        }
-    }
+    ChoicePills(options.map { it to it.label }, selected, enabled, onSelect)
 }
 
 /** API key (optional Keystore save), model and the cost estimate of one provider. */
@@ -441,7 +427,7 @@ private fun ProviderKeyFields(credentials: ProviderCredentials, busy: Boolean, p
 private fun SwitchLine(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).forTheEye(), style = Omb.text.body)
-        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.semantics { contentDescription = label }, enabled = enabled)
+        OmbSwitch(label, checked, onChange, enabled)
     }
 }
 

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -70,13 +69,13 @@ import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.asksFor
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.inLine
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
 import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** Changes one app's rule from the latest saved state; default rules are dropped from storage. */
@@ -228,29 +227,8 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.alerts_rules_cooldown), style = Omb.text.chip, color = c.text)
             val options = (COOLDOWNS + rule.cooldownSeconds).distinct().sorted()
-            // Each option is as wide as its words, or the longest would touch its edges; the ones that don't fit go to a second line.
-            FlowRow(
-                Modifier.fillMaxWidth().clip(OmbShapes.button).background(c.surface).padding(4.dp),
-                horizontalArrangement = if (largeText) Arrangement.Start else Arrangement.SpaceBetween,
-            ) {
-                options.forEach { seconds ->
-                    val on = seconds == rule.cooldownSeconds
-                    Box(
-                        Modifier
-                            .heightIn(min = 36.dp)
-                            .clip(CircleShape)
-                            .background(if (on) c.primary else c.surface)
-                            .selectable(selected = on, role = Role.RadioButton) { edit { it.copy(cooldownSeconds = seconds) } }
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            if (seconds == 0) stringResource(R.string.alerts_rules_no_limit) else durationLabel(seconds),
-                            style = if (on) Omb.text.chip else Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
-                            color = if (on) c.onPrimary else c.textSecondary,
-                        )
-                    }
-                }
+            ChoicePills(options.map { it to if (it == 0) stringResource(R.string.alerts_rules_no_limit) else durationLabel(it) }, rule.cooldownSeconds) { seconds ->
+                edit { it.copy(cooldownSeconds = seconds) }
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

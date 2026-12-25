@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
@@ -316,8 +315,8 @@ private fun GranularDeleteCard(health: HealthViewModel) {
 
     SettingsCard(stringResource(R.string.traxk_delete_title)) {
         BodyNote(stringResource(R.string.traxk_delete_body))
-        DeleteChoice(RecordKind.entries, kind, { it.label }) { kind = it; asked = null }
-        if (kind != RecordKind.CONNECTIONS) DeleteChoice(RecordTime.entries, time, { it.label }) { time = it; asked = null }
+        ChoicePills(RecordKind.entries.map { it to stringResource(it.label) }, kind) { kind = it; asked = null }
+        if (kind != RecordKind.CONNECTIONS) ChoicePills(RecordTime.entries.map { it to stringResource(it.label) }, time) { time = it; asked = null }
         PillButton(stringResource(R.string.traxk_delete_action), { scope.launch { asked = Deletion(kind, time, health.countRecords(kind, time)) } }, style = PillStyle.TONAL)
         if (asked?.count?.all == 0) BodyNote(stringResource(R.string.traxk_delete_none))
     }
@@ -343,16 +342,6 @@ private fun GranularDeleteCard(health: HealthViewModel) {
                 )
                 PillButton(stringResource(R.string.cancel), { asked = null }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun <T> DeleteChoice(options: List<T>, selected: T, label: (T) -> Int, onSelect: (T) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        options.forEach { option ->
-            FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(stringResource(label(option))) })
         }
     }
 }
