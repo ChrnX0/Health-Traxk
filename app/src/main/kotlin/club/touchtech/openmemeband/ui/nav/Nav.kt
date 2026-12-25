@@ -68,6 +68,12 @@ sealed interface Route : Serializable {
     /** One of them, by its key in `RecordingStore`. */
     data class NightRecording(val key: String) : Route
 
+    /** The account of the CPAP's maker, and the nights that came from it. */
+    data object Cpap : Route
+
+    /** One of them, by the evening it began. */
+    data class CpapNight(val evening: LocalDate) : Route
+
     /** With no [day] it follows the day Today shows; with one it keeps its own, leaving Today where it was. */
     data class MetricDetail(val metric: Metric, val day: LocalDate? = null, val period: Period = Period.DAY) : Route
 
@@ -81,6 +87,11 @@ sealed interface Route : Serializable {
     data object TrainingCalendar : Route
     data object StrengthLog : Route
     data class StrengthSession(val start: Long) : Route
+    data object StrengthExercises : Route
+
+    /** One of them, by its [name] in the log. */
+    data class StrengthExercise(val name: String) : Route
+    data object Records : Route
     data object Symptoms : Route
     data object Discoveries : Route
     data object RibbonField : Route
@@ -101,6 +112,7 @@ sealed interface Route : Serializable {
     data object Tasks : Route
     data object WorldClocks : Route
     data object FacesApps : Route
+    data object PhotoFace : Route
     data object Navigation : Route
     data object QrCodes : Route
     data object TraxkBand : Route

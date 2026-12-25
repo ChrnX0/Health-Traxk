@@ -68,10 +68,36 @@ public object FaceStyles {
     }
 
     /**
-     * Whether a face came with the band. To delete one only hides it there. It comes back when a file with its id and its version is installed,
-     * which nobody has made yet (docs/protocol/spec-watchfaces-apps.md §1.4).
+     * Whether a face came with the band. To delete one only hides it there, and it comes back when a face with its id and its version is
+     * installed (docs/protocol/spec-watchfaces-apps.md §1.4).
      */
     public fun isBuiltIn(id: String): Boolean = id in BUILT_IN
+
+    /**
+     * Whether [face], from the band's list, is the one that came with it. A face installed under the same id takes its place there, and only
+     * the names of its styles tell it from the first.
+     */
+    public fun isOriginal(face: WatchFace): Boolean =
+        isBuiltIn(face.id) && face.version == version(face.id) && face.look.editable == editable(face.id) && builtIn(face.id).any { it.name == face.look.style }
+
+    /**
+     * The faces that came with the band and that [shown], its list, doesn't have, each as it was at first: with the version that it's asked
+     * back by, and no name. None for another [firmware] than the one whose faces are known here, nor when it shows none of them: such a band may
+     * have come with others.
+     */
+    public fun missing(shown: List<WatchFace>, firmware: String?): List<WatchFace> {
+        if (firmware != FIRMWARE || shown.none(::isOriginal)) return emptyList()
+        return (BUILT_IN.keys - shown.map { it.id }.toSet()).map { id ->
+            WatchFace(id, name = "", current = false, canRemove = true, FaceLook(editable(id), builtIn(id).first().name), version(id))
+        }
+    }
+
+    /** The band hides this one by itself each time it starts, unless it's of the edition that comes with it on the wrist. */
+    public fun hidesItself(id: String): Boolean = id == OF_AN_EDITION
+
+    private fun version(id: String) = if (id == OF_AN_EDITION) 0x10001 else 0x10000
+
+    private fun editable(id: String) = id != OF_AN_EDITION
 
     private fun name(d: ByteArray, at: Int): String {
         val end = (at until at + NAME_MAX).firstOrNull { d[it] == 0.toByte() } ?: (at + NAME_MAX)
@@ -106,10 +132,16 @@ public object FaceStyles {
         "120917355544" to listOf(rgb(0xD5D5D5), rgb(0x2B2B2B)),
         "120917355545" to listOf(rgb(0xE5D6C2, 0xA57F63), rgb(0xD9DEE4, 0x8FB0D8), rgb(0xD1D1D1, 0x7E7D7E), rgb(0xDDE1D9, 0xADB99D)),
         "120917355829" to listOf(rgb(0x9C8F86), rgb(0x282828)),
-        "120917367690" to listOf(rgb(0x000000, 0x5A4A40)),
+        OF_AN_EDITION to listOf(rgb(0x000000, 0x5A4A40)),
     )
 
     private fun rgb(vararg tones: Int): List<Int> = tones.toList()
+
+    /** Whose faces [BUILT_IN] has. */
+    private const val FIRMWARE = "3.2.7"
+
+    /** The face of an edition of the band that has it on from the start. */
+    private const val OF_AN_EDITION = "120917367690"
 
     private const val HEADER = 0xA8
     private const val NAME_BLOCK = 0x48

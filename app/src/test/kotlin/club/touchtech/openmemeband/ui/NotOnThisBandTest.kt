@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import android.Manifest
 import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.BandTraining
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.PhoneContacts
 import club.touchtech.openmemeband.data.SimulatedBand
@@ -132,7 +133,7 @@ class NotOnThisBandTest : RealUse() {
         assertTrue(await { hasSwitch("Salvar as capturas da pulseira") })
         tap("Limpar")
         search("esportes")
-        assertSees("3 à mostra")
+        assertSees("${BandTraining.SPORTS.size} à mostra")
     }
 
     /** As with the page open while the phone goes from one band to the other. */

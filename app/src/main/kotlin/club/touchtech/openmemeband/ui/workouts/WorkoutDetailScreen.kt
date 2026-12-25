@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.activity.RacePrediction
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
@@ -82,6 +83,7 @@ import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -122,6 +124,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     val sameRoute by produceState(emptyList<HealthStore.Workout>(), changes, w, extras?.route) {
         value = extras?.route?.let { vm.sameRoute(w, it) }.orEmpty()
     }
+    val records = vm.rememberRecords(workouts)
     var comparing by rememberSaveable(w.start) { mutableStateOf(false) }
     var exporting by rememberSaveable(w.start) { mutableStateOf(false) }
     var zoneMode by rememberSaveable(w.start) { mutableStateOf(TimelineZone.Mode.ORIGIN) }
@@ -152,6 +155,11 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     ) {
         item(key = "hero") { Hero(w, sport) }
         story?.let { found -> item(key = "story") { WorkoutConclusion(found, displayZone) } }
+        val counts = records != null && w.start !in records.leftOut
+        val taken = records?.takenBy(w.start).orEmpty()
+        if (records != null && (taken.isNotEmpty() || !counts)) {
+            item(key = "records") { WorkoutRecordsCard(taken, counts, displayZone) { vm.setCounted(w.start, it) } }
+        }
         if (w.confirmed) {
             item(key = "confirmed") {
                 Card {
@@ -191,7 +199,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
             }
         }
         story?.ribbon?.let { found -> item(key = "ribbon") { WorkoutRibbon(found, story!!, w.seconds()) } }
-        story?.lifts?.takeIf { it.isNotEmpty() }?.let { item(key = "lifts") { WorkoutLifts(it) } }
+        story?.lifts?.takeIf { it.isNotEmpty() }?.let { item(key = "lifts") { WorkoutLifts(it) { name -> n.push(Route.StrengthExercise(name)) } } }
         val splits = extras?.splits.orEmpty()
         if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits, sport) }
         val fields = extras?.fields.orEmpty()

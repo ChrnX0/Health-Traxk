@@ -34,6 +34,8 @@ class EveryStoreTest {
         "shared_prefs/health_connect_sync.xml" to "a count of the work this phone has queued",
         "shared_prefs/night_recordings.xml" to "when to ask each band again",
         "shared_prefs/assistant_vault.xml" to "a secret",
+        "shared_prefs/myair_vault.xml" to "the e-mail and the password of a myAir account, sealed by this phone",
+        "shared_prefs/myair.xml" to "whose account it is, and when it was last read from this phone",
         "shared_prefs/drive_backup.xml" to "secrets",
         "shared_prefs/sync_integrations.xml" to "a sealed address, and a switch for an app of this phone",
         "shared_prefs/home_widgets.xml" to "about this phone's home screen",

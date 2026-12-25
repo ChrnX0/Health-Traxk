@@ -97,7 +97,8 @@
     <string name="control_goals_use_band">Use the profile’s</string>
 
     <!-- Other words for the search, never shown -->
-    <string name="control_words_faces">watch face wallpaper photo background clock style colour apps install</string>
+    <string name="control_words_faces">watch face wallpaper photo background clock style colour apps install built-in deleted hidden bring back</string>
+    <string name="control_words_photo_face">wallpaper photo picture background watch face album gallery custom slideshow</string>
     <string name="control_words_layout">menu order hide apps list arrange</string>
     <string name="control_words_workout_list">sports exercise order hide</string>
     <string name="control_words_widgets">cards shortcuts swipe</string>

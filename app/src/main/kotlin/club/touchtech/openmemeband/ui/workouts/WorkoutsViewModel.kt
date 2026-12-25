@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.RecordsStore
 import club.touchtech.openmemeband.health.RouteMarks
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
@@ -17,8 +18,10 @@ import club.touchtech.openmemeband.health.addConfirmedWorkout
 import club.touchtech.openmemeband.health.falls
 import club.touchtech.openmemeband.health.readings
 import club.touchtech.openmemeband.health.recordedSpans
+import club.touchtech.openmemeband.health.records
 import club.touchtech.openmemeband.health.removeConfirmedWorkout
 import club.touchtech.openmemeband.health.route
+import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.suggestionReadings
 import club.touchtech.openmemeband.health.told
@@ -34,6 +37,7 @@ import club.touchtech.openmemeband.protocol.activity.RouteMatch
 import club.touchtech.openmemeband.protocol.activity.SplitReadings
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.UsualCalories
 import club.touchtech.openmemeband.protocol.activity.WorkoutCalories
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
@@ -137,10 +141,14 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         val usual = others.mapNotNull { x -> x.avgHr?.takeIf { it > 0 } }.sorted().takeIf { it.size >= WorkoutStory.MIN_OTHERS }?.let { it[it.size / 2] }
         val moves = extras.samples.associate { it.time to it.cadence }
         val sessions = StrengthLogStore.sessions(getApplication())
+        val exercises by lazy { StrengthRecords.of(sessions) }
         val lifts = sessions.filter { s -> !s.estimated && s.end >= w.start && s.start <= w.end }.flatMap { s ->
             s.exercises.mapNotNull { e ->
                 e.sets.filter { it.at in w.start - SET_SLACK_S..w.end + SET_SLACK_S }.takeIf { it.isNotEmpty() }
-                    ?.let { LiftedExercise(e.name, it, StrengthLog.previous(sessions, e.name, s.start)?.sets) }
+                    ?.let { sets ->
+                        val took = exercises.firstOrNull { it.isCalled(e.name) }?.takenWith(s.start, sets).orEmpty()
+                        LiftedExercise(e.name, sets, StrengthLog.previous(sessions, e.name, s.start)?.sets, took)
+                    }
             }
         }
         WorkoutStoryPage(
@@ -173,6 +181,19 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             .filter { other -> RouteMatch.same(mine, health.store.route(other.start).map { RouteMatch.Point(it.lat, it.lon) }) }
             .map(health.store::told)
             .toList()
+    }
+
+    // --- records ---
+
+    /** Over [workouts], without the ones that the user left out. */
+    internal suspend fun records(workouts: List<HealthStore.Workout>): Records = withContext(Dispatchers.IO) {
+        val leftOut = RecordsStore.leftOut(getApplication())
+        Records(workouts.records(leftOut), leftOut)
+    }
+
+    /** Whether the workout begun at [start] counts for the records. */
+    fun setCounted(start: Long, counted: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { RecordsStore.setCounted(getApplication(), start, counted) }
     }
 
     // --- suggested workouts (idea 055) ---

@@ -541,7 +541,7 @@
     <string name="traxk_strength_session">Strength session</string>
     <string name="traxk_strength_sets">Sets: %1$d</string>
     <string name="traxk_strength_volume">%1$s\u00A0kg in total</string>
-    <string name="traxk_strength_set">%1$d\u00A0× %2$s\u00A0kg</string>
+    <string name="traxk_strength_set">%1$d\u00A0×\u00A0%2$s\u00A0kg</string>
     <string name="traxk_strength_set_body">%1$d\u00A0× body weight</string>
     <string name="traxk_strength_note">Write down exercises, sets and loads here. The band only knows that it was a strength workout.</string>
     <string name="traxk_strength_exercise">Exercise</string>
@@ -1073,8 +1073,8 @@
     <string name="traxk_file_starting">Starting the upload</string>
     <string name="traxk_file_upload_no_answer">The band didn\'t answer the upload</string>
     <string name="traxk_file_upload_other">The band answered a different upload</string>
-    <string name="traxk_file_upload_resume">The band wanted to resume an earlier upload; try again in a minute</string>
     <string name="traxk_file_sending">Sending</string>
+    <string name="traxk_file_going_on">Going on from where it stopped</string>
     <string name="traxk_file_busy">The band is busy; try again in a moment</string>
     <string name="traxk_file_no_room_one">Not enough room on the band. Delete a face and try again.</string>
     <string name="traxk_file_no_room">Not enough room on the band. Delete some faces and try again.</string>

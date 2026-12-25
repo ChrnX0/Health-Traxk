@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.BundledApp
 import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.MapsNavigation
@@ -78,6 +79,7 @@ import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -120,10 +122,12 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
     val (phase, retry) = rememberListPhase(link, setupState.isReady, faces != null && apps != null, refused)
     val connect = rememberConnectAction(setup)
     val styles by vm.faceStyles.collectAsStateWithLifecycle()
-    val styleProven by vm.styleProven.collectAsStateWithLifecycle()
+    val hidden by vm.hiddenFaces.collectAsStateWithLifecycle()
+    val proven by vm.proven.collectAsStateWithLifecycle()
     // The face, and the style it had before the first change made on this page.
     var styleBefore by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     var confirmFace by remember { mutableStateOf<WatchFace?>(null) }
+    var askedBack by remember { mutableStateOf<WatchFace?>(null) }
     var confirmApp by remember { mutableStateOf<BandApp?>(null) }
     val working = job is FileJob.Working
     val changing = (job as? FileJob.Working)?.style
@@ -142,6 +146,11 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
         vm.installBundled(bundledTraxk, Route.FacesApps)
         scope.launch { list.animateScrollToItem(0) }
     }
+    val bringBack = { face: WatchFace ->
+        vm.bringBack(face, Route.FacesApps)
+        scope.launch { list.animateScrollToItem(0) }
+        Unit
+    }
     CollectBandMessages(vm.messages)
     ReadWhileOpen(phase == ListPhase.READY) { vm.readAgain() }
 
@@ -159,6 +168,8 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
                     retry()
                 }
             }
+            // It is made on the phone, with or without the band.
+            item(key = "photo-face") { PhotoFaceRow { navigator.push(Route.PhotoFace) } }
             return@PushedScreen
         }
 
@@ -183,7 +194,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
                                 onUse = { vm.setFace(face, Route.FacesApps) },
                                 onDelete = { confirmFace = face },
                             )
-                            if (face.current) StyleChoices(face, choices, styleBefore?.takeIf { it.first == face.id }?.second, changing, styleProven, enabled = !working) { style ->
+                            if (face.current) StyleChoices(face, choices, styleBefore?.takeIf { it.first == face.id }?.second, changing, BandListKeys.FACE_STYLE in proven, enabled = !working) { style ->
                                 val now = face.look.style
                                 if (styleBefore?.first != face.id && now != null) styleBefore = face.id to now
                                 vm.setStyle(face, style, Route.FacesApps)
@@ -193,6 +204,14 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
                 }
             }
         }
+
+        if (hidden.isNotEmpty()) item(key = "hidden-faces") {
+            HiddenFaces(hidden, proven = BandListKeys.FACE_BACK in proven, enabled = !working || changing != null) { face ->
+                if (BandListKeys.FACE_BACK in proven || BandListKeys.PHOTO_FACE in proven) bringBack(face) else askedBack = face
+            }
+        }
+
+        item(key = "photo-face") { PhotoFaceRow { navigator.push(Route.PhotoFace) } }
 
         item(key = "apps-head") { ListHeading(stringResource(R.string.band_apps_title), null) }
         item(key = "apps") {
@@ -301,14 +320,29 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
     }
 
     confirmFace?.let { face ->
+        val question = when {
+            !cameWithTheBand(face) -> R.string.fa_delete_face_q
+            !vm.canComeBack(face) -> R.string.fa_delete_built_in_q
+            BandListKeys.FACE_BACK in proven -> R.string.own_face_delete_proven
+            else -> R.string.own_face_delete_unproven
+        }
         ConfirmDialog(
-            question = stringResource(if (FaceStyles.isBuiltIn(face.id)) R.string.fa_delete_built_in_q else R.string.fa_delete_face_q, faceName(face)),
+            question = stringResource(question, faceName(face)),
             confirm = stringResource(R.string.alarms_delete),
             onConfirm = {
                 vm.deleteFace(face, Route.FacesApps)
                 confirmFace = null
             },
             onDismiss = { confirmFace = null },
+        )
+    }
+    askedBack?.let { face ->
+        FirstOne(
+            onInstall = {
+                askedBack = null
+                bringBack(face)
+            },
+            onDismiss = { askedBack = null },
         )
     }
     confirmApp?.let { app ->
@@ -322,6 +356,12 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
             onDismiss = { confirmApp = null },
         )
     }
+}
+
+/** The way to the face that the person makes of their own photos. */
+@Composable
+private fun PhotoFaceRow(onOpen: () -> Unit) = RowGroup {
+    row { NavRow(stringResource(R.string.photo_face_row), stringResource(R.string.photo_face_row_sub), icon = R.drawable.ic_image, onClick = onOpen) }
 }
 
 @Composable
@@ -497,7 +537,7 @@ private fun FaceRow(
                 Text(name, style = Omb.text.rowTitle, color = c.text)
                 val sub = when {
                     face.current -> stringResource(R.string.band_current_face)
-                    !face.canRemove || FaceStyles.isBuiltIn(face.id) -> stringResource(R.string.band_built_in)
+                    !face.canRemove || cameWithTheBand(face) -> stringResource(R.string.band_built_in)
                     face.name.isBlank() -> stringResource(R.string.band_face_no_name)
                     else -> null
                 }

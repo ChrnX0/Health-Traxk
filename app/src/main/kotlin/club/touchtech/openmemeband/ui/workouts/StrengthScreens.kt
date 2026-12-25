@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +22,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -29,7 +32,9 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.minutes
+import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.StrengthRecords.Kind
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -69,8 +74,14 @@ internal fun StrengthLogScreen() {
     val context = LocalContext.current
     val changed by StrengthLogStore.changes.collectAsStateWithLifecycle()
     val sessions = remember(changed) { StrengthLogStore.sessions(context).sortedByDescending { it.start } }
+    val exercises = rememberExercises()
     PushedScreen(stringResource(R.string.traxk_strength_title), onBack = { n.back() }) {
         item { PillButton(stringResource(R.string.traxk_strength_start), { n.push(Route.StrengthSession(System.currentTimeMillis() / 1000)) }, icon = R.drawable.ic_add) }
+        if (!exercises.isNullOrEmpty()) {
+            item(key = "exercises") {
+                RowGroup { row { NavRow(stringResource(R.string.lift_exercises), stringResource(R.string.lift_page), R.drawable.ic_nav_trends) { n.push(Route.StrengthExercises) } } }
+            }
+        }
         if (sessions.isNotEmpty()) {
             item {
                 RowGroup {
@@ -117,6 +128,8 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     val hearts by produceState<Map<Long, Int>>(emptyMap(), session, changes) { value = heartAt(context, session) }
     val names = remember(all) { all.sortedByDescending { it.start }.flatMap { s -> s.exercises.map { it.name } }.distinctBy { it.lowercase() } }
     val previous = remember(all, exercise) { StrengthLog.previous(all, exercise, start) }
+    val exercises = rememberExercises()
+    val toBeat = remember(exercises, exercise) { exercises?.firstOrNull { it.isCalled(exercise) }?.let { it.holder(Kind.LOAD) ?: it.holder(Kind.SET_REPS) } }
     val loadOk = load.isBlank() || StrengthLog.parseKg(load) != null
     // A set noted on the wrist may have come since this was drawn. With no sets left it stays until it is deleted below.
     fun change(change: (StrengthLog.Session) -> StrengthLog.Session) = StrengthLogStore.change(context, start, kept = true, change)
@@ -141,6 +154,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                         color = Omb.colors.textSecondary,
                     )
                 }
+                if (toBeat != null) Text(stringResource(R.string.lift_to_beat, setText(toBeat)), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 RowGroup {
                     row { ListRow(stringResource(R.string.traxk_strength_reps), trailing = { Stepper(reps, 1..200, reps.toString()) { reps = it } }) }
                 }
@@ -160,6 +174,8 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
             }
         }
         session.exercises.forEachIndexed { i, e ->
+            val lift = exercises?.firstOrNull { it.isCalled(e.name) }
+            val took = lift?.takenBySets(start).orEmpty()
             item(key = "ex-$i") {
                 val volume = StrengthLog.volumeKg(e.sets)
                 SectionTitle(listOfNotNull(e.name, volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) }).joinToString("\u00A0· "))
@@ -171,6 +187,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                             ListRow(
                                 title = "${k + 1}. ${setText(set)}",
                                 subtitle = listOfNotNull(
+                                    took[set.at]?.let { stringResource(R.string.lift_took, names(it)) },
                                     timeOfDay(set.at),
                                     rests[set.at]?.let { stringResource(R.string.traxk_strength_rested, clock(it)) },
                                     if (set.estimated) {
@@ -179,12 +196,22 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                                         hearts[set.at]?.let { stringResource(R.string.workouts_value_bpm, it) } ?: stringResource(R.string.traxk_strength_no_heart)
                                     },
                                 ).joinToString("\u00A0· "),
+                                mark = if (set.at in took) ({ Icon(painterResource(R.drawable.ic_trophy), null, Modifier.size(16.dp), tint = Omb.colors.energy) }) else null,
                                 trailing = {
                                     RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.traxk_strength_remove_set)) {
                                         change { StrengthLog.remove(it, e.name, set) }
                                     }
                                 },
                             )
+                        }
+                    }
+                    if (lift != null) {
+                        row {
+                            // Those that took all the sets of the session.
+                            val whole = lift.takenBy(start).filter { it.before != null && lift.holder(it.kind) == null }.map { it.kind }
+                            NavRow(
+                                stringResource(R.string.lift_page), if (whole.isEmpty()) null else stringResource(R.string.lift_to_beat, names(whole)), R.drawable.ic_nav_trends,
+                            ) { n.push(Route.StrengthExercise(e.name)) }
                         }
                     }
                 }

@@ -17,6 +17,8 @@ import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.BandFaces
 import club.touchtech.openmemeband.data.FaceFiles
 import club.touchtech.openmemeband.data.FaceFiles.Look
 import club.touchtech.openmemeband.data.Fields
@@ -44,6 +46,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.theme.code
+import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -228,6 +231,50 @@ class WholeNamesTest : WholeTexts() {
             assertSees("não consegue trazê-lo de volta")
         }
         app.features.files.previews.deleteFace(hands.id)
+    }
+
+    /** Under the names that this app gives them, in both languages: on the list, out of it, and what is said on the way there and back. */
+    @Test
+    fun `the faces that came with the band are whole, and so is how one of them leaves and comes back`() {
+        fun word(id: Int, vararg args: Any) = app.resources.getString(id, *args)
+        atEverySize {
+            val found = mutableListOf<String>()
+            fun look(where: String) = still().forEach { found += "$where $it" }
+            fun list(faces: List<SimulatedBand.Face>) {
+                band.faces.clear()
+                band.faces += faces
+                app.features.files.refresh()
+            }
+            band.refuses -= "4/2"
+            app.features.files.clearResult()
+            val all = BandFaces.ofFirmware327().onEach { it.hidden = false }
+            all.first().current = true
+            list(all)
+            go(Route.FacesApps)
+            assertSees(word(R.string.own_face_sparkle))
+            assertGone(word(R.string.own_faces_hidden))
+            look("the list")
+            tap(word(R.string.alarms_delete))
+            assertSees(word(R.string.own_face_delete_unproven, word(R.string.own_face_mirrored_data)))
+            look("before one leaves")
+            tap(word(R.string.cancel))
+            // The first of the hidden ones has another version on this band, which then keeps the clock that was sent for it.
+            list(listOf(all.first()) + BandFaces.own(all[1].id, "", 3, version = 0x10002).also { it.hidden = true } + all.drop(2).onEach { it.hidden = true })
+            tap(word(R.string.own_faces_hidden))
+            tap(word(R.string.ux_how_it_works))
+            assertSees(word(R.string.own_face_edition))
+            assertSees(word(R.string.own_faces_how))
+            look("out of the list")
+            tap(word(R.string.own_face_bring_back))
+            assertSees(word(R.string.photo_face_first_risk))
+            look("before the first comes back")
+            band.refuses += "4/2"
+            tap(word(R.string.band_install))
+            assertSees(word(R.string.own_face_plain_stays))
+            look("why it didn't")
+            found
+        }
+        File(app.filesDir, "face-previews").deleteRecursively()
     }
 
     @Test

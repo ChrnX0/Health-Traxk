@@ -102,6 +102,7 @@ import club.touchtech.openmemeband.ui.alerts.VibrationScreen
 import club.touchtech.openmemeband.ui.band.AlarmsScreen
 import club.touchtech.openmemeband.ui.band.DaysOffScreen
 import club.touchtech.openmemeband.ui.band.PhoneAlarmScreen
+import club.touchtech.openmemeband.ui.band.PhotoFaceScreen
 import club.touchtech.openmemeband.ui.band.FacesAppsScreen
 import club.touchtech.openmemeband.ui.band.QrCodesScreen
 import club.touchtech.openmemeband.ui.band.TasksScreen
@@ -125,6 +126,8 @@ import club.touchtech.openmemeband.ui.components.drawnAt
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.control.ControlHistoryScreen
 import club.touchtech.openmemeband.ui.control.ControlTab
+import club.touchtech.openmemeband.ui.cpap.CpapNightScreen
+import club.touchtech.openmemeband.ui.cpap.CpapScreen
 import club.touchtech.openmemeband.ui.discoveries.DiscoveriesScreen
 import club.touchtech.openmemeband.ui.discoveries.ExplorerScreen
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -157,6 +160,9 @@ import club.touchtech.openmemeband.ui.trends.SleepScreen
 import club.touchtech.openmemeband.ui.trends.TrendsTab
 import club.touchtech.openmemeband.ui.update.UpdateHost
 import club.touchtech.openmemeband.ui.workouts.SportZonesScreen
+import club.touchtech.openmemeband.ui.workouts.ExerciseScreen
+import club.touchtech.openmemeband.ui.workouts.ExercisesScreen
+import club.touchtech.openmemeband.ui.workouts.RecordsScreen
 import club.touchtech.openmemeband.ui.workouts.StrengthLogScreen
 import club.touchtech.openmemeband.ui.workouts.StrengthSessionScreen
 import club.touchtech.openmemeband.ui.workouts.TrainingCalendarScreen
@@ -538,6 +544,8 @@ private fun RouteScreen(route: Route) {
         is Route.Sleep -> SleepScreen(route.day, route.period)
         Route.NightRecordings -> NightRecordingsScreen()
         is Route.NightRecording -> NightRecordingScreen(route.key)
+        Route.Cpap -> CpapScreen()
+        is Route.CpapNight -> CpapNightScreen(route.evening)
         is Route.MetricDetail -> MetricDetailScreen(route.metric, route.day, route.period)
         is Route.ActiveMinutes -> ActiveScreen(route.day)
         is Route.Workout -> WorkoutDetailScreen(route.start)
@@ -546,6 +554,9 @@ private fun RouteScreen(route: Route) {
         Route.TrainingCalendar -> TrainingCalendarScreen()
         Route.StrengthLog -> StrengthLogScreen()
         is Route.StrengthSession -> StrengthSessionScreen(route.start)
+        Route.StrengthExercises -> ExercisesScreen()
+        is Route.StrengthExercise -> ExerciseScreen(route.name)
+        Route.Records -> RecordsScreen()
         Route.Symptoms -> SymptomsScreen()
         Route.Discoveries -> DiscoveriesScreen()
         Route.RibbonField -> RibbonFieldScreen()
@@ -562,6 +573,7 @@ private fun RouteScreen(route: Route) {
         Route.Tasks -> TasksScreen()
         Route.WorldClocks -> WorldClocksScreen()
         Route.FacesApps -> FacesAppsScreen()
+        Route.PhotoFace -> PhotoFaceScreen()
         Route.Navigation -> NavigationScreen()
         Route.QrCodes -> QrCodesScreen()
         Route.TraxkBand -> TraxkBandScreen()

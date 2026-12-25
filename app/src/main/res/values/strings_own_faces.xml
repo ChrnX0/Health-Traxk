@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The watch faces that come with the band (ui/band/FaceNames.kt). Their files only have a Chinese name, which is translated here. -->
+    <string name="own_face_mirrored_data">Mirrored data</string>
+    <string name="own_face_porcelain">Porcelain</string>
+    <string name="own_face_multifunction">Multifunction</string>
+    <string name="own_face_dream_park">Dream park</string>
+    <string name="own_face_engraved">Engraved</string>
+    <string name="own_face_birch">Birch</string>
+    <string name="own_face_knit">Knit</string>
+    <string name="own_face_leather">Leather</string>
+    <string name="own_face_sparkle">Sparkle</string>
+
+    <!-- The way back of one that the band hides -->
+    <string name="own_faces_hidden">Hidden faces</string>
+    <string name="own_faces_how">The band keeps the faces it came with even after they are deleted. To show one again, the app sends a plain clock with the same identification, and the band puts its own back.</string>
+    <string name="own_face_bring_back">Bring back</string>
+    <string name="own_face_edition">From a special edition of the band. On the others it hides again when the band restarts.</string>
+    <string name="own_face_back">Face is back: %1$s</string>
+    <string name="own_face_other">The band has another version of this face, so it couldn’t be brought back. The list is as it was.</string>
+    <string name="own_face_plain_stays">The band has another version of this face and kept the app’s plain clock instead. Delete that one from the list.</string>
+    <!-- The name of the face that the app sends for it -->
+    <string name="own_face_plain">Plain clock</string>
+
+    <!-- Before one is deleted -->
+    <string name="own_face_delete_unproven">Delete the “%1$s” face from the band? It came with the band. You can bring it back on this page, but no real band has done that yet.</string>
+    <string name="own_face_delete_proven">Delete the “%1$s” face from the band? It came with the band, and you can bring it back on this page.</string>
+</resources>

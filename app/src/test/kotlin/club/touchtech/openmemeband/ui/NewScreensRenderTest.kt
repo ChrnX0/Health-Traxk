@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.protocol.activity.RibbonField
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
@@ -136,13 +137,13 @@ class NewScreensRenderTest {
         val page = WorkoutStoryPage(
             WorkoutStory.Story(WorkoutStory.Kind.FASTER_SAME_HEART, 342, 358, 6),
             DayRibbon.workout(date, start, start + 2_400, efforts, 130), true,
-            listOf(LiftedExercise("Supino", sets, sets.map { it.copy(reps = it.reps - 1) })), at(date.plusDays(1), 14),
+            listOf(LiftedExercise("Supino", sets, sets.map { it.copy(reps = it.reps - 1) }, listOf(StrengthRecords.Kind.LOAD))), at(date.plusDays(1), 14),
         )
         assertTrue(render("treino", dark = true) {
             Column {
                 WorkoutConclusion(page, zone)
                 WorkoutRibbon(page.ribbon!!, page, 2_400)
-                WorkoutLifts(page.lifts)
+                WorkoutLifts(page.lifts) {}
             }
         }.colours() > 50)
     }

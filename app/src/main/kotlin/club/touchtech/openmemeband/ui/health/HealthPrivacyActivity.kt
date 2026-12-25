@@ -69,7 +69,7 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
         item {
             Told(
                 R.string.hc_privacy_in_title, R.string.hc_privacy_in_what, R.string.hcx_why_apart, R.string.hcx_why_kept, R.string.hc_privacy_in_when,
-                R.string.hc_privacy_in_gone,
+                R.string.hc_privacy_in_gone, R.string.hc_privacy_in_cpap,
             )
         }
         item {
@@ -78,6 +78,7 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
                     Exit(R.string.h_hc_title, R.string.hc_privacy_out_hc)
                     Exit(R.string.traxk_drive_title, R.string.hc_privacy_out_drive)
                     Exit(R.string.hc_privacy_out_ai_title, R.string.hc_privacy_out_ai)
+                    Exit(R.string.cpap_account, R.string.hc_privacy_out_cpap)
                     Exit(R.string.traxk_move_title, R.string.traxk_move_sub)
                     Exit(R.string.traxk_share_title, R.string.hc_privacy_out_share)
                     Exit(R.string.hc_privacy_out_files_title, R.string.hc_privacy_out_files)
@@ -95,6 +96,11 @@ private fun HealthPrivacyPage(onBack: () -> Unit) {
                 BodyNote(
                     stringResource(
                         R.string.hc_privacy_erase_copies, stringResource(R.string.h_hc_title), stringResource(R.string.hcx_others_title), stringResource(R.string.hcx_forget),
+                    ),
+                )
+                BodyNote(
+                    stringResource(
+                        R.string.hc_privacy_erase_cpap, stringResource(R.string.cpap_title), stringResource(R.string.cpap_sign_out), stringResource(R.string.cpap_erase),
                     ),
                 )
                 BodyNote(stringResource(R.string.hc_privacy_erase_all))

@@ -22,6 +22,6 @@ class NetworkUseTest {
     }
 
     private companion object {
-        val KNOWN = setOf("AppUpdater.kt", "DriveBackupApi.kt", "PhoneTransfer.kt", "SleepAssistant.kt", "SyncIntegrations.kt", "WeatherFeed.kt")
+        val KNOWN = setOf("AppUpdater.kt", "DriveBackupApi.kt", "MyAirClient.kt", "PhoneTransfer.kt", "SleepAssistant.kt", "SyncIntegrations.kt", "WeatherFeed.kt")
     }
 }

@@ -542,7 +542,7 @@
     <string name="traxk_strength_session">Sessão de força</string>
     <string name="traxk_strength_sets">Séries: %1$d</string>
     <string name="traxk_strength_volume">%1$s\u00A0kg no total</string>
-    <string name="traxk_strength_set">%1$d\u00A0× %2$s\u00A0kg</string>
+    <string name="traxk_strength_set">%1$d\u00A0×\u00A0%2$s\u00A0kg</string>
     <string name="traxk_strength_set_body">%1$d\u00A0× peso do corpo</string>
     <string name="traxk_strength_note">Anote aqui exercícios, séries e cargas. A pulseira só sabe que foi um treino de força.</string>
     <string name="traxk_strength_exercise">Exercício</string>
@@ -1078,8 +1078,8 @@
     <string name="traxk_file_starting">Iniciando o envio</string>
     <string name="traxk_file_upload_no_answer">A pulseira não respondeu ao envio</string>
     <string name="traxk_file_upload_other">A pulseira respondeu a outro envio</string>
-    <string name="traxk_file_upload_resume">A pulseira quis retomar um envio anterior. Tente de novo em um minuto</string>
     <string name="traxk_file_sending">Enviando</string>
+    <string name="traxk_file_going_on">Continuando de onde parou</string>
     <string name="traxk_file_busy">A pulseira está ocupada. Tente de novo daqui a pouco</string>
     <string name="traxk_file_no_room_one">Não há espaço na pulseira. Apague um mostrador e tente de novo.</string>
     <string name="traxk_file_no_room">Não há espaço na pulseira. Apague alguns mostradores e tente de novo.</string>

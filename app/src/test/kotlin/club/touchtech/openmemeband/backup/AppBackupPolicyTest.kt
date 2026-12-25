@@ -21,7 +21,12 @@ class AppBackupPolicyTest {
         // Nor what it was asked to check. The history of changes stays on this phone, as its page says.
         assertTrue(AppBackup.covered("files/band_choices.json"))
         assertFalse(AppBackup.covered("shared_prefs/setting_memory.xml"))
+        // Nobody else knows which workouts the user took out of the records.
+        assertTrue(AppBackup.covered("files/records.json"))
         assertTrue(AppBackup.covered("files/face-previews/face1.png"))
+        // The band doesn't send a face back either, and the photos may have left the gallery.
+        assertTrue(AppBackup.covered("files/photo_face.json"))
+        assertTrue(AppBackup.covered("files/photo-face/1.jpg"))
         assertTrue(AppBackup.covered("shared_prefs/activity_sync.xml"))
         assertTrue(AppBackup.covered("shared_prefs/health_connect.xml"))
     }
@@ -46,6 +51,9 @@ class AppBackupPolicyTest {
         assertFalse(AppBackup.covered("files/permission_history.json"))
         assertFalse(AppBackup.covered("files/phone_alarm.json"))
         assertFalse(AppBackup.covered("shared_prefs/retention.xml"))
+        // The account of the CPAP: a password, and whose nights are here.
+        assertFalse(AppBackup.covered("shared_prefs/myair_vault.xml"))
+        assertFalse(AppBackup.covered("shared_prefs/myair.xml"))
         // Keys other apps hold for this phone (051).
         assertFalse(AppBackup.covered("files/shared_access.json"))
     }

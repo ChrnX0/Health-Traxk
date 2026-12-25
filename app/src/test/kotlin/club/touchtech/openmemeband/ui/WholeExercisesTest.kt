@@ -1,0 +1,54 @@
+package club.touchtech.openmemeband.ui
+
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.ui.nav.Route
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** The exercises are read whole at any text size, with long names and heavy loads: in the log, on their page, in a session, among the records and on a workout's. */
+class WholeExercisesTest : WholeTexts() {
+    private fun noon(daysAgo: Long) = LocalDate.now().minusDays(daysAgo).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+
+    @Test
+    fun `the exercises, their records and their sessions`() {
+        app.putSession(noon(400), LONG to "200x12.25 12x997.5", ALONE to "150")
+        app.putSession(noon(20), LONG to "10x998.75 5x1000 9x999.5 200x22.25", ALONE to "180 200")
+        app.putSession(noon(10), LONG to "10x500", "Terra" to "3x200")
+        app.features.health.store.putStrength(noon(20) - 300, 7_500)
+        fun told(id: Int) = app.createConfigurationContext(activity.resources.configuration).getString(id)
+        atEverySize {
+            go(Route.StrengthLog)
+            assertSees(told(R.string.lift_page))
+            val log = still().map { "log: $it" }
+            go(Route.StrengthExercises)
+            assertSees(LONG)
+            val exercises = still().map { "exercises: $it" }
+            go(Route.StrengthExercise(LONG))
+            assertSees(told(R.string.lift_by_reps))
+            tap(told(R.string.ux_explain))
+            assertSees("Brzycki")
+            val exercise = still().map { "exercise: $it" }
+            go(Route.StrengthExercise(ALONE))
+            assertSees(told(R.string.lift_set_reps))
+            val alone = still().map { "body weight: $it" }
+            go(Route.StrengthSession(noon(20)))
+            assertSees(told(R.string.lift_page))
+            type(told(R.string.traxk_strength_exercise), LONG)
+            assertSees("1.000".takeIf { "pt" in activity.resources.configuration.locales[0].language } ?: "1,000")
+            val session = still().map { "session: $it" }
+            go(Route.Records)
+            assertSees(told(R.string.lift_strength))
+            val records = still().map { "records: $it" }
+            go(Route.Workout(noon(20) - 300))
+            assertSees(told(R.string.wstory_lifts))
+            log + exercises + exercise + alone + session + records + still().map { "workout: $it" }
+        }
+    }
+
+    private companion object {
+        const val LONG = "Desenvolvimento com halteres sentado, unilateral"
+        const val ALONE = "Paralelepipedamente na barra"
+    }
+}
