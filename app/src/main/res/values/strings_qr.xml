@@ -72,5 +72,5 @@
     <string name="qrc_remove_sub">Your codes stay here; you can install it again</string>
     <string name="qrc_remove_q">Remove QR codes from the band? Your codes stay on the phone.</string>
 
-    <string name="qrc_share_label">Add to band QR codes</string>
+    <string name="qrc_share_label">Band QR codes</string>
 </resources>

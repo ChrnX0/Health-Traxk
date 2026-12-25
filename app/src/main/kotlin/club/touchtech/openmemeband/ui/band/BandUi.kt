@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -142,7 +143,7 @@ internal fun rememberConnectAction(setup: SetupViewModel = viewModel()): () -> U
     val state by setup.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val navigator = nav
-    var ask by remember { mutableStateOf(false) }
+    var ask by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) setup.connect() }
     if (ask) {
         PermissionSheet(

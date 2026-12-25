@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -60,7 +61,7 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
     val connected = link is LinkState.Connected
     val working = job is FileJob.Working
     val app = apps?.firstOrNull { it.packageName == TraxkBandApp.APP }
-    var confirmRemove by remember { mutableStateOf(false) }
+    var confirmRemove by rememberSaveable { mutableStateOf(false) }
     CollectBandMessages(vm.messages)
     CollectBandMessages(files.messages)
     // The band's app list is read on demand; read it here so Install / Update show.

@@ -16,7 +16,7 @@ import org.junit.Test
 /** One night of the CPAP: what it counted, each thing it noted at its hour, and the stage of the band's sleep that it fell in. */
 class CpapNightScreenTest : RealCpap() {
     private val chart = "Cada pausa e a máscara, hora a hora"
-    private val byStage = "Em cada fase do sono"
+    private val byStage = "Em cada estágio do sono"
     private val kinds = "O que o CPAP anotou"
     private val numbers = "Os números do CPAP"
     private val score = "Nota do myAir"
@@ -117,7 +117,7 @@ class CpapNightScreenTest : RealCpap() {
             listOf("Hipopneia · 00:35 · 14 s", "Apneia obstrutiva · 02:10 · 18 s", "Apneia central · 04:05 · 11 s", "Apneia obstrutiva · 04:50 · 26 s", "RERA · 06:30 · 12 s"),
             tips(chart),
         )
-        assertSees("A pulseira não registrou fases do sono nestas horas.")
+        assertSees("A pulseira não registrou os estágios do sono nestas horas.")
         assertFalse(sees(byStage))
         assertFalse("there is no sleep to go to", sees(toSleep))
     }

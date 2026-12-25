@@ -200,7 +200,7 @@
     <string name="band_built_in">De fábrica</string>
     <string name="band_capacity">%1$d de %2$d na pulseira</string>
     <string name="band_city_added">Cidade adicionada à pulseira</string>
-    <string name="band_city_removed">%1$s removido</string>
+    <string name="band_city_removed">Cidade removida: %1$s</string>
     <string name="band_city_restored">Cidade restaurada</string>
     <string name="band_clear">Limpar</string>
     <string name="band_connect_to_erase">Conecte para apagar</string>
@@ -654,7 +654,7 @@
     <string name="qrc_save">Salvar</string>
     <string name="qrc_saved">Salvo. O código chega à pulseira na próxima vez que você abrir os códigos QR nela.</string>
     <string name="qrc_scan_picture">Ler uma foto ou captura de tela</string>
-    <string name="qrc_share_label">Adicionar aos códigos QR da pulseira</string>
+    <string name="qrc_share_label">QR da pulseira</string>
     <string name="qrc_show_on_band">Mostrar na pulseira</string>
     <string name="qrc_show_offline">Conecte a pulseira para mostrar nela.</string>
     <string name="qrc_show_no_app">Instale o app de QR na pulseira para mostrar nela.</string>
@@ -782,7 +782,7 @@
     <string name="settings_perm_location_why2">Percurso registrado neste celular</string>
     <string name="settings_perm_open_settings">Abrir configurações</string>
     <string name="settings_perms_access">Acesso às notificações</string>
-    <string name="settings_perms_access_why">Replicar conversas e alertas de apps</string>
+    <string name="settings_perms_access_why">Mostrar na pulseira as conversas e os alertas dos apps</string>
     <string name="settings_perms_allow_n">Permitir selecionadas (%1$d)</string>
     <string name="settings_perms_allowed">Permitida</string>
     <string name="settings_perms_app_info">Informações do app</string>
@@ -832,7 +832,7 @@
         <item quantity="one">%1$d cochilo\u00A0· %2$s</item>
         <item quantity="other">%1$d cochilos\u00A0· %2$s</item>
     </plurals>
-    <string name="sleep_no_beats_sub">O arquivo consultado não contém intervalos entre batimentos para esta noite.</string>
+    <string name="sleep_no_beats_sub">A pulseira não mandou o tempo entre uma batida e outra nesta noite, e é dele que sai a VFC.</string>
     <string name="sleep_no_stages">A pulseira não registrou os estágios deste sono.</string>
     <string name="sleep_rem">REM</string>
     <plurals name="sleep_row_naps">
@@ -906,7 +906,6 @@
     <string name="trends_below_last_week">%1$d abaixo da semana anterior</string>
     <string name="trends_bpm">bpm</string>
     <string name="trends_dur_hm">%1$dh\u00A0%2$02dm</string>
-    <string name="trends_dur_m">%1$d\u00A0min</string>
     <string name="trends_form_building">Carga mais elevada</string>
     <string name="trends_form_building_about">A carga recente é maior do que a média de 6\u00A0semanas.</string>
     <string name="trends_form_fresh">Descansado</string>
@@ -983,7 +982,6 @@
     <string name="upd_available">%1$s está disponível</string>
     <string name="upd_card_close">Ocultar até a próxima versão</string>
     <string name="upd_card_title">Atualização disponível</string>
-    <string name="upd_channel">Canal</string>
     <string name="upd_channel_nightly">Noturna</string>
     <string name="upd_channel_stable">Estável</string>
     <string name="upd_check">Verificar</string>

@@ -191,7 +191,7 @@
     <string name="band_behind">%1$s behind</string>
     <string name="band_same_time">same time</string>
     <string name="band_city_added">City added to the band</string>
-    <string name="band_city_removed">%1$s removed</string>
+    <string name="band_city_removed">City removed: %1$s</string>
     <string name="band_city_restored">City put back</string>
     <string name="band_add_city_title">Add a city</string>
     <string name="band_search_city">Search cities</string>

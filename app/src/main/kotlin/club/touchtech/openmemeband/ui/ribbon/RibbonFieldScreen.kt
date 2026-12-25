@@ -57,6 +57,8 @@ import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.axisHours
+import club.touchtech.openmemeband.ui.today.fullDate
+import club.touchtech.openmemeband.ui.today.monthFormat
 import club.touchtech.openmemeband.ui.today.ShortDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -70,7 +72,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 
 internal enum class FieldSpan(val label: Int) {
@@ -148,7 +149,7 @@ internal fun RibbonFieldScreen(model: RibbonFieldViewModel = viewModel(), health
         }
         item(key = "field") {
             SettingsCard(null) {
-                val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale())
+                val format = fullDate(locale())
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { back++ }) {
                         Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.trends_prev_period), tint = Omb.colors.text)
@@ -231,7 +232,7 @@ internal fun Field(columns: List<RibbonField.Column>, onOpen: (LocalDate) -> Uni
                 }
             }
         }
-        val markFormat = remember(language, columns.size) { DateTimeFormatter.ofPattern(if (columns.size > 60) "MMM yyyy" else "d MMM", language) }
+        val markFormat = remember(language, columns.size) { if (columns.size > 60) monthFormat(language, short = true) else ShortDate.DAY.format(language) }
         val dates = listOf(columns.first(), columns[columns.size / 2], columns.last()).map { it.date.format(markFormat) }
         LabelsAlong(dates, Omb.text.meta, c.textSecondary, Modifier.padding(start = gutter))
     }

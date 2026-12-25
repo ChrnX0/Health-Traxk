@@ -102,7 +102,7 @@ internal object SleepBriefing {
                 add(context.getString(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent))
             }
             if (usual != null) add(context.getString(R.string.traxk_sleep_briefing_reference,
-                formatMinutes(usual.low.roundToInt()), context.onDays(formatMinutes(usual.high.roundToInt()), usual.of), context.counted(R.plurals.count_nights, usual.typical.nights)))
+                formatMinutes(usual.low.roundToInt()), context.resources.onDays(formatMinutes(usual.high.roundToInt()), usual.of), context.counted(R.plurals.count_nights, usual.typical.nights)))
         }
         val text = lines.joinToString("\n")
         val told = prefs.getLong("delivered_day", Long.MIN_VALUE) == day.toEpochDay()

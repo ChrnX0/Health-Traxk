@@ -116,7 +116,7 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
     var sharedText by rememberSaveable { mutableStateOf<String?>(null) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     val editing = codes.firstOrNull { it.id == editingId }
-    var confirmRemove by remember { mutableStateOf(false) }
+    var confirmRemove by rememberSaveable { mutableStateOf(false) }
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? -> uri?.let(vm::readPicture) }
 
@@ -384,7 +384,7 @@ internal fun BandAppGroup(
 private fun EditSheet(code: SavedCode, canShow: Boolean, @StringRes why: Int, onShow: () -> Unit, onSave: (String) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
     val c = Omb.colors
     var name by rememberSaveable { mutableStateOf(code.name) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.qrc_edit_title), style = BandType.sheetTitle, color = c.text)
         code.band?.let { PreviewPanel(it) }
@@ -470,7 +470,7 @@ private fun TypeAndDetail(type: CodeType, detail: String?, gap: Dp) {
 private fun FoundSheet(draft: CodeDraft, vm: QrCodesViewModel, onDone: () -> Unit) {
     val c = Omb.colors
     var name by rememberSaveable { mutableStateOf(suggestedName(draft.text, draft.format)) }
-    var showPreview by remember { mutableStateOf(false) }
+    var showPreview by rememberSaveable { mutableStateOf(false) }
     val preview = remember(draft, showPreview) { if (showPreview) CodeImages.encode(draft.text, draft.format).getOrNull() else null }
     OmbSheet(onDone) {
         Text(stringResource(R.string.qrc_found_title), style = BandType.sheetTitle, color = c.text)

@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,11 +87,11 @@ internal fun SetupStepThree(
     val tick = rememberSettingsResumeTick()
     val featuresSettings by features.settings.collectAsStateWithLifecycle()
 
-    var askNearby by remember { mutableStateOf(false) }
-    var askHc by remember { mutableStateOf(false) }
-    var showAlertsPerms by remember { mutableStateOf(false) }
-    var askCompanion by remember { mutableStateOf(false) }
-    var editingProfile by remember { mutableStateOf(false) }
+    var askNearby by rememberSaveable { mutableStateOf(false) }
+    var askHc by rememberSaveable { mutableStateOf(false) }
+    var showAlertsPerms by rememberSaveable { mutableStateOf(false) }
+    var askCompanion by rememberSaveable { mutableStateOf(false) }
+    var editingProfile by rememberSaveable { mutableStateOf(false) }
     var permRefresh by remember { mutableIntStateOf(0) }
     var companionRefresh by remember { mutableIntStateOf(0) }
 

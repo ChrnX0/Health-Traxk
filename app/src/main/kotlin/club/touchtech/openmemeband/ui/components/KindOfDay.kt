@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.ui.components
 
-import android.content.Context
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -11,7 +11,7 @@ import club.touchtech.openmemeband.protocol.activity.DayKind
 @Composable
 internal fun onDays(usual: String, of: DayKind?): String = of?.let { stringResource(it.words, usual) } ?: usual
 
-internal fun Context.onDays(usual: String, of: DayKind?): String = of?.let { getString(it.words, usual) } ?: usual
+internal fun Resources.onDays(usual: String, of: DayKind?): String = of?.let { getString(it.words, usual) } ?: usual
 
 /** The same of a time to go to bed, which is of the night before: "23:00 antes de dias de trabalho". */
 @Composable
