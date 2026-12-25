@@ -31,6 +31,14 @@ class DayBarsTest {
     }
 
     @Test
+    fun `what is usual is a ribbon through the middle of each hour, with a gap at an hour nobody knows`() {
+        val low = 10.0..20.0
+        val high = 30.0..40.0
+        assertEquals(listOf(listOf(0 to low, 1800 to low, 5400 to high, 7200 to high), listOf(10800 to low, 12600 to low, 14400 to low)), listOf(low, high, null, low).ribbon())
+        assertEquals(emptyList<Any>(), listOf(null, null).ribbon())
+    }
+
+    @Test
     fun `last night answers for yesterday`() {
         val yesterday = LocalDate.of(2026, 12, 22)
         val day = yesterday.toEpochDay()
