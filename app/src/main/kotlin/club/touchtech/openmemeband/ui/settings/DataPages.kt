@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.components.WholeLines
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
@@ -82,7 +83,7 @@ internal fun SettingsCard(title: String?, content: @Composable ColumnScope.() ->
 
 @Composable
 internal fun BodyNote(text: String, modifier: Modifier = Modifier, error: Boolean = false) {
-    Text(text, modifier, style = Omb.text.rowSub, color = if (error) Omb.colors.error else Omb.colors.textSecondary)
+    WholeLines(text, Omb.text.rowSub, if (error) Omb.colors.error else Omb.colors.textSecondary, modifier)
 }
 
 /** "Last export 4 min ago", or that nothing went out yet or the last try failed. */
@@ -285,6 +286,7 @@ private val RecordKind.label: Int
     get() = when (this) {
         RecordKind.SLEEP -> R.string.traxk_delete_cat_sleep
         RecordKind.WORKOUTS -> R.string.traxk_delete_cat_workouts
+        RecordKind.OMRON -> R.string.traxk_delete_cat_omron
         RecordKind.DIARY -> R.string.traxk_delete_cat_diary
         RecordKind.CONNECTIONS -> R.string.traxk_delete_cat_conn
     }

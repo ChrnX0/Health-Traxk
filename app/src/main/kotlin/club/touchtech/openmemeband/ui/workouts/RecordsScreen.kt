@@ -37,6 +37,7 @@ import club.touchtech.openmemeband.protocol.activity.RecordTaken
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.WorkoutRecords.Kind
 import club.touchtech.openmemeband.protocol.activity.latest
+import club.touchtech.openmemeband.protocol.features.SportBests
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FoldGroup
@@ -53,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
@@ -124,6 +126,15 @@ fun RecordsScreen(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel =
                 RowGroup { out.forEach { w -> row { LeftOut(w, onOpen = { open(w.start) }) { vm.setCounted(w.start, true) } } } }
             }
         }
+        if (sports.any { it.sport.code in SportBests.SPORTS }) item(key = "wrist") {
+            RowGroup {
+                row {
+                    NavRow(stringResource(R.string.wrist_records_title), stringResource(R.string.wrist_records_sub), R.drawable.ic_watch) {
+                        n.turnTo(Route.SettingsSub(SettingsPage.WRIST_RECORDS))
+                    }
+                }
+            }
+        }
         if (sports.isNotEmpty()) item(key = "how") {
             val times = if (sports.any { it.times.isNotEmpty() }) listOf(R.string.records_how_times, R.string.records_how_down) else emptyList()
             val notes = listOf(R.string.records_how_same, R.string.records_how_impossible) + times + listOf(R.string.records_how_gps, R.string.records_how_out)
@@ -170,7 +181,7 @@ private fun OfSport(s: SportRecords, records: Records, onOpen: (Long) -> Unit) =
 
 /** The record [name], set by the workout begun at [at], and what is said [about] it. */
 @Composable
-private fun RecordRow(name: String, @DrawableRes icon: Int, at: Long, about: List<String>, figure: String, onOpen: (Long) -> Unit) =
+internal fun RecordRow(name: String, @DrawableRes icon: Int, at: Long, about: List<String>, figure: String, onOpen: (Long) -> Unit) =
     FigureRow(name, (listOf(dayName(at)) + about).joinToString("\u00A0· "), figure, onClick = { onOpen(at) }, leading = { IconTile(icon) })
 
 /** The exercises of the strength log that were done last, and the way to the others. */
@@ -238,13 +249,13 @@ private fun Cells(cells: List<Measure>) =
 
 // ---------------------------------------------------------------- Words
 
-private fun name(kind: Kind): Int = when (kind) {
+internal fun name(kind: Kind): Int = when (kind) {
     Kind.DISTANCE -> R.string.records_distance
     Kind.DURATION -> R.string.records_duration
     Kind.CLIMB -> R.string.records_climb
 }
 
-private fun icon(kind: Kind): Int = when (kind) {
+internal fun icon(kind: Kind): Int = when (kind) {
     Kind.DISTANCE -> R.drawable.ic_straighten
     Kind.DURATION -> R.drawable.ic_schedule
     Kind.CLIMB -> R.drawable.ic_terrain
@@ -252,7 +263,7 @@ private fun icon(kind: Kind): Int = when (kind) {
 
 /** The [value] of a record as the page of its workout tells it, or in whole minutes. */
 @Composable
-private fun told(kind: Kind, value: Int): String = when (kind) {
+internal fun told(kind: Kind, value: Int): String = when (kind) {
     Kind.DISTANCE -> stringResource(R.string.workouts_value_km, km(value))
     Kind.DURATION -> hm(value / 60)
     Kind.CLIMB -> stringResource(R.string.workouts_value_m, count(value))

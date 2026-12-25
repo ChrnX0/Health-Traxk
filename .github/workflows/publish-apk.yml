@@ -14,13 +14,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  tested:
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/tested.yml
+
   tests:
+    needs: tested
+    if: needs.tested.outputs.run == ''
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/tests.yml
 
   # Not called "apk", as it was: a job first takes the libraries that one of its own name kept, and the last ones that this one kept are
   # gone, so that it downloaded all of them each time. With this name it takes the newest of all.
   package:
     name: apk
+    needs: tested
     runs-on: ubuntu-latest
     outputs:
       version-code: ${{ steps.identity.outputs.version-code }}
@@ -62,12 +74,14 @@ jobs:
           VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))
           echo "version-code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "version-name=build.$VERSION_CODE+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-      - name: Assemble the APKs, test the protocol, and list every test of the app
+      - name: Assemble the APKs, and unless a check did, test the protocol and list every test of the app
         env:
           OMB_VERSION_CODE: ${{ steps.identity.outputs.version-code }}
           OMB_VERSION_NAME: ${{ steps.identity.outputs.version-name }}
-        run: ./gradlew :app:assemblePublished :app:assembleDebug :protocol:test :app:testDebugUnitTest --test-dry-run
+          UNTESTED: ${{ needs.tested.outputs.run == '' && ':protocol:test :app:testDebugUnitTest --test-dry-run' || '' }}
+        run: ./gradlew :app:assemblePublished :app:assembleDebug $UNTESTED
       - name: Upload the list of tests
+        if: needs.tested.outputs.run == ''
         uses: actions/upload-artifact@v4
         with:
           name: tests-all
@@ -117,7 +131,11 @@ jobs:
           overwrite: true
 
   publish:
-    needs: [tests, package]
+    needs: [tested, tests, package]
+    # Written out, because GitHub skips a job when one that it needs was skipped.
+    if: >-
+      !cancelled() && needs.package.result == 'success' &&
+      (needs.tests.result == 'success' || needs.tests.result == 'skipped' && needs.tested.outputs.run != '')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -127,11 +145,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        if: needs.tests.result == 'success'
         with:
           pattern: tests-*
           path: tests
       - name: Check that every test ran once
-        run: python3 tools/ci/test_parts.py tests
+        if: needs.tests.result == 'success'
+        run: python3 tools/ci/test_parts.py check tests '${{ needs.tests.outputs.parts }}'
       - uses: actions/download-artifact@v4
         with:
           name: dist

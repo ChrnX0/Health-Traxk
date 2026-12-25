@@ -25,7 +25,7 @@
     <string name="lift_set_reps">Repetições em uma série</string>
     <string name="lift_session_reps">Repetições na sessão</string>
     <string name="lift_last">Última sessão: %1$s</string>
-    <string name="lift_chart">A linha vai de %1$s a %2$s. Os pontos cheios bateram o recorde da época.</string>
+    <string name="lift_chart">A linha vai de %1$s\u00A0a\u00A0%2$s. Os pontos cheios bateram o recorde da época.</string>
     <string name="lift_by_reps">Maior carga por repetições</string>
     <string name="lift_sessions_title">Sessões</string>
     <string name="lift_to_beat">Recorde: %1$s</string>

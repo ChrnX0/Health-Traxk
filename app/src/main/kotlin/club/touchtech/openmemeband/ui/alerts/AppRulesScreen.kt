@@ -241,7 +241,7 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            if (seconds == 0) stringResource(R.string.nr_off) else durationLabel(seconds),
+                            if (seconds == 0) stringResource(R.string.alerts_rules_no_limit) else durationLabel(seconds),
                             style = if (on) Omb.text.chip else Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
                             color = if (on) c.onPrimary else c.textSecondary,
                         )
@@ -254,6 +254,18 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
             AdaptiveCards(
                 { m ->
                     Stepper(
+                        label = stringResource(R.string.band_repeat),
+                        value = if (repeating) pluralStringResource(R.plurals.alerts_rules_times, rule.repeatTimes, rule.repeatTimes) else stringResource(R.string.alerts_rules_no_repeat),
+                        dimmed = false,
+                        canDown = repeating,
+                        canUp = rule.repeatTimes < MAX_REPEATS,
+                        onDown = { stepTimes(false) },
+                        onUp = { stepTimes(true) },
+                        modifier = m,
+                    )
+                },
+                { m ->
+                    Stepper(
                         label = stringResource(R.string.alerts_rules_every),
                         value = stringResource(R.string.alerts_rules_minutes, every),
                         dimmed = !repeating,
@@ -262,18 +274,6 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
                         canUp = every < EVERY_MINUTES.max(),
                         onDown = { stepEvery(false) },
                         onUp = { stepEvery(true) },
-                        modifier = m,
-                    )
-                },
-                { m ->
-                    Stepper(
-                        label = stringResource(R.string.alerts_rules_up_to),
-                        value = if (repeating) pluralStringResource(R.plurals.alerts_rules_times, rule.repeatTimes, rule.repeatTimes) else stringResource(R.string.nr_off),
-                        dimmed = false,
-                        canDown = repeating,
-                        canUp = rule.repeatTimes < MAX_REPEATS,
-                        onDown = { stepTimes(false) },
-                        onUp = { stepTimes(true) },
                         modifier = m,
                     )
                 },

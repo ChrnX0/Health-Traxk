@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.ui.settings.dateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -68,6 +69,23 @@ class SettingsInWordsTest : RealApp() {
         val at = ConnectionHistoryStore.list(app).single().timestampMillis
         go(Route.SettingsSub(SettingsPage.CONNECTION))
         assertSees("${told(at)} · Conectado")
+    }
+
+    /** The row has room for three lines: a drop of some seconds, whose hour is the same all along, takes no more of them than it has to tell. */
+    @Test
+    fun `no line of the last connections says what another has said`() {
+        open()
+        val minute = System.currentTimeMillis() / 60_000 * 60_000
+        val hourAgo = minute - 3_600_000
+        val newestFirst = listOf(minute + 30_000 to true, minute + 20_000 to false, minute + 10_000 to true, hourAgo to false)
+        File(app.filesDir, "connection_history.json")
+            .writeText(newestFirst.joinToString(",", "[", "]") { (at, on) -> """{"ts":$at,"connected":$on,"note":""}""" })
+        go(Route.SettingsSub(SettingsPage.CONNECTION))
+        assertSees("Conexões recentes")
+        assertEquals(
+            listOf("${told(minute)} · Conectado", "${told(minute)} · Desconectado", "${told(hourAgo)} · Desconectado"),
+            written().dropWhile { it != "Conexões recentes" }.drop(1).take(3),
+        )
     }
 
     @Test

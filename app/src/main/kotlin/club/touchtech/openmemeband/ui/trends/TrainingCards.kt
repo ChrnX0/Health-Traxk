@@ -46,6 +46,7 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.InfoButton
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.countForm
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -142,7 +143,7 @@ private fun Card(container: Color, modifier: Modifier = Modifier, content: @Comp
 
 @Composable
 private fun Meta(text: String, color: Color) {
-    Text(text, style = Omb.text.meta, color = color)
+    WholeText(text, style = Omb.text.meta, color = color)
 }
 
 @Composable

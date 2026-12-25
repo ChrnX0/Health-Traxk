@@ -76,7 +76,7 @@
     <string name="traxk_morning_local_note">Feito neste celular, com o que a pulseira mediu. Nada é enviado.</string>
     <string name="traxk_morning_sleep_short">Você dormiu %1$s, %2$s a menos que o habitual (%3$s).</string>
     <string name="traxk_morning_sleep_long">Você dormiu %1$s, %2$s a mais que o habitual (%3$s).</string>
-    <string name="traxk_morning_sleep_on_target">Você dormiu %1$s, dentro do seu normal (%2$s a %3$s).</string>
+    <string name="traxk_morning_sleep_on_target">Você dormiu %1$s, dentro do seu normal (%2$s\u00A0a\u00A0%3$s).</string>
     <string name="traxk_morning_sleep">Você dormiu %1$s.</string>
     <string name="traxk_morning_sleep_missing">Faltam os estágios desta noite, então não dá para comparar quanto você dormiu.</string>
     <string name="traxk_morning_bedtime_late">O sono começou %1$s depois do seu horário habitual.</string>
@@ -188,6 +188,7 @@
     <string name="traxk_delete_body">Escolha o que apagar deste celular e de quando.</string>
     <string name="traxk_delete_cat_sleep">Sono</string>
     <string name="traxk_delete_cat_workouts">Treinos</string>
+    <string name="traxk_delete_cat_omron">Balança e pressão</string>
     <string name="traxk_delete_cat_diary">Diário matinal</string>
     <string name="traxk_delete_cat_conn">Histórico de conexão</string>
     <string name="traxk_delete_range_7d">Últimos 7\u00A0dias</string>
@@ -221,8 +222,10 @@
     <string name="traxk_quality_unchanged_note">Isto só avisa onde faltam leituras. Os valores recebidos não mudam.</string>
 
     <string name="traxk_tz_title">Fuso horário desta noite</string>
-    <string name="traxk_tz_body">Registrada no fuso %1$s. Seu celular agora está no fuso %2$s.</string>
+    <string name="traxk_tz_workout_title">Fuso horário deste treino</string>
+    <string name="traxk_tz_body">O registro foi feito no fuso %1$s. Seu celular agora está no fuso %2$s.</string>
     <string name="traxk_tz_origin">Fuso daquela noite (%1$s)</string>
+    <string name="traxk_tz_workout_origin">Fuso daquele treino (%1$s)</string>
     <string name="traxk_tz_local">Fuso de agora (%1$s)</string>
     <string name="traxk_tz_shown_in">Horários no fuso %1$s</string>
 
@@ -257,11 +260,11 @@
     <string name="phase9_rest_start">Começar</string>
     <string name="phase9_rest_cancel">Cancelar</string>
     <string name="phase9_rest_no_data">Nenhuma leitura chegou. Confira se a pulseira está conectada e tente de novo.</string>
-    <string name="phase9_rest_result">Em repouso: %1$d\u00A0bpm\u00A0· de %2$d a %3$d\u00A0bpm</string>
+    <string name="phase9_rest_result">Em repouso: %1$d\u00A0bpm\u00A0· de %2$d\u00A0a\u00A0%3$d\u00A0bpm</string>
     <string name="phase9_rest_span">Da primeira à última leitura: %1$d\u00A0segundos. Pode ter havido falhas no meio.</string>
     <string name="phase9_rest_save">Salvar a medição</string>
     <string name="phase9_rest_retry">Recomeçar</string>
-    <string name="phase9_rest_last">Última medição: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, de %5$d a %6$d\u00A0· %3$d\u00A0s com leitura</string>
+    <string name="phase9_rest_last">Última medição: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, de %5$d\u00A0a\u00A0%6$d\u00A0· %3$d\u00A0s com leitura</string>
     <string name="phase9_routine_title">Rotina para dormir</string>
     <string name="phase9_routine_explain">Escolha a hora do lembrete. O Android pode atrasar ou pular o lembrete para economizar bateria. Ao salvar, ele já fica ligado.</string>
     <string name="phase9_routine_time">Hora do lembrete</string>
@@ -723,7 +726,7 @@
     <string name="traxk_learned_title">O que o app aprendeu</string>
     <string name="traxk_learned_none">Ainda não há noites suficientes</string>
     <string name="traxk_learned_value">%1$s, a partir de %2$s</string>
-    <string name="traxk_learned_range">%1$s a %2$s, a partir de %3$s</string>
+    <string name="traxk_learned_range">%1$s\u00A0a\u00A0%2$s, a partir de %3$s</string>
     <string name="traxk_learned_sleep">Tempo de sono normal</string>
     <string name="traxk_learned_bedtime">Horário normal de dormir</string>
     <string name="traxk_learned_hrv">VFC normal da noite</string>
@@ -746,7 +749,7 @@
     <string name="traxk_table_title">Histórico, dia a dia</string>
     <string name="traxk_table_nothing">Nada registrado</string>
     <string name="traxk_table_sleep_score">Pontuação do sono</string>
-    <string name="traxk_table_hour">Média\u00A0%1$s\u00A0· de %2$s a %3$s\u00A0· %4$s</string>
+    <string name="traxk_table_hour">Média\u00A0%1$s\u00A0· de %2$s\u00A0a\u00A0%3$s\u00A0· %4$s</string>
     <string name="traxk_table_low">mínima %1$s</string>
     <string name="traxk_table_high">máxima %1$s</string>
     <string name="traxk_table_span">%1$s\u00A0– %2$s</string>
@@ -907,6 +910,7 @@
     <string name="traxk_sources_first">Primeira fonte</string>
     <string name="traxk_sources_second">Segunda fonte</string>
     <string name="traxk_sources_failed">Não foi possível ler a Conexão Saúde. Confira a permissão e tente de novo.</string>
+    <string name="traxk_sources_reading">Lendo a Conexão Saúde…</string>
     <string name="traxk_sources_only_own">Nenhum outro app gravou este tipo de dado neste dia.</string>
     <string name="traxk_sources_result">Nas horas que as duas cobrem</string>
     <string name="traxk_sources_difference">%1$s indica %2$s%% em relação a %3$s.</string>
@@ -1054,7 +1058,7 @@
     <string name="traxk_report_avg_hr">média de %1$d\u00A0bpm</string>
     <string name="traxk_report_max_hr">máxima de %1$d\u00A0bpm</string>
     <string name="traxk_report_reading_none">sem leituras neste período.</string>
-    <string name="traxk_report_reading_average">média %1$s, de %2$s a %3$s, em %4$d de %5$s.</string>
+    <string name="traxk_report_reading_average">média %1$s, de %2$s\u00A0a\u00A0%3$s, em %4$d de %5$s.</string>
     <string name="traxk_report_steps_today">A conta dos passos não inclui hoje, que ainda não acabou.</string>
     <string name="traxk_report_reading_note">Frequência cardíaca em bpm, oxigênio em %. As leituras no pulso são estimativas.</string>
     <string name="traxk_file_switching">Trocando o mostrador</string>

@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -49,6 +50,24 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ago
 
+/** What Health Connect takes on this phone, and what the user allowed of it: null when it gave no answer, which isn't the same as nothing. */
+internal class HealthConnectAllowed(val wanted: Set<String>, val granted: Set<String>?)
+
+/**
+ * Asked when a page opens and whenever one of [again] changes. The answer comes a moment later: until then this is null, and the page says
+ * neither that it is off nor what is missing, or it would ask for what was allowed long ago.
+ */
+@Composable
+internal fun healthConnectAllowed(health: HealthViewModel, available: Boolean, vararg again: Any?): HealthConnectAllowed? {
+    val allowed by produceState<HealthConnectAllowed?>(null, available, *again) {
+        if (!available) return@produceState
+        val wanted = health.healthConnectWanted()
+        // The cycle import asks for its own and doesn't count here. Android can also keep a permission for a kind this Health Connect doesn't have yet.
+        value = HealthConnectAllowed(wanted, health.healthConnectGranted()?.intersect(wanted))
+    }
+    return allowed
+}
+
 /** Health Connect: whether both ways work, what is missing, then every kind that goes out or comes in. */
 @Composable
 internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
@@ -60,11 +79,10 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
     val enabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val availability = remember(tick) { health.healthConnectAvailability() }
     val available = availability == HealthConnectExport.Availability.AVAILABLE
-    val wanted by produceState(emptySet<String>(), available) { value = if (available) health.healthConnectWanted() else emptySet() }
-    val granted by produceState(emptySet<String>(), tick, status, others, wanted) {
-        // The cycle import asks for its own and doesn't count here.
-        value = if (available) runCatching { health.healthConnectGranted().intersect(wanted) }.getOrDefault(emptySet()) else emptySet()
-    }
+    var asked by remember { mutableIntStateOf(0) }
+    val allowed = healthConnectAllowed(health, available, tick, status, others, asked)
+    val wanted = allowed?.wanted.orEmpty()
+    val granted = allowed?.granted.orEmpty()
     val counts by produceState(emptyMap<String, Int>(), others.version) { value = health.otherAppsCounts() }
     var asking by rememberSaveable { mutableStateOf(false) }
     var showWrites by rememberSaveable { mutableStateOf(false) }
@@ -94,6 +112,16 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
             }
             return@PushedScreen
         }
+        if (allowed == null) return@PushedScreen
+        if (allowed.granted == null) {
+            item {
+                SettingsCard(null) {
+                    BodyNote(stringResource(R.string.hcx_no_answer))
+                    PillButton(stringResource(R.string.band_retry), { asked++ })
+                }
+            }
+            return@PushedScreen
+        }
         val writes = HealthConnectExport.WRITE_PERMISSIONS.filter { it in wanted }
         val reads = ExternalKinds.ALL.filter { it.permission in wanted }
         item { HealthConnectSummary(health, on, granted, writes, reads.map { it.permission }) }
@@ -117,7 +145,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
                 row {
                     SettingsNavRow(
                         stringResource(R.string.hcx_others_title),
-                        if (counts.isEmpty()) stringResource(R.string.hcx_others_none) else stringResource(R.string.hcx_others_some, counts.size),
+                        if (counts.isEmpty()) stringResource(R.string.hcx_others_none) else pluralStringResource(R.plurals.hcx_others_some, counts.size, counts.size),
                         icon = R.drawable.ic_apps,
                     ) { navigator.push(Route.SettingsSub(SettingsPage.OTHER_APPS)) }
                 }

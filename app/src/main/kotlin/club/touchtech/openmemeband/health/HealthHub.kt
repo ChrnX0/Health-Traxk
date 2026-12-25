@@ -7,9 +7,12 @@ import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.delayWithSleep
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.omron.OmronReader
+import club.touchtech.openmemeband.omron.PhoneOmronAir
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +55,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     /** The nights of the CPAP, out of the person's myAir account. */
     internal val cpap = MyAirSyncer(context, store, scope)
+
+    /** The person's own scale and blood pressure monitor, each read straight from the device. */
+    internal val omron: Map<OmronModel, OmronReader> = PhoneOmronAir(context).let { air -> OmronModel.entries.associateWith { OmronReader(it, context, store, air, scope) } }
 
     /** The profile's highest heart rate, given by the feature hub, which holds the profile. */
     var maxHeartRate: () -> Int? = { null }
@@ -168,30 +174,35 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         gps.start()
         phone.takeUp()
         scope.launch { syncer.completedWithData.collect { gps.onSynced() } }
-        scope.launch {
-            connection.state.map { it is LinkState.Connected }.distinctUntilChanged().collectLatest { connected ->
-                loginSynced = false
-                if (!connected) return@collectLatest
-                club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
-                wasReady = true
-                phone.onConnected()
-                delay(SYNC_AFTER_LOGIN_MS)
-                syncer.awaitInterruptedSync()
-                if (connection.isReady) {
-                    syncAutomatically()
-                    if (liveWatchers > 0 || pulseFor.isNotEmpty()) askLive("live stats on")
-                    syncer.awaitSync()
-                    gps.onSynced(reconnected = true)
-                }
-                loginSynced = true
-            }
-        }
+        scope.launch { followLogins() }
         scope.launch {
             while (true) {
                 delayWithSleep(BACKGROUND_SYNC_MS)
                 syncAutomatically(minGapMillis = BACKGROUND_SYNC_MS / 2)
                 cpap.readIfDue()
             }
+        }
+    }
+
+    /** Notes each login of the band and, a few seconds later, reads what it has. */
+    internal suspend fun followLogins() {
+        connection.state.map { (it as? LinkState.Connected)?.login }.distinctUntilChanged().collectLatest { login ->
+            loginSynced = false
+            if (login == null) return@collectLatest
+            // Lost and back before this looked: what was going on with the band before ends first.
+            if (wasReady) onDisconnected()
+            club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
+            wasReady = true
+            phone.onConnected()
+            delay(SYNC_AFTER_LOGIN_MS)
+            syncer.awaitInterruptedSync()
+            if (connection.isReady) {
+                syncAutomatically()
+                if (liveWatchers > 0 || pulseFor.isNotEmpty()) askLive("live stats on")
+                syncer.awaitSync()
+                gps.onSynced(reconnected = true)
+            }
+            loginSynced = true
         }
     }
 
@@ -369,7 +380,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private fun syncAutomatically(minGapMillis: Long = 0L): Boolean =
         syncer.sync(background = true, minGapMillis = minGapMillis)
 
-    fun report(): List<String> = syncer.report() + recordings.report() + cpap.report() + gps.report() + phone.report() + after.report() +
+    fun report(): List<String> = syncer.report() + recordings.report() + cpap.report() + omron.values.flatMap { it.report() } + gps.report() + phone.report() + after.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}") +
         others.state.value.let { listOf("Health Connect, other apps: ${if (it.lastReadMillis == null) "never read" else "read"}, failed: ${it.failed.ifEmpty { "none" }}") }
 

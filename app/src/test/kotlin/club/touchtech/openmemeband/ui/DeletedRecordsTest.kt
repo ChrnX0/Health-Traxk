@@ -4,9 +4,16 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.health.DiscoveryStore
+import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.bodyReadings
+import club.touchtech.openmemeband.health.pressureReadings
+import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.protocol.omron.BodyReading
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
+import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import org.junit.Assert.assertEquals
@@ -100,6 +107,26 @@ class DeletedRecordsTest : WholeTexts() {
         tap("Apagar deste celular")
         assertSees("Registros apagados: $lines.")
         assertTrue(ConnectionHistoryStore.list(app).isEmpty())
+    }
+
+    @Test
+    fun `what the scale and the blood pressure monitor measured goes together, and nothing else does`() {
+        night(daysAgo = 1)
+        for (daysAgo in listOf(1L, 40)) {
+            val morning = today.minusDays(daysAgo).atTime(7, 5)
+            val weighing = BodyReading(morning, 80.1, fat = 28.1, muscle = 31.9, visceral = 11, bmr = 1717, bmi = 27.0, number = 7)
+            val pressure = PressureReading(morning, 121, 78, 61, moved = false, irregular = false, cuffWell = true, wristWell = true)
+            store.putOmron(listOf(weighing, pressure).map { OmronRecord(0, byteArrayOf(1), it) }, OmronOwner("5f1c09aa", 0), zone)
+        }
+        page()
+        tap("Balança e pressão")
+        tap("Apagar dados selecionados")
+        assertSees("Apagar 2 registros?")
+        assertSees("Balança e pressão · Últimos 30 dias")
+        tap("Apagar deste celular")
+        assertSees("Registros apagados: 2.")
+        assertEquals(listOf(40L, 40L), listOf(store.bodyReadings(0, at(23)), store.pressureReadings(0, at(23))).flatten().map { ago(it.at) })
+        assertEquals(listOf(1L), nights())
     }
 
     /** Back at the first choice, the same button would take other records than those picked. */

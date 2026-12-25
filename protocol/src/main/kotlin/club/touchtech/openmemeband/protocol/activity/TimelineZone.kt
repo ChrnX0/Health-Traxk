@@ -42,9 +42,10 @@ public object TimelineZone {
         return Context(originOffsetSeconds = validOrigin, currentOffsetSeconds = safeCurrent)
     }
 
+    /** "UTC+5:30", "UTC−3" with the sign of minus, "UTC". */
     public fun formatOffset(offsetSeconds: Int): String {
         if (offsetSeconds == 0) return "UTC"
-        val sign = if (offsetSeconds > 0) "+" else "-"
+        val sign = if (offsetSeconds > 0) "+" else "−"
         val absSec = abs(offsetSeconds)
         val hours = absSec / 3_600
         val mins = (absSec % 3_600) / 60

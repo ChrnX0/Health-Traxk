@@ -31,6 +31,7 @@ object PhoneSettings {
     const val GOALS = "phone_goals"
     const val SEND_GOALS = "phone_send_goals"
     const val SEND_SLEEP = "phone_send_sleep"
+    const val SEND_RECORDS = "phone_send_records"
     const val PHONE_USE = "phone_use_at_bedtime"
     const val SCREENSHOTS = "phone_screenshots"
     const val THEME = "phone_theme"
@@ -62,6 +63,7 @@ object PhoneSettings {
         PhoneSetting(GOALS, { DailyGoal.encode(it.dailyGoals) }) { s, text -> s.withDailyGoals(DailyGoal.decode(text)) },
         switch(SEND_GOALS, { it.sendGoalsToBand }) { s, on -> s.copy(sendGoalsToBand = on) },
         switch(SEND_SLEEP, { it.sendSleepToBand }) { s, on -> s.copy(sendSleepToBand = on) },
+        switch(SEND_RECORDS, { it.sendRecordsToBand }) { s, on -> s.copy(sendRecordsToBand = on) },
         switch(PHONE_USE, { it.phoneUseAtBedtime }) { s, on -> s.copy(phoneUseAtBedtime = on) },
         switch(SCREENSHOTS, { it.bandScreenshots }) { s, on -> s.copy(bandScreenshots = on) },
         PhoneSetting(THEME, { it.themeMode.name }) { s, text -> s.copy(themeMode = ThemeMode.entries.firstOrNull { it.name == text } ?: s.themeMode) },

@@ -161,14 +161,22 @@ class DetailPagesTest : RealApp() {
         }
         open()
         go(Route.Discoveries)
-        val said = Regex("VFC: 34 ms\\. No seu normal: (\\d+) ms a (\\d+) ms")
+        val said = Regex("VFC: 34 ms\\. No seu normal: (\\d+) a (\\d+) ms")
         assertTrue("${texts()}", await { texts().any { said in it } })
         val (low, high) = texts().firstNotNullOf(said::find).destructured
         back()
         tap("Histórico")
         assertSees("VFC noturna")
         assertSees("Dentro do habitual")
-        assertSees("$low–$high ms")
+        assertSees("de $low a $high ms")
+    }
+
+    @Test
+    fun `the week of another year says which year`() {
+        open()
+        go(Route.MetricDetail(Metric.STEPS, LocalDate.of(today.year - 1, 6, 15), Period.WEEK))
+        val year = await { texts().any(Regex("\\d{1,2} – \\d{1,2} jun\\. ${today.year - 1}")::matches) }
+        assertTrue("${texts()}", year)
     }
 
     @Test

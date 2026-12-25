@@ -6,6 +6,7 @@
     <string name="hcx_on">Em dia com os outros apps</string>
     <string name="hcx_waiting">Esperando a primeira troca</string>
     <string name="hcx_failed">A última troca não terminou</string>
+    <string name="hcx_no_answer">A Conexão Saúde não respondeu. O que você permitiu continua valendo.</string>
     <string name="hcx_read_last">Última leitura: %1$s</string>
     <string name="hcx_read_never">Nada lido ainda</string>
     <string name="hcx_read_failed">Não deu para ler desta vez: %1$s. O app tenta de novo sozinho.</string>
@@ -18,7 +19,11 @@
     </plurals>
     <string name="hcx_others_title">Dados de outros apps</string>
     <string name="hcx_others_none">Balança, pressão, alimentação e o que mais eles gravarem</string>
-    <string name="hcx_others_some">%1$d tipos com registros</string>
+    <plurals name="hcx_others_some">
+        <item quantity="one">%1$d\u00A0tipo com registros</item>
+        <item quantity="many">%1$d\u00A0tipos com registros</item>
+        <item quantity="other">%1$d\u00A0tipos com registros</item>
+    </plurals>
     <string name="hcx_this_phone">Este celular</string>
     <string name="hcx_writes_title">O que este app grava</string>
     <string name="hcx_reads_title">O que este app lê</string>
@@ -110,14 +115,14 @@
     <string name="hcx_u_pressure">%1$s/%2$s\u00A0mmHg</string>
     <string name="hcx_u_bpm">%1$s\u00A0bpm</string>
     <string name="hcx_u_ms">%1$s\u00A0ms</string>
-    <string name="hcx_u_vo2">%1$s\u00A0ml/kg/min</string>
+    <string name="hcx_u_vo2">%1$s\u00A0ml/\uFEFFkg/\uFEFFmin</string>
     <string name="hcx_u_breaths">%1$s\u00A0por minuto</string>
-    <string name="hcx_u_glucose">%1$s\u00A0mg/dL</string>
+    <string name="hcx_u_glucose">%1$s\u00A0mg/\uFEFFdL</string>
     <string name="hcx_u_celsius">%1$s\u00A0°C</string>
     <string name="hcx_u_km">%1$s\u00A0km</string>
     <string name="hcx_u_m">%1$s\u00A0m</string>
     <string name="hcx_u_kmh">%1$s\u00A0km/h</string>
-    <string name="hcx_u_spm">%1$s\u00A0passos/min</string>
+    <string name="hcx_u_spm">%1$s\u00A0passos/\uFEFFmin</string>
     <string name="hcx_u_rpm">%1$s\u00A0rpm</string>
     <string name="hcx_u_watts">%1$s\u00A0W</string>
     <string name="hcx_u_ml">%1$s\u00A0ml</string>
@@ -139,8 +144,9 @@
     <string name="hc_privacy_here_title">Fica neste celular e na pulseira</string>
     <string name="hc_privacy_here_band">O que a pulseira mede: passos, distância, calorias, frequência cardíaca, oxigênio no sangue, estresse, sono, treinos e rotas e, se você ligar, a luz recebida e o movimento do braço. O resto o app calcula aqui mesmo, como a variabilidade cardíaca da noite.</string>
     <string name="hc_privacy_here_use">O que a pulseira anota de si: quando você a pôs e tirou, as cargas e quando a tela acendeu.</string>
+    <string name="hc_privacy_here_omron">O que você lê da sua balança e do seu medidor de pressão Omron: peso, composição corporal, pressão e pulso. As medidas de outras pessoas que o aparelho guarda aparecem só para você dizer qual delas é você, e não ficam aqui. A chave que abre o aparelho fica protegida por uma chave do Android, fora dos backups e da troca de celular.</string>
     <string name="hc_privacy_here_written">O que você escreve: peso, diário, sintomas, ciclo, treinos e anotações.</string>
-    <string name="hc_privacy_here_sent">A pulseira recebe daqui o seu perfil, as metas e, para o app Traxk dela, a última noite. O ciclo só vai se você ligar o acompanhamento.</string>
+    <string name="hc_privacy_here_sent">A pulseira recebe daqui o seu perfil, as metas e, para o app Traxk dela, a última noite. O ciclo e os recordes dos treinos só vão se você ligar cada um.</string>
     <string name="hc_privacy_here_night">A gravação da noite, se você ligar. Ela não entra nos backups nem na troca de celular.</string>
     <string name="hc_privacy_here_nobody">O app não tem servidor, cadastro nem anúncios. Quem o faz não recebe nada disso.</string>
     <string name="hc_privacy_in_title">Vem de outros apps</string>
@@ -161,6 +167,7 @@
     <string name="hc_privacy_erase_here">No app, abra %1$s, %2$s e %3$s. Lá está “%4$s”.</string>
     <string name="hc_privacy_erase_copies">O que veio de outros apps: na página %1$s do app, desligue a sincronização e abra %2$s. Lá está “%3$s”.</string>
     <string name="hc_privacy_erase_cpap">As noites do CPAP: na página %1$s, toque em “%2$s”, que apaga daqui o e-mail e a senha. Depois disso aparece lá “%3$s”.</string>
+    <string name="hc_privacy_erase_omron">A chave da balança e a do medidor: na página de cada um, em %1$s, toque em “%2$s”. Uma medida sozinha se apaga nessa mesma página.</string>
     <string name="hc_privacy_erase_all">Desinstalar o app apaga tudo o que ele guarda neste celular.</string>
     <string name="hc_privacy_erase_there">O que já saiu daqui precisa ser apagado onde está: na pulseira, na Conexão Saúde, no Google Drive ou no app que recebeu.</string>
 </resources>

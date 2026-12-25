@@ -6,13 +6,11 @@ import club.touchtech.openmemeband.protocol.activity.DaysSoFar
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
-import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +52,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.discoveries.amount
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import java.time.LocalDate
@@ -264,10 +263,10 @@ private fun LazyListScope.usualDays(x: PeriodContext, @StringRes name: Int, @Str
         val band = ink.copy(alpha = 0.25f)
         val bars = x.days.map { d ->
             val v = vitals.days[d.date]
-            val amount = v?.let { it.metric.text(it.value) }
+            val told = v?.let { amount(it.metric, it.value) }
             ChartBar(
                 d.date, v?.range?.low?.toFloat(), v?.range?.high?.toFloat(), band, listOfNotNull(v?.let { it.value.toFloat() to if (it.position.out) c.energy else ink }),
-                tip = amount?.let { if (v.position == null) it else stringResource(R.string.today_sub, it, stringResource(v.position.place)) },
+                tip = told?.let { if (v.position == null) it else stringResource(R.string.today_sub, it, stringResource(v.position.place)) },
             )
         }
         val shown = nights.flatMap { listOfNotNull(it.value, it.range?.low, it.range?.high) }
@@ -276,7 +275,7 @@ private fun LazyListScope.usualDays(x: PeriodContext, @StringRes name: Int, @Str
             CardHeader(title)
             if (average) Column {
                 val mean = nights.map { it.value }.average()
-                Text(stringResource(R.string.usual_average_nights, nights.first().metric.text(mean)), style = Omb.text.rowSub, color = c.text)
+                Text(stringResource(R.string.usual_average_nights, amount(nights.first().metric, mean)), style = Omb.text.rowSub, color = c.text)
                 AveragePlace(vitals.usual, mean, style = Omb.text.rowSub)
             }
             if (judged.isNotEmpty()) DaysOut(out, judged.size)
