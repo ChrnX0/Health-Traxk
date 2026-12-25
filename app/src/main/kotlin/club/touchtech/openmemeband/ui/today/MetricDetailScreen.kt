@@ -78,6 +78,7 @@ import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.DaysSoFar
 import club.touchtech.openmemeband.protocol.activity.Extreme
 import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.MissingReadings
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.SampleQuality
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -117,6 +118,7 @@ import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.ui.trends.SealedTitle
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -290,6 +292,7 @@ fun MetricDetailScreen(
                         if (readings.isNotEmpty()) item(key = "reading-coverage") { ReadingCoverageCard(metric, d, readings, isToday) }
                         val counters = metric == Metric.STEPS || metric == Metric.CALORIES
                         if (counters && d.hourlySteps.any { it != null }) item(key = "hour-coverage") { HourCoverageCard(d, isToday) }
+                        missingReadings(d.missedBy(metric, readings), d.daySeconds)
                         if (readings.isNotEmpty() || (metric == Metric.STEPS && d.hourlySteps.any { it != null })) item(key = "table") {
                             val rows = hourRows(metric, d, readings)
                             TableButton({ table = rows })
@@ -347,6 +350,20 @@ private fun hoursSoFar(hours: Int, isToday: Boolean, read: (Int) -> Boolean): In
     if (!isToday) return hours
     val now = LocalTime.now().hour
     return minOf(if (read(now)) now + 1 else now, hours)
+}
+
+/** The times off the wrist that took something from the [readings] of [metric]: all of them for the pulse, which comes every minute. */
+private fun DayData.missedBy(metric: Metric, readings: List<VitalReading>): List<MissingReadings.Stretch> {
+    val zone = ZoneId.systemDefault()
+    return when (metric) {
+        Metric.HEART_RATE -> missing
+        Metric.STEPS, Metric.CALORIES ->
+            MissingReadings.inEmptyHours(missing, hourlySteps.indices.filterTo(HashSet()) { hourlySteps[it] != null }) { Instant.ofEpochSecond(it).atZone(zone).hour }
+        else -> {
+            val start = date.atStartOfDay(zone).toEpochSecond()
+            MissingReadings.inEmptyHours(missing, readings.mapTo(HashSet()) { it.second / 3600 }) { ((it - start) / 3600).toInt() }
+        }
+    }
 }
 
 /** How much of the day the counters cover: an hour with no reading isn't an hour of zero steps. */
@@ -454,6 +471,10 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
                         "$base\u00A0· ${stringResource(R.string.traxk_quality_tag_isolated)}"
                     quality != null && hour in quality.sparseHourIndices ->
                         "$base\u00A0· ${stringResource(R.string.traxk_quality_tag_sparse)}"
+                    hour !in counts -> {
+                        val from = day.date.atStartOfDay(ZoneId.systemDefault()).toEpochSecond() + hour * 3600
+                        MissingReadings.mostOf(day.missing, from, from + 3600)?.let { "$base\u00A0· ${stringResource(it.title)}" } ?: base
+                    }
                     else -> base
                 }
             },

@@ -29,10 +29,12 @@ import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.health.whole
+import club.touchtech.openmemeband.health.whyNoNight
 import club.touchtech.openmemeband.health.workoutFields
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
+import club.touchtech.openmemeband.protocol.activity.MissingReadings
 import club.touchtech.openmemeband.protocol.activity.StandingDay
 import club.touchtech.openmemeband.protocol.activity.Usual
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
@@ -77,6 +79,8 @@ data class DayExtras(
     val night: SleepNight?,
     /** Set when the night came without stages, so only its time in bed is known. */
     val inBedMin: Int? = null,
+    /** Why there is no [night], when the band says so. */
+    val noNight: MissingReadings.Stretch? = null,
     /** [night]'s score: the band's, or the app's estimate. */
     val nightScore: club.touchtech.openmemeband.health.NightScore? = null,
     /** The calendar week holding [date], first day per the phone's locale. */
@@ -300,6 +304,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             workoutKcal = workouts.associate { it.start to (store.workoutFields(it.start)[WorkoutField.ACTIVE_KCAL]?.roundToInt() ?: it.kcal ?: 0) },
             night = night,
             inBedMin = slept?.inBedOnly,
+            noNight = if (slept == null) store.whyNoNight(date, zone) else null,
             nightScore = night?.let { club.touchtech.openmemeband.health.SleepScores.of(store, it.session, it.stages) },
             week = week,
             readiness = ReadinessCalc.days(store, listOf(date), zone, history = nights).firstOrNull(),

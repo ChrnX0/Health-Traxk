@@ -31,6 +31,7 @@ import club.touchtech.openmemeband.health.hrvFor
 import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.health.manual
 import club.touchtech.openmemeband.health.minutes
+import club.touchtech.openmemeband.health.missing
 import club.touchtech.openmemeband.health.newestExternal
 import club.touchtech.openmemeband.health.pendingHealthExportCount
 import club.touchtech.openmemeband.health.pendingHealthFileCount
@@ -46,6 +47,7 @@ import club.touchtech.openmemeband.protocol.activity.Extreme
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.MissingReadings
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.ShownDay
@@ -106,6 +108,8 @@ data class DayData(
     val extremes: DayExtremes,
     /** What the band noticed by itself, by when it began. */
     val alerts: List<AlertEpisode>,
+    /** The times in which the band is known not to have been worn, and why, by when they began. */
+    val missing: List<MissingReadings.Stretch> = emptyList(),
 ) {
     val minHr: Int? = extremes.lowestHr?.value
     val maxHr: Int? = extremes.highestHr?.value
@@ -522,6 +526,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             daySeconds = (end - start).toInt(),
             extremes = DayExtremes.of(hrs, spo2, stress, summary, start, (end - start).toInt()),
             alerts = store.alerts(start, end),
+            missing = store.missing(start, end),
         )
     }
 }

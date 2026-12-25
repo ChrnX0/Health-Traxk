@@ -44,6 +44,18 @@ public object MissingReadings {
     public fun ofNight(stretches: List<Stretch>, midnight: Long): Stretch? =
         stretches.map { it to minOf(it.end, midnight + NIGHT_S) - maxOf(it.start, midnight) }.filter { (_, taken) -> taken * 2 >= NIGHT_S }.maxByOrNull { it.second }?.first
 
+    /**
+     * Those of [stretches] with some of an hour in which nothing was [read]. What comes once in an hour misses nothing of a time off the
+     * wrist when one came before it and one after. [hourOf] tells which hour a moment is in.
+     */
+    public fun inEmptyHours(stretches: List<Stretch>, read: Set<Int>, hourOf: (Long) -> Int): List<Stretch> =
+        stretches.filter { one -> (hourOf(one.start)..hourOf(one.end - 1)).any { it !in read } }
+
+    /** What took most of the time from [start] to [end], if any of [stretches] took some of it. */
+    public fun mostOf(stretches: List<Stretch>, start: Long, end: Long): Why? = stretches
+        .groupingBy { it.why }.fold(0L) { sum, one -> sum + (minOf(one.end, end) - maxOf(one.start, start)).coerceAtLeast(0) }
+        .filterValues { it > 0 }.maxByOrNull { it.value }?.key
+
     private fun away(lines: List<Line>, worn: List<Entry>): List<Away> {
         val dark = BandUse.power(lines).filter { it.power != Power.RESTART }
         val off = worn.mapIndexedNotNull { i, entry ->

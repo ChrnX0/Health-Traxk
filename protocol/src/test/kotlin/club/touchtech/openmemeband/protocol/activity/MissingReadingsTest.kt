@@ -188,4 +188,25 @@ class MissingReadingsTest {
         assertEquals(null, why(Stretch(at(-3), at(2, 30), Why.CHARGING), Stretch(at(7), at(12), Why.OFF_WRIST)))
         assertEquals(null, why())
     }
+
+    @Test
+    fun `what comes seldom only misses the hours that have none of it`() {
+        val short = Stretch(at(7, 10), at(8, 5), Why.CHARGING)
+        val long = Stretch(at(14), at(17), Why.OFF_WRIST)
+        fun missing(vararg read: Int) = MissingReadings.inEmptyHours(listOf(short, long), read.toSet()) { ((it - midnight) / 3_600).toInt() }
+        assertEquals(emptyList(), missing(7, 8, 14, 15, 16))
+        assertEquals(listOf(long), missing(7, 8, 14, 16))
+        // It ended as an hour began, and has nothing of that one.
+        assertEquals(listOf(short), missing(7, 14, 15, 16))
+        assertEquals(listOf(short, long), missing())
+    }
+
+    @Test
+    fun `an hour is explained by what took most of it`() {
+        val hour = listOf(Stretch(at(13), at(14, 15), Why.OFF_WRIST), Stretch(at(14, 20), at(14, 45), Why.CHARGING), Stretch(at(14, 45), at(15, 30), Why.OFF_WRIST))
+        assertEquals(Why.OFF_WRIST, MissingReadings.mostOf(hour, at(14), at(15)))
+        assertEquals(Why.CHARGING, MissingReadings.mostOf(hour.take(2), at(14), at(15)))
+        assertEquals(null, MissingReadings.mostOf(hour, at(16), at(17)))
+        assertEquals(null, MissingReadings.mostOf(hour, at(15, 30), at(16)))
+    }
 }
