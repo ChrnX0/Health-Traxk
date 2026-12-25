@@ -80,9 +80,9 @@ internal fun HealthStore.forgetExternals(): Int {
 internal fun HealthStore.trimExternal(kind: String, before: Long): Int =
     writableDatabase.delete("external_records", "kind = ? AND end_ts < ?", arrayOf(kind, before.toString()))
 
-/** Other apps' records of [kind] that began in [from]..[to], newest first. */
+/** Other apps' records of [kind] that began in [from]..[to], newest first, and those of the same moment always in the same order. */
 internal fun HealthStore.external(kind: String, from: Long, to: Long, limit: Int = Int.MAX_VALUE): List<ExternalRow> = readableDatabase.rawQuery(
-    "SELECT $EXTERNAL_COLUMNS FROM external_records WHERE kind = ? AND start >= ? AND start < ? ORDER BY start DESC LIMIT ?",
+    "SELECT $EXTERNAL_COLUMNS FROM external_records WHERE kind = ? AND start >= ? AND start < ? ORDER BY start DESC, app LIMIT ?",
     arrayOf(kind, from.toString(), to.toString(), limit.toString()),
 ).use { c -> c.map { it.external() } }
 

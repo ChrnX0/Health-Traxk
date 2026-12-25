@@ -116,14 +116,22 @@ class HealthStoreOmronTest {
         assertEquals("no device of these measures it", emptyList<Any>(), rows("height"))
     }
 
+    /** Beats out of rhythm are no mistake in how it was taken: that one counts in an average. */
     @Test
-    fun `any warning of the monitor goes with the pressure, and a weighing never has one`() {
+    fun `a pressure comes with its pulse and with what the monitor warned about, and a weighing with none of that`() {
         fun press(minute: Int, moved: Boolean = false, irregular: Boolean = false, cuffWell: Boolean = true, wristWell: Boolean = true) =
-            PressureReading(LocalDateTime.of(2026, 12, 24, 7, minute), 121, 78, 62, moved, irregular, cuffWell, wristWell)
-        put(press(1), press(2, moved = true), press(3, irregular = true), press(4, cuffWell = false), press(5, wristWell = false), weighing("24T07:06", 7))
-        assertEquals(listOf(true, true, true, true, false), store.ownRows("pressure", 0, Long.MAX_VALUE).map { it.warned })
-        assertEquals(listOf(false), store.ownRows("weight", 0, Long.MAX_VALUE).map { it.warned })
-        assertEquals("beside those of other apps too", listOf(true), store.measured("pressure", 0, Long.MAX_VALUE, limit = 1).map { it.warned })
+            PressureReading(LocalDateTime.of(2026, 12, 24, 7, minute), 121, 78, 60 + minute, moved, irregular, cuffWell, wristWell)
+        put(
+            press(1), press(2, moved = true), press(3, irregular = true), press(4, cuffWell = false), press(5, wristWell = false), press(6, moved = true, irregular = true),
+            weighing("24T07:06", 7),
+        )
+        val told = store.ownRows("pressure", 0, Long.MAX_VALUE)
+        assertEquals(listOf(66.0, 65.0, 64.0, 63.0, 62.0, 61.0), told.map { it.value3 })
+        assertEquals(listOf(true, true, true, false, true, false), told.map { it.badlyTaken })
+        assertEquals(listOf(true, false, false, true, false, false), told.map { it.irregular })
+        assertEquals(listOf(true, true, true, true, true, false), told.map { it.warned })
+        assertEquals(listOf(null, false), store.ownRows("weight", 0, Long.MAX_VALUE).single().let { listOf(it.value3, it.warned) })
+        assertEquals("beside those of other apps too", listOf(true), store.measured("pressure", 0, Long.MAX_VALUE, limit = 1).map { it.badlyTaken })
     }
 
     private fun same(own: ExternalRow, other: ExternalRow) = other in Measurements(own.kind, listOf(own))
@@ -165,6 +173,38 @@ class HealthStoreOmronTest {
         store.putExternal(repeated + (11..19).map { theirs("${it}T07:05", kg(it)) }, 1)
         assertEquals((16..24).reversed().map(::kg), store.measured("weight", 0, Long.MAX_VALUE, limit = 9).map { it.value })
         assertEquals("there are no more", 14, store.measured("weight", 0, Long.MAX_VALUE, limit = 15).size)
+    }
+
+    /** An app that copies what another one wrote, as many do, some seconds later or by the minute. */
+    @Test
+    fun `what two other apps tell is there once too, and what one of them tells twice was measured twice`() {
+        fun later(seconds: Int, row: ExternalRow) = row.copy(uid = "${row.uid} $seconds", start = row.start + seconds, end = row.end + seconds)
+        val first = listOf(theirs("22T07:05", 80.0, "com.a"), later(20, theirs("22T07:05", 80.0, "com.b")))
+        val again = listOf(theirs("23T07:05", 80.0, "com.a"), later(20, theirs("23T07:05", 80.0, "com.a")))
+        val both = listOf(later(20, theirs("24T07:05", 80.0, "com.a")), theirs("24T07:05", 80.0, "com.b"))
+        store.putExternal(first + again + both, 1)
+        fun list(limit: Int = 9) = store.measured("weight", 0, Long.MAX_VALUE, limit).map { it.app to it.start - at("22T07:05") }
+        val once = listOf("com.a" to 172_820L, "com.a" to 86_420L, "com.a" to 86_400L, "com.b" to 20L)
+        assertEquals("the later of the two stays", once, list())
+        assertEquals("however many were asked for", once.indices.map { once.take(it + 1) }, once.indices.map { list(it + 1) })
+        put(weighing("22T07:05", 6, kg = 80.0))
+        assertEquals("and the own one before both", listOf("com.a", "com.a", "com.a", "omron:scale"), list().map { it.first })
+    }
+
+    @Test
+    fun `of two apps that tell the same moment the name decides, whichever was read first`() {
+        val moment = listOf("com.b", "com.a", "com.c").map { theirs("24T07:05", 80.0, it) }
+        store.putExternal(moment, 1)
+        assertEquals(listOf("com.a"), store.measured("weight", 0, Long.MAX_VALUE).map { it.app })
+        store.putExternal(moment.sortedBy { it.app }, 2)
+        assertEquals(listOf(1, 2, 9).map { listOf("com.a") }, listOf(1, 2, 9).map { limit -> store.measured("weight", 0, Long.MAX_VALUE, limit).map { it.app } })
+    }
+
+    /** For those nobody worked out how near two numbers have to be to be one measurement. */
+    @Test
+    fun `of what no own device measures nothing is left out`() {
+        val rows = listOf("com.a", "com.b").map { ExternalRow(it, "glucose", at("24T07:05"), at("24T07:05"), null, 92.0, app = it) }
+        assertEquals(rows, rows.once("glucose"))
     }
 
     // --- deleting ---

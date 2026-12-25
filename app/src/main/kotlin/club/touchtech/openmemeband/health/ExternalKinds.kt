@@ -59,9 +59,13 @@ internal data class ExternalRow(
     val detail: String? = null,
     /** Package of the app that wrote it. */
     val app: String,
-    /** The device that measured it warned that the number may be off. Only the own ones tell. */
-    val warned: Boolean = false,
-)
+    /** The device noticed that the body moved, or that its cuff or the wrist wasn't as it has to be: the number may be off. Only the own ones tell. */
+    val badlyTaken: Boolean = false,
+    /** It noticed beats out of rhythm, which says nothing against the number. */
+    val irregular: Boolean = false,
+) {
+    val warned: Boolean get() = badlyTaken || irregular
+}
 
 /**
  * A type of record read from other apps. [value] units: kg, %, cm, kcal, mmHg, mg/dL, °C, bpm, ms, breaths/min,
