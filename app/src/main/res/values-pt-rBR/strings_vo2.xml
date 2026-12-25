@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A página do VO₂ máximo: o valor mais recente e os de antes, onde ele fica para a idade e o sexo da pessoa, e a estimativa em repouso. -->
+<resources>
+    <string name="vo2_latest">O mais recente</string>
+    <string name="vo2_none">Ainda sem número</string>
+    <string name="vo2_none_body">A pulseira pode dar esse número depois de uma corrida, caminhada, trilha, pedalada ou esteira. Nenhum treino seu trouxe um ainda.</string>
+
+    <!-- O que aparece onde nada foi medido, e dobrado ao lado do que foi. -->
+    <string name="vo2_rest">Estimativa em repouso</string>
+    <!-- As faixas dela, da menor para a maior: "De baixo a bom para sua idade". -->
+    <string name="vo2_rating_span">De %1$s a %2$s para sua idade</string>
+    <string name="vo2_rest_share">Em cerca de 2\u00A0de cada 3\u00A0pessoas, o valor medido no esforço máximo fica nessa faixa.</string>
+    <!-- %1$s: uma das frases seguintes, sobre por que não há nenhuma. -->
+    <string name="vo2_rest_too">O app também estima em repouso. %1$s</string>
+    <string name="vo2_lacks_profile">Falta o seu perfil: idade, sexo, altura e peso.</string>
+    <string name="vo2_lacks_age">A conta só vale dos %1$d aos %2$d\u00A0anos.</string>
+    <string name="vo2_lacks_exercise">Falta dizer quanto exercício você faz em uma semana comum.</string>
+    <string name="vo2_lacks_resting">Falta a frequência em repouso, que vem de uma noite com a pulseira.</string>
+    <string name="vo2_lacks_numbers">A conta não serve para a altura e o peso do seu perfil.</string>
+    <string name="vo2_answer">Responder</string>
+
+    <!-- A tabela das faixas. %1$s: "40\u00A0a\u00A049". -->
+    <string name="vo2_men">Homens de %1$s\u00A0anos</string>
+    <string name="vo2_women">Mulheres de %1$s\u00A0anos</string>
+    <string name="vo2_or_more">%1$d\u00A0ou\u00A0mais</string>
+    <string name="vo2_up_to">Até\u00A0%1$d</string>
+    <string name="vo2_here">Você está aqui</string>
+    <string name="vo2_within">Dentro da sua estimativa</string>
+    <string name="vo2_table_ages">A tabela vai dos 20 aos 79\u00A0anos, e esta é a faixa mais perto da sua idade.</string>
+    <string name="vo2_table_profile">Com o seu perfil, o app diz como esse número fica entre as pessoas da sua idade e do seu sexo.</string>
+
+    <!-- Todos os valores que há. -->
+    <string name="vo2_year">Nos últimos 12\u00A0meses</string>
+    <string name="vo2_by_month">VO₂ máximo por mês</string>
+    <string name="vo2_each">Cada valor</string>
+    <!-- O que um mês do gráfico diz quando tocado. %2$s: "45 ml/kg/min". -->
+    <plurals name="vo2_tip_mean">
+        <item quantity="one">média de %2$s em %1$d\u00A0valor</item>
+        <item quantity="other">média de %2$s em %1$d\u00A0valores</item>
+    </plurals>
+    <string name="vo2_tip_none">nenhum valor</string>
+    <string name="vo2_all">Todos os valores</string>
+
+    <!-- De que a estimativa é feita. %2$d: centímetros, %3$s: quilos com o seu décimo. -->
+    <string name="vo2_parts">De onde vem a estimativa</string>
+    <string name="vo2_man">%1$d\u00A0anos\u00A0· homem\u00A0· %2$d\u00A0cm\u00A0· %3$s\u00A0kg</string>
+    <string name="vo2_woman">%1$d\u00A0anos\u00A0· mulher\u00A0· %2$d\u00A0cm\u00A0· %3$s\u00A0kg</string>
+    <string name="vo2_from_night">Vem de uma noite com a pulseira</string>
+    <string name="vo2_exercise">Exercício em uma semana comum</string>
+    <!-- %1$s: uma das respostas. %2$s: "ontem" ou uma data. -->
+    <string name="vo2_answered">%1$s\u00A0· resposta de %2$s</string>
+    <string name="vo2_tap_to_answer">Toque para responder</string>
+
+    <!-- As respostas do estudo, da menor para a maior. -->
+    <string name="vo2_ask">Quanto exercício você faz em uma semana comum?</string>
+    <string name="vo2_little">Pouco ou nenhum exercício</string>
+    <string name="vo2_little_sub">Só o movimento das tarefas do dia</string>
+    <string name="vo2_light">Algo leve quase todo dia</string>
+    <string name="vo2_light_sub">5\u00A0dias ou mais por semana, por 10\u00A0minutos ou mais a cada vez</string>
+    <string name="vo2_hour">20\u00A0a\u00A060\u00A0minutos por semana</string>
+    <string name="vo2_hour_sub">De exercício que acelera a respiração, como caminhada rápida, corrida, bicicleta ou natação</string>
+    <string name="vo2_hours">1\u00A0a\u00A03\u00A0horas por semana</string>
+    <string name="vo2_more">Mais de 3\u00A0horas por semana</string>
+    <string name="vo2_same_sub">Do mesmo tipo de exercício</string>
+
+    <string name="vo2_others">De outros apps</string>
+    <string name="vo2_others_sub">O que eles gravaram na Conexão Saúde</string>
+    <!-- Embaixo do nome da página na aba Treinos, enquanto não há valor. -->
+    <string name="vo2_door">Faixa da sua idade e estimativa em repouso</string>
+
+    <string name="vo2_how_what">VO₂ máximo é quanto oxigênio o corpo consegue usar no esforço mais forte, por quilo de peso e por minuto. Quanto maior, mais fôlego para correr, pedalar e subir ladeiras.</string>
+    <string name="vo2_how_band">O número da pulseira já é uma estimativa, feita durante o treino. Ele nunca vem de treino de força. Não achamos um estudo que diga quanto ele erra.</string>
+    <string name="vo2_how_classes" formatted="false">A tabela é do Cooper Institute. Entre pessoas do mesmo sexo e da mesma idade, Regular começa acima de 40% delas, Bom acima de 60%, Excelente acima de 80% e Superior acima de 95%.</string>
+    <string name="vo2_how_vary" formatted="false">Nem no laboratório o valor se repete: em 5\u00A0pessoas treinadas, testadas de 8\u00A0a\u00A020\u00A0vezes cada uma em poucas semanas, ele variou cerca de 5,6% (Katch e colegas, 1982), o que dá uns 2,5 para quem tem 45. Compare meses, não dois treinos.</string>
+    <string name="vo2_how_rest">A estimativa em repouso usa sua idade, seu sexo, sua altura, seu peso, sua frequência em repouso e o exercício da sua semana. A conta é de Jurca e colegas (2005), feita com 1.863\u00A0pessoas de 20\u00A0a\u00A070\u00A0anos medidas pela NASA. Entre 27\u00A0contas desse tipo, testadas em 987\u00A0adultos, foi a que mais concordou com o valor medido (Peterman e colegas, 2020).</string>
+    <string name="vo2_how_change">Essas contas não mostram progresso: só acertaram se o valor tinha subido, descido ou ficado igual em cerca de metade das pessoas. Por isso a estimativa em repouso não tem gráfico.</string>
+    <string name="vo2_how_night">Aqui a frequência em repouso é a da noite, que costuma ser mais baixa que a de quem está acordado e parado: cada 10\u00A0bpm a menos somam cerca de 1 ao número. Remédio que baixa o batimento também faz a estimativa subir, sem que o fôlego tenha mudado.</string>
+    <string name="vo2_how_limits">Não é diagnóstico, nem toma o lugar do teste com máscara, que mede o oxigênio de verdade.</string>
+</resources>
