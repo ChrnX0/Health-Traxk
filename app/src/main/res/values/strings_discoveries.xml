@@ -56,7 +56,7 @@
     <string name="disc_usual_hours_behind">Behind the line is your usual at each hour. About nine in ten points of the line on other days fall there.</string>
     <!-- On the page of the pulse: "Average without walking · 71 bpm" -->
     <string name="pulse_still">Average without walking</string>
-    <string name="pulse_still_what">This is the average of when you were awake and had not walked for %1$s or more. Walking speeds up the heart, so the average of a whole day changes with how much you walked, and this one does not.</string>
+    <string name="pulse_still_what">This is the average of when you were awake and had not walked for %1$s or more. Walking speeds up the heart, so the average of a whole day changes with how much you walked, and this one changes much less.</string>
     <string name="pulse_still_out">Left out are the workouts, the hour after each one and, when the night was not recorded, everything until noon. The band only notices steps: cycling or lifting weights without a recorded workout counts as still.</string>
     <string name="pulse_usual_behind">The grey band is your usual at each hour, without the workouts. About nine in ten points of the line on other days fall in it.</string>
     <string name="disc_sentinel_title">Nights your body was under strain</string>

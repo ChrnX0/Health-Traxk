@@ -686,7 +686,7 @@ class UsualTest : InTheMorning() {
     }
 
     @Test
-    fun `what else may explain a factor is the day off, whatever weekday it falls on, on the open page too`() {
+    fun `a coffee of the days off is not held against the nights of work, whatever weekday they fall on, on the open page too`() {
         daysOff(1, 2)
         for (back in 0L..27) {
             night(back, "23:00" to "07:00")
@@ -696,9 +696,11 @@ class UsualTest : InTheMorning() {
         open()
         go(Route.Sleep())
         tap("Comparar com outras noites")
-        assertSees("Folga: 100% das noites com, 0% das noites sem")
+        assertSees("8 noites com · 0 noites sem")
+        assertSees("Para comparar, são precisas pelo menos 5 noites com e 4 noites sem, do mesmo tipo de dia (trabalho ou folga)")
         daysOff()
-        assertGone("Folga: 100% das noites com")
+        assertSees("8 noites com · 20 noites sem")
+        assertGone("Para comparar, são precisas pelo menos")
     }
 
     @Test

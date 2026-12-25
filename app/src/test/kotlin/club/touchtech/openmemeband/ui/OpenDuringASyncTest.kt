@@ -133,6 +133,8 @@ class OpenDuringASyncTest : InTheMorning() {
 
     @Test
     fun `nights are parted by the workouts that come later too`() {
+        // A night is only held against those of the same kind of day.
+        daysOff()
         for (back in 0L..6) night(back, "23:00" to "06:00")
         strength(at("18:00", 3))
         see(Route.Sleep())
