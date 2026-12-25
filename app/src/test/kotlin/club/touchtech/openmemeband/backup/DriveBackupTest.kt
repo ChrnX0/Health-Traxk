@@ -21,8 +21,14 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.LocalRecords
 import club.touchtech.openmemeband.health.RecordKind
 import club.touchtech.openmemeband.health.RecordTime
+import club.touchtech.openmemeband.health.countOmron
 import club.touchtech.openmemeband.health.putMinutes
+import club.touchtech.openmemeband.omron.OmronEntry
+import club.touchtech.openmemeband.omron.OmronReader
+import club.touchtech.openmemeband.omron.PretendAir
+import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.RealApp
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -32,6 +38,7 @@ import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.tasks.Tasks
 import java.io.File
 import java.lang.reflect.Proxy
+import java.time.LocalDateTime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -40,6 +47,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.exception.ZipException
 import org.json.JSONObject
@@ -623,6 +631,7 @@ class DriveBackupTest : RealApp() {
             { health.others.forget() },
             { health.cpap.eraseNights() },
             { app.features.cycle.clearAll() },
+            { somebodyElseOnTheScale() },
         )
         for (erase in ways) {
             cutToday()
@@ -630,6 +639,17 @@ class DriveBackupTest : RealApp() {
             assertEquals("the phone still has it", emptyList<String>(), archives())
             assertNextIsNew()
         }
+    }
+
+    /** The person says that they are another one on the scale, and what it measured of whoever they had picked before goes. */
+    private suspend fun somebodyElseOnTheScale() = coroutineScope {
+        val scale = PretendOmron(OmronModel.SCALE).apply { waitsForApp = true }
+        repeat(2) { scale.weigh(it, LocalDateTime.now().minusDays(1), 61.0 + it) }
+        val air = PretendAir(this).apply { calling += scale }
+        val reader = OmronReader(OmronModel.SCALE, app, app.features.health.store, air, this)
+        val who = reader.pair {} as OmronEntry.Who
+        repeat(2) { assertNull(reader.choose(who, it)) }
+        assertEquals("only what is of the second one", 1, app.features.health.store.countOmron(OmronModel.SCALE))
     }
 
     @Test
