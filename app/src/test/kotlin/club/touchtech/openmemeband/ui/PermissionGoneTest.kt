@@ -1,11 +1,8 @@
 package club.touchtech.openmemeband.ui
 
 import android.Manifest
-import android.content.ComponentName
-import android.provider.Settings
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
-import club.touchtech.openmemeband.features.BandNotificationListener
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.protocol.rules.Action
 import club.touchtech.openmemeband.protocol.rules.Audience
@@ -27,16 +24,12 @@ class PermissionGoneTest : RealApp() {
     private val phone by lazy { shadowOf(app) }
     private val band by lazy { SimulatedBand(app) }
 
-    /** Android's own page, where the user lets an app read the notifications of the others. */
-    private fun listen(may: Boolean) {
-        val listener = ComponentName(app, BandNotificationListener::class.java).flattenToString()
-        Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", if (may) listener else "")
-    }
-
     /** Everything on, as it was on the phone of the backup. */
     @Before
     fun fromAnotherPhone() {
-        listen(false)
+        app.letReadNotifications(false)
+        app.putApp("com.example.a", "Conversas")
+        app.putApp("com.example.b", "Caronas")
         runBlocking {
             FeatureSettings(app).update {
                 it.copy(
@@ -50,7 +43,7 @@ class PermissionGoneTest : RealApp() {
     @After
     fun asBefore() {
         band.disconnect()
-        listen(false)
+        app.letReadNotifications(false)
     }
 
     private fun row(name: String) = texts().firstOrNull { it.startsWith("$name ") }.orEmpty()
@@ -74,7 +67,7 @@ class PermissionGoneTest : RealApp() {
         tap("Alertas e chamadas")
         assertSees("Toque para permitir o acesso às notificações")
         back()
-        allowing { listen(true) }
+        allowing { app.letReadNotifications() }
         assertRow("Alertas e chamadas", "2 apps", never = MISSING)
     }
 
@@ -85,7 +78,7 @@ class PermissionGoneTest : RealApp() {
         tap("O que ela leva")
         assertRow("Clima e música", "música sem permissão", never = "música ativada")
         assertRow("Enviar rotas do Google Maps", MISSING, never = "Ativado")
-        allowing { listen(true) }
+        allowing { app.letReadNotifications() }
         assertRow("Clima e música", "música ativada", never = "música sem permissão")
         assertTrue(row("Enviar rotas do Google Maps"), MISSING !in row("Enviar rotas do Google Maps"))
     }
@@ -96,13 +89,13 @@ class PermissionGoneTest : RealApp() {
             Triple("recebida", "Mostrar chamadas recebidas") { phone.grantPermissions(Manifest.permission.READ_PHONE_STATE) },
             Triple("reuniões", "Calendário na pulseira") { phone.grantPermissions(Manifest.permission.READ_CALENDAR) },
             Triple("preferidos", "Contatos favoritos") { phone.grantPermissions(Manifest.permission.READ_CONTACTS) },
-            Triple("Spotify", "Música") { listen(true) },
+            Triple("Spotify", "Música") { app.letReadNotifications() },
         )
         open()
         band.connect(model = SimulatedBand.ANOTHER) // a Band 10 has no favourite contacts
         tap("Controle")
         for ((word, name, allow) in settings) {
-            listen(false)
+            app.letReadNotifications(false)
             type("Buscar qualquer ajuste", word)
             assertRow(name, MISSING, never = "Ativado")
             allowing(allow)
@@ -119,12 +112,12 @@ class PermissionGoneTest : RealApp() {
         tap("Controle")
         type("Buscar qualquer ajuste", "whatsapp")
         assertRow(calls, MISSING, never = "Ativado")
-        allowing { listen(true) }
+        allowing { app.letReadNotifications() }
         settle(500)
         assertRow(calls, MISSING, never = "Ativado")
         allowing { phone.grantPermissions(Manifest.permission.READ_PHONE_STATE) }
         assertRow(calls, "Ativado", never = MISSING)
-        allowing { listen(false) }
+        allowing { app.letReadNotifications(false) }
         assertRow(calls, MISSING, never = "Ativado")
     }
 
@@ -134,9 +127,9 @@ class PermissionGoneTest : RealApp() {
         open()
         go(Route.Automations)
         assertSees("então não há o que segurar")
-        allowing { listen(true) }
+        allowing { app.letReadNotifications() }
         assertGone("então não há o que segurar")
-        allowing { listen(false) }
+        allowing { app.letReadNotifications(false) }
         assertSees("então não há o que segurar")
         allowing { phone.grantPermissions(Manifest.permission.READ_PHONE_STATE) }
         assertGone("então não há o que segurar")

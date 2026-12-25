@@ -41,8 +41,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import androidx.work.Clock
 import androidx.work.Configuration
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.impl.Processor
+import androidx.work.impl.StartStopToken
+import androidx.work.impl.WorkManagerImpl
+import androidx.work.impl.model.WorkGenerationalId
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.R
@@ -65,6 +71,7 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import java.io.File
+import java.net.ProxySelector
 import java.text.DateFormatSymbols
 import java.time.Duration
 import java.time.LocalDate
@@ -73,11 +80,15 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import kotlin.coroutines.ContinuationInterceptor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.AfterClass
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -537,10 +548,23 @@ abstract class RealApp {
     /** Texts where a line may end in the middle of a range: "de 241", and "a 844 pontos" on the next. */
     protected fun looseRanges(): List<String> = laidOut { LOOSE_RANGE.containsMatchIn(it.layoutInput.text.text) }
 
-    /** What is wrong with the texts on screen: one that is cut, a word torn in two, a number that a line may part from its unit or from the other end of its range, a mark at the start of a line. */
+    /** Texts where a line may end between a word and its number, with nothing else between two marks: "· REM", and "1h 59m" on the next. */
+    protected fun loosePairs(): List<String> = laidOut { LOOSE_PAIR.containsMatchIn(it.layoutInput.text.text) }
+
+    /** Texts, or lines of one, that begin with a day or a month as Portuguese writes it inside a sentence: "quinta-feira · carga 0", under a "Hoje" and an "Ontem". */
+    protected fun smallBeginnings(): List<String> = laidOut { SMALL_BEGINNING.containsMatchIn(it.layoutInput.text.text) }
+
+    /** And the other way round: "Próximo toque: Amanhã". */
+    protected fun capitalsInside(): List<String> = laidOut { CAPITAL_INSIDE.containsMatchIn(it.layoutInput.text.text) }
+
+    /**
+     * What is wrong with the texts on screen: one that is cut, a word torn in two, a number that a line may part from its word, its unit or the other end
+     * of its range, a mark at the start of a line, a day that begins one with a small letter.
+     */
     protected fun badTexts(): List<String> = cutTexts().map { "cuts '$it'" } + brokenWords().map { "tears a word of '$it'" } +
         looseUnits().map { "may part a number of '$it'" } + looseRanges().map { "may part a range of '$it'" } + looseDays().map { "may part a date of '$it'" } +
-        looseMarks().map { "starts a line of '$it' with its mark" }
+        loosePairs().map { "may part a word of '$it' from its number" } + looseMarks().map { "starts a line of '$it' with its mark" } +
+        smallBeginnings().map { "begins '$it' with a small letter" } + capitalsInside().map { "has a capital inside '$it'" }
 
     /** What is wrong with this page for who reads it, but for what lies over it, as a message or the keyboard does for a while, and for who hears it. */
     private fun faults(): List<String> = badTexts() + unnamed().map { "has no name for $it" } + scraps()
@@ -636,6 +660,7 @@ abstract class RealApp {
      * its axis, which the chart says with each of its values. Beside each other they are parts of one sentence. And a figure alone at its stop, which nobody knows what it is of.
      * A choice says one thing, "5 min", and stays out, and "5 km, 28:41" at one stop is a name and its figure. Then what one stop says twice: a sentence and the texts that it was made of, or a day and its letter.
      * And a row and the switch in it, two stops with one name that do the same: a row that does something else says what. A page can have the name of its first switch.
+     * And a dash, which is drawn where there is no figure and is no word at all.
      */
     protected fun scraps(): List<String> = stops().flatMap { all ->
         val said = all.filterNot { it.tapped && it.says.size == 1 }.flatMap { stop -> stop.says.map { stop to it } }
@@ -648,7 +673,8 @@ abstract class RealApp {
             all.filter(::repeats).map { "says twice '${it.says.joinToString(", ")}'" } +
             all.zipWithNext().filter { (row, switch) ->
                 switch.turns && !row.turns && !row.heading && switch.says.first() == row.says.first() && if (row.tapped) row.does == null else row.says.size == 1
-            }.map { (row) -> "says '${row.says.first()}' and then its switch says it again" }
+            }.map { (row) -> "says '${row.says.first()}' and then its switch says it again" } +
+            all.flatMap { stop -> stop.says.filter(DASH::matches).map { "says '$it' in '${stop.says.joinToString(", ")}': there is no word for a dash" } }
     }
 
     private fun repeats(stop: Stop): Boolean {
@@ -703,6 +729,38 @@ abstract class RealApp {
             settle(180)
         }
         return done()
+    }
+
+    /** What [action] gives, done beside the screen, which goes on. */
+    protected fun <T> waitFor(action: suspend () -> T): T {
+        val going = CoroutineScope(Dispatchers.IO).async { action() }
+        assertTrue("it never ended", await { going.isCompleted })
+        return runBlocking { going.await() }
+    }
+
+    /** Android at work on what waits, or is about to wait, under this [name]: now, or [later], as with what was cut or failed before. In a test nothing begins by itself. */
+    protected inner class AtWork(name: String, later: Duration = Duration.ZERO) {
+        private val all = WorkManager.getInstance(app) as WorkManagerImpl
+        private val clock = Clock { System.currentTimeMillis() + later.toMillis() }
+        private val processor = Processor(app, Configuration.Builder().setClock(clock).build(), all.workTaskExecutor, all.workDatabase)
+        private val token: StartStopToken
+        @Volatile private var over = false
+
+        init {
+            fun waiting() = all.getWorkInfosForUniqueWork(name).get().filter { it.state == WorkInfo.State.ENQUEUED }
+            assertTrue("nothing waits as $name", await { waiting().isNotEmpty() })
+            val work = waiting().single()
+            val still = work.nextScheduleTimeMillis - clock.currentTimeMillis()
+            assertTrue("$name waits $still ms more", still <= 0)
+            token = StartStopToken(WorkGenerationalId(work.id.toString(), work.generation))
+            processor.addExecutionListener { _, _ -> over = true }
+            assertTrue(waitFor { processor.startWork(token) })
+        }
+
+        fun ends() = assertTrue("the work never ended", await { over })
+
+        /** The Wi-Fi went, its time was up, or the app was closed. */
+        fun stops() = assertTrue(processor.stopWork(token, WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY))
     }
 
     /** Lets [time] go by for what the app does after a while: a stream ends five seconds after its page, a message goes away. */
@@ -802,9 +860,9 @@ abstract class RealApp {
         settle(400)
     }
 
-    /** What the field under [label] holds. */
+    /** What the field under [label] holds, in the window that a finger reaches: a page behind a sheet may have a field of the same name. */
     protected fun typed(label: String): String =
-        find(label) { it.config.getOrNull(SemanticsActions.SetText) != null }.config[SemanticsProperties.EditableText].text
+        find(label, ::inFront) { it.config.getOrNull(SemanticsActions.SetText) != null }.config[SemanticsProperties.EditableText].text
 
     /** A finger on what can be pressed and is called [label], moved by [dy] dp before it lifts. */
     protected fun touch(label: String, dy: Float = 0f) = finger(find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }, dy)
@@ -904,13 +962,21 @@ abstract class RealApp {
     }
 
     companion object {
-        /** Before the app starts, because it opens Health Connect on its own, and goes to sleep by the clock there is. */
+        private val internet = ProxySelector.getDefault()
+
+        /** Before the app starts, because it opens Health Connect and asks for the weather on its own, and goes to sleep by the clock there is. */
         @BeforeClass
         @JvmStatic
         fun beforeTheApp() {
             HealthConnectAccess.replacement = ::TourHealthConnect
             DelayClock.install()
+            ProxySelector.setDefault(NoInternet)
         }
+
+        /** Robolectric downloads each Android that the next classes run on. */
+        @AfterClass
+        @JvmStatic
+        fun giveTheInternetBack() = ProxySelector.setDefault(internet)
 
         /** How the log tells that a task ended with an error, or that a message of the band was lost to one. */
         private val STOPPED = Regex("Feature task failed|Handling \\w+ failed")
@@ -932,7 +998,10 @@ abstract class RealApp {
         private val SCRAP = Regex("${LETTER.pattern}|[−+<>]?\\d+([.,:]\\d+)*( ?(%|bpm|h|min|kg|km|ms|AM|PM))?|\\d{1,2} \\p{L}{3}\\.?|\\p{L}{3}\\.? \\d{1,2}")
 
         private val UNIT = Regex(UNITS)
-        private val FIGURE = Regex("[−+<>≈]?\\d[\\d.,:/]*( ?(%|°|$UNITS|\\d[\\d.,:]*))*|[—–]°?")
+        private val FIGURE = Regex("[−+<>≈]?\\d[\\d.,:/]*( ?(%|°|$UNITS|\\d[\\d.,:]*))*")
+
+        /** What is drawn where there is no figure. */
+        private val DASH = Regex("[—–]( [—–])?°?")
 
         /** The words for a stretch of time, which stay with their number too: "19 horas", also where Android writes it. */
         const val TIMES = "segundos?|minutos?|horas?|dias?|noites?|semanas?|mês|meses|anos?|seconds?|minutes?|hours?|days?|nights?|weeks?|months?|years?"
@@ -959,6 +1028,18 @@ abstract class RealApp {
         const val MARKS = "·–—→×"
 
         private val LOOSE_MARK = Regex("[$MARKS/][ \u00a0]")
+
+        /** One word and its number after a mark, and nothing else up to the next one. An hour or a year is understood without its word. */
+        private val LOOSE_PAIR = Regex("(?<=[$MARKS] )[\\p{L}-]+[:.]? (?!\\d{1,2}:\\d\\d|(?:19|20)\\d\\d(?!\\d))[−+]?\\d[^ \u00a0·\n]*(?:\u00a0\\d[^ \u00a0·\n]*)*(?=\u00a0?(?:·|\n|$))")
+
+        /** The days of the week and the months as Portuguese writes them, with a small letter. */
+        private val DAY_NAMES = "(?:${days("pt-BR")}|${months("pt-BR")})(?!\\p{L})"
+        private val SMALL_BEGINNING = Regex("(?m)^$DAY_NAMES")
+
+        /** A song or a contact may have a day in its name, so only what stands after a mark counts, or a word for a day after any word. "Hoje, Histórico" are two pages. */
+        private val CAPITAL_INSIDE = Regex(
+            "(?<=[:$MARKS][ \u00a0])(?:(?=\\p{Lu})(?i:$DAY_NAMES)|Hoje(?=, [\\p{Ll}\\d]| \\d)|(?:Ontem|Amanhã)(?!\\p{L}))|(?<=\\p{Ll}[ \u00a0])(?:Ontem|Amanhã)(?!\\p{L})",
+        )
 
         /** Two numbers and what joins them, with a space there that breaks. What has its unit at both ends, or is an hour or a date with its year, is long, and may part. */
         private val LOOSE_RANGE = Regex("(?<![\\d:.,/])(?!20\\d\\d\\b)\\d[\\d.,]*%?(?: (?:a|to|–)[ \u00a0]|\u00a0(?:a|to|–) )[−+]?\\d(?!\\d?:)")

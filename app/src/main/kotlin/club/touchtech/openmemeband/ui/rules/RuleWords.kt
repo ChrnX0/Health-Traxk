@@ -77,7 +77,7 @@ internal fun proofText(proof: AutomationProof): String = when (proof) {
     AutomationProof.Off -> stringResource(R.string.rules_proof_off)
     AutomationProof.Never -> stringResource(R.string.rules_proof_never)
     AutomationProof.Waiting -> stringResource(R.string.rules_proof_waiting)
-    is AutomationProof.Now -> proof.until?.let { stringResource(R.string.rules_proof_until, timeOfDay(it)) } ?: stringResource(R.string.rules_proof_since, whenText(proof.since))
+    is AutomationProof.Now -> proof.until?.let { stringResource(R.string.rules_proof_until, timeOfDay(it)) } ?: stringResource(R.string.rules_proof_since, whenText(proof.since, inside = true))
     is AutomationProof.Testing ->
         if (proof.cases == 0 && proof.falseAlarms == 0) {
             stringResource(R.string.rules_proof_untested)
@@ -86,7 +86,7 @@ internal fun proofText(proof: AutomationProof): String = when (proof) {
         }
     is AutomationProof.Done -> {
         val tally = proof.tally
-        val last = whenText(tally.lastAt ?: 0)
+        val last = whenText(tally.lastAt ?: 0, inside = true)
         val ran = tally.lastSeconds?.let { (it / 60).toInt() }?.takeIf { it > 0 }
         listOfNotNull(
             pluralStringResource(R.plurals.rules_proof_done, tally.acted, tally.acted),

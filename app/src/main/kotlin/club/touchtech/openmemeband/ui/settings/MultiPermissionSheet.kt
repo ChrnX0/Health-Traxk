@@ -129,7 +129,7 @@ fun MultiPermissionSheet(
         val system = items.indices.filter { items[it].systemGranted != null }
         if (runtime.isNotEmpty()) {
             GroupTitle(stringResource(R.string.settings_perms_in_app))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer)) {
+            Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer)) {
                 runtime.forEachIndexed { n, i ->
                     if (n > 0) Box(Modifier.fillMaxWidth().height(2.dp).background(c.surface))
                     val item = items[i]
@@ -149,7 +149,7 @@ fun MultiPermissionSheet(
             GroupTitle(stringResource(R.string.settings_perms_in_system))
             system.forEach { i ->
                 val item = items[i]
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer)) {
+                Box(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer)) {
                     PermRow(item, if (granted[i]) c.mintContainer else c.sunContainer, if (granted[i]) c.onMintContainer else c.onSunContainer, why = item.why) {
                         if (granted[i]) {
                             AllowedChip()

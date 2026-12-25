@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
+import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RecordsStore
 import club.touchtech.openmemeband.health.SportCodes
@@ -24,6 +25,7 @@ import club.touchtech.openmemeband.health.removeConfirmedWorkout
 import club.touchtech.openmemeband.health.route
 import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
+import club.touchtech.openmemeband.health.span
 import club.touchtech.openmemeband.health.suggestionReadings
 import club.touchtech.openmemeband.health.told
 import club.touchtech.openmemeband.health.unusualDays
@@ -35,7 +37,9 @@ import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.health.wristRecords
 import club.touchtech.openmemeband.protocol.activity.BestTimes
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
+import club.touchtech.openmemeband.protocol.activity.FeltEffort
 import club.touchtech.openmemeband.protocol.activity.HeartAtPace
+import club.touchtech.openmemeband.protocol.activity.HeartByMonth
 import club.touchtech.openmemeband.protocol.activity.HeartDrift
 import club.touchtech.openmemeband.protocol.activity.HeartRates
 import club.touchtech.openmemeband.protocol.activity.PulseDrop
@@ -52,7 +56,9 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.ui.today.Period
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -150,7 +156,6 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     /** How [w] compares with the user's own last ones like it, with its ribbon and the sets written down during it. */
     internal suspend fun story(w: HealthStore.Workout, extras: WorkoutExtras): WorkoutStoryPage = withContext(Dispatchers.IO) {
-        fun effort(x: HealthStore.Workout, drop: PulseDrop?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.shownDistance(), x.shownPace(), x.avgHr, drop)
         val date = Instant.ofEpochSecond(w.start).atZone(ZoneId.systemDefault()).toLocalDate()
         val resting = if (Sports.of(w).level) restingOn(date) else null
         val mine = effort(w, extras.falls.drop).copy(resting = resting)
@@ -165,7 +170,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
                 e.sets.filter { it.at in w.start - SET_SLACK_S..w.end + SET_SLACK_S }.takeIf { it.isNotEmpty() }
                     ?.let { sets ->
                         val took = exercises.firstOrNull { it.isCalled(e.name) }?.takenWith(s.start, sets).orEmpty()
-                        LiftedExercise(e.name, sets, StrengthLog.previous(sessions, e.name, s.start)?.sets, took)
+                        LiftedExercise(e.name, sets, StrengthLog.previous(sessions, e.name, s.start)?.sets?.filter { !it.warmUp }?.ifEmpty { null }, took)
                     }
             }
         }
@@ -188,6 +193,8 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             drift = resting?.let { w.way(extras.route) }?.let { HeartDrift.of(it, extras.heartRate, extras.heartHoldS, resting) },
         )
     }
+
+    private fun effort(x: HealthStore.Workout, drop: PulseDrop?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.shownDistance(), x.shownPace(), x.avgHr, drop)
 
     /** Other workouts of the same sport that went the same way, newest first (idea 058). */
     suspend fun sameRoute(w: HealthStore.Workout, route: List<HealthStore.Point>): List<HealthStore.Workout> = withContext(Dispatchers.IO) {
@@ -220,14 +227,31 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     /** The weeks up to the one that begins on [first], and again as anything they are told by changes. */
     internal fun trainingWeeks(workouts: List<HealthStore.Workout>, first: LocalDate, zone: ZoneId): Flow<TrainingPage> = flow {
         val log = workouts.log(zone)
-        fun weeks(hearts: Map<Long, TrainingWeeks.Heart>) = TrainingWeeks.of(log, hearts, first, first.dayOfWeek, WEEKS)
-        val inside = weeks(emptyMap()).flatMap { it.workouts }.mapTo(HashSet()) { it.id }
+        fun weeks(hearts: Map<Long, TrainingWeeks.Heart>, ratings: Map<Long, Int>) = TrainingWeeks.of(log, hearts, first, first.dayOfWeek, WEEKS, ratings)
+        val inside = weeks(emptyMap(), emptyMap()).flatMap { it.workouts }.mapTo(HashSet()) { it.id }
+        val those = workouts.filter { it.start in inside }
         emitAll(
-            combine(hearts(workouts.filter { it.start in inside }), unusual.filterNotNull(), maxHr) { found, unusual, max ->
-                TrainingPage(weeks(found.of), log.minOfOrNull { it.date }, unusual, found.unread, zonesKnown = max != null)
+            combine(hearts(those), ratings(those), unusual.filterNotNull(), maxHr) { found, ratings, unusual, max ->
+                TrainingPage(weeks(found.of, ratings), log.minOfOrNull { it.date }, unusual, found.unread, zonesKnown = max != null)
             },
         )
     }.flowOn(Dispatchers.IO)
+
+    // --- training months ---
+
+    /**
+     * What the heart rate of [runs], all of one sport, says of the months up to the one that begins on [first], each run carried to the same pace; and
+     * again as the usual resting heart rate changes. Null when it says nothing.
+     */
+    internal fun heartByMonth(runs: List<HealthStore.Workout>, first: LocalDate, zone: ZoneId): Flow<HeartMonths?> {
+        val efforts = runs.map { effort(it, null) }
+        fun of(resting: Int?) = HeartByMonth.of(efforts, resting, first, zone, MONTHS)
+        val end = Period.MONTH.endOf(first)
+        return combine(health.store.changes, UsualChanges.flow) { _, _ -> restingOn(LocalDate.now(zone).takeIf { it < end } ?: end) }.distinctUntilChanged()
+            // Any resting heart rate tells whether there are runs that only wait for it.
+            .map { resting -> if (resting != null) of(resting)?.let(::HeartMonths) else of(60)?.let { HeartMonths(null) } }
+            .flowOn(Dispatchers.IO)
+    }
 
     // --- records ---
 
@@ -245,6 +269,32 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     /** Whether the workout begun at [start] counts for the records. */
     fun setCounted(start: Long, counted: Boolean) {
         viewModelScope.launch(Dispatchers.IO) { RecordsStore.setCounted(getApplication(), start, counted) }
+    }
+
+    // --- how hard it was to the user ---
+
+    /** The numbers given to [workouts], by when each began, and again as any of them changes. */
+    private fun ratings(workouts: List<HealthStore.Workout>): Flow<Map<Long, Int>> =
+        FeltEffortStore.changes.map { FeltEffort.of(workouts.map { it.span }, FeltEffortStore.given(getApplication())) }
+
+    /** The number given to [w] and those of the [workouts] of its sport, and again as any of them changes. */
+    internal fun felt(w: HealthStore.Workout, workouts: List<HealthStore.Workout>): Flow<Felt> {
+        val sport = Sports.of(w).name
+        return ratings((workouts.filter { Sports.of(it).name == sport } + w).distinctBy { it.start }).map { ratings ->
+            val given = ratings.map { (start, rating) -> FeltEffort.Rated(start, rating) }
+            val mine = given.firstOrNull { it.start == w.start }
+            Felt(mine?.rating, mine?.let { FeltEffort.against(it, given) }, asking = FeltEffort.canAsk(w.end, now = System.currentTimeMillis() / 1000))
+        }.flowOn(Dispatchers.IO)
+    }
+
+    /** Which of the [workouts] to ask about where they are listed, and again as one gets an answer. */
+    internal fun question(workouts: List<HealthStore.Workout>): Flow<FeltEffort.Question?> = FeltEffortStore.changes.map {
+        FeltEffort.question(workouts.map { it.span }, FeltEffortStore.answers(getApplication()), now = System.currentTimeMillis() / 1000)
+    }.flowOn(Dispatchers.IO)
+
+    /** Gives a [workout] a number, or leaves it without one when [rating] is null. */
+    internal fun rate(workout: Span, rating: Int?) {
+        viewModelScope.launch(Dispatchers.IO) { FeltEffortStore.rate(getApplication(), workout, rating) }
     }
 
     // --- suggested workouts (idea 055) ---
@@ -302,8 +352,9 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun removeConfirmed(start: Long) {
-        viewModelScope.launch(Dispatchers.IO) { health.store.removeConfirmedWorkout(start) }
+    /** Takes away [w], which the user had confirmed, and what they said of it. */
+    fun removeConfirmed(w: HealthStore.Workout) {
+        viewModelScope.launch(Dispatchers.IO) { if (health.store.removeConfirmedWorkout(w.start)) FeltEffortStore.forget(getApplication(), w.span) }
     }
 
     // --- zones per sport (idea 056) ---

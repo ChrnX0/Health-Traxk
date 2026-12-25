@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.recordings
 
-import android.text.format.Formatter
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -8,6 +7,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.began
 import club.touchtech.openmemeband.health.zone
 import club.touchtech.openmemeband.protocol.activity.KeptRecording
+import club.touchtech.openmemeband.ui.components.fileSize
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.trends.clock
 import club.touchtech.openmemeband.ui.trends.uiLocale
@@ -49,6 +49,6 @@ internal fun nightName(evening: LocalDate, woke: LocalDate = evening.plusDays(1)
 @Composable
 internal fun nightFacts(night: KeptRecording): String {
     val began = clock(night.began, night.id.zone)
-    val hours = night.head?.awake?.let { stringResource(R.string.settings_time_range, began, clock(it, night.id.zone)) } ?: began
-    return stringResource(R.string.today_sub, hours, Formatter.formatShortFileSize(LocalContext.current, night.size).replace(' ', '\u00A0'))
+    val hours = night.head?.awake?.let { stringResource(R.string.today_time_range, began, clock(it, night.id.zone)) } ?: began
+    return stringResource(R.string.today_sub, hours, LocalContext.current.fileSize(night.size))
 }

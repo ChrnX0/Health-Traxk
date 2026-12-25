@@ -22,7 +22,7 @@
     <string name="alerts_clear_phone">Clear on phone too</string>
     <string name="alerts_clear_phone_sub">Clearing a notification on the band also clears it on the phone.</string>
     <string name="alerts_quiet">Quiet hours</string>
-    <string name="alerts_quiet_sub">%1$s\u00A0– %2$s\u00A0· priority apps still get through</string>
+    <string name="alerts_quiet_sub">%1$s–%2$s\u00A0· priority apps still get through</string>
     <string name="alerts_quiet_off_sub">Priority apps still get through</string>
     <string name="alerts_follow_dnd">Follow Do Not Disturb</string>
     <string name="alerts_follow_dnd_sub">Priority apps still get through</string>

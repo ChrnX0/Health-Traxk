@@ -210,38 +210,62 @@ Packet types:
 |---|---|---|
 | 0x00 | 150 bytes | **movement**, second by second (below) |
 | 0x01 | yes | RR intervals: one u8 per beat, in 10 ms units ([spec-hrv-vo2-load.md](spec-hrv-vo2-load.md) §2.1) |
-| 0x02, 0x03 | none | fell asleep / woke up events. For all the "none" types the length field holds flags, not a byte count: the next packet starts right after the 17-byte header. |
-| 0x09, 0x0C, 0x0D, 0x0E, 0x0F, 0x12 | none | markers (meaning unknown) |
-| 0x0A | 4-byte records | **breathing**, one record for each stretch without movement (below) |
-| 0x0B | yes | seen on a Band 10, most often with 8 bytes for each 0x0A record of the same ten minutes; meaning unknown |
+| 0x02, 0x03 | none | fell asleep / woke up events. For all the "none" types the length field holds a value, not a byte count: the next packet starts right after the 17-byte header. |
+| 0x09 | none | value 1 when more than 400 of the 600 seconds were in one state of the band's own, else 0. Which state isn't known. |
+| 0x0A | 4-byte records | **how still the wrist was** in each stretch without movement (below). **Not breathing.** |
+| 0x0B | 8-byte records | **how the wrist lay** in each still stretch of more than 10 s (below) |
+| 0x0C, 0x0D, 0x12 | none | which of the night's measures were on: 0x0C the finer stages with REM, 0x0D the breathing score, 0x12 the breathing rate. Value 1 = on, 2 = off. |
+| 0x0E | none | the range of the movement sensor, by the names in the band's program: value 1 = 2 g, 3 = 8 g |
+| 0x0F | none | nothing in firmware 3.2.7 writes it |
 | 0x10 | yes | **sleep summary** (below) |
 | 0x11 | yes | **sleep stages** (below) |
-| 0x65 | `01 02 07 04` | manifest / version marker |
+| 0x13 | none | the night's score is of the newer kind. Read in the official app, not seen on a Band 10. |
+| 0x65 | `01 02 07 04` | version of the band's sleep program, here 2.7.4 |
+
+What the values of 0x09, 0x0C, 0x0D, 0x0E and 0x12 say was read in the program of firmware 3.2.7. Two nights of a Band 10 fit it: 0x0C, 0x0D and 0x12 held only 1 or 2, and 0x0E held 3.
 
 Type 0x00 movement, **Confirmed on a Band 10** (firmware 3.2.7, two nights). The payload is one 2-bit code for each of the 600 seconds that **end** at the packet ts, the first second in the two high bits of the first byte:
 
 | Code | Meaning |
 |---|---|
 | 2 | the wrist was still |
-| 0, 1 | it moved. What tells one from the other is not known, so they must not be called light and strong. |
+| 1 | it moved a little |
+| 0 | it moved strongly, or it was still but turning slowly |
 | 3 | not seen |
+
+What tells 0 from 1 was read in the program of firmware 3.2.7. It adds up how far the second's 25 readings were from rest: over 2.0 is code 0, over 1.02 is code 1, the rest is code 2. A still second becomes 0 when the mean of an axis changed by more than 0.4 m/s² within two seconds. OpenMemeBand counts both codes as movement.
 
 Packet times wander: a packet can begin up to 2 s before or after the end of the one before it. That is not a gap in the record.
 
-Type 0x0A breathing, **Confirmed on a Band 10** (the same nights). Each record is the breathing over the stillness that has just ended:
+Type 0x0A, how still the wrist was (read in the program of firmware 3.2.7). **It isn't the breathing.** Earlier versions of this document and of OpenMemeBand took its second byte for breaths a minute. Each record speaks of the stillness that has just ended:
 
 | +Off | Size | Meaning |
 |---|---|---|
 | +0 | u8 | bits 0–7 of the second it was written in, 0–599 from the start of the packet's ten minutes |
-| +1 | u8 | breaths per minute over that stillness |
-| +2 | u8 | bits 0–7 of a second number, always under 600. Unknown: it is neither the heart rate nor a length. |
-| +3 | u8 | high nibble = bits 8–11 of the second, low nibble = bits 8–11 of the unknown number |
+| +1 | u8 | how much the movement varied over that stillness: the standard deviation of the sums that type 0x00 is made from, × 100, 255 at most |
+| +2 | u8 | bits 0–7 of a second spread: the standard deviation of each second's mean × 1000, the three axes added up, 4095 at most |
+| +3 | u8 | high nibble = bits 8–11 of the second, low nibble = bits 8–11 of the number at +2 |
 
 - The record is written about a second after the first moving second. The stillness it speaks of can have begun packets before.
-- **How it was checked:** the band wrote a record at each of the 275 times a movement came after 4 s or more of code 2, and at none of the 365 times it came after less. No record was left without its stillness, and no rate was outside 4–40.
-- **A record is as good as its stillness is long.** A breath takes about 4 s, so a few seconds hold one or two. Within one breath of the middle of its own night: 18% of the records of 4–10 s, 41% of 10–30 s, 56% of 30–60 s, 75% of 1–2 min and 92% of 2–5 min. The average, the lowest and the highest of all records mislead. OpenMemeBand counts stillness of 60 s or more, each for as long as it lasted ([metricas-novas.md](../metricas-novas.md)).
-- The rate has not been compared with another device.
-- Xiaomi says it needs its setting on, a snug strap and more than 3 hours of sleep at night ([FAQ](https://www.mi.com/it/support/faq/details/KA-884912/)).
+- **When it comes was checked on a Band 10** (the same nights): the band wrote a record at each of the 275 times a movement came after 4 s or more of code 2, and at none of the 365 times it came after less.
+- **Why it isn't the breathing.** The band's program works the byte out of the movement sensor alone, as the table says. The official app's sleep library never reads this packet, and finds the breathing in the beats (type 0x01). On a whole night of a Band 10 the byte was within 1 a minute of the breathing found in the beats in 15 of 64 stretches of a minute or more, where chance gives 11.
+- **Why it looked like it.** The longer the stillness, the closer the byte came to the middle of its own night, as a count of breaths would. Any measure of spread does that as more seconds go into it.
+- OpenMemeBand keeps nothing of it. The night's breathing comes from the beats: [spec-hrv-vo2-load.md](spec-hrv-vo2-load.md) §8.3.
+
+Type 0x0B, how the wrist lay (read in the program of firmware 3.2.7, **checked on a Band 10**, the same nights). One 8-byte record for each still stretch of more than 10 s. It holds where gravity pulled: the mean acceleration on each axis over the stillness, in 0.01 m/s², as 14 bits with the sign apart.
+
+| +Off | Size | Meaning |
+|---|---|---|
+| +0 | u8 | bits 0–7 of the second it was written in |
+| +1, +2, +3 | u8 each | bits 0–7 of x, of y and of z |
+| +4 | u8 | bits 0–7 of the tiny jerks during that stillness, a minute × 100, 511 at most |
+| +5 | u8 | bits 6–7 = bits 8–9 of the second, bits 0–5 = bits 8–13 of x |
+| +6 | u8 | bit 7 = x is negative, bit 6 = y is negative, bits 0–5 = bits 8–13 of y |
+| +7 | u8 | bit 7 = z is negative, bit 6 = bit 8 of the jerks, bits 0–5 = bits 8–13 of z |
+
+- **How it was checked:** in all 192 records of two nights the three numbers together are as long as gravity, 9.8 m/s², within 5%. There was one record for each still stretch of more than 10 s and none for a shorter one. The signs and the jerks were only read in the program.
+- The band counts a new position when the three numbers differ from those before by more than 200 in all.
+- Which way each axis points on the wrist isn't known, so a record tells when the position changed, not how someone lay. OpenMemeBand doesn't read it yet.
 
 Type 0x10 summary (packet ts in seconds):
 
@@ -253,8 +277,10 @@ Type 0x10 summary (packet ts in seconds):
 | +5 | u16 BE | light, minutes |
 | +7 | u16 BE | REM, minutes |
 | +9 | u16 BE | deep, minutes |
-| +11 | u8 | flags. Possibly 0x10 = has REM and 0x04 = has stages; not confirmed. A test Band 10 has sent 0x01 (a sleep with no stage entries) and 0x16. |
-| +12 | u8 | unknown, minutes |
+| +11 | u8 | two flags of two bits each, bits 2–3 and bits 4–5: this sleep has stages, and it has REM. Which is which isn't settled, nor what bits 0–1 say. A test Band 10 has sent 0x01 (a sleep with no stage entries) and 0x16. |
+| +12 | u8 | minutes between the end of the sleep before and the start of this one (read in the official app) |
+
+A packet can hold several of these, 13 bytes each (read in the official app, not seen on a Band 10). The first sleep starts at the packet ts, and each ends after its asleep and awake minutes.
 
 Type 0x11 stages: the packet ts (seconds) is the start time. The payload is a list of u16 **BE** entries:
 
@@ -269,7 +295,8 @@ The stages run one after another from the packet ts. Note that this stage number
 
 - **Seen on a test Band 10 (firmware 3.2.7):** only all-day sleep, subtype 8 **v5** with **detailType 1** (flags byte `0x21`), listed under "earlier" files. No subtype 3 or subtype 2 file appeared after a night.
 - The same file ID is listed again after an ack and keeps growing through the night (about 10 KB at 03:00, 41 KB at 08:00 on one test night). Keep the newest bytes and re-parse.
-- On a full night's file, the packets walk end to end with nothing skipped once marker types are read with no payload. The file held two 0x10/0x11 pairs: a shorter sleep with flags `0x01` and no stage entries, then the night with flags `0x16`. The night's 0x11 stage minutes matched its 0x10 summary exactly. isSleepFinish was still 0 at 08:00 and quality 0, which is likely why the band keeps listing the file. The file also held type **0x0B** packets (meaning unknown).
+- Once a file says isSleepFinish 1 and is acked, it isn't listed again (seen on a Band 10, on the few finished sleeps looked at so far). So the time a night came says nothing of whether it is whole: one that is fetched on waking up is never fetched later. The app notes instead when the band was last asked for its nights and sent all it listed (`nightsTakenAt`), and takes a night for whole an hour after its end (`nightIsOver`).
+- On a full night's file, the packets walk end to end with nothing skipped once marker types are read with no payload. The file held two 0x10/0x11 pairs: a shorter sleep with flags `0x01` and no stage entries, then the night with flags `0x16`. The night's 0x11 stage minutes matched its 0x10 summary exactly. isSleepFinish was still 0 at 08:00 and quality 0, which is likely why the band keeps listing the file. The file also held type **0x0B** packets.
 - Use **subtype 3** as the main source for a night when it exists: it has scores and exact stage times. Use the 0x10/0x11 packets in **subtype 8** for naps, and as the source for nights when subtype 3 is missing (always, on the Band 10). Take HR and SpO₂ during sleep from the subtype 8 series.
 - With no subtype 3 file there is no band score. OpenMemeBand estimates one on the phone: see [sleep-score.md](sleep-score.md).
 - Reject versions not listed here: the validity length would be wrong and the parse would misalign. Keep the raw file so support can be added later.
@@ -906,7 +933,7 @@ Write records idempotently: set `Metadata.clientRecordId` from the 7-byte file I
 
 Health Connect rules: stages must lie within the session, stages must not overlap, and the session end must be after its start. Clamp to the session and drop zero-length segments.
 
-The sleep HR series (§2.4) goes to a `HeartRateRecord` (samples) over the sleep window. SpO₂ goes to `OxygenSaturationRecord` (one record per sample). The night's breathing rate, from packets 0x0A and 0x00, can go to `RespiratoryRateRecord`.
+The sleep HR series (§2.4) goes to a `HeartRateRecord` (samples) over the sleep window. SpO₂ goes to `OxygenSaturationRecord` (one record per sample). The night's breathing rate, worked out from the beats ([spec-hrv-vo2-load.md](spec-hrv-vo2-load.md) §8.3), can go to `RespiratoryRateRecord`.
 
 **Workout → `ExerciseSessionRecord`**
 
@@ -964,7 +991,7 @@ TCX works for indoor workouts with no GPS (HR and distance only). Prefer it to G
 
 1. Does the Band 10 ever send a night-sleep (subtype 3) or nap (subtype 2) file, for example on other firmware or with other sleep settings?
 2. All-day sleep v1–v4: does isSleepFinish have a validity bit?
-3. The meaning of the type 0x10 flags byte, packet type 0x0B, and sleep state 6 ("sleep trace") in practice.
+3. What the type 0x10 flags byte says bit by bit, which state type 0x09 counts, and sleep state 6 ("sleep trace") in practice.
 4. Details files: what the validity hint bits 0–2 mean. The 25-byte OutdoorStep v9 record.
 5. GPS v2 speed/source word: the source values, and whether speed is really ×0.1 m/s.
 6. Whether the band uses a reply of the phone (Health.21) to its own 8/26.

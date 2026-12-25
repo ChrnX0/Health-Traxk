@@ -68,9 +68,11 @@ import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ConnectionBanner
@@ -82,6 +84,7 @@ import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextButton
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.health.DayData
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -157,10 +160,10 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
                     link, sync, health::syncNow, setup::retryNow, onDetails = { sheet = TodaySheet.SYNC },
                     onSetup = if (setupState.isReady) null else ({ navigator.push(Route.Setup) }),
                 )
-                TextButton(onClick = { sheet = TodaySheet.TOOLS }) { Text(stringResource(R.string.phase9_tools_title)) }
+                TextButton(onClick = { sheet = TodaySheet.TOOLS }, Modifier.onPage().inLine()) { Text(stringResource(R.string.phase9_tools_title)) }
                 Spacer14()
                 WeekStrip(strip, day, settings.dailyGoals, live) { health.showDay(it) }
-                TextButton(onClick = { sheet = TodaySheet.CARDS }) { Text(stringResource(R.string.traxk_today_customize)) }
+                TextButton(onClick = { sheet = TodaySheet.CARDS }, Modifier.onPage().inLine()) { Text(stringResource(R.string.traxk_today_customize)) }
             }
         }
         item(key = "days") {
@@ -414,7 +417,7 @@ private fun SyncSheet(health: HealthViewModel, vm: TodayViewModel, setup: SetupV
             TextButton(onClick = {
                 onSheet(null)
                 navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
-            }) {
+            }, Modifier.inLine()) {
                 Text(stringResource(R.string.traxk_hc_settings))
             }
         }
@@ -500,7 +503,7 @@ private fun ExternalVitalCard(title: String, measurement: String, source: String
     val c = Omb.colors
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer)
-            .clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+            .clickable(role = Role.Button, onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(title, style = Omb.text.rowTitle, color = c.text)
@@ -754,7 +757,7 @@ private fun WeekStrip(
 private fun GoalCard(progress: List<GoalProgress>, headline: String, onEdit: () -> Unit) {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.surfaceContainer).padding(16.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
@@ -776,7 +779,7 @@ private fun GoalCard(progress: List<GoalProgress>, headline: String, onEdit: () 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val room = (maxWidth - 8.dp * (progress.size - 1)) / progress.size - 20.dp
                 val words = progress.flatMap { goalOf(it.goal).split(' ') }
-                if (labelWidth(progress.map { it.figure() }, goalFigure) <= room && labelWidth(words, Omb.text.meta) <= room) {
+                if (labelWidth(progress.mapNotNull { it.figure() }, goalFigure) <= room && labelWidth(words, Omb.text.meta) <= room) {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         progress.forEach { p -> GoalRingTile(p, Modifier.weight(1f).fillMaxHeight()) }
                     }
@@ -809,10 +812,10 @@ private fun GoalRingTile(p: GoalProgress, modifier: Modifier, wide: Boolean = fa
         }
     }
     val texts = @Composable {
-        Text(p.figure(), style = goalFigure, color = fg, maxLines = 1)
+        FigureText(p.figure(), goalFigure, fg, maxLines = 1)
         Text(goalOf(p.goal), style = Omb.text.meta, color = fg, textAlign = if (wide) TextAlign.Start else TextAlign.Center)
     }
-    val said = "${stringResource(p.goal.kind.label)}: ${p.figureInText()} ${goalOf(p.goal)}"
+    val said = "${stringResource(p.goal.kind.label)}: ${p.text()}"
     val tile = modifier.clip(OmbShapes.tile).background(bg).clearAndSetSemantics { contentDescription = said }.padding(10.dp)
     if (wide) {
         Row(tile, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -832,7 +835,7 @@ private fun GoalRingTile(p: GoalProgress, modifier: Modifier, wide: Boolean = fa
 internal fun EmptyDay(d: DayData) {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().padding(top = 0.dp).clip(OmbShapes.group).background(c.surfaceContainer).padding(20.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.h_no_data_title), style = Omb.text.cardTitle, color = c.text)

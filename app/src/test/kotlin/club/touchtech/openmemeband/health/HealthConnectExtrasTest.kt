@@ -24,6 +24,25 @@ class HealthConnectExtrasTest {
     }
 
     @Test
+    fun `the sets of a workout are the ones noted during it or just after, in the order they are written down in`() {
+        fun entry(at: Long, estimated: Boolean = false) = StrengthLog.Entry(10, 60.0, start + at, estimated)
+        fun session(id: String, vararg exercises: Pair<String, List<StrengthLog.Entry>>) = StrengthLog.Session(id, start, exercises.map { (name, sets) -> StrengthLog.Exercise(name, sets) })
+        val sessions = listOf(
+            session("later", "Remada" to listOf(entry(900))),
+            session("own", "Supino" to listOf(entry(0), entry(1), entry(500), entry(1_120)), "Agachamento" to listOf(entry(300), entry(500), entry(1_121))),
+            session("guessed", "Rosca" to listOf(entry(400), entry(600, estimated = true))),
+        )
+        val sets = HealthConnectExtras.NotedSets(sessions)
+        // What Health Connect got is told from this order: another one would send every workout with sets again.
+        assertEquals(
+            listOf("Remada" to 0, "Supino" to 1, "Supino" to 2, "Supino" to 3, "Agachamento" to 0, "Agachamento" to 1),
+            sets.during(run(1_000, metres = 0)).map { it.exercise to it.index },
+        )
+        assertEquals(emptyList<HealthConnectExtras.NotedSet>(), sets.during(run(1_000, metres = 0).copy(start = start + 5_000, end = start + 6_000)))
+        assertEquals(emptyList<HealthConnectExtras.NotedSet>(), HealthConnectExtras.NotedSets(emptyList()).during(run(1_000, metres = 0)))
+    }
+
+    @Test
     fun `exercises are named in both languages, the specific before the general`() {
         mapOf(
             "Supino inclinado" to ExerciseSegment.EXERCISE_SEGMENT_TYPE_BENCH_PRESS,

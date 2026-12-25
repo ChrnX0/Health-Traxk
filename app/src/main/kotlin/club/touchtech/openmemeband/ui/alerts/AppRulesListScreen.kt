@@ -34,7 +34,7 @@ fun AppRulesListScreen(viewModel: FeaturesViewModel = viewModel()) {
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val navigator = nav
-    val rulePackages = remember(s.allowedApps, s.appRules) { (s.allowedApps + s.appRules.keys).toList() }
+    val rulePackages = (s.allowedApps + s.appRules.keys).onThisPhone()
     val labels = remember(rulePackages) { rulePackages.associateWith { context.appLabel(it) } }
     var query by rememberSaveable { mutableStateOf("") }
 

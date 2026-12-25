@@ -488,8 +488,8 @@ class CpapScreenTest : RealCpap() {
         val store = app.features.health.store
         store.writableDatabase.execSQL("UPDATE cpap_nights SET ahi = NULL")
         page()
-        assertEquals(listOf("Tempo de uso 7h 20m", "Eventos por hora —"), under(nightNames().first(), 2))
+        assertEquals(listOf("Tempo de uso 7h 20m", "Eventos por hora — sem dados"), under(nightNames().first(), 2))
         assertFalse("${texts()}", texts().any { "por hora" in it && "7h 20m" in it })
-        assertEquals("Eventos por hora —", under("Últimos 30 dias", 3).last())
+        assertEquals("Eventos por hora — sem dados", under("Últimos 30 dias", 3).last())
     }
 }

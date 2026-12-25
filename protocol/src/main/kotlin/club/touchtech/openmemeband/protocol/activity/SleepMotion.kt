@@ -5,29 +5,12 @@ public data class MotionStretch(val start: Long, val end: Long, val moving: Bool
     public val seconds: Int get() = (end - start).toInt()
 }
 
-/** The breaths a minute the band counted while the wrist was still, from [start] to [end]. */
-public data class BreathingStretch(val start: Long, val end: Long, val rate: Int) {
-    /**
-     * Whether it lasted long enough for its [rate] to be believed. A breath takes some 4 seconds, so a few seconds hold one or
-     * two: over real nights, 18% of the readings of under 10 seconds were within a breath of the night's middle, 75% of those of 1 to
-     * 2 minutes and 92% of the longer ones.
-     */
-    public val counts: Boolean get() = end - start >= MIN_S
-
-    public companion object {
-        public const val MIN_S: Int = 60
-    }
-}
-
 /** The part of these from [start] to [end]. */
 public fun List<MotionStretch>.between(start: Long, end: Long): List<MotionStretch> =
     map { it.copy(start = maxOf(it.start, start), end = minOf(it.end, end)) }.filter { it.end > it.start }
 
 /** The longest time without a movement between [start] and [end]. Null when there was none on record. */
 public fun List<MotionStretch>.stillest(start: Long, end: Long): MotionStretch? = between(start, end).filterNot { it.moving }.maxByOrNull { it.seconds }
-
-/** What an all-day sleep file says of movement and of breathing, oldest first. A time in neither kind of stretch wasn't recorded. */
-public class SleepMotion internal constructor(public val stretches: List<MotionStretch>, public val breathing: List<BreathingStretch>)
 
 /** How much someone moved over one night. */
 public data class NightMotion(
@@ -78,35 +61,12 @@ private const val PACKET_S = 600
 /** Packet times wander: a hole or an overlap of this many seconds is neither. */
 private const val WANDER_S = 2
 
-/** Breaths a minute a sleeping person can have. */
-private val BREATHING_RATES = 4..40
-
 /**
- * Reads the movement (0x00) and breathing (0x0A) packets of an all-day sleep file, as worked out from a Band 10's own nights
- * (spec-activity-sleep-workouts.md §2.5). The band closes a breathing reading when the wrist moves after a few still seconds, so each
- * is of the still stretch that ends there; one without such a stretch is left out, as nobody can tell how long it was.
+ * Reads the movement (0x00) packets of an all-day sleep file, as worked out from a Band 10's own nights and from the program of firmware 3.2.7
+ * (spec-activity-sleep-workouts.md §2.5): one 2-bit code a second, the first in the high bits. 2 is still, 1 is light movement, 0 is strong
+ * movement or a wrist that turned.
  */
-internal fun sleepMotion(packets: List<Packet>): SleepMotion {
-    val stretches = motionStretches(packets)
-    val still = stretches.filterNot { it.moving }.associateBy { it.end }
-    val breathing = ArrayList<BreathingStretch>()
-    for ((type, ts, payload) in packets) {
-        if (type != 0x0A) continue
-        val from = firstSecond(ts) ?: continue
-        for (i in 0..payload.size - 4 step 4) {
-            val rate = Bytes.u8(payload, i + 1)
-            if (rate !in BREATHING_RATES) continue
-            val at = from + (Bytes.u8(payload, i + 3) shr 4 shl 8 or Bytes.u8(payload, i))
-            // Written a second after the movement begins, seldom a second before.
-            val stretch = (at - 1..at + 1).mapNotNull(still::get).maxByOrNull { it.seconds } ?: continue
-            breathing += BreathingStretch(stretch.start, stretch.end, rate)
-        }
-    }
-    return SleepMotion(stretches, breathing.distinctBy { it.end }.sortedBy { it.end })
-}
-
-/** One 2-bit code a second, the first in the high bits: 2 is still, 0 and 1 are movement (what tells them apart isn't known). */
-private fun motionStretches(packets: List<Packet>): List<MotionStretch> {
+internal fun motionStretches(packets: List<Packet>): List<MotionStretch> {
     val windows = packets.filter { (type, _, codes) -> type == 0x00 && codes.size == PACKET_S / 4 }
         .mapNotNull { (_, ts, codes) -> firstSecond(ts)?.let { it to codes } }.sortedBy { it.first }
     val out = ArrayList<MotionStretch>()

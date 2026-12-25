@@ -9,8 +9,8 @@
     <string name="occ_rhythm">Irregular rhythm</string>
     <string name="occ_at">At %1$s</string>
     <string name="occ_limit">%1$s\u00A0· limit\u00A0of\u00A0%2$s</string>
-    <string name="occ_up_to">up to %1$s</string>
-    <string name="occ_down_to">down to %1$s</string>
+    <string name="occ_up_to">up to\u00A0%1$s</string>
+    <string name="occ_down_to">down to\u00A0%1$s</string>
     <string name="occ_times_in_days">%1$s on %2$s</string>
     <string name="occ_notice_times">%1$s in the last 7\u00A0days.</string>
     <string name="occ_how_on">The band keeps these only while the alert is on.</string>

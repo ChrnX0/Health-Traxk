@@ -2,8 +2,10 @@ package club.touchtech.openmemeband.ui
 
 import org.robolectric.shadows.ShadowChoreographer
 import club.touchtech.openmemeband.data.BandFaces
+import club.touchtech.openmemeband.data.BandPreferences
 import club.touchtech.openmemeband.data.FaceFiles
 import club.touchtech.openmemeband.data.FaceFiles.Look
+import club.touchtech.openmemeband.data.InputDevices
 import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SoftwareKeyStore
@@ -32,11 +34,13 @@ import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.features.PhotoDraft
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.WeatherPlace
+import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.MyAirClient
 import club.touchtech.openmemeband.health.PretendMyAir
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.bandNumber
+import club.touchtech.openmemeband.health.fillBreathing
 import club.touchtech.openmemeband.health.fillMotion
 import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.health.recording
@@ -47,6 +51,7 @@ import club.touchtech.openmemeband.omron.OmronEntry
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -119,16 +124,17 @@ class ScreenTour {
         val store = app.features.health.store
         store.writableDatabase.execSQL("ATTACH DATABASE '${seed.absolutePath}' AS seed")
         val tables = store.writableDatabase.rawQuery("SELECT name FROM seed.sqlite_master WHERE type='table'", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
-        // By name: a seed made before a new column is still good.
+        // By name: a seed made before a column came or went is still good.
         tables.filter { !it.startsWith("sqlite") && it != "android_metadata" }.forEach { table ->
-            val columns = store.writableDatabase.rawQuery("SELECT name FROM pragma_table_info('$table', 'seed')", null)
+            val columns = store.writableDatabase.rawQuery("SELECT name FROM pragma_table_info('$table', 'seed') WHERE name IN (SELECT name FROM pragma_table_info('$table', 'main'))", null)
                 .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }.joinToString()
             store.writableDatabase.execSQL("INSERT OR REPLACE INTO main.$table ($columns) SELECT $columns FROM seed.$table")
         }
         store.writableDatabase.execSQL("DETACH DATABASE seed")
-        // The app does this once as it starts, when there was no night yet.
+        // The app does these once as it starts, when there was no night yet.
         store.fillMotion()
-        println("TOUR seeded $dbFile ${tables.size} tables")
+        val breathing = store.fillBreathing()
+        println("TOUR seeded $dbFile ${tables.size} tables, the breathing of $breathing nights")
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
         app.getSharedPreferences("band_card", Context.MODE_PRIVATE).edit().putString("model", "Xiaomi Smart Band 10").commit()
         // The towns are made up, and so is their weather.
@@ -171,11 +177,14 @@ class ScreenTour {
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         // A loading circle that never stops would keep the clock of the test busy.
         Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        // The app goes on with a refused one as it opens, and here there is nothing to do that work.
+        app.features.health.healthConnect.dropHistory()
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller.get()
         settle(3000)
         coverAll()
         val band = if ("band" in qualifiers) SimulatedBand(app).also { it.connect() } else null
+        val devices = InputDevices(app)
         if (band != null) settle(2000)
         for (step in steps) {
             when {
@@ -188,9 +197,11 @@ class ScreenTour {
                 step == "nights" -> nights(app)
                 step == "lifts" -> lifts(app)
                 step == "routine" -> routine(app)
+                step == "felt" -> felt(app)
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
                 step == "omron" -> omron(app)
+                step.startsWith("history:") -> history(app, step.drop(8))
                 step.startsWith("page:") -> {
                     shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
                     band!!.openWorkoutPage(step.drop(5).toInt())
@@ -201,6 +212,8 @@ class ScreenTour {
                 step.startsWith("cities:") -> cities(app, step.drop(7))
                 step.startsWith("room:") -> band!!.weather.room = step.drop(5).toInt()
                 step.startsWith("faces:") -> faces(app, band!!, step.drop(6))
+                step == "camera" -> band!!.appMenu.value = BandPreferences.withCamera()
+                step == "button" -> devices.taken("Xiaomi Smart Band 10")
                 step.startsWith("photos:") -> photos(app, step.drop(7))
                 step.startsWith("later:") -> ShadowSystemClock.advanceBy(Duration.ofMinutes(step.drop(6).toLong()))
                 step == "dump" -> roots().forEach { dump(it.semanticsOwner.rootSemanticsNode, 0) }
@@ -216,6 +229,7 @@ class ScreenTour {
         shot(name)
         println("TOUR OK $name")
         band?.disconnect()
+        devices.forget()
         controller.pause().stop().destroy()
     }
 
@@ -279,19 +293,23 @@ class ScreenTour {
         )
     }
 
-    /** Three sessions in each of the last fourteen weeks, every one for muscles of its own. In the last whole week there is an exercise that the app doesn't know. */
+    /** Three sessions in each of the last fourteen weeks, every one for muscles of its own, two of them with warm-ups. In the last whole week there is an exercise that the app doesn't know. */
     private fun routine(app: OpenMemeBandApp) = (13L downTo 0L).forEach { back ->
         val first = Period.WEEK.startOf(LocalDate.now()).minusWeeks(back)
         val more = listOf(1, 0, 2, 1)[(back % 4).toInt()]
         fun sets(n: Int, each: String) = List(n) { each }.joinToString(" ")
-        val push = listOf("Supino reto" to sets(4 + more, "8x60"), "Desenvolvimento com halteres" to sets(3, "10x16"), "Tríceps na polia" to sets(3, "12x25"))
+        val push = listOf("Supino reto" to "w12x20 w8x40 " + sets(4 + more, "8x60"), "Desenvolvimento com halteres" to sets(3, "10x16"), "Tríceps na polia" to sets(3, "12x25"))
         val pull = listOf("Barra fixa" to sets(3, "8"), "Remada curvada" to sets(3 + more, "10x50"), "Rosca direta" to sets(3, "12x25"))
-        val legs = listOf("Agachamento" to sets(4, "8x80"), "Leg press" to sets(3 + more, "10x160"), "Stiff" to sets(3, "10x60"), "Panturrilha em pé" to sets(3, "15x40"))
+        val legs = listOf("Agachamento" to "w10x40 " + sets(4, "8x80"), "Leg press" to sets(3 + more, "10x160"), "Stiff" to sets(3, "10x60"), "Panturrilha em pé" to sets(3, "15x40"))
         val odd = if (back == 1L) listOf("Circuito do professor" to sets(3, "15")) else emptyList()
         listOf(1L to push, 3L to pull, 5L to legs + odd).forEach { (day, exercises) ->
             val at = first.plusDays(day).atTime(18, 5).atZone(ZoneId.systemDefault()).toEpochSecond()
             if (at < System.currentTimeMillis() / 1000) app.putSession(at, *exercises.toTypedArray())
         }
+    }
+
+    private fun felt(app: OpenMemeBandApp) = app.features.health.store.workouts().sortedBy { it.start }.forEachIndexed { i, w ->
+        FeltEffortStore.rate(app, Span(w.start, w.end), listOf(5, 7, 4, 6, 8, 5, 3, 7, 6)[i % 9])
     }
 
     /** Ten days of what the band notes of its own use: what lit its screen, a shower each morning, one night off the wrist, and three charges. */
@@ -338,6 +356,18 @@ class ScreenTour {
             faces.draft.filterNotNull().first()
             faces.change { PhotoDraft() }
             faces.add(files.split(';').map { inGallery(File(it).readBytes()) })
+        }
+    }
+
+    /** The whole history is on its way to Health Connect: with "5" five pieces of it went, with "5!" the one after them was refused. For this picture only. */
+    private fun history(app: OpenMemeBandApp, pieces: String) = runBlocking {
+        val export = app.features.health.healthConnect
+        export.askForHistory()
+        repeat(pieces.trimEnd('!').toInt()) { export.sendHistory() }
+        if (pieces.endsWith('!')) {
+            TourHealthConnect.refuses = true
+            export.sendHistory()
+            TourHealthConnect.refuses = false
         }
     }
 
@@ -428,6 +458,7 @@ class ScreenTour {
             "ActiveMinutes" -> Route.ActiveMinutes()
             "LightMovement" -> Route.LightMovement()
             "TrainingWeeks" -> Route.TrainingWeeks(arg.ifEmpty { null })
+            "TrainingMonths" -> Route.TrainingMonths(arg.ifEmpty { null })
             "OtherApp" -> Route.OtherAppMetric(arg)
             "AppRules" -> Route.AppRules(arg)
             // By how many days ago it ended.

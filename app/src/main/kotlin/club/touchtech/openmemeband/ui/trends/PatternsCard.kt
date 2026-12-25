@@ -31,6 +31,8 @@ import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.dayName
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -42,7 +44,7 @@ import kotlin.math.abs
 internal fun PatternsCard(p: MonthlyPatterns.Result, days: Int) {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.traxk_patterns_title), style = Omb.text.cardTitle, color = c.text, modifier = Modifier.semantics { heading() })
@@ -104,7 +106,7 @@ private fun ChangeLine(change: MonthlyPatterns.Change, before: Int = R.string.tr
 @Composable
 private fun SampleDays(title: String, kind: MonthlyPatterns.Kind, days: List<MonthlyPatterns.Sample>) {
     val date = ShortDate.WEEKDAY.format(uiLocale())
-    val lines = days.sortedByDescending { it.date }.map { "${date.format(LocalDate.ofEpochDay(it.date))}: ${written(kind, it.value)}" }
+    val lines = days.sortedByDescending { it.date }.map { "${date.format(LocalDate.ofEpochDay(it.date)).firstInText()}: ${written(kind, it.value)}" }
     Text("$title (${days.size})", style = Omb.text.meta, color = Omb.colors.text)
     WholeLines(lines.joinToString("\n"), Omb.text.meta, Omb.colors.textSecondary)
 }
@@ -129,9 +131,7 @@ private fun written(kind: MonthlyPatterns.Kind, value: Int): String = when (kind
 /** The page's charts, one line per day. */
 @Composable
 internal fun trendRows(page: TrendPage): List<TableRow> {
-    val locale = uiLocale()
-    val numbers = NumberFormat.getIntegerInstance(locale)
-    val date = ShortDate.WEEKDAY.format(locale)
+    val numbers = NumberFormat.getIntegerInstance(uiLocale())
     val resources = LocalResources.current
     return page.trends.past.mapIndexed { i, d ->
         val parts = listOfNotNull(
@@ -146,6 +146,6 @@ internal fun trendRows(page: TrendPage): List<TableRow> {
             page.training.readiness?.days?.getOrNull(i)?.let { R.string.readiness_title to it.toString() },
             page.training.hrv?.days?.getOrNull(i)?.let { R.string.trends_hrv_title to "$it\u00A0${resources.getString(R.string.trends_hrv_unit)}" },
         )
-        TableRow(date.format(d.date), if (parts.isEmpty()) resources.getString(R.string.traxk_table_nothing) else parts.joinToString("\u00A0· ") { (l, v) -> "${resources.getString(l)}: $v" })
+        TableRow(dayName(d.date), if (parts.isEmpty()) resources.getString(R.string.traxk_table_nothing) else parts.joinToString("\u00A0· ") { (l, v) -> "${resources.getString(l)}:\u00A0$v" })
     }
 }

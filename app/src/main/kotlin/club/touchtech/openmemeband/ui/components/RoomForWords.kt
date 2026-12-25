@@ -170,7 +170,8 @@ internal fun FigureWithNotes(modifier: Modifier = Modifier, figure: @Composable 
 @Composable
 internal fun LabelsAlong(labels: List<String>, style: TextStyle, color: Color, modifier: Modifier = Modifier) =
     Layout({ labels.forEach { Text(it, Modifier.forTheEye(), style = style, color = color, maxLines = 1, softWrap = false) } }, modifier.fillMaxWidth()) { all, constraints ->
-        val texts = all.map { it.measure(Constraints()) }
+        // Each with the width it asks for: without one, a card that only asks how tall this is takes every label for endless.
+        val texts = all.map { it.measure(Constraints(maxWidth = it.maxIntrinsicWidth(Constraints.Infinity))) }
         val gap = 6.dp.roundToPx()
         val last = texts.lastIndex
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else texts.sumOf { it.width + gap }

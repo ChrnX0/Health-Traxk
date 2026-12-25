@@ -77,7 +77,7 @@ private fun EachDayCard(days: List<LightRhythm.Day>, today: LocalDate, onDay: (L
                 name = title,
                 tip = { i ->
                     days.getOrNull(i)?.let { day ->
-                        val says = stringResource(R.string.today_sub, names.format(day.date), brightText(day.light))
+                        val says = stringResource(R.string.today_sub, names.format(day.date).firstInText(), brightText(day.light))
                         // The arrow says a second tap opens the day.
                         if (i == days.lastIndex) says else "$says ›"
                     }

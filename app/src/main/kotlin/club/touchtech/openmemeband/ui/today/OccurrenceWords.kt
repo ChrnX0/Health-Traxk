@@ -25,7 +25,7 @@ internal class OccurrenceWords(private val resources: Resources, private val clo
 
     /** "14:02 – 14:42", or only when it began if the band didn't tell when it ended. */
     fun hours(e: AlertEpisode): String =
-        if (e.end > e.start) resources.getString(R.string.settings_time_range, clock.at(e.start), clock.at(e.end)) else clock.at(e.start)
+        if (e.end > e.start) resources.getString(R.string.today_time_range, clock.at(e.start), clock.at(e.end)) else clock.at(e.start)
 
     /** The [hours] and the limit that it went beyond, for those that have one. */
     fun hoursAndLimit(e: AlertEpisode): String = e.limit?.let { resources.getString(R.string.occ_limit, hours(e), value(e.kind, it)) } ?: hours(e)

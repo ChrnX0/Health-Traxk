@@ -88,7 +88,7 @@ private fun ThemeOption(@DrawableRes icon: Int, label: String, on: Boolean, onCl
     Row(
         Modifier
             .heightIn(min = 44.dp)
-            .clip(OmbShapes.inner)
+            .clip(OmbShapes.label)
             .background(bg)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = on },
@@ -127,6 +127,7 @@ internal fun HealthConnectHubRow(health: HealthViewModel) {
     val navigator = nav
     val enabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val status by health.healthConnect.collectAsStateWithLifecycle()
+    val history by health.history.collectAsStateWithLifecycle()
     val tick = rememberSettingsResumeTick()
     val availability = remember(tick) { health.healthConnectAvailability() }
     val available = availability == HealthConnectExport.Availability.AVAILABLE
@@ -140,9 +141,9 @@ internal fun HealthConnectHubRow(health: HealthViewModel) {
         granted == null -> stringResource(if (enabled) R.string.control_on else R.string.settings_hc_status_off)
         enabled && granted.isNotEmpty() ->
             if (granted.size < all) {
-                stringResource(R.string.settings_hc_status_on_partial, granted.size, all, lastExportLine(status))
+                stringResource(R.string.settings_hc_status_on_partial, granted.size, all, lastExportLine(status, history))
             } else {
-                stringResource(R.string.settings_hc_status_on, lastExportLine(status))
+                stringResource(R.string.settings_hc_status_on, lastExportLine(status, history))
             }
         granted.isEmpty() -> stringResource(R.string.settings_hc_status_setup)
         else -> stringResource(R.string.settings_hc_status_off)

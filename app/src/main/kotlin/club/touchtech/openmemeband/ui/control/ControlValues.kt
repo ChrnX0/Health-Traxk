@@ -67,7 +67,7 @@ internal fun momentText(millis: Long): String {
 
 @Composable
 private fun range(on: Boolean, start: DayTime, end: DayTime): String =
-    if (on) stringResource(R.string.settings_time_range, formatDayTime(start), formatDayTime(end)) else stringResource(R.string.settings_off)
+    if (on) stringResource(R.string.today_time_range, formatDayTime(start), formatDayTime(end)) else stringResource(R.string.settings_off)
 
 /** The parts of the heart-rate setting, which three cards share. */
 internal enum class HeartPart { MEASURING, ALERTS, SLEEP }
@@ -149,7 +149,7 @@ internal fun bandDetails(kind: SettingKind, raw: ByteArray): List<Pair<String, S
         val name = when (chosen) {
             GoalsShown.MOVING -> stringResource(R.string.gaps_goal_moving)
             GoalsShown.STANDING -> stringResource(R.string.gaps_goal_standing)
-            else -> "–"
+            else -> stringResource(R.string.no_data)
         }
         listOf(stringResource(R.string.gaps_goal_shown_title) to name)
     }
@@ -279,7 +279,7 @@ private val LISTS = setOf(
 @Composable
 internal fun plainValue(key: String, value: String): String = when (key) {
     PhoneSettings.QUIET -> PhoneSettings.quiet(value)?.let { q ->
-        if (q.enabled) stringResource(R.string.settings_time_range, clockText(q.startMinute), clockText(q.endMinute)) else stringResource(R.string.settings_off)
+        if (q.enabled) stringResource(R.string.today_time_range, clockText(q.startMinute), clockText(q.endMinute)) else stringResource(R.string.settings_off)
     } ?: value
     PhoneSettings.GOALS -> dailyGoalsSummary(DailyGoal.decode(value))
     PhoneSettings.THEME -> stringResource(
@@ -314,9 +314,8 @@ internal fun changeLines(key: String, before: String?, after: String): List<Stri
     val was = old?.let { bandDetails(kind, it) }.orEmpty().toMap()
     val lines = bandDetails(kind, new).mapNotNull { (name, value) ->
         when {
-            old == null -> stringResource(R.string.control_value, name, value)
             was[name] == value -> null
-            else -> stringResource(R.string.control_value, name, stringResource(R.string.control_from_to, was[name] ?: "–", value))
+            else -> stringResource(R.string.control_value, name, was[name]?.let { stringResource(R.string.control_from_to, it, value) } ?: value)
         }
     }
     // The order of the band's lists changed, not how many are shown.

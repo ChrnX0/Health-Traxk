@@ -187,7 +187,7 @@ class NightInBedScreenTest : RealApp() {
         assertSees("Em média, 94% do tempo na cama foi sono, em 6 noites.")
         val name = DateTimeFormatter.ofPattern("EEE d", Locale.forLanguageTag("pt-BR"))
         assertEquals(
-            listOf(0L to "5 min", 1L to "35 min", 3L to "30 min", 4L to "15 min", 5L to "25 min", 6L to "menos de 1 min").map { (i, took) -> "${name.format(week.plusDays(i))} · $took ›" },
+            listOf(0L to "5 min", 1L to "35 min", 3L to "30 min", 4L to "15 min", 5L to "25 min", 6L to "menos de 1 min").map { (i, took) -> "${name.format(week.plusDays(i)).replaceFirstChar(Char::titlecase)} · $took ›" },
             tips("Tempo para adormecer, noite a noite"),
         )
         tap("Como é calculado")

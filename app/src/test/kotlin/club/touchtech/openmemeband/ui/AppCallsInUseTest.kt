@@ -2,10 +2,8 @@ package club.touchtech.openmemeband.ui
 
 import android.Manifest
 import android.companion.CompanionDeviceManager
-import android.content.ComponentName
 import android.media.AudioManager
 import android.os.Looper
-import android.provider.Settings
 import android.telecom.TelecomManager
 import android.telephony.SmsManager
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -45,19 +43,15 @@ class AppCallsInUseTest : WholeTexts() {
     @Before
     fun nobodyCalls() {
         phone.quiet()
-        access(true)
+        app.letReadNotifications()
     }
 
     @After
     fun hangUp() {
         phone.quiet()
         listener?.onListenerDisconnected()
-        access(false)
+        app.letReadNotifications(false)
     }
-
-    private fun access(may: Boolean) = Settings.Secure.putString(
-        app.contentResolver, "enabled_notification_listeners", if (may) ComponentName(app, BandNotificationListener::class.java).flattenToString() else "",
-    )
 
     /** Android lets the app see the notices there are, as it does each time the app starts. */
     private fun listen() {
@@ -375,7 +369,7 @@ class AppCallsInUseTest : WholeTexts() {
     fun `without the notifications its switch is off, and asks for them`() {
         ready()
         leave()
-        access(false)
+        app.letReadNotifications(false)
         comeBack()
         go(Route.Alerts)
         fun on() = switch.config[SemanticsProperties.ToggleableState] == ToggleableState.On
@@ -385,7 +379,7 @@ class AppCallsInUseTest : WholeTexts() {
         assertSees("Permitir acesso às notificações")
         assertSees("Mostra quem está ligando pelo WhatsApp e por outros apps")
         leave()
-        access(true)
+        app.letReadNotifications()
         comeBack()
         assertTrue("it says that they don't come", await { on() })
     }

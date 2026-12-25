@@ -158,7 +158,7 @@ class OneStopEachTest : WholeTexts() {
         assertTrue("${app.features.state.value.dailyGoals}", await { app.features.state.value.dailyGoals.map { it.kind } == listOf(GoalKind.SLEEP, GoalKind.CALORIES) })
     }
 
-    /** Its sentence is said once, where its words are. */
+    /** Its sentence is said once, where its words are, and again where it is asked whether to delete it: two rules may begin alike. */
     @Test
     fun `a rule is turned and deleted by when it acts`() {
         val rules = app.features.automations
@@ -168,10 +168,15 @@ class OneStopEachTest : WholeTexts() {
         go(Route.Automations)
         assertHeard("Quando eu começar um treino, deixe passar só chamadas.")
         assertHeard("Quando eu começar um treino")
-        assertHeard("Apagar a regra: Quando eu começar um treino")
+        assertHeard("Excluir a regra: Quando eu começar um treino")
         tap("Quando eu começar um treino")
         assertTrue("still on", await { rules.view.value?.rules?.single()?.enabled == false })
         assertEquals(emptyList<String>(), scraps())
+        tap("Excluir a regra: Quando eu começar um treino")
+        assertSees("Excluir a regra “Quando eu começar um treino, deixe passar só chamadas”?")
+        assertEquals(emptyList<String>(), scraps())
+        tap("Excluir")
+        assertTrue("still there", await { rules.view.value?.rules?.isEmpty() == true })
     }
 
     @Test
@@ -276,7 +281,7 @@ class OneStopEachTest : WholeTexts() {
         aDay()
         app.features.update { it.copy(todayClassic = true) }
         show()
-        assertHeard("${onStrip(today)}, 1 de 3 metas concluídas")
+        assertHeard("${onStrip(today)}, 1 de 3 metas atingidas")
         assertHeard("Calorias: 252 de 600 kcal")
         assertHeard("Sono: 6h 42m de 8 h")
         assertEquals(emptyList<String>(), scraps())
@@ -350,7 +355,7 @@ class OneStopEachTest : WholeTexts() {
         go(Route.OtherAppMetric("weight"))
         assertTrue("${heard()}", await { heard().any { it.startsWith("81,0 kg, com.example · ") } })
         go(Tab.TRENDS)
-        assertHeard("Vitalidade · últimos 7 dias, 70")
+        assertHeard("Vitalidade · 7 dias, 70")
     }
 
     @Test
@@ -358,7 +363,7 @@ class OneStopEachTest : WholeTexts() {
         app.features.update { it.copy(weatherOn = true, weatherPlace = WeatherPlace("Curitiba, PR, Brasil", -25.44, -49.28)) }
         show()
         go(Route.WeatherMusic)
-        assertTrue("${heard()}", await { heard().any { it.startsWith("Curitiba, PR, Brasil · agora, –°, ") } })
+        assertTrue("${heard()}", await { heard().any { it.startsWith("Curitiba, PR, Brasil · agora, ") } })
     }
 
     /** What to do is said when it changes. A number each second would talk over it. */

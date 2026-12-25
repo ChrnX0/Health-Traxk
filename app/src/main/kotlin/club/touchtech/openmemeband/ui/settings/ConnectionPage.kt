@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.settings
 
 import club.touchtech.openmemeband.health.BandSyncPlan
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.LocalTime
 import androidx.compose.material3.Text
@@ -33,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.data.CompanionLink
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.service.BandService
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
@@ -155,7 +155,7 @@ private fun CompanionRow(address: String?) {
     val context = LocalContext.current
     val tick = rememberSettingsResumeTick()
     var refresh by remember { mutableIntStateOf(0) }
-    val associated = remember(address, tick, refresh) { address != null && runCatching { CompanionLink.isAssociated(context, address) }.getOrDefault(false) }
+    val associated = remember(address, tick, refresh) { context.isCompanion(address) }
     var asking by rememberSaveable { mutableStateOf(false) }
     SettingsSwitchRow(
         stringResource(R.string.companion_title),
@@ -234,7 +234,7 @@ internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (In
                             draft = if (selected) draft or bit else draft and bit.inv()
                         }), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = draft and bit != 0, onCheckedChange = null)
-                        Text(day.getDisplayName(TextStyle.FULL_STANDALONE, locale), Modifier.padding(start = 4.dp))
+                        Text(day.getDisplayName(TextStyle.FULL_STANDALONE, locale).firstInText(), Modifier.padding(start = 4.dp))
                     }
                 }
             }

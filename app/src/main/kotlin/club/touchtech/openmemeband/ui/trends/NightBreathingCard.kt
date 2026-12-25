@@ -37,10 +37,11 @@ import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.Vital
 import club.touchtech.openmemeband.ui.today.noteStyle
 import club.touchtech.openmemeband.ui.today.timeFormat
+import club.touchtech.openmemeband.ui.workouts.oneDecimal
 import java.time.Instant
 import java.time.ZoneId
 
-/** Breaths a minute over the night, beside what is [usual], and each of the still [stretches] they were counted in. */
+/** Breaths a minute over the night, beside what is [usual], and in each of the [stretches] that show them clearly. */
 @Composable
 internal fun NightBreathingCard(night: HealthStore.Breathing, stretches: List<BreathingStretch>, usual: Vital?, session: HealthStore.Sleep, zone: ZoneId) {
     val c = Omb.colors
@@ -48,34 +49,30 @@ internal fun NightBreathingCard(night: HealthStore.Breathing, stretches: List<Br
     val range = usual?.range
     DetailCard {
         val title = stringResource(R.string.truth_breathing)
-        val rate = stringResource(R.string.truth_breathing_value, night.average)
+        val rate = stringResource(R.string.truth_breathing_value, night.rate)
         SealedTitle(R.drawable.ic_waves, title, c.sleep, quality)
         Column(Modifier.saidAsOne()) {
             Text(rate, Modifier.semantics { contentDescription = "$title, $rate" }, style = Omb.text.figureL, color = c.text)
             val beside = when {
                 range != null -> stringResource(
-                    when (range.position(night.average)) {
+                    when (range.position(night.rate)) {
                         PersonalRange.Position.WITHIN -> R.string.truth_breathing_within
                         PersonalRange.Position.ABOVE -> R.string.truth_breathing_above
                         PersonalRange.Position.BELOW -> R.string.truth_breathing_below
                     },
                     range.low, range.high,
                 )
-                // Nothing is measured the old way any more, so a usual of such nights would never come.
-                usual != null && quality != null -> stringResource(R.string.low_learning, PersonalRange.MIN_NIGHTS)
+                usual != null -> stringResource(R.string.low_learning, PersonalRange.MIN_NIGHTS)
                 else -> null
             }
             beside?.let { WholeText(it, style = noteStyle(), color = c.textSecondary) }
         }
-        when {
-            quality == null -> Text(stringResource(R.string.truth_breathing_old), style = Omb.text.body, color = c.text)
-            night.low < night.high -> Text(stringResource(R.string.truth_breathing_range, night.low, night.high), style = Omb.text.body, color = c.text)
-        }
+        if (night.low < night.high) WholeText(stringResource(R.string.truth_breathing_range, night.low, night.high), style = Omb.text.body, color = c.text)
         if (stretches.isNotEmpty()) StretchPlot(night, stretches, session, zone)
         Explain(
             *listOfNotNull(
-                if (quality != null) stringResource(R.string.truth_breathing_how) else null,
-                if (quality != null) stringResource(R.string.truth_breathing_how_seal) else null,
+                stringResource(R.string.truth_breathing_how),
+                stringResource(R.string.truth_breathing_how_seal),
                 if (range != null) stringResource(R.string.truth_breathing_how_usual) else null,
                 stringResource(R.string.truth_breathing_how_limits),
             ).toTypedArray(),
@@ -83,7 +80,7 @@ internal fun NightBreathingCard(night: HealthStore.Breathing, stretches: List<Br
     }
 }
 
-/** A dash for each stretch, as wide as it lasted and as high as its rate. Where nothing was counted there is nothing. */
+/** A dash for each stretch, as wide as it lasted and as high as its rate. Where the breathing wasn't clear there is nothing. */
 @Composable
 private fun StretchPlot(night: HealthStore.Breathing, stretches: List<BreathingStretch>, session: HealthStore.Sleep, zone: ZoneId) {
     val c = Omb.colors
@@ -93,11 +90,11 @@ private fun StretchPlot(night: HealthStore.Breathing, stretches: List<BreathingS
     fun x(time: Long) = ((time - session.start).toFloat() / (session.end - session.start)).coerceIn(0f, 1f)
     // Half a line of text, so that each number stands beside the height it names.
     val rim = with(LocalDensity.current) { Omb.text.meta.fontSize.toDp() } * 0.7f
-    val average = c.textSecondary.copy(alpha = 0.7f)
+    val middle = c.textSecondary.copy(alpha = 0.7f)
     Text(stringResource(R.string.truth_breathing_series), style = Omb.text.tileLabel, color = c.text)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.height(PLOT_HEIGHT), verticalArrangement = if (low < high) Arrangement.SpaceBetween else Arrangement.Center, horizontalAlignment = Alignment.End) {
-            listOf(high, low).distinct().forEach { Text("$it", Modifier.forTheEye(), style = Omb.text.meta, color = c.textSecondary) }
+            listOf(high, low).map(::oneDecimal).distinct().forEach { Text(it, Modifier.forTheEye(), style = Omb.text.meta, color = c.textSecondary) }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ChartScrub(
@@ -106,7 +103,7 @@ private fun StretchPlot(night: HealthStore.Breathing, stretches: List<BreathingS
                 tip = { i ->
                     stretches.getOrNull(i)?.let {
                         stringResource(
-                            R.string.sleep_stage_tip, stringResource(R.string.truth_breathing_rate, it.rate), clock.format(Instant.ofEpochSecond(it.start)), clock.format(Instant.ofEpochSecond(it.end)),
+                            R.string.sleep_stage_tip, stringResource(R.string.truth_breathing_value, it.rate), clock.format(Instant.ofEpochSecond(it.start)), clock.format(Instant.ofEpochSecond(it.end)),
                             lengthOf(clockMinutes(it.start, it.end)),
                         )
                     }
@@ -117,13 +114,13 @@ private fun StretchPlot(night: HealthStore.Breathing, stretches: List<BreathingS
             ) { picked ->
                 Canvas(Modifier.fillMaxWidth().height(PLOT_HEIGHT)) {
                     fun y(rate: Double) = if (low == high) size.height / 2 else rim.toPx() + ((high - rate) / (high - low)).toFloat() * (size.height - 2 * rim.toPx())
-                    drawLine(average, Offset(0f, y(night.average)), Offset(size.width, y(night.average)), 1.5.dp.toPx())
+                    drawLine(middle, Offset(0f, y(night.rate)), Offset(size.width, y(night.rate)), 1.5.dp.toPx())
                     val thick = 5.dp.toPx()
                     stretches.forEachIndexed { i, stretch ->
                         val from = size.width * x(stretch.start)
                         // A little short of its end, or two side by side at one height would read as one.
                         val wide = (size.width * x(stretch.end) - from - 1.dp.toPx()).coerceAtLeast(3.dp.toPx())
-                        drawRoundRect(c.sleep.dimmedUnless(i == picked, picked != null), Offset(from, y(stretch.rate.toDouble()) - thick / 2), Size(wide, thick), CornerRadius(thick / 2))
+                        drawRoundRect(c.sleep.dimmedUnless(i == picked, picked != null), Offset(from, y(stretch.rate) - thick / 2), Size(wide, thick), CornerRadius(thick / 2))
                     }
                 }
             }
@@ -132,7 +129,7 @@ private fun StretchPlot(night: HealthStore.Breathing, stretches: List<BreathingS
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         LegendItem(c.sleep, stringResource(R.string.truth_breathing_key))
-        LegendItem(average, stringResource(R.string.truth_breathing_key_average), line = true)
+        LegendItem(middle, stringResource(R.string.truth_breathing_key_night), line = true)
     }
 }
 

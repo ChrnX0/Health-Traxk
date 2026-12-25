@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -147,7 +146,7 @@ private fun HomeClock(now: ZonedDateTime) {
     TextWithSide(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(36.dp))
+            .clip(OmbShapes.hero)
             .background(c.primary)
             .saidAsOne()
             .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 22.dp),

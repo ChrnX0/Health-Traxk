@@ -5,13 +5,11 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.WorkWeekStore
+import club.touchtech.openmemeband.health.putBreaths
 import club.touchtech.openmemeband.health.putHrv
-import club.touchtech.openmemeband.health.putMotion
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
-import club.touchtech.openmemeband.protocol.activity.NightBreathing
-import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
@@ -46,7 +44,7 @@ class AverageUsualTest : InTheMorning() {
         store.putSleep(HealthStore.Sleep(start, end, offset, 0, asleep, 0, 0, null, pulse, oxygen, nap), listOf(HealthStore.Stage(start, end, SleepStage.LIGHT)), "night$date")
         bpm?.let { store.putSummary(DailySummary(at("00:00", back), offset, restingHr = it), Instant.now().epochSecond) }
         hrv?.let { store.putHrv(HealthStore.Hrv(start, end, offset, it, 90, 90), "night$date") }
-        breaths?.let { store.putMotion(HealthStore.Motion(start, end, offset, NightMotion(asleep * 60, 300, 40, 3_000), NightBreathing(it, 12, 17, asleep * 50)), "night$date") }
+        breaths?.let { store.putBreaths(start, end, offset, it, "night$date") }
     }
 
     /** Six weeks up to [first], and what each night of them gave: it changes over five nights, whatever day this runs on. */
@@ -196,7 +194,7 @@ class AverageUsualTest : InTheMorning() {
         history()
         assertWritten("Média de 7 dias: 50 ms")
         assertEquals("Abaixo do seu normal para uma média: 51 a 61 ms", placeUnder("VFC noturna"))
-        assertWritten("Dentro do habitual")
+        assertWritten("No seu normal")
         aboutTheVariability()
         assertSees("O normal de uma média vem das 6 semanas antes da primeira noite dela")
         back()
@@ -222,7 +220,7 @@ class AverageUsualTest : InTheMorning() {
         for (back in 0L..1L) night(week.minusDays(back), hrv = 20.0)
         open()
         history()
-        assertWritten("Abaixo do habitual")
+        assertWritten("Abaixo do seu normal")
         assertGone("Média de 7 dias")
         assertEquals("only the time asleep has an average", listOf(placeUnder(SLEEP)), onPage().filter { "para uma média" in it })
         aboutTheVariability()

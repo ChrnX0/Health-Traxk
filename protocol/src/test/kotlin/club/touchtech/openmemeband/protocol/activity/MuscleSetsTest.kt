@@ -127,6 +127,18 @@ class MuscleSetsTest {
     }
 
     @Test
+    fun `a warm-up is no set of a muscle, and a session of warm-ups alone is none of training`() {
+        fun warmedUp(s: Session, sets: Int) = s.copy(exercises = s.exercises.map { e -> e.copy(sets = e.sets.mapIndexed { i, set -> set.copy(warmUp = i < sets) }) })
+        val week = week(warmedUp(session(monday, "Supino" to 5, "Coisa nova" to 3), 2), warmedUp(session(monday.plusDays(2), "Supino" to 2), 2))
+        assertEquals(4, week.sets)
+        assertEquals(1, week.sessions)
+        val chest = assertNotNull(week.of(Muscle.CHEST))
+        assertEquals(listOf(Part("Supino", 3)), chest.main)
+        assertEquals(1, chest.days)
+        assertEquals(listOf(Part("Coisa nova", 1)), week.unknown)
+    }
+
+    @Test
     fun `any log adds up to what counting it set by set gives`() {
         val names = listOf("Supino", "Remada", "Agachamento", "Stiff", "Rosca", "Prancha", "Paralelas", "Coisa nova", "Barra fixa", "Desenvolvimento")
         repeat(200) { seed ->

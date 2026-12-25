@@ -69,11 +69,20 @@ internal fun HealthStore.putSets(at: Long, vararg drops: Int, on: Int = 0, unrea
     return end
 }
 
-/** A strength session begun at [at], its sets a minute apart. "8x60 5x72.5 12" are repetitions times kilograms, or alone for the body's own weight. */
+/**
+ * A strength session begun at [at], its sets a minute apart. "8x60 5x72.5 12" are repetitions times kilograms, or alone for the body's own weight, and
+ * "w10x20" is a warm-up.
+ */
 internal fun Context.putSession(at: Long, vararg exercises: Pair<String, String>) {
     var time = at
     val done = exercises.map { (name, sets) ->
-        StrengthLog.Exercise(name, sets.split(" ").map { set -> StrengthLog.Entry(set.substringBefore("x").toInt(), set.substringAfter("x", "").toDoubleOrNull(), time).also { time += 60 } })
+        StrengthLog.Exercise(
+            name,
+            sets.split(" ").map { set ->
+                val (reps, kg) = (set.removePrefix("w") + "x").split("x")
+                StrengthLog.Entry(reps.toInt(), kg.toDoubleOrNull(), time, warmUp = set.startsWith("w")).also { time += 60 }
+            },
+        )
     }
     StrengthLogStore.change(this, at) { it.copy(exercises = done) }
 }

@@ -356,13 +356,10 @@ public object SleepParsers {
         return RrIntervals(times.copyOf(n), intervals.copyOf(n))
     }
 
-    /**
-     * When the wrist moved and how fast the person breathed in between, from an all-day sleep file; null for other files,
-     * empty when the band sent no such packets.
-     */
-    public fun motion(file: ActivityFile): SleepMotion? {
+    /** When the wrist moved and when it was still, oldest first, from an all-day sleep file; null for other files, empty when the band sent no such packets. */
+    public fun motion(file: ActivityFile): List<MotionStretch>? {
         if (file.id.type != 0 || (file.id.subtype != SUB_ALL_DAY && file.id.subtype != 7)) return null
-        return readAllDay(file)?.let { sleepMotion(it.packets) }
+        return readAllDay(file)?.let { motionStretches(it.packets) }
     }
 
     /** Header drift beyond which the running beat clock jumps to the packet time. */

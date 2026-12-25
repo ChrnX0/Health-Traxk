@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ActivityIntensityRecord
@@ -26,7 +27,6 @@ import androidx.health.connect.client.units.Energy
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
-import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
@@ -65,6 +65,7 @@ class HealthConnectWriteTest {
         StrengthLogStore.sessions(app).forEach { StrengthLogStore.delete(app, it.id) }
         TrainingPlanStore.sessions(app).forEach { TrainingPlanStore.delete(app, it.id) }
         WellbeingStore.breathing(app).forEach { WellbeingStore.deleteBreathing(app, it.start) }
+        FeltEffortStore.deleteRange(app, 0, Long.MAX_VALUE)
         store = HealthStore(app)
         export = HealthConnectExport(app, store, connect) { 180 }.apply { enabled = true }
     }
@@ -264,6 +265,77 @@ class HealthConnectWriteTest {
         assertEquals(if (fits) listOf(10, 8) else emptyList(), segments.map { it.repetitions })
     }
 
+    /** How hard Health Connect has it that the only workout there was. */
+    private suspend fun effortThere() = connect.onlyWorkout().rateOfPerceivedExertion
+
+    /** The loads that Health Connect has of the sets of the only workout there. */
+    private suspend fun loadsThere() = connect.onlyWorkout().segments.map { it.weight?.inKilograms }
+
+    @Test
+    fun `the number a workout was given goes inside it, even in one the export no longer goes back to`() = runBlocking {
+        val old = hour - 20 * 86_400L
+        store.putWorkout(workout(old), null)
+        export.export()
+        assertNull(effortThere())
+        // Given, changed to that of a rest, which is a number too, and taken back.
+        listOf(7, 0, null).forEach { rating ->
+            FeltEffortStore.rate(app, workout(old).span, rating)
+            export.export()
+            assertEquals(rating?.toFloat(), effortThere())
+        }
+    }
+
+    @Test
+    fun `an older Health Connect gets the number once it takes one`() = runBlocking {
+        connect.missing = setOf(HealthConnectFeatures.FEATURE_EXERCISE_SESSION_IMPROVEMENTS)
+        val old = hour - 20 * 86_400L
+        store.putWorkout(workout(old), null)
+        FeltEffortStore.rate(app, workout(old).span, 7)
+        export.export()
+        // It lets the number go without a word: the app must not have it as sent.
+        assertNull(effortThere())
+        connect.missing = emptySet()
+        export.export()
+        assertEquals(7f, effortThere())
+    }
+
+    /** Sends what there is while this phone's Health Connect takes no load of a set, and again once it does. */
+    private suspend fun loadsLater() {
+        connect.missing = setOf(HealthConnectFeatures.FEATURE_EXERCISE_SESSION_IMPROVEMENTS)
+        export.export()
+        assertEquals(listOf(null, null), loadsThere())
+        connect.missing = emptySet()
+        export.export()
+        assertEquals(listOf(60.0, 65.0), loadsThere())
+    }
+
+    @Test
+    fun `an older Health Connect gets the loads inside a workout once it takes them`() = runBlocking {
+        val old = hour - 20 * 86_400L
+        store.putWorkout(workout(old, sport = 308, distance = null), null)
+        lift(old)
+        loadsLater()
+    }
+
+    @Test
+    fun `an older Health Connect gets the loads of a session only the phone knows once it takes them`() = runBlocking {
+        lift(hour)
+        loadsLater()
+    }
+
+    @Test
+    fun `the number goes along when the band's own record takes the place of the phone's`() = runBlocking {
+        store.putPhoneWorkout(workout(hour))
+        FeltEffortStore.rate(app, workout(hour).span, 8)
+        export.export()
+        val file = ActivityFileId(hour + 40, -12, 4, 1, 1, 1)
+        store.putBandWorkout(workout(hour + 40), file.key())
+        store.markParsed(file, ok = true, note = null)
+        export.export()
+        assertEquals(setOf("workout-${hour + 40}"), workoutsThere())
+        assertEquals(8f, effortThere())
+    }
+
     @Test
     fun `a strength session only the phone knows is sent, and the band's own takes its place`() = runBlocking {
         val sets = listOf(StrengthLog.Entry(10, 60.0, hour + 300), StrengthLog.Entry(8, 65.0, hour + 600))
@@ -304,6 +376,37 @@ class HealthConnectWriteTest {
         export.skipShared = true
         export.export()
         assertEquals(1, connect.there<SleepSessionRecord>().size)
+    }
+
+    @Test
+    fun `what another app has stays out when it can't be looked at any more, as with the app closed`() = runBlocking {
+        val night = hour - 12 * 3600
+        val later = hour + 2 * 3600
+        store.putWorkout(workout(hour), null)
+        store.putSleep(night(night, night + 8 * 3600), emptyList(), "f")
+        ranWithAnotherApp(hour)
+        connect.from("com.other") {
+            insertRecords(listOf(SleepSessionRecord(Instant.ofEpochSecond(night + 300), ZoneOffset.UTC, Instant.ofEpochSecond(night + 8 * 3600), ZoneOffset.UTC, Metadata.manualEntry("n", 1))))
+        }
+        export.export()
+        connect.closed = true
+        store.putWorkout(workout(later), null)
+        export.export()
+        assertEquals("nobody could say whether another app has the new one", setOf("workout-$later"), workoutsThere())
+        assertEquals(emptySet<String>(), ids(connect.there<SleepSessionRecord>()))
+        assertEquals(setOf(hour), export.leftOut)
+        // The other app takes both back, and once it can be looked at they go.
+        connect.takenBackBy<ExerciseSessionRecord>("com.other")
+        connect.takenBackBy<SleepSessionRecord>("com.other")
+        connect.closed = false
+        export.export()
+        assertEquals(setOf("workout-$hour", "workout-$later"), workoutsThere())
+        assertEquals(setOf("sleep-$night"), ids(connect.there<SleepSessionRecord>()))
+        // From then on they are this app's, which corrects them without looking.
+        connect.closed = true
+        store.putSleep(night(night, night + 7 * 3600), emptyList(), "f")
+        export.export()
+        assertEquals(night + 7 * 3600, connect.there<SleepSessionRecord>().single().endTime.epochSecond)
     }
 
     /** Notes two sets, the last one [length] seconds after the session began. */
@@ -413,29 +516,51 @@ class HealthConnectWriteTest {
     }
 
     @Test
-    fun `breathing that no longer counts is taken back, and a night measured again has the new number`() = runBlocking {
+    fun `what earlier versions sent as breathing is taken back once, and the right numbers take its place`() = runBlocking {
         val length = 4 * 3600L
         val last = hour - 2 * 3600 - length
-        val restless = last - 5 * 86_400
-        val gone = restless - 86_400
-        for (file in listOf(nightFile(restless, moves = (40..14_360 step 40).toList()), nightFile(last, moves = listOf(3_600, 9_000)))) {
-            store.putRaw(file)
-            store.markParsed(file.id, ok = true, note = null)
-        }
-        for (start in listOf(gone, restless, last)) {
-            store.putSleep(night(start, start + length), emptyList(), "f$start")
-            store.putOldBreathing(start, start + length, 15.3, "f$start")
-        }
+        val gone = last - 86_400
+        val old = last - 200 * 86_400
+        fun sentBefore(start: Long, name: String = "health-traxk-breathing-$start") =
+            RespiratoryRateRecord(Instant.ofEpochSecond(start + length), ZoneOffset.ofHours(-3), 15.3, Metadata.manualEntry(name, 1))
+        connect.fake.insertRecords(listOf(gone, old, last).map { sentBefore(it) })
+        connect.from("com.other") { insertRecords(listOf(sentBefore(gone, "of another"))) }
+        for (start in listOf(gone, old, last)) store.putSleep(night(start, start + length), emptyList(), "f$start")
+        for (start in listOf(old, last)) store.putBreaths(start, start + length, -10_800, 14.0, "f$start")
         suspend fun there() = connect.there<RespiratoryRateRecord>().associate { it.metadata.clientRecordId!!.removePrefix("health-traxk-breathing-").toLong() to it.rate }
+
+        connect.fake.overrides.deleteRecords = Stub { throw IllegalStateException("busy") }
+        assertTrue(export.export().startsWith("Exported"))
+        assertEquals("nothing could be taken back yet", setOf(gone, old, last), there().keys)
+        connect.fake.overrides.deleteRecords = null
         export.export()
-        assertEquals(mapOf(gone to 15.3, restless to 15.3, last to 15.3), there())
-        store.fillMotion()
+        assertEquals("the files of the night that is gone tell no breathing", mapOf(old to 14.0, last to 14.0), there())
+        assertEquals("another app's stays", listOf(15.3), connect.there<RespiratoryRateRecord>("com.other").map { it.rate })
+
+        connect.fake.insertRecords(listOf(sentBefore(gone)))
         export.export()
-        assertEquals("no file of the first is left", mapOf(gone to 15.3, last to 14.0), there())
-        // The band sends the last night again, longer and with more movement than it had seen.
-        store.putMotion(HealthStore.Motion(last, last + length + 600, -10_800, NightMotion(15_000, 750, 375, 40), null), "f$last")
+        assertEquals("once is enough", setOf(gone, old, last), there().keys)
+        connect.installation = "new phone"
         export.export()
-        assertEquals(mapOf(gone to 15.3), there())
+        assertEquals("but for an app installed anew, which may have had a copy of an earlier version put back", mapOf(old to 14.0, last to 14.0), there())
+
+        // The band sends the last night again, longer.
+        store.putBreaths(last, last + length + 600, -10_800, 14.6, "f$last")
+        export.export()
+        assertEquals(mapOf(old to 14.0, last to 14.6), there())
+    }
+
+    @Test
+    fun `the first export of all sends the breathing of no more nights than it sends the rest of`() = runBlocking {
+        val length = 4 * 3600L
+        val last = hour - 2 * 3600 - length
+        for (start in listOf(last - 200 * 86_400, last)) {
+            store.putSleep(night(start, start + length), emptyList(), "f$start")
+            store.putBreaths(start, start + length, -10_800, 14.0, "f$start")
+        }
+        export.export()
+        assertEquals(setOf("sleep-$last"), ids(connect.there<SleepSessionRecord>()))
+        assertEquals(setOf("breathing-$last"), ids(connect.there<RespiratoryRateRecord>()))
     }
 
     @Test

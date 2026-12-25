@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -42,6 +43,8 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.inLine
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.health.HealthPrivacyActivity
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -49,6 +52,9 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ago
+import club.touchtech.openmemeband.ui.today.fullDate
+import java.time.Instant
+import java.time.ZoneId
 
 /** What Health Connect takes on this phone, and what the user allowed of it: null when it gave no answer, which isn't the same as nothing. */
 internal class HealthConnectAllowed(val wanted: Set<String>, val granted: Set<String>?)
@@ -204,7 +210,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
         item {
             Explain(
                 stringResource(R.string.hcx_why_month), stringResource(R.string.hcx_why_twice), stringResource(R.string.hcx_why_intensity),
-                stringResource(R.string.hcx_why_notes), stringResource(R.string.hcx_why_apart),
+                stringResource(R.string.hcx_why_notes), stringResource(R.string.hcx_why_apart), modifier = Modifier.onPage(),
             )
         }
     }
@@ -227,12 +233,15 @@ private fun HealthConnectSummary(health: HealthViewModel, on: Boolean, granted: 
     val status by health.healthConnect.collectAsStateWithLifecycle()
     val others by health.others.collectAsStateWithLifecycle()
     val pending by health.pendingHealthFiles.collectAsStateWithLifecycle()
+    val asked by health.history.collectAsStateWithLifecycle()
+    val history = asked?.takeIf { on }
     val lastRead = others.lastReadMillis
     SettingsCard(
         stringResource(
             when {
                 !on -> R.string.hcx_off
-                status.issue != null || status.failed || others.failed.isNotEmpty() -> R.string.hcx_failed
+                status.issue != null || status.failed || others.failed.isNotEmpty() || history?.failed == true -> R.string.hcx_failed
+                history != null -> R.string.hcx_history
                 status.lastExportMillis == null || lastRead == null -> R.string.hcx_waiting
                 else -> R.string.hcx_on
             },
@@ -242,7 +251,12 @@ private fun HealthConnectSummary(health: HealthViewModel, on: Boolean, granted: 
             stringResource(R.string.hcx_counts, writes.count { it in granted }, writes.size, reads.count { it in granted }, reads.size),
             style = Omb.text.body, color = Omb.colors.text,
         )
-        if (on) BodyNote("${status.lastExportMillis.let { if (it == null) stringResource(R.string.settings_hc_never) else stringResource(R.string.hcx_sent_last, ago(it)) }}\n${if (lastRead == null) stringResource(R.string.hcx_read_never) else stringResource(R.string.hcx_read_last, ago(lastRead))}")
+        if (on) {
+            // What went of a history is said below.
+            val sent = status.lastExportMillis?.let { stringResource(R.string.hcx_sent_last, ago(it)) } ?: stringResource(R.string.settings_hc_never).takeIf { history == null }
+            val read = if (lastRead == null) stringResource(R.string.hcx_read_never) else stringResource(R.string.hcx_read_last, ago(lastRead))
+            BodyNote(listOfNotNull(sent, read).joinToString("\n"))
+        }
         when (status.issue) {
             HealthConnectExport.Issue.NO_WRITE_PERMISSION -> BodyNote(stringResource(R.string.traxk_hc_permissions), error = true)
             HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> BodyNote(stringResource(R.string.h_hc_missing), error = true)
@@ -251,12 +265,37 @@ private fun HealthConnectSummary(health: HealthViewModel, on: Boolean, granted: 
         if (others.failed.isNotEmpty()) BodyNote(stringResource(R.string.hcx_read_failed, others.failed.map { externalName(it) }.joinToString()), error = true)
         pending?.takeIf { it > 0 && on }?.let { BodyNote(pluralStringResource(R.plurals.traxk_hc_pending_files, it, it)) }
         val busy = status.running || others.running
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
+        if (history != null) {
+            HistoryProgress(history)
+        } else if (busy) {
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(stringResource(R.string.hcx_now), { health.exportNow() }, enabled = on && !busy)
-            PillButton(stringResource(R.string.h_hc_export_all), { health.exportAllHistory() }, style = PillStyle.TONAL, enabled = on && !busy)
+            if (history == null) {
+                PillButton(stringResource(R.string.h_hc_export_all), health::sendAllHistory, style = PillStyle.TONAL, enabled = on && !busy)
+            } else {
+                PillButton(stringResource(R.string.hcx_history_stop), health::stopHistory, style = PillStyle.TONAL)
+            }
         }
     }
+}
+
+/** How far the whole history got, by the day that it got to. */
+@Composable
+internal fun HistoryProgress(history: HealthConnectExport.History) {
+    val day = history.next?.takeIf { it > history.from }
+        ?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(fullDate(LocalConfiguration.current.locales[0])) }
+    BodyNote(
+        when {
+            history.failed && day != null -> stringResource(R.string.hcx_history_failed, day)
+            history.failed -> stringResource(R.string.hcx_history_failed_early)
+            day != null -> stringResource(R.string.hcx_history_reached, day)
+            else -> stringResource(R.string.hcx_history_begun)
+        },
+        error = history.failed,
+    )
+    LinearProgressIndicator({ history.done }, Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
 }
 
 @Composable
@@ -276,7 +315,7 @@ private fun WrittenKinds(health: HealthViewModel, status: HealthConnectExport.St
                         },
                         // The route goes with its workout.
                         trailing = if (on && allowed && kind.key != "route") ({
-                            TextButton({ health.exportCategory(kind.permission) }, enabled = !status.running) { Text(stringResource(R.string.hcx_send_again)) }
+                            TextButton({ health.exportCategory(kind.permission) }, Modifier.inLine(), enabled = !status.running) { Text(stringResource(R.string.hcx_send_again)) }
                         }) else null,
                     )
                 }

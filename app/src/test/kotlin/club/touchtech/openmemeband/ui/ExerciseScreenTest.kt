@@ -110,11 +110,11 @@ class ExerciseScreenTest : RealApp() {
         assertSees("Recorde: 5 × 72,5 kg")
         type("Carga em kg", "80")
         tap("Adicionar série")
-        assertSees("Recorde: 10 × 80 kg")
+        assertSees("Recorde: 8 × 80 kg")
         assertTrue(await { tookOne() == listOf(false, false, true) })
         assertSees("recorde: maior carga, 1RM estimado, volume em uma série")
         tap("Evolução e recordes")
-        assertTrue(await { "Volume na sessão … antes 960 kg 1.642,5 kg" in told(KINDS) })
+        assertTrue(await { "Volume na sessão … antes 960 kg 1.482,5 kg" in told(KINDS) })
     }
 
     @Test
@@ -183,7 +183,7 @@ class ExerciseScreenTest : RealApp() {
         /** "1. 8 × 60 kg" */
         val SET = Regex("^\\d+\\. \\d+ × ")
 
-        /** " ter., 21 de dez. · " */
-        val DAY = Regex(" (Hoje|Ontem|\\p{L}{3}\\., \\d+ de \\p{L}{3,4}\\.( de \\d{4})?) · ")
+        /** " Ter. 21 dez. · " */
+        val DAY = Regex(" (Hoje|Ontem|\\p{Lu}\\p{L}{2}\\. \\d+ \\p{L}{3,4}\\.( \\d{4})?) · ")
     }
 }

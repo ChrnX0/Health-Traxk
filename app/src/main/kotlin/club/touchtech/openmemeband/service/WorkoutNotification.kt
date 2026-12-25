@@ -39,6 +39,7 @@ import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.says
+import club.touchtech.openmemeband.ui.components.NO_FIGURE
 import club.touchtech.openmemeband.ui.workouts.HeartZoneMath
 import club.touchtech.openmemeband.ui.workouts.ZoneMethod
 import club.touchtech.openmemeband.ui.workouts.km
@@ -352,7 +353,7 @@ internal class WorkoutNotification(private val context: Context, private val sco
         }
         return listOfNotNull(
             NotificationCompat.Metric(
-                shown.heartRate?.let { FixedInt(it) } ?: FixedText(context.getString(R.string.workouts_none)),
+                shown.heartRate?.let { FixedInt(it) } ?: FixedText(NO_FIGURE),
                 if (zone != null) context.getString(R.string.live_workout_zone, zone) else context.getString(R.string.workouts_live_bpm),
             ),
             time?.let { NotificationCompat.Metric(it, context.getString(R.string.live_workout_time_label)) },

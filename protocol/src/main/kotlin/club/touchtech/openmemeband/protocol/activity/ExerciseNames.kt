@@ -1,0 +1,79 @@
+package club.touchtech.openmemeband.protocol.activity
+
+/** The names to offer to whoever writes a strength set down. An exercise that is always called the same is one that has a history. */
+public object ExerciseNames {
+    /** A routine comes round in as many sessions as this, at most. */
+    private const val ROUND = 7
+
+    /** Sessions looked at to know what comes next: those of an older routine say nothing of this one. */
+    private const val RECENT = 60
+
+    /**
+     * Up to [count] names, the person's [own] before the [common] ones, each in the order given. While one is being [typing] they are those with a word that
+     * starts as each one [typed], first the ones that begin with it, and once a whole name is there all the others follow. When it isn't, [typed] is the
+     * exercise chosen, and they are all the others. Of two that differ only by accents, plurals or marks the first is offered.
+     */
+    public fun offered(typed: String, own: List<String>, common: List<String>, typing: Boolean = true, count: Int = 6): List<String> {
+        val all = (own + common).distinctBy(::key)
+        val others = all.filter { key(it) != key(typed) }
+        val looked = words(typed)
+        if (!typing || looked.isEmpty()) return others.take(count)
+        val (begin, have) = others.filter { name -> words(name).let { words -> looked.all { word -> words.any { it.goesOnFrom(word) } } } }
+            .partition { words(it).first().goesOnFrom(looked.first()) }
+        return (begin + have + if (others.size < all.size) others else emptyList()).distinct().take(count)
+    }
+
+    /**
+     * Every name the person has used, the likeliest to come next in [session] first. It is taken to go on like one of the past sessions, set by set: what is
+     * left of that one comes first, from the last exercise done here on, and then what is done already. The [current] exercise counts as done when it is one of
+     * theirs. The other names follow, from the last one used. A warm-up isn't one of the sets, but after one comes the exercise that it was for.
+     */
+    public fun own(sessions: List<StrengthLog.Session>, session: StrengthLog.Session, current: String = ""): List<String> {
+        val written = sessions.sortedByDescending { it.start }.flatMap { s -> s.exercises.map { it.name.trim() } }.filter { it.isNotEmpty() }
+            .distinctBy(StrengthLog::key).associateBy(StrengthLog::key)
+        val past = sessions.sortedByDescending { it.start }.asSequence().filter { it.start < session.start }.map { names(it.work()) }.filter { it.isNotEmpty() }
+            .take(RECENT).toList().asReversed().toList()
+        val here = names(session)
+        val chosen = StrengthLog.key(current).takeIf { it in written && it != here.lastOrNull() }
+        val done = here + listOfNotNull(chosen)
+        val routine = routine(past, done)
+        // Which set of its exercise each one is, and whether it is done already.
+        val times = (names(session.work()) + listOfNotNull(chosen)).groupingBy { it }.eachCount()
+        val (made, left) = routine.indices.partition { i -> routine.take(i + 1).count { it == routine[i] } <= (times[routine[i]] ?: 0) }
+        val last = done.lastOrNull(routine::contains)
+        val from = made.lastOrNull { i -> routine[i] == last } ?: routine.indexOf(last)
+        val (before, after) = left.partition { it < from }
+        val warmed = done.lastOrNull()?.takeIf { chosen == null && session.exercises.flatMap { it.sets }.maxBy { set -> set.at }.warmUp && it in written }
+        return (listOfNotNull(warmed) + (after + before + made).map(routine::get) + written.keys).distinct().map(written::getValue)
+    }
+
+    /**
+     * The one of the [past] sessions that a session with these sets [done] goes on like: that with the most of its exercises, among those with the last one done.
+     * Where that leaves many, or nothing is done yet, it is the one whose turn it is: the one that came after the last like the latest, or, in the first round of
+     * a routine, the one that it began with.
+     */
+    private fun routine(past: List<List<String>>, done: List<String>): List<String> {
+        val latest = past.lastOrNull() ?: return emptyList()
+        val same = past.dropLast(1).indexOfLast { 2 * common(it, latest) > maxOf(it.distinct().size, latest.distinct().size) }
+        val due = if (same >= 0) past[same + 1] else past.takeLast(ROUND).first()
+        val most = past.maxOf { common(it, done) }
+        if (most == 0) return due
+        val alike = past.filter { common(it, done) == most }
+        val candidates = alike.filter { done.last() in it }.ifEmpty { alike }
+        return if (due in candidates) due else candidates.last()
+    }
+
+    private fun common(one: List<String>, other: List<String>): Int = one.distinct().count(other::contains)
+
+    /** The exercise of each set of [session], in the order they were done. */
+    private fun names(session: StrengthLog.Session): List<String> =
+        session.exercises.flatMap { e -> e.sets.map { it.at to StrengthLog.key(e.name) } }.filter { it.second.isNotEmpty() }.sortedBy { it.first }.map { it.second }
+
+    private fun String.goesOnFrom(typed: String) = startsWith(typed) || ExerciseMuscles.singular(this) == ExerciseMuscles.singular(typed)
+
+    private fun words(text: String): List<String> = ExerciseMuscles.plain(text).split(MARKS).filter { it.isNotEmpty() }
+
+    private fun key(name: String): String = words(name).joinToString(" ", transform = ExerciseMuscles::singular).ifEmpty { StrengthLog.key(name) }
+
+    private val MARKS = Regex("[^\\p{L}\\p{N}]+")
+}

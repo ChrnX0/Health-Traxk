@@ -219,7 +219,7 @@ class NightMotionScreenTest : RealApp() {
     @Test
     fun `without the band's file the night keeps its numbers`() {
         sleep()
-        store.putMotion(HealthStore.Motion(asleep, up, offset(asleep), NightMotion(NIGHT, 580, 72, 1_480), null), "gone")
+        store.putMotion(HealthStore.Motion(asleep, up, offset(asleep), NightMotion(NIGHT, 580, 72, 1_480)), "gone")
         show()
         assertSees("9 vezes por hora")
         assertSees("Seu braço se mexeu por 10 min ao todo.")
@@ -237,7 +237,7 @@ class NightMotionScreenTest : RealApp() {
             sleep(date, isNap, file)
             val told = nightFile(bed(date), minutes = 480, moves = quiet)
             store.putRaw(told)
-            store.putMotion(HealthStore.Motion(bed(date), bed(date) + NIGHT, offset(bed(date)), NightMotion(NIGHT, 600, 72, 1_500), null), told.id.key())
+            store.putMotion(HealthStore.Motion(bed(date), bed(date) + NIGHT, offset(bed(date)), NightMotion(NIGHT, 600, 72, 1_500)), told.id.key())
         }
         keep(BandFiles.sleep(listOf(BandSleep(bed(none), listOf(1 to 480)))))
         show()
@@ -264,7 +264,7 @@ class NightMotionScreenTest : RealApp() {
         assertSees("Bem medido: 85% coberto")
         val name = DateTimeFormatter.ofPattern("EEE d", Locale.forLanguageTag("pt-BR"))
         assertEquals(
-            listOf(0L to "5 vezes", 1L to "12 vezes", 3L to "9 vezes", 4L to "8 vezes", 5L to "10 vezes", 6L to "menos de 1 vez").map { (i, often) -> "${name.format(week.plusDays(i))} · $often por hora ›" },
+            listOf(0L to "5 vezes", 1L to "12 vezes", 3L to "9 vezes", 4L to "8 vezes", 5L to "10 vezes", 6L to "menos de 1 vez").map { (i, often) -> "${name.format(week.plusDays(i)).replaceFirstChar(Char::titlecase)} · $often por hora ›" },
             tips("Movimentos por hora, noite a noite"),
         )
         explain(title)

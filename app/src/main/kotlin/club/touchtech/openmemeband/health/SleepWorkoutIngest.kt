@@ -3,10 +3,12 @@ package club.touchtech.openmemeband.health
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityKind
+import club.touchtech.openmemeband.protocol.activity.BreathingNight
 import club.touchtech.openmemeband.protocol.activity.NightBreathing
 import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Parsed
+import club.touchtech.openmemeband.protocol.activity.RrIntervals
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
@@ -39,6 +41,7 @@ internal object SleepIngest {
             if (s.nap) store.dropNightFigures(s.start, file.key)
         }
         hrv(store, file, parsed.value)
+        breathing(store, file, parsed.value)
         motion(store, file, parsed.value)
         return parsed
     }
@@ -47,36 +50,53 @@ internal object SleepIngest {
      * Computes and stores the nightly HRV of each main sleep (not naps) from the file's RR intervals.
      * Logs counts only, never the value. Returns how many nights got a value.
      */
-    fun hrv(store: HealthStore, file: ActivityFile, sessions: List<SleepSession>): Int = runCatching {
-        val rr = SleepParsers.rrIntervals(file)?.takeIf { it.size > 0 } ?: return@runCatching 0
-        sessions.filter { !it.nap }.count { s ->
-            val night = NightlyHrv.compute(rr, s.start, s.end, s.segments)
-            LogBook.i("HRV: night beats ${night.beats} of ${rr.size}, clean ${night.clean}; windows ${night.windows} used ${night.used}")
-            val value = night.rmssdMs ?: return@count false
-            store.putHrv(HealthStore.Hrv(s.start, s.end, s.zoneOffsetSeconds, value, night.windows, night.used), file.key)
-            true
-        }
-    }.getOrElse {
-        LogBook.w("HRV: computing failed", it)
-        0
+    fun hrv(store: HealthStore, file: ActivityFile, sessions: List<SleepSession>): Int = fromBeats("HRV", file, sessions) { rr, s ->
+        val night = NightlyHrv.compute(rr, s.start, s.end, s.segments)
+        LogBook.i("HRV: night beats ${night.beats} of ${rr.size}, clean ${night.clean}; windows ${night.windows} used ${night.used}")
+        val value = night.rmssdMs ?: return@fromBeats false
+        store.putHrv(HealthStore.Hrv(s.start, s.end, s.zoneOffsetSeconds, value, night.windows, night.used), file.key)
+        true
     }
 
     /**
-     * Stores how each main sleep (not naps) moved, and the breathing counted while it was still. Logs counts only, so a log says whether
-     * this band keeps such a record. [newer] is as for [putMotion]. Returns how many nights were stored.
+     * Computes and stores how fast the person breathed in each main sleep (not naps), from the file's RR intervals. Logs counts only, never
+     * the value. [newer] is as for [putBreathing]. Returns how many nights were stored.
+     */
+    fun breathing(store: HealthStore, file: ActivityFile, sessions: List<SleepSession>, newer: Boolean = true): Int =
+        fromBeats("Breathing", file, sessions) { rr, s ->
+            val night = NightBreathing.compute(rr, s.start, s.end, s.segments)
+            LogBook.i("Breathing: clear in ${night.used} of ${night.windows} windows")
+            val (rate, low, high) = night
+            if (rate == null || low == null || high == null) return@fromBeats false
+            store.putBreathing(HealthStore.Breathing(s.start, s.end, s.zoneOffsetSeconds, rate, low, high, night.windows, night.used), file.key, newer)
+        }
+
+    /** The breathing of the sleep in [file] that began at [start], worked out anew: only the night's figures are stored. */
+    fun breathing(file: ActivityFile, start: Long): BreathingNight? {
+        val session = SleepParsers.parse(file)?.value?.firstOrNull { it.start == start } ?: return null
+        return NightBreathing.compute(SleepParsers.rrIntervals(file) ?: return null, session.start, session.end, session.segments)
+    }
+
+    /** Of how many main sleeps of a file with RR intervals [measure] stored a figure. */
+    private inline fun fromBeats(what: String, file: ActivityFile, sessions: List<SleepSession>, measure: (RrIntervals, SleepSession) -> Boolean): Int =
+        runCatching {
+            val rr = SleepParsers.rrIntervals(file)?.takeIf { it.size > 0 } ?: return@runCatching 0
+            sessions.filter { !it.nap }.count { measure(rr, it) }
+        }.getOrElse {
+            LogBook.w("$what: computing failed", it)
+            0
+        }
+
+    /**
+     * Stores how each main sleep (not naps) moved. Logs counts only, so a log says whether this band keeps such a record. [newer] is as for
+     * [putMotion]. Returns how many nights were stored.
      */
     fun motion(store: HealthStore, file: ActivityFile, sessions: List<SleepSession>, newer: Boolean = true): Int = runCatching {
-        val motion = SleepParsers.motion(file) ?: return@runCatching 0
-        LogBook.i(
-            "Sleep: movement on record for ${motion.stretches.sumOf { it.seconds } / 60} minutes, " +
-                "${motion.breathing.count { it.counts }} of ${motion.breathing.size} breathing readings long enough",
-        )
+        val stretches = SleepParsers.motion(file) ?: return@runCatching 0
+        LogBook.i("Sleep: movement on record for ${stretches.sumOf { it.seconds } / 60} minutes")
         sessions.filter { !it.nap }.count { s ->
-            val night = NightMotion.compute(motion.stretches, s.start, s.end) ?: return@count false
-            store.putMotion(
-                HealthStore.Motion(s.start, s.end, s.zoneOffsetSeconds, night, NightBreathing.compute(motion.breathing, s.start, s.end)),
-                file.key, newer,
-            )
+            val night = NightMotion.compute(stretches, s.start, s.end) ?: return@count false
+            store.putMotion(HealthStore.Motion(s.start, s.end, s.zoneOffsetSeconds, night), file.key, newer)
         }
     }.getOrElse {
         LogBook.w("Sleep: reading the movement failed", it)

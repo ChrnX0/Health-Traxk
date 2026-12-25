@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Os meses de treino: a página que o nome de cada mês da aba Treinos abre. -->
+<resources>
+    <string name="months_title">Mês a mês</string>
+    <string name="months_page">Quanto você treinou em cada mês</string>
+    <!-- O nome do gráfico, com o que ele mostra: "Distância por mês". -->
+    <string name="months_chart">%1$s por mês</string>
+    <string name="months_empty">Nenhum treino nestes %1$d\u00A0meses</string>
+    <string name="months_no_distance">Sem distância</string>
+    <!-- O mês anterior. %1$s: "35 km" ou "nenhum treino". -->
+    <string name="months_same_day">Até o mesmo dia do mês anterior: %1$s</string>
+    <string name="months_before">No mês anterior inteiro: %1$s</string>
+    <!-- %2$s: "48 treinos · 52h 10m · 410 km". -->
+    <string name="months_sum">Nos %1$d\u00A0meses: %2$s</string>
+    <string name="months_sports">Por esporte, nos %1$d\u00A0meses</string>
+    <string name="months_how_running">Um mês em andamento é comparado com o anterior até o mesmo dia.</string>
+    <string name="months_how_same">Os números são os da página de cada treino. Um treino sem distância não entra na soma dos quilômetros.</string>
+
+    <!-- O batimento das corridas de cada mês, levadas todas a um ritmo só. %1$s nos ritmos: "6:00 /km". -->
+    <string name="mheart_title">Batimento no mesmo ritmo</string>
+    <string name="mheart_less">%1$d\u00A0bpm a menos que em %2$s</string>
+    <string name="mheart_more">%1$d\u00A0bpm a mais que em %2$s</string>
+    <string name="mheart_same">Sem mudança clara desde %1$s</string>
+    <string name="mheart_to_run">Para correr a %1$s em %2$s</string>
+    <string name="mheart_one">Com outro mês de %1$d\u00A0corridas, o app compara os dois.</string>
+    <string name="mheart_few">Faltam corridas para comparar os meses</string>
+    <string name="mheart_few_note">Um mês precisa de %1$d\u00A0corridas de 15\u00A0minutos ou mais, em ritmo parecido com %2$s.</string>
+    <string name="mheart_no_resting">Falta o seu batimento em repouso, que vem de uma noite com a pulseira.</string>
+    <string name="mheart_chart">Corridas levadas a %1$s</string>
+    <plurals name="mheart_runs">
+        <item quantity="one">%1$d\u00A0corrida</item>
+        <item quantity="other">%1$d\u00A0corridas</item>
+    </plurals>
+    <!-- O que um mês do gráfico diz quando tocado. -->
+    <string name="mheart_tip_mean">média de %1$d\u00A0bpm em %2$s</string>
+    <string name="mheart_tip_one">%1$s, %2$d\u00A0bpm</string>
+    <string name="mheart_tip_range">%1$s, de %2$d\u00A0a\u00A0%3$d\u00A0bpm</string>
+    <string name="mheart_tip_none">nenhuma corrida</string>
+    <string name="mheart_each">Cada corrida</string>
+    <string name="mheart_mean">Média do mês</string>
+    <string name="mheart_how_line">Correr mais rápido pede mais batimento, e os dois sobem juntos em linha reta. A linha começa no batimento de quem só está em pé: o seu de repouso mais 26\u00A0bpm. O app leva cada corrida por ela até um ritmo só, o do meio entre as corridas destes meses.</string>
+    <string name="mheart_how_runs" formatted="false">Entram as corridas de 15\u00A0minutos ou mais, com ritmo até 20% diferente desse. Um mês tem média a partir de 4\u00A0corridas.</string>
+    <string name="mheart_how_change">O mês mais novo com média é comparado com o de cerca de três meses antes. O app só fala em mudança quando a diferença passa de 3\u00A0bpm e do que o acaso dá com tantas corridas e tanta variação entre elas. Em simulações com corredores que não mudaram, ainda errou em cerca de 5 de cada 100\u00A0comparações.</string>
+    <string name="mheart_how_study">Em um estudo com 45\u00A0corredores amadores, durante 28\u00A0semanas, correr mais rápido com o mesmo batimento andou junto com a melhora no teste máximo, mas só em parte.</string>
+    <string name="mheart_how_limits">Calor, sede, subidas e cansaço também mudam o batimento, então a mudança pode não vir do condicionamento. O número não é um exame e não diz nada sobre a saúde do coração.</string>
+</resources>

@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.features.appLabel
 import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.protocol.rules.NotificationRules
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -68,7 +69,9 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.asksFor
 import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
 import club.touchtech.openmemeband.ui.components.typed
@@ -131,7 +134,7 @@ fun AppRulesScreen(packageName: String) {
         ) {
             item {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.primary).padding(horizontal = 18.dp, vertical = 14.dp),
+                    Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primary).padding(horizontal = 20.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
@@ -148,7 +151,7 @@ fun AppRulesScreen(packageName: String) {
             }
             item {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surfaceContainer).padding(16.dp),
+                    Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     WordsField(
@@ -189,7 +192,7 @@ fun AppRulesScreen(packageName: String) {
                     PillButton(
                         stringResource(R.string.alerts_rules_clear),
                         onClick = { edit { AppRule() } },
-                        modifier = Modifier.heightIn(min = 44.dp),
+                        modifier = Modifier.onPage().inLine().heightIn(min = 44.dp),
                         style = PillStyle.TEXT,
                         content = c.onRoseContainer,
                     )
@@ -219,7 +222,7 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surfaceContainer).padding(16.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -227,7 +230,7 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
             val options = (COOLDOWNS + rule.cooldownSeconds).distinct().sorted()
             // Each option is as wide as its words, or the longest would touch its edges; the ones that don't fit go to a second line.
             FlowRow(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surface).padding(4.dp),
+                Modifier.fillMaxWidth().clip(OmbShapes.button).background(c.surface).padding(4.dp),
                 horizontalArrangement = if (largeText) Arrangement.Start else Arrangement.SpaceBetween,
             ) {
                 options.forEach { seconds ->
@@ -287,7 +290,7 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
 private fun Stepper(label: String, value: String, dimmed: Boolean, onDown: () -> Unit, onUp: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, canDown: Boolean = true, canUp: Boolean = true) {
     val c = Omb.colors
     Row(
-        modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp)).background(c.surface).padding(horizontal = 6.dp, vertical = 6.dp),
+        modifier.heightIn(min = 56.dp).clip(OmbShapes.inner).background(c.surface).padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepButton(R.drawable.ic_remove, stringResource(R.string.alerts_rules_decrease) + ", " + label, enabled && canDown, onDown)
@@ -343,7 +346,7 @@ internal fun WordsField(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, style = Omb.text.chip, color = c.text)
         FlowRow(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(container).padding(horizontal = 10.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(OmbShapes.inner).background(container).padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {

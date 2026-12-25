@@ -71,7 +71,7 @@ class LowWindowsTest : WholeTexts() {
         settle(1200)
         val routes = listOf(Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH)) + Metric.entries.map { Route.MetricDetail(it) } + listOf(
             Route.ActiveMinutes(), Route.LightMovement(), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.SportZones, Route.TrainingCalendar,
-            Route.TrainingWeeks(), Route.StrengthLog, Route.MuscleSets, Route.Symptoms,
+            Route.TrainingWeeks(), Route.TrainingMonths(), Route.StrengthLog, Route.MuscleSets, Route.Symptoms,
             Route.Discoveries, Route.RibbonField, Route.Explorer, Route.Breathing, Route.Tips(), Route.CpapNight(LocalDate.of(2025, 12, 28)),
         ) + CONTROL_PAGES
         val height = 342 * dp
@@ -227,7 +227,7 @@ class LowWindowsTest : WholeTexts() {
         }
         reach("Dias para tentar sincronizar ao acordar")
         assertSees("Escolha os dias")
-        reach("sábado")
+        reach("Sábado")
         tap("Salvar")
         assertGone("Escolha os dias")
         assertSees("6 de 7 dias selecionados")

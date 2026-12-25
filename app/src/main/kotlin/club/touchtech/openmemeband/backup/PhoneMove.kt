@@ -19,7 +19,9 @@ import java.security.SecureRandom
 internal object PhoneMove {
     const val WAIT_MS = 10 * 60 * 1000L
     private const val LIMIT = 600L * 1024 * 1024
-    private const val PREFIX = "phone-move-"
+
+    /** Of the archive on its way, in the cache. */
+    internal const val PREFIX = "phone-move-"
 
     /** Android 17 asks before an app may talk to devices nearby; older versions have no such permission. */
     const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
@@ -92,10 +94,5 @@ internal object PhoneMove {
             password.fill('0')
             file.delete()
         }
-    }
-
-    /** What a move that was cut short by the system left behind. */
-    fun clean(context: Context) {
-        context.cacheDir.listFiles { f -> f.name.startsWith(PREFIX) }?.forEach { it.delete() }
     }
 }

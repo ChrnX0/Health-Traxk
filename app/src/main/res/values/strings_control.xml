@@ -72,7 +72,6 @@
     <string name="control_no_night">The Band 10 doesn’t take night mode from the phone. Look for it in the band’s own settings.</string>
     <string name="control_no_sleep_mode">The Band 10 doesn’t take sleep mode from the phone. Turn it on from the band.</string>
     <string name="control_no_sleep_back">The Band 10 shows nothing of a night sent by the phone, so the app doesn’t offer it.</string>
-    <string name="control_no_camera">The Band 10 didn’t answer to the camera remote, so the app doesn’t offer it.</string>
     <string name="control_no_sos">The Band 10 didn’t answer about emergency contacts, so the app doesn’t offer them.</string>
     <string name="control_off_wrist_rule">Rule: when I take the band off</string>
     <string name="control_no_off_wrist">The Band 10 never tells the app that it left your wrist. Off it, the band holds notifications and calls back by itself, with “Only while the band is worn” on.</string>
@@ -133,7 +132,7 @@
     <string name="control_words_mute">silence ringer call</string>
     <string name="control_words_replies">quick answers SMS message text</string>
     <string name="control_words_rules">per app filter keywords</string>
-    <string name="control_words_camera">photo shutter remote selfie</string>
+    <string name="control_words_camera_button">photo camera shutter remote selfie volume button take picture</string>
     <string name="control_words_sos">emergency help contact</string>
     <string name="control_words_heart">pulse bpm beats heart rate monitoring high low</string>
     <string name="control_words_rhythm">arrhythmia atrial fibrillation heart</string>

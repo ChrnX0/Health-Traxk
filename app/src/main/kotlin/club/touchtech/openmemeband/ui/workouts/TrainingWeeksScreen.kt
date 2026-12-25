@@ -1,34 +1,23 @@
 package club.touchtech.openmemeband.ui.workouts
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,20 +33,18 @@ import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.EFFORT
+import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.FELT
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.HARD_MINUTES
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.MINUTES
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Position
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
-import club.touchtech.openmemeband.ui.components.ChartScrub
-import club.touchtech.openmemeband.ui.components.Columns
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.LabelsAlong
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
-import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageCards
-import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -66,7 +53,6 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
-import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -74,14 +60,11 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
-import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.goTo
 import club.touchtech.openmemeband.ui.today.CardHeader
 import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.Period
-import club.touchtech.openmemeband.ui.today.PeriodArrows
 import club.touchtech.openmemeband.ui.today.ShareBar
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.Swatch
@@ -98,7 +81,6 @@ import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.launch
 
 /** The weeks of a chart: the one shown, and those before it that it is held against. */
 internal const val WEEKS = 12
@@ -116,8 +98,12 @@ internal data class TrainingPage(
 ) {
     val week: TrainingWeeks.Week get() = weeks.last()
 
-    /** Without a heart rate in any of them there is only their time to tell. */
-    val timeOnly: Boolean get() = unread == 0 && weeks.all { week -> week.workouts.all { it.heart == null } }
+    /** Whether all of them were read and none has a heart rate. */
+    val silent: Boolean get() = unread == 0 && weeks.all { week -> week.workouts.all { it.heart == null } }
+
+    /** What they can be looked at by. The user's own numbers show from the first one that they give. */
+    val measures: List<TrainingWeeks.Measure>
+        get() = TrainingWeeks.Measure.entries.filter { if (it == FELT) weeks.any { week -> week.rated > 0 } else it == MINUTES || !silent }
 
     fun usual(measure: TrainingWeeks.Measure): TrainingWeeks.Usual = TrainingWeeks.usual(weeks, weeks.lastIndex, measure, first, unusual)
 }
@@ -139,7 +125,7 @@ internal fun WeekCard(log: List<WorkoutLog.Entry>, unusual: Set<Long>?, onOpen: 
     val now = weeks.last()
     val most = weeks.maxOf { it.totals.seconds }.coerceAtLeast(1)
     Column(
-        Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onOpen).padding(18.dp),
+        Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onOpen).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -181,39 +167,15 @@ private fun FirstAndLast(weeks: List<TrainingWeeks.Week>) =
 
 // ---------------------------------------------------------------- Page
 
-/** A week of training held against the ones before it: how hard it was on the heart, how long, in which zones, and what each workout brought. */
+/** A week of training held against the ones before it: how hard it was on the heart and to the user, how long, in which zones, and what each workout brought. */
 @Composable
 fun TrainingWeeksScreen(sport: String?, health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = viewModel()) {
-    val n = nav
-    val today = currentDate()
-    val firstDay = remember { Period.firstDayOfWeek() }
-    val still = LocalReduceMotion.current
     val all by health.workouts.collectAsStateWithLifecycle()
     val workouts = remember(all, sport) { all?.filter { sport == null || Sports.of(it).name == sport } }
     var measure by rememberSaveable { mutableStateOf(EFFORT) }
-    PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
-        // A fresh pager, should the screen stay open past midnight.
-        key(today) {
-            val pager = rememberPagerState(initialPage = Period.WEEK.last) { Period.WEEK.pages }
-            val scope = rememberCoroutineScope()
-            val shown = Period.WEEK.startAt(pager.currentPage, today, firstDay)
-            val dates = dateRange(shown, Period.WEEK.endOf(shown))
-            val newest = pager.currentPage == Period.WEEK.last
-            val show: (LocalDate) -> Unit = { first -> scope.launch { pager.goTo(Period.WEEK.pageOf(first, today, firstDay), still) } }
-            Shows(shown)
-            OmbTopBar(
-                title = stringResource(R.string.weeks_title),
-                onBack = { n.back() },
-                subtitle = if (newest) stringResource(R.string.today_sub, stringResource(R.string.today_this_week), dates) else dates,
-                actions = {
-                    PeriodArrows(Period.WEEK, canPrevious = pager.currentPage > 0, canNext = !newest) { step -> show(shown.plusWeeks(step.toLong())) }
-                },
-            )
-            HorizontalPager(pager, Modifier.page(), key = { it }, verticalAlignment = Alignment.Top) { page ->
-                val known = workouts ?: return@HorizontalPager
-                WeekPage(vm, known, sport, Period.WEEK.startAt(page, today, firstDay), running = page == Period.WEEK.last, measure, { measure = it }, show)
-            }
-        }
+    PeriodPages(Period.WEEK, stringResource(R.string.weeks_title)) { first, running, onWeek ->
+        val known = workouts ?: return@PeriodPages
+        WeekPage(vm, known, sport, first, running, measure, { measure = it }, onWeek)
     }
 }
 
@@ -223,6 +185,7 @@ private fun WeekPage(
     chosen: TrainingWeeks.Measure, onMeasure: (TrainingWeeks.Measure) -> Unit, onWeek: (LocalDate) -> Unit,
 ) {
     val n = nav
+    val today = currentDate()
     val zone = currentZone()
     val flow = remember(vm, workouts, first, zone) { vm.trainingWeeks(workouts, first, zone) }
     val page by flow.collectAsStateWithLifecycle(null)
@@ -233,10 +196,11 @@ private fun WeekPage(
             item(key = "empty") { DetailCard { Text(stringResource(R.string.weeks_empty, p.weeks.size), style = Omb.text.cardTitle, color = Omb.colors.text) } }
             return@PageCards
         }
-        val measure = if (p.timeOnly) MINUTES else chosen
+        val measures = p.measures
+        val measure = chosen.takeIf { it in measures } ?: measures.first()
         // Until every workout is read, what their heart rate adds up to isn't told.
-        val reading = p.unread > 0 && measure != MINUTES
-        if (!p.timeOnly) item(key = "measure") { ChoicePills(TrainingWeeks.Measure.entries.map { it to name(it) }, measure, onSelect = onMeasure) }
+        val reading = p.unread > 0 && measure.ofTheHeart
+        if (measures.size > 1) item(key = "measure") { ChoicePills(measures.map { it to name(it) }, measure, onSelect = onMeasure) }
         item(key = "total") {
             DetailCard {
                 val of = sport?.let { workouts.firstOrNull() }?.let(Sports::of)
@@ -247,13 +211,20 @@ private fun WeekPage(
                 if (!reading) AgainstOthers(p, running, measure, onWeek)
             }
         }
-        if (p.timeOnly) item(key = "only-time") { OnlyTime(p.zonesKnown) { n.push(Route.SettingsSub(SettingsPage.PROFILE)) } }
-        if (!p.timeOnly && p.unread == 0) item(key = "zones") { ZonesCard(p.weeks, running) }
+        if (p.silent) item(key = "silent") { NoHeart(p.zonesKnown) { n.push(Route.SettingsSub(SettingsPage.PROFILE)) } }
+        if (!p.silent && p.unread == 0) item(key = "zones") { ZonesCard(p.weeks, running) }
         val those = p.week.workouts.mapNotNull { w -> byStart[w.id]?.let { it to w } }
         if (those.isNotEmpty() && !reading) item(key = "workouts") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionTitle(stringResource(R.string.weeks_workouts))
                 RowGroup { those.sortedByDescending { (w, _) -> w.start }.forEach { (w, gave) -> row { Share(w, gave, measure) { n.push(Route.Workout(w.start)) } } } }
+            }
+        }
+        item(key = "months") {
+            RowGroup {
+                row {
+                    NavRow(stringResource(R.string.months_title), stringResource(R.string.months_page), R.drawable.ic_calendar_today) { n.push(Route.TrainingMonths(sport, if (running) today else first.plusDays(6))) }
+                }
             }
         }
     }
@@ -274,8 +245,9 @@ private fun AgainstOthers(page: TrainingPage, running: Boolean, measure: Trainin
     val week = page.week
     val usual = remember(page, measure) { page.usual(measure) }
     WholeText(verdict(week, running, measure, usual), style = Omb.text.body, color = c.text)
-    if (measure != MINUTES && week.effort != null && !week.whole) {
-        Text(stringResource(R.string.weeks_partial, week.readPercent), style = Omb.text.rowSub, color = c.textSecondary)
+    if (measure.isPartOf(week)) {
+        val known = if (measure == FELT) counted(R.plurals.weeks_partly_rated, week.rated, week.workouts.size) else stringResource(R.string.weeks_partial, week.readPercent)
+        Text(known, style = Omb.text.rowSub, color = c.textSecondary)
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Bars(page.weeks, measure, usual.range, onWeek)
@@ -286,56 +258,29 @@ private fun AgainstOthers(page: TrainingPage, running: Boolean, measure: Trainin
         EFFORT -> listOf(R.string.weeks_how_effort, R.string.weeks_how_basis, R.string.weeks_how_usual, R.string.weeks_how_unread, R.string.weeks_how_limits)
         HARD_MINUTES -> listOf(R.string.weeks_how_hard, R.string.weeks_how_usual, R.string.weeks_how_unread, R.string.weeks_how_limits_time)
         MINUTES -> listOf(R.string.weeks_how_usual, R.string.weeks_how_limits_time)
+        FELT -> listOf(R.string.felt_how_points, R.string.weeks_how_usual, R.string.weeks_how_unrated, R.string.weeks_how_limits_time)
     }
     Explain(*notes.map { stringResource(it) }.toTypedArray())
 }
 
-/** The weeks up to this one, which is at the end in full colour, with what is [usual] as a band behind them. */
+/** The weeks up to this one, and what is [usual] in them. */
 @Composable
-private fun Bars(weeks: List<TrainingWeeks.Week>, measure: TrainingWeeks.Measure, usual: IntRange?, onWeek: (LocalDate) -> Unit) {
-    val c = Omb.colors
-    val values = weeks.map(measure::of)
-    val top = maxOf(values.maxOf { it ?: 0 }, usual?.last ?: 0, 1).toFloat()
-    ChartScrub(
-        slots = weeks.size,
-        name = stringResource(R.string.weeks_chart, name(measure)),
-        tip = { i ->
-            weeks.getOrNull(i)?.let { week ->
-                val partial = measure != MINUTES && week.effort != null && !week.whole
-                val worth = if (week.workouts.isEmpty()) stringResource(R.string.weeks_none) else worth(week, measure)
-                val says = stringResource(R.string.today_sub, dates(week), if (partial) stringResource(R.string.weeks_at_least, worth) else worth)
-                // The arrow says a second tap opens the week.
-                if (i == weeks.lastIndex) says else "$says ›"
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-        mirrorInRtl = true,
-        onOpen = { i -> if (i in 0 until weeks.lastIndex) onWeek(weeks[i].window.start) },
-    ) { picked ->
-        Box {
-            if (usual != null) {
-                Canvas(Modifier.matchParentSize()) {
-                    val tall = (size.height * (usual.last - usual.first) / top).coerceAtLeast(2.dp.toPx())
-                    drawRoundRect(c.move.copy(alpha = USUAL_ALPHA), Offset(0f, size.height * (1 - usual.last / top)), Size(size.width, tall), CornerRadius(6.dp.toPx()))
-                }
-            }
-            Columns(weeks.size, 110.dp, 5.dp) { i ->
-                val color = when {
-                    values[i] == null -> c.textSecondary.copy(alpha = 0.3f)
-                    i == weeks.lastIndex -> c.move
-                    else -> c.move.copy(alpha = 0.45f)
-                }
-                listOf((values[i] ?: 0) / top to color.dimmedUnless(i == picked, picked != null))
-            }
+private fun Bars(weeks: List<TrainingWeeks.Week>, measure: TrainingWeeks.Measure, usual: IntRange?, onWeek: (LocalDate) -> Unit) = PeriodBars(
+    values = weeks.map(measure::of),
+    name = stringResource(R.string.weeks_chart, name(measure)),
+    says = { i ->
+        weeks.getOrNull(i)?.let { week ->
+            val worth = if (week.workouts.isEmpty()) stringResource(R.string.weeks_none) else worth(week, measure)
+            stringResource(R.string.today_sub, dates(week), if (measure.isPartOf(week)) stringResource(R.string.weeks_at_least, worth) else worth)
         }
-    }
-}
+    },
+    onOpen = { i -> onWeek(weeks[i].window.start) },
+    usual = usual,
+)
 
-private const val USUAL_ALPHA = 0.16f
-
-/** Why there is only the time to tell, and what to do about it. */
+/** Why nothing is told of the heart rate, and what to do about it. */
 @Composable
-private fun OnlyTime(zonesKnown: Boolean, onProfile: () -> Unit) = DetailCard {
+private fun NoHeart(zonesKnown: Boolean, onProfile: () -> Unit) = DetailCard {
     Text(stringResource(if (zonesKnown) R.string.weeks_only_time else R.string.effort_no_zones), style = Omb.text.body, color = Omb.colors.textSecondary)
     if (!zonesKnown) PillButton(stringResource(R.string.effort_open_profile), onProfile, style = PillStyle.TONAL)
 }
@@ -410,10 +355,11 @@ private fun ZoneLine(color: Color, name: String, about: String, percent: Int) =
 private fun Share(w: HealthStore.Workout, gave: TrainingWeeks.Workout, measure: TrainingWeeks.Measure, onOpen: () -> Unit) {
     val sport = Sports.of(w)
     val value = measure.of(gave)
+    val rating = gave.rating?.takeIf { measure == FELT }?.let { stringResource(R.string.weeks_rating, it) }
     FigureRow(
         stringResource(sport.nameRes),
-        listOfNotNull(dayName(w.start), hm(w.seconds() / 60).takeIf { measure != MINUTES }).joinToString("\u00A0· "),
-        value?.let { told(it, measure) } ?: stringResource(R.string.weeks_no_heart),
+        listOfNotNull(dayName(w.start), hm(w.seconds() / 60).takeIf { measure != MINUTES }, rating).joinToString("\u00A0· "),
+        value?.let { told(it, measure) } ?: unknown(measure),
         style = if (value != null) Omb.text.figureS.copy(fontSize = 18.sp) else Omb.text.rowSub,
         color = if (value != null) Omb.colors.text else Omb.colors.textSecondary,
         onClick = onOpen,
@@ -441,23 +387,33 @@ private fun name(measure: TrainingWeeks.Measure): String = stringResource(
         EFFORT -> R.string.live_effort
         MINUTES -> R.string.workouts_time
         HARD_MINUTES -> R.string.weeks_hard
+        FELT -> R.string.felt_title
     },
 )
 
+private val TrainingWeeks.Measure.ofTheHeart get() = this == EFFORT || this == HARD_MINUTES
+private val TrainingWeeks.Measure.inPoints get() = this == EFFORT || this == FELT
+
+/** Whether what the [week] came to is known only in part, and so was at least that. */
+private fun TrainingWeeks.Measure.isPartOf(week: TrainingWeeks.Week) = of(week) != null && !whole(week)
+
 /** What a week with workouts came to, or that nobody knows. */
 @Composable
-private fun worth(week: TrainingWeeks.Week, measure: TrainingWeeks.Measure): String = measure.of(week)?.let { told(it, measure) } ?: stringResource(R.string.weeks_no_heart)
+private fun worth(week: TrainingWeeks.Week, measure: TrainingWeeks.Measure): String = measure.of(week)?.let { told(it, measure) } ?: unknown(measure)
+
+@Composable
+private fun unknown(measure: TrainingWeeks.Measure): String = stringResource(if (measure == FELT) R.string.weeks_no_rating else R.string.weeks_no_heart)
 
 /** "218 points" or "55 min". */
 @Composable
-private fun told(value: Int, measure: TrainingWeeks.Measure): String = if (measure == EFFORT) counted(R.plurals.effort_points, value) else hm(value)
+private fun told(value: Int, measure: TrainingWeeks.Measure): String = if (measure.inPoints) counted(R.plurals.effort_points, value) else hm(value)
 
 /** Where the [week] is against what is [usual], or how many weeks are missing to say it. */
 @Composable
 private fun verdict(week: TrainingWeeks.Week, running: Boolean, measure: TrainingWeeks.Measure, usual: TrainingWeeks.Usual): String {
     val range = usual.range ?: return counted(if (running) R.plurals.weeks_missing else R.plurals.weeks_were_missing, usual.missing)
     val high = told(range.last, measure)
-    val low = if (measure == EFFORT) count(range.first) else startOfRange(hm(range.first), high)
+    val low = if (measure.inPoints) count(range.first) else startOfRange(hm(range.first), high)
     val between = if (range.first == 0) stringResource(R.string.weeks_range_to, high) else stringResource(R.string.weeks_range, low, high)
     val says = when (TrainingWeeks.position(week, running, measure, range)) {
         null -> R.string.weeks_usual

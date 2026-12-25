@@ -3,7 +3,6 @@
 <resources>
     <string name="settings_footer">Health-Traxk %1$s\u00A0· open source (GPLv3)</string>
     <string name="settings_off">Off</string>
-    <string name="settings_time_range">%1$s\u00A0– %2$s</string>
 
     <!-- Theme -->
     <string name="settings_theme">Theme</string>

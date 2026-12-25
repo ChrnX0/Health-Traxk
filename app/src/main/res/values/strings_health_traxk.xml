@@ -6,7 +6,7 @@
     <string name="traxk_sleep_compare_periods">Compare sleep periods</string>
     <string name="traxk_sleep_compare_since">Starting %1$s</string>
     <string name="traxk_sleep_compare_missing">Not enough nights: 3 with a measured length are needed, unusual ones not counted.</string>
-    <string name="traxk_sleep_compare_regularity">Typical bedtime variation\u00A0· %1$d\u00A0min (%2$s)</string>
+    <string name="traxk_sleep_compare_regularity">Your bedtime usually varies by %1$d\u00A0min (%2$s)</string>
     <plurals name="traxk_sleep_compare_rested">
         <item quantity="one">Rested on %1$d of %2$d rated morning</item>
         <item quantity="other">Rested on %1$d of %2$d rated mornings</item>
@@ -83,7 +83,7 @@
     <string name="traxk_sleep_briefing_permission">Allow Health-Traxk notifications in Android Settings.</string>
     <string name="traxk_sleep_briefing_ready">Your sleep summary</string>
     <string name="traxk_sleep_briefing_duration">Recorded sleep\u00A0· %1$s</string>
-    <string name="traxk_sleep_bedtime">Typical sleep start %1$s\u00A0· %2$s</string>
+    <string name="traxk_sleep_bedtime">Your sleep usually starts at %1$s\u00A0· %2$s</string>
     <string name="traxk_sleep_bedtime_close">This night started near your usual time.</string>
     <string name="traxk_sleep_bedtime_later">This night started %1$s later than usual.</string>
     <string name="traxk_sleep_bedtime_earlier">This night started %1$s earlier than usual.</string>

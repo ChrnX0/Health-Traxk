@@ -2,12 +2,9 @@ package club.touchtech.openmemeband.backup
 
 import android.net.Uri
 import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
+import club.touchtech.openmemeband.backup.BackupEntries.MANIFEST
 import club.touchtech.openmemeband.ui.RealApp
 import java.io.File
-import java.security.MessageDigest
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -21,18 +18,12 @@ class BackupFileTest : RealApp() {
     /** Everything in a backup made now, by name. */
     private fun backUp(): Map<String, ByteArray> {
         assertTrue(AppBackup.backup(app, Uri.fromFile(copy)) > 0)
-        return ZipFile(copy).use { zip -> zip.entries().asSequence().associate { it.name to zip.getInputStream(it).readBytes() } }
+        return BackupEntries.of(copy)
     }
 
     /** What the app makes of a backup with these [entries]. */
     private fun read(entries: Map<String, ByteArray>): RestoreResult {
-        ZipOutputStream(copy.outputStream()).use { zip ->
-            entries.forEach { (name, bytes) ->
-                zip.putNextEntry(ZipEntry(name))
-                zip.write(bytes)
-                zip.closeEntry()
-            }
-        }
+        BackupEntries.write(copy, entries)
         val uri = Uri.fromFile(copy)
         shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { copy.inputStream() }
         return AppBackup.stageRestore(app, uri).also { AppBackup.cancelStaged(app) }
@@ -47,7 +38,7 @@ class BackupFileTest : RealApp() {
         val more = "{}".toByteArray()
         val manifest = JSONObject(entries.getValue(MANIFEST).decodeToString())
         manifest.put("files", manifest.getInt("files") + 1)
-        manifest.getJSONObject("sha256").put("files/made_later.json", sha256(more))
+        manifest.getJSONObject("sha256").put("files/made_later.json", BackupEntries.sha256(more))
         val newer = entries + mapOf("files/made_later.json" to more, MANIFEST to manifest.toString().toByteArray())
         assertEquals(RestoreResult.TooNew, read(newer))
 
@@ -55,9 +46,15 @@ class BackupFileTest : RealApp() {
         assertEquals("one of its files is another", RestoreResult.NotABackup, read(entries + ("files/sport_zones.json" to "[]".toByteArray())))
     }
 
-    private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-
-    private companion object {
-        const val MANIFEST = "openmemeband-backup.json"
+    @Test
+    fun `an app closed in the middle of a backup or of a restore leaves nothing behind`() {
+        val left = listOf("backup-123/databases/health.db", "restore-archive-123.zip", "drive-restore-123.zip", "phone-move-123.zip")
+            .map { File(app.cacheDir, it).apply { parentFile!!.mkdirs() }.apply { writeText("the whole history") } }
+        // A copy on its way to Google Drive goes on.
+        val going = File(app.cacheDir, "drive-backup-123.zip").apply { writeText("a copy") }
+        AppBackup.applyPending(app)
+        assertEquals(emptyList<File>(), left.filter { it.exists() })
+        assertEquals(false, File(app.cacheDir, "backup-123").exists())
+        assertTrue(going.delete())
     }
 }

@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.control.TestingSeal
@@ -106,7 +107,7 @@ internal fun CpapNightScreen(evening: LocalDate, vm: CpapViewModel = viewModel()
         card("notes") {
             Explain(
                 *listOfNotNull(R.string.cpap_note_doctor, R.string.cpap_note_unseen.takeIf { !proven }).map { stringResource(it) }.toTypedArray(),
-                label = stringResource(R.string.ux_how_it_works),
+                modifier = Modifier.onPage(), label = stringResource(R.string.ux_how_it_works),
             )
         }
     }

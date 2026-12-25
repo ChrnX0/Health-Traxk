@@ -2,7 +2,7 @@
 <resources>
     <!-- Palavras mais curtas para as telas redesenhadas (Hoje primeiro). -->
     <string name="ux_dial_recovery">Recuperação</string>
-    <string name="ux_dial_none">sem dados</string>
+    <string name="no_data">sem dados</string>
     <string name="ux_dial_learning">aprendendo</string>
     <string name="ux_dial_good">boa</string>
     <string name="ux_dial_steady">moderada</string>
@@ -22,6 +22,7 @@
     <string name="ux_day_close">Mostrar menos</string>
     <string name="ux_day_next">A seguir</string>
     <string name="ux_goal_line">%1$s %2$s</string>
+    <string name="ux_goal_none">sem dados\u00A0· meta %1$s</string>
     <string name="ux_goals_edit">Editar</string>
     <string name="ux_details_section">Em detalhe</string>
     <string name="ux_tools">Ferramentas</string>

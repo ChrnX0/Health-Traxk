@@ -45,6 +45,8 @@ import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.FigureText
+import club.touchtech.openmemeband.ui.components.NO_FIGURE
 import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
@@ -53,15 +55,14 @@ import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
-import club.touchtech.openmemeband.ui.today.datePattern
+import club.touchtech.openmemeband.ui.today.dayName
+import club.touchtech.openmemeband.ui.today.formatKm
 import club.touchtech.openmemeband.ui.today.timeFormat
-import club.touchtech.openmemeband.ui.today.word
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -86,7 +87,7 @@ internal fun clock(seconds: Int): String {
 /** 5:31 */
 internal fun pace(secondsPerKm: Int): String = String.format(locale, "%d:%02d", secondsPerKm / 60, secondsPerKm % 60)
 
-internal fun km(metres: Int, decimals: Int = 1): String = String.format(locale, "%.${decimals}f", metres / 1000.0)
+internal fun km(metres: Int, decimals: Int = 1): String = formatKm(metres, decimals)
 
 internal fun count(n: Int): String = NumberFormat.getIntegerInstance().format(n)
 
@@ -98,29 +99,20 @@ internal fun twoDecimals(v: Double): String = String.format(locale, "%.2f", v)
 
 private fun at(epoch: Long, zone: ZoneId = ZoneId.systemDefault()): ZonedDateTime = Instant.ofEpochSecond(epoch).atZone(zone)
 
-/** "Today", "Yesterday" or "Wed 25 Nov" (with the year when it isn't this one), and "yesterday" when it stands [inside] a sentence. */
+/** The name of the day that [epoch] falls on in [zone]. */
 @Composable
 internal fun dayName(epoch: Long, zone: ZoneId = currentZone(), inside: Boolean = false): String {
-    val dt = at(epoch, zone)
     // Read for the change of day alone: in [zone] the date can be another one.
     currentDate()
-    val today = LocalDate.now(zone)
-    return when (dt.toLocalDate()) {
-        today -> word(R.string.workouts_today, inside)
-        today.minusDays(1) -> word(R.string.workouts_yesterday, inside)
-        else -> {
-            val skeleton = if (dt.year == today.year) "EEEdMMM" else "EEEdMMMy"
-            DateTimeFormatter.ofPattern(datePattern(locale, skeleton)).format(dt)
-        }
-    }
+    return dayName(at(epoch, zone).toLocalDate(), inside, LocalDate.now(zone))
 }
 
 @Composable
 internal fun timeOfDay(epoch: Long, zone: ZoneId = currentZone()): String = timeFormat().format(at(epoch, zone))
 
-/** "Today, 13:10" */
+/** "Today, 13:10", and "today, 13:10" when it stands [inside] a sentence. */
 @Composable
-internal fun whenText(epoch: Long): String = stringResource(R.string.workouts_day_at, dayName(epoch), timeOfDay(epoch))
+internal fun whenText(epoch: Long, inside: Boolean = false): String = stringResource(R.string.workouts_day_at, dayName(epoch, inside = inside), timeOfDay(epoch))
 
 // ---------------------------------------------------------------- Layout
 
@@ -148,17 +140,17 @@ internal fun MeasureGrid(cells: List<Measure>, maxColumns: Int, labelColor: Colo
 
 /** A figure with its unit underneath ("28:41" over "time"). */
 @Composable
-internal fun Figure(value: String, unit: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+internal fun Figure(value: String?, unit: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
     Column(modifier.saidAsOne()) {
-        Text(value, style = style, color = color, maxLines = 1)
+        FigureText(value, style, color, maxLines = 1)
         Text(unit, style = Omb.text.meta, color = color)
     }
 }
 
 /** [figures] side by side, or two to a row where one would be cut, such as the time of a workout of hours, or with large text. */
 @Composable
-internal fun Figures(figures: List<Pair<String, String>>, style: TextStyle, color: Color, gap: Dp) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val fit = fitSideBySide(figures.map { it.first }, style, maxWidth, gap, counting = true, labels = figures.map { it.second })
+internal fun Figures(figures: List<Pair<String?, String>>, style: TextStyle, color: Color, gap: Dp) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val fit = fitSideBySide(figures.map { it.first ?: NO_FIGURE }, style, maxWidth, gap, counting = true, labels = figures.map { it.second })
     val columns = if (largeText || !fit) 2 else figures.size
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         figures.chunked(columns).forEach { row ->

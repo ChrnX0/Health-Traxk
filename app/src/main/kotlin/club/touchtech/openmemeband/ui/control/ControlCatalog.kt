@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.CameraButton
 import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.BandSettingsSync
 import club.touchtech.openmemeband.features.BandSupport
@@ -349,8 +350,6 @@ internal object ControlCatalog {
         phoneValue("mute", R.string.alerts_mute, ControlGroup.ALERTS, R.drawable.ic_notifications_active, R.string.control_words_mute, PhoneSettings.SILENT, Route.Alerts),
         ControlItem("replies", R.string.alerts_quick_replies, ControlGroup.ALERTS, R.drawable.ic_sms, R.string.control_words_replies, Opens.Screen(Route.QuickReplies), listed = false),
         ControlItem("rules", R.string.alerts_rules_row_title, ControlGroup.ALERTS, R.drawable.ic_tune, R.string.control_words_rules, Opens.Screen(Route.AppRulesList), listed = false),
-        ControlItem("camera", R.string.camera_remote, ControlGroup.ALERTS, R.drawable.ic_image, R.string.control_words_camera, Opens.Screen(Route.Alerts), listed = false,
-            visible = { it.support[BandSupport.CAMERA_REMOTE] == true }, missing = R.string.control_no_camera),
         ControlItem("sos", R.string.sos_title, ControlGroup.ALERTS, R.drawable.ic_shield, R.string.control_words_sos, Opens.Screen(Route.SosContacts), listed = false,
             visible = { it.support[BandSupport.SOS] == true }, missing = R.string.control_no_sos),
         ControlItem("off_wrist_rule", R.string.control_off_wrist_rule, ControlGroup.ALERTS, R.drawable.ic_watch, R.string.control_words_off_wrist_rule, Opens.Screen(Route.Automations), listed = false,
@@ -448,6 +447,9 @@ internal object ControlCatalog {
         ),
         phoneSwitch("navigation_open", R.string.bandsettings_nav_auto, ControlGroup.CARRIES, R.drawable.ic_navigation, R.string.control_words_navigation, PhoneSettings.NAVIGATION_OPEN, Route.Navigation),
         ControlItem("qr", R.string.control_qr_title, ControlGroup.CARRIES, R.drawable.ic_qr_code, R.string.control_words_qr, Opens.Screen(Route.QrCodes), value = { stringResource(R.string.control_qr_sub) }),
+        // The band's own remote: there is nothing to turn on, only Android's leave to see to.
+        ControlItem("camera_button", R.string.camera_button_title, ControlGroup.CARRIES, R.drawable.ic_image, R.string.control_words_camera_button, page(SettingsPage.CAMERA_BUTTON),
+            proof = CameraButton.PROOF, value = { stringResource(R.string.camera_button_sub) }),
         phoneValue("calendar", R.string.alerts_calendar, ControlGroup.CARRIES, R.drawable.ic_calendar_today, R.string.control_words_calendar, PhoneSettings.CALENDAR, Route.Alerts, blocked = without(Access.CALENDAR) { it.calendarOn }),
         ControlItem(
             "favourites", R.string.alerts_favourites, ControlGroup.CARRIES, R.drawable.ic_contacts, R.string.control_words_favourites, Opens.Screen(Route.FavouriteContacts), listed = false,

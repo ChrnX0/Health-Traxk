@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.control.hexBytes
@@ -111,11 +112,12 @@ fun AlertsScreen() {
     }
     var picking by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var callPerms by rememberSaveable { mutableStateOf(false) }
-    val camera = rememberCameraRemote()
     val entries: ListsEntryViewModel = viewModel()
     val sosShown by entries.sosVisible.collectAsStateWithLifecycle()
     val favouritesShown = support[BandSupport.FAVOURITES] != false
     val register = rememberRegisterHint(resume)
+    val chosen = s.allowedApps.onThisPhone()
+    val ruled = (s.allowedApps + s.appRules.keys).onThisPhone()
 
     PermissionSheets(perms) { perm, ok ->
         permTick++
@@ -132,6 +134,7 @@ fun AlertsScreen() {
         item {
             Hero(
                 s = s,
+                chosen = chosen,
                 hasAccess = hasAccess,
                 recent = recent,
                 onSwitch = { on ->
@@ -142,7 +145,7 @@ fun AlertsScreen() {
                 onChoose = { navigator.push(Route.AppPicker) },
             )
         }
-        if (register.shown && hasAccess && s.notificationsOn && s.allowedApps.isNotEmpty()) item { RegisterHintRow(register) }
+        if (register.shown && hasAccess && s.notificationsOn && chosen.isNotEmpty()) item { RegisterHintRow(register) }
 
         section(R.string.alerts_when_to_buzz) {
             if (!s.notificationsOn || !hasAccess) row { ListRow(stringResource(R.string.alerts_when_off), stringResource(R.string.alerts_when_off_sub), leading = { IconTile(R.drawable.ic_notifications) }) }
@@ -229,11 +232,10 @@ fun AlertsScreen() {
                     }
                 }
             }
-            val rulePackages = (s.allowedApps + s.appRules.keys).toList()
-            if (rulePackages.isNotEmpty()) {
+            if (ruled.isNotEmpty()) {
                 row {
-                    val customCount = rulePackages.count { !s.ruleFor(it).isDefault }
-                    val apps = pluralStringResource(R.plurals.alerts_apps_count, rulePackages.size, rulePackages.size)
+                    val customCount = ruled.count { !s.ruleFor(it).isDefault }
+                    val apps = pluralStringResource(R.plurals.alerts_apps_count, ruled.size, ruled.size)
                     NavRow(
                         stringResource(R.string.alerts_rules_row_title),
                         if (customCount == 0) stringResource(R.string.alerts_rules_row_default, apps) else stringResource(R.string.today_sub, apps, counted(R.plurals.count_custom, customCount)),
@@ -327,7 +329,6 @@ fun AlertsScreen() {
             if (s.silentSyncOn && !dndAccess) {
                 row { HintRow(stringResource(R.string.alerts_mute_hint), stringResource(R.string.alerts_allow)) { perms.ask(Perm.DND) } }
             }
-            cameraRemoteRows(camera)
         }
 
         section(if (favouritesShown || sosShown) R.string.alerts_calendar_contacts else R.string.alerts_calendar_section) {
@@ -433,6 +434,7 @@ private fun repliesSummary(replies: QuickReplies?): String = when {
 @Composable
 private fun Hero(
     s: FeatureState,
+    chosen: Set<String>,
     hasAccess: Boolean,
     recent: List<String>,
     onSwitch: (Boolean) -> Unit,
@@ -441,7 +443,7 @@ private fun Hero(
 ) {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(36.dp)).background(c.primary).padding(20.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primary).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         TextWithSide(
@@ -472,7 +474,7 @@ private fun Hero(
             }
         }
         val order = recent.withIndex().associate { it.value to it.index }
-        val shown = s.allowedApps.sortedWith(compareBy({ order[it] ?: Int.MAX_VALUE }, { it })).take(MAX_HERO_ICONS)
+        val shown = chosen.sortedWith(compareBy({ order[it] ?: Int.MAX_VALUE }, { it })).take(MAX_HERO_ICONS)
         TextWithSide(
             Modifier.fillMaxWidth(), below = 12.dp, leads = true,
             side = {
@@ -485,7 +487,7 @@ private fun Hero(
                 }
             },
         ) {
-            val n = s.allowedApps.size
+            val n = chosen.size
             TextWithSide(
                 side = {
                     PillButton(

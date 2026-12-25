@@ -1,8 +1,20 @@
 package club.touchtech.openmemeband.ui.settings
 
+import android.app.Activity
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.CompanionLink
+import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.PermissionSpec
 
 /** "Allow location all the time", for the phone's GPS during band workouts. */
@@ -66,3 +78,32 @@ internal fun registerPermissionSpec() = PermissionSpec(
     allowLabel = stringResource(R.string.band_grant_permission),
     laterLabel = stringResource(R.string.perm_not_now),
 )
+
+/** Whether Android has the band at [address] registered as this app's. */
+internal fun Context.isCompanion(address: String?): Boolean =
+    address != null && runCatching { CompanionLink.isAssociated(this, address) }.getOrDefault(false)
+
+/** Has Android ask whether the band at [address] is this app's. [onAnswer] runs after it, also after a no, and may run twice. */
+@Composable
+internal fun rememberCompanionRequest(address: String?, onAnswer: () -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val messages: AppMessages = viewModel()
+    val answered by rememberUpdatedState(onAnswer)
+    val dialog = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        // Android 10–12 report the new association only through this result.
+        if (result.resultCode == Activity.RESULT_OK && address != null) CompanionLink.observe(context, address)
+        answered()
+    }
+    return {
+        if (address != null) {
+            CompanionLink.associate(
+                activityContext = context,
+                address = address,
+                launch = { dialog.launch(IntentSenderRequest.Builder(it).build()) },
+                onDone = { answered() },
+                onFailed = { error -> messages.show(resources.getString(R.string.companion_failed, error?.toString() ?: "?")) },
+            )
+        }
+    }
+}

@@ -47,11 +47,18 @@
     <string name="disc_usual_hours_within">In your usual for the hours measured</string>
     <string name="disc_usual_hours_above">Above your usual for the hours measured</string>
     <string name="disc_usual_hours_below">Below your usual for the hours measured</string>
+    <!-- "In your usual for the hours measured: 64 to 73 bpm" -->
+    <string name="disc_usual_hours_range">%1$s: %2$s</string>
     <string name="disc_usual_hours_legend">Your usual at each hour</string>
     <!-- An hour touched on the chart: "8:07 AM · 41 · mild · your usual: 39 to 43" -->
     <string name="disc_usual_hours_tip">%1$s\u00A0· your usual: %2$d\u00A0to\u00A0%3$d</string>
     <string name="disc_usual_hours_how">The average of a day changes with the hours it was measured in, so it is compared only with the same hours of other days.</string>
     <string name="disc_usual_hours_behind">Behind the line is your usual at each hour. About nine in ten points of the line on other days fall there.</string>
+    <!-- On the page of the pulse: "Average without walking · 71 bpm" -->
+    <string name="pulse_still">Average without walking</string>
+    <string name="pulse_still_what">This is the average of when you were awake and had not walked for %1$s or more. Walking speeds up the heart, so the average of a whole day changes with how much you walked, and this one does not.</string>
+    <string name="pulse_still_out">Left out are the workouts, the hour after each one and, when the night was not recorded, everything until noon. The band only notices steps: cycling or lifting weights without a recorded workout counts as still.</string>
+    <string name="pulse_usual_behind">The grey band is your usual at each hour, without the workouts. About nine in ten points of the line on other days fall in it.</string>
     <string name="disc_sentinel_title">Nights your body was under strain</string>
     <string name="disc_sentinel_intro">These are the mornings on which the app would have warned you, using only the nights before each one. Did you have a reason, such as illness, alcohol, heat or hard training?</string>
     <string name="disc_sentinel_missing">It takes two signals on the same night, each with %1$d earlier nights.</string>

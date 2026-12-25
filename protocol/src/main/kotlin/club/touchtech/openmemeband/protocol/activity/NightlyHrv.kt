@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.protocol.activity
 
-import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
@@ -58,20 +57,13 @@ public object NightlyHrv {
     public const val MIN_DIFFS: Int = 50
     public const val MIN_WINDOWS: Int = 12
 
-    /** Beats this far off their interval from the beat before are not "directly after" it. */
-    private const val ADJACENT_SLACK_MS = 100
-
-    private val ASLEEP = setOf(SleepStage.LIGHT, SleepStage.DEEP, SleepStage.REM, SleepStage.SLEEPING)
-
     /**
      * The night's RMSSD over [start, end) (Unix s) from [rr], counting only asleep [segments] when
      * there are any.
      */
     public fun compute(rr: RrIntervals, start: Long, end: Long, segments: List<SleepSegment>): HrvNight {
-        val asleep = segments.filter { it.stage in ASLEEP }.map { it.start * 1000 until it.end * 1000 }
-        val staged = segments.isNotEmpty()
+        val judge = SleepBeats(rr, start, end, segments)
         val startMs = start * 1000
-        val endMs = end * 1000
         val count = ((end - start + WINDOW_S - 1) / WINDOW_S).toInt().coerceAtLeast(0)
         val coverage = LongArray(count)
         val sumSq = DoubleArray(count)
@@ -83,11 +75,8 @@ public object NightlyHrv {
         val iv = rr.intervalsMs
         var prevClean = false
         for (i in 0 until rr.size) {
-            val adjacent = i > 0 && t[i] > t[i - 1] && abs((t[i] - t[i - 1]) - iv[i]) <= ADJACENT_SLACK_MS
-            val inRange = iv[i] in MIN_RR_MS..MAX_RR_MS
-            val prevInRange = i > 0 && iv[i - 1] in MIN_RR_MS..MAX_RR_MS
-            val ok = inRange && !(adjacent && prevInRange && abs(iv[i] - iv[i - 1]) > MAX_CHANGE * iv[i - 1])
-            val counted = t[i] in startMs until endMs && (!staged || asleep.any { t[i] in it })
+            val ok = judge.normal(i)
+            val counted = judge.asleep(i)
             if (counted) {
                 val w = ((t[i] - startMs) / (WINDOW_S * 1000)).toInt()
                 beats++
@@ -96,7 +85,7 @@ public object NightlyHrv {
                     clean++
                     coverage[w] += iv[i].toLong()
                     val sameWindow = i > 0 && t[i - 1] >= startMs && (t[i - 1] - startMs) / (WINDOW_S * 1000) == w.toLong()
-                    if (prevClean && adjacent && sameWindow) {
+                    if (prevClean && judge.follows(i) && sameWindow) {
                         val d = (iv[i] - iv[i - 1]).toDouble()
                         sumSq[w] += d * d
                         diffs[w]++

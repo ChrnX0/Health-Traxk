@@ -64,6 +64,7 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -116,7 +117,7 @@ internal fun MuscleSetsScreen() {
     // With the week it was opened from.
     var muscle by rememberSaveable { mutableStateOf<Pair<Muscle, LocalDate>?>(null) }
     var exercise by rememberSaveable { mutableStateOf<String?>(null) }
-    WeekPages(stringResource(R.string.muscle_title)) { first, running, _ ->
+    PeriodPages(Period.WEEK, stringResource(R.string.muscle_title)) { first, running, _ ->
         PageCards { if (weeks != null) week(weeks, first, running, onMuscle = { muscle = it to first }, onExercise = { exercise = it }) }
     }
     if (weeks != null) muscle?.let { (of, first) ->
@@ -142,7 +143,8 @@ private fun LazyListScope.week(weeks: List<MuscleSets.Week>, first: LocalDate, r
         if (muscles.isNotEmpty()) item(key = "muscles") { Muscles(week, muscles, onMuscle) }
     }
     item(key = "how") {
-        Explain(stringResource(R.string.muscle_how_count), stringResource(R.string.muscle_how_mark), stringResource(R.string.muscle_how_names), stringResource(R.string.muscle_how_limits))
+        val notes = listOf(R.string.muscle_how_count, R.string.muscle_how_mark, R.string.muscle_how_names, R.string.muscle_how_limits)
+        Explain(*notes.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
     }
 }
 
@@ -179,7 +181,7 @@ private fun Unknown(exercises: List<MuscleSets.Part>, onOpen: (String) -> Unit) 
 private fun Muscles(week: MuscleSets.Week, muscles: List<Muscle>, onOpen: (Muscle) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     val top = maxOf(week.got.maxOfOrNull { it.halves } ?: 0, MARK)
     RowGroup { muscles.forEach { m -> row { MuscleRow(m, week.of(m), top) { onOpen(m) } } } }
-    Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.onPage(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.width(2.dp).height(14.dp).background(Omb.colors.text))
         Text(stringResource(R.string.muscle_mark, sets(MARK)), style = noteStyle(), color = Omb.colors.textSecondary)
     }

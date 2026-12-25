@@ -74,6 +74,16 @@ class RingingCallsTest {
         assertEquals("111", shown)
     }
 
+    /** An app that starts as the phone rings hears of it twice: it asks, and it is told. */
+    @Test
+    fun `told again with its number, it is the same call`() {
+        phone("111", "Ana")
+        val call = front()
+        phone("111", "Ana")
+        assertSame(call, front())
+        assertEquals(listOf<String?>("Ana"), asked)
+    }
+
     @Test
     fun `another number is another call`() {
         phone("111")

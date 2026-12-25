@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Names offered to whoever writes a strength set down, from the most common on. The app must know the muscles of each (ExerciseMuscles). -->
+    <string-array name="exercise_names">
+        <item>Bench press</item>
+        <item>Squat</item>
+        <item>Deadlift</item>
+        <item>Lat pulldown</item>
+        <item>Overhead press</item>
+        <item>Barbell row</item>
+        <item>Lateral raise</item>
+        <item>Leg extension</item>
+        <item>Leg press</item>
+        <item>Barbell curl</item>
+        <item>Triceps pushdown</item>
+        <item>Incline dumbbell press</item>
+        <item>Dumbbell curl</item>
+        <item>Pull-up</item>
+        <item>Seated cable row</item>
+        <item>Triceps rope pushdown</item>
+        <item>Lying leg curl</item>
+        <item>Dumbbell row</item>
+        <item>Dumbbell shoulder press</item>
+        <item>Romanian deadlift</item>
+        <item>Seated leg curl</item>
+        <item>Hammer curl</item>
+        <item>Cable fly</item>
+        <item>Dumbbell bench press</item>
+        <item>Face pull</item>
+        <item>Hip thrust</item>
+        <item>Bulgarian split squat</item>
+        <item>Stiff-leg deadlift</item>
+        <item>Hip abduction</item>
+        <item>Close-grip bench press</item>
+        <item>Incline bench press</item>
+        <item>Machine chest press</item>
+        <item>Dumbbell fly</item>
+        <item>Pec deck</item>
+        <item>Push-up</item>
+        <item>Dip</item>
+        <item>Decline bench press</item>
+        <item>Dumbbell pullover</item>
+        <item>Chin-up</item>
+        <item>Close-grip lat pulldown</item>
+        <item>T-bar row</item>
+        <item>Machine row</item>
+        <item>Chest-supported row</item>
+        <item>Straight-arm pulldown</item>
+        <item>Machine shoulder press</item>
+        <item>Arnold press</item>
+        <item>Cable lateral raise</item>
+        <item>Front raise</item>
+        <item>Reverse fly</item>
+        <item>Reverse pec deck</item>
+        <item>Upright row</item>
+        <item>Shrug</item>
+        <item>Shoulder external rotation</item>
+        <item>Preacher curl</item>
+        <item>Incline dumbbell curl</item>
+        <item>Concentration curl</item>
+        <item>Cable curl</item>
+        <item>Reverse curl</item>
+        <item>Wrist curl</item>
+        <item>Skull crusher</item>
+        <item>Overhead triceps extension</item>
+        <item>Triceps kickback</item>
+        <item>Bench dip</item>
+        <item>Front squat</item>
+        <item>Goblet squat</item>
+        <item>Smith machine squat</item>
+        <item>Hack squat</item>
+        <item>Sumo squat</item>
+        <item>Lunge</item>
+        <item>Walking lunge</item>
+        <item>Step-up</item>
+        <item>Hip adduction</item>
+        <item>Sumo deadlift</item>
+        <item>Trap bar deadlift</item>
+        <item>Rack pull</item>
+        <item>Good morning</item>
+        <item>Nordic curl</item>
+        <item>Glute bridge</item>
+        <item>Glute kickback</item>
+        <item>Cable pull-through</item>
+        <item>Back extension</item>
+        <item>Standing calf raise</item>
+        <item>Seated calf raise</item>
+        <item>Leg press calf raise</item>
+        <item>Crunch</item>
+        <item>Cable crunch</item>
+        <item>Machine crunch</item>
+        <item>Sit-up</item>
+        <item>Plank</item>
+        <item>Side plank</item>
+        <item>Hanging leg raise</item>
+        <item>Hanging knee raise</item>
+        <item>Ab wheel rollout</item>
+        <item>Russian twist</item>
+        <item>Kettlebell swing</item>
+        <item>Farmer’s walk</item>
+        <item>Thruster</item>
+    </string-array>
+</resources>

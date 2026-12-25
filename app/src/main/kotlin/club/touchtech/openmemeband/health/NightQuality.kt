@@ -24,6 +24,5 @@ internal fun HealthStore.nightQuality(metric: NightMetric, date: LocalDate, zone
 internal fun hrvQuality(night: HealthStore.Hrv): MetricQuality =
     MetricQuality.of(if (night.windows > 0) night.used * 100 / night.windows else 0, night.used, minimum = 1)
 
-/** The share of the night still for long enough to count breaths in. Null when versions before schema 12 measured it, and didn't say. */
-internal fun breathingQuality(night: HealthStore.Breathing): MetricQuality? =
-    night.seconds?.let { NightBreathing.quality(it, night.start, night.end) }
+/** The share of the night's stretches with beats that the breathing shows clearly in. */
+internal fun breathingQuality(night: HealthStore.Breathing): MetricQuality = NightBreathing.quality(night.used, night.windows)

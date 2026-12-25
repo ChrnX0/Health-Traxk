@@ -100,13 +100,23 @@ internal object HealthConnectExtras {
     /** A noted set with its place in its exercise. */
     data class NotedSet(val exercise: String, val index: Int, val set: StrengthLog.Entry)
 
-    /** The sets of [sessions] noted during [w], or just after it was ended on the band. Guessed times are left out. */
-    fun setsDuring(w: HealthStore.Workout, sessions: List<StrengthLog.Session>): List<NotedSet> =
-        sessions.flatMap(::sets).filter { it.set.at in w.start + 1..w.end + SET_SLACK_S }
+    /** Every set of [sessions], to find those of a workout without going through years of them for each one. */
+    class NotedSets(sessions: List<StrengthLog.Session>) {
+        private val byTime = sessions.flatMap(::sets).withIndex().sortedBy { it.value.set.at }
+
+        /** The sets noted during [w], or just after it was ended on the band, in the order they are written down in, which [noted] counts. Guessed times are left out. */
+        fun during(w: HealthStore.Workout): List<NotedSet> {
+            val first = byTime.binarySearch { if (it.value.set.at <= w.start) -1 else 1 }.inv()
+            return byTime.subList(first, byTime.size).takeWhile { it.value.set.at <= w.end + SET_SLACK_S }.sortedBy { it.index }.map { it.value }
+        }
+    }
 
     fun sets(session: StrengthLog.Session): List<NotedSet> = if (session.estimated) emptyList() else {
         session.exercises.flatMap { e -> e.sets.mapIndexed { i, s -> NotedSet(e.name, i, s) } }
     }
+
+    fun withoutLoads(session: StrengthLog.Session): StrengthLog.Session =
+        session.copy(exercises = session.exercises.map { e -> e.copy(sets = e.sets.map { it.copy(kg = null) }) })
 
     /**
      * Sets as segments of a session from [start] to [end]. The phone only knows when a set was noted, so a segment
@@ -145,13 +155,13 @@ internal object HealthConnectExtras {
         val end = Instant.ofEpochSecond(session.end)
         val segments = segments(session.start, session.end, type, sets)
         return Made(
-            id, session.start, noted(sets, null),
+            id, session.start, noted(sets),
             ExerciseSessionRecord(start, zone.rules.getOffset(start), end, zone.rules.getOffset(end), meta(id), type, segments = segments),
         )
     }
 
-    /** What the user's notes add to a workout, as one number to tell whether they changed. */
-    fun noted(sets: List<NotedSet>, plan: String?): Int = listOf(sets, plan).hashCode()
+    /** What the user's notes add to a workout, as one number to tell whether they changed. Without a [rating] it is the one of the versions that had none. */
+    fun noted(sets: List<NotedSet>, plan: String? = null, rating: Int? = null): Int = (if (rating == null) listOf(sets, plan) else listOf(sets, plan, rating)).hashCode()
 
     /**
      * Health Connect's name for an exercise the user typed in Portuguese or English; weight lifting when none fits.

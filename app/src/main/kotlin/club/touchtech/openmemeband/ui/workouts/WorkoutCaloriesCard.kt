@@ -40,7 +40,7 @@ internal fun WorkoutCaloriesCard(calories: WorkoutCalories, active: Int, total: 
     @Composable
     fun rate(kcal: Double) = stringResource(R.string.wcal_rate, oneDecimal(kcal))
     Column(
-        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         CardHead(title, stringResource(R.string.wcal_avg_max, oneDecimal(calories.perMinute), oneDecimal(highest)), R.drawable.ic_local_fire_department, c.move)

@@ -5,22 +5,20 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageInfo
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.R
-import org.robolectric.Shadows.shadowOf
+import club.touchtech.openmemeband.ui.putApp
 
 /**
  * An app that people call each other with. For Android its call is only a notice, made here as WhatsApp's was seen on a Galaxy S24
  * Ultra (github.com/ThoreKoritzius/fitbit-air, pull request 79): always number 23, in the style of a call, not to be swiped away, the
  * summary of a group, and with a page for the whole screen.
  */
-class CallingApp(private val app: Application, private val pkg: String = "com.whatsapp", private val label: String = "WhatsApp") {
+class CallingApp(private val app: Application, private val pkg: String = "com.whatsapp", label: String = "WhatsApp") {
     enum class Button { ANSWER, DECLINE }
 
     /** Who is calling. */
@@ -60,9 +58,7 @@ class CallingApp(private val app: Application, private val pkg: String = "com.wh
     var tells: (StatusBarNotification, there: Boolean) -> Unit = { _, _ -> }
 
     init {
-        shadowOf(app.packageManager).installPackage(
-            PackageInfo().apply { packageName = pkg; applicationInfo = ApplicationInfo().apply { packageName = pkg; nonLocalizedLabel = label } },
-        )
+        app.putApp(pkg, label)
         Button.entries.forEach { button ->
             val receiver = object : OtherApp() {
                 override fun onReceive(context: Context, intent: Intent) {

@@ -42,6 +42,7 @@ explorador-big|tall,big|route:Explorer
 controle-night|tall,night|tab:BAND
 conexao|tall|route:Settings:HEALTH_CONNECT
 conexao-tipos|tall|route:Settings:HEALTH_CONNECT>O que este app grava>O que este app lê
+conexao-historico|tall|history:5>route:Settings:HEALTH_CONNECT
 conexao-escuro|tall night|route:Settings:HEALTH_CONNECT
 conexao-grande|tall big|route:Settings:HEALTH_CONNECT
 outros-apps|tall|route:Settings:OTHER_APPS
@@ -70,6 +71,9 @@ sono-gravada|tall|nights>route:Sleep>Dia anterior>scroll:9000
 semanas|tall|route:TrainingWeeks>wait:1500
 semanas-escuro|tall night|route:TrainingWeeks>wait:1500>Semana anterior
 semanas-grande|tall big|route:TrainingWeeks>wait:1500>Semana anterior
+meses|tall|route:TrainingMonths>wait:1500
+meses-escuro|tall night|route:TrainingMonths:Outdoor run>wait:1500>Mês anterior
+meses-grande|tall big|route:TrainingMonths:Outdoor run>wait:1500>Mês anterior
 cpap-fora|tall|route:Cpap>Como funciona
 cpap-entrar||route:Cpap>Entrar na conta do myAir>wait:3000
 cpap-entrar-escuro|typing night|route:Cpap>Entrar na conta do myAir>wait:3000
@@ -101,3 +105,7 @@ musculo-escuro|tall night|routine>route:MuscleSets>Semana anterior>Semana anteri
 exercicio-musculos|tall|routine>route:StrengthExercise:Supino reto>shot:pagina>Músculos
 exercicio-musculos-escuro|tall night|routine>route:StrengthExercise:Circuito do professor>shot:pagina>Músculos
 exercicio-musculos-grande|tall big|routine>route:StrengthExercise:Supino reto>shot:pagina>Músculos
+botao-camera|tall band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona
+botao-camera-escuro|tall night band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona
+botao-camera-grande|tall big band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona
+botao-camera-a-mao|tall band|camera>route:Settings:CAMERA_BUTTON>wait:6000
