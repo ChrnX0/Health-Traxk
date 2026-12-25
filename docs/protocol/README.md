@@ -22,7 +22,7 @@ How OpenMemeBand talks to the Xiaomi Smart Band 10, and the file formats it read
 - [spec-weather-music-schedule.md](spec-weather-music-schedule.md): weather, music control, alarms, the holiday calendar request, and the system and monitoring settings.
 - [weather-providers.md](weather-providers.md): what the band needs from a weather provider, and which providers OpenMemeBand uses.
 - [spec-calendar-contacts.md](spec-calendar-contacts.md): calendar events, whose number calls, and favourite contacts, which a Band 10 has no use for.
-- [spec-camera-remote.md](spec-camera-remote.md): the camera remote as a Bluetooth HID shutter (2/7, 2/8). The Band 10 doesn't offer it.
+- [spec-camera-remote.md](spec-camera-remote.md): the button of the band's Camera app, a Bluetooth HID remote that presses the phone's volume key. A Band 10 has it with no setting, and needs the phone to take it. Read in the band's program and in the source of Android 17, unconfirmed on hardware. Also the setting that another band may have for it (2/7, 2/8).
 - [spec-phone-use.md](spec-phone-use.md): whether the phone is in use at bedtime (23/17–23/22), read in the band's program and in the official app, unconfirmed on hardware.
 - [spec-widgets.md](spec-widgets.md): the widgets beside the watch face (2/83–2/85), read in the band's program and in the official app, unconfirmed on hardware.
 - [spec-screenshots.md](spec-screenshots.md): screenshots taken on the band (2/108), from the official app. The Band 10 has none.
