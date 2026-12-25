@@ -5,8 +5,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.today.ActiveViewModel
+import club.touchtech.openmemeband.ui.today.LightViewModel
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.formatInt
+import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.kmText
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.today.weekText
@@ -90,6 +92,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
+import club.touchtech.openmemeband.health.LightCalc
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -223,6 +226,8 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
             )
         }
         item(key = "calories") {
+            val lights: LightViewModel = viewModel()
+            val light by remember(window, end) { lights.period(window.start, end) }.collectAsStateWithLifecycle()
             RowGroup {
                 t.dailyAverage { it.activeKcal }?.let { kcal ->
                     row {
@@ -234,6 +239,15 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
                     }
                 }
                 row { ActiveRow(range, window, end) { navigator.push(Route.ActiveMinutes(end)) } }
+                // The band measures it only when told to.
+                if (light.isNotEmpty()) row {
+                    val average = LightCalc.averageBright(light, today)
+                    NavRow(
+                        stringResource(R.string.light_got),
+                        if (average == null) stringResource(R.string.active_few) else stringResource(R.string.light_average_day, formatMinutes(average)),
+                        R.drawable.ic_light_mode,
+                    ) { navigator.push(Route.LightMovement(end)) }
+                }
             }
         }
         if (goals.isNotEmpty()) item(key = "goals") {

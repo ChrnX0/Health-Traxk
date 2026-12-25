@@ -54,6 +54,9 @@ ativos|tall|route:ActiveMinutes
 ativos-antes|tall|route:ActiveMinutes>Semana anterior
 ativos-escuro|tall night|route:ActiveMinutes>Semana anterior
 ativos-grande|tall big|route:ActiveMinutes>Semana anterior
+luz|tall|route:LightMovement>Dia anterior
+luz-escuro|tall night|route:LightMovement>Dia anterior
+luz-grande|tall big|route:LightMovement>Dia anterior
 vibracao|band|route:Vibrations>shot:vazia>Chamada recebida>shot:escolher>Criar ritmo>Forte>Pausa>Média>Fraca>Forte>type:Nome=Corrida>shot:editor>Salvar na pulseira>wait:3000>shot:lista>Corrida Chamada>shot:uma>Excluir>shot:excluir
 vibracao-escuro|band night|route:Vibrations>shot:vazia>Chamada recebida>shot:escolher>Criar ritmo>Forte>Pausa>Média>Fraca>Forte>type:Nome=Corrida>shot:editor>Salvar na pulseira>wait:3000>shot:lista>Corrida Chamada>shot:uma>Excluir>shot:excluir
 vibracao-grande|band big|route:Vibrations>shot:vazia>Chamada recebida>shot:escolher>Criar ritmo>Forte>Pausa>Média>Fraca>Forte>type:Nome=Corrida>shot:editor>Salvar na pulseira>wait:3000>shot:lista>Corrida Chamada>shot:uma>Excluir>shot:excluir

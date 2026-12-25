@@ -102,12 +102,12 @@ fun currentDate(): LocalDate = PhoneDay.current.collectAsStateWithLifecycle().va
 @Composable
 fun currentZone(): ZoneId = PhoneZone.current.collectAsStateWithLifecycle().value.let { ZoneId.systemDefault() }
 
+/** The clock of the phone, in the hours of [zone]. */
 @Composable
-fun rememberClock(): Clock {
+fun rememberClock(zone: ZoneId = currentZone()): Clock {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val h24 = DateFormat.is24HourFormat(context)
-    val zone = currentZone()
     return remember(h24, locale, zone) {
         Clock(timeFormat(context, locale), zone)
     }

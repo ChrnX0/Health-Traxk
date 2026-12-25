@@ -77,6 +77,14 @@ class HealthPrivacyTest : WholeTexts() {
         assertSees(app.getString(R.string.hcx_forget))
     }
 
+    /** Off until it is turned on, and named here all the same: who asks what the app may keep finds everything. */
+    @Test
+    fun `it tells the light and the movement of the arm among what the band measures`() {
+        ask()
+        assertSees("movimento do braço")
+        assertSees("luz recebida")
+    }
+
     @Test
     fun `lying down, nothing is under the camera or under the buttons`() {
         ask(size = Size(1f, width = 832), height = 384)

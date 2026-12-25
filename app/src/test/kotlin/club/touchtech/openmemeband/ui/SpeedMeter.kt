@@ -202,7 +202,8 @@ class SpeedMeter : RealUse() {
     /** Every page there is: those that open by themselves, and the others on a day and a workout that have data. */
     private fun routes(day: LocalDate, workout: Long): List<Route> =
         Period.entries.map { Route.Sleep(day, it) } + Metric.entries.flatMap { metric -> Period.entries.map { Route.MetricDetail(metric, day, it) } } +
-            listOf(Route.ActiveMinutes(day), Route.Workout(workout), Route.StrengthSession(workout), Route.Tips(), Route.AppRules("com.example.chat"), Route.VibrationEditor()) +
+            listOf(Route.ActiveMinutes(day), Route.LightMovement(day), Route.Workout(workout), Route.StrengthSession(workout), Route.Tips()) +
+            listOf(Route.AppRules("com.example.chat"), Route.VibrationEditor()) +
             Route::class.java.declaredClasses.sortedBy { it.name }.mapNotNull { type -> type.fields.firstOrNull { it.name == "INSTANCE" }?.get(null) as Route? } +
             SettingsPage.entries.map(Route::SettingsSub)
 

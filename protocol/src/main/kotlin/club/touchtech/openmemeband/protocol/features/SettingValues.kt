@@ -37,6 +37,7 @@ public object SettingValues {
         SettingKind.GOALS_SHOWN -> listOf(GoalsShown.read(raw))
         SettingKind.SCREEN_ON_NOTIFICATIONS -> listOf(ScreenOnSettings.read(raw))
         SettingKind.NIGHT_RECORDING -> listOf(NightRecordingSettings.read(raw))
+        SettingKind.LIGHT_AND_MOVEMENT -> listOf(LightMovementSettings.read(raw))
     }
 
     /**

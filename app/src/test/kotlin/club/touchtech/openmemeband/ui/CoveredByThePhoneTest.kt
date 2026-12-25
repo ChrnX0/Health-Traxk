@@ -194,8 +194,8 @@ class CoveredByThePhoneTest : RealApp() {
         val left = maxOf(bars.left, camera.left)
         val right = maxOf(bars.right, camera.right)
         val pages = listOf(
-            Route.Sleep(), Route.MetricDetail(Metric.HEART_RATE), Route.ActiveMinutes(), Route.Alarms, Route.QrCodes, Route.Tasks, Route.AppPicker, Route.VibrationEditor(),
-            Route.Explorer, Route.RibbonField, Route.Breathing, Route.Setup, Route.SettingsSub(SettingsPage.PROFILE), Route.PhotoFace,
+            Route.Sleep(), Route.MetricDetail(Metric.HEART_RATE), Route.ActiveMinutes(), Route.LightMovement(), Route.Alarms, Route.QrCodes, Route.Tasks, Route.AppPicker,
+            Route.VibrationEditor(), Route.Explorer, Route.RibbonField, Route.Breathing, Route.Setup, Route.SettingsSub(SettingsPage.PROFILE), Route.PhotoFace,
         )
         // Its button is only there with a photo.
         runBlocking { app.features.photoFaces.add(listOf(inGallery(halves(Color.RED)))) }

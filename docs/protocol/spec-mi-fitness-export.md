@@ -164,7 +164,7 @@ Rules for the importer:
 | `vo2_max` | Per estimate | `time`, `vo2_max` (mL/kg/min), `vo2_max_level` | no | yes |
 | `single_temperature` | Manual measurement | `time`, `body_temperature`, `skin_temperature` (°C assumed) | no | maybe |
 | `weight` | Per weigh-in (scale or manual) | `time`, `weight` (kg), `body_fat_rate` (%), `bmi` and many body-composition fields | yes (manual source) | out of scope for a band |
-| `body_momentum`, `light_sensitivity_value` | | | yes (about 390 000 rows each) | no |
+| `body_momentum`, `light_sensitivity_value` | Per minute (*deduced* from the count) | not written down | yes (about 390 000 rows each) | no. On the band they are the movement and the light of each minute ([spec-light-movement.md](spec-light-movement.md)); only rows above 0 would say anything |
 | `blood_pressure`, `mc_blood_pressure` | Per reading | `time`, `systolic_pressure`, `diastolic_pressure`, `pulse`, `measurement_status` | no | no (not a Band 10 feature) |
 | `abnormal_heart_rate`, `high_heart_rate`, `low_heart_rate`, `abnormal_heart_beat`, `low_spo2`, `high_stress` | Alert events | not known | no | no |
 | `max_heart_rate`, `min_heart_rate`, `max_spo2`, `min_spo2` | Daily extremes as their own keys | not known | no | no: prefer §5 |

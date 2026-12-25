@@ -283,8 +283,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
      * are health data. What an import brought is left out, and a workout field nobody has explained goes by its number.
      */
     fun filledIn(): List<String> {
+        // A band that doesn't measure the light and the movement says 0 for both.
+        fun filled(column: String) = if (column == LIGHT || column == MOVEMENT) "COUNT(NULLIF($column, 0))" else "COUNT($column)"
         fun line(what: String, table: String, fromBand: String, columns: List<String>) =
-            readableDatabase.rawQuery("SELECT COUNT(*), ${columns.joinToString { "COUNT($it)" }} FROM $table WHERE $fromBand", null).use { c ->
+            readableDatabase.rawQuery("SELECT COUNT(*), ${columns.joinToString(transform = ::filled)} FROM $table WHERE $fromBand", null).use { c ->
                 c.moveToFirst()
                 "${c.getInt(0)} $what: " + columns.withIndex().joinToString { (i, column) -> "$column ${c.getInt(i + 1)}" }
             }

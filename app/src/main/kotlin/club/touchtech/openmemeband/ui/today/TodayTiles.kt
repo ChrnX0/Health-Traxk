@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.ActiveWeek
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.health.Counted
+import club.touchtech.openmemeband.health.LightDay
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.ui.components.FigureWithNotes
 import club.touchtech.openmemeband.ui.components.InfoChip
@@ -67,13 +68,16 @@ private val SIDE_BY_SIDE = setOf("oxygen", "stress")
 
 private val HEALTH_TILES = SIDE_BY_SIDE + "energy" + "heart"
 
-/** The tiles of a day in the user's [order], row by row. Not every band sends its [energy], and a tile that is always empty only takes room. */
-internal fun tileRows(order: List<String>, hidden: Set<String>, energy: Boolean): List<List<String>> {
+/**
+ * The tiles of a day in the user's [order], row by row. Not every band sends its [energy], [light] is measured only when asked for, and
+ * a tile that is always empty only takes room.
+ */
+internal fun tileRows(order: List<String>, hidden: Set<String>, energy: Boolean, light: Boolean): List<List<String>> {
     val rows = mutableListOf<List<String>>()
     for (tile in TodayCardOrder.normalize(order)) {
         val above = rows.lastOrNull()?.singleOrNull()
         when {
-            tile in hidden || (tile == "energy" && !energy) -> Unit
+            tile in hidden || (tile == "energy" && !energy) || (tile == "light" && !light) -> Unit
             tile in SIDE_BY_SIDE && above in SIDE_BY_SIDE -> rows[rows.lastIndex] = listOf(above!!, tile)
             else -> rows += listOf(tile)
         }
@@ -82,7 +86,9 @@ internal fun tileRows(order: List<String>, hidden: Set<String>, energy: Boolean)
 }
 
 /** What the tiles have to show of a day: [data] as it is stored, with what the band is [live] sending or [counted] last. */
-internal class TileData(val data: DayData, val extras: DayExtras?, val live: RealtimeStats?, val counted: Counted?, val isToday: Boolean, val standingGoal: Int)
+internal class TileData(
+    val data: DayData, val extras: DayExtras?, val live: RealtimeStats?, val counted: Counted?, val isToday: Boolean, val standingGoal: Int, val light: LightDay?,
+)
 
 /** One of the [tileRows]. */
 @Composable
@@ -97,6 +103,7 @@ private fun DayTile(tile: String, day: TileData, modifier: Modifier) {
         "sleep" -> SleepSummary(d.date, day.extras?.night, day.extras?.inputs?.sleepMin, day.extras?.nightScore)
         "activity" -> StepsTile(d, day.live, day.isToday, day.standingGoal)
         "active" -> ActiveTile(d.date, modifier)
+        "light" -> day.light?.let { LightTile(it, modifier) }
         "energy" -> remember(d) { BodyEnergy.of(d.energy) }?.let { EnergyTile(d, it, modifier) }
         "heart" -> HeartTile(d, day.live?.heartRate, d.lastPulse(day.counted), modifier.height(IntrinsicSize.Min))
         "oxygen" -> Spo2Tile(d, modifier)
@@ -307,6 +314,33 @@ private fun ActiveTile(date: LocalDate, modifier: Modifier, active: ActiveViewMo
             style = Omb.text.meta,
             color = c.textSecondary,
         )
+    }
+}
+
+/** How long the light of the day was bright, since when, and how strong it was hour by hour. */
+@Composable
+private fun LightTile(day: LightDay, modifier: Modifier) {
+    val c = Omb.colors
+    val navigator = nav
+    val clock = rememberClock()
+    val light = day.light?.takeIf { it.quality.usable }
+    Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.LightMovement(day.date)) }) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TileTitle(R.drawable.ic_light_mode, stringResource(R.string.light_got), c.energy, c.text)
+            Spacer(Modifier.weight(1f))
+            TileChevron(c.textSecondary)
+        }
+        Text(light?.let { formatMinutes(it.brightMinutes) } ?: "—", style = OmbType.figureL, color = c.text)
+        // The same scale on every day: one all in the dark has a line at the bottom, not one stretched over the whole height.
+        val points = remember(day) { day.lux.map { (second, lux) -> second to lightOnChart(lux) } }
+        Sparkline(points, c.energy, stringResource(R.string.light_day_chart), minRange = LIGHT_TOP, from = 0)
+        val first = light?.firstBright
+        val meta = when {
+            light == null -> stringResource(R.string.active_few)
+            first != null -> stringResource(R.string.light_tile_first, clock.at(first))
+            else -> stringResource(R.string.light_tile_most, luxText(light.brightest.light))
+        }
+        Text(meta, style = Omb.text.meta, color = c.textSecondary)
     }
 }
 
