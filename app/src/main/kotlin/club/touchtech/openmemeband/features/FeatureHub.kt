@@ -292,6 +292,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch {
             runCatching { phoneAlarm.onShade() }.onFailure { LogBook.w("The phone's alarm went unseen", it) }
             settingsRead()
+            runCatching { shade()?.let(calls::onShade) }.onFailure { LogBook.w("The calls of other apps went unseen", it) }
             runCatching { shade()?.let(navigation::onShade) }.onFailure { LogBook.w("Navigation update failed", it) }
             notifications.catchUp(since, shade)
         }

@@ -303,9 +303,9 @@ class RareButtonsTest : RealApp() {
         tap(s(R.string.traxk_evidence_show_nights))
         tap(s(R.string.traxk_evidence_hide_nights))
         assertSees(s(R.string.traxk_evidence_show_nights))
-        tap(s(R.string.traxk_sleep_cmp_exclude_atypical))
         tap(s(R.string.traxk_sleep_cmp_include_atypical))
-        assertSees(s(R.string.traxk_sleep_cmp_exclude_atypical))
+        tap(s(R.string.traxk_sleep_cmp_exclude_atypical))
+        assertSees(s(R.string.traxk_sleep_cmp_include_atypical))
     }
 
     @Test

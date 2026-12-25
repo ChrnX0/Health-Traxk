@@ -93,10 +93,17 @@
     <!-- Phase 5: Route privacy toggle (061), HR recovery (032), 24h sleep (021), period comparison (027), AI cost (048), morning notif (081) -->
     <string name="traxk_route_privacy_note">Applies only to the exported GPX, TCX or FIT file. Stored route stays unchanged.</string>
     <string name="traxk_sleep_cmp_title">4-week comparison</string>
-    <string name="traxk_sleep_cmp_now">Last 28\u00A0days: %1$s on a typical night (%2$s)</string>
-    <string name="traxk_sleep_cmp_now_few">Last 28\u00A0days: %1$s, not enough to compare yet</string>
-    <string name="traxk_sleep_cmp_before">28\u00A0days before: %1$s on a typical night (%2$s)</string>
-    <string name="traxk_sleep_cmp_before_few">28\u00A0days before: %1$s, not enough to compare yet</string>
+    <string name="traxk_sleep_cmp_counts">%1$s in the last 4\u00A0weeks\u00A0· %2$s in the 4 before</string>
+    <string name="traxk_sleep_cmp_pair">%1$s now and %2$s before.</string>
+    <string name="traxk_sleep_cmp_none">No clear difference between the two periods.</string>
+    <string name="traxk_sleep_cmp_unknown">The nights vary too much to tell: %1$s.</string>
+    <string name="traxk_sleep_cmp_off">Bedtime variation</string>
+    <string name="traxk_sleep_cmp_need_more">Comparing takes at least %1$s in each period.</string>
+    <string name="traxk_sleep_cmp_other_days">The nights of the two periods fall on different kinds of day (work or off), so they aren\'t compared.</string>
+    <string name="traxk_sleep_cmp_confounders">This also changed between the two periods and could explain the difference:</string>
+    <string name="traxk_sleep_cmp_confounder">%1$s: %2$d%% of the nights now, %3$d%% before</string>
+    <string name="traxk_sleep_cmp_how_kind">Each night of the last 4\u00A0weeks is held only against nights of the 4 before that ended on the same kind of day (work or off).</string>
+    <string name="traxk_sleep_cmp_how_off">The bedtime variation tells how many minutes from your usual hour each night started. The usual one is that of its own period, with work and days off apart.</string>
     <string name="traxk_sleep_rating">Your rating of your sleep</string>
     <string name="traxk_ai_cost_estimate">Estimated cost: about US\$%1$.4f (%2$d input tokens and up to %3$d output)</string>
     <string name="traxk_morning_notif_channel">Morning sleep summary</string>
@@ -112,8 +119,6 @@
     <string name="traxk_morning_notif_need_perm">Allow notifications to get the summary.</string>
     <string name="traxk_morning_notif_off">Off\u00A0· turn it on to get a short summary of each night.</string>
 
-    <string name="traxk_sleep_cmp_regularity">Your bedtime varied by about %1$s. Before, %2$s.</string>
-    <string name="traxk_sleep_cmp_need_more">There aren’t enough nights yet to compare the two periods.</string>
     <string name="traxk_sleep_cmp_exclude_atypical">Leave out unusual nights</string>
     <string name="traxk_sleep_cmp_include_atypical">Count unusual nights too</string>
 
@@ -167,17 +172,22 @@
 
 
     <string name="traxk_exp_title">Compare nights with and without</string>
-    <string name="traxk_exp_counts">%1$s with\u00A0· %2$s without\u00A0· %3$s</string>
-    <string name="traxk_exp_strength_low">not enough nights</string>
-    <string name="traxk_exp_strength_prelim">still few</string>
-    <string name="traxk_exp_strength_mod">enough to compare</string>
-    <string name="traxk_exp_duration">On a typical night you slept %1$s with it and %2$s without: %3$s.</string>
-    <string name="traxk_exp_more">%1$s more</string>
-    <string name="traxk_exp_less">%1$s less</string>
-    <string name="traxk_exp_same">the same</string>
-    <string name="traxk_exp_quality">Your rating of your sleep: %1$s on the nights with it</string>
-    <string name="traxk_exp_quality_same">Your rating of your sleep: the same with and without</string>
-    <string name="traxk_exp_need_more">To compare, you need at least 3\u00A0nights with and 3 without.</string>
+    <string name="traxk_exp_counts">%1$s with\u00A0· %2$s without</string>
+    <string name="traxk_exp_differs">With a difference</string>
+    <string name="traxk_exp_differs_not">No difference so far</string>
+    <string name="traxk_exp_pair">%1$s with and %2$s without.</string>
+    <string name="traxk_exp_margin">The difference is likely %1$s.</string>
+    <string name="traxk_exp_none">No clear difference so far.</string>
+    <string name="traxk_exp_alike">No difference worth noticing: %1$s.</string>
+    <string name="traxk_exp_unknown">Too early to tell: %1$s.</string>
+    <string name="traxk_exp_need_more">Comparing takes at least %1$s with and %2$s without, all ending on the same kind of day (work or off) and no more than 6\u00A0weeks apart.</string>
+    <string name="traxk_exp_unmarked">No night marked yet. In the morning check-in on this page, mark what happened that day, such as a late coffee or alcohol, to compare the nights with and without it here.</string>
+    <string name="traxk_exp_cause">This doesn\'t prove the cause: something else on the same days could explain it.</string>
+    <string name="traxk_exp_try">To test it, use Test on yourself, in Discoveries: the app draws which nights are with and which are without.</string>
+    <string name="traxk_exp_try_open">Open Discoveries</string>
+    <string name="traxk_exp_how_kind">Each night with is held only against nights without that ended on the same kind of day (work or off), up to 6\u00A0weeks before or after it. The days you marked as unusual are left out.</string>
+    <string name="traxk_exp_how_stages">Deep and REM sleep are held against what is usual in nights as long.</string>
+    <string name="traxk_exp_how_sure">A difference is only shown when it can be noticed and is hard to put down to chance. The more things are compared, the surer it has to be. Even so, about 1 in 20 of those shown may be chance.</string>
 
     <string name="traxk_workout_cmp_title">Against the last one like it</string>
     <string name="traxk_workout_cmp_distance">Distance</string>
@@ -778,7 +788,6 @@
     <string name="traxk_patterns_earlier">%1$s: %2$s earlier</string>
     <string name="traxk_patterns_more">%1$s: up %2$s</string>
     <string name="traxk_patterns_less">%1$s: down %2$s</string>
-    <string name="traxk_patterns_same">%1$s: the same</string>
     <string name="traxk_patterns_from_to">from %1$s\u00A0to\u00A0%2$s</string>
     <string name="traxk_contrast">High contrast</string>
     <string name="traxk_contrast_sub">Stronger text and colours, in light and dark</string>
@@ -1010,11 +1019,8 @@
     <string name="traxk_evidence_off">Days off</string>
     <string name="traxk_interruptions_worn">The band told that it was off the wrist: %1$s. The app only knows this while it’s connected to the phone.</string>
     <string name="traxk_interruptions_noted">The band noted that it was off the wrist: %1$s.</string>
-    <string name="traxk_exp_spread">Nights also vary among themselves: half of them fall within a range of %1$s (with) and %2$s (without).</string>
-    <string name="traxk_exp_within">The difference is within what your nights already vary by themselves.</string>
     <string name="traxk_exp_confounders">These also differ between the two groups and could explain the result:</string>
     <string name="traxk_exp_confounder">%1$s: %2$d%% of the nights with, %3$d%% without</string>
-    <string name="traxk_exp_off">Day off</string>
     <string name="traxk_exp_trained">Worked out that day</string>
     <string name="traxk_exp_walked">Recorded a walk that day</string>
     <string name="traxk_exp_automatic">Taken from the recorded workouts. A walk nobody recorded counts as a day without one.</string>

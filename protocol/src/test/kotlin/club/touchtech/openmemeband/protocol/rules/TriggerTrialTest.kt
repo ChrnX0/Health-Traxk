@@ -124,6 +124,16 @@ class TriggerTrialTest {
     }
 
     @Test
+    fun `of two things said in the same second, the later one counts`() {
+        val back = listOf(Entry(charge(3) - 60, Event.UNKNOWN), Entry(charge(3) - 60, Event.OFF))
+        assertEquals(Outcome.SEEN, TriggerTrial.takenOff(worn + back, listOf(charge(3)), emptyList()).cases.single().outcome, "back in reach, and off the wrist")
+        val lost = listOf(Entry(charge(3) - 60, Event.OFF), Entry(charge(3) - 60, Event.UNKNOWN))
+        assertEquals(Outcome.OUT_OF_REACH, TriggerTrial.takenOff(worn + lost, listOf(charge(3)), emptyList()).cases.single().outcome, "off the wrist, and gone")
+        val again = listOf(Entry(night(0).end + 1_800, Event.ON), Entry(night(0).end + 1_800, Event.OFF))
+        assertEquals(Outcome.SEEN, outcomeOf(said(0).take(1) + again), "asleep and awake again")
+    }
+
+    @Test
     fun `charging with nobody listening proves nothing`() {
         val log = worn + off(0) + off(1) + off(2) + Entry(charge(3) - hour, Event.UNKNOWN)
         val trial = TriggerTrial.takenOff(log, (0..3).map(::charge), emptyList())

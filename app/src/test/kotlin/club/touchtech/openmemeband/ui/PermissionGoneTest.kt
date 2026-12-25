@@ -104,6 +104,23 @@ class PermissionGoneTest : RealApp() {
         }
     }
 
+    /** Who calls is in the notifications. When it is the phone itself that rings, Android tells only with the other. */
+    @Test
+    fun `the calls of other apps wait for two permissions`() {
+        val calls = "Chamadas de outros apps"
+        open()
+        tap("Controle")
+        type("Buscar qualquer ajuste", "whatsapp")
+        assertRow(calls, MISSING, never = "Ativado")
+        allowing { app.letReadNotifications() }
+        settle(500)
+        assertRow(calls, MISSING, never = "Ativado")
+        allowing { phone.grantPermissions(Manifest.permission.READ_PHONE_STATE) }
+        assertRow(calls, "Ativado", never = MISSING)
+        allowing { app.letReadNotifications(false) }
+        assertRow(calls, MISSING, never = "Ativado")
+    }
+
     @Test
     fun `a rule says that nothing comes for it to hold`() {
         app.features.automations.edit { listOf(AutomationRule("quiet", Trigger.WorkoutStarted, Action.LetThrough(Audience.NOBODY))) }

@@ -9,8 +9,8 @@ import java.time.ZoneId
 /**
  * The average pulse of each quarter of an hour that has one, by the day and the hour of the clock, as [DayLevel] asks for it.
  *
- * Walking raises the pulse, so the average of all the minutes of a day says how much was walked in it more than how the heart is. In made-up
- * people it calls one day in four high for having three times the steps, and only one in twenty by the minutes of [still].
+ * Walking raises the pulse, so the average of all the minutes of a day tells how much was walked in it too. On 3,133 days of 47 people, twice the steps
+ * raised it by 1.3 beats a minute at the end of the day, and that of the minutes of [still] by 0.6: docs/motor-de-descobertas.md.
  */
 public object PulseQuarters {
     /** The whole minutes without a step after which the pulse is that of rest, as in Mishra et al. 2020 (doi 10.1038/s41551-020-00640-6). */

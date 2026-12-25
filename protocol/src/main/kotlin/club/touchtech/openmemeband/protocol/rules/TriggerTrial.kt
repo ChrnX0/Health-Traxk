@@ -95,7 +95,8 @@ public object TriggerTrial {
     public fun chargerStarts(battery: List<BatteryDrain.Sample>): List<Long> =
         battery.zipWithNext { a, b -> (b.at / 1000).takeIf { !a.charging && b.charging } }.filterNotNull()
 
-    private fun stateAt(log: List<Entry>, at: Long): Event? = log.filter { it.at <= at }.maxByOrNull { it.at }?.event
+    /** Of two in the same second, the later one is further down. */
+    private fun stateAt(log: List<Entry>, at: Long): Event? = log.sortedBy { it.at }.lastOrNull { it.at <= at }?.event
 
     /** Whether at least half of what was heard between two times said ON. True when nothing was heard. */
     private fun mostlyOn(log: List<Entry>, from: Long, to: Long): Boolean {

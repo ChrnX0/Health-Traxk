@@ -274,12 +274,27 @@ fun AlertsScreen() {
             }
             row {
                 SwitchListRow(
+                    stringResource(R.string.alerts_app_calls),
+                    stringResource(R.string.alerts_app_calls_sub),
+                    checked = s.appCallsOn && hasAccess,
+                    enabled = s.callsOn && callsGranted,
+                    icon = R.drawable.ic_phone,
+                ) { on ->
+                    if (on && !hasAccess) perms.ask(Perm.NOTIFICATION_ACCESS)
+                    viewModel.update { it.copy(appCallsOn = on) }
+                }
+            }
+            row {
+                SwitchListRow(
                     stringResource(R.string.alerts_answer),
                     stringResource(R.string.alerts_answer_sub),
                     checked = s.answerFromBand,
                     enabled = s.callsOn && callsGranted,
                     icon = R.drawable.ic_phone,
                 ) { on -> viewModel.setAnswerFromBand(on) }
+            }
+            if (register.shown && s.callsOn && callsGranted && s.answerFromBand && s.appCallsOn && hasAccess) {
+                row { HintRow(stringResource(R.string.alerts_app_calls_answer), stringResource(R.string.alerts_allow), register.ask) }
             }
             row {
                 NavRow(

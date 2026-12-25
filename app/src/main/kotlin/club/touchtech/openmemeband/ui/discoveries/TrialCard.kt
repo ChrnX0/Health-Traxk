@@ -39,7 +39,7 @@ private const val DEFAULT_BLOCKS = 8
 private const val DEFAULT_RUN = 2
 
 /** Diary tags someone can choose to do or not on a given night. Alcohol and illness are left out on purpose. */
-private val CHOOSABLE = listOf(
+internal val CHOOSABLE = listOf(
     SleepDiaryStore.Factor.CAFFEINE,
     SleepDiaryStore.Factor.SCREEN,
     SleepDiaryStore.Factor.LATE_WORKOUT,

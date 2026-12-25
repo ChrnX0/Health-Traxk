@@ -155,8 +155,8 @@ internal fun SettingRecords.hasTaken(change: SettingChange, part: ((ByteArray) -
 
 private fun page(p: SettingsPage) = Opens.Screen(Route.SettingsSub(p))
 
-/** A setting that is [on] and has to wait for [access]. */
-private fun without(access: Access, on: (FeatureState) -> Boolean): (ControlFacts) -> Boolean = { access in it.denied && on(it.s) }
+/** A setting that is [on] and has to wait for [access], for each one of them. */
+private fun without(vararg access: Access, on: (FeatureState) -> Boolean): (ControlFacts) -> Boolean = { f -> access.any { it in f.denied } && on(f.s) }
 
 /** A switch the phone keeps. */
 private fun phoneFlip(key: String): Flip {
@@ -344,6 +344,7 @@ internal object ControlCatalog {
         phoneSwitch("find_phone", R.string.alerts_find_phone, ControlGroup.ALERTS, R.drawable.ic_phone_android, R.string.control_words_find_phone, PhoneSettings.FIND_PHONE, Route.Alerts),
         // These need an Android permission, which their own screen asks for.
         phoneValue("calls", R.string.alerts_calls_on, ControlGroup.ALERTS, R.drawable.ic_phone, R.string.control_words_calls, PhoneSettings.CALLS, Route.Alerts, blocked = without(Access.CALLS) { it.callsOn }),
+        phoneValue("app_calls", R.string.alerts_app_calls, ControlGroup.ALERTS, R.drawable.ic_phone, R.string.control_words_app_calls, PhoneSettings.APP_CALLS, Route.Alerts, blocked = without(Access.CALLS, Access.NOTIFICATIONS) { it.callsOn && it.appCallsOn }),
         phoneValue("answer", R.string.alerts_answer, ControlGroup.ALERTS, R.drawable.ic_phone, R.string.control_words_answer, PhoneSettings.ANSWER, Route.Alerts),
         phoneValue("phone_alarm", R.string.phonealarm_title, ControlGroup.ALERTS, R.drawable.ic_alarm, R.string.control_words_phone_alarm, PhoneSettings.PHONE_ALARM, Route.PhoneAlarm, proof = PhoneSettings.PHONE_ALARM),
         phoneValue("mute", R.string.alerts_mute, ControlGroup.ALERTS, R.drawable.ic_notifications_active, R.string.control_words_mute, PhoneSettings.SILENT, Route.Alerts),
