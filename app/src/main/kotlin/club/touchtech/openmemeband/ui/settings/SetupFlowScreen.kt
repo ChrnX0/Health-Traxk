@@ -2,8 +2,10 @@ package club.touchtech.openmemeband.ui.settings
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,6 +74,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.content.edit
@@ -251,6 +255,23 @@ internal fun SetupIntro(stepLabel: String, title: String, body: String) {
 
 // ------------------------------------------------------------------ Step 1: the band
 
+/** Whether the phone's Bluetooth is on. It can be turned on or off from the shade, with this screen in sight. */
+@Composable
+private fun phoneBluetoothOn(): Boolean {
+    val context = LocalContext.current
+    return produceState(PairedDevices.isBluetoothOn(context), context) {
+        val changes = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                value = PairedDevices.isBluetoothOn(context)
+            }
+        }
+        // Bluetooth broadcasts can come from the separate privileged Bluetooth process.
+        ContextCompat.registerReceiver(context, changes, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_EXPORTED)
+        value = PairedDevices.isBluetoothOn(context)
+        awaitDispose { context.unregisterReceiver(changes) }
+    }.value
+}
+
 @Composable
 private fun StepOne(state: SetupUiState, setup: SetupViewModel, totalSteps: Int, asRoot: Boolean, onChosen: () -> Unit, onSkip: () -> Unit) {
     val context = LocalContext.current
@@ -258,7 +279,7 @@ private fun StepOne(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
     val tick = rememberSettingsResumeTick()
     var refresh by remember { mutableIntStateOf(0) }
     val hasPermission = remember(tick, refresh) { PairedDevices.hasPermission(context) }
-    val bluetoothOn = remember(tick, refresh) { runCatching { PairedDevices.isBluetoothOn(context) }.getOrDefault(false) }
+    val bluetoothOn = phoneBluetoothOn()
     var askNearby by remember { mutableStateOf(false) }
     var doubtful by remember { mutableStateOf<PairedDevice?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
