@@ -24,8 +24,12 @@
     <string name="workouts_live_on_band">%1$s on band</string>
     <string name="workouts_live_workout">Workout</string>
     <string name="workouts_live_bpm">bpm</string>
-    <string name="workouts_live_locations">locations sent</string>
+    <plurals name="workouts_live_sent">
+        <item quantity="one">%1$s\u00A0location sent</item>
+        <item quantity="other">%1$s\u00A0locations sent</item>
+    </plurals>
     <string name="workouts_live_waiting">Waiting for a GPS fix</string>
+    <string name="workouts_live_ready">Location ready. Start the workout on the band.</string>
 
     <!-- Units and values -->
     <string name="workouts_unit_time">time</string>

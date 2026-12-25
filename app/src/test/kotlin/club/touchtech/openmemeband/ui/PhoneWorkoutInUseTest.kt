@@ -1,9 +1,6 @@
 package club.touchtech.openmemeband.ui
 
 import android.Manifest
-import android.location.Location
-import android.location.LocationManager
-import android.os.SystemClock
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandTraining
 import club.touchtech.openmemeband.data.LinkState
@@ -108,6 +105,26 @@ class PhoneWorkoutInUseTest : RealUse() {
             assertEquals(131, maxHr)
             assertEquals(112, minHr)
         }
+    }
+
+    /** As the page of any workout on the wrist, that of one begun here asks for the phone's location every few seconds. */
+    @Test
+    fun `the questions of the band end nothing`() {
+        use()
+        begin()
+        tap("Treinos")
+        assertSees("112")
+        fun answers() = band.commands.count { it == "8/30" }
+        assertTrue("the band stopped asking, or nobody answers", await { answers() >= 4 })
+        assertTrue("it ended: ${phone.state.value}", phone.state.value.live != null)
+        assertTrue("over there it ended", going != null)
+        assertSees("AO VIVO")
+        aMinuteLater()
+        assertTrue(await { seconds() > 60 })
+        phone.finish()
+        assertGone("AO VIVO")
+        assertTrue("${stored()}", await { stored().size == 1 })
+        assertTrue(stored().single().fromPhone)
     }
 
     @Test
@@ -223,20 +240,6 @@ class PhoneWorkoutInUseTest : RealUse() {
         assertTrue(buzzes())
     }
 
-    /** The GPS finds the phone [metres] north of where it began. */
-    private fun at(metres: Int) {
-        ShadowSystemClock.advanceBy(Duration.ofMillis(1_100))
-        val place = Location(LocationManager.GPS_PROVIDER).apply {
-            latitude = -23.5 + metres / 111_195.0
-            longitude = -46.6
-            accuracy = 5f
-            time = System.currentTimeMillis() + SystemClock.elapsedRealtime()
-            elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
-        }
-        shadowOf(app.getSystemService(LocationManager::class.java)).simulateLocation(place)
-        settle(1)
-    }
-
     @Test
     fun `outdoors the distance is the phone's, on the card and on the wrist`() {
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -246,9 +249,9 @@ class PhoneWorkoutInUseTest : RealUse() {
         assertSees("AO VIVO")
         assertTrue("the phone's location is off", await { WorkoutGps.users.value.isNotEmpty() })
         var metres = 0
-        while (metres < 1_100 && (phone.state.value.live?.distanceM ?: 0) < 1_000) at(metres).also { metres += 4 }
+        while (metres < 1_100 && (phone.state.value.live?.distanceM ?: 0) < 1_000) fix(metres).also { metres += 4 }
         assertTrue("the band never announced the first kilometre: ${going?.shown}", await { going!!.kilometres.map { it.first } == listOf(1) })
-        repeat(10) { at(metres).also { metres += 4 } }
+        repeat(10) { fix(metres).also { metres += 4 } }
         assertTrue("${going?.shown}", await { (wrist(BandTraining.DISTANCE) ?: 0) in 1_030..1_050 })
         assertTrue("${texts()}", await { texts().any { Regex("1,0[345]").matches(it) } })
         assertEquals("and only once", 1, going!!.kilometres.size)
@@ -257,6 +260,19 @@ class PhoneWorkoutInUseTest : RealUse() {
         assertTrue("${stored()}", await { stored().size == 1 })
         assertTrue("the location stays on", await { WorkoutGps.users.value.isEmpty() })
         assertTrue("${stored()}", stored().single().distanceM!! in 1_030..1_050)
+    }
+
+    @Test
+    fun `outdoors the wrist shows how good the phone's signal is`() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        use()
+        begin(RUNNING, bpm = 150)
+        val bars = band.training.bars
+        assertTrue("nobody answers the band", await { band.commands.count { it == "8/30" } >= 2 })
+        assertEquals("it shows a signal that nobody has", setOf(0), bars.toSet())
+        assertTrue("$bars", await { fix(); bars.last() == 5 })
+        assertTrue("no places any more: $bars", await { bars.last() == 1 })
+        assertEquals("it shakes once", 1, band.training.finds)
     }
 
     private companion object {

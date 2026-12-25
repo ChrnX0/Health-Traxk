@@ -151,8 +151,12 @@
     <string name="workouts_live_lost">SEM CONTATO</string>
     <string name="workouts_live_on_band">%1$s na pulseira</string>
     <string name="workouts_live_workout">Treino</string>
-    <string name="workouts_live_locations">localizações enviadas</string>
+    <plurals name="workouts_live_sent">
+        <item quantity="one">%1$s\u00A0localização enviada</item>
+        <item quantity="other">%1$s\u00A0localizações enviadas</item>
+    </plurals>
     <string name="workouts_live_waiting">Aguardando sinal do GPS</string>
+    <string name="workouts_live_ready">Localização pronta. Comece o treino na pulseira.</string>
     <string name="workouts_unit_time">tempo</string>
     <string name="band_firmware">Firmware %1$s</string>
     <string name="band_charging">Carregando</string>
