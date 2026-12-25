@@ -66,7 +66,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
         value = if (available) runCatching { health.healthConnectGranted().intersect(wanted) }.getOrDefault(emptySet()) else emptySet()
     }
     val counts by produceState(emptyMap<String, Int>(), others.version) { value = health.otherAppsCounts() }
-    var asking by remember { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     var showWrites by rememberSaveable { mutableStateOf(false) }
     var showReads by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(HealthConnectExport.permissionContract()) { result ->

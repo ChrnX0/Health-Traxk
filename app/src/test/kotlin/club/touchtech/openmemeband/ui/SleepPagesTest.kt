@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.nav.Route
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.time.Instant
@@ -32,10 +33,10 @@ class SleepPagesTest : RealApp() {
         assertSees("7h 32m na cama")
         go(Route.Sleep())
         assertSees("Tempo na cama")
-        assertSees("sem as fases do sono")
+        assertSees("sem os estágios do sono")
         assertFalse(sees("Nada foi lido"))
         tap("Semana")
-        assertSees("As noites daqui vieram sem as fases")
+        assertSees("As noites daqui vieram sem os estágios do sono")
     }
 
     @Test
@@ -51,6 +52,16 @@ class SleepPagesTest : RealApp() {
         tap("Semana")
         assertSees("6h 30m")
         assertSees("23:00 → 06:30")
+    }
+
+    /** "Última noite · Noite de qua. para qui." left "qui." alone on a second line, beside the arrows that change the day. */
+    @Test
+    fun `last night is named in one line`() {
+        sleep(today.minusDays(1), 23, 0, 452, 440)
+        open(width = 384)
+        go(Route.Sleep())
+        val name = texts().first { it.startsWith("Última noite") }
+        assertEquals(listOf(name), lines(name))
     }
 
     @Test

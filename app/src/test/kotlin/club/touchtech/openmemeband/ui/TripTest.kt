@@ -34,6 +34,6 @@ class TripTest : InTheMorning() {
         assertSees("Na cama das 12:00")
         TimeZone.setDefault(TimeZone.getTimeZone("America/Manaus"))
         app.features.onClockChanged()
-        assertSees("atualmente em UTC-4")
+        assertSees("Seu celular agora está no fuso UTC-4")
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,8 +108,8 @@ fun AlertsScreen() {
     val starred by produceState<Int?>(null, resume, permTick, s.favouritesOn) {
         value = if (s.favouritesOn && contactsGranted) viewModel.starredCount() else null
     }
-    var picking by remember { mutableStateOf<Boolean?>(null) }
-    var callPerms by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var callPerms by rememberSaveable { mutableStateOf(false) }
     val camera = rememberCameraRemote()
     val entries: ListsEntryViewModel = viewModel()
     val sosShown by entries.sosVisible.collectAsStateWithLifecycle()

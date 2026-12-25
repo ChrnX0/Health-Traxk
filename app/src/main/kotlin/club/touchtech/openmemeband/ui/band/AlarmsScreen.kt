@@ -252,7 +252,7 @@ private fun AlarmEditorSheet(
     var mask by rememberSaveable(alarm) { mutableIntStateOf(alarm.dayMask) }
     var smart by rememberSaveable(alarm) { mutableStateOf(alarm.smart) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     val declined = daysOffDeclined()
     val free = if (declined) ALL_DAYS xor WEEKDAYS else freeDays()

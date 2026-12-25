@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.settings
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,10 +19,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,8 +37,8 @@ import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.backup.DriveBackupApi
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.dateTimeText
@@ -52,13 +54,16 @@ internal fun DriveBackupPage() {
     val context = LocalContext.current
     val drive = remember(context) { DriveBackup.get(context) }
     val status by drive.status.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    var working by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<Int?>(null) }
-    var passwordAction by remember { mutableStateOf<PasswordAction?>(null) }
-    var copies by remember { mutableStateOf<List<DriveBackupApi.Copy>>(emptyList()) }
-    var chosen by remember { mutableStateOf<DriveBackupApi.Copy?>(null) }
-    var staged by remember { mutableStateOf<AppBackup.Summary?>(null) }
+    // A copy takes a while to come from Google Drive, and the phone may be turned meanwhile.
+    val scope = retainScope()
+    var working by retain { mutableStateOf(false) }
+    var message by retain { mutableStateOf<Int?>(null) }
+    var passwordAction by retain { mutableStateOf<PasswordAction?>(null) }
+    var copies by retain { mutableStateOf<List<DriveBackupApi.Copy>>(emptyList()) }
+    var chosen by retain { mutableStateOf<DriveBackupApi.Copy?>(null) }
+    var staged by retain { mutableStateOf<AppBackup.Summary?>(null) }
+    /** Google's own question, for the screen that is there when it comes: the one that asked for it may be gone. */
+    var asks by retain { mutableStateOf<PendingIntent?>(null) }
 
     fun run(action: suspend () -> Unit) {
         if (working) return
@@ -90,6 +95,11 @@ internal fun DriveBackupPage() {
     val connect = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) run { drive.connect(drive.authorizationResult(result.data)) }
     }
+    LaunchedEffect(asks) {
+        val question = asks ?: return@LaunchedEffect
+        asks = null
+        connect.launch(IntentSenderRequest.Builder(question.intentSender).build())
+    }
     val email = status.email
     val enabled = !working && !status.busy
 
@@ -106,7 +116,7 @@ internal fun DriveBackupPage() {
                         val result = drive.authorize()
                         val resolution = result.pendingIntent
                         if (result.hasResolution() && resolution != null) {
-                            connect.launch(IntentSenderRequest.Builder(resolution.intentSender).build())
+                            asks = resolution
                         } else {
                             drive.connect(result)
                         }
@@ -216,25 +226,18 @@ internal fun DriveBackupPage() {
         }
     }
     staged?.let { summary ->
-        val cancel = {
+        RestoreConfirmSheet(summary) {
             staged = null
             AppBackup.cancelStaged(context)
-        }
-        OmbSheet(onDismiss = cancel) {
-            Text(stringResource(R.string.restore_confirm_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            val made = dateTimeText(context, summary.createdAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR)
-            BodyNote(stringResource(R.string.restore_confirm_from, made, summary.versionName))
-            BodyNote(stringResource(R.string.restore_confirm_body))
-            PillButton(stringResource(R.string.restore_confirm_button), { AppBackup.confirmAndRestart(context) }, Modifier.fillMaxWidth(), large = true)
-            PillButton(stringResource(R.string.perm_not_now), cancel, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
         }
     }
 }
 
 @Composable
 private fun DrivePasswordSheet(action: PasswordAction, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    val password = remember { TextFieldState() }
-    val repeated = remember { TextFieldState() }
+    // What was typed is there after the phone is turned, and is never written to disk.
+    val password = retain { TextFieldState() }
+    val repeated = retain { TextFieldState() }
     val creating = action == PasswordAction.ENABLE
     val pwText = password.text.toString()
     val repText = repeated.text.toString()

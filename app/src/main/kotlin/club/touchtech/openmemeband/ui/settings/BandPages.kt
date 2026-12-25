@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -117,7 +118,7 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
     val applied by produceState<SensorProfileStore.Applied?>(null, key, saves) {
         value = withContext(Dispatchers.IO) { key?.let { SensorProfileStore.read(context, it) } }
     }
-    var pending by remember { mutableStateOf<Pending?>(null) }
+    var pending by retain { mutableStateOf<Pending?>(null) }
     val connected = link is LinkState.Connected
     ReadWhileOpen(connected, READ_SETTING_MS) { features.readAgain(*SensorProfiles.kinds.toTypedArray()) }
     // With part of the settings still to come, a profile would show as in use, or go out in part.

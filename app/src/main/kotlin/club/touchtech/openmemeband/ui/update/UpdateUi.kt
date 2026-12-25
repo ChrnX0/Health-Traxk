@@ -15,7 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,8 +73,8 @@ fun UpdateHost() {
 fun rememberStartUpdate(): () -> Unit {
     val context = LocalContext.current
     val updater = context.updater
-    var ask by remember { mutableStateOf(false) }
-    var waiting by remember { mutableStateOf(false) }
+    var ask by rememberSaveable { mutableStateOf(false) }
+    var waiting by rememberSaveable { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (waiting && context.packageManager.canRequestPackageInstalls()) {
             waiting = false
@@ -233,7 +233,7 @@ fun UpdateCard(modifier: Modifier = Modifier) {
     val state by updater.state.collectAsStateWithLifecycle()
     val dismissed by updater.dismissedVersion.collectAsStateWithLifecycle()
     val start = rememberStartUpdate()
-    var showDialog by remember { mutableStateOf(false) }
+    var showDialog by rememberSaveable { mutableStateOf(false) }
     val info = state.info ?: return
     if (info.versionCode == dismissed) return
     NudgeCard(
@@ -259,7 +259,7 @@ fun UpdateStatusRow() {
     val state by updater.state.collectAsStateWithLifecycle()
     val channel by updater.channel.collectAsStateWithLifecycle()
     val start = rememberStartUpdate()
-    var showDialog by remember { mutableStateOf(false) }
+    var showDialog by rememberSaveable { mutableStateOf(false) }
     // A nightly build following Stable stays put until a release is numbered above it.
     val waitingForStable = channel == UpdateChannel.STABLE && updater.builtFor == UpdateChannel.NIGHTLY &&
         (state is UpdateState.UpToDate || state is UpdateState.NoRelease)

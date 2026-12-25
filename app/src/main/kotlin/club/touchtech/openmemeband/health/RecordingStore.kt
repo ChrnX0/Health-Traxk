@@ -103,10 +103,15 @@ internal object RecordingStore {
         runCatching { File(folder(context), id.key(band) + DELETED).createNewFile() }
     }
 
+    /** The nights in which the person fell asleep from [from] to [to], Unix seconds. */
+    private fun begunIn(context: Context, from: Long, to: Long) = list(context).filter { it.began in from..to }.map { it.key }
+
+    /** How many recordings [deleteRange] would delete. */
+    fun countRange(context: Context, from: Long, to: Long): Int = begunIn(context, from, to).size
+
     /** [delete] for the nights in which the person fell asleep from [from] to [to], Unix seconds. */
     @Synchronized
-    fun deleteRange(context: Context, from: Long, to: Long): Int =
-        delete(context, list(context).filter { it.began in from..to }.map { it.key })
+    fun deleteRange(context: Context, from: Long, to: Long): Int = delete(context, begunIn(context, from, to))
 
     /** What [file] holds, or null when it isn't a recording. */
     private fun stored(file: File): KeptRecording? {

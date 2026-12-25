@@ -469,7 +469,7 @@ class CpapScreenTest : RealCpap() {
         assertSees("6h 30m · 1,4 por hora")
         val months = listOf(1, 2, 70).map { YearMonth.from(evening(it).plusDays(1)) }.distinct()
         assertTrue(months.size > 1)
-        val names = java.text.SimpleDateFormat("LLLL yyyy", java.util.Locale.forLanguageTag("pt-BR"))
+        val names = java.text.SimpleDateFormat("LLLL 'de' yyyy", java.util.Locale.forLanguageTag("pt-BR"))
         months.forEach { month ->
             val name = names.format(java.util.Date.from(month.atDay(1).atStartOfDay(here).toInstant())).replaceFirstChar(Char::titlecase)
             assertTrue("no '$name' in ${texts()}", name in texts())
