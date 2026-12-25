@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.os.SystemClock
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -176,8 +177,11 @@ class BandPreferencesTest : RealApp() {
         tap("Encontrar pulseira")
         assertTrue("it doesn't vibrate", await { band.sought })
         assertSees("Parar de vibrar")
+        val since = SystemClock.elapsedRealtime()
         band.found()
         assertGone("Parar de vibrar")
         assertSees("Encontrar pulseira")
+        val took = SystemClock.elapsedRealtime() - since
+        assertTrue("only when the app gives up by itself: $took ms", took < 20_000)
     }
 }
