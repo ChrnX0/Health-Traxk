@@ -327,8 +327,24 @@ class GattOmronLinkTest {
         val reach = reach {
             bond = BluetoothDevice.BOND_BONDED
             mends = true
+            thinks = 12_000
         }
         assertEquals(3, visit(reach).size)
+        assertEquals("it began again", 1, reach.links.size)
+    }
+
+    /** Android keeps what it has then, and only the person can take that away. */
+    @Test
+    @Config(sdk = [37])
+    fun `a pairing that nobody lets the phone mend is an old one`() = runTest {
+        for (says in listOf(false, null)) {
+            val reach = reach {
+                bond = BluetoothDevice.BOND_BONDED
+                mends = true
+                person = says
+            }
+            assertEquals("the person says $says", OmronTrouble.BOND_LOST, trouble { visit(reach) })
+        }
     }
 
     @Test
