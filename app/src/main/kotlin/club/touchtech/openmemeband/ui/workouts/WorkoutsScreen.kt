@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -65,6 +66,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.card
+import club.touchtech.openmemeband.ui.components.countForm
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.components.rowItems
@@ -113,7 +115,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val records = vm.rememberRecords(all)
     val holders = remember(records) { records?.holders().orEmpty() }
     val lostAt = lostSince(gps, link)
-    val live = gps.running || gps.active || lostAt != null
+    val live = gps.running || lostAt != null
     LaunchedEffect(live) { if (live) beginning = false }
     val phone by health.phone.state.collectAsStateWithLifecycle()
     // Ended by the button of the card, its page opens; ended elsewhere, it only joins the list.
@@ -146,6 +148,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 }, onClose = health.phone::heardNews)
             }
         }
+        if (gps.active && !live) card("lent") { LentCard(gps) }
         card("live") {
             if (live) {
                 LiveCard(gps, lostAt, health.phone::pause, health.phone::resume) {
@@ -279,6 +282,21 @@ private fun timeOfDay(at: Long): String {
     return remember(at, clock) { clock.at((System.currentTimeMillis() - (SystemClock.elapsedRealtime() - at)) / 1000) }
 }
 
+/** No workout yet: a page on the wrist that one can begin from has the phone looking for where it is. */
+@Composable
+private fun LentCard(gps: PhoneGps.State) = RowGroup {
+    row {
+        ListRow(
+            stringResource(R.string.workouts_live_on_band, liveSport(gps)),
+            stringResource(if (gps.fixes == 0) R.string.workouts_live_waiting else R.string.workouts_live_ready),
+            leading = { IconTile(R.drawable.ic_gps_fixed) },
+        )
+    }
+}
+
+@Composable
+private fun liveSport(gps: PhoneGps.State): String = stringResource(gps.sport?.let { SportCodes.byCode(it)?.nameRes } ?: R.string.workouts_live_workout)
+
 /**
  * The running workout. With [lostAt] it is out of reach: what is there is what was known then, and the card says so. Only one
  * begun from here can be commanded from here.
@@ -286,7 +304,7 @@ private fun timeOfDay(at: Long): String {
 @Composable
 private fun LiveCard(gps: PhoneGps.State, lostAt: Long?, onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit) {
     val c = Omb.colors
-    val sport = stringResource(gps.sport?.let { SportCodes.byCode(it)?.nameRes } ?: R.string.workouts_live_workout)
+    val sport = liveSport(gps)
     val second = rememberMillis(1_000)
     val now = remember(second) { SystemClock.elapsedRealtime() }
     val pulse = gps.pulse(now)
@@ -342,7 +360,7 @@ private fun LiveCard(gps: PhoneGps.State, lostAt: Long?, onPause: () -> Unit, on
             gps.pausedAt != null -> stringResource(R.string.truth_live_paused)
             gps.active && gps.fixes == 0 -> stringResource(R.string.workouts_live_waiting)
             gps.byPhone -> null
-            gps.active -> "${count(gps.fixes)} ${stringResource(R.string.workouts_live_locations)}"
+            gps.active -> pluralStringResource(R.plurals.workouts_live_sent, countForm(gps.fixes), count(gps.fixes))
             else -> stringResource(R.string.begin_live_wrist)
         }
         if (note != null) Text(note, style = Omb.text.rowSub, color = c.onPrimary)

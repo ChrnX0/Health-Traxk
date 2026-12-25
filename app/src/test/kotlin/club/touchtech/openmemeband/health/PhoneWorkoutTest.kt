@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.health.PhoneWorkout.News
 import club.touchtech.openmemeband.protocol.activity.LiveRaw
+import club.touchtech.openmemeband.protocol.activity.LiveWorkout
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -454,6 +455,76 @@ class PhoneWorkoutTest {
         assertEquals(OUTDOOR_RUN, live!!.sport)
         assertEquals("it gets the location it asked for", 1, link.count("8/30"))
         assertEquals(0, passedOn.size)
+    }
+
+    /** The page of a workout asks for the phone's location every five seconds, for as long as the screen of the band is lit. */
+    private fun asks(sport: Int) = deliver(Incoming.Workout(WorkoutMessage.Open(sport, listOf(2), null)))
+
+    @Test
+    fun `it goes on though the band asks for the location all through it`() = runTest {
+        for (sport in listOf(TREADMILL, OUTDOOR_RUN)) {
+            begun(sport)
+            val start = live!!.startedAt
+            repeat(12) {
+                asks(sport)
+                pass(5)
+            }
+            assertEquals(sport, live?.sport)
+            assertEquals(start, live!!.startedAt)
+            assertNull(told)
+            assertEquals("each time it gets its answer", 12, link.count("8/30"))
+            assertEquals("none of it begins one on the wrist", emptyList<WorkoutMessage>(), passedOn)
+            phone.finish()
+            answers()
+            link.sent.clear()
+        }
+    }
+
+    @Test
+    fun `each time that the band asks, it hears how good the phone's signal is by then`() = runTest {
+        fun hears(sport: Int = OUTDOOR_RUN): Int? {
+            asks(sport)
+            return Message(link.sent.last()).message(10)!!.message(26)!!.int(3)
+        }
+        begun(OUTDOOR_RUN)
+        assertEquals("no place yet", LiveWorkout.ACCURACY_UNKNOWN, hears())
+        fix(0)
+        assertEquals(LiveWorkout.ACCURACY_HIGH, hears())
+        pass(1)
+        fix(3, accuracy = 30f)
+        assertEquals(LiveWorkout.ACCURACY_MEDIUM, hears())
+        pass(11)
+        assertEquals("no place for a while", LiveWorkout.ACCURACY_LOW, hears())
+        gpsEnabled = false
+        phone.checkLocation()
+        assertEquals("nobody looks for one", LiveWorkout.ACCURACY_UNKNOWN, hears())
+        phone.finish()
+        answers()
+        begun(TREADMILL)
+        assertEquals("indoors it needs none", LiveWorkout.ACCURACY_LOW, hears(TREADMILL))
+    }
+
+    @Test
+    fun `a question still on its way at the end is of the one that is over`() = runTest {
+        begun(OUTDOOR_RUN)
+        pass(90)
+        wrist.deafTo = setOf(26)
+        phone.finish()
+        asks(OUTDOOR_RUN)
+        assertEquals("the band still has it going", emptyList<WorkoutMessage>(), passedOn)
+        wrist.deafTo = emptySet()
+        pass(20)
+        answers()
+        assertNull("it is told once more to end it", wrist.sport)
+        begun(OUTDOOR_RUN)
+        pass(90)
+        phone.finish()
+        answers()
+        asks(OUTDOOR_RUN)
+        assertEquals("the band has just ended it", emptyList<WorkoutMessage>(), passedOn)
+        pass(6)
+        asks(OUTDOOR_RUN)
+        assertEquals("by now it is of another page", 1, passedOn.size)
     }
 
     @Test
@@ -1244,15 +1315,16 @@ class PhoneWorkoutTest {
 
     @Test
     fun `one that begins on the wrist means that this one is over`() = runTest {
-        for (first in listOf(WorkoutMessage.Open(TREADMILL, listOf(1, 2), null), WorkoutMessage.Status(null, FREESTYLE, 0, emptyList()))) {
+        for (sport in listOf(FREESTYLE, TREADMILL)) {
             passedOn.clear()
             begun()
             pass(90)
-            deliver(Incoming.Workout(first))
+            val start = WorkoutMessage.Status(null, sport, 0, emptyList())
+            deliver(Incoming.Workout(start))
             answers()
             assertNull(live)
             assertEquals(90, store.workouts().first().durationS)
-            assertEquals(listOf(first), passedOn)
+            assertEquals(listOf(start), passedOn)
             store.deleteWorkoutsRange(0, Long.MAX_VALUE)
             wrist.sport = null
         }
