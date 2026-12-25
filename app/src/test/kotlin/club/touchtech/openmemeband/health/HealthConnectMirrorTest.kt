@@ -90,6 +90,18 @@ class HealthConnectMirrorTest {
         assertEquals("nothing new, nothing to redraw", 2L, mirror.state.value.version)
     }
 
+    /** As on most days: the app looks many times before the user stands on the scale again. */
+    @Test
+    fun `each weighing comes at the next read, however many found nothing before it`() = runBlocking {
+        val mirror = mirror()
+        repeat(3) { mirror.pull() }
+        for (count in 1..3) {
+            connect.from(scale) { insertRecords(listOf(weight(80.4, "w$count"))) }
+            mirror.pull()
+            assertEquals(count, rows("weight").size)
+        }
+    }
+
     @Test
     fun `many changes come in pages and none is lost`() = runBlocking {
         val mirror = mirror()
