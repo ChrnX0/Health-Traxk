@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -24,6 +23,7 @@ import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.HomePressure.LeftOut
 import club.touchtech.openmemeband.ui.components.BothEnds
+import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.Indicator
@@ -31,13 +31,14 @@ import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
-import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
+import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onPage
+import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.nav
@@ -90,41 +91,35 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
     LaunchedEffect(Unit) { health.readOthers() }
     val apps = pressures?.sources.orEmpty()
     val app = chosen?.takeIf { it in apps } ?: apps.firstOrNull()
-    val mine = remember(pressures, app) { app?.let { pressures?.of(it) } }
-    val seen = remember(mine, reach, today) { mine?.seen(reach, today) }
-    PushedScreen(externalName(PRESSURE), onBack = { navigator.back() }) {
+    val mine = app?.let { pressures?.of(it) }
+    PushedScreen(externalName(PRESSURE), onBack = { navigator.back() }, gap = 0.dp) {
         if (pressures == null) return@PushedScreen
-        if (app == null || mine == null || seen == null) {
-            item(key = "none") { SettingsCard(stringResource(R.string.omron_user_none)) {} }
-            item(key = "how") { HowToMeasure() }
+        if (app == null || mine == null) {
+            card("none") { SettingsCard(stringResource(R.string.omron_user_none)) {} }
+            card("how") { HowToMeasure() }
             return@PushedScreen
         }
-        if (apps.size > 1) item(key = "who") { AppChoice(apps, app) { chosen = it } }
-        item(key = "last") { LastCard(mine, zone) }
+        val seen = mine.seen(reach)
+        if (apps.size > 1) card("who") { AppChoice(apps, app) { chosen = it } }
+        card("last") { LastCard(mine, zone) }
         if (mine.alarming) {
-            item(key = "alarm") {
+            card("alarm") {
                 StatusBanner(Tone.ERROR, Indicator.DOT, stringResource(R.string.bp_alarm), stringResource(R.string.bp_alarm_sub), null, {}, Modifier.saidAsOne())
             }
         }
-        item(key = "average") { AverageCard(mine.week) { reporting = PressureAsked(app, mine.week.to) } }
-        item(key = "reach") { Segmented(Reach.entries.map { it to stringResource(it.label) }, reach, { reach = it }) }
-        item(key = "chart") { ChartCard(seen, reach) }
+        card("average") { AverageCard(mine.week) { reporting = PressureAsked(app, mine.week.to) } }
+        card("reach") { Segmented(Reach.entries.map { it to stringResource(it.label) }, reach, { reach = it }) }
+        card("chart") { ChartCard(seen, reach) }
         if (seen.places.isNotEmpty()) {
-            item(key = "title") { SectionTitle(stringResource(R.string.hcx_readings)) }
-            item(key = "readings") {
-                RowGroup {
-                    seen.places.take(shown).forEach { i ->
-                        row {
-                            val row = mine.rows[i]
-                            FigureRow(dateText(row, zone), notes(row, mine.leftOut[i], app == TOGETHER), externalText(PRESSURE, row.value, row.value2), Omb.text.rowTitle)
-                        }
-                    }
-                }
+            card("title") { SectionTitle(stringResource(R.string.hcx_readings)) }
+            rowItems(seen.places.take(shown), key = { "reading-${mine.rows[it].uid}" }, gap = CARD_GAP) { i ->
+                val row = mine.rows[i]
+                FigureRow(dateText(row, zone), notes(row, mine.leftOut[i], app == TOGETHER), externalText(PRESSURE, row.value, row.value2), Omb.text.rowTitle)
             }
-            if (seen.places.size > shown) item(key = "more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }) }
+            if (seen.places.size > shown) card("more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }) }
         }
-        item(key = "how") { HowToMeasure() }
-        item(key = "why") {
+        card("how") { HowToMeasure() }
+        card("why") {
             val clock = timeFormat()
             val hours = listOf(HomePressure.DAY_STARTS, HomePressure.MORNING_ENDS, HomePressure.EVENING_STARTS).map { it.format(clock) }
             val how = listOf(stringResource(R.string.bp_calc_week, *hours.toTypedArray())) +

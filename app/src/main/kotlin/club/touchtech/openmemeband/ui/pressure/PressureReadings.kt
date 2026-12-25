@@ -24,7 +24,7 @@ internal fun ExternalRow.pressure(phone: ZoneId): HomePressure.Reading =
 internal suspend fun HealthViewModel.pressures(today: LocalDate, phone: ZoneId): Pressures = withContext(Dispatchers.Default) {
     val last = lastMeasured(PRESSURE)?.let { HomePressure.day(it.pressure(phone).at) } ?: today
     val since = minOf(today.minusDays(Reach.YEAR.days - 1L), last.minusDays(HomePressure.WEEK - 1L))
-    Pressures(recorded(PRESSURE, since.minusDays(HomePressure.WEEK.toLong()).atStartOfDay(phone).toEpochSecond(), measuredUntil()), since, phone)
+    Pressures(recorded(PRESSURE, since.minusDays(HomePressure.WEEK.toLong()).atStartOfDay(phone).toEpochSecond(), measuredUntil()), since, today, phone)
 }
 
 /**
@@ -39,16 +39,22 @@ internal suspend fun HealthViewModel.pressures(source: String?, until: LocalDate
     inside.of(source ?: choices(inside.map { it.reading(PRESSURE, phone) }).firstOrNull(), PRESSURE)
 }
 
-/** What everybody measured, newest first: [all] from [since] on and, before it, a week for the average of whoever measured last at its start. */
-internal class Pressures(private val all: List<ExternalRow>, since: LocalDate, private val phone: ZoneId) {
-    /** Who can be chosen. */
-    val sources: List<String> = choices(all.filter { HomePressure.day(it.pressure(phone).at) >= since }.map { it.reading(PRESSURE, phone) })
+/**
+ * What everybody measured, newest first: [all] from [since] on and, before it, a week for the average of whoever measured last at its start. There may be
+ * thousands of them, so all that the page can ask for is worked out here at once, away from what draws it.
+ */
+internal class Pressures(all: List<ExternalRow>, since: LocalDate, today: LocalDate, phone: ZoneId) {
+    private val each = choices(all.filter { HomePressure.day(it.pressure(phone).at) >= since }.map { it.reading(PRESSURE, phone) })
+        .associateWith { PressureReadings(all.of(it, PRESSURE), today, phone) }
 
-    fun of(source: String): PressureReadings = PressureReadings(all.of(source, PRESSURE), phone)
+    /** Who can be chosen. */
+    val sources: List<String> = each.keys.toList()
+
+    fun of(source: String): PressureReadings = each.getValue(source)
 }
 
 /** The [rows] of whoever is chosen, at least one, newest first, and what can be said of them. */
-internal class PressureReadings(val rows: List<ExternalRow>, phone: ZoneId) {
+internal class PressureReadings(val rows: List<ExternalRow>, today: LocalDate, phone: ZoneId) {
     private val readings = rows.map { it.pressure(phone) }
     private val days = readings.map { HomePressure.day(it.at) }
 
@@ -74,7 +80,11 @@ internal class PressureReadings(val rows: List<ExternalRow>, phone: ZoneId) {
         val diastolic: ClosedRange<Double>,
     )
 
-    fun seen(reach: Reach, today: LocalDate): Seen {
+    private val reaches = Reach.entries.associateWith { look(it, today) }
+
+    fun seen(reach: Reach): Seen = reaches.getValue(reach)
+
+    private fun look(reach: Reach, today: LocalDate): Seen {
         // The clock of the monitor may be past midnight already, and so may be the place of a trip.
         val until = maxOf(today, days.max())
         val places = days.indices.filter { days[it] > until.minusDays(reach.days.toLong()) }

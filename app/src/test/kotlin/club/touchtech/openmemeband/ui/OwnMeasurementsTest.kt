@@ -12,7 +12,10 @@ import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.today.dayName
 import java.time.Instant
+import java.time.LocalDate
+import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -297,14 +300,23 @@ class OwnMeasurementsTest : RealOmron() {
 
     @Test
     fun `a measurement of long before the page shows is told by its day, once it is read`() {
+        fun newest(back: Long) = LocalDate.now().let { today ->
+            val day = activity.resources.dayName(today.minusDays(back), inside = true, today, Locale.forLanguageTag("pt-BR"))
+            "O registro mais recente é de $day".replace('\u00A0', ' ')
+        }
+        TourHealthConnect.turnOn(app)
         paired(scale)
         open(height = 6_000)
+        fetch()
         go(Route.OtherAppMetric("weight"))
         assertSees("Nada gravado neste período.")
         assertGone("O registro mais recente é de")
+        wrote("com.scale", weight(at("00:01", back = 60), 81.6))
+        fetch()
+        assertSees(newest(back = 60))
         scale.weigh(0, today("00:01").minusDays(40), 81.0)
         reads(scale)
-        assertSees("O registro mais recente é de")
+        assertSees(newest(back = 40))
     }
 
     @Test
