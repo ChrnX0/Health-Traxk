@@ -118,7 +118,12 @@ public class PersonalRange internal constructor(
 
         /** [rangeBefore] for a number that can be zero but not less, and is shown whole. */
         public fun wholeBefore(nights: List<Reading>, day: Long, unusual: Set<Long> = emptySet()): IntRange? =
-            rangeBefore(nights, day, unusual, step = 1.0)?.let { it.start.roundToInt().coerceAtLeast(0)..it.endInclusive.roundToInt() }
+            rangeBefore(nights, day, unusual, step = 1.0)?.whole()
+
+        /** [wholeBefore] over [values] that aren't of days, such as weeks. Whoever asks picks which of them count, by the same rules. */
+        public fun wholeOf(values: List<Int>): IntRange? = rangeOf(values.map { it.toDouble() }, step = 1.0)?.whole()
+
+        private fun ClosedRange<Double>.whole(): IntRange = start.roundToInt().coerceAtLeast(0)..endInclusive.roundToInt()
 
         /** The middle of [values] and how far from it a night usually is, [step] at least. [learned] is how many numbers were already taken from them: their mean, and the slope of a line. */
         private fun middle(values: List<Double>, step: Double, learned: Int = 1): Pair<Double, Double>? {

@@ -67,6 +67,9 @@ gravacao|tall|nights>route:NightRecordings>23:17>Como é calculado
 gravacao-escuro|tall night|nights>route:NightRecordings>23:16
 gravacao-cortada|tall big|nights>route:NightRecordings>23:18
 sono-gravada|tall|nights>route:Sleep>Dia anterior>scroll:9000
+semanas|tall|route:TrainingWeeks>wait:1500
+semanas-escuro|tall night|route:TrainingWeeks>wait:1500>Semana anterior
+semanas-grande|tall big|route:TrainingWeeks>wait:1500>Semana anterior
 cpap-fora|tall|route:Cpap>Como funciona
 cpap-entrar||route:Cpap>Entrar na conta do myAir>wait:3000
 cpap-entrar-escuro|typing night|route:Cpap>Entrar na conta do myAir>wait:3000

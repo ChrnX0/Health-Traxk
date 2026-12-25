@@ -1,8 +1,10 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import club.touchtech.openmemeband.diagnostics.LogBook
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -110,7 +112,40 @@ class SettingMemory(
     private val inAir = mutableMapOf<String, InAir>()
 
     init {
+        takeIn(context)
         scope.launch { address.distinctUntilChanged().collect(::open) }
+    }
+
+    /** The [choices] that a restored backup left here are joined, once, to what this phone knows of each band. */
+    private fun takeIn(context: Context) {
+        val file = File(context.filesDir, CHOICES)
+        if (!file.isFile) return
+        val done = runCatching {
+            val bands = JSONObject(file.readText())
+            val joined = prefs.edit()
+            bands.keys().forEach { band -> joined.putString(band, encode(load(prefs, band).joinedTo(decode(bands.getJSONObject(band)))).toString()) }
+            joined.commit()
+        }.onFailure { LogBook.w("Couldn't read the restored choices", it) }.getOrDefault(true)
+        if (done) file.delete()
+    }
+
+    /**
+     * No band was restored with the backup, so the newer of two choices stands. One that comes from the backup goes out again: nobody
+     * can say what the band was told since.
+     */
+    private fun SettingRecords.joinedTo(backup: SettingRecords): SettingRecords {
+        val newer = backup.deliveries.filter { (key, d) -> d.sentAt > (deliveries[key]?.sentAt ?: 0) }
+        return copy(
+            values = values + backup.values.filterKeys { it in newer },
+            deliveries = deliveries + newer.mapValues { (key, d) -> backup.owedAgain(key, d) },
+            proven = proven + backup.proven,
+        )
+    }
+
+    /** [d], when the band may not have it any more. What it turned down it would turn down again. */
+    private fun SettingRecords.owedAgain(key: String, d: Delivery): Delivery {
+        val choice = chosen(key)
+        return if (d.outcome == SettingOutcome.REFUSED && choice == null) d else d.copy(outcome = SettingOutcome.NO_REPLY, what = choice)
     }
 
     @Synchronized
@@ -119,9 +154,9 @@ class SettingMemory(
         timers.clear()
         inAir.clear()
         band = address?.uppercase()
-        val own = band?.let { load(it) } ?: SettingRecords()
+        val own = band?.let { load(prefs, it) } ?: SettingRecords()
         // The app closed with a change in the air: nobody heard the answer.
-        val changes = (own.changes + load(PHONE).changes).sortedByDescending { it.id }.map(::unheard)
+        val changes = (own.changes + load(prefs, PHONE).changes).sortedByDescending { it.id }.map(::unheard)
         val deliveries = own.deliveries.mapValues { (_, d) -> if (d.outcome == SettingOutcome.WAITING) d.copy(outcome = SettingOutcome.NO_REPLY) else d }
         _records.value = own.copy(changes = changes, deliveries = deliveries)
     }
@@ -279,12 +314,10 @@ class SettingMemory(
     /** The band was erased, or set up anew. It has nothing of what it was sent and never tells: all that it took has to go out again. */
     @Synchronized
     fun startedOver() = change { r ->
-        val owed = r.deliveries.mapValues { (key, d) ->
-            val choice = r.chosen(key)
-            // What it turned down it would turn down again.
-            if (d.outcome == SettingOutcome.REFUSED && choice == null) d else d.copy(outcome = SettingOutcome.NO_REPLY, what = choice)
-        }
-        r.copy(values = r.values - r.deliveries.filterValues { it.what != null }.keys, deliveries = owed)
+        r.copy(
+            values = r.values - r.deliveries.filterValues { it.what != null }.keys,
+            deliveries = r.deliveries.mapValues { (key, d) -> r.owedAgain(key, d) },
+        )
     }
 
     /**
@@ -349,86 +382,15 @@ class SettingMemory(
 
     private fun save(r: SettingRecords) = prefs.edit {
         val (phone, own) = r.changes.partition { it.outcome == SettingOutcome.ON_PHONE }
-        putString(PHONE, encode(SettingRecords(changes = phone)))
-        band?.let { putString(it, encode(r.copy(changes = own))) }
+        putString(PHONE, encode(SettingRecords(changes = phone)).toString())
+        band?.let { putString(it, encode(r.copy(changes = own)).toString()) }
     }
-
-    private fun load(name: String): SettingRecords =
-        prefs.getString(name, null)?.let { raw ->
-            runCatching { decode(raw).withoutGesture() }.onFailure { LogBook.w("Couldn't read the remembered settings", it) }.getOrNull()
-        } ?: SettingRecords()
-
-    private fun encode(r: SettingRecords): String = JSONObject()
-        .put("values", JSONObject().apply { r.values.forEach { (k, v) -> put(k, JSONObject().put("value", v.value).put("at", v.readAt)) } })
-        .put(
-            "deliveries",
-            JSONObject().apply {
-                r.deliveries.forEach { (k, d) -> put(k, JSONObject().put("at", d.sentAt).put("outcome", d.outcome.name).put("ended", d.endedAt).put("what", d.what)) }
-            },
-        )
-        .put("proven", JSONArray(r.proven.toList()))
-        .put(
-            "changes",
-            JSONArray().apply {
-                r.changes.forEach { c ->
-                    // A null leaves the name out.
-                    put(
-                        JSONObject().put("id", c.id).put("key", c.key).put("before", c.before).put("after", c.after)
-                            .put("at", c.at).put("outcome", c.outcome.name).put("ended", c.endedAt),
-                    )
-                }
-            },
-        )
-        .toString()
-
-    private fun decode(raw: String): SettingRecords {
-        val o = JSONObject(raw)
-        val values = o.getJSONObject("values")
-        val deliveries = o.getJSONObject("deliveries")
-        val proven = o.getJSONArray("proven")
-        val changes = o.getJSONArray("changes")
-        return SettingRecords(
-            values = values.keys().asSequence().associateWith { k -> values.getJSONObject(k).let { RememberedValue(it.getString("value"), it.getLong("at")) } },
-            deliveries = deliveries.keys().asSequence().associateWith { k ->
-                deliveries.getJSONObject(k).let {
-                    Delivery(it.getLong("at"), SettingOutcome.valueOf(it.getString("outcome")), it.time("ended"), if (it.isNull("what")) null else it.getString("what"))
-                }
-            },
-            proven = (0 until proven.length()).map(proven::getString).toSet(),
-            changes = (0 until changes.length()).map { i ->
-                val c = changes.getJSONObject(i)
-                SettingChange(
-                    id = c.getLong("id"),
-                    key = c.getString("key"),
-                    before = if (c.isNull("before")) null else c.getString("before"),
-                    after = c.getString("after"),
-                    at = c.getLong("at"),
-                    outcome = SettingOutcome.valueOf(c.getString("outcome")),
-                    endedAt = c.time("ended"),
-                )
-            },
-        )
-    }
-
-    /**
-     * Until December 2026 the app took the switch for alerts with the wrist down for a gesture, and kept
-     * the band's own numbers for it: 1 for yes, 2 for no.
-     */
-    private fun SettingRecords.withoutGesture(): SettingRecords {
-        fun String.asSwitch() = (this == "1").toString()
-        return copy(
-            values = values.entries.associate { (key, v) -> if (key == GESTURE) MiscSettingsFeed.WRIST_DOWN to v.copy(value = v.value.asSwitch()) else key to v },
-            proven = proven.map { if (it == GESTURE) MiscSettingsFeed.WRIST_DOWN else it }.toSet(),
-            changes = changes.map { c ->
-                if (c.key == GESTURE) c.copy(key = MiscSettingsFeed.WRIST_DOWN, before = c.before?.asSwitch(), after = c.after.asSwitch()) else c
-            },
-        )
-    }
-
-    private fun JSONObject.time(name: String): Long? = if (isNull(name)) null else getLong(name)
 
     companion object {
         const val PREFS = "setting_memory"
+
+        /** Only in a backup, and here from the moment it is restored until the app starts. */
+        const val CHOICES = "band_choices.json"
         private const val PHONE = "phone"
         private const val GESTURE = "misc_wrist_gesture"
         private const val MAX_CHANGES = 100
@@ -437,5 +399,93 @@ class SettingMemory(
         /** Read times are shown to the minute. */
         private const val SAME_READ_MS = 30_000L
         private const val ACK_MS = 8_000L
+
+        /**
+         * What only the app remembers of its bands, for a backup: the choices they take and never tell, and what was proven to work on
+         * them. The history of changes stays on this phone, as its page says. Null when there is nothing.
+         */
+        fun choices(context: Context): ByteArray? {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val bands = JSONObject()
+            (prefs.all.keys - PHONE).forEach { band ->
+                val r = load(prefs, band)
+                val chosen = r.deliveries.filterValues { it.what != null }
+                if (chosen.isEmpty() && r.proven.isEmpty()) return@forEach
+                bands.put(band, encode(SettingRecords(values = r.values.filterKeys { it in chosen }, deliveries = chosen, proven = r.proven)))
+            }
+            return if (bands.length() == 0) null else bands.toString().toByteArray()
+        }
+
+        private fun load(prefs: SharedPreferences, name: String): SettingRecords =
+            prefs.getString(name, null)?.let { raw ->
+                runCatching { decode(JSONObject(raw)).withoutGesture() }.onFailure { LogBook.w("Couldn't read the remembered settings", it) }.getOrNull()
+            } ?: SettingRecords()
+
+        private fun encode(r: SettingRecords): JSONObject = JSONObject()
+            .put("values", JSONObject().apply { r.values.forEach { (k, v) -> put(k, JSONObject().put("value", v.value).put("at", v.readAt)) } })
+            .put(
+                "deliveries",
+                JSONObject().apply {
+                    r.deliveries.forEach { (k, d) -> put(k, JSONObject().put("at", d.sentAt).put("outcome", d.outcome.name).put("ended", d.endedAt).put("what", d.what)) }
+                },
+            )
+            .put("proven", JSONArray(r.proven.toList()))
+            .put(
+                "changes",
+                JSONArray().apply {
+                    r.changes.forEach { c ->
+                        // A null leaves the name out.
+                        put(
+                            JSONObject().put("id", c.id).put("key", c.key).put("before", c.before).put("after", c.after)
+                                .put("at", c.at).put("outcome", c.outcome.name).put("ended", c.endedAt),
+                        )
+                    }
+                },
+            )
+
+        private fun decode(o: JSONObject): SettingRecords {
+            val values = o.getJSONObject("values")
+            val deliveries = o.getJSONObject("deliveries")
+            val proven = o.getJSONArray("proven")
+            val changes = o.getJSONArray("changes")
+            return SettingRecords(
+                values = values.keys().asSequence().associateWith { k -> values.getJSONObject(k).let { RememberedValue(it.getString("value"), it.getLong("at")) } },
+                deliveries = deliveries.keys().asSequence().associateWith { k ->
+                    deliveries.getJSONObject(k).let {
+                        Delivery(it.getLong("at"), SettingOutcome.valueOf(it.getString("outcome")), it.time("ended"), if (it.isNull("what")) null else it.getString("what"))
+                    }
+                },
+                proven = (0 until proven.length()).map(proven::getString).toSet(),
+                changes = (0 until changes.length()).map { i ->
+                    val c = changes.getJSONObject(i)
+                    SettingChange(
+                        id = c.getLong("id"),
+                        key = c.getString("key"),
+                        before = if (c.isNull("before")) null else c.getString("before"),
+                        after = c.getString("after"),
+                        at = c.getLong("at"),
+                        outcome = SettingOutcome.valueOf(c.getString("outcome")),
+                        endedAt = c.time("ended"),
+                    )
+                },
+            )
+        }
+
+        /**
+         * Until December 2026 the app took the switch for alerts with the wrist down for a gesture, and kept
+         * the band's own numbers for it: 1 for yes, 2 for no.
+         */
+        private fun SettingRecords.withoutGesture(): SettingRecords {
+            fun String.asSwitch() = (this == "1").toString()
+            return copy(
+                values = values.entries.associate { (key, v) -> if (key == GESTURE) MiscSettingsFeed.WRIST_DOWN to v.copy(value = v.value.asSwitch()) else key to v },
+                proven = proven.map { if (it == GESTURE) MiscSettingsFeed.WRIST_DOWN else it }.toSet(),
+                changes = changes.map { c ->
+                    if (c.key == GESTURE) c.copy(key = MiscSettingsFeed.WRIST_DOWN, before = c.before?.asSwitch(), after = c.after.asSwitch()) else c
+                },
+            )
+        }
+
+        private fun JSONObject.time(name: String): Long? = if (isNull(name)) null else getLong(name)
     }
 }

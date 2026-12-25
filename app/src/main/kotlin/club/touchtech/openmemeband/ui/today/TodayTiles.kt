@@ -52,6 +52,7 @@ import club.touchtech.openmemeband.ui.health.DayData
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.health.recordedSleepMinutes
+import club.touchtech.openmemeband.protocol.activity.MissingReadings
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -100,7 +101,7 @@ internal fun TileRow(tiles: List<String>, day: TileData) {
 private fun DayTile(tile: String, day: TileData, modifier: Modifier) {
     val d = day.data
     when (tile) {
-        "sleep" -> SleepSummary(d.date, day.extras?.night, day.extras?.inputs?.sleepMin, day.extras?.nightScore)
+        "sleep" -> SleepSummary(d.date, day.extras?.night, day.extras?.inputs?.sleepMin, day.extras?.nightScore, day.extras?.noNight)
         "activity" -> StepsTile(d, day.live, day.isToday, day.standingGoal)
         "active" -> ActiveTile(d.date, modifier)
         "light" -> day.light?.let { LightTile(it, modifier) }
@@ -345,7 +346,7 @@ private fun LightTile(day: LightDay, modifier: Modifier) {
 }
 
 @Composable
-private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score: NightScore?) {
+private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score: NightScore?, noNight: MissingReadings.Stretch?) {
     val c = Omb.colors
     val navigator = nav
     val clock = rememberClock()
@@ -362,6 +363,7 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score:
         }
         if (night == null) {
             Text(stringResource(R.string.today_no_sleep), style = Omb.text.rowSub, color = c.onSleepContainer)
+            noNight?.let { Text(it.nightText(), style = Omb.text.rowSub, color = c.onSleepContainer) }
         } else {
             // The whole night, in all its stretches, as the other cards have it; a nap only has its own.
             val measured = slept ?: night.session.recordedSleepMinutes
