@@ -15,10 +15,13 @@ class WholeTrainingMonthsTest : WholeTexts() {
 
     private fun first(back: Int): LocalDate = YearMonth.now().minusMonths(back.toLong()).atDay(1)
 
-    /** Rides of twenty-two hours, so many that a month takes four figures of kilometres, and the two longest names. */
+    /**
+     * Rides of twenty-two hours, so many that a month takes four figures of kilometres and all of them five, and the two longest names.
+     * No more months than these: at the largest text the tab has to end inside the window also on the first days of a month, when this week has a ride too.
+     */
     private fun hard() {
-        for (back in 0..11) store.putDone(at(0, 5, first(back)), RIDE, seconds = 79_200, metres = 680_400 - back * 1_000)
-        for (day in 2..5) store.putDone(at(0, 5, first(1).plusDays(day.toLong())), RIDE, seconds = 79_200, metres = 680_400)
+        for (back in 0..7) store.putDone(at(0, 5, first(back)), RIDE, seconds = 79_200, metres = 780_400 - back * 1_000)
+        for (day in 2..5) store.putDone(at(0, 5, first(1).plusDays(day.toLong())), RIDE, seconds = 79_200, metres = 780_400)
         store.putDone(at(0, 5, first(2).plusDays(3)), ICE_SKATING, seconds = 19_800)
         store.putDone(at(6, 0, first(2).plusDays(3)), CORE, seconds = 19_800)
     }
