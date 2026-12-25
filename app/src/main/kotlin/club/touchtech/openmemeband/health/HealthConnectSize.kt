@@ -4,14 +4,17 @@ import androidx.health.connect.client.records.CyclingPedalingCadenceRecord
 import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.PowerRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsCadenceRecord
+import kotlin.reflect.KClass
 
 /**
- * How much goes to Health Connect at once. Android takes no record of over 1 MB and no call of over 5 MB, and says so with the same failure as when
- * it is busy: sent anyway, a workout too long would stop everything after it, in every export to come.
+ * How much goes to Health Connect at once, and how much comes back. Android takes no record of over 1 MB and no call of over 5 MB, and says so with
+ * the same failure as when it is busy: sent anyway, a workout too long would stop everything after it, in every export to come. What it hands over
+ * has no such limit but the app's memory.
  */
 internal object HealthConnectSize {
     /** Each place takes 48 bytes there. These are the seconds of five hours, in 864 KB. */
@@ -38,6 +41,17 @@ internal object HealthConnectSize {
             room -= bytes
         }
         return calls
+    }
+
+    /**
+     * How many records of [type] to ask for at once. This app's own workouts come back too, each with every place of its route: in one answer, those
+     * of a year of daily walks take more memory than an app may have.
+     */
+    fun page(type: KClass<out Record>): Int = when (type) {
+        ExerciseSessionRecord::class -> 10
+        // A value every second, in some apps, for as long as the workout lasts.
+        SpeedRecord::class, StepsCadenceRecord::class, CyclingPedalingCadenceRecord::class, PowerRecord::class -> 100
+        else -> 1_000
     }
 
     /** No less than what [record] takes there. What it says of itself is short, and only its lists grow. */

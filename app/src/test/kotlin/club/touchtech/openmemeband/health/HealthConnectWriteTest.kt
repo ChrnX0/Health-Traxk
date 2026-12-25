@@ -305,6 +305,92 @@ class HealthConnectWriteTest {
         assertEquals(1, connect.there<SleepSessionRecord>().size)
     }
 
+    /** Notes two sets, the last one [length] seconds after the session began. */
+    private fun lift(start: Long, reps: Int = 10, length: Long = 600) = StrengthLogStore.change(app, start) {
+        val sets = listOf(StrengthLog.Entry(reps, 60.0, start + length / 2), StrengthLog.Entry(8, 65.0, start + length))
+        it.copy(exercises = listOf(StrengthLog.Exercise("Supino reto", sets)))
+    }
+
+    /** Another app has a strength session too, [length] seconds long. */
+    private suspend fun othersLift(start: Long, length: Long = 570) = connect.from("com.other") {
+        insertRecords(
+            listOf(
+                ExerciseSessionRecord(
+                    Instant.ofEpochSecond(start + 20), ZoneOffset.UTC, Instant.ofEpochSecond(start + 20 + length), ZoneOffset.UTC, Metadata.manualEntry("lift-$start", 1),
+                    ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
+                ),
+            ),
+        )
+    }
+
+    private suspend fun lifts() = ids(connect.there<ExerciseSessionRecord>())
+
+    @Test
+    fun `an old strength session another app has stays out until everything is sent again`() = runBlocking {
+        val shared = hour - 200 * 86_400L
+        val own = shared + 86_400
+        lift(shared)
+        lift(own)
+        othersLift(shared)
+        repeat(2) {
+            export.export()
+            assertEquals(setOf("strength-$own"), lifts())
+        }
+        export.skipShared = false
+        export.export()
+        assertEquals("no longer held back", setOf("strength-$shared", "strength-$own"), lifts())
+        export.skipShared = true
+        export.export()
+        assertEquals("held back again", setOf("strength-$own"), lifts())
+        connect.takenBackBy<ExerciseSessionRecord>("com.other")
+        export.export()
+        assertEquals("not asked again", setOf("strength-$own"), lifts())
+        export.export(full = true)
+        assertEquals("the other app's is gone", setOf("strength-$shared", "strength-$own"), lifts())
+    }
+
+    @Test
+    fun `a strength session is taken back when another app writes it later, and when corrected it is the same as theirs`() = runBlocking {
+        val old = hour - 200 * 86_400L
+        lift(hour)
+        lift(old)
+        othersLift(old, length = 3_500)
+        export.export()
+        assertEquals("ten minutes aren't their hour", setOf("strength-$old", "strength-$hour"), lifts())
+        othersLift(hour)
+        export.export()
+        assertEquals(setOf("strength-$old"), lifts())
+        lift(old, reps = 12, length = 3_000)
+        export.export()
+        assertEquals(emptySet<String>(), lifts())
+    }
+
+    @Test
+    fun `a strength session sent while the others' couldn't be read is held against them later`() = runBlocking {
+        val old = hour - 200 * 86_400L
+        lift(old)
+        othersLift(old)
+        connect.fake.overrides.readRecords = Stub { request -> if (request?.recordType == ExerciseSessionRecord::class) error("busy") else null }
+        export.export()
+        connect.fake.overrides.readRecords = null
+        assertEquals(setOf("strength-$old"), lifts())
+        export.export()
+        assertEquals(emptySet<String>(), lifts())
+    }
+
+    @Test
+    fun `on a new phone a strength session goes, though another app had it on the old one`() = runBlocking {
+        val old = hour - 200 * 86_400L
+        lift(old)
+        othersLift(old)
+        export.export()
+        assertEquals(emptySet<String>(), lifts())
+        connect.takenBackBy<ExerciseSessionRecord>("com.other")
+        connect.installation = "new phone"
+        HealthConnectExport(app, store, connect) { 180 }.export()
+        assertEquals(setOf("strength-$old"), lifts())
+    }
+
     private fun night(start: Long, end: Long, source: Int = 8) = HealthStore.Sleep(start, end, -10_800, 61, 302, 93, 14, 77, 55, 96, false, source)
 
     @Test

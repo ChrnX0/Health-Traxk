@@ -20,10 +20,14 @@ import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
+import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.testing.stubs.Stub
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -51,6 +55,7 @@ class HealthConnectLimitsTest {
     fun open() {
         app.deleteDatabase("health.db")
         app.getSharedPreferences("health_connect", Context.MODE_PRIVATE).edit().clear().commit()
+        StrengthLogStore.sessions(app).forEach { StrengthLogStore.delete(app, it.id) }
         store = HealthStore(app)
         connect.fake.overrides.insertRecords = Stub { records -> AndroidLimits.check(records.filterIsInstance<Record>()); null }
         export = HealthConnectExport(app, store, connect) { 180 }.apply { enabled = true }
@@ -104,6 +109,57 @@ class HealthConnectLimitsTest {
         val said = export.exportAll()
         assertTrue(said, said.startsWith("Exported"))
         days.forEach { assertEquals(3 * 3_600, route(it).size) }
+    }
+
+    @Test
+    fun `its own workouts come back a few at a time`() = runBlocking {
+        fun few(what: String) {
+            assertTrue("$what: ${connect.mostPlaces} places in one answer", connect.mostPlaces in 1..20 * 3_600)
+            connect.mostPlaces = 0
+        }
+        suspend fun sendAll() = export.exportAll().let { assertTrue(it, it.startsWith("Exported")) }
+        repeat(30) { walk(hour - (it + 1) * 86_400L, hours = 1) }
+        sendAll()
+        few("what an app just installed looks at")
+        val mirror = HealthConnectMirror(app, store, connect)
+        othersWalk(1..25)
+        mirror.pull()
+        few("the first read of what others wrote")
+        assertEquals(25, store.externalCounts()["exercise"])
+        sendAll()
+        othersWalk(26..50)
+        connect.mostPlaces = 0
+        mirror.pull()
+        few("what changed since")
+        assertEquals(50, store.externalCounts()["exercise"])
+    }
+
+    /** Another app has a walk on each of these [days] before this one. */
+    private suspend fun othersWalk(days: IntRange) = connect.from("com.other") {
+        insertRecords(
+            days.map { day ->
+                val start = Instant.ofEpochSecond(hour - day * 86_400L + 7_200)
+                ExerciseSessionRecord(
+                    start, ZoneOffset.UTC, start.plusSeconds(1_800), ZoneOffset.UTC, Metadata.manualEntry("walk-$day", 1), ExerciseSessionRecord.EXERCISE_TYPE_WALKING,
+                )
+            },
+        )
+    }
+
+    @Test
+    fun `an old strength session doesn't bring every workout since then back at each export`() = runBlocking {
+        fun lift(at: Long) = StrengthLogStore.change(app, at) {
+            it.copy(exercises = listOf(StrengthLog.Exercise("Supino reto", listOf(StrengthLog.Entry(10, 60.0, at + 300), StrengthLog.Entry(8, 65.0, at + 600)))))
+        }
+        repeat(30) { walk(hour - (it + 1) * 86_400L, hours = 1) }
+        lift(hour - 31 * 86_400L)
+        lift(hour)
+        export.exportAll()
+        assertEquals(32, connect.there<ExerciseSessionRecord>().size)
+        connect.places = 0
+        assertEquals("Nothing to export", export.export())
+        assertTrue("${connect.places / 3_600} walks came back", connect.places <= 6 * 3_600)
+        assertEquals(32, connect.there<ExerciseSessionRecord>().size)
     }
 
     @Test
