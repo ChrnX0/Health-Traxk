@@ -35,10 +35,10 @@
         <item quantity="other">%1$d vezes por hora</item>
     </plurals>
     <string name="move_under_one">menos de 1\u00A0vez por hora</string>
-    <string name="move_within">No seu normal das últimas 6\u00A0semanas, de %1$d a %2$d.</string>
-    <string name="move_above">Acima do seu normal das últimas 6\u00A0semanas, de %1$d a %2$d.</string>
-    <string name="move_below">Abaixo do seu normal das últimas 6\u00A0semanas, de %1$d a %2$d.</string>
-    <string name="move_dots">As noites anteriores foram de %1$d a %2$d vezes por hora</string>
+    <string name="move_within">No seu normal das últimas 6\u00A0semanas, de %1$d\u00A0a\u00A0%2$d.</string>
+    <string name="move_above">Acima do seu normal das últimas 6\u00A0semanas, de %1$d\u00A0a\u00A0%2$d.</string>
+    <string name="move_below">Abaixo do seu normal das últimas 6\u00A0semanas, de %1$d\u00A0a\u00A0%2$d.</string>
+    <string name="move_dots">As noites anteriores foram de %1$d\u00A0a\u00A0%2$d vezes por hora</string>
     <string name="move_total">Seu braço se mexeu por %1$s ao todo.</string>
     <string name="move_still">O maior tempo parado foi de %1$s, das %2$s às %3$s.</string>
     <string name="move_still_length">O maior tempo parado foi de %1$s.</string>

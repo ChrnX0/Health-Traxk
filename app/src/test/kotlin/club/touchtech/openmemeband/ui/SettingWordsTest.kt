@@ -123,6 +123,24 @@ class SettingWordsTest : RealApp() {
     }
 
     @Test
+    fun `how often an app may vibrate is said in words that go together`() {
+        openConnected()
+        go(Route.AppRules("com.example.chat"))
+        assertUnder("Vibrar no máximo uma vez a cada", "Sem limite")
+        assertSees("Repetir Nunca")
+        tap("Mais, Repetir")
+        assertSees("Repetir 1 vez")
+        assertSees("A cada 5 min")
+    }
+
+    @Test
+    fun `the band's language is told without a parenthesis inside another`() {
+        openConnected()
+        go(Route.DisplayLock)
+        assertSees("Igual ao celular: português (Brasil) · muda junto com ele")
+    }
+
+    @Test
     fun `with large text the alarm tile keeps its whole word`() {
         band.alarms.clear()
         open(fontScale = 1.29f)

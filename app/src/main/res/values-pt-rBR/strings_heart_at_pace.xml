@@ -17,7 +17,7 @@
     <string name="hpace_second">Segunda metade</string>
     <string name="hpace_how_line">Correr mais rápido pede mais batimento, e os dois sobem juntos em linha reta. A linha começa no batimento de quem só está em pé: o seu de repouso mais 26\u00A0bpm. O app leva cada corrida por ela até o ritmo desta.</string>
     <string name="hpace_how_alike" formatted="false">Entram até 10\u00A0corridas anteriores do mesmo esporte, de tamanho parecido e com ritmo até 20% diferente. O seu normal é o valor do meio entre elas.</string>
-    <string name="hpace_how_day">No mesmo ritmo o batimento muda de 3 a 5\u00A0bpm de um dia para o outro até em testes controlados, e sobe mais com calor e com subida. Por isso o app só fala em mudança a partir de %1$d\u00A0bpm.</string>
+    <string name="hpace_how_day">No mesmo ritmo o batimento muda de 3\u00A0a\u00A05\u00A0bpm de um dia para o outro até em testes controlados, e sobe mais com calor e com subida. Por isso o app só fala em mudança a partir de %1$d\u00A0bpm.</string>
     <string name="hpace_how_halves">Os primeiros 10\u00A0minutos ficam de fora. O resto é dividido ao meio, sem contar as paradas. Em treinos longos é comum o batimento subir sem o ritmo mudar: o corpo esquenta e perde água.</string>
     <string name="hpace_how_treadmill">Na esteira a distância é uma estimativa da pulseira, e por isso o ritmo também.</string>
     <string name="hpace_how_limits">Uma corrida sozinha não prova nada: veja para onde vão os pontos ao longo de várias. O número não é um exame e não diz nada sobre a saúde do coração.</string>

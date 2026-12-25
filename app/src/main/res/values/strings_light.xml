@@ -17,7 +17,7 @@
     <string name="light_brightest">Brightest</string>
     <string name="light_brightest_at">Brightest, at %1$s</string>
     <string name="light_lux">%1$s\u00A0lux</string>
-    <string name="light_lux_range">%1$s to %2$s\u00A0lux</string>
+    <string name="light_lux_range">%1$s\u00A0to\u00A0%2$s\u00A0lux</string>
     <string name="light_lux_up_to">up to %1$s\u00A0lux</string>
     <string name="light_lux_from">%1$s\u00A0lux or more</string>
     <string name="light_few">Too few minutes measured outside sleep to say how much light this day had.</string>
@@ -57,7 +57,7 @@
     <string name="light_how_average">The average is of the days with 10\u00A0hours or more measured outside sleep, without today.</string>
     <string name="light_rhythm">The rhythm of your days</string>
     <string name="light_rhythm_hours">Movement of each hour over the %1$d\u00A0days</string>
-    <string name="light_average_range">average of %1$s, from %2$s to %3$s</string>
+    <string name="light_average_range">average of %1$s, from %2$s\u00A0to\u00A0%3$s</string>
     <string name="light_less">less</string>
     <string name="light_more">more movement</string>
     <string name="light_blank">blank: not measured</string>
@@ -67,7 +67,7 @@
     <string name="light_breaks">Breaks in the day</string>
     <string name="light_breaks_sub">near 0: a single block; near 2: changes all the time</string>
     <string name="light_contrast">Contrast</string>
-    <string name="light_contrast_sub">between the most active hours and the stillest, from 0 to 1</string>
+    <string name="light_contrast_sub">between the most active hours and the stillest, from 0\u00A0to\u00A01</string>
     <string name="light_still_hours">5\u00A0stillest hours</string>
     <string name="light_active_hours">10\u00A0most active hours</string>
     <string name="light_begin_at">begin at</string>

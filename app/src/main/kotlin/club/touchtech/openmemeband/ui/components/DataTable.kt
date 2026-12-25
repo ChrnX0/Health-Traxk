@@ -30,7 +30,7 @@ fun DataTableSheet(title: String, rows: List<TableRow>, onDismiss: () -> Unit) {
                 if (i > 0) HorizontalDivider(color = Omb.colors.textSecondary.copy(alpha = 0.2f))
                 Column(Modifier.fillMaxWidth().saidAsOne()) {
                     Text(row.label, style = Omb.text.rowTitle, color = Omb.colors.text)
-                    Text(row.value, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                    WholeText(row.value, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 }
             }
         }

@@ -25,7 +25,7 @@
     <string name="lift_set_reps">Reps in a set</string>
     <string name="lift_session_reps">Reps in the session</string>
     <string name="lift_last">Last session: %1$s</string>
-    <string name="lift_chart">The line goes from %1$s to %2$s. The solid dots beat the record of their time.</string>
+    <string name="lift_chart">The line goes from %1$s\u00A0to\u00A0%2$s. The solid dots beat the record of their time.</string>
     <string name="lift_by_reps">Heaviest load by reps</string>
     <string name="lift_sessions_title">Sessions</string>
     <string name="lift_to_beat">Record: %1$s</string>

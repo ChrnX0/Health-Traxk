@@ -50,6 +50,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeLines
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onDays
@@ -587,5 +588,5 @@ private fun ExperimentNights(title: String, days: List<Long>, minutes: Map<Long?
     val date = ShortDate.WEEKDAY.format(uiLocale())
     val lines = days.map { day -> "${date.format(LocalDate.ofEpochDay(day))}: ${minutes[day]?.let { hm(it) } ?: "—"}" }
     Text("$title (${days.size})", style = Omb.text.meta, color = Omb.colors.text)
-    if (lines.isNotEmpty()) Text(lines.joinToString("\n"), style = Omb.text.meta, color = Omb.colors.textSecondary)
+    if (lines.isNotEmpty()) WholeLines(lines.joinToString("\n"), Omb.text.meta, Omb.colors.textSecondary)
 }

@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.startOfRange
 
 /** Past nights whose "did I follow it" can still be corrected. */
 private const val NIGHTS_TO_MARK = 3
@@ -85,7 +86,7 @@ internal fun TrialCard(state: DiscoveriesViewModel.State, model: DiscoveriesView
 
 @Composable
 private fun side(factor: String, with: Boolean): String =
-    stringResource(if (with) R.string.disc_trial_with else R.string.disc_trial_without, factorName(factor))
+    stringResource(if (with) R.string.disc_trial_with else R.string.disc_trial_without, factorName(factor, inside = true))
 
 @Composable
 private fun RunningTrial(trial: DiscoveryStore.Trial, tonight: Long, model: DiscoveriesViewModel) {
@@ -95,7 +96,7 @@ private fun RunningTrial(trial: DiscoveryStore.Trial, tonight: Long, model: Disc
     if (next != null) {
         Finding(
             stringResource(R.string.disc_trial_tonight, side(trial.factor, next.withFactor)),
-            stringResource(R.string.disc_trial_progress, done + 1, nights.size, metricName(trial.plan.metric)),
+            stringResource(R.string.disc_trial_progress, done + 1, nights.size, metricName(trial.plan.metric, inside = true)),
         )
     } else {
         Finding(stringResource(R.string.disc_trial_waiting))
@@ -114,12 +115,13 @@ private fun RunningTrial(trial: DiscoveryStore.Trial, tonight: Long, model: Disc
 @Composable
 private fun TrialResult(trial: DiscoveryStore.Trial, result: SelfTrial.Result) {
     val metric = trial.plan.metric
-    val title = stringResource(R.string.disc_trial_pair, factorName(trial.factor), metricName(metric))
+    val title = stringResource(R.string.disc_trial_pair, factorName(trial.factor), metricName(metric, inside = true))
     val effect = result.effect
     if (effect == null) {
         Finding(title, stringResource(R.string.disc_trial_not_enough, result.blocks, SelfTrial.MIN_BLOCKS))
         return
     }
+    val high = difference(metric, effect.high)
     val answer = stringResource(
         when (result.answer) {
             SelfTrial.Answer.RAISES -> R.string.disc_trial_raises
@@ -128,11 +130,12 @@ private fun TrialResult(trial: DiscoveryStore.Trial, result: SelfTrial.Result) {
             SelfTrial.Answer.UNKNOWN, SelfTrial.Answer.NOT_ENOUGH -> R.string.disc_trial_unknown
         },
         difference(metric, effect.value),
-        difference(metric, effect.low),
-        difference(metric, effect.high),
+        startOfRange(difference(metric, effect.low), high),
+        high,
         counted(R.plurals.count_nights, effect.nights),
+        factorName(trial.factor, inside = true),
     )
-    Finding(title, if (result.notFollowed > 0) answer + "\n" + stringResource(R.string.disc_trial_skipped, result.notFollowed) else answer)
+    Finding(title, if (result.notFollowed > 0) answer + "\n" + counted(R.plurals.disc_trial_skipped, result.notFollowed) else answer)
 }
 
 @Composable

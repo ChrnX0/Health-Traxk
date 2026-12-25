@@ -32,7 +32,7 @@
     <string name="records_how_impossible">A distance or a climb that nobody can do is left out: on foot, faster than the world record for that distance; in other sports, over 72\u00A0km/h on average for the whole workout; and climbing more than 42\u00A0m per minute.</string>
     <string name="records_how_times">The best time over a distance is that of the fastest stretch of that length, anywhere in a workout on foot or by bike that has a GPS route. Stops within it count. If any stretch is too fast to be true, such as 1\u00A0km on foot under the world record, none of that workout\'s times count.</string>
     <string name="records_how_down">Going down helps: “39\u00A0m downhill” is how much lower the stretch ended. In road running, a time only counts as a record on a course that drops no more than 1\u00A0m per kilometre.</string>
-    <string name="records_how_gps" formatted="false">GPS has errors too: in a test of 8 sports watches, the distance was off by 3% to 6% on average. A record won by a little may be nothing more than that.</string>
+    <string name="records_how_gps" formatted="false">GPS has errors too: in a test of 8 sports watches, the distance was off by 3%\u00A0to\u00A06% on average. A record won by a little may be nothing more than that.</string>
     <string name="records_how_out">If a workout was left running or measured wrong, open its page and tap “Leave out of the records”.</string>
 
     <!-- The best times within one workout. -->
@@ -43,6 +43,6 @@
     <string name="times_how_stretch">Each time is that of the fastest stretch of that length, wherever in the workout it was. So the best 1\u00A0km may be faster than every split.</string>
     <string name="times_how_stops">Stops within the stretch count, as they do in a race.</string>
     <string name="times_how_whole">Only a distance gone in full has a time: 4.96\u00A0km reads 5.0\u00A0km on the page, and has no time over 5\u00A0km.</string>
-    <string name="times_how_wrong" formatted="false">The times come from the GPS route, fitted to the workout\'s distance. There are none when the two don\'t agree, or when any stretch is too fast to be true. If GPS missed the fastest part, its time is missing. GPS has errors too: in a test of 8 sports watches, the distance was off by 3% to 6% on average, so a few seconds more or less may be nothing more than that.</string>
+    <string name="times_how_wrong" formatted="false">The times come from the GPS route, fitted to the workout\'s distance. There are none when the two don\'t agree, or when any stretch is too fast to be true. If GPS missed the fastest part, its time is missing. GPS has errors too: in a test of 8 sports watches, the distance was off by 3%\u00A0to\u00A06% on average, so a few seconds more or less may be nothing more than that.</string>
     <string name="times_how_down" formatted="false">Going down makes a time better than it would be on the level. A stretch says so when it ended at least 20\u00A0m lower and dropped 1% or more.</string>
 </resources>

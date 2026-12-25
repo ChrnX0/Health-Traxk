@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Override Compose's literal translations for modal bottom sheets. -->
+    <!-- What a screen reader says of Material's own sheets and calendar, in the words of the app. The names are Material's: no code of the app has them. -->
     <string name="close_sheet">Fechar painel</string>
-    <string name="m3c_bottom_sheet_dismiss_description">Fechar painel inferior</string>
+    <string name="m3c_bottom_sheet_dismiss_description">Fechar painel</string>
+    <string name="m3c_bottom_sheet_pane_title">Painel</string>
+    <string name="m3c_date_picker_switch_to_input_mode">Digitar a data</string>
+    <string name="m3c_date_picker_switch_to_calendar_mode">Escolher no calendário</string>
+    <string name="m3c_date_picker_switch_to_year_selection">Escolher outro ano</string>
+    <string name="m3c_date_picker_switch_to_day_selection">Voltar aos dias do mês</string>
+    <string name="m3c_date_picker_year_picker_pane_title">Escolha o ano</string>
+    <string name="m3c_date_input_invalid_for_pattern">Escreva a data assim: %1$s</string>
+    <string name="m3c_date_input_invalid_year_range">O ano precisa ficar entre %1$s e %2$s</string>
 </resources>

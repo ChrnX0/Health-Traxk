@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.FitText
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.control.GoalConflict
 import club.touchtech.openmemeband.ui.control.goalsDiffer
@@ -246,7 +247,7 @@ internal fun ProfileEditorSheet(
         // Only complain once something's been typed; a fresh editor just has Save disabled.
         if (parsed == null && (height.isNotBlank() || weight.isNotBlank())) {
             val most = listOf(GoalKind.STEPS, GoalKind.CALORIES, GoalKind.STANDING).map { formatInt(it.max) }
-            Text(stringResource(R.string.prof_invalid, most[0], most[1], most[2]), style = Omb.text.rowSub, color = Omb.colors.error)
+            WholeText(stringResource(R.string.prof_invalid, most[0], most[1], most[2]), style = Omb.text.rowSub, color = Omb.colors.error)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(stringResource(R.string.alarms_save), { parsed?.let(onSave) }, Modifier.fillMaxWidth(), large = true, enabled = parsed != null)

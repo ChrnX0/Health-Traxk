@@ -29,6 +29,7 @@ import club.touchtech.openmemeband.health.NightLow
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
@@ -53,7 +54,7 @@ internal fun NightLowCard(low: NightLow, zone: ZoneId) {
             Text(stringResource(R.string.low_at, clock.format(Instant.ofEpochSecond(low.heart.lowestAt))), Modifier.alignByBaseline(), style = Omb.text.body, color = c.textSecondary)
         }
         val usual = low.usual
-        Text(
+        WholeText(
             when (low.position) {
                 null -> stringResource(R.string.low_learning, PersonalRange.MIN_NIGHTS)
                 PersonalRange.Position.WITHIN -> stringResource(R.string.low_within, usual!!.low.roundToInt(), usual.high.roundToInt())
