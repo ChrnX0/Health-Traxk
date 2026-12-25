@@ -932,6 +932,21 @@ class PhoneWorkoutTest {
         assertEquals("its pulse is there in time", emptyList<Boolean>(), pulseWanted)
     }
 
+    /** The phone finds out up to a minute and a half after the band's last word, and the way goes on without either. */
+    @Test
+    fun `out of reach begins with the band's last word, also after the app was closed`() = runTest {
+        begun(OUTDOOR_RUN)
+        pass(60, moving = true)
+        val last = SystemClock.elapsedRealtime().also { link.heardAt = it }
+        wrist.hushed = true
+        pass(50, moving = true)
+        carryAway()
+        assertEquals(last, live!!.lostAt)
+        pass(120, moving = true)
+        closedAndOpened(away = 20)
+        assertEquals(last, live!!.lostAt)
+    }
+
     @Test
     fun `paused, it comes back paused`() = runTest {
         begun()

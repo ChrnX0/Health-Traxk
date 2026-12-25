@@ -141,6 +141,25 @@ class WholeWorkoutTest : RealUse() {
         assertGone("SEM CONTATO")
     }
 
+    /** The band falls silent at once. The phone needs a while to find out, and goes on as if nothing had happened. */
+    @Test
+    fun `out of reach begins when the band was last heard`() {
+        use()
+        begin()
+        firstNumbers()
+        tap("Treinos")
+        assertSees("112")
+        band.carryAway(noticedAfterMs = 1_000)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(50))
+        assertTrue("${shade()}", await { "Sem contato" in shown() })
+        val workout = app.features.health.gps.state.value
+        val after = workout.lostAt!! - workout.pulseAt!!
+        assertTrue("$after ms after its last pulse", after in -1_000..2_000)
+        assertSees("SEM CONTATO")
+        val (minutes, seconds) = ((workout.lostAt!! - workout.startedAt!!) / 1_000).let { it / 60 to it % 60 }
+        assertEquals("the time stands where the last word left it", "%d:%02d".format(minutes, seconds), time())
+    }
+
     /** A band in a pause says nothing, so no number of its own tells that the workout is still there. */
     @Test
     fun `out of reach during a pause, it is still paused afterwards`() {

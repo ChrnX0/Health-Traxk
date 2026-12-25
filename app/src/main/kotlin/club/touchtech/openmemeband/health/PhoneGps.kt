@@ -5,6 +5,7 @@ import android.location.Location
 import android.os.SystemClock
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.lastHeard
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.GpsLoan
 import club.touchtech.openmemeband.protocol.activity.LiveSession
@@ -66,7 +67,7 @@ class PhoneGps(
         val note: String? = null,
         /** What the app works out while it runs; null before the band's first numbers. */
         val session: LiveSession.Snapshot? = null,
-        /** When the link dropped mid-workout, while nobody knows whether it still runs ([running] is false then). */
+        /** When the band was last heard before the link dropped, while nobody knows whether it still runs ([running] is false then). */
         val lostAt: Long? = null,
         /** Begun by the phone ([PhoneWorkout]), which goes on with it out of the band's reach: [running] stays true then. */
         val byPhone: Boolean = false,
@@ -113,7 +114,7 @@ class PhoneGps(
     private var pulseWatch: Job? = null
     private var lostTimer: Job? = null
 
-    /** When the link dropped mid-workout; its stats after that mean it still runs. */
+    /** When the band was last heard before the link dropped mid-workout; its stats after that mean it still runs. */
     private var cutAt: Long? = null
     private var session = LiveSession(null)
 
@@ -190,9 +191,10 @@ class PhoneGps(
         stop("band disconnected")
         // Said again on every step of the reconnecting; only the first one cuts the workout.
         if (!_state.value.running) return
-        val now = SystemClock.elapsedRealtime()
-        ended(lostAt = now)
-        waitForBand(now)
+        keep(now = true)
+        val last = connection.lastHeard()
+        ended(lostAt = last)
+        waitForBand(last)
     }
 
     /** Out of reach [since] then. The band has a while to come back and show that the workout goes on. */
@@ -216,7 +218,7 @@ class PhoneGps(
         keptAt = clock
         KeptWorkout(
             s.sport, s.startedAt, s.pausedAt, s.kcal, s.distanceM, startedOn, startedOnClock, begun, heardStats,
-            loan = replied.takeIf { s.active }, session = s.session?.let { session.save() }, seen = clock,
+            loan = replied.takeIf { s.active }, session = s.session?.let { session.save() }, seen = connection.lastHeard(clock),
         ).write(context)
     }
 
@@ -447,21 +449,24 @@ class PhoneGps(
         if (forgotten) pulses.letGo() else pulses.look(now)
     }
 
-    /** Without the phone's location nothing else notices a workout whose end never arrives. */
+    /**
+     * Without the phone's location nothing else notices a workout whose end never arrives. One that says nothing at all may be out
+     * of reach, which ends nothing: a workout is over once the band goes on about other things, as it does when it is asked.
+     */
     private fun watchQuiet() {
         quietWatch?.cancel()
         val since = SystemClock.elapsedRealtime()
         quietWatch = watch(QUIET_CHECK_MS) {
             val s = _state.value
-            val now = SystemClock.elapsedRealtime()
+            val heard = connection.lastHeard()
             val quiet = !s.active && s.pausedAt == null &&
-                if (heardStats) now - maxOf(lastStats, saidAt) > STATS_TIMEOUT_MS else now - maxOf(since, saidAt) > NO_STATS_TIMEOUT_MS
+                if (heardStats) heard - maxOf(lastStats, saidAt) > STATS_TIMEOUT_MS else heard - maxOf(since, saidAt) > NO_STATS_TIMEOUT_MS
             if (quiet) wentQuiet()
             !quiet
         }
     }
 
-    /** Silent for so long that it is taken as over. Should it speak again, it goes on, with its GPS. */
+    /** No word of it for so long that it is taken as over. Should there be one again, it goes on, with its GPS. */
     private fun wentQuiet() {
         if (_state.value.active) loan.cut(answered = replied)
         stop("nothing heard of the workout for too long")
@@ -641,7 +646,7 @@ class PhoneGps(
             // Paused, the band can go quiet without the workout being over; only a very long pause is a lost end.
             // The same goes for a workout that began and never sent any numbers: its silence says nothing.
             val limit = if (_state.value.pausedAt != null || (begun && !heardStats)) PAUSE_TIMEOUT_MS else STATS_TIMEOUT_MS
-            val quiet = SystemClock.elapsedRealtime() - maxOf(lastStats, saidAt) > limit
+            val quiet = connection.lastHeard() - maxOf(lastStats, saidAt) > limit
             if (quiet) {
                 wentQuiet()
                 onFinished()
