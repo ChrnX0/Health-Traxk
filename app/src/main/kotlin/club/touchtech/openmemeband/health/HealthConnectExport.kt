@@ -378,6 +378,7 @@ class HealthConnectExport internal constructor(
                 moveHistory(before, before.copy(failed = true))
                 return@withLock false
             }
+            correctBreathingOnce(writes)
             if (before.next == null) {
                 // The plans are among them, and a workout can only point at one that is there.
                 moveHistory(before, before.after(before.from, writeUserNotes(writes, force = true, since = 0L)))
@@ -953,8 +954,9 @@ class HealthConnectExport internal constructor(
             val client = client()
             client.deleteRecords(type, TimeRangeFilter.before(Instant.now()))
             val version = System.currentTimeMillis()
-            // The nights since the last export go with this one.
-            val sent = shownBreathing(0, prefs.getLong("last", 0L) / 1000).map { b -> b.record { Metadata.autoRecorded(DEVICE, "health-traxk-$it", version) } }
+            // The nights after these go with what is to be sent.
+            val until = maxOf(prefs.getLong("last", 0L) / 1000, _history.value?.next ?: 0L)
+            val sent = shownBreathing(0, until).map { b -> b.record { Metadata.autoRecorded(DEVICE, "health-traxk-$it", version) } }
             HealthConnectSize.calls(sent).forEach { insert(client, it) }
             prefs.edit().putString("breathing_corrected", access.installation).apply()
         } catch (failure: CancellationException) {
