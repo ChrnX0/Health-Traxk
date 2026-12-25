@@ -55,6 +55,7 @@ import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -293,7 +294,7 @@ internal fun NightLightCard(day: LightDay, night: LightMovement.Night, clock: Cl
 private fun StretchColumn(name: String, light: LightMovement.Stretch?, most: Int, clock: Clock?) {
     val c = Omb.colors
     Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(name, style = noteStyle(), color = c.textSecondary)
+        Text(name, Modifier.nameOfCell(), style = noteStyle(), color = c.textSecondary)
         FigureText(light?.let { luxText(it.median) }, OmbType.figureM, c.text, told = true)
         val says = when {
             light == null -> stringResource(R.string.active_few)

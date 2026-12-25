@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.inLine
+import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.labelWidth
 import androidx.compose.ui.unit.Density
@@ -1629,7 +1630,7 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
 private fun VitalTile(icon: Int, value: String?, label: String, tint: Color) {
     val c = Omb.colors
     Column(Modifier.clip(OmbShapes.group).background(c.surfaceContainer).saidAsOne().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.nameOfCell(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(icon), null, Modifier.size(16.dp), tint = tint)
             Text(label, style = Omb.text.rowSub, color = c.textSecondary)
         }

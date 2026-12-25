@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Button
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.FigureRow
@@ -42,7 +43,9 @@ import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
+import club.touchtech.openmemeband.ui.today.StatCard
 import club.touchtech.openmemeband.ui.trends.AnswerText
+import club.touchtech.openmemeband.ui.workouts.StatGrid
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -117,6 +120,48 @@ class RoomForWordsTest : RealApp() {
             lines.size
         }
         assertEquals(listOf(1, 2, 3), lines.distinct())
+    }
+
+    /** "Frequência cardíaca média" takes two lines beside "Ritmo médio": its figure stood one line under the other. */
+    @Test
+    fun `figures side by side stand on one line, however many their names take`() {
+        val cells = listOf("Ritmo médio" to "5:41 /km", "Frequência cardíaca média" to "−3 bpm", "Tempo" to "1h 12m", "Distância" to "+180 m")
+        show { StatGrid(cells, 2, Omb.colors.textSecondary, Omb.colors.text, rowGap = 12.dp) }
+        val lines = (400 downTo 200 step 10).flatMap { room ->
+            within(room.dp)
+            cells.chunked(2).map { line ->
+                val names = line.map { at(it.first)!! }
+                val figures = line.map { at(it.second)!! }
+                assertEquals("in $room dp the names begin together", names[0].top, names[1].top, 0f)
+                // Right under the taller name, with no empty line where both take one.
+                figures.forEach { assertEquals("in $room dp, $line", names.maxOf(Rect::bottom), it.top, 0.5f) }
+                names.map { it.height }.distinct().size
+            }
+        }
+        assertEquals("a name of one line beside one of two, and two alike", setOf(1, 2), lines.toSet())
+    }
+
+    /** The names of a line change when its data comes in: "Média" and then "Média sem hoje". */
+    @Test
+    fun `figures side by side stay on one line when a name changes`() {
+        var name by mutableStateOf("Média")
+        val grids = listOf<@Composable (List<Pair<String, String>>) -> Unit>(
+            { StatGrid(it, 2, Omb.colors.textSecondary, Omb.colors.text, rowGap = 12.dp) },
+            { (one, two) -> AdaptiveCards({ m -> StatCard(R.drawable.ic_flag, one.first, one.second, m) }, { m -> StatCard(R.drawable.ic_flag, two.first, two.second, m) }) },
+        )
+        grids.forEachIndexed { i, grid ->
+            name = "Média"
+            show { grid(listOf(name to "8.120", "Meta" to "4 de 5 dias")) }
+            within(352.dp)
+            val ends = listOf("Média", "Média sem contar o dia de hoje, que ainda não acabou", "Média").map {
+                name = it
+                settle(100)
+                val figures = listOf("8.120", "4 de 5 dias").map { figure -> at(figure)!!.top }
+                assertEquals("grid $i, $it: $figures", 1, figures.distinct().size)
+                figures.first() - at(it)!!.bottom
+            }
+            assertEquals("grid $i, from the taller name to the figures", 1, ends.distinct().size)
+        }
     }
 
     @Test
