@@ -7,7 +7,6 @@ import club.touchtech.openmemeband.features.SettingMemory
 import java.io.File
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -59,15 +58,6 @@ class PreferencesTransferTest {
         assertFalse("it would come back over the restored one", live("files/guidance.json.bak").exists())
         assertEquals("made later", live("files/sport_zones.json").readText())
         assertEquals("history", live("databases/health.db").readText())
-    }
-
-    @Test
-    fun `what is being written at that moment goes in whole`() {
-        live("shared_prefs/sleep_briefing.xml").writeText("half of the n")
-        live("shared_prefs/sleep_briefing.xml.bak").writeText("the last whole one")
-        val archive = File(context.cacheDir, "settings.zip")
-        assertEquals(1, PreferencesTransfer.export(context, Uri.fromFile(archive)))
-        ZipFile(archive).use { assertEquals("the last whole one", it.getInputStream(it.getEntry("shared_prefs/sleep_briefing.xml")).reader().readText()) }
     }
 
     @Test

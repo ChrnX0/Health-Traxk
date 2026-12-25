@@ -13,7 +13,6 @@ import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import club.touchtech.openmemeband.protocol.backup.BackupFormat
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileNotFoundException
 import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -145,15 +144,15 @@ object AppBackup {
             SettingMemory.choices(context)?.let { File(tmp, BAND_CHOICES).apply { parentFile?.mkdirs() }.writeBytes(it) }
             val checksums = JSONObject()
             ZipOutputStream(openOutput().buffered()).use { zip ->
-                fun put(path: String, source: InputStream) {
+                fun put(path: String, content: InputStream) {
                     val digest = MessageDigest.getInstance("SHA-256")
                     zip.putNextEntry(ZipEntry(path))
-                    DigestInputStream(source, digest).use { it.copyTo(zip) }
+                    DigestInputStream(content, digest).use { it.copyTo(zip) }
                     zip.closeEntry()
                     checksums.put(path, digest.hex())
                 }
                 val (made, kept) = PATHS.partition { it.startsWith("databases/") || it == BAND_CHOICES }
-                kept.flatMap { expand(base, it) }.forEach { path -> whole(base, path)?.let { put(path, it.inputStream()) } }
+                kept.flatMap { expand(base, it) }.forEach { path -> readWhole(File(base, path))?.let { put(path, it.inputStream()) } }
                 made.forEach { path -> File(tmp, path).takeIf { it.isFile }?.let { put(path, it.inputStream()) } }
                 zip.putNextEntry(ZipEntry(MANIFEST))
                 zip.write(manifest(checksums).toString(2).toByteArray())
@@ -342,25 +341,10 @@ object AppBackup {
         return PATHS.any { if (it.endsWith("/")) path.startsWith(it) && path.length > it.length else path == it }
     }
 
-    /** The files a covered path stands for: itself, or a folder's files. */
+    /** The files a covered path stands for: itself, whether it exists or not, or the files there are in a folder. */
     private fun expand(base: File, path: String): List<String> =
-        if (path.endsWith("/")) File(base, path).walkTopDown().filter { it.isFile }.map { it.relativeTo(base).invariantSeparatorsPath }.toList() else listOf(path)
-
-    /**
-     * What a file holds, null when there is none. Android writes a preferences file in its place, and keeps the one before beside it, as
-     * .bak, until the new one is whole.
-     */
-    internal fun whole(base: File, path: String): ByteArray? {
-        fun read(name: String) = try {
-            File(base, name).readBytes()
-        } catch (_: FileNotFoundException) {
-            null
-        }
-        read("$path.bak")?.let { return it }
-        val now = read(path)
-        // The writing may have begun in between.
-        return read("$path.bak") ?: now
-    }
+        if (!path.endsWith("/")) listOf(path)
+        else File(base, path).walkTopDown().filter { it.isFile }.map { it.relativeTo(base).invariantSeparatorsPath }.toList()
 
     /** With the .bak that each may have: left there, it would come back over what was restored. */
     internal fun withCopies(paths: List<String>): List<String> =

@@ -48,7 +48,7 @@ internal object PreferencesTransfer {
     fun export(context: Context, uri: Uri): Int {
         val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't write")
         val files = PATHS.mapNotNull { path ->
-            (if (path == AppBackup.BAND_CHOICES) SettingMemory.choices(context) else AppBackup.whole(context.dataDir, path))?.let { path to it }
+            (if (path == AppBackup.BAND_CHOICES) SettingMemory.choices(context) else readWhole(File(context.dataDir, path)))?.let { path to it }
         }
         ZipOutputStream(out.buffered()).use { zip ->
             val checksums = JSONObject()

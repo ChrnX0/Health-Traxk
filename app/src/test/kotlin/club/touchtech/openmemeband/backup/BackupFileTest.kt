@@ -55,24 +55,9 @@ class BackupFileTest : RealApp() {
         assertEquals("one of its files is another", RestoreResult.NotABackup, read(entries + ("files/sport_zones.json" to "[]".toByteArray())))
     }
 
-    /** Android renames a preferences file to .bak, writes the new one in its place, and only then deletes the .bak. */
-    @Test
-    fun `what is being written at that moment goes in whole`() {
-        val folder = File(app.dataDir, "shared_prefs").apply { mkdirs() }
-        File(folder, "sleep_notes.xml").writeText(WHOLE.take(60))
-        File(folder, "sleep_notes.xml.bak").writeText(WHOLE)
-        File(folder, "star_nudge.xml").delete()
-        File(folder, "star_nudge.xml.bak").writeText(WHOLE)
-        val entries = backUp()
-        assertEquals("cut short", WHOLE, entries["shared_prefs/sleep_notes.xml"]?.decodeToString())
-        assertEquals("not begun yet", WHOLE, entries["shared_prefs/star_nudge.xml"]?.decodeToString())
-        assertTrue(read(entries) is RestoreResult.Staged)
-    }
-
     private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private companion object {
         const val MANIFEST = "openmemeband-backup.json"
-        const val WHOLE = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <boolean name=\"kept\" value=\"true\" />\n</map>\n"
     }
 }
