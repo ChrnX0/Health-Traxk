@@ -78,6 +78,7 @@ import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.control.momentText
@@ -234,8 +235,9 @@ fun WeatherMusicScreen() {
             }
         }
         item {
-            val privacy: @Composable (Modifier) -> Unit = { m ->
-                Row(m, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Beside the button, the note would be a few words wide.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.onPage(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(painterResource(R.drawable.ic_shield), null, Modifier.padding(top = 1.dp).size(16.dp), tint = Omb.colors.textSecondary)
                     Text(
                         stringResource(R.string.bandsettings_weather_privacy_short),
@@ -243,8 +245,6 @@ fun WeatherMusicScreen() {
                         color = Omb.colors.textSecondary,
                     )
                 }
-            }
-            val send: @Composable () -> Unit = {
                 PillButton(
                     stringResource(R.string.bandsettings_weather_send),
                     onClick = viewModel::sendWeatherNow,
@@ -254,11 +254,6 @@ fun WeatherMusicScreen() {
                     icon = R.drawable.ic_send,
                     content = Omb.colors.primary,
                 )
-            }
-            // Beside the button, the note would be a few words wide.
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                privacy(Modifier)
-                send()
             }
         }
         item {

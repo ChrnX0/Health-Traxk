@@ -514,7 +514,6 @@
     <string name="traxk_plan_title">Training calendar</string>
     <string name="traxk_plan_prev">Previous week</string>
     <string name="traxk_plan_next">Next week</string>
-    <string name="traxk_plan_week">%1$s to %2$s</string>
     <string name="traxk_plan_min">%1$d\u00A0min</string>
     <string name="traxk_plan_volume">%1$s recorded</string>
     <string name="traxk_plan_goal_min">Your goal: %1$s a week</string>

@@ -28,13 +28,13 @@ import club.touchtech.openmemeband.health.lengthMinutes
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.protocol.activity.SleepRoutineComparison
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
-import club.touchtech.openmemeband.ui.alerts.TimeField
 import club.touchtech.openmemeband.ui.alerts.TimePickerDialog
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.Instant
 import java.time.LocalTime
@@ -70,7 +70,7 @@ internal fun BedtimeRoutineSheet(health: HealthViewModel, onDismiss: () -> Unit)
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.phase9_routine_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
         Text(stringResource(R.string.phase9_routine_explain), style = Omb.text.body, color = Omb.colors.textSecondary)
-        TimeField(stringResource(R.string.phase9_routine_time), time(minute), Modifier.fillMaxWidth()) { picking = true }
+        PickerField(stringResource(R.string.phase9_routine_time), time(minute), R.drawable.ic_schedule, { picking = true }, Modifier.fillMaxWidth())
         if (permissionDenied || (enabled && !notificationsAvailable)) Text(stringResource(R.string.phase9_routine_permission), color = Omb.colors.textSecondary)
         TextButton(onClick = {
             if (Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) permission.launch(Manifest.permission.POST_NOTIFICATIONS)

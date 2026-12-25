@@ -374,10 +374,11 @@ fun Track(fraction: Float, track: Color, fill: Color, height: Dp, modifier: Modi
     }
 }
 
-/** A bar split into coloured shares (stress levels, calorie sources), 2–3 dp apart. */
+/** A bar split into coloured shares (stress levels, calorie sources), 2–3 dp apart. With nothing to share out there is none, nor room left for it. */
 @Composable
 fun ShareBar(shares: List<Pair<Float, Color>>, height: Dp, gap: Dp, roundEach: Boolean, modifier: Modifier = Modifier) {
     val visible = shares.filter { it.first > 0f }
+    if (visible.isEmpty()) return
     Row(modifier.fillMaxWidth().height(height).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(gap)) {
         visible.forEach { (share, color) ->
             Box(Modifier.weight(share).fillMaxHeight().then(if (roundEach) Modifier.clip(CircleShape) else Modifier).background(color))

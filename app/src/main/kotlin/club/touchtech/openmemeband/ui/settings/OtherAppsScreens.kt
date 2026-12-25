@@ -68,6 +68,7 @@ import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
+import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dateTimeText
 import club.touchtech.openmemeband.ui.today.fullDate
 import club.touchtech.openmemeband.ui.today.shortRange
@@ -230,7 +231,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
                     row {
                         val vigorous = p.second?.takeIf { key == "intensity" && it >= 1 }
                         FigureRow(
-                            if (p.from == p.to) dayText(p.to) else "${dayText(p.from)}\u00A0– ${dayText(p.to)}", vigorous?.let { stringResource(R.string.hcx_vigorous, hm(it.roundToInt())) },
+                            daysText(p), vigorous?.let { stringResource(R.string.hcx_vigorous, hm(it.roundToInt())) },
                             externalText(key, p.value, p.second), Omb.text.rowTitle,
                         )
                     }
@@ -348,7 +349,7 @@ private fun ExternalChart(kind: ExternalKind, points: List<ExternalDays.Point?>)
     ChartScrub(
         slots = points.size,
         name = externalName(kind.key),
-        tip = { i -> points[i]?.let { p -> "${if (p.from == p.to) dayText(p.to) else "${dayText(p.from)}\u00A0– ${dayText(p.to)}"}\u00A0· ${externalText(kind.key, p.value, p.second)}" } },
+        tip = { i -> points[i]?.let { p -> "${daysText(p)}\u00A0· ${externalText(kind.key, p.value, p.second)}" } },
         modifier = Modifier.fillMaxWidth().height(180.dp),
         guide = if (bars) null else c.text,
     ) { picked ->
@@ -401,6 +402,11 @@ private fun dayText(day: Long): String {
     val locale = uiLocale()
     return remember(day, locale) { LocalDate.ofEpochDay(day).format(ShortDate.DAY.format(locale)) }
 }
+
+/** The day that a point of the chart stands for, or the days of its week. */
+@Composable
+private fun daysText(point: ExternalDays.Point): String =
+    if (point.from == point.to) dayText(point.to) else dateRange(LocalDate.ofEpochDay(point.from), LocalDate.ofEpochDay(point.to))
 
 @Composable
 private fun dateText(seconds: Long, zone: ZoneId): String = dateTimeText(

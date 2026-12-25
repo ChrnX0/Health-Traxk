@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.FilledField
@@ -56,6 +57,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
+import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.trends.hm
 import java.time.Instant
 import java.time.LocalDate
@@ -101,11 +103,12 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RowIconButton(R.drawable.ic_chevron_left, stringResource(R.string.traxk_plan_prev)) { weekStart -= 7 }
-                Text(
-                    stringResource(R.string.traxk_plan_week, dayName(startOf(weekStart)), dayName(startOf(weekStart + 6), inside = true)),
-                    Modifier.weight(1f),
+                val dates = dateRange(LocalDate.ofEpochDay(weekStart), LocalDate.ofEpochDay(weekStart + 6))
+                WholeText(
+                    if (today in weekStart..weekStart + 6) stringResource(R.string.today_sub, stringResource(R.string.today_this_week), dates) else dates,
                     style = Omb.text.rowTitle,
                     color = Omb.colors.text,
+                    modifier = Modifier.weight(1f),
                 )
                 RowIconButton(R.drawable.ic_chevron_right, stringResource(R.string.traxk_plan_next)) { weekStart += 7 }
             }

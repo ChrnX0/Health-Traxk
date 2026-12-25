@@ -385,7 +385,7 @@ internal fun GoalPausesScreen() {
                     pauses.forEach { p ->
                         row {
                             ListRow(
-                                title = if (p.from == p.to) dayName(noonOf(p.from)) else stringResource(R.string.traxk_plan_week, dayName(noonOf(p.from)), dayName(noonOf(p.to), inside = true)),
+                                title = if (p.from == p.to) dayName(noonOf(p.from)) else dateRange(LocalDate.ofEpochDay(p.from), LocalDate.ofEpochDay(p.to)),
                                 subtitle = p.reason.ifBlank { null },
                                 trailing = {
                                     RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.traxk_pause_delete)) { deleting = p.id }
