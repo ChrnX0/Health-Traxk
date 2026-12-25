@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import java.time.LocalDate
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -244,6 +245,7 @@ class ModePutBackByHandTest : RealApp() {
     @Test
     fun `measuring that was already as the mode wants it isn't said to be changed`() {
         shift()
+        assertFalse("owed until the app looks again, a minute later", mode().sensors)
         assertGone(MEASURING_CHANGED)
         go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
         assertSees("Em uso")

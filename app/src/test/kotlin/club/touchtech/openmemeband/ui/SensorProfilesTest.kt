@@ -80,6 +80,13 @@ class SensorProfilesTest : RealApp() {
         band.heartRate.value = Fields().bool(1, false).int(2, 30).bool(3, false).int(4, 120).encode()
     }
 
+    /** By hand, in the app. */
+    private fun chooseEvery30() {
+        assertTrue(app.features.bandSettings.change(SettingKind.HEART_RATE) { HeartRateSettings.read(it).copy(intervalMinutes = 30).applyTo(it) })
+        val known = await { minutes() == 30 && app.features.bandSettings.values.value[SettingKind.HEART_RATE]?.let { HeartRateSettings.read(it).intervalMinutes } == 30 }
+        assertTrue("${minutes()}", known)
+    }
+
     /** 2 all day, 0 never. */
     private fun oxygen() = Message(band.spo2.value).int(2)
 
@@ -259,12 +266,29 @@ class SensorProfilesTest : RealApp() {
         assertSees("antes do perfil “Sono”")
         val used = await { oxygen() == 2 && !app.features.sensorProfiles.writing.value }
         assertTrue("${oxygen()}", used)
-        assertTrue(app.features.bandSettings.change(SettingKind.HEART_RATE) { HeartRateSettings.read(it).copy(intervalMinutes = 30).applyTo(it) })
-        val known = await { minutes() == 30 && app.features.bandSettings.values.value[SettingKind.HEART_RATE]?.let { HeartRateSettings.read(it).intervalMinutes } == 30 }
-        assertTrue("${minutes()}", known)
+        chooseEvery30()
         goBackToMine()
         assertGone("Seus ajustes")
         assertEquals(0, oxygen())
+        assertEquals("the person had chosen it", 30, minutes())
+    }
+
+    /** The band never said how it took "Sono", so there may be something to put back. That is the oxygen, and nothing else. */
+    @Test
+    fun `nor does a profile that got no answer undo what it had nothing to change in`() {
+        measureNoOxygen()
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        band.writes = Answers.SILENCE
+        band.reads = Answers.SILENCE
+        use(SLEEP)
+        assertSees(notAll)
+        assertSees("Seus ajustes")
+        band.writes = Answers.YES
+        band.reads = Answers.YES
+        chooseEvery30()
+        goBackToMine()
+        assertGone("Seus ajustes")
         assertEquals("the person had chosen it", 30, minutes())
     }
 
