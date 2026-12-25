@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.protocol.activity.DayKind
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.activity.alike
 import java.time.LocalDate
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sqrt
@@ -42,12 +43,22 @@ public class PersonalRange internal constructor(
     /** How many spreads [value] is above (or, negative, below) the usual. */
     public fun deviation(value: Double): Double = (metric.scaled(value) - centre) / spread
 
+    /** Whether [value] is far enough past the edge to be named as what stood out in a night, see [STANDS_OUT]. */
+    public fun standsOut(value: Double): Boolean =
+        position(value) != Position.WITHIN && abs(deviation(value)) >= WIDTH * (1 + 2 * STANDS_OUT)
+
     public companion object {
         /** One whole week. By then the range already holds nine in ten nights, only wider ([WIDER_WITH_FEW]). */
         public const val MIN_NIGHTS: Int = 7
 
         /** Days back that still count as "usual" in [before]: six whole weeks, so no day of the week counts double. */
         public const val WINDOW_DAYS: Int = 42
+
+        /**
+         * How far past the edge of its range a number of the night has to be to be named as what stood out, in widths of that range. Each range
+         * leaves out about one common night in ten, so of the eight numbers of a night one is just past its edge in almost half of them.
+         */
+        internal const val STANDS_OUT: Double = 0.15
 
         /** With this many nights and hardly one that isn't marked as unusual, the marked ones are what is usual: a permanent night shift. */
         private const val ALWAYS_UNUSUAL = 28
@@ -91,6 +102,20 @@ public class PersonalRange internal constructor(
         internal fun rangeOf(values: List<Double>, step: Double): ClosedRange<Double>? =
             middle(values, step)?.let { (centre, spread) -> centre - WIDTH * spread..centre + WIDTH * spread }
 
+        /**
+         * [rangeOf] for a number that goes along with another, as REM does with the time asleep: what the [known] pairs, that other one first,
+         * tell of it where that other one is [at]. They go by a straight line that never falls, nor rises by more than the other one does.
+         */
+        internal fun rangeAlong(known: List<Pair<Double, Double>>, at: Double, step: Double): ClosedRange<Double>? {
+            val mean = known.sumOf { it.first } / known.size
+            val apart = known.sumOf { (x, _) -> (x - mean) * (x - mean) }.coerceAtLeast(step * step)
+            val slope = (known.sumOf { (x, y) -> (x - mean) * y } / apart).coerceIn(0.0, 1.0)
+            val (centre, spread) = middle(known.map { (x, y) -> y - slope * (x - mean) }, step, learned = 2) ?: return null
+            // The further from those known, the less the line says.
+            val margin = WIDTH * spread * sqrt(1 + (at - mean) * (at - mean) / apart / (1 + 1.0 / known.size))
+            return (centre + slope * (at - mean)).let { it - margin..it + margin }
+        }
+
         /** [rangeBefore] for a number that can be zero but not less, and is shown whole. */
         public fun wholeBefore(nights: List<Reading>, day: Long, unusual: Set<Long> = emptySet()): IntRange? =
             rangeBefore(nights, day, unusual, step = 1.0)?.whole()
@@ -100,16 +125,16 @@ public class PersonalRange internal constructor(
 
         private fun ClosedRange<Double>.whole(): IntRange = start.roundToInt().coerceAtLeast(0)..endInclusive.roundToInt()
 
-        /** The middle of [values] and how far from it a night usually is, [step] at least. */
-        private fun middle(values: List<Double>, step: Double): Pair<Double, Double>? {
+        /** The middle of [values] and how far from it a night usually is, [step] at least. [learned] is how many numbers were already taken from them: their mean, and the slope of a line. */
+        private fun middle(values: List<Double>, step: Double, learned: Int = 1): Pair<Double, Double>? {
             if (values.size < MIN_NIGHTS) return null
             val sorted = values.toDoubleArray().apply { sort() }
             val floor = quantile(sorted, 0.1)
             val ceiling = quantile(sorted, 0.9)
             val pulled = sorted.map { it.coerceIn(floor, ceiling) }
             val mean = pulled.average()
-            val deviation = sqrt(pulled.sumOf { (it - mean) * (it - mean) } / (sorted.size - 1)) / PULLED_IN_SD
-            return trimmedMean(sorted) to maxOf(step, deviation) * (1 + WIDER_WITH_FEW / (sorted.size - 1))
+            val deviation = sqrt(pulled.sumOf { (it - mean) * (it - mean) } / (sorted.size - learned)) / PULLED_IN_SD
+            return trimmedMean(sorted) to maxOf(step, deviation) * (1 + WIDER_WITH_FEW / (sorted.size - learned))
         }
 
         /** What was usual on the morning of [day], from the nights [counted] for it. */

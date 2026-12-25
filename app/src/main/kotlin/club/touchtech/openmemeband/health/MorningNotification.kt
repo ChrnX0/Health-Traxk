@@ -78,6 +78,8 @@ internal object MorningNotification {
         prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
     }
 
+    /** One at a time: with two parts of a night in a row, the run that has read only the first may still be about to tell it, over the notice of the whole. */
+    @Synchronized
     fun maybeNotifyLatestNight(context: Context, store: HealthStore) {
         if (!isEnabled(context)) return
         val now = System.currentTimeMillis() / 1000L

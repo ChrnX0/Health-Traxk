@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.activity.MarkedDays
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.ChangeDay
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
@@ -138,6 +139,30 @@ class DiscoveryHistoryTest {
             history.typical.nights
         }
         assertEquals("42 days but for the seven away, and of those the ones before a day off", listOf(35, 10), nights)
+    }
+
+    @Test
+    fun `the page of a night and Hoje hold its stages against the same usual`() {
+        for (back in 0L..60) {
+            val s = sleep(date.minusDays(back))
+            // None like the one before, so that one night more or less shows; and two days ago only a nap.
+            val night = if (back == 2L) s.copy(start = s.start + 57_600, end = s.start + 63_000, nap = true) else s
+            store.putSleep(
+                night.copy(deepMin = 50 + (back * 13 % 31).toInt(), lightMin = 200 + (back * 37 % 11).toInt() * 15, remMin = 70 + (back * 17 % 41).toInt(), awakeMin = 15 + (back * 7 % 23).toInt()),
+                emptyList(), "night$back",
+            )
+        }
+        // An hour up, and then a second stretch.
+        midnight(date.minusDays(3)).let { store.putSleep(HealthStore.Sleep(it + 28_800, it + 34_200, -10_800, 10, 60, 11, 5, 80, 55, 96, false), emptyList(), "again") }
+        for (back in 8L..14) SleepDiaryStore.save(context, day - back, SleepDiaryStore.Entry(factors = setOf(SleepDiaryStore.Factor.TRAVEL.key)))
+        val history = DiscoveryHistory.read(context, store, date.minusDays(60), date, zone)
+        val pages = store.sleeps(0, Long.MAX_VALUE).byDay(zone)
+        for (back in 0L..14) {
+            val page = pages.stagesOf(pages.first { it.date == date.minusDays(back) }, unusualDays(context))
+            assertEquals("$back days ago", history.stagesOf(day - back), page)
+            assertEquals("$back days ago", if (back == 2L) null else 4, page?.usual?.size)
+        }
+        assertEquals("both stretches, and the hour up between them", SleepStageMinutes(68, 275, 91, 101), history.stagesOf(day - 3)!!.minutes)
     }
 
     @Test

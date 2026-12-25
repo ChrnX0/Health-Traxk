@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -166,7 +167,10 @@ class NightBreathingScreenTest : RealApp() {
         assertSees("Não deu para refazer esta noite pelo arquivo da pulseira.")
         assertFalse(sees("coberto"))
         assertFalse("its extremes were of a few seconds each", sees("no trecho mais lento"))
-        assertFalse("no night will be measured that way again", sees("Seu normal aparece depois"))
+        // Only in its own card: the stages of the night have their usual still to come.
+        val card = texts().dropWhile { it != title }.takeWhile { it != "Como é calculado" }
+        assertTrue("$card", card.any { "15,6 por minuto" in it })
+        assertFalse("no night will be measured that way again", card.any { "Seu normal aparece depois" in it })
         assertFalse(sees(chart))
         explain(title)
         assertSees("não serve para diagnóstico")

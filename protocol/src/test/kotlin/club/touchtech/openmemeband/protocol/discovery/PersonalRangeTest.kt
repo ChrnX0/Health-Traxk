@@ -51,6 +51,28 @@ class PersonalRangeTest {
     }
 
     @Test
+    fun `what stood out in a night is clearly past the edge of the range, not just past it`() {
+        for (count in listOf(7, 42)) {
+            val range = assertNotNull(PersonalRange.of(NightMetric.BREATHING, Noise.breathing(Random(3), count)))
+            val wide = range.high - range.low
+            for ((past, told) in listOf(-0.5 to false, 0.0 to false, 0.12 to false, 0.18 to true, 2.0 to true)) {
+                assertEquals(told, range.standsOut(range.high + past * wide), "$past widths above the usual")
+                assertEquals(told, range.standsOut(range.low - past * wide), "$past widths below the usual")
+            }
+            assertEquals(PersonalRange.Position.ABOVE, range.position(range.high + 0.12 * wide), "just out of the range is out of it all the same")
+        }
+    }
+
+    @Test
+    fun `what the screen shows as usual never stood out`() {
+        // With an HRV this low and steady the edge at 11.01 ms and a night of 10.6 are both shown as 11.
+        val range = assertNotNull(PersonalRange.of(NightMetric.HRV, List(42) { Reading(it.toLong(), 12.0) }))
+        assertEquals(PersonalRange.Position.WITHIN, range.position(10.6))
+        assertTrue(!range.standsOut(10.6), "10.6 beside ${range.low}")
+        assertTrue(range.standsOut(10.4), "10.4 beside ${range.low}")
+    }
+
+    @Test
     fun `the usual does not jump a whole beat because of one night`() {
         val even = List(10) { Reading(it.toLong(), 57.0) } + List(10) { Reading(10L + it, 58.0) }
         val one = assertNotNull(PersonalRange.of(NightMetric.RESTING_HR, even)).typical.value

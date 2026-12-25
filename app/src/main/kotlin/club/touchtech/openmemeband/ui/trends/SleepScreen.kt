@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
@@ -120,6 +121,7 @@ import club.touchtech.openmemeband.health.bedtime
 import club.touchtech.openmemeband.health.ordinary
 import club.touchtech.openmemeband.health.usualBefore
 import club.touchtech.openmemeband.health.usualSleep
+import club.touchtech.openmemeband.health.stagesOf
 import club.touchtech.openmemeband.features.LifeModeSwitch
 import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.protocol.activity.LifeMode
@@ -147,7 +149,9 @@ import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.today.VitalGrid
+import club.touchtech.openmemeband.ui.today.RangeBar
 import club.touchtech.openmemeband.ui.today.headlineText
+import club.touchtech.openmemeband.ui.today.out
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageCards
@@ -157,7 +161,9 @@ import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.protocol.discovery.position
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbDialog
@@ -326,6 +332,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val previous = remember(allDays, day, unusual) { unusual?.let { allDays.usualBefore(day.date, it) }.orEmpty() }
                 val calendar by sleepVm.calendar.collectAsStateWithLifecycle()
                 val usual = remember(allDays, day, unusual, calendar) { unusual?.let { marked -> calendar?.let { allDays.usualSleep(day.date, marked, it) } } }
+                val stages = remember(allDays, shown, unusual) { unusual?.let { allDays.stagesOf(shown, it) } }
                 val timing = remember(previous, day, calendar) { calendar?.let { previous.bedtime(it.kind(day.date), it) } }
                 val weekPattern = remember(previous, calendar) {
                     calendar?.let { SleepWeekPattern.from(previous.map { night -> SleepTimingSample(night.first.start, night.last.end, night.first.tz) }, it) }
@@ -465,7 +472,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     ZoneOffset.ofTotalSeconds(tzContext.effectiveOffsetSeconds(timelineZoneMode))
                 }
                 PageCards {
-                    item(key = "hero") { SleepHero(shown, loaded?.score, goalHours, displayZone, story) }
+                    item(key = "hero") { SleepHero(shown, loaded?.score, goalHours, displayZone, story, stages) }
                     if (mainNight.session.mark != null) {
                         item(key = "markedBadge") {
                             Text(stringResource(R.string.traxk_mark_badge), style = Omb.text.meta, color = Omb.colors.primary)
@@ -488,7 +495,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     item(key = "stages") {
                         StageTimeline(night, loaded?.motion.orEmpty(), loaded?.readings, loaded?.minuteReadings == true, loaded?.hrvReadings, displayZone, tzContext, timelineZoneMode)
                     }
-                    item(key = "stageTiles") { StageTiles(night) }
+                    item(key = "stageTiles") { StageTiles(night, stages) }
                     if (extras.isNotEmpty()) item(key = "naps") {
                         NapCards(extras, timelineZoneMode) { markStart = it.recordedStart }
                     }
@@ -1086,7 +1093,9 @@ private fun sleepDaySubtitle(s: HealthStore.Sleep, endedToday: Boolean, zone: Zo
 
 /** Time asleep (deep + light + REM) as the headline; time in bed, the goal and the score with it. */
 @Composable
-private fun SleepHero(day: SleepDays.Day<HealthStore.Sleep>, score: NightScore?, goalHours: Int, displayZone: ZoneId, story: NightStory?) {
+private fun SleepHero(
+    day: SleepDays.Day<HealthStore.Sleep>, score: NightScore?, goalHours: Int, displayZone: ZoneId, story: NightStory?, stages: NightStages?,
+) {
     val c = Omb.colors
     val on = c.onSleepContainer
     val locale = uiLocale()
@@ -1144,7 +1153,7 @@ private fun SleepHero(day: SleepDays.Day<HealthStore.Sleep>, score: NightScore?,
             }
         }
     }
-    story?.let { NightWhy(it, on) }
+    story?.let { NightWhy(it, stages, on) }
     }
 }
 
@@ -1544,8 +1553,9 @@ private fun stageRows(n: SleepNight, zone: ZoneId): List<TableRow> {
     }
 }
 
+/** Each stage of the night, held against what is usual in one as long; under them, how that is told or when it will be. */
 @Composable
-private fun StageTiles(n: SleepNight) {
+private fun StageTiles(n: SleepNight, stages: NightStages?) {
     val looks = sleepStageLooks()
     val minutes = looks.associate { it.stage to n.minutes(it.stage) }
     val total = minutes.values.sum()
@@ -1553,15 +1563,27 @@ private fun StageTiles(n: SleepNight) {
     val pct = minutes.keys.zip(Shares.percents(minutes.values.toList())).toMap()
     val maxPct = pct.values.maxOrNull()?.coerceAtLeast(1) ?: 1
     val byStage = looks.associateBy { it.stage }
-    EvenColumns(most = 2, gap = 12.dp) {
-        listOf(SleepStage.DEEP, SleepStage.LIGHT, SleepStage.REM, SleepStage.AWAKE).forEach {
-            StageTile(byStage.getValue(it), minutes.getValue(it), pct.getValue(it), fill = pct.getValue(it) / maxPct.toFloat())
+    val c = Omb.colors
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        EvenColumns(most = 2, gap = 12.dp) {
+            listOf(SleepStage.DEEP, SleepStage.LIGHT, SleepStage.REM, SleepStage.AWAKE).forEach {
+                StageTile(byStage.getValue(it), minutes.getValue(it), pct.getValue(it), fill = pct.getValue(it) / maxPct.toFloat(), stages?.usual?.get(it))
+            }
+        }
+        if (stages?.usual?.isNotEmpty() == true) Column {
+            Text(stringResource(R.string.stage_usual), style = Omb.text.rowSub, color = c.textSecondary)
+            Explain(
+                stringResource(R.string.stage_how_length), stringResource(R.string.stage_how_usual), stringResource(R.string.stage_how_out),
+                stringResource(R.string.stage_how_limits),
+            )
+        } else if (stages?.minutes?.asleep != null) {
+            Text(stringResource(R.string.low_learning, PersonalRange.MIN_NIGHTS), style = Omb.text.rowSub, color = c.textSecondary)
         }
     }
 }
 
 @Composable
-private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float) {
+private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, usual: IntRange?) {
     val c = Omb.colors
     val on = c.text
     Column(
@@ -1573,11 +1595,25 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float) {
             Text(stringResource(look.label), style = Omb.text.chip, color = on)
         }
         Text(hm(minutes), style = Omb.text.figureL.copy(fontSize = 22.sp, lineHeight = 24.sp, letterSpacing = (-0.025).em), color = on)
-        Box(
+        if (usual == null) Box(
             Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.surface),
             contentAlignment = Alignment.CenterStart,
         ) {
             if (fill > 0f) Box(Modifier.fillMaxWidth(fill.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(look.color))
+        } else {
+            val place = usual.position(minutes)
+            RangeBar(minutes.toDouble(), usual.first.toDouble(), usual.last.toDouble(), look.color.copy(alpha = 1f))
+            Text(
+                stringResource(
+                    when (place) {
+                        PersonalRange.Position.ABOVE -> R.string.ux_disc_above
+                        PersonalRange.Position.BELOW -> R.string.ux_disc_below
+                        PersonalRange.Position.WITHIN -> R.string.ux_disc_within
+                    },
+                    hm(usual.first), hm(usual.last),
+                ),
+                style = Omb.text.meta, color = if (place.out) c.energy else c.textSecondary,
+            )
         }
         Text(stringResource(R.string.sleep_pct_night, pct), style = Omb.text.meta, color = c.textSecondary)
     }
