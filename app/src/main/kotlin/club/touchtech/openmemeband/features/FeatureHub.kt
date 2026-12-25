@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.health.DailyWork
 import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.PhoneZone
 import club.touchtech.openmemeband.health.RecordingSyncer
@@ -414,6 +415,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch { state.map { it.navOn }.distinctUntilChanged().collect { on -> if (!on) navigation.stop() } }
         scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }
         health.recordings.onRead = { band -> settingMemory.proved(RecordingSyncer.PROOF, band) }
+        health.cpap.onProof = { settingMemory.proved(MyAirSyncer.PROOF) }
         scope.launch {
             // Null while out of reach: the band is heard again each time it comes back.
             bandSettings.values.map { all -> all[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled } }

@@ -133,6 +133,7 @@ fun ControlTab(
     val records by features.settingRecords.collectAsStateWithLifecycle()
     val support by features.bandSupport.collectAsStateWithLifecycle()
     val capabilities by features.capabilities.collectAsStateWithLifecycle()
+    val cpap by health.cpap.collectAsStateWithLifecycle()
     val updatesOn = LocalContext.current.updater.enabled
     val now = rememberNow()
     CollectBandMessages(vm.messages)
@@ -156,7 +157,7 @@ fun ControlTab(
     val searching = query.isNotBlank()
     BackHandler(enabled = query.isNotEmpty()) { query = "" }
 
-    val facts = ControlFacts(s, live, misc, records, support, connected, capabilities?.vibrationPatterns == true, daysOffState != DaysOffFeed.State.NOT_OFFERED, rememberDenied())
+    val facts = ControlFacts(s, live, misc, records, support, connected, capabilities?.vibrationPatterns == true, daysOffState != DaysOffFeed.State.NOT_OFFERED, rememberDenied(), cpap)
     val onOpen: (Opens) -> Unit = { opens ->
         when (opens) {
             is Opens.Screen -> navigator.push(opens.route)

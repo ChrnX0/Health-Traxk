@@ -149,4 +149,7 @@ private const val PUT_ON = 17
 private const val TAKEN_OFF = 18
 
 /** Takes away what schema 15 added, as in a database that an earlier version wrote. */
-internal fun SQLiteDatabase.before15() = execSQL("DROP TABLE band_usage")
+internal fun SQLiteDatabase.before15() {
+    before16()
+    execSQL("DROP TABLE band_usage")
+}

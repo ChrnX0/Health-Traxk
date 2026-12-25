@@ -31,7 +31,7 @@ class RecordsScreenTest : RealApp() {
     /** "21 dez.", with the year in the first days of another one. */
     private fun day(at: Long): String {
         val date = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).toLocalDate()
-        return (if (date.year == LocalDate.now().year) ShortDate.DAY else ShortDate.YEAR).format(Locale.forLanguageTag("pt-BR")).format(date)
+        return (if (date.year == LocalDate.now().year) ShortDate.DAY else ShortDate.YEAR).format(Locale.forLanguageTag("pt-BR")).format(date).replace('\u00a0', ' ')
     }
 
     /** What is told of each record, without the day it was set on: "Maior distância … antes 8,2 km 10,1 km". */

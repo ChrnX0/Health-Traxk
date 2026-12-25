@@ -16,7 +16,9 @@ import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthDataExport
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.LocalRecords
+import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.PhoneDay
+import club.touchtech.openmemeband.health.RecordCount
 import club.touchtech.openmemeband.health.RecordKind
 import club.touchtech.openmemeband.health.RecordTime
 import club.touchtech.openmemeband.health.RouteExport
@@ -139,6 +141,9 @@ data class SleepNight(val session: HealthStore.Sleep, val stages: List<HealthSto
 class HealthViewModel(application: Application) : AndroidViewModel(application) {
     private val hub = application.features.health
     val store = hub.store
+
+    /** The account of the CPAP's maker: whether somebody is signed in, and how the readings go. */
+    internal val cpap: StateFlow<MyAirSyncer.State> = hub.cpap.state
     val sync = hub.syncer.status
     val liveUpdates = hub.liveUpdates
     val healthConnect = hub.healthConnect.status
@@ -442,7 +447,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     private val records = LocalRecords(application, store)
 
-    internal suspend fun countRecords(kind: RecordKind, time: RecordTime): Int = withContext(Dispatchers.IO) { records.count(kind, time) }
+    internal suspend fun countRecords(kind: RecordKind, time: RecordTime): RecordCount = withContext(Dispatchers.IO) { records.count(kind, time) }
 
     internal fun deleteRecords(kind: RecordKind, time: RecordTime) {
         viewModelScope.launch(Dispatchers.IO) { tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, records.delete(kind, time))) }

@@ -32,18 +32,26 @@ internal enum class RecordTime {
     }
 }
 
+/** How many records there are of a kind and of a time, and how many of them are nights of the CPAP, which nobody looks for among their sleep. */
+internal class RecordCount(val all: Int, val cpap: Int = 0)
+
 /** The records of a kind and of a time that this phone keeps: how many there are, and their deletion, which can't be undone. */
 internal class LocalRecords(private val context: Context, private val store: HealthStore) {
-    fun count(kind: RecordKind, time: RecordTime): Int = when (kind) {
-        RecordKind.SLEEP -> time.now().let { store.countSleepRange(it.first, it.last) + RecordingStore.countRange(context, it.first, it.last) }
-        RecordKind.WORKOUTS -> time.now().let { store.countWorkoutsRange(it.first, it.last) }
-        RecordKind.DIARY -> time.today().let { SleepDiaryStore.countRange(context, it.first, it.last) + DiscoveryStore.countReasons(context, it.first, it.last) }
-        RecordKind.CONNECTIONS -> ConnectionHistoryStore.list(context).size
+    fun count(kind: RecordKind, time: RecordTime): RecordCount = when (kind) {
+        RecordKind.SLEEP -> time.now().let {
+            val cpap = store.countCpapRange(it.first, it.last)
+            RecordCount(store.countSleepRange(it.first, it.last) + RecordingStore.countRange(context, it.first, it.last) + cpap, cpap)
+        }
+        RecordKind.WORKOUTS -> time.now().let { RecordCount(store.countWorkoutsRange(it.first, it.last)) }
+        RecordKind.DIARY -> time.today().let { RecordCount(SleepDiaryStore.countRange(context, it.first, it.last) + DiscoveryStore.countReasons(context, it.first, it.last)) }
+        RecordKind.CONNECTIONS -> RecordCount(ConnectionHistoryStore.list(context).size)
     }
 
     /** Returns how many went. */
     fun delete(kind: RecordKind, time: RecordTime): Int = when (kind) {
-        RecordKind.SLEEP -> time.now().let { store.deleteSleepRange(it.first, it.last) + RecordingStore.deleteRange(context, it.first, it.last) }
+        RecordKind.SLEEP -> time.now().let {
+            store.deleteSleepRange(it.first, it.last) + RecordingStore.deleteRange(context, it.first, it.last) + store.deleteCpapRange(it.first, it.last)
+        }
         RecordKind.WORKOUTS -> time.now().let { store.deleteWorkoutsRange(it.first, it.last) }
         RecordKind.DIARY -> time.today().let { SleepDiaryStore.deleteRange(context, it.first, it.last) + DiscoveryStore.deleteReasons(context, it.first, it.last) }
         RecordKind.CONNECTIONS -> ConnectionHistoryStore.list(context).size.also { ConnectionHistoryStore.clear(context) }

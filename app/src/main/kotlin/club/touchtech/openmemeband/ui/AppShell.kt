@@ -126,6 +126,8 @@ import club.touchtech.openmemeband.ui.components.drawnAt
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.control.ControlHistoryScreen
 import club.touchtech.openmemeband.ui.control.ControlTab
+import club.touchtech.openmemeband.ui.cpap.CpapNightScreen
+import club.touchtech.openmemeband.ui.cpap.CpapScreen
 import club.touchtech.openmemeband.ui.discoveries.DiscoveriesScreen
 import club.touchtech.openmemeband.ui.discoveries.ExplorerScreen
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -540,6 +542,8 @@ private fun RouteScreen(route: Route) {
         is Route.Sleep -> SleepScreen(route.day, route.period)
         Route.NightRecordings -> NightRecordingsScreen()
         is Route.NightRecording -> NightRecordingScreen(route.key)
+        Route.Cpap -> CpapScreen()
+        is Route.CpapNight -> CpapNightScreen(route.evening)
         is Route.MetricDetail -> MetricDetailScreen(route.metric, route.day, route.period)
         is Route.ActiveMinutes -> ActiveScreen(route.day)
         is Route.Workout -> WorkoutDetailScreen(route.start)

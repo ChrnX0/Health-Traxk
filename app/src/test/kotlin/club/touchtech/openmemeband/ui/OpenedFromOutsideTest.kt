@@ -400,12 +400,13 @@ class OpenedFromOutsideTest : InTheMorning() {
     /** The band can bring a night hours after it ended, and the notice of the one before may still be there. */
     @Test
     fun `a notice of the morning left there keeps its night`() {
+        // From here on the app has the briefing tell the night. Until then it can still be about to tell the newest one in the notice.
+        SleepBriefing.setEnabled(app, true)
         for (back in 2L..20) night(back, "23:00" to "06:40")
         night(1, "01:20" to "10:30")
         MorningNotification.setEnabled(app, true)
         MorningNotification.maybeNotifyLatestNight(app, store)
         night(0, "23:00" to "06:10")
-        SleepBriefing.setEnabled(app, true)
         SleepBriefing.deliver(app)
         open()
         openFrom(intentOf(MORNING))

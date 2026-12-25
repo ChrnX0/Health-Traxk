@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.RecordCount
 import club.touchtech.openmemeband.health.RecordKind
 import club.touchtech.openmemeband.health.RecordTime
 import club.touchtech.openmemeband.health.localizedHealthExport
@@ -228,7 +229,7 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
 internal fun SyncedDataPage(health: HealthViewModel = viewModel()) {
     val navigator = nav
     val changes by health.changes.collectAsStateWithLifecycle()
-    val counts by produceState<Map<String, Int>?>(null, changes) { value = health.counts("raw_files", "minutes", "sleep", "workouts") }
+    val counts by produceState<Map<String, Int>?>(null, changes) { value = health.counts("raw_files", "minutes", "sleep", "workouts", "cpap_nights") }
     val guardExport = rememberSensitiveExport()
     PushedScreen(stringResource(R.string.h_data_title), onBack = { navigator.back() }) {
         item {
@@ -287,7 +288,7 @@ private val RecordTime.label: Int
     }
 
 /** What is asked to be deleted, counted at that moment: the question and the deletion are about this, whatever is picked meanwhile. */
-private class Deletion(val kind: RecordKind, val time: RecordTime, val count: Int)
+private class Deletion(val kind: RecordKind, val time: RecordTime, val count: RecordCount)
 
 @Composable
 private fun GranularDeleteCard(health: HealthViewModel) {
@@ -302,16 +303,17 @@ private fun GranularDeleteCard(health: HealthViewModel) {
         DeleteChoice(RecordKind.entries, kind, { it.label }) { kind = it; asked = null }
         if (kind != RecordKind.CONNECTIONS) DeleteChoice(RecordTime.entries, time, { it.label }) { time = it; asked = null }
         PillButton(stringResource(R.string.traxk_delete_action), { scope.launch { asked = Deletion(kind, time, health.countRecords(kind, time)) } }, style = PillStyle.TONAL)
-        if (asked?.count == 0) BodyNote(stringResource(R.string.traxk_delete_none))
+        if (asked?.count?.all == 0) BodyNote(stringResource(R.string.traxk_delete_none))
     }
 
-    asked?.takeIf { it.count > 0 }?.let { picked ->
+    asked?.takeIf { it.count.all > 0 }?.let { picked ->
         OmbSheet(onDismiss = { asked = null }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(counted(R.plurals.traxk_delete_question, picked.count), style = Omb.text.sheetTitle, color = Omb.colors.text)
+                Text(counted(R.plurals.traxk_delete_question, picked.count.all), style = Omb.text.sheetTitle, color = Omb.colors.text)
                 val chosen = listOfNotNull(picked.kind.label, picked.time.label.takeIf { picked.kind != RecordKind.CONNECTIONS }).map { stringResource(it) }
                 Text(chosen.joinToString("\u00A0· "), style = Omb.text.cardTitle, color = Omb.colors.text)
                 BodyNote(stringResource(R.string.traxk_delete_confirm_warning))
+                if (picked.count.cpap > 0) BodyNote(stringResource(R.string.cpap_with_sleep_deleted))
                 PillButton(
                     stringResource(R.string.traxk_delete_confirm_button),
                     {

@@ -30,7 +30,7 @@ class StringsTest {
             "phase9_report_days", "traxk_suggest_why_steps", "traxk_symptom_few", "traxk_symptom_compare_note", "traxk_keep_days",
             "traxk_keep_confirm_body", "traxk_patterns_against", "traxk_patterns_steady", "traxk_patterns_thin", "need_debt_unknown",
             "need_debt_sentence", "need_debt_none_sentence", "low_learning", "cycle_lengths_value", "sentinel_morning_nights",
-            "wstory_too_few_why", "effort_bars_spoken",
+            "wstory_too_few_why", "effort_bars_spoken", "cpap_points",
             // A number with decimals: "1.0 days".
             "traxk_band_state_rate_sub", "traxk_band_state_left_sub",
         )
@@ -208,7 +208,7 @@ class StringsTest {
         val hard = mapOf(
             "values-pt-rBR" to "\\d+d\\b| p/|\\bAnt\\.|\\blotes?\\b|espars[ao]|majoritariamente|localmente|(registros?|histórico|arquivos?|dados|resumo|comparação) loca(l|is)\\b|" +
                 "auditoria|auditando|\\bFC\\b|\\blog\\b|\\w\\(s\\)|\\bmedian[ao]s?\\b|\\bamostra(s|gem|gens)?\\b|metadado|sess(ão|ões) (principa|de sono)|\\blacunas?\\b|" +
-                "\\bcobertura\\b|evidência|keystore|\\bcache\\b|OAuth|\\bdespertares\\b|cifrad|\\bfases d[eo] sono",
+                "\\bcobertura\\b|evidência|keystore|\\bcache\\b|OAuth|\\bdespertares\\b|cifrad|\\bfases? d[eo] sono",
             "values" to "\\d+d\\b|\\bPrev\\b|\\bmedian|\\bsampl|\\bvs\\b|\\bdeltas?\\b|\\w\\(s\\)|\\bbatch|unparsed|\\baudit|metadata|payload|\\blocally\\b|" +
                 "\\blocal (record|history|summary|comparison|file|send|request|sleep|night|category|data|health)|keystore|\\bcache\\b|\\bcoverage\\b|\\bsparse|\\bHR\\b|\\bsleep sessions?\\b|" +
                 "\\bdefer|OAuth|evidence|awakening",
