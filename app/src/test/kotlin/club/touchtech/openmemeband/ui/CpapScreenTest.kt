@@ -74,7 +74,7 @@ class CpapScreenTest : RealCpap() {
         page()
         signIn()
         assertGone("Entrar no myAir")
-        assertEquals(listOf("Tempo de uso", "7h 20m", "Eventos por hora", "0,5"), under(nightNames().first(), 4))
+        assertEquals(listOf("Tempo de uso 7h 20m", "Eventos por hora 0,5"), under(nightNames().first(), 2))
         assertSees(myAir.email)
         assertSees("AirSense 11 AutoSet")
         assertFalse("the risk was read before signing in", sees("O caminho não é oficial") || sees("Entrar na conta do myAir"))
@@ -441,7 +441,7 @@ class CpapScreenTest : RealCpap() {
         signedIn()
         page()
         // (0.5 × 440 + 2.0 × 300) ÷ 740 = 1.1; a plain mean of the two would be 1.3.
-        assertEquals(listOf("Noites com o CPAP", "2", "Uso médio", "6h 10m", "Eventos por hora", "1,1"), under("Últimos 30 dias", 6))
+        assertEquals(listOf("Noites com o CPAP 2", "Uso médio 6h 10m", "Eventos por hora 1,1"), under("Últimos 30 dias", 3))
         val said = tips("Tempo de uso de cada noite")
         assertEquals("${said.size}", 2, said.count { "h " in it })
         assertTrue("$said", said.any { "7h 20m" in it } && said.any { "5h 00m" in it } && said.none { "10h" in it })
@@ -488,8 +488,8 @@ class CpapScreenTest : RealCpap() {
         val store = app.features.health.store
         store.writableDatabase.execSQL("UPDATE cpap_nights SET ahi = NULL")
         page()
-        assertEquals(listOf("Tempo de uso", "7h 20m", "Eventos por hora", "—"), under(nightNames().first(), 4))
+        assertEquals(listOf("Tempo de uso 7h 20m", "Eventos por hora —"), under(nightNames().first(), 2))
         assertFalse("${texts()}", texts().any { "por hora" in it && "7h 20m" in it })
-        assertEquals("—", under("Últimos 30 dias", 6).last())
+        assertEquals("Eventos por hora —", under("Últimos 30 dias", 3).last())
     }
 }

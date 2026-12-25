@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +48,7 @@ import club.touchtech.openmemeband.health.RecordKind
 import club.touchtech.openmemeband.health.RecordTime
 import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
@@ -99,6 +101,14 @@ internal fun lastExportLine(status: HealthConnectExport.Status): String =
 
 // ------------------------------------------------------------------ Data & backups hub
 
+/** What the phone keeps, as the rows that open it say it: "312 files · 41 sleep periods · 18 workouts". */
+@Composable
+internal fun keptSummary(counts: Map<String, Int>): String = listOf(
+    counted(R.plurals.count_files, counts["raw_files"] ?: 0),
+    counted(R.plurals.count_sleeps, counts["sleep"] ?: 0),
+    counted(R.plurals.count_workouts, counts["workouts"] ?: 0),
+).joinToString("\u00A0· ")
+
 /** Settings → Data & backups: what's on the phone, backups, and moving data in and out. */
 @Composable
 internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
@@ -113,7 +123,7 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
             row {
                 SettingsNavRow(
                     stringResource(R.string.h_data_title),
-                    counts?.let { stringResource(R.string.settings_data_summary, it["raw_files"] ?: 0, it["sleep"] ?: 0, it["workouts"] ?: 0) },
+                    counts?.let { keptSummary(it) },
                     icon = R.drawable.ic_history,
                     iconContainer = Omb.colors.primaryContainer,
                     iconContent = Omb.colors.onPrimaryContainer,
@@ -125,7 +135,7 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
             row {
                 SettingsNavRow(
                     stringResource(R.string.traxk_drive_title),
-                    stringResource(R.string.traxk_drive_row),
+                    driveBackupLine(),
                     icon = R.drawable.ic_shield_check,
                     iconContainer = Omb.colors.mintContainer,
                     iconContent = Omb.colors.onMintContainer,
@@ -142,6 +152,7 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
             row { PreferencesExportRow() }
             row { PreferencesImportRow() }
         }
+        item { Footnote(stringResource(R.string.backup_note)) }
         settingsSection(R.string.traxk_control_section) {
             row {
                 SettingsNavRow(
@@ -236,10 +247,10 @@ internal fun SyncedDataPage(health: HealthViewModel = viewModel()) {
             SettingsCard(null) {
                 val c = counts
                 EvenColumns(most = 2, gap = 8.dp, lineGap = 12.dp) {
-                    CountTile(c?.get("raw_files"), stringResource(R.string.settings_data_files))
-                    CountTile(c?.get("minutes"), stringResource(R.string.settings_data_minutes))
-                    CountTile(c?.get("sleep"), stringResource(R.string.settings_data_sleeps))
-                    CountTile(c?.get("workouts"), stringResource(R.string.settings_data_workouts))
+                    CountTile(R.plurals.count_files, c?.get("raw_files"))
+                    CountTile(R.plurals.count_minutes, c?.get("minutes"))
+                    CountTile(R.plurals.count_sleeps, c?.get("sleep"))
+                    CountTile(R.plurals.count_workouts, c?.get("workouts"))
                 }
                 BodyNote(stringResource(R.string.h_data_body))
             }
@@ -341,9 +352,13 @@ private fun <T> DeleteChoice(options: List<T>, selected: T, label: (T) -> Int, o
     }
 }
 
+/** The number over its noun, which goes with it: "1" over "treino", "2" over "treinos". */
+@Composable
+private fun CountTile(@PluralsRes noun: Int, n: Int?) = CountTile(n, counted(noun, n ?: 0).substringAfter('\u00A0'))
+
 @Composable
 private fun CountTile(value: Int?, label: String) {
-    Column(Modifier.clip(OmbShapes.inner).background(Omb.colors.surface).padding(14.dp)) {
+    Column(Modifier.clip(OmbShapes.inner).background(Omb.colors.surface).saidAsOne().padding(14.dp)) {
         Text(value?.let { "%,d".format(it) } ?: "–", style = Omb.text.figureM, color = Omb.colors.text)
         Text(label, style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
@@ -459,7 +474,11 @@ private fun ImportAuditCard(
             }
         }
         Text(
-            stringResource(R.string.traxk_import_audit_meta, report.tablesFound, report.ignoredFiles, report.totalRows),
+            listOf(
+                counted(R.plurals.count_tables, report.tablesFound),
+                counted(R.plurals.count_files_ignored, report.ignoredFiles),
+                counted(R.plurals.traxk_share_rows, report.totalRows),
+            ).joinToString("\u00A0· "),
             style = Omb.text.meta,
             color = Omb.colors.textSecondary,
         )

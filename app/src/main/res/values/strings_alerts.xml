@@ -20,7 +20,7 @@
     <string name="alerts_screen_off">Only when the screen is off</string>
     <string name="alerts_screen_off_sub">Skip while you use the phone</string>
     <string name="alerts_clear_phone">Clear on phone too</string>
-    <string name="alerts_clear_phone_sub">Dismissing on the band clears it here</string>
+    <string name="alerts_clear_phone_sub">Clearing a notification on the band also clears it on the phone.</string>
     <string name="alerts_quiet">Quiet hours</string>
     <string name="alerts_quiet_sub">%1$s\u00A0– %2$s\u00A0· priority apps still get through</string>
     <string name="alerts_quiet_off_sub">Priority apps still get through</string>
@@ -186,7 +186,6 @@
     <!-- Per-app rules -->
     <string name="alerts_rules_row_title">Per-app rules</string>
     <string name="alerts_rules_row_default">%1$s\u00A0· all using default</string>
-    <string name="alerts_rules_row_custom">%1$s\u00A0· %2$d custom</string>
     <string name="alerts_rules_list_custom">Custom rules</string>
     <string name="alerts_rules_list_default">Using default</string>
     <string name="alerts_rules_list_empty">Choose apps first to set per-app rules.</string>

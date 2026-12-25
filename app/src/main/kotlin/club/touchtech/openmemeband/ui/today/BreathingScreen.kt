@@ -70,6 +70,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.RowIconButton
 import club.touchtech.openmemeband.ui.nav.nav
@@ -228,10 +229,12 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
                                 style = Omb.text.sheetTitle,
                                 color = Omb.colors.onPrimaryContainer,
                             )
-                            Text(step.left.toString(), style = Omb.text.figureS, color = Omb.colors.onPrimaryContainer)
+                            Text(step.left.toString(), Modifier.forTheEye(), style = Omb.text.figureS, color = Omb.colors.onPrimaryContainer)
                         }
                     }
-                    Text(clock(total - (elapsedMs / 1000).toInt()), style = Omb.text.cardTitle, color = Omb.colors.text)
+                    val left = clock(total - (elapsedMs / 1000).toInt())
+                    val leftSaid = stringResource(R.string.traxk_breath_left, left)
+                    Text(left, Modifier.semantics { contentDescription = leftSaid }, style = Omb.text.cardTitle, color = Omb.colors.text)
                     live?.heartRate?.takeIf { it > 0 }?.let { Text(stringResource(R.string.workouts_value_bpm, it), style = Omb.text.body, color = Omb.colors.textSecondary) }
                     PillButton(stringResource(R.string.traxk_breath_stop), { if (elapsedMs >= 30_000) stage = Stage.RATING else reset() }, style = PillStyle.TONAL)
                 }

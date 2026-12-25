@@ -49,6 +49,8 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.asksFor
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -141,18 +143,19 @@ private fun Editor(current: QuickReplies, connected: Boolean, smsGranted: Boolea
                         Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("${i + 1}", style = Omb.text.figureS, color = c.primary, modifier = Modifier.width(28.dp))
+                        Text("${i + 1}", style = Omb.text.figureS, color = c.primary, modifier = Modifier.width(28.dp).forTheEye())
                         val state = rememberHoistedTextFieldState(value) { fields[i] = it }
+                        val asked = stringResource(R.string.alerts_qr_reply_n, i + 1)
                         BasicTextField(
                             state = state,
                             inputTransformation = NoLineBreaks,
                             textStyle = Omb.text.rowTitle.copy(color = c.text).typed(),
                             cursorBrush = SolidColor(c.primary),
                             keyboardOptions = KeyboardOptions(imeAction = if (i < fields.lastIndex) ImeAction.Next else ImeAction.Done),
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).asksFor(asked),
                             decorator = { inner ->
                                 Box {
-                                    if (state.text.isEmpty()) Text(stringResource(R.string.alerts_qr_reply_n, i + 1), style = Omb.text.rowTitle, color = c.textSecondary)
+                                    if (state.text.isEmpty()) Text(asked, Modifier.forTheEye(), style = Omb.text.rowTitle, color = c.textSecondary)
                                     inner()
                                 }
                             },

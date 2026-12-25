@@ -28,7 +28,7 @@
     <string name="hcx_records">Records kept: %1$s</string>
     <string name="hcx_why_month">What the band records goes on its own. Of an imported or restored history only the last 30\u00A0days do, and so it is with a kind you allow later. Send all history sends the rest.</string>
     <string name="hcx_why_twice">A workout or a night another app already has isn\'t sent again. Steps, distance and calories are: Health Connect itself counts only one app at a time, in the order you set there.</string>
-    <string name="hcx_why_intensity" formatted="false">Active minutes use the intensity the band measures every minute. Where it is missing, steps stand in, 100 a minute for moderate and 130 for vigorous, and during a workout heart rate, 64% and 77% of your highest.</string>
+    <string name="hcx_why_intensity" formatted="false">Active minutes use the intensity the band measures every minute. Where it is missing, steps stand in, 100\u00A0a minute for moderate and 130 for vigorous, and during a workout heart rate, 64% and 77% of your highest.</string>
     <string name="hcx_why_notes">Sets you write down go inside the workout, with repetitions and load. A planned workout only goes when it has a length. Your notes and symptoms never go to Health Connect.</string>
     <string name="hcx_why_apart">What other apps recorded stays in its own place here. It never enters the band\'s numbers, scores or trends. Only the weight leaves here: the last one measured goes to your profile and the band, until you type another.</string>
     <string name="hcx_why_kept">Weight, blood pressure, sleep and workouts are kept in full. Kinds with hundreds of readings a day, such as heart rate, keep the last 90\u00A0days. If something is deleted in Health Connect, it goes from here too.</string>
@@ -76,7 +76,7 @@
     <string name="hcx_k_pressure">Blood pressure</string>
     <string name="hcx_k_heart_rate">Heart rate</string>
     <string name="hcx_k_resting_hr">Resting heart rate</string>
-    <string name="hcx_k_hrv">HRV (RMSSD)</string>
+    <string name="hcx_k_hrv">Heart rate variability (HRV)</string>
     <string name="hcx_k_vo2">VO₂ max</string>
     <string name="hcx_k_spo2">Blood oxygen</string>
     <string name="hcx_k_breathing">Breathing rate</string>
@@ -110,13 +110,13 @@
     <string name="hcx_u_bpm">%1$s\u00A0bpm</string>
     <string name="hcx_u_ms">%1$s\u00A0ms</string>
     <string name="hcx_u_vo2">%1$s\u00A0ml/kg/min</string>
-    <string name="hcx_u_breaths">%1$s breaths/min</string>
+    <string name="hcx_u_breaths">%1$s\u00A0a minute</string>
     <string name="hcx_u_glucose">%1$s\u00A0mg/dL</string>
     <string name="hcx_u_celsius">%1$s\u00A0°C</string>
     <string name="hcx_u_km">%1$s\u00A0km</string>
     <string name="hcx_u_m">%1$s\u00A0m</string>
     <string name="hcx_u_kmh">%1$s\u00A0km/h</string>
-    <string name="hcx_u_spm">%1$s steps/min</string>
+    <string name="hcx_u_spm">%1$s\u00A0steps/min</string>
     <string name="hcx_u_rpm">%1$s\u00A0rpm</string>
     <string name="hcx_u_watts">%1$s\u00A0W</string>
     <string name="hcx_u_ml">%1$s\u00A0ml</string>

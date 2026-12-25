@@ -87,9 +87,9 @@ abstract class InTheMorning : RealApp() {
         return listOf(R.id.widget_value, R.id.widget_detail).joinToString(" ") { view.findViewById<TextView>(it).text }.replace('\u00a0', ' ')
     }
 
-    /** The first text on screen with all of [words] in it. */
+    /** The first text on screen with all of [words] in it, or the row that has them in more than one. */
     protected fun said(vararg words: String): String {
-        fun found() = texts().firstOrNull { text -> words.all { it in text } }
+        fun found() = (written() + texts()).firstOrNull { text -> words.all { it in text } }
         await { found() != null }
         return found() ?: "nothing with ${words.toList()} in ${texts().distinct().take(80)}"
     }

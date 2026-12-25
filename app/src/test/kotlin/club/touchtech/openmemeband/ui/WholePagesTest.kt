@@ -122,7 +122,7 @@ class WholePagesTest : WholeTexts() {
         noticed()
         show(language, fontScale, twelve, bold, width)
         val found = mutableListOf<String>()
-        fun note(where: Any) = (wrong() + unnamed().map { "has no name for $it" }).forEach { found += "$where $it" }
+        fun note(where: Any) = (wrong() + unnamed().map { "has no name for $it" } + scraps()).forEach { found += "$where $it" }
         for (tab in Tab.entries) {
             go(tab)
             note(tab)

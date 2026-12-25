@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import club.touchtech.openmemeband.protocol.features.BandCodes
+import club.touchtech.openmemeband.protocol.features.SleepDiaryReminder
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.band.BandMessage
 import club.touchtech.openmemeband.ui.band.undoable
@@ -266,8 +267,8 @@ class WholeTextsTest : WholeTexts() {
         app.features.update { it.copy(todayClassic = true, dailyGoals = goals) }
         wholeAtEverySize(Tab.TODAY, "28.640") {
             tap("Editar metas")
-            assertSees("50.000")
-            assertTrue("${texts()}", "5.000" in texts())
+            assertSees("Passos, 50.000")
+            assertSees("Calorias, 5.000")
             for (goal in listOf("Distância", "Sono", "Em pé")) {
                 assertWhole("the window of the goals")
                 tap(goal)
@@ -285,7 +286,7 @@ class WholeTextsTest : WholeTexts() {
         go(Route.SettingsSub(SettingsPage.PROFILE))
         assertSees("50.000 passos · 5.000 kcal")
         assertSees("12.000 passos · 1.200 kcal")
-        assertTrue("${texts()}", texts().containsAll(listOf("12.000", "1.200")))
+        assertTrue("${texts()}", written().containsAll(listOf("12.000", "1.200")))
     }
 
     /** Three are followed at a time, of the six there are. */
@@ -346,6 +347,26 @@ class WholeTextsTest : WholeTexts() {
                 assertTrue("no time of $time: ${texts()}", await { texts().any { it.startsWith(time) } })
                 still().map { "${time}0 $it" }
             }.also { band.finishWorkout() }
+        }
+    }
+
+    /** The page of a walk is open on the wrist, and asks for the phone's location. */
+    @Test
+    fun `what is told of the location before a workout begins on the wrist is whole`() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        atEverySize {
+            band.openWorkoutPage(WALK)
+            go(Tab.WORKOUTS)
+            listOf(R.string.workouts_live_waiting, R.string.workouts_live_ready).flatMap { said ->
+                if (said == R.string.workouts_live_ready) fix()
+                assertTrue("not told: ${texts()}", await { app.getString(said) in written() })
+                still().map { "${app.getString(said)}: $it" }
+            }.also {
+                band.leaveWorkoutPage()
+                // Turned off and on again, the phone's GPS has to look anew.
+                app.features.health.gps.setEnabled(false)
+                app.features.health.gps.setEnabled(true)
+            }
         }
     }
 
@@ -506,7 +527,7 @@ class WholeTextsTest : WholeTexts() {
             go(Route.Sleep(today.minusDays(1)))
             explain(activity.getString(R.string.stage_usual), activity.getString(R.string.ux_explain))
             await { texts().any { "6 semanas anteriores" in it || "6 weeks before" in it } }
-            assertEquals(activity.getString(R.string.stage_usual), 4, texts().filter { it.startsWith("Abaixo do seu") || it.startsWith("Acima do seu") || it.startsWith("Below your") || it.startsWith("Above your") }.distinct().size)
+            assertEquals(activity.getString(R.string.stage_usual), 4, written().filter { it.startsWith("Abaixo do seu") || it.startsWith("Acima do seu") || it.startsWith("Below your") || it.startsWith("Above your") }.distinct().size)
             val page = still().map { "the night: $it" }
             back()
             tap(activity.getString(R.string.day_previous))
@@ -610,6 +631,32 @@ class WholeTextsTest : WholeTexts() {
             tap("O que ela mede")
             tap("Você e suas metas")
             assertSees("A pulseira não confirma este envio")
+        }
+    }
+
+    /** With every hour it has room for, and with one less, when there is one more to add. Those of two digits in AM and PM are the widest. */
+    @Test
+    fun `the hours at which the band asks about the night are whole`() {
+        val hours = List(SleepDiaryReminder.MOST) { 12 + it to 40 }
+        band.sleepQuestion.on = true
+        band.sleepQuestion.times = hours
+        atEach(sizes.filter { !it.bold || it.width == 320 }) { size ->
+            Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "12")
+            go(Route.SettingsSub(SettingsPage.DIARY_REMINDER))
+            assertSees("12:40 PM")
+            assertSees("A pulseira guarda até 12 horários.")
+            tap("Como funciona")
+            assertWhole("the question with all its hours at $size")
+            assertEquals("not named at $size", emptyList<String>(), unnamed())
+            tap("Remover 11:40 PM")
+            assertSees("Adicionar horário")
+            assertSees("Confirmado pela pulseira")
+            assertWhole("the question with room for one more hour at $size")
+            back()
+            go(Tab.BAND)
+            assertRow("Lembrete do diário de sono", "10:40 PM")
+            assertWhole("the hours on Controle at $size")
+            band.sleepQuestion.times = hours
         }
     }
 

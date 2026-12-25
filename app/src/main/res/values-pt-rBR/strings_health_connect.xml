@@ -29,7 +29,7 @@
     <string name="hcx_records">Registros guardados: %1$s</string>
     <string name="hcx_why_month">O que a pulseira grava vai sozinho. De um histórico importado ou restaurado vão sozinhos só os últimos 30\u00A0dias, e assim também com um tipo que você permitir depois. Enviar todo o histórico manda o resto.</string>
     <string name="hcx_why_twice">Um treino ou uma noite que outro app já gravou não é enviado de novo. Passos, distância e calorias são: a própria Conexão Saúde conta só um app por vez, na ordem que você define lá.</string>
-    <string name="hcx_why_intensity" formatted="false">Os minutos ativos usam a intensidade que a pulseira mede a cada minuto. Onde ela não vem, valem os passos, 100 por minuto para moderado e 130 para intenso, e durante um treino o batimento, 64% e 77% do seu máximo.</string>
+    <string name="hcx_why_intensity" formatted="false">Os minutos ativos usam a intensidade que a pulseira mede a cada minuto. Onde ela não vem, valem os passos, 100\u00A0por minuto para moderado e 130 para intenso, e durante um treino o batimento, 64% e 77% do seu máximo.</string>
     <string name="hcx_why_notes">As séries que você anota vão dentro do treino, com repetições e carga. Um treino planejado só vai quando tem duração. Suas anotações e seus sintomas nunca vão para a Conexão Saúde.</string>
     <string name="hcx_why_apart">O que outros apps gravaram fica separado aqui. Nunca entra nos números, notas ou tendências da pulseira. Só o peso sai daqui: o último medido vai para o seu perfil e para a pulseira, até você digitar outro.</string>
     <string name="hcx_why_kept">Peso, pressão, sono e treinos ficam guardados por inteiro. Tipos com centenas de leituras por dia, como batimentos, guardam os últimos 90\u00A0dias. O que for apagado na Conexão Saúde some daqui também.</string>
@@ -77,7 +77,7 @@
     <string name="hcx_k_pressure">Pressão arterial</string>
     <string name="hcx_k_heart_rate">Frequência cardíaca</string>
     <string name="hcx_k_resting_hr">Frequência em repouso</string>
-    <string name="hcx_k_hrv">VFC (RMSSD)</string>
+    <string name="hcx_k_hrv">Variação do coração (VFC)</string>
     <string name="hcx_k_vo2">VO₂ máx.</string>
     <string name="hcx_k_spo2">Oxigênio no sangue</string>
     <string name="hcx_k_breathing">Frequência respiratória</string>
@@ -111,13 +111,13 @@
     <string name="hcx_u_bpm">%1$s\u00A0bpm</string>
     <string name="hcx_u_ms">%1$s\u00A0ms</string>
     <string name="hcx_u_vo2">%1$s\u00A0ml/kg/min</string>
-    <string name="hcx_u_breaths">%1$s resp./min</string>
+    <string name="hcx_u_breaths">%1$s\u00A0por minuto</string>
     <string name="hcx_u_glucose">%1$s\u00A0mg/dL</string>
     <string name="hcx_u_celsius">%1$s\u00A0°C</string>
     <string name="hcx_u_km">%1$s\u00A0km</string>
     <string name="hcx_u_m">%1$s\u00A0m</string>
     <string name="hcx_u_kmh">%1$s\u00A0km/h</string>
-    <string name="hcx_u_spm">%1$s passos/min</string>
+    <string name="hcx_u_spm">%1$s\u00A0passos/min</string>
     <string name="hcx_u_rpm">%1$s\u00A0rpm</string>
     <string name="hcx_u_watts">%1$s\u00A0W</string>
     <string name="hcx_u_ml">%1$s\u00A0ml</string>

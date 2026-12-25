@@ -46,7 +46,7 @@
     <string name="light_how_recommended">Especialistas recomendaram, em 2022, no máximo 10\u00A0lux nas 3\u00A0horas antes de deitar e 1\u00A0lux dormindo, medidos nos olhos e de um jeito em que uma lâmpada amarelada conta menos. Passar um pouco de 10 sob uma delas não quer dizer passar do recomendado.</string>
     <string name="light_movement">Movimento</string>
     <string name="light_movement_hours">Movimento de cada hora</string>
-    <string name="light_movement_average">Média de %1$s por minuto fora do sono</string>
+    <string name="light_movement_average">Média de %1$s\u00A0por\u00A0minuto fora do sono</string>
     <string name="light_how_movement">É quanto o pulso mexeu em cada minuto, contado quase como nos aparelhos de pesquisa (ActiGraph). Esta pulseira lê o movimento 25\u00A0vezes por segundo, e não 30, então os números servem para comparar os seus dias, e não com os de estudos.</string>
     <string name="light_off">A pulseira só mede luz e movimento com a opção abaixo ligada.</string>
     <string name="light_row_light">luz:\u00A0%1$s</string>
@@ -61,7 +61,7 @@
     <string name="light_less">menos</string>
     <string name="light_more">mais movimento</string>
     <string name="light_blank">em branco: não medido</string>
-    <string name="light_rhythm_few">Com %1$d\u00A0dias inteiros (%2$d\u00A0horas medidas ou mais em cada um), os números do seu ritmo aparecem aqui. Até agora:\u00A0%3$d.</string>
+    <string name="light_rhythm_few">Com %1$d\u00A0dias inteiros (%2$d\u00A0horas medidas ou mais em cada um), os números do seu ritmo aparecem aqui. Até agora: %3$s.</string>
     <string name="light_alike">Dias parecidos</string>
     <string name="light_alike_sub">0: nada em comum; 1: todos iguais</string>
     <string name="light_breaks">Quebras no dia</string>

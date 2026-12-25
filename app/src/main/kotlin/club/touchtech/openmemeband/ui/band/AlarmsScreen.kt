@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -177,7 +178,7 @@ private fun AlarmCard(alarm: BandAlarm, daysOff: List<HolidayYear>, onEdit: () -
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
             .background(if (on) c.primaryContainer else c.surfaceContainer)
-            .clickable(onClick = onEdit)
+            .clickable(onClickLabel = stringResource(R.string.alarms_edit), onClick = onEdit)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -361,6 +362,7 @@ private fun AlarmEditorSheet(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
                 .background(Omb.colors.surfaceContainer)
+                .switched(smart)
                 .clickable { smart = !smart }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -370,7 +372,7 @@ private fun AlarmEditorSheet(
                 Text(stringResource(R.string.alarms_smart), style = Omb.text.rowTitle, color = Omb.colors.text)
                 Text(stringResource(R.string.band_smart_sub), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             }
-            OmbSwitch(stringResource(R.string.alarms_smart), smart, { smart = it })
+            OmbSwitch(null, smart, { smart = it })
         }
         SheetActions(
             onDelete = if (alarm.id != null) ({ confirmDelete = true }) else null,

@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.today.Period
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -61,6 +62,18 @@ class ComparedNightsTest : InTheMorning() {
         assertSees("Últimos 28 dias: 7h 30m numa noite típica (10 noites)")
     }
 
+    /** With seven nights in the week, "fewer than three nights with a length" read as if five of them hadn't been measured. */
+    @Test
+    fun `a week that lacks nights says which ones it leaves out`() {
+        for (back in 0L..6) night(back, "23:00" to "06:30")
+        for (back in 0..6) rate(back, 2, SleepDiaryStore.Factor.ATYPICAL)
+        open(height = 8000)
+        go(Route.Sleep(period = Period.WEEK))
+        assertSees("Comparar períodos de sono")
+        assertSees("Faltam noites: são precisas 3 com a duração medida, sem contar as atípicas.")
+        assertSees("de cada período, sem as noites atípicas.")
+    }
+
     @Test
     fun `nights with something are held against those without it in one sentence`() {
         for (back in 0L..9) night(back, "23:00" to if (back < 4) "06:00" else "06:35")
@@ -68,12 +81,12 @@ class ComparedNightsTest : InTheMorning() {
         for (back in 4..9) rate(back, 4)
         look()
         assertSees("Comparar noites com e sem")
-        assertSees("Noites com: 4 · sem: 6 · ainda são poucas")
+        assertSees("4 noites com · 6 noites sem · ainda são poucas")
         assertSees("Numa noite típica, você dormiu 7h 00m com e 7h 35m sem: 35 min a menos.")
         assertSees("Nota que você deu ao sono: 2,0 a menos nas noites com")
         assertSees("As noites também variam entre si")
         tap("Estresse")
-        assertSees("Noites com: 0 · sem: 10 · faltam noites")
+        assertSees("0 noites com · 10 noites sem · faltam noites")
         assertSees("Para comparar, são precisas pelo menos 3 noites com e 3 sem.")
         assertGone("Numa noite típica, você dormiu")
     }

@@ -135,6 +135,8 @@ class WeatherFeed(
         }
     }
 
+    /** Never while [push] sends: weather that went out between a look at the list and the new list would count as sent, and be lost. */
+    @Synchronized
     private fun onList(list: Incoming.WeatherLocations) {
         if (!cities.answered()) return
         // The band has no place of its own for the weather of a city that isn't on its list.

@@ -260,22 +260,23 @@ internal fun <T> ReorderColumn(
     }
 }
 
-/** A row's drag handle, with Move up / Move down for accessibility. */
+/** Move up and Move down for a screen reader, for the whole row called [name]: it never stops at the handle, which has no words. */
 @Composable
-internal fun DragHandle(name: String, r: ReorderRow) {
+internal fun Modifier.moved(name: String, r: ReorderRow): Modifier {
     val up = stringResource(R.string.bandsettings_layout_move_up, name)
     val down = stringResource(R.string.bandsettings_layout_move_down, name)
-    Box(
-        r.handle
-            .size(40.dp)
-            .semantics {
-                customActions = listOfNotNull(
-                    r.moveUp?.let { f -> CustomAccessibilityAction(up) { f(); true } },
-                    r.moveDown?.let { f -> CustomAccessibilityAction(down) { f(); true } },
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
+    return semantics {
+        customActions = listOfNotNull(
+            r.moveUp?.let { f -> CustomAccessibilityAction(up) { f(); true } },
+            r.moveDown?.let { f -> CustomAccessibilityAction(down) { f(); true } },
+        )
+    }
+}
+
+/** What a finger drags a row by. The row is [moved] for who can't. */
+@Composable
+internal fun DragHandle(r: ReorderRow) {
+    Box(r.handle.size(40.dp), contentAlignment = Alignment.Center) {
         Icon(
             painterResource(R.drawable.ic_drag_indicator),
             null,

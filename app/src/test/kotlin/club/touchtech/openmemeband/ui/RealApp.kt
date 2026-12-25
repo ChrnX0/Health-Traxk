@@ -20,6 +20,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.State
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.AndroidUiDispatcher
@@ -67,6 +68,7 @@ import java.io.File
 import java.text.DateFormatSymbols
 import java.time.Duration
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
@@ -268,6 +270,7 @@ abstract class RealApp {
     @After
     fun close() {
         val opened = ::controller.isInitialized
+        val left = runCatching { if (opened && drawsPages && !activity.isDestroyed) faults() else emptyList() }
         endScreen()
         val over = await { work.all { it.isCompleted } }
         repeat(2) {
@@ -294,6 +297,9 @@ abstract class RealApp {
             val inVain = band.inVain - SimulatedBand.ASKED_ANYWAY
             assertTrue("the app sent what a Band 10 has nothing for: ${inVain.sorted()}", inVain.isEmpty())
         }
+        // Each test brings the app to a state that no other does, so all of them look, whatever they are about.
+        val found = left.getOrThrow()
+        assertTrue("the page that this test ends on is not right for who reads or hears it (AGENTS.md, section 6): ${found.joinToString("\n")}", found.isEmpty())
     }
 
     /**
@@ -411,6 +417,9 @@ abstract class RealApp {
     /** Whether the app waits as long as it says. Only for what tells the time by the clock on the wall while it waits: nobody can move that one ahead. */
     protected open val inRealTime = false
 
+    /** Not where parts alone are drawn, too narrow on purpose: whoever draws a page leaves it right for who reads it and for who hears it. */
+    protected open val drawsPages = true
+
     /** Lets the readers finish (real threads) and then the screen (the paused main looper). */
     protected fun settle(ms: Long) {
         val looper = shadowOf(Looper.getMainLooper())
@@ -456,6 +465,9 @@ abstract class RealApp {
     /** As [nodes], with each text on its own, also those that a button or a chart is read out together with. */
     protected fun parts(): List<SemanticsNode> = windows().reversed().flatMap(::found).flatMap { apart(it.semanticsOwner.unmergedRootSemanticsNode) }
 
+    /** Each text as it is drawn, by itself also where a row or a card is read out as one of the [texts]. */
+    protected fun written(): List<String> = parts().filter { SemanticsActions.GetTextLayoutResult in it.config }.map(::words)
+
     /** Whether [n] is on the page in front. Those beside it may be ready too, outside the window and with buttons of their own. */
     protected fun inWindow(n: SemanticsNode): Boolean = n.positionInRoot.x in 0f..<(n.root as View).width.toFloat()
 
@@ -465,6 +477,7 @@ abstract class RealApp {
     protected fun words(n: SemanticsNode): String = listOf(
         n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text },
         n.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty(),
+        n.config.getOrNull(SemanticsProperties.HintText).orEmpty(),
         n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" "),
     ).filter { it.isNotEmpty() }.joinToString(" ").replace('\u00a0', ' ').replace("\uFEFF", "")
 
@@ -482,6 +495,7 @@ abstract class RealApp {
     /**
      * Words too wide for their column, which go on in the next line, with a hyphen or without: "recupera-" and "ção". A name such as com.example.app isn't one.
      * "…7K2F" parted from its dots is: at the end of a line they say that the text was cut. So is a number: "13.8" and "12", or "6h 42" and "m".
+     * No word is as long as what a test types to fill a field.
      */
     protected fun brokenWords(): List<String> = laidOut { laid ->
         val text = laid.layoutInput.text.text
@@ -491,7 +505,7 @@ abstract class RealApp {
             val after = text.drop(end).takeWhile { !it.isWhitespace() }
             when {
                 before.endsWith('…') -> after.isNotEmpty()
-                before.isNotEmpty() && before.all { it.isLetter() } && after.firstOrNull()?.isLetter() == true -> true
+                before.isNotEmpty() && before.all { it.isLetter() } && after.firstOrNull()?.isLetter() == true -> before.length + after.takeWhile { it.isLetter() }.length <= 40
                 else -> tornNumber(text, laid.getLineStart(line), end)
             }
         }
@@ -524,6 +538,9 @@ abstract class RealApp {
     /** What is wrong with the texts on screen: one that is cut, a word torn in two, a number that a line may part from its unit, a mark at the start of a line. */
     protected fun badTexts(): List<String> = cutTexts().map { "cuts '$it'" } + brokenWords().map { "tears a word of '$it'" } +
         looseUnits().map { "may part a number of '$it'" } + looseDays().map { "may part a date of '$it'" } + looseMarks().map { "starts a line of '$it' with its mark" }
+
+    /** What is wrong with this page for who reads it, but for what lies over it, as a message or the keyboard does for a while, and for who hears it. */
+    private fun faults(): List<String> = badTexts() + unnamed().map { "has no name for $it" } + scraps()
 
     /** Texts that can't be read whole where they are drawn, also those inside a chart: covered, cut by a round corner, or two in one place. */
     protected fun unreadTexts(): List<String> = windows().flatMap(DrawnTexts::unread)
@@ -574,12 +591,87 @@ abstract class RealApp {
     /** The texts that are drawn as [how]. */
     private fun laidOut(how: (TextLayoutResult) -> Boolean): List<String> = layouts().filter { how(it.second) }.map { words(it.first) }.distinct()
 
+    /** Where a screen reader stops, and what it [says] there, text by text. With a [sentence] of its own that comes first. [does] is what a tap does, where that is said. */
+    private class Stop(val tapped: Boolean, val turns: Boolean, val does: String?, val sentence: Boolean, val heading: Boolean) {
+        val says = mutableListOf<String>()
+    }
+
+    /**
+     * The stops from [n] on, in [all]: what a row or a button gathers is said at one of them. A contentDescription is said in the place of its own part's text alone.
+     * The texts of the parts inside come after it, since Compose hands Android the sentence as one more part: only clearAndSetSemantics takes them away.
+     */
+    private fun stops(n: SemanticsNode, all: MutableList<Stop>, within: Stop? = null) {
+        val c = n.config
+        val gathers = c.isMergingSemanticsOfDescendants
+        val hidden = SemanticsProperties.HideFromAccessibility in c
+        // The page beside this one waits there to be swiped in.
+        val beside = n.size.width > 0 && (n.positionInRoot.x >= (n.root as View).width || n.positionInRoot.x + n.size.width <= 0)
+        if (!n.layoutInfo.isPlaced || beside || (hidden && gathers)) return
+        val own = c.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")?.replace('\u00a0', ' ')
+        val stop = if (within == null || gathers) {
+            Stop(SemanticsActions.OnClick in c, SemanticsProperties.ToggleableState in c, c.getOrNull(SemanticsActions.OnClick)?.label, sentence = own != null, SemanticsProperties.Heading in c)
+        } else {
+            within
+        }
+        val told = own ?: words(n)
+        if (!hidden && told.isNotBlank()) {
+            if (stop.says.isEmpty()) all += stop
+            stop.says += told.trim()
+        }
+        if (!c.isClearingSemantics) n.children.forEach { stops(it, all, stop.takeIf { within != null || gathers }) }
+    }
+
+    private fun stops(): List<List<Stop>> = windows().reversed().flatMap(::found).map { root ->
+        mutableListOf<Stop>().also { stops(root.semanticsOwner.unmergedRootSemanticsNode, it) }
+    }
+
+    /** What a screen reader says at each of its stops on this page, one after the other. */
+    protected fun heard(): List<String> = stops().flatten().map { it.says.joinToString(", ") }
+
+    /**
+     * Where a screen reader is left with scraps: two stops or more in a row that say only a letter, a number or a date, or three of them at one stop. Under a chart they are
+     * its axis, which the chart says with each of its values. Beside each other they are parts of one sentence. And a figure alone at its stop, which nobody knows what it is of.
+     * A choice says one thing, "5 min", and stays out, and "5 km, 28:41" at one stop is a name and its figure. Then what one stop says twice: a sentence and the texts that it was made of, or a day and its letter.
+     * And a row and the switch in it, two stops with one name that do the same: a row that does something else says what. A page can have the name of its first switch.
+     */
+    protected fun scraps(): List<String> = stops().flatMap { all ->
+        val said = all.filterNot { it.tapped && it.says.size == 1 }.flatMap { stop -> stop.says.map { stop to it } }
+        fun before(i: Int) = "after '${said.getOrNull(i - 1)?.second.orEmpty().take(60)}'"
+        val starts = said.indices.filter { SCRAP.matches(said[it].second) && (it == 0 || !SCRAP.matches(said[it - 1].second)) }
+        starts.map { from -> from to said.drop(from).takeWhile { SCRAP.matches(it.second) } }
+            .filter { (_, run) -> run.groupingBy { it.first }.eachCount().values.let { a -> a.any { it > 2 } || a.count { it == 1 } > 1 } }
+            .map { (from, run) -> "says ${run.joinToString(" | ") { it.second }}, ${before(from)}" } +
+            said.indices.filter { said[it].first.says.size == 1 && FIGURE.matches(said[it].second) }.map { "says only '${said[it].second}', ${before(it)}" } +
+            all.filter(::repeats).map { "says twice '${it.says.joinToString(", ")}'" } +
+            all.zipWithNext().filter { (row, switch) ->
+                switch.turns && !row.turns && !row.heading && switch.says.first() == row.says.first() && if (row.tapped) row.does == null else row.says.size == 1
+            }.map { (row) -> "says '${row.says.first()}' and then its switch says it again" }
+    }
+
+    private fun repeats(stop: Stop): Boolean {
+        val first = stop.says.first()
+        // "0 min" can be true of two things.
+        val names = stop.says.filterNot { FIGURE.matches(it) }
+        return stop.says.size > 1 && (names.distinct().size < names.size || names.any { LETTER.matches(it) && !UNIT.matches(it) } ||
+            stop.sentence && stop.says.drop(1).any { Regex("(?<![\\p{L}\\d])${Regex.escape(it)}(?![\\p{L}\\d])").containsMatchIn(first) })
+    }
+
     /** Things that can be tapped, and charts, that a screen reader has no words for. */
     protected fun unnamed(): List<String> = nodes().filter {
         val c = it.config
         (c.contains(SemanticsActions.OnClick) || c.contains(SemanticsProperties.ToggleableState)) && !c.contains(SemanticsProperties.LinkTestMarker) &&
             all(it).all { n -> words(n).isBlank() } && it.size.width > 0
-    }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" } + silentCharts()
+    }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" } + silentCharts() + silentFields()
+
+    /** Fields that don't say what they are for, or not what was typed in them: a contentDescription is said in the place of it. */
+    private fun silentFields(): List<String> = parts().filter { SemanticsActions.SetText in it.config }.mapNotNull { field ->
+        val label = all(field).any { it !== field && SemanticsProperties.Text in it.config && SemanticsProperties.HideFromAccessibility !in it.config }
+        when {
+            SemanticsProperties.ContentDescription in field.config -> "what is typed in the field '${words(field)}'"
+            !label && SemanticsProperties.HintText !in field.config -> "a field at ${field.boundsInRoot}, after '${before(field)}'"
+            else -> null
+        }
+    }
 
     /**
      * Charts that a screen reader can't step through, or has no name for. It stops at what gathers the parts inside it. Without that it stops
@@ -640,6 +732,26 @@ abstract class RealApp {
         assertTrue("'$text' is not on screen: ${texts().distinct().take(80)}", there)
     }
 
+    /** What is written right after [title], once the title is there. */
+    protected fun under(title: String): String {
+        await { after(title) != null }
+        return after(title).orEmpty()
+    }
+
+    /** Waits until what is under [title] has [text] in it. */
+    protected fun assertUnder(title: String, text: String) {
+        val there = await { text in after(title).orEmpty() }
+        assertTrue("under '$title' there is '${after(title)}' and not '$text': ${texts().distinct().take(80)}", there)
+    }
+
+    private fun after(title: String): String? = written().let { all -> all.indexOf(title).takeIf { it >= 0 }?.let { all.getOrNull(it + 1) } }
+
+    /** Waits for [text] and nothing else, whether it is read out by itself or with the row that it is in. */
+    protected fun assertExactly(text: String) = assertTrue("no text is '$text': ${texts().distinct().take(120)}", await { text in texts() || text in written() })
+
+    /** [day] as the week's strip of the older Hoje says it; its letter and its number are only for the eye. */
+    protected fun onStrip(day: LocalDate): String = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale.forLanguageTag("pt-BR")).format(day)
+
     protected fun find(label: String, among: () -> List<SemanticsNode> = ::nodes, has: (SemanticsNode) -> Boolean): SemanticsNode {
         await { among().any { has(it) && label in words(it) } }
         val able = among().filter(has)
@@ -681,36 +793,37 @@ abstract class RealApp {
     protected fun touch(label: String, dy: Float = 0f) = finger(find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }, dy)
 
     /**
-     * A finger on [node], moved by [dy] dp; [held] looks at the screen before it lifts. Frames come as time goes by until then:
+     * A finger on [node], or somewhere [on] it, moved by [dy] dp; [held] looks at the screen before it lifts. Frames come as time goes by until then:
      * otherwise what draws one after another for as long as it is held, as a list that scrolls by itself does, would never let
      * the finger go on.
      */
-    protected fun finger(node: SemanticsNode, dy: Float, held: () -> Unit = {}) {
+    protected fun finger(node: SemanticsNode, dy: Float, on: Offset = node.boundsInRoot.center, held: () -> Unit = {}) {
         val view = node.root as View
-        val at = node.boundsInRoot.center
         val down = SystemClock.uptimeMillis()
-        fun send(action: Int, y: Float) = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, at.x, y, 0).let {
+        fun send(action: Int, y: Float) = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, on.x, y, 0).let {
             view.dispatchTouchEvent(it)
             it.recycle()
         }
         val step = dy * activity.resources.displayMetrics.density / 8
         ShadowChoreographer.setPaused(true)
-        send(MotionEvent.ACTION_DOWN, at.y)
+        send(MotionEvent.ACTION_DOWN, on.y)
         if (dy != 0f) for (i in 1..8) {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
-            send(MotionEvent.ACTION_MOVE, at.y + step * i)
+            send(MotionEvent.ACTION_MOVE, on.y + step * i)
         }
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
         held()
-        send(MotionEvent.ACTION_UP, at.y + step * 8)
+        send(MotionEvent.ACTION_UP, on.y + step * 8)
         ShadowChoreographer.setPaused(false)
         settle(400)
     }
 
-    /** Opens the explanation of the card called [title]: most cards of a page have one. */
+    /** Opens the explanation of the card called [title], or with a row that begins so: most cards of a page have one. */
     protected fun explain(title: String, label: String = "Como é calculado") {
         assertSees(title)
-        nodes().dropWhile { words(it) != title }.first { label in words(it) && it.config.getOrNull(SemanticsActions.OnClick) != null }
+        val all = nodes()
+        val card = all.firstOrNull { words(it) == title } ?: all.first { words(it).startsWith(title) }
+        all.dropWhile { it !== card }.first { label in words(it) && it.config.getOrNull(SemanticsActions.OnClick) != null }
             .config[SemanticsActions.OnClick].action?.invoke()
         settle(600)
     }
@@ -789,7 +902,16 @@ abstract class RealApp {
         private const val DATABASE_QUEUE = "android.database.sqlite.SQLiteConnectionPool"
 
         /** What the app writes after a number, or after an hour, and that never goes to the next line without it. */
-        const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|spm|ppm|km/h|W|ml|m[lL]/kg/min|mg/dL|mmHg|MB|lux|AM|PM|/km"
+        const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|passos/min|steps/min|(?:a|per) min(?:ute)?|por min(?:uto)?|km/h|W|ml|m[lL]/kg/min|mg/dL|mmHg|MB|lux|AM|PM|/km"
+
+        /** The first of a day or of a month. A small one is a unit. */
+        private val LETTER = Regex("\\p{Lu}\\.?")
+
+        /** A letter, a number with its unit, an hour, or a day with its month: on its own it tells nobody of what. */
+        private val SCRAP = Regex("${LETTER.pattern}|[−+<>]?\\d+([.,:]\\d+)*( ?(%|bpm|h|min|kg|km|ms|AM|PM))?|\\d{1,2} \\p{L}{3}\\.?|\\p{L}{3}\\.? \\d{1,2}")
+
+        private val UNIT = Regex(UNITS)
+        private val FIGURE = Regex("[−+<>≈]?\\d[\\d.,:/]*( ?(%|°|$UNITS|\\d[\\d.,:]*))*|[—–]°?")
 
         /** The words for a stretch of time, which stay with their number too: "19 horas", also where Android writes it. */
         const val TIMES = "segundos?|minutos?|horas?|dias?|noites?|semanas?|mês|meses|anos?|seconds?|minutes?|hours?|days?|nights?|weeks?|months?|years?"

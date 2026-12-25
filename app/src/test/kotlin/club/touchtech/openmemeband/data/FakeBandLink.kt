@@ -11,6 +11,7 @@ class FakeBandLink : BandLink {
     override val state = MutableStateFlow<LinkState>(LinkState.Connected())
     override var isReady = true
     override val readyAddress: String? get() = address.takeIf { isReady }
+    override var heardAt: Long? = null
 
     /** Which band it is, of someone who has two. */
     var address = "AA:BB:CC:DD:EE:FF"

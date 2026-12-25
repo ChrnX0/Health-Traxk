@@ -130,9 +130,9 @@ class UnfinishedDayTest : InTheMorning() {
         look()
         go(Route.MetricDetail(Metric.STEPS, today, Period.MONTH))
         when {
-            over == 0 -> assertGone("Dias com dados")
-            over < 3 -> assertSees("Dias com dados: $over de $over.")
-            else -> assertSees("Dias com dados: ${over - 1} de $over.")
+            over == 0 -> assertGone("Dias com leitura")
+            over < 3 -> assertUnder("Dias com leitura", "$over de $over.")
+            else -> assertUnder("Dias com leitura", "${over - 1} de $over.")
         }
     }
 
@@ -142,7 +142,7 @@ class UnfinishedDayTest : InTheMorning() {
         (0L..over).forEach { day(it, steps = 1_000) }
         look()
         go(Route.MetricDetail(Metric.STEPS, today, Period.MONTH))
-        assertSees("Dias com dados: ${over + 1} de ${over + 1}.")
+        assertUnder("Dias com leitura", "${over + 1} de ${over + 1}.")
     }
 
     // --- goals ---
@@ -181,11 +181,6 @@ class UnfinishedDayTest : InTheMorning() {
         listOf(ExternalRow("$kind-$back", kind, at("07:00", back), at("08:00", back), tz = null, value = value, app = "com.example")), 1,
     )
 
-    private fun under(title: String): String {
-        await { title in texts() }
-        return texts().let { it.getOrNull(it.indexOf(title) + 1) }.orEmpty()
-    }
-
     private fun figures(average: String) = listOf(average, "Menor", "Maior").map(::under)
 
     @Test
@@ -200,7 +195,7 @@ class UnfinishedDayTest : InTheMorning() {
             assertEquals(range, listOf("9.000", "8.000", "10.000"), figures("Média por dia"))
             assertSees("Hoje fica fora da média e do menor, porque ainda não acabou.")
         }
-        assertEquals("the week that today is in", "9.000", texts()[texts().indexOf("Por semana") + 2])
+        assertEquals("the week that today is in", "9.000", texts()[texts().indexOf("Por semana") + 1].substringAfterLast(" "))
     }
 
     @Test
@@ -247,7 +242,7 @@ class UnfinishedDayTest : InTheMorning() {
         go(Route.OtherAppMetric("weight"))
         fun said() = figures("Média") + texts().single { " desde " in it }
         val month = said()
-        assertEquals(listOf("80,5 kg", "79 kg", "82 kg"), month.take(3))
+        assertEquals(listOf("80,5 kg", "79,0 kg", "82,0 kg"), month.take(3))
         tap("1 ano")
         assertEquals(month, said())
     }
@@ -267,7 +262,7 @@ class UnfinishedDayTest : InTheMorning() {
         assertSees("9 leituras em 9 de 9 horas")
         back()
         go(Route.MetricDetail(Metric.STEPS))
-        assertSees("Horas com leitura: 9 de 9.")
+        assertUnder("Horas com leitura", "9 de 9.")
     }
 
     @Test

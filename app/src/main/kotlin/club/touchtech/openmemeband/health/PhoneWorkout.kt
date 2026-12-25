@@ -4,6 +4,7 @@ import android.content.Context
 import android.location.Location
 import android.os.SystemClock
 import club.touchtech.openmemeband.data.BandLink
+import club.touchtech.openmemeband.data.lastHeard
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
@@ -97,16 +98,18 @@ class PhoneWorkout(
     private var askedAt = 0L
     private var asking = false
 
-    /** When the link dropped, until the band has the workout going again. */
+    /** When the band was last heard before the link dropped, until it has the workout going again. */
     private var lostAt: Long? = null
 
     /** A pause or its end was pressed here, and the band hasn't said yes. How often it was told again. */
     private var unconfirmed = false
     private var repeats = 0
 
-    /** When the band last counted aloud, and when this one was over. */
+    /** When the band last counted aloud. */
     private var countedAt = 0L
-    private var overAt: Long? = null
+
+    /** When the last one was over, and its sport. */
+    private var over: Pair<Long, Int>? = null
     private var pulse: Pair<Long, Int>? = null
     private var fixes = 0
     private var lastFix = 0L
@@ -127,7 +130,7 @@ class PhoneWorkout(
         val kept = KeptRecord.read(context) ?: return
         val r = PhoneRecord(kept.record, measures(kept.record.sport), zones(kept.record.sport))
         record = r
-        lostAt = r.seen
+        lostAt = kept.lostAt ?: r.seen
         LogBook.i("Workout: the app was closed in the middle of the phone's own")
         newReport(r.sport)
         count("app reopened")
@@ -223,8 +226,7 @@ class PhoneWorkout(
         // Said again on every step of the reconnecting.
         if (record == null || lostAt != null) return
         count("link lost")
-        lostAt = clock()
-        pulse = null
+        lostAt = connection.lastHeard()
         pulses.letGo()
         keep(now = true)
         show()
@@ -325,6 +327,7 @@ class PhoneWorkout(
         val r = PhoneRecord(PhoneRecord.Saved(sport, System.currentTimeMillis() / 1000, now), measures(sport), zones(sport))
         record = r
         lostAt = null
+        pulse = null
         countedAt = now
         fixes = 0
         lastFix = 0
@@ -405,7 +408,7 @@ class PhoneWorkout(
     private fun onStats(m: WorkoutMessage.Stats): Boolean {
         val now = clock()
         // What it counts before its yes, or was still counting at the end, belongs to no workout.
-        val r = record ?: return ending != null || _state.value.starting != null || overAt.let { it != null && now - it <= WorkoutPulse.SAME_MOMENT_MS }
+        val r = record ?: return ending != null || _state.value.starting != null || justOver() != null
         // Still in the queue when the link dropped: it says nothing about now.
         if (!connection.isReady) return true
         countedAt = now
@@ -440,12 +443,22 @@ class PhoneWorkout(
         return true
     }
 
+    /**
+     * The page of this one asks for the phone's location every few seconds, for as long as it can be seen: that isn't another one that
+     * begins. Nor is a question for another sport, whose page is only open. One that begins on the wrist is told of by a status.
+     */
     private fun onOpen(m: WorkoutMessage.Open): Boolean {
-        if (!ours(m.sport)) return begunThere()
+        if (m.sport != (record?.sport ?: _state.value.starting ?: ending ?: justOver())) return false
         count("8/30")
-        connection.send(LiveWorkout.openReply(LiveWorkout.CODE_OK, LiveWorkout.pickVersion(m.versions), LiveWorkout.ACCURACY_HIGH), "workout GPS ok")
+        val again = tally.getValue("8/30") > 1
+        // The bars on the wrist go only by this answer: the places themselves are the phone's business.
+        val signal = if (measures(m.sport).byGps) location.signal() else LiveWorkout.ACCURACY_LOW
+        connection.send(LiveWorkout.openReply(LiveWorkout.CODE_OK, LiveWorkout.pickVersion(m.versions), signal), "workout GPS ok", quiet = again)
         return true
     }
+
+    /** The sport of one that was over a moment ago. What the band says before it hears so may still come. */
+    private fun justOver() = over?.takeIf { (at) -> clock() - at <= WorkoutPulse.SAME_MOMENT_MS }?.second
 
     /**
      * Whether a start that the band tells of is the one it was just told to make. By its program it says nothing of those, but
@@ -590,7 +603,7 @@ class PhoneWorkout(
         val r = record ?: return
         keep(now = true)
         record = null
-        overAt = clock()
+        over = clock() to r.sport
         val totals = r.totals(at).takeIf { r.worthKeeping(at) }
         // Before the pulse is let go of, so that it goes on without a break.
         if (totals != null && news == News.SAVED) onOver()
@@ -640,10 +653,11 @@ class PhoneWorkout(
         val points = route.toList()
         route.clear()
         val record = r.save()
+        val lost = lostAt
         scope.launch(writer) {
             if (samples.isNotEmpty()) store.putSamples(r.start, samples)
             if (points.isNotEmpty()) store.putRoute(r.start, points, source = 1)
-            KeptRecord.write(context, record)
+            KeptRecord.write(context, record, lost)
         }
     }
 
@@ -659,12 +673,12 @@ class PhoneWorkout(
     private fun show() {
         val r = record
         val now = clock()
-        val beat = pulse?.takeIf { now - it.first <= WorkoutPulse.OLD_MS }
+        val beat = pulse?.takeIf { lostAt == null && now - it.first <= WorkoutPulse.OLD_MS }
         val live = r?.let {
             val numbers = it.totals(now)
             PhoneGps.State(
                 active = location.on, running = true, startedAt = it.startedAt, pausedAt = it.pausedAt, sport = it.sport, fixes = fixes,
-                heartRate = beat?.second, pulseAt = beat?.first, kcal = numbers.calories, distanceM = numbers.distanceM,
+                heartRate = beat?.second, pulseAt = pulse?.first, kcal = numbers.calories, distanceM = numbers.distanceM,
                 session = it.snapshot(), lostAt = lostAt, byPhone = true,
             )
         }

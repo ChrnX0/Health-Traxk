@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,8 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.control.widgetName
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
@@ -142,11 +145,13 @@ private fun Shown(list: WidgetList, shown: List<Int>, known: Map<Int, BandWidget
     ) { id, r ->
         val widget = known[id] ?: BandWidget(id, null)
         val name = widgetName(widget)
+        val canGo = shown.size > list.min
         ListRow(
             title = name,
             subtitle = widget.from(),
-            leading = { DragHandle(name, r) },
-            trailing = { OmbSwitch(name, true, { onOff(id) }, enabled = shown.size > list.min) },
+            modifier = Modifier.switched(true, canGo) { onOff(id) }.moved(name, r),
+            leading = { DragHandle(r) },
+            trailing = { OmbSwitch(null, true, { onOff(id) }, enabled = canGo) },
         )
     }
 }
@@ -160,10 +165,7 @@ private fun Others(list: WidgetList, shown: List<Int>, known: Map<Int, BandWidge
     if (rest.isEmpty()) return
     RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer, shape = OmbShapes.inner) {
         rest.forEach { widget ->
-            row {
-                val name = widgetName(widget)
-                ListRow(name, widget.from(), enabled = !full, trailing = { OmbSwitch(name, false, { onOn(widget.id) }, enabled = !full) })
-            }
+            row { SwitchListRow(widgetName(widget), widget.from(), checked = false, enabled = !full) { onOn(widget.id) } }
         }
     }
 }

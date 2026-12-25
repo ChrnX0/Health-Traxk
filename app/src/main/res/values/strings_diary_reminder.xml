@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The band's own question whether to fill in the sleep diary. What stands between “ ” is what the band says, in its own words. -->
+    <string name="diary_ask_title">Sleep diary reminder</string>
+    <string name="diary_ask_on">Ask on the wrist</string>
+    <string name="diary_ask_on_sub">Every day, at the times you choose</string>
+    <string name="diary_ask_add">Add a time</string>
+    <string name="diary_ask_remove">Remove %1$s</string>
+    <string name="diary_ask_full">The band has room for up to %1$s.</string>
+    <plurals name="diary_ask_times">
+        <item quantity="one">%1$d\u00A0time</item>
+        <item quantity="other">%1$d\u00A0times</item>
+    </plurals>
+    <string name="diary_ask_intro">The band asks “Record sleep diary?” by itself, even away from the phone. You answer here in the app, in the Morning check-in.</string>
+    <string name="diary_ask_open">Fill in the diary</string>
+    <string name="diary_ask_open_sub">On the page of your last night</string>
+    <string name="diary_ask_how_buttons">On the band, “Record” only reminds you to open the app, “Later” asks again in 10\u00A0minutes and “Dismiss” closes the question. The band doesn’t tell the phone which one you tapped.</string>
+    <string name="diary_ask_how_later">If you tap “Later”, a time of yours that falls within those 10\u00A0minutes is skipped.</string>
+    <string name="diary_ask_how_asleep">While the band takes you for asleep, the question shows up without vibrating.</string>
+    <string name="diary_ask_how_off">Turned off, the band keeps the times, and goes back to them when you turn it on again.</string>
+    <string name="diary_ask_how_known">The app learned this option by reading version 3.2.7 of the Band 10’s program. It checks on the band which times were kept, but can’t tell whether the question showed up.</string>
+    <string name="diary_ask_row_sub">The band asks whether you want to write down how the night was</string>
+    <string name="diary_ask_link">Remind me on the wrist</string>
+</resources>

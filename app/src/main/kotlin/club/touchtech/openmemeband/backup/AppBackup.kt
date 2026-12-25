@@ -305,7 +305,10 @@ object AppBackup {
             withCopies(PATHS) + listOf("databases/health.db-shm", "databases/health.db-journal"),
         )
         when (restore.applyPending()) {
-            RestoreFiles.Result.INSTALLED -> LogBook.i("Restore applied")
+            RestoreFiles.Result.INSTALLED -> {
+                DriveBackup.historyReplaced(context)
+                LogBook.i("Restore applied")
+            }
             RestoreFiles.Result.ROLLED_BACK -> LogBook.w("Restore rolled back; previous files recovered")
             RestoreFiles.Result.NONE -> Unit
         }

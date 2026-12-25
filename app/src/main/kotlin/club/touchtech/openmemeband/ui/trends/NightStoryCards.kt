@@ -13,14 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -61,12 +60,13 @@ private fun NightRibbon(night: DayRibbon.Day, zone: ZoneId) {
     val about = stringResource(R.string.night_ribbon_about)
     val clock = timeFormat()
     val span = (night.end - night.start).coerceAtLeast(1L)
+    // Nothing here can be stepped through: a screen reader says what the ribbon shows, once.
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.night_ribbon), style = Omb.text.cardTitle, color = c.text)
-        Canvas(Modifier.fillMaxWidth().height(80.dp).semantics { contentDescription = about }) {
+        Canvas(Modifier.fillMaxWidth().height(80.dp)) {
             drawRibbon(night, colors, across = true) { size.width * (it - night.start) / span }
         }
         val times = listOf(night.start, night.start + span / 2, night.end).map { Instant.ofEpochSecond(it).atZone(zone).format(clock) }

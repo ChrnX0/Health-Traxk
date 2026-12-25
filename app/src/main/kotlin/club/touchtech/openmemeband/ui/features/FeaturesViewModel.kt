@@ -25,9 +25,11 @@ import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.features.withDailyGoals
 import club.touchtech.openmemeband.features.withProfile
 import club.touchtech.openmemeband.features.withProfileGoals
+import club.touchtech.openmemeband.health.usualWakingUp
 import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.SensorProfile
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.protocol.features.SleepDiaryReminder
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.control.changeTitle
 import java.util.concurrent.ConcurrentHashMap
@@ -259,6 +261,19 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     /** Turns the irregular rhythm check on or off on a band that never says whether it is on. */
     fun writeRhythm(on: Boolean) = ask(BandSettingsSync.IRREGULAR_RHYTHM) { hub.bandSettings.writeRhythm(on) }
+
+    /** Has the band ask whether to fill in the sleep diary, or stop asking. One that has no hour for it yet is given half an hour after the user mostly gets up. */
+    fun askForDiary(on: Boolean) {
+        val kind = SettingKind.SLEEP_DIARY_REMINDER
+        viewModelScope.launch {
+            val hasNone = hub.bandSettings.values.value[kind]?.let { SleepDiaryReminder.read(it).times.isEmpty() } == true
+            val wakingUp = if (on && hasNone) withContext(Dispatchers.IO) { hub.health.store.usualWakingUp(getApplication()) } else null
+            changeSetting(kind) { raw ->
+                val now = SleepDiaryReminder.read(raw)
+                now.copy(enabled = on, times = now.times.ifEmpty { listOf(SleepDiaryReminder.firstTime(wakingUp)) }).applyTo(raw)
+            }
+        }
+    }
 
     /**
      * Writes whole messages, for a list put in order on the page and saved with a button; a switch or a choice goes by [changeSetting].

@@ -219,7 +219,7 @@ private fun HeartTile(d: DayData, liveHr: Int?, last: Pair<Int, Int>?, modifier:
             Text(value?.toString() ?: "—", style = OmbType.figureL, color = c.text)
             if (value != null) Text(stringResource(R.string.today_bpm), style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text, modifier = Modifier.padding(bottom = 3.dp))
         }
-        Sparkline(d.heartRate, c.heart, stringResource(R.string.h_heart_rate))
+        Sparkline(d.heartRate, c.heart)
         Spacer(Modifier.weight(1f))
         val meta = when {
             liveHr == null && last != null -> stringResource(R.string.today_last_reading, clock.ofDay(d.date, last.first))
@@ -257,7 +257,7 @@ private fun StressTile(d: DayData, modifier: Modifier) {
             TileChevron(c.textSecondary)
         }
         Text(value?.toString() ?: "—", style = OmbType.figureL, color = c.text)
-        Sparkline(d.stress, c.energy, stringResource(R.string.h_stress))
+        Sparkline(d.stress, c.energy)
         Spacer(Modifier.weight(1f))
         val min = d.extremes.lowestStress?.value
         val max = d.extremes.highestStress?.value
@@ -284,7 +284,7 @@ private fun EnergyTile(d: DayData, energy: BodyEnergy, modifier: Modifier) {
             TileChevron(c.textSecondary)
         }
         Text(energy.last.toString(), style = OmbType.figureL, color = c.text)
-        Sparkline(d.energy, c.move, stringResource(R.string.truth_energy))
+        Sparkline(d.energy, c.move)
         Text(
             stringResource(R.string.truth_energy_meta, clock.ofDay(d.date, energy.lastSecond), energy.high, energy.low),
             style = Omb.text.meta,
@@ -334,7 +334,7 @@ private fun LightTile(day: LightDay, modifier: Modifier) {
         Text(light?.let { formatMinutes(it.brightMinutes) } ?: "—", style = OmbType.figureL, color = c.text)
         // The same scale on every day: one all in the dark has a line at the bottom, not one stretched over the whole height.
         val points = remember(day) { day.lux.map { (second, lux) -> second to lightOnChart(lux) } }
-        Sparkline(points, c.energy, stringResource(R.string.light_day_chart), minRange = LIGHT_TOP, from = 0)
+        Sparkline(points, c.energy, minRange = LIGHT_TOP, from = 0)
         val first = light?.firstBright
         val meta = when {
             light == null -> stringResource(R.string.active_few)
@@ -373,7 +373,7 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score:
             val minutes = measured ?: ((night.session.end - night.session.start) / 60).toInt().coerceAtLeast(0)
             Text(formatMinutes(minutes), style = OmbType.figureHero, color = c.onSleepContainer)
             if (night.stages.isNotEmpty()) {
-                MiniHypnogram(night.stages, night.session.start, night.session.end, stringResource(R.string.h_stages), slices = 32)
+                MiniHypnogram(night.stages, night.session.start, night.session.end, slices = 32)
             }
             Text(
                 stringResource(R.string.today_time_range, clock.at(night.session.start), clock.at(night.session.end)),

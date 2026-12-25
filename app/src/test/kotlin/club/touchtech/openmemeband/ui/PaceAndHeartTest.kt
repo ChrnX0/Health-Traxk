@@ -47,12 +47,12 @@ class PaceAndHeartTest : RealApp() {
         runs(*BEFORE, 320 to 150)
         show()
         assertSees("Batimento mais baixo do que este ritmo costuma pedir")
-        assertSees("Seu normal neste ritmo: 159 bpm (treinos comparados: 4)")
+        assertSees("Seu normal neste ritmo: 159 bpm, em 4 treinos")
         assertSees("Ritmo e batimento")
         assertSees("9 bpm a menos que o seu normal")
         assertSees("Para correr a 5:20 /km")
         assertEquals(List(4) { "159 bpm" } + "150 bpm", tips("Treinos parecidos, levados a este ritmo").map { it.substringAfter(" · ") })
-        assertSees("Linha tracejada: seu normal, 159 bpm (treinos comparados: 4)")
+        assertSees("Linha tracejada: seu normal em 4 treinos, 159 bpm")
         assertSees("Faixa clara: até 5 bpm, a variação de um dia para o outro")
         assertFalse("only a run read all along has two halves", sees("Da primeira à segunda metade"))
         explain("Ritmo e batimento")
@@ -66,7 +66,7 @@ class PaceAndHeartTest : RealApp() {
         runs(*BEFORE, 320 to 159)
         show()
         assertSees("Mais rápido, com o batimento que esse ritmo pede")
-        assertSees("Seu normal: 6:00 /km (treinos comparados: 4)")
+        assertSees("Seu normal: 6:00 /km, em 4 treinos")
         assertSees("Dentro do seu normal")
     }
 
@@ -85,7 +85,7 @@ class PaceAndHeartTest : RealApp() {
         store.putResting(70, from = 49)
         runs(*BEFORE, 320 to 150, last = 50)
         show(daysAgo = 50)
-        assertSees("Seu normal neste ritmo: 159 bpm (treinos comparados: 4)")
+        assertSees("Seu normal neste ritmo: 159 bpm, em 4 treinos")
     }
 
     @Test
@@ -138,7 +138,7 @@ class PaceAndHeartTest : RealApp() {
         store.putHour(noon(1), from = 150, to = 150)
         show()
         // 80 standing, and the 62 above it at 6:00 are 67 at 5:33: as many as this run had, with its warm-up.
-        assertSees("Linha tracejada: seu normal, 147 bpm (treinos comparados: 4)")
+        assertSees("Linha tracejada: seu normal em 4 treinos, 147 bpm")
         assertSees("Dentro do seu normal")
         assertSees("Da primeira à segunda metade")
         assertSees("O batimento acompanhou o ritmo do começo ao fim")

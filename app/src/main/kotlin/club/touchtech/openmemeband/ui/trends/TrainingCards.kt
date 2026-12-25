@@ -48,6 +48,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.countForm
 import club.touchtech.openmemeband.ui.components.chartCard
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.AveragePlace
 import club.touchtech.openmemeband.ui.today.ReadinessLevelChip
@@ -336,7 +337,7 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
     val infoTitle = stringResource(R.string.trends_vitality_info_title)
     Card(c.surfaceContainer) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f).saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_vitality_title), on, c.text)
                 Text(v.total?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
             }
@@ -432,7 +433,7 @@ private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, onInfo: () -> 
     val locale = uiLocale()
     val title = stringResource(R.string.trends_recovery)
     Column(
-        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
+        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TileTitle(R.drawable.ic_battery_charging, title, c.move, c.text)
@@ -460,7 +461,7 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier, onInfo: () -> Unit) {
     val locale = uiLocale()
     val title = stringResource(R.string.trends_vo2)
     Column(
-        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
+        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text)

@@ -7,6 +7,7 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
 import android.os.SystemClock
+import club.touchtech.openmemeband.protocol.activity.LiveWorkout
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,15 +59,16 @@ class WorkoutGpsTest {
 
     private fun WorkoutGps.turnOn() = start { failures++ }
 
-    private fun at(latitude: Double, secondsAgo: Long = 0) = Location(LocationManager.GPS_PROVIDER).apply {
+    private fun at(latitude: Double, secondsAgo: Long = 0, accuracy: Float? = null) = Location(LocationManager.GPS_PROVIDER).apply {
         this.latitude = latitude
+        accuracy?.let { this.accuracy = it }
         time = System.currentTimeMillis() - secondsAgo * 1000
         elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
     }
 
-    private fun move(latitude: Double) {
+    private fun move(latitude: Double, accuracy: Float? = null) {
         ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
-        gps.simulateLocation(at(latitude))
+        gps.simulateLocation(at(latitude, accuracy = accuracy))
         shadowOf(Looper.getMainLooper()).idle()
     }
 
@@ -105,6 +107,38 @@ class WorkoutGpsTest {
         location().turnOn()
         runCurrent()
         assertEquals(listOf(2.0), found)
+    }
+
+    @Test
+    fun `how good its signal is goes by the last place, for as long as that is recent`() = runTest {
+        val location = location()
+        assertEquals("nobody has turned it on", LiveWorkout.ACCURACY_UNKNOWN, location.signal())
+        location.turnOn()
+        runCurrent()
+        assertEquals("it still searches", LiveWorkout.ACCURACY_UNKNOWN, location.signal())
+        val signals = listOf(4f, 20f, 21f, 50f, 51f, null).associateWith { metres ->
+            move(1.0, metres)
+            location.signal()
+        }
+        val (low, medium, high) = listOf(LiveWorkout.ACCURACY_LOW, LiveWorkout.ACCURACY_MEDIUM, LiveWorkout.ACCURACY_HIGH)
+        assertEquals(mapOf(4f to high, 20f to high, 21f to medium, 50f to medium, 51f to low, null to low), signals)
+        move(1.0, 4f)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(10))
+        assertEquals(high, location.signal())
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+        assertEquals("no place for a while", low, location.signal())
+
+        location.stop()
+        assertEquals("off again", LiveWorkout.ACCURACY_UNKNOWN, location.signal())
+        gps.setLastKnownLocation(LocationManager.GPS_PROVIDER, at(1.0, secondsAgo = 11))
+        location.turnOn()
+        runCurrent()
+        assertEquals("what it found the time before says nothing", LiveWorkout.ACCURACY_UNKNOWN, location.signal())
+        location.stop()
+        gps.setLastKnownLocation(LocationManager.GPS_PROVIDER, at(1.0, secondsAgo = 9, accuracy = 30f))
+        location.turnOn()
+        runCurrent()
+        assertEquals("unless it was a moment ago", medium, location.signal())
     }
 
     @Test

@@ -142,6 +142,10 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
     override val isReady: Boolean get() = session?.stage == Stage.READY
     override val readyAddress: String? get() = addressInUse?.takeIf { isReady }
 
+    @Volatile
+    override var heardAt: Long? = null
+        private set
+
     private val _capabilities = MutableStateFlow<BandCapabilities?>(null)
 
     /** The capability word from this login, or null before login or when the band left it out. */
@@ -294,6 +298,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                     if (n < 0) break
                     if (n == 0) continue
                     lastRead.set(SystemClock.uptimeMillis())
+                    heardAt = SystemClock.elapsedRealtime()
                     newSession.onBytes(buffer.copyOf(n))
                 }
                 if (ending.get() == null) note("Band closed the link")
@@ -494,8 +499,8 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
             }
             is BandEvent.Unhandled -> {
                 val decoded = Incoming.parse(event.type, event.subtype, event.command)
-                // Once-a-second streams: delivered, not logged.
-                if (decoded is Incoming.Realtime || (decoded is Incoming.Workout && decoded.message is WorkoutMessage.Stats)) {
+                // Streams of a workout, the question for the location among them: delivered, not logged.
+                if (decoded is Incoming.Realtime || decoded is Incoming.Workout && (decoded.message is WorkoutMessage.Stats || decoded.message is WorkoutMessage.Open)) {
                     deliver(decoded)
                     return
                 }

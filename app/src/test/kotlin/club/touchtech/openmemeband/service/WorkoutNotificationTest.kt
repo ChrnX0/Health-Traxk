@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
+import android.text.format.DateFormat
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.LinkState
@@ -17,6 +19,7 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
 import club.touchtech.openmemeband.ui.nav.Tab
 import java.time.Duration
+import java.util.Date
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -52,9 +55,17 @@ class WorkoutNotificationTest {
         runCurrent()
     }
 
-    private fun HealthHub.strength(status: Int? = null) = onBand(
-        Incoming.Workout(if (status == null) WorkoutMessage.Open(STRENGTH, listOf(1, 2), null) else WorkoutMessage.Status(null, STRENGTH, status, emptyList())),
-    )
+    /** The page of a strength workout opens on the wrist. */
+    private fun HealthHub.opens() = onBand(Incoming.Workout(WorkoutMessage.Open(STRENGTH, listOf(2), null)))
+
+    private fun HealthHub.strength(status: Int) = onBand(Incoming.Workout(WorkoutMessage.Status(null, STRENGTH, status, emptyList())))
+
+    /** Someone begins one there: it counts 3, 2, 1 before it starts. */
+    private fun HealthHub.strength() {
+        opens()
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(3))
+        strength(status = 0)
+    }
 
     private fun TestScope.pass(seconds: Int, each: () -> Unit = {}) = repeat(seconds) {
         ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
@@ -86,7 +97,6 @@ class WorkoutNotificationTest {
         val hub = hub()
         hub.watchLive(true)
         hub.strength()
-        hub.strength(status = 0)
         pass(20) { hub.pulse(128) }
         assertEquals("the app shows it", 128, hub.live.value?.heartRate)
         assertTrue(shown()!!.text(), "128 bpm" in shown()!!.text())
@@ -96,7 +106,6 @@ class WorkoutNotificationTest {
     fun `with no screen open the workout asks for the pulse itself, and lets go once the heart had time to settle`() = runTest {
         val hub = hub()
         hub.strength()
-        hub.strength(status = 0)
         pass(20)
         assertEquals("one request, not one a second", 1, link.count("8/45"))
         assertTrue(words()!!, "Esperando os batimentos" in words()!!)
@@ -128,7 +137,6 @@ class WorkoutNotificationTest {
     fun `a workout that sends its own pulse soon lets go of the other stream`() = runTest {
         val hub = hub()
         hub.strength()
-        hub.strength(status = 0)
         repeat(40) {
             // Each message wakes the phone for a moment, too short for a timer to get on.
             sleep(seconds = 1)
@@ -158,7 +166,6 @@ class WorkoutNotificationTest {
     fun `paused, it says so and how long it had run`() = runTest {
         val hub = hub()
         hub.strength()
-        hub.strength(status = 0)
         pass(75) { hub.pulse(128) }
         hub.strength(status = 1)
         pass(10) { hub.pulse(104) }
@@ -185,6 +192,61 @@ class WorkoutNotificationTest {
         assertNotNull("each step of the reconnecting says it again", shown())
         pass(600)
         assertNull(shown())
+    }
+
+    /** The time of day of [at]. The clock on the wall stands still here while the phone's own goes on, so a few seconds may pass. */
+    private fun since(at: Long) = (0..5).map {
+        DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - at) + it * 1_000))
+    }
+
+    /** First the pulse is missed, and a minute later the phone finds out that nobody answers. It is one silence, with one beginning. */
+    private fun TestScope.fallsSilent(hub: HealthHub, tell: () -> Unit) {
+        pass(20) {
+            tell()
+            link.heardAt = SystemClock.elapsedRealtime()
+        }
+        val last = SystemClock.elapsedRealtime()
+        pass(95)
+        assertTrue("${since(last)}: ${words()}", words()?.contains("Sem batimentos") == true)
+        link.isReady = false
+        link.state.value = LinkState.Waiting(null, 0)
+        hub.onDisconnected()
+        pass(5)
+        assertTrue("${since(last)}: ${words()}", since(last).any { "Sem contato com a pulseira desde $it" in words()!! })
+    }
+
+    @Test
+    fun `without a pulse and then without the band, it says the same since when`() = runTest {
+        val hub = hub()
+        hub.strength()
+        fallsSilent(hub) { hub.pulse(128) }
+    }
+
+    @Test
+    fun `and so it does of one that sends its own numbers`() = runTest {
+        val hub = hub()
+        hub.strength()
+        fallsSilent(hub) { hub.counts(128) }
+    }
+
+    @Test
+    fun `and of one begun on the phone`() = runTest {
+        val hub = hub()
+        hub.begun()
+        fallsSilent(hub) { hub.counts(128) }
+    }
+
+    @Test
+    fun `the next one begun on the phone waits for its first pulse, whatever the one before had`() = runTest {
+        val hub = hub()
+        hub.begun()
+        pass(20) { hub.counts(128) }
+        hub.phone.finish()
+        hub.onBand(Incoming.Workout(WorkoutMessage.Answer(0)))
+        pass(60)
+        hub.begun()
+        pass(5)
+        assertTrue(words()!!, "Esperando os batimentos" in words()!!)
     }
 
     @Test
@@ -277,8 +339,9 @@ class WorkoutNotificationTest {
     fun `asleep in a pocket from the start, the workout has its pulse all the same`() = runTest {
         shadowOf(context.getSystemService(PowerManager::class.java)).turnScreenOn(false)
         val hub = hub()
-        hub.strength()
+        hub.opens()
         assertEquals("the band waits for another answer first", 0, link.count("8/45"))
+        sleep(seconds = 3)
         hub.strength(status = 0)
         repeat(5) {
             sleep(seconds = 6)

@@ -18,8 +18,10 @@ import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.inTheMiddleOfTheNight
 import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putMinutes
+import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.health.usualWakingUp
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
@@ -35,6 +37,7 @@ import club.touchtech.openmemeband.ui.today.NewTodayViewModel
 import club.touchtech.openmemeband.ui.trends.NightStoryViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -60,12 +63,6 @@ class UsualTest : InTheMorning() {
         for (back in home until home + 7) night(back, "02:00" to "06:00")
     }
 
-    /** What is written under [title]. */
-    private fun under(title: String): String {
-        await { title in texts() }
-        return texts().let { it.getOrNull(it.indexOf(title) + 1) }.orEmpty()
-    }
-
     private fun onTheBand() = app.features.traxk.night(Instant.now().epochSecond).second.optInt("u")
 
     /** The morning's notices are posted. */
@@ -89,7 +86,7 @@ class UsualTest : InTheMorning() {
         tap("Comparar com outras noites")
         val sleep = listOf(discoveries, said("nas 6 semanas anteriores"), said("Início habitual do sono"))
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        return (away + hoje + sleep + under("Tempo de sono usual") + under("Horário usual de dormir")).joinToString("\n")
+        return (away + hoje + sleep + under("Tempo de sono normal") + under("Horário normal de dormir")).joinToString("\n")
     }
 
     private val ownNights = """
@@ -156,8 +153,8 @@ class UsualTest : InTheMorning() {
         assertEquals("Seu normal: 3h 32m a 8h 14m · 13 noites nas 6 semanas anteriores", said("nas 6 semanas anteriores"))
         assertEquals("Início habitual do sono às 01:00 · 13 noites", said("Início habitual do sono"))
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        assertEquals("3h 32m a 8h 14m, a partir de 13 dias", under("Tempo de sono usual"))
-        assertEquals("01:00, a partir de 13 dias", under("Horário usual de dormir"))
+        assertEquals("3h 32m a 8h 14m, a partir de 13 dias", under("Tempo de sono normal"))
+        assertEquals("01:00, a partir de 13 dias", under("Horário normal de dormir"))
     }
 
     @Test
@@ -229,7 +226,7 @@ class UsualTest : InTheMorning() {
         go(Route.Discoveries)
         told["the discoveries"] = "${ends(said("Repouso: ", "seu normal"))} and ${ends(said("VFC: ", "seu normal"))}"
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        told["what the app learned"] = "${ends(under("Frequência de repouso usual"))} and ${ends(under("VFC noturna usual"))}"
+        told["what the app learned"] = "${ends(under("Frequência em repouso normal"))} and ${ends(under("VFC normal da noite"))}"
         assertEquals(told.mapValues { "49–55 and 43–60" }, told.toMap())
         go(Route.MetricDetail(Metric.HEART_RATE))
         assertEquals("the page of the pulse", "49–55", ends(said("Coração em repouso: ", "seu normal")))
@@ -328,7 +325,7 @@ class UsualTest : InTheMorning() {
         backFromAnIllness(marked = false)
         open()
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        assertEquals("41 bpm a 72 bpm, a partir de 19 dias", under("Frequência de repouso usual"))
+        assertEquals("41 bpm a 72 bpm, a partir de 19 dias", under("Frequência em repouso normal"))
         markTheIllness()
         assertSees("49 bpm a 55 bpm, a partir de 12 dias")
     }
@@ -391,6 +388,34 @@ class UsualTest : InTheMorning() {
         assertEquals("not told of the trip", listOf(false), middleOfTheNight(saturday, "05:30"))
         LifeModeStore.save(app, LifeModes.Period("trip", LifeMode.TRAVEL, saturday.toEpochDay() - 12, saturday.toEpochDay() - 6))
         assertEquals("told, and with no other day off to go by", listOf(true), middleOfTheNight(saturday, "05:30"))
+    }
+
+    /** When the user mostly gets up, as told at nine in the morning of today. */
+    private fun gettingUp() = store.usualWakingUp(app, today.atTime(9, 0).atZone(ZoneId.systemDefault()))?.let { LocalTime.of(it / 60, it % 60).toString() }
+
+    @Test
+    fun `when one mostly gets up goes by the last two weeks, the last night among them`() {
+        for (back in 14L..20) night(back, "21:00" to "04:00")
+        night(1, "23:00" to "06:40")
+        night(13, "23:00" to "06:10")
+        assertNull("two nights don't say it", gettingUp())
+        night(0, "23:00" to "07:30")
+        assertEquals("06:40", gettingUp())
+    }
+
+    @Test
+    fun `it is one hour for all the days, and that of the days off is the odd one`() {
+        daysOff(0, 1)
+        for (back in 0L..13) night(back, if (back % 7 < 2) "01:00" to "10:00" else "23:00" to "06:30")
+        assertEquals("06:30", gettingUp())
+    }
+
+    @Test
+    fun `one gets up when the last stretch of the night is over, and not from a nap nor on a trip`() {
+        for (back in 0L..2) night(back, "22:00" to "03:00", "03:40" to "06:40")
+        for (back in 3L..7) night(back, "03:00" to "11:00").also { mark(back) }
+        for (back in 8L..12) at("14:00", back - 1).let { store.putSleep(HealthStore.Sleep(it, it + 4_200, 0, null, null, null, null, null, null, null, nap = true), emptyList(), "nap$it") }
+        assertEquals("06:40", gettingUp())
     }
 
     /** A day of [steps] by the band's own count, of which the minutes on the phone hold [stored]. */
@@ -484,17 +509,17 @@ class UsualTest : InTheMorning() {
         open()
         go(Route.Sleep())
         tap("Comparar com outras noites")
-        assertSees("Dias de trabalho (10 noites): dormir 22:00 · ponto médio 01:30 · acordar 05:00")
-        assertSees("Dias livres (4 noites): dormir 23:00 · ponto médio 03:30 · acordar 08:00")
+        assertSees("Dias de trabalho (10 noites): dormir 22:00 · meio da noite 01:30 · acordar 05:00")
+        assertSees("Dias livres (4 noites): dormir 23:00 · meio da noite 03:30 · acordar 08:00")
         tap("Ver os números")
-        assertSees("Dormiu às 23:00 · horário habitual 23:00 antes de folgas · noites comparadas: 4")
+        assertSees("Dormiu às 23:00 · horário habitual 23:00 antes de folgas · comparado com 4 noites")
         // A day of work among them says as much as another of its kind.
         only(today.minusDays(7), works = true)
         assertSees("Dias de trabalho (11 noites)")
-        assertSees("horário habitual 23:00 antes de folgas · noites comparadas: 3")
+        assertSees("horário habitual 23:00 antes de folgas · comparado com 3 noites")
         // With two left there are too few of them to tell their hours apart.
         only(today.minusDays(8)..today.minusDays(7), works = true)
-        assertSees("horário habitual 22:00 · noites comparadas: 14")
+        assertSees("horário habitual 22:00 · comparado com 14 noites")
         assertGone("Dias livres (")
     }
 

@@ -70,16 +70,11 @@
     <string name="settings_gps_in_use">Allowed while in use\u00A0· tap to allow all the time</string>
 
     <!-- Your data -->
-    <string name="settings_data_summary">Files:\u00A0%1$d\u00A0· sleep:\u00A0%2$d\u00A0· workouts:\u00A0%3$d</string>
     <string name="settings_csv_sub">Daily totals, minutes, sleep, routes</string>
     <string name="settings_import_sub">Bring in your old history once</string>
     <string name="settings_import_running">Importing…</string>
     <string name="settings_import_lead">Bring in your old history once</string>
     <string name="settings_import_privacy">The export’s password is used for this import only. It isn’t saved or logged.</string>
-    <string name="settings_data_files">files</string>
-    <string name="settings_data_minutes">minutes</string>
-    <string name="settings_data_sleeps">sleeps</string>
-    <string name="settings_data_workouts">workouts</string>
     <string name="settings_data_files_title">The band’s files</string>
     <string name="settings_data_files_body">Read them again after an app update, or share them to help work out the format.</string>
 
@@ -96,8 +91,8 @@
     <!-- Developer -->
     <string name="settings_inspector_sub">Inspect unhandled messages</string>
     <plurals name="settings_inspector_count">
-        <item quantity="one">%1$d unhandled message</item>
-        <item quantity="other">%1$d unhandled messages</item>
+        <item quantity="one">%1$,d\u00A0unhandled message</item>
+        <item quantity="other">%1$,d\u00A0unhandled messages</item>
     </plurals>
     <string name="settings_inspector_send">Ask the band</string>
     <string name="settings_inspector_received">Received (%1$d)</string>
@@ -170,7 +165,7 @@
     <string name="settings_setup_paired">Paired\u00A0· Nearby devices allowed</string>
     <string name="settings_setup_paired_no_nearby">Paired\u00A0· Nearby devices not allowed yet</string>
     <string name="settings_setup_add_key">Add the auth key</string>
-    <string name="settings_setup_key_format">32 characters, 0–9 and a–f</string>
+    <string name="settings_setup_key_format">32 characters: digits and letters A to F</string>
     <string name="settings_setup_key_placeholder">Paste or type the key</string>
     <string name="settings_setup_saved_key">Saved key ends in %1$s</string>
     <string name="settings_setup_find_logs">Look in Mi Fitness logs</string>
@@ -235,8 +230,8 @@
     <string name="settings_developer_hub_title">Diagnostics &amp; developer</string>
     <string name="settings_developer_hub_sub">Share logs\u00A0· band message inspector</string>
     <plurals name="settings_developer_hub_sub_count">
-        <item quantity="one">Share logs\u00A0· %1$d unhandled message</item>
-        <item quantity="other">Share logs\u00A0· %1$d unhandled messages</item>
+        <item quantity="one">Share logs\u00A0· %1$,d\u00A0unhandled message</item>
+        <item quantity="other">Share logs\u00A0· %1$,d\u00A0unhandled messages</item>
     </plurals>
     <string name="settings_updates_sub_channel">%1$s\u00A0· %2$s</string>
 

@@ -48,7 +48,7 @@ class SleepPagesTest : RealApp() {
         go(Route.Sleep())
         assertSees("Em 2 partes")
         assertSees("Sono adicional")
-        assertFalse(texts().any { it == "Cochilo" })
+        assertEquals(emptyList<String>(), texts().filter { it == "Cochilo" || it.startsWith("Cochilo ") })
         tap("Semana")
         assertSees("6h 30m")
         assertSees("23:00 → 06:30")
