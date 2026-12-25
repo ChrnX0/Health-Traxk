@@ -107,7 +107,7 @@ class MissingReadingsScreenTest : RealUse() {
     fun `an hour without readings says why under the finger`() {
         aDayInPieces()
         show(Metric.HEART_RATE)
-        val tips = tips("Cobertura das leituras")
+        val tips = tips("Horas com leitura")
         assertTrue("$tips", "15:00 · 0 leituras · Fora do pulso" in tips)
         assertTrue("$tips", "23:00 · 0 leituras · Desligada" in tips)
         assertTrue("$tips", "13:00 · 60 leituras" in tips)
@@ -118,7 +118,7 @@ class MissingReadingsScreenTest : RealUse() {
         noted(putOn(at(-20)))
         worn(at(0), at(24))
         show(Metric.HEART_RATE)
-        assertSees("Cobertura das leituras")
+        assertSees("Horas com leitura")
         assertGone("Por que faltam leituras")
     }
 
@@ -207,7 +207,7 @@ class MissingReadingsScreenTest : RealUse() {
         worn(at(0), at(14))
         worn(at(17), at(24))
         show(Metric.HEART_RATE)
-        assertSees("Cobertura das leituras")
+        assertSees("Horas com leitura")
         assertGone("Por que faltam leituras")
         band.connect()
         band.diary.files += listOf("1,17,${at(-20)},0", "1,18,${at(14)},0", "1,17,${at(17)},0")
@@ -236,10 +236,11 @@ class MissingReadingsScreenTest : RealUse() {
         go(Route.Sleep())
         tap("Mês")
         tap("Mês anterior")
-        assertSees("Dias sem registro local de sono")
+        assertSees("Dias sem registro de sono")
     }
 
-    private fun said(day: Int) = ShortDate.DAY.format(Locale.forLanguageTag("pt-BR")).format(month.withDayOfMonth(day))
+    /** As [texts] gives it, with plain spaces. */
+    private fun said(day: Int) = ShortDate.DAY.format(Locale.forLanguageTag("pt-BR")).format(month.withDayOfMonth(day)).replace('\u00A0', ' ')
 
     /** Three nights in a drawer, one on the charger, and two that nobody can explain. */
     @Test
