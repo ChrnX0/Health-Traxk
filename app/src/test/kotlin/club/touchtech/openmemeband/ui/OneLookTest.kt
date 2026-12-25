@@ -21,7 +21,29 @@ class OneLookTest {
         assertEquals(emptyList<String>(), used.filter { (part, file) -> OWN[part] != file }.map { (part, file) -> "$file draws Material's $part" })
     }
 
+    /** The second button of a page had an outline on some and a veil on others, and here and there both, one under the other. */
+    @Test
+    fun `an outlined button lies on a card with a colour of its own and takes its ink`() {
+        val outlined = code.walk().filter { it.extension == "kt" }.flatMap { file ->
+            val text = file.readText()
+            text.split("PillButton(").drop(1).map { it.call() }.filter { "PillStyle.OUTLINED" in it && "PillStyle.TONAL ->" !in it }.map { file.name to it }
+        }.toList()
+        assertTrue("only $outlined", outlined.size >= 5)
+        assertEquals("", outlined.filterNot { (_, call) -> INK.containsMatchIn(call) }.joinToString("\n") { (file, call) -> "$file: PillButton(${call.replace(Regex("\\s+"), " ")}" })
+    }
+
+    /** Up to the bracket that closes the one before. */
+    private fun String.call(): String {
+        var depth = 1
+        return takeWhile { char ->
+            if (char == '(') depth++
+            if (char == ')') depth--
+            depth > 0
+        }
+    }
+
     private companion object {
+        val INK = Regex("""content = (?:fg|c\.on\w+)""")
         val MATERIAL = Regex("""import androidx\.compose\.(?:material3|foundation\.text)\.(\w+)""")
 
         /** Material's part, and the only file that may draw it: around it stands the app's own. */

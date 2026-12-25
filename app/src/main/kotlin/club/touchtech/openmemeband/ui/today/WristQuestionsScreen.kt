@@ -101,7 +101,7 @@ internal fun WristQuestionsScreen() {
                 SectionTitle(stringResource(R.string.wrist_new))
                 val asked = questions.any { it.text.trim().equals(text.trim(), ignoreCase = true) }
                 OmbField(stringResource(R.string.wrist_text), text, { text = it }, max = TEXT_MAX, error = if (asked) stringResource(R.string.wrist_already) else null)
-                PillButton(stringResource(R.string.wrist_every_day, clock.ofDay(today, minute * 60)), { picking = "" }, style = PillStyle.OUTLINED, icon = R.drawable.ic_schedule)
+                PillButton(stringResource(R.string.wrist_every_day, clock.ofDay(today, minute * 60)), { picking = "" }, style = PillStyle.TONAL, icon = R.drawable.ic_schedule)
                 PillButton(stringResource(R.string.wrist_add), {
                     save(WristQuestions.Question(UUID.randomUUID().toString(), text.trim(), minute))
                     text = ""

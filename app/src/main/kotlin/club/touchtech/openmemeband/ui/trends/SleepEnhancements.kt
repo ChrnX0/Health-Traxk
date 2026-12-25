@@ -319,8 +319,8 @@ private fun AdjustTimeRow(label: String, value: String, time: LocalTime, onPick:
             Text(value, style = Omb.text.figureM, color = Omb.colors.primary)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(R.string.traxk_adjust_minus, ADJUST_STEP), onMinus, style = PillStyle.OUTLINED)
-            PillButton(stringResource(R.string.traxk_adjust_plus, ADJUST_STEP), onPlus, style = PillStyle.OUTLINED)
+            PillButton(stringResource(R.string.traxk_adjust_minus, ADJUST_STEP), onMinus, style = PillStyle.TONAL)
+            PillButton(stringResource(R.string.traxk_adjust_plus, ADJUST_STEP), onPlus, style = PillStyle.TONAL)
         }
     }
     if (picking) PickTimeDialog(time, is24Hour(), onPick) { picking = false }

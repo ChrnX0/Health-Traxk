@@ -152,7 +152,7 @@ fun SosContactsScreen(vm: SosViewModel = viewModel(), setup: SetupViewModel = vi
                                 onClick = { if (context.granted(Manifest.permission.READ_CONTACTS)) pick() else perms.ask(Perm.CONTACTS) },
                                 icon = R.drawable.ic_contacts,
                             )
-                            PillButton(stringResource(R.string.sos_type), onClick = { typing = true }, style = PillStyle.OUTLINED, icon = R.drawable.ic_add)
+                            PillButton(stringResource(R.string.sos_type), onClick = { typing = true }, style = PillStyle.TONAL, icon = R.drawable.ic_add)
                         }
                     }
                 }

@@ -170,7 +170,7 @@ fun RhythmEditorScreen(event: Int?) {
                     playing = !playing && vm.play(rhythm)
                 },
                 Modifier.fillMaxWidth(),
-                style = PillStyle.OUTLINED,
+                style = PillStyle.TONAL,
                 large = true,
                 enabled = rhythm.isNotEmpty(),
                 icon = if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow,

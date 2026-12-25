@@ -395,11 +395,10 @@ private fun EditSheet(code: SavedCode, canShow: Boolean, @StringRes why: Int, on
                 onDismiss()
             },
             Modifier.fillMaxWidth(),
-            style = PillStyle.OUTLINED,
+            style = PillStyle.TONAL,
             large = true,
             enabled = canShow,
             icon = R.drawable.ic_watch,
-            content = c.primary,
         )
         if (!canShow) Text(stringResource(why), style = Omb.text.rowSub, color = c.textSecondary)
         SheetButtons(

@@ -121,10 +121,9 @@ internal fun AddCodeSheet(initial: String?, vm: QrCodesViewModel, onPicture: () 
             stringResource(R.string.qrc_scan_picture),
             onPicture,
             Modifier.fillMaxWidth(),
-            style = PillStyle.OUTLINED,
+            style = PillStyle.TONAL,
             large = true,
             icon = R.drawable.ic_image,
-            content = c.primary,
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle(stringResource(R.string.qrc_or_make), Modifier.padding(top = 0.dp))
