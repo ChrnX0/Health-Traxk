@@ -878,8 +878,8 @@ class HealthConnectExport internal constructor(
             shownBreathing(from, to).filter { goes(it.start) }.forEach { add("breathing") { it.record(::meta) } }
         }
         if (can(HeartRateVariabilityRmssdRecord::class)) {
-            // One RMSSD per night, timed at the end of the sleep. Health Connect takes 1–200 ms.
-            store.hrv(from, to).filter { goes(it.start) }.forEach { h ->
+            // One RMSSD per night, timed at the end of the sleep, which is what the store looks at too. Health Connect takes 1–200 ms.
+            store.hrv(from, to).forEach { h ->
                 if (h.rmssd !in 1.0..200.0) return@forEach
                 add("HRV") { HeartRateVariabilityRmssdRecord(Instant.ofEpochSecond(h.end), offset(h.tz), h.rmssd, meta("hrv-${h.start}")) }
             }

@@ -28,6 +28,7 @@ import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.response.InsertRecordsResponse
 import androidx.health.connect.client.testing.stubs.Stub
+import androidx.health.connect.client.time.TimeRangeFilter
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
@@ -207,6 +208,9 @@ class HealthConnectHistoryTest {
         val myWorkouts = workouts(runs - theirRuns.toSet()) + lifts.map { "strength-$it" }
         val myNights = nights(nights - theirNights.toSet())
 
+        /** What goes of the nights and of the days whoever else has them. */
+        private val figures = (nights.flatMap { listOf("breathing-$it", "hrv-$it") } + days.map { "rhr-$it" }).toSet()
+
         init {
             some(every = 20, hours = 9).forEach { store.putManual(listOf(ManualSample(it, ManualKind.HEART_RATE, 71), ManualSample(it + 60, ManualKind.SPO2, 96))) }
             WellbeingStore.save(app, Wellbeing.Breathing(ago(70), 180, "box", null, null, null, null))
@@ -233,7 +237,7 @@ class HealthConnectHistoryTest {
             }
             val empty = FakeHealthConnect(installation = "new").also { othersIn(it) }
             assertTrue(HealthConnectExport(elsewhere, store, empty) { 180 }.exportAll().startsWith("Exported"))
-            return empty.told()
+            return empty.told().also { assertEquals(figures, (it.of("breathing") + it.of("HRV") + it.of("resting HR")).keys) }
         }
     }
 
@@ -312,7 +316,7 @@ class HealthConnectHistoryTest {
         assertEquals("${way.told}: of another kind", emptySet<String>(), way.takenBack.filterNotTo(HashSet()) { name -> parts.any { mapOf(name to 0).of(it).isNotEmpty() } })
 
         assertEquals("${way.told}", mapOf(kind to there.size), export.typeStatuses().filter { it.key != "route" && it.lastCount != null }.associate { it.key to it.lastCount })
-        assertEquals("${way.told}: the others are still to go", HealthConnectExport.Status(), opened().status.value)
+        assertEquals("${way.told}: the others are still to go", List(2) { HealthConnectExport.Status() }, listOf(export, opened()).map { it.status.value })
         assertEquals("${way.told}", if (kind == "workout") life.theirRuns.toSet() else emptySet<Long>(), export.leftOut)
     }
 
@@ -541,11 +545,7 @@ class HealthConnectHistoryTest {
         assertEquals(listOf(listOf(10, 8)), connect.there<ExerciseSessionRecord>().map { r -> r.segments.map { it.repetitions } }.distinct())
         assertEquals(listOf(1, 1), listOf(connect.there<ActivityIntensityRecord>().size, connect.there<MindfulnessSessionRecord>().size))
 
-        connect.takenBackBy<ExerciseSessionRecord>(app.packageName)
-        connect.takenBackBy<StepsRecord>(app.packageName)
-        connect.takenBackBy<HeartRateRecord>(app.packageName)
-        connect.takenBackBy<ActivityIntensityRecord>(app.packageName)
-        connect.takenBackBy<MindfulnessSessionRecord>(app.packageName)
+        TYPES.forEach { connect.fake.deleteRecords(it, TimeRangeFilter.after(Instant.EPOCH)) }
         assertEquals(emptyMap<String, String>(), connect.told())
         export.askForHistory()
         goOn()
