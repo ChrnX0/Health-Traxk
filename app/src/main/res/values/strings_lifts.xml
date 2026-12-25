@@ -34,7 +34,7 @@
     <string name="lift_empty">Once you write down your first set, the progress and the records of each exercise show up here.</string>
     <string name="lift_how_max">1RM is the load you could lift only once. The estimate uses Brzycki\'s equation, load\u00A0× 36\u00A0÷ (37\u00A0− reps), on sets of up to 10 reps. Above that, all six equations compared in a study of 220 men were off.</string>
     <string name="lift_how_limit">The equation assumes a set taken until no more reps were possible: if you had strength left, your maximum is higher. It was checked on the bench press; on the leg press, where people do more reps at the same share of their maximum, it goes over the real one. Use it to compare yourself with yourself, not to pick a load to try.</string>
-    <string name="lift_how_volume">Volume is reps\u00A0× load, added up.</string>
+    <string name="lift_how_volume">Volume is reps\u00A0× load, added up. Warm-up sets stay out of it and of the records.</string>
     <string name="lift_how_body">Sets with body weight alone count in reps, because their load wasn\'t written down.</string>
     <string name="lift_how_names">Each name is one exercise, with or without capitals: “Bench press” and “incline bench press” are two.</string>
 </resources>

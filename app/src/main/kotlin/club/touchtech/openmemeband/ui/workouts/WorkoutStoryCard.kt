@@ -40,7 +40,7 @@ import java.text.NumberFormat
 import java.time.ZoneId
 import kotlin.math.abs
 
-/** One exercise of the strength log done during the workout, how it went the time before, and the records that it [took] from other sessions. */
+/** One exercise of the strength log done during the workout, how it went the time [before] without its warm-ups, and the records that it [took] from other sessions. */
 internal data class LiftedExercise(val name: String, val sets: List<StrengthLog.Entry>, val before: List<StrengthLog.Entry>?, val took: List<StrengthRecords.Kind>)
 
 /** What opens a workout: how it compares with the user's own, its ribbon, and what it asks of the next one. */
@@ -169,9 +169,11 @@ internal fun WorkoutLifts(lifts: List<LiftedExercise>, onOpen: (String) -> Unit)
                 Modifier.fillMaxWidth().clickable { onOpen(lift.name) }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 6.dp),
                 side = { Icon(painterResource(R.drawable.ic_chevron_right), null, tint = c.textSecondary) },
             ) {
+                val (warmUps, sets) = lift.sets.partition { it.warmUp }
                 Column {
                     WholeText(lift.name, style = Omb.text.rowTitle, color = c.text)
-                    Text(setsText(lift.sets), style = Omb.text.body, color = c.text)
+                    if (sets.isNotEmpty()) Text(setsText(sets), style = Omb.text.body, color = c.text)
+                    if (warmUps.isNotEmpty()) Text(counted(R.plurals.oneset_warm_ups, warmUps.size), style = Omb.text.rowSub, color = c.textSecondary)
                     if (lift.took.isNotEmpty()) Text(stringResource(R.string.lift_to_beat, names(lift.took)), style = Omb.text.rowSub, color = c.text)
                     lift.before?.let { Text(stringResource(R.string.wstory_lift_before, setsText(it)), style = Omb.text.rowSub, color = c.textSecondary) }
                 }

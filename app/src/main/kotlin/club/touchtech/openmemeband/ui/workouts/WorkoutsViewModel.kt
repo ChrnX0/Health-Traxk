@@ -170,7 +170,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
                 e.sets.filter { it.at in w.start - SET_SLACK_S..w.end + SET_SLACK_S }.takeIf { it.isNotEmpty() }
                     ?.let { sets ->
                         val took = exercises.firstOrNull { it.isCalled(e.name) }?.takenWith(s.start, sets).orEmpty()
-                        LiftedExercise(e.name, sets, StrengthLog.previous(sessions, e.name, s.start)?.sets, took)
+                        LiftedExercise(e.name, sets, StrengthLog.previous(sessions, e.name, s.start)?.sets?.filter { !it.warmUp }?.ifEmpty { null }, took)
                     }
             }
         }

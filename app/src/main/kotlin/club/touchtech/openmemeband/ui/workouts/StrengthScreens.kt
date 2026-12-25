@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.seconds
+import club.touchtech.openmemeband.protocol.activity.ExerciseNames
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords.Kind
@@ -43,29 +45,42 @@ import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbDialog
+import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.FilledField
-import club.touchtech.openmemeband.ui.lists.RowIconButton
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
+import java.math.BigDecimal
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private fun number(v: Double): String = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 2 }.format(v)
+
+/** [kg] as it is typed: with every decimal, and with no mark between the thousands, which would be read as that of the decimals. */
+private fun asTyped(kg: Double): String {
+    val plain = BigDecimal.valueOf(kg).stripTrailingZeros().toPlainString()
+    return if (DecimalFormatSymbols.getInstance().decimalSeparator == ',') plain.replace('.', ',') else plain
+}
+
+/** The set whose sheet is open, as it was when it was opened. */
+private class Editing(val exercise: String, val title: String, val set: StrengthLog.Entry) : java.io.Serializable
 
 /** "8 × 60 kg", or "8 × body weight" when no load was written down. */
 @Composable
@@ -82,7 +97,7 @@ internal fun StrengthLogScreen() {
     PushedScreen(stringResource(R.string.traxk_strength_title), onBack = { n.back() }, gap = 0.dp) {
         card("start") { PillButton(stringResource(R.string.traxk_strength_start), { n.push(Route.StrengthSession(System.currentTimeMillis() / 1000)) }, icon = R.drawable.ic_add) }
         val (sessions, measured) = log ?: return@PushedScreen
-        if (sessions.any { it.setCount > 0 }) {
+        if (sessions.any { it.work().setCount > 0 }) {
             card("exercises") {
                 RowGroup {
                     if (measured) row { NavRow(stringResource(R.string.lift_exercises), stringResource(R.string.lift_page), R.drawable.ic_nav_trends) { n.push(Route.StrengthExercises) } }
@@ -98,11 +113,14 @@ internal fun StrengthLogScreen() {
 @Composable
 private fun SessionRow(s: StrengthLog.Session, onClick: () -> Unit) {
     val volume = StrengthLog.volumeKg(s.exercises.flatMap { it.sets })
+    val sets = s.work().setCount
+    val warmUps = s.setCount - sets
     NavRow(
         title = whenText(s.start),
         subtitle = listOfNotNull(
             s.exercises.joinToString(", ") { it.name }.ifEmpty { null },
-            counted(R.plurals.count_sets, s.setCount),
+            if (sets > 0 || warmUps == 0) counted(R.plurals.count_sets, sets) else null,
+            if (warmUps > 0) counted(R.plurals.oneset_warm_ups, warmUps) else null,
             volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) },
             if (s.estimated) stringResource(R.string.traxk_strength_estimated) else null,
         ).joinToString("\u00A0· "),
@@ -125,16 +143,37 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     val session = all.firstOrNull { it.id == id } ?: StrengthLog.Session(id, start, emptyList())
     val workouts by health.workouts.collectAsStateWithLifecycle()
     var exercise by rememberSaveable { mutableStateOf("") }
-    var reps by rememberSaveable { mutableIntStateOf(10) }
-    var load by rememberSaveable { mutableStateOf("") }
+    // While a name is typed those that go on from it are offered. Once it is chosen, or has a set, it is those that come next.
+    var typing by rememberSaveable { mutableStateOf(false) }
+    // What was written by hand for the next set. Once that set is added, it is let go as soon as the log tells of it.
+    var ownReps by rememberSaveable { mutableStateOf<Int?>(null) }
+    var ownLoad by rememberSaveable { mutableStateOf<String?>(null) }
+    var ownWarmUp by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var added by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<Editing?>(null) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val rests = remember(session) { StrengthLog.rests(session) }
     val changes by health.changes.collectAsStateWithLifecycle()
     val hearts by produceState<Map<Long, Int>>(emptyMap(), session, changes) { value = heartAt(context, session) }
-    val names = remember(all) { all.sortedByDescending { it.start }.flatMap { s -> s.exercises.map { it.name } }.distinctBy { it.lowercase() } }
-    val previous = remember(all, exercise) { StrengthLog.previous(all, exercise, start) }
-    val toBeat = remember(exercises, exercise) { exercises.firstOrNull { it.isCalled(exercise) }?.let { it.holder(Kind.LOAD) ?: it.holder(Kind.SET_REPS) } }
-    val loadOk = load.isBlank() || StrengthLog.parseKg(load) != null
+    val chosen = remember(exercises, exercise) { exercises.firstOrNull { it.isCalled(exercise) } }
+    val own = remember(all, session, chosen?.name) { ExerciseNames.own(all, session, chosen?.name.orEmpty()) }
+    val common = stringArrayResource(R.array.exercise_names).asList()
+    val offered = remember(exercise, own, common, typing) { ExerciseNames.offered(exercise, own, common, typing) }
+    LaunchedEffect(session) {
+        if (added) {
+            ownReps = null
+            ownLoad = null
+            ownWarmUp = null
+            added = false
+        }
+    }
+    // The load of another exercise would be a wrong one: where the log has none to start from, there is none.
+    val next = remember(all, session, exercise, ownWarmUp) { StrengthLog.next(all, session, exercise, ownWarmUp) }
+    val warmUp = ownWarmUp ?: next?.warmUp ?: false
+    val reps = ownReps ?: (next ?: session.exercises.flatMap { it.sets }.maxByOrNull { it.at })?.reps ?: 10
+    val load = ownLoad ?: next?.kg?.let { asTyped(it) }.orEmpty()
+    val previous = remember(all, exercise) { StrengthLog.previous(all, exercise, start)?.sets.orEmpty().filter { !it.warmUp } }
+    val toBeat = remember(chosen) { chosen?.let { it.holder(Kind.LOAD) ?: it.holder(Kind.SET_REPS) } }
     // A set noted on the wrist may have come since this was drawn. With no sets left it stays until it is deleted below.
     fun change(change: (StrengthLog.Session) -> StrengthLog.Session) = StrengthLogStore.change(context, start, kept = true, change)
 
@@ -143,38 +182,67 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
         if (session.setCount > 0) item(key = "rest") { RestTimer(session.end) }
         item(key = "entry") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledField(stringResource(R.string.traxk_strength_exercise), exercise, { exercise = it })
-                val offered = names.filter { !it.equals(exercise.trim(), ignoreCase = true) }.take(6)
+                FilledField(
+                    stringResource(R.string.traxk_strength_exercise), exercise,
+                    {
+                        exercise = it
+                        typing = true
+                    },
+                )
                 if (offered.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         offered.forEach { name ->
-                            PillButton(name, { exercise = name }, style = PillStyle.TONAL, container = Omb.colors.surfaceContainer)
+                            PillButton(
+                                name,
+                                {
+                                    exercise = name
+                                    typing = false
+                                    focus.clearFocus()
+                                },
+                                style = PillStyle.TONAL,
+                                container = Omb.colors.surfaceContainer,
+                            )
                         }
                     }
                 }
-                if (previous != null) {
+                if (previous.isNotEmpty()) {
                     Text(
-                        stringResource(R.string.traxk_strength_last, previous.sets.map { setText(it) }.joinToString("\u00A0· ")),
+                        stringResource(R.string.traxk_strength_last, previous.map { setText(it) }.joinToString("\u00A0· ")),
                         style = Omb.text.rowSub,
                         color = Omb.colors.textSecondary,
                     )
                 }
                 if (toBeat != null) Text(stringResource(R.string.lift_to_beat, setText(toBeat)), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-                RowGroup {
-                    row { ListRow(stringResource(R.string.traxk_strength_reps), trailing = { Stepper(reps, 1..200, reps.toString()) { reps = it } }) }
-                }
-                FilledField(stringResource(R.string.traxk_strength_load), load, { load = it }, keyboardType = KeyboardType.Decimal)
+                SetFields(
+                    reps,
+                    {
+                        ownReps = it
+                        added = false
+                    },
+                    warmUp,
+                    {
+                        ownWarmUp = it
+                        added = false
+                    },
+                    load,
+                    {
+                        ownLoad = it
+                        added = false
+                    },
+                )
                 PillButton(
                     stringResource(R.string.traxk_strength_add),
                     {
-                        val entry = StrengthLog.Entry(reps, StrengthLog.parseKg(load), System.currentTimeMillis() / 1000)
+                        val entry = StrengthLog.Entry(reps, StrengthLog.parseKg(load), System.currentTimeMillis() / 1000, warmUp = warmUp)
                         change { StrengthLog.add(it, exercise, entry) }
+                        added = true
+                        typing = false
                         // The rest begins to count above the fields, and pushes them down: the keyboard would cover them.
                         focus.clearFocus()
                     },
                     Modifier.fillMaxWidth(),
                     large = true,
-                    enabled = exercise.isNotBlank() && loadOk,
+                    enabled = exercise.isNotBlank() && isLoad(load),
                 )
             }
         }
@@ -189,8 +257,11 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                 RowGroup {
                     e.sets.forEachIndexed { k, set ->
                         row {
+                            // Only the sets that count are numbered.
+                            val number = e.sets.take(k + 1).count { !it.warmUp }
+                            val title = if (set.warmUp) stringResource(R.string.oneset_warm_up_title, e.name) else stringResource(R.string.oneset_title, number, e.name)
                             ListRow(
-                                title = "${k + 1}. ${setText(set)}",
+                                title = if (set.warmUp) stringResource(R.string.oneset_warm_up_row, setText(set)) else "$number. ${setText(set)}",
                                 subtitle = listOfNotNull(
                                     took[set.at]?.let { stringResource(R.string.lift_took, names(it)) },
                                     timeOfDay(set.at),
@@ -202,11 +273,8 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                                     },
                                 ).joinToString("\u00A0· "),
                                 mark = if (set.at in took) ({ Icon(painterResource(R.drawable.ic_trophy), null, Modifier.size(16.dp), tint = Omb.colors.energy) }) else null,
-                                trailing = {
-                                    RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.traxk_strength_remove_set)) {
-                                        change { StrengthLog.remove(it, e.name, set) }
-                                    }
-                                },
+                                onClick = { editing = Editing(e.name, title, set) },
+                                trailing = { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.oneset_edit), Modifier.size(22.dp), tint = Omb.colors.textSecondary) },
                             )
                         }
                     }
@@ -238,7 +306,26 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
             item(key = "note") { NoteField(session.note) { StrengthLogStore.note(context, id, it) } }
             item(key = "delete") { PillButton(stringResource(R.string.traxk_strength_delete), { deleting = true }, Modifier.fillMaxWidth(), style = PillStyle.TEXT) }
         }
-        item(key = "about") { Footnote(stringResource(R.string.traxk_strength_heart_note)) }
+        if (session.setCount > 0) item(key = "about") { Footnote(stringResource(R.string.traxk_strength_heart_note)) }
+    }
+    editing?.let { open ->
+        // It may have been taken out on the wrist, or its time put right.
+        val isHere = session.exercises.any { it.name == open.exercise && open.set in it.sets }
+        if (log != null && !isHere) LaunchedEffect(Unit) { editing = null }
+        if (isHere) {
+            SetSheet(
+                open.title, open.set,
+                onSave = { new ->
+                    change { StrengthLog.replace(it, open.exercise, open.set, new) }
+                    editing = null
+                },
+                onRemove = {
+                    change { StrengthLog.remove(it, open.exercise, open.set) }
+                    editing = null
+                },
+                onDismiss = { editing = null },
+            )
+        }
     }
     if (deleting) {
         OmbDialog(
@@ -252,6 +339,38 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
             },
             dismissButton = { PillButton(stringResource(R.string.cancel), { deleting = false }, style = PillStyle.TEXT) },
         ) { BodyNote(stringResource(R.string.traxk_strength_delete_body)) }
+    }
+}
+
+/** What is written down of a set. */
+@Composable
+private fun SetFields(reps: Int, onReps: (Int) -> Unit, warmUp: Boolean, onWarmUp: (Boolean) -> Unit, load: String, onLoad: (String) -> Unit) {
+    RowGroup {
+        row { ListRow(stringResource(R.string.traxk_strength_reps), trailing = { Stepper(reps, 1..200, reps.toString(), onReps) }) }
+        row { SwitchListRow(stringResource(R.string.oneset_warm_up), if (warmUp) stringResource(R.string.oneset_warm_up_out) else null, warmUp, onChange = onWarmUp) }
+    }
+    FilledField(stringResource(R.string.traxk_strength_load), load, onLoad, keyboardType = KeyboardType.Decimal)
+}
+
+/** Whether [typed] can be the load of a set: nothing at all is the body's own weight. */
+private fun isLoad(typed: String): Boolean = typed.isBlank() || StrengthLog.parseKg(typed) != null
+
+/** Puts right a [set] that is written down, or takes it out. Its time stays as it is: the rest and the heart rate go by that. */
+@Composable
+private fun SetSheet(title: String, set: StrengthLog.Entry, onSave: (StrengthLog.Entry) -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
+    var reps by rememberSaveable { mutableIntStateOf(set.reps) }
+    var warmUp by rememberSaveable { mutableStateOf(set.warmUp) }
+    var load by rememberSaveable { mutableStateOf(set.kg?.let { asTyped(it) }.orEmpty()) }
+    OmbSheet(onDismiss) {
+        WholeText(title, Omb.text.sheetTitle, Omb.colors.text)
+        SetFields(reps, { reps = it }, warmUp, { warmUp = it }, load) { load = it }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton(
+                stringResource(R.string.traxk_save), { onSave(set.copy(reps = reps, kg = StrengthLog.parseKg(load), warmUp = warmUp)) }, Modifier.fillMaxWidth(),
+                large = true, enabled = isLoad(load),
+            )
+            PillButton(stringResource(R.string.traxk_strength_remove_set), onRemove, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+        }
     }
 }
 

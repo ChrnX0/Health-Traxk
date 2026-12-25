@@ -21,7 +21,9 @@ internal object StrengthLogStore {
             exercises = o.objects("exercises") { e ->
                 StrengthLog.Exercise(
                     e.getString("name"),
-                    e.objects("sets") { s -> StrengthLog.Entry(s.getInt("reps"), if (s.has("kg")) s.getDouble("kg") else null, s.getLong("at"), s.optBoolean("estimated")) },
+                    e.objects("sets") { s ->
+                        StrengthLog.Entry(s.getInt("reps"), if (s.has("kg")) s.getDouble("kg") else null, s.getLong("at"), s.optBoolean("estimated"), s.optBoolean("warmUp"))
+                    },
                 )
             },
         )
@@ -55,7 +57,13 @@ internal object StrengthLogStore {
 
     private fun JSONObject.put(session: StrengthLog.Session) {
         val exercises = session.exercises.map { e ->
-            JSONObject().put("name", e.name).put("sets", JSONArray(e.sets.map { JSONObject().put("reps", it.reps).putOpt("kg", it.kg).put("at", it.at).apply { if (it.estimated) put("estimated", true) } }))
+            val sets = e.sets.map { s ->
+                JSONObject().put("reps", s.reps).putOpt("kg", s.kg).put("at", s.at).apply {
+                    if (s.estimated) put("estimated", true)
+                    if (s.warmUp) put("warmUp", true)
+                }
+            }
+            JSONObject().put("name", e.name).put("sets", JSONArray(sets))
         }
         val entry = JSONObject().put("id", session.id).put("start", session.start).put("note", session.note).put("exercises", JSONArray(exercises))
         put("sessions", JSONArray(others(session.id) + entry))
