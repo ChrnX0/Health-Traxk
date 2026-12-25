@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.protocol.discovery.Reading
 import club.touchtech.openmemeband.protocol.discovery.SleepConstancy
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.random.Random
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -163,6 +164,16 @@ class DiscoveryHistoryTest {
         FirmwareAnswersStore.record(context, "band", "3.2.8", mapOf("a" to true), noon)
         assertEquals("the band was updated", listOf(ChangeDay.Marker(day - 3, ChangeDay.Cause.FIRMWARE)), usual().markers)
         assertEquals("another day has its own", 1, DiscoveryHistory.upTo(context, store, date.minusDays(2), zone).sleeps.size)
+    }
+
+    @Test
+    fun `a whole month has the usual of each of its days as the page of that day has it`() {
+        val chance = Random(4)
+        for (back in 0L..80) store.putSleep(sleep(date.minusDays(back)).copy(lightMin = 200 + chance.nextInt(160)), emptyList(), "night$back")
+        fun NightHistory.told(back: Long) = usual(NightMetric.SLEEP_MINUTES, day - back)!!.let { listOf(it.typical, it.low, it.high) }
+        val alone = List(30) { back -> DiscoveryHistory.upTo(context, store, date.minusDays(back.toLong()), zone).told(back.toLong()) }
+        val month = DiscoveryHistory.upTo(context, store, date, zone, first = date.minusDays(29))
+        assertEquals(alone, List(30) { back -> month.told(back.toLong()) })
     }
 
     @Test

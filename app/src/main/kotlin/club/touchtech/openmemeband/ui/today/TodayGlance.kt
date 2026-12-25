@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.today
 
 import club.touchtech.openmemeband.ui.components.QualityMark
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -193,6 +194,19 @@ internal fun NightMetric.tint(): Color = when (this) {
     NightMetric.BREATHING, NightMetric.SLEEP_MINUTES -> Omb.colors.sleep
 }
 
+/** Where a number falls in this person's own range, in words. */
+@get:StringRes
+internal val PersonalRange.Position?.place: Int
+    get() = when (this) {
+        PersonalRange.Position.WITHIN -> R.string.ux_vital_within
+        PersonalRange.Position.ABOVE -> R.string.ux_vital_above
+        PersonalRange.Position.BELOW -> R.string.ux_vital_below
+        null -> R.string.ux_vital_learning
+    }
+
+/** Outside the usual, which asks for a second look: in the "take care" colour, and in words. */
+internal val PersonalRange.Position?.out: Boolean get() = this != null && this != PersonalRange.Position.WITHIN
+
 /** The night's numbers two by two, each with where it falls in this person's own range. */
 @Composable
 internal fun VitalGrid(vitals: List<Vital>, onOpen: ((NightMetric) -> Unit)? = null) {
@@ -213,8 +227,6 @@ internal fun VitalGrid(vitals: List<Vital>, onOpen: ((NightMetric) -> Unit)? = n
 private fun VitalTile(v: Vital, onClick: (() -> Unit)?) {
     val c = Omb.colors
     val range = v.range
-    // Outside the usual asks for a second look, in the "take care" colour and in words. Inside stays quiet.
-    val out = v.position != null && v.position != PersonalRange.Position.WITHIN
     Column(
         Modifier.clip(OmbShapes.tile).background(c.surfaceContainer)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(14.dp),
@@ -227,19 +239,9 @@ private fun VitalTile(v: Vital, onClick: (() -> Unit)?) {
         }
         Text(v.metric.text(v.value), style = Omb.text.figureM, color = c.text)
         if (range != null) {
-            RangeBar(v.value, range.low, if (v.metric == NightMetric.SPO2) minOf(range.high, 100.0) else range.high, v.metric.tint())
+            RangeBar(v.value, range.low, range.high, v.metric.tint())
         }
-        Text(
-            stringResource(
-                when (v.position) {
-                    PersonalRange.Position.WITHIN -> R.string.ux_vital_within
-                    PersonalRange.Position.ABOVE -> R.string.ux_vital_above
-                    PersonalRange.Position.BELOW -> R.string.ux_vital_below
-                    null -> R.string.ux_vital_learning
-                },
-            ),
-            style = Omb.text.meta, color = if (out) c.energy else c.textSecondary,
-        )
+        Text(stringResource(v.position.place), style = Omb.text.meta, color = if (v.position.out) c.energy else c.textSecondary)
     }
 }
 

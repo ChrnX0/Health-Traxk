@@ -26,6 +26,22 @@
     <!-- One of those nights, touched on the chart: "Dec 12 · 7h 02m · not counted" -->
     <string name="disc_usual_not_counted">%1$s\u00A0· not counted</string>
     <string name="disc_usual_missing">Nights still needed to know your usual: %1$d</string>
+    <!-- On the page of the pulse and on that of the oxygen. "Outside your usual on 2 of 7 days" -->
+    <string name="disc_usual_days_out">Outside your usual on %1$d of %2$s</string>
+    <string name="disc_usual_days_within">In your usual on %1$d of %2$s</string>
+    <string name="disc_usual_out">Outside your usual</string>
+    <string name="disc_usual_daily">%1$s, day by day</string>
+    <string name="disc_usual_oxygen">The number is the average recorded for the whole night.</string>
+    <string name="disc_usual_how">Each day’s range comes from the %1$d\u00A0weeks before it, without the days you marked as unusual. About nine in ten days fall inside the range, so one in ten outside is ordinary.</string>
+    <!-- On the page of the stress, only against the same hours of other days. "Above your usual for the hours measured on days off" -->
+    <string name="disc_usual_hours_within">In your usual for the hours measured</string>
+    <string name="disc_usual_hours_above">Above your usual for the hours measured</string>
+    <string name="disc_usual_hours_below">Below your usual for the hours measured</string>
+    <string name="disc_usual_hours_missing">Days still needed to know your usual at these hours: %1$d</string>
+    <string name="disc_usual_hours_legend">Your usual at each hour</string>
+    <!-- An hour touched on the chart: "8:07 AM · 41 · mild · your usual: 39 to 43" -->
+    <string name="disc_usual_hours_tip">%1$s\u00A0· your usual: %2$d to %3$d</string>
+    <string name="disc_usual_hours_how">The average of a day changes with the hours it was measured in, so it is compared only with the same hours of other days.</string>
     <string name="disc_sentinel_title">Nights your body was under strain</string>
     <string name="disc_sentinel_intro">These are the mornings on which the app would have warned you, using only the nights before each one. Did you have a reason, such as illness, alcohol, heat or hard training?</string>
     <string name="disc_sentinel_missing">It takes two signals on the same night, each with %1$d earlier nights.</string>

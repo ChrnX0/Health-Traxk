@@ -26,6 +26,22 @@
     <!-- Uma noite dessas, tocada no gráfico: "12 de dez. · 7h 02m · não conta" -->
     <string name="disc_usual_not_counted">%1$s\u00A0· não conta</string>
     <string name="disc_usual_missing">Noites que faltam para saber seu normal: %1$d</string>
+    <!-- Na página do pulso e na do oxigênio. "Fora do seu normal em 2 de 7 dias" -->
+    <string name="disc_usual_days_out">Fora do seu normal em %1$d de %2$s</string>
+    <string name="disc_usual_days_within">No seu normal em %1$d de %2$s</string>
+    <string name="disc_usual_out">Fora do seu normal</string>
+    <string name="disc_usual_daily">%1$s, dia a dia</string>
+    <string name="disc_usual_oxygen">O número é a média registrada para a noite inteira.</string>
+    <string name="disc_usual_how">A faixa de cada dia vem das %1$d\u00A0semanas antes dele, sem os dias que você marcou como atípicos. Cerca de nove em cada dez dias caem na faixa, então um em dez fora dela é comum.</string>
+    <!-- Na página do estresse, só contra as mesmas horas dos outros dias. "Acima do seu normal para as horas medidas nas folgas" -->
+    <string name="disc_usual_hours_within">No seu normal para as horas medidas</string>
+    <string name="disc_usual_hours_above">Acima do seu normal para as horas medidas</string>
+    <string name="disc_usual_hours_below">Abaixo do seu normal para as horas medidas</string>
+    <string name="disc_usual_hours_missing">Dias que faltam para saber seu normal nestas horas: %1$d</string>
+    <string name="disc_usual_hours_legend">Seu normal em cada hora</string>
+    <!-- Uma hora tocada no gráfico: "08:07 · 41 · leve · seu normal: 39 a 43" -->
+    <string name="disc_usual_hours_tip">%1$s\u00A0· seu normal: %2$d a %3$d</string>
+    <string name="disc_usual_hours_how">A média de um dia muda com as horas em que foi medida, então ele é comparado só com as mesmas horas dos outros dias.</string>
     <string name="disc_sentinel_title">Noites em que o corpo estava sob esforço</string>
     <string name="disc_sentinel_intro">São as manhãs em que o app teria avisado, usando só as noites anteriores a cada uma. Você teve um motivo, como doença, álcool, calor ou treino pesado?</string>
     <string name="disc_sentinel_missing">São precisos dois sinais na mesma noite, cada um com %1$d\u00A0noites anteriores.</string>
