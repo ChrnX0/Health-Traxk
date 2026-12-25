@@ -2,8 +2,12 @@ package club.touchtech.openmemeband.ui
 
 import android.content.ContentValues
 import android.content.Intent
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.font.FontWeight
+import club.touchtech.openmemeband.data.ShadowPdf
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepMarksStore
@@ -22,6 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -54,7 +59,7 @@ class ExportsTest : InTheMorning() {
         assertTrue("no .$extension file: ${texts()}", await {
             val chooser = generateSequence { shadowOf(app).nextStartedActivity }.firstOrNull { it.action == Intent.ACTION_CHOOSER }
             val name = chooser?.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)?.getStringExtra(Intent.EXTRA_SUBJECT)
-            file = name?.let { File(app.cacheDir, "shared/$it") }
+            file = name?.let { File(app.cacheDir, "shared").walk().single { f -> f.name == it } }
             file != null
         })
         return file!!.also { assertEquals(extension, it.extension) }
@@ -78,7 +83,7 @@ class ExportsTest : InTheMorning() {
         tap("Compartilhar como TCX")
         val file = shared("tcx").readText()
         assertEquals("the pulse of each minute", (120..150).toList(), Regex("<HeartRateBpm><Value>(\\d+)<").findAll(file).map { it.groupValues[1].toInt() }.toList())
-        assertTrue(said, "FC ao longo do treino" in said)
+        assertTrue(said, "batimentos ao longo do treino" in said && "batimento médio e máximo" in said)
     }
 
     @Test
@@ -100,8 +105,7 @@ class ExportsTest : InTheMorning() {
         tap("Relatório de saúde em PDF")
         choices.forEach(::tap)
         tap("Revisar relatório")
-        assertSees("Revise antes de compartilhar")
-        return texts().single { it.startsWith("Relatório de saúde em PDF\n") }
+        return reviewedReport()
     }
 
     @Test
@@ -163,6 +167,74 @@ class ExportsTest : InTheMorning() {
         )
     }
 
+    /** How many pages were shared, each with something written on it. */
+    private fun pages(): Int {
+        val all = BitmapFactory.decodeFile(shared("pdf").path)
+        assertEquals("the width of an A4", 595, all.width)
+        val dots = IntArray(all.width * all.height).also { all.getPixels(it, 0, all.width, 0, 0, all.width, all.height) }
+        val pages = dots.toList().chunked(595 * 842)
+        pages.forEachIndexed { i, page -> assertTrue("nothing on page ${i + 1} of ${pages.size}", page.count { Color.luminance(it) < 0.4f } > 100) }
+        return pages.size
+    }
+
+    @Test
+    @Config(shadows = [ShadowPdf::class])
+    fun `the report for the doctor is shared as a PDF of as many pages as it needs`() {
+        open()
+        report("Leituras diárias")
+        tap("Compartilhar PDF")
+        assertEquals("a week", 1, pages())
+        tap("Editar")
+        tap("30 dias")
+        tap("Revisar relatório")
+        reviewedReport()
+        tap("Compartilhar PDF")
+        assertTrue("a month", pages() > 1)
+        assertGone("Não foi possível criar ou compartilhar o PDF")
+    }
+
+    /** A file stands where the folder of the reports has to go. */
+    @Test
+    @Config(shadows = [ShadowPdf::class])
+    fun `a PDF that failed is said to have failed until it's tried again`() {
+        val folder = File(app.cacheDir, "shared/health-reports").apply { parentFile!!.mkdirs(); writeText("") }
+        open()
+        report()
+        tap("Compartilhar PDF")
+        assertSees("Não foi possível criar ou compartilhar o PDF")
+        folder.delete()
+        tap("Compartilhar PDF")
+        assertEquals(1, pages())
+        assertGone("Não foi possível criar ou compartilhar o PDF")
+    }
+
+    @Test
+    @Config(shadows = [ShadowPdf::class])
+    fun `the nights of a week are shared as a PDF`() {
+        night(0, "23:00" to "07:00")
+        open()
+        go(Route.Sleep())
+        tap("Semana")
+        tap("Compartilhar PDF do sono")
+        assertEquals(1, pages())
+    }
+
+    /** All in one text, a screen reader went through a month of days with no way to stop at one. */
+    @Test
+    fun `the report is read line by line, and by its titles`() {
+        noticed()
+        open()
+        report("Ocorrências notadas pela pulseira")
+        assertEquals(
+            listOf("Health-Traxk | Relatório de saúde", "Sono", "Treinos", "Ocorrências notadas pela pulseira"),
+            inFront().filter { it.config.contains(SemanticsProperties.Heading) }.map(::words).filter { it != "Revise antes de compartilhar" },
+        )
+        val line = nodes().firstOrNull { words(it) == "${day(6)}: Ritmo irregular · 05:30 – 05:45" }
+        assertTrue("${texts()}", line != null)
+        val said = line!!.config[SemanticsProperties.Text].single()
+        assertEquals("the day leads its line", listOf(day(6) to FontWeight.Bold), said.spanStyles.map { said.text.substring(it.start, it.end).replace('\u00a0', ' ') to it.item.fontWeight })
+    }
+
     @Test
     fun `the report can be only of what the band noticed, and of the kinds chosen`() {
         noticed()
@@ -191,7 +263,7 @@ class ExportsTest : InTheMorning() {
         store.putMinutes(offset, listOf(MinuteSample(at("08:00", 1), steps = 8_000)))
         open()
         val report = report(
-            "Leituras diárias", "FC em repouso", "SpO₂", "Estresse", "Passos",
+            "Leituras diárias", "Frequência em repouso", "SpO₂", "Estresse", "Passos",
             "Ocorrências notadas pela pulseira", "Frequência alta", "Frequência baixa", "Saturação baixa", "Estresse alto", "Ritmo irregular",
         )
         assertFalse(report, "Leituras diárias" in report || "Nada registrado" in report)
@@ -238,6 +310,27 @@ class ExportsTest : InTheMorning() {
         // The night as the band recorded it stays, with what the user made of it beside it.
         val row = all.getValue("sleep").single()
         assertEquals(listOf(recorded.start, recorded.end, at("23:30"), at("06:00")).map { "$it" }, listOf("start", "end_ts", "corrected_start", "corrected_end").map { row[it] })
+    }
+
+    /** With no room for the files that leave the app, as on a full phone. */
+    private fun noRoom() = File(app.cacheDir, "shared").writeText("")
+
+    @Test
+    fun `the app's own report that couldn't be written is said to have failed`() {
+        noRoom()
+        open()
+        go(Route.SettingsSub(SettingsPage.DIAGNOSTICS))
+        tap("Compartilhar registros")
+        assertSees("Não foi possível exportar o arquivo.")
+    }
+
+    @Test
+    fun `the band's own files that couldn't be written are said to have failed`() {
+        noRoom()
+        open()
+        go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
+        tap("Compartilhar arquivos")
+        assertSees("Não foi possível exportar o arquivo.")
     }
 
     @Test

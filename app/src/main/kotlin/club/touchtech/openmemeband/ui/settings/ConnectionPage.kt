@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -119,7 +120,7 @@ private fun BatteryAdaptiveSyncRow(health: HealthViewModel) {
 private fun ConnectionHistoryRow() {
     val context = LocalContext.current
     val changes by ConnectionHistoryStore.changes.collectAsStateWithLifecycle()
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     val events = remember(changes) { ConnectionHistoryStore.list(context) }
     val fmt = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.MEDIUM) }
     val connectedLabel = stringResource(R.string.settings_conn_history_connected)
@@ -138,7 +139,7 @@ private fun ConnectionHistoryRow() {
     ) { open = true }
     if (open) {
         // Reading comes first; erasing takes a second, named step.
-        var erasing by remember { mutableStateOf(false) }
+        var erasing by rememberSaveable { mutableStateOf(false) }
         OmbDialog(
             onDismiss = { open = false },
             title = { Text(stringResource(if (erasing) R.string.truth_conn_erase_title else R.string.settings_conn_history_row), style = Omb.text.cardTitle) },
@@ -163,7 +164,7 @@ private fun CompanionRow(address: String?) {
     val tick = rememberSettingsResumeTick()
     var refresh by remember { mutableIntStateOf(0) }
     val associated = remember(address, tick, refresh) { address != null && runCatching { CompanionLink.isAssociated(context, address) }.getOrDefault(false) }
-    var asking by remember { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     val dialog = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK && address != null) {
             // Android 10–12 report the new association only through this result.
@@ -237,8 +238,8 @@ private fun HideNotificationRow() {
 @Composable
 internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (Int) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
-    var draft by remember { mutableIntStateOf(days) }
-    var editing by remember { mutableStateOf(false) }
+    var draft by rememberSaveable { mutableIntStateOf(days) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     SettingsNavRow(
         title,
         stringResource(R.string.traxk_band_morning_days_selected, Integer.bitCount(days)),
@@ -277,7 +278,7 @@ internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (In
 private fun MorningSyncRow() {
     val context = LocalContext.current
     var wake by remember(context) { mutableStateOf(BandSyncPlan.wakeAt(context)) }
-    var picking by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     val time = wake
     SettingsSwitchRow(

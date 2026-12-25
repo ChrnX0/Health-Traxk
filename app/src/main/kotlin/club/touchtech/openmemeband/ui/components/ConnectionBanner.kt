@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -130,7 +131,7 @@ fun ConnectionBanner(modifier: Modifier = Modifier, onOpenDetails: (() -> Unit)?
             now = System.currentTimeMillis()
         }
     }
-    var askNearby by remember { mutableStateOf(false) }
+    var askNearby by rememberSaveable { mutableStateOf(false) }
     val nearbyLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) vm.connect() }
     val bluetoothLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
 

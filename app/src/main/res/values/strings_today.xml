@@ -83,7 +83,6 @@
     <string name="today_km">%1$s\u00A0km</string>
     <string name="today_stood">%1$d of %2$d\u00A0h stood</string>
     <string name="today_no_sleep">No sleep recorded</string>
-    <string name="today_sleep_meta">Score\u00A0%1$d\u00A0· %2$s–%3$s</string>
     <string name="today_time_range">%1$s–%2$s</string>
     <string name="today_spo2">SpO₂</string>
     <string name="today_percent">%1$d%%</string>
@@ -235,7 +234,7 @@
     <!-- Input chips: "HRV 48 ms · your usual 45 to 62", "Resting HR 58 · your usual 50 to 57" -->
     <string name="readiness_chip_hrv">HRV %1$d\u00A0ms\u00A0· your usual %2$d to %3$d</string>
     <string name="readiness_chip_sleep">Sleep score %1$d</string>
-    <string name="readiness_chip_resting_hr">Resting HR %1$d\u00A0· your usual %2$d to %3$d</string>
+    <string name="readiness_chip_resting_hr">Resting heart rate %1$d\u00A0· your usual %2$d to %3$d</string>
     <string name="readiness_chip_form">Form the day before: %1$s</string>
     <string name="readiness_chip_recovery">Recovery %1$d\u00A0h left</string>
     <!-- "Readiness starts after 7 nights of HRV (4 so far)" -->

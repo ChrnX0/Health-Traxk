@@ -82,9 +82,8 @@ class OneNumberTest : RealApp() {
         tap("Relatório de saúde em PDF")
         tap("Leituras diárias")
         tap("Revisar relatório")
-        assertSees("Revise antes de compartilhar")
-        val report = texts().single { it.startsWith("Relatório de saúde em PDF\n") }
-        assertTrue(report, "Passos 8100" in report)
+        val report = reviewedReport()
+        assertTrue(report, "Passos 8.100" in report)
         assertFalse(report, "7900" in report)
     }
 

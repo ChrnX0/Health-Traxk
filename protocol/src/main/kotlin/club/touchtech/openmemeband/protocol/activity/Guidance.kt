@@ -20,13 +20,13 @@ public object Guidance {
 
     public fun topicOf(kind: MorningSummary.Kind): Topic = when (kind) {
         MorningSummary.Kind.SLEEP_SHORT, MorningSummary.Kind.SLEEP_LONG, MorningSummary.Kind.SLEEP_ON_TARGET,
-        MorningSummary.Kind.SLEEP_MISSING -> Topic.DURATION
+        MorningSummary.Kind.SLEEP_MEASURED, MorningSummary.Kind.SLEEP_MISSING -> Topic.DURATION
         MorningSummary.Kind.BEDTIME_LATE, MorningSummary.Kind.BEDTIME_EARLY, MorningSummary.Kind.BEDTIME_CLOSE -> Topic.BEDTIME
         MorningSummary.Kind.COVERAGE_LOW, MorningSummary.Kind.COVERAGE_GOOD -> Topic.COVERAGE
     }
 
     public fun isChange(kind: MorningSummary.Kind): Boolean = when (kind) {
-        MorningSummary.Kind.SLEEP_ON_TARGET, MorningSummary.Kind.BEDTIME_CLOSE, MorningSummary.Kind.COVERAGE_GOOD -> false
+        MorningSummary.Kind.SLEEP_ON_TARGET, MorningSummary.Kind.SLEEP_MEASURED, MorningSummary.Kind.BEDTIME_CLOSE, MorningSummary.Kind.COVERAGE_GOOD -> false
         else -> true
     }
 

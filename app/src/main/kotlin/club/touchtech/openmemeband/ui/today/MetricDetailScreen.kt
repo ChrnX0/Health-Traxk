@@ -50,6 +50,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -205,7 +206,7 @@ fun MetricDetailScreen(
     var editing by rememberSaveable { mutableStateOf(false) }
     val firstDay = remember { Period.firstDayOfWeek() }
     val still = LocalReduceMotion.current
-    var table by remember { mutableStateOf<List<TableRow>?>(null) }
+    var table by retain { mutableStateOf<List<TableRow>?>(null) }
 
     val title = stringResource(
         when (metric) {

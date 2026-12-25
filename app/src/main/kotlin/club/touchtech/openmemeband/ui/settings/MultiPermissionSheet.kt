@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,7 +91,7 @@ fun MultiPermissionSheet(
     val c = Omb.colors
     val tick = rememberSettingsResumeTick()
     var refresh by remember { mutableIntStateOf(0) }
-    var asked by remember { mutableStateOf(emptySet<String>()) }
+    var asked by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val granted = remember(tick, refresh) { items.map { it.granted(context) } }
     val activity = context.findActivity()
     // Asked once and refused with "don't ask again": Android won't show its prompt any more.
@@ -101,7 +102,7 @@ fun MultiPermissionSheet(
             }
         }
     }
-    var selected by remember { mutableStateOf(items.indices.filter { items[it].systemGranted == null }.toSet()) }
+    var selected by rememberSaveable { mutableStateOf(items.indices.filter { items[it].systemGranted == null }.toSet()) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         asked = asked + result.keys
         refresh++

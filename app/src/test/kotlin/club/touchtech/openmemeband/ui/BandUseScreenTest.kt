@@ -322,7 +322,8 @@ class BandUseScreenTest : RealUse() {
         open()
         go(Route.Sleep())
         tap("Leituras da noite")
-        assertSees("Despertares estimados: 1 (60 min)")
+        assertSees("Vezes que você acordou: 1 (1h 00m)")
+        assertEquals("told twice in ${texts()}", 1, texts().count { it.startsWith("Vezes que você acordou") })
     }
 
     @Test

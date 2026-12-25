@@ -13,14 +13,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.PhoneZone
+import java.text.DateFormatSymbols
 import java.text.NumberFormat
+import java.time.chrono.IsoChronology
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
+import java.util.Formatter
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
@@ -37,19 +41,47 @@ fun timeFormat(context: Context, locale: Locale): DateTimeFormatter =
 @Composable
 fun timeFormat(): DateTimeFormatter = timeFormat(LocalContext.current, LocalConfiguration.current.locales[0])
 
-/** A date, an hour or both, as Android writes them for this phone; [show] is what goes in, in Android's own FORMAT_SHOW flags. */
-fun dateTimeText(context: Context, millis: Long, show: Int): String = DateUtils.formatDateTime(context, millis, show).wholeHours()
+/** A date, an hour or both, as Android writes them for this phone; [show] is what goes in, in Android's own FORMAT_SHOW flags. In the time of [zone], or of the phone. */
+fun dateTimeText(context: Context, millis: Long, show: Int, zone: String? = null): String {
+    val locale = context.resources.configuration.locales[0]
+    return DateUtils.formatDateRange(context, Formatter(StringBuilder(), locale), millis, millis, show, zone).toString().wholeHours().wholeDates(locale)
+}
 
 /** What Android wrote, with a space before AM or PM that doesn't break: a line never ends in "2:15" with the "PM" on the next. */
 fun String.wholeHours(): String = replace(BEFORE_AM_PM, "\u00A0")
 
 private val BEFORE_AM_PM = Regex("(?<=:\\d\\d) (?=\\p{L})")
 
+/** What Android wrote, with the day held to its month and the year to the word before it: no line ends in "21" with "de dez." on the next. */
+private fun String.wholeDates(locale: Locale): String = writtenDates.getOrPut(locale) {
+    val month = DateFormatSymbols(locale).run { months + shortMonths }.filter { it.isNotEmpty() }.joinToString("|", "(?:", ")", transform = Regex::escape)
+    Regex("\\d{1,2}(?: \\p{L}{1,3})? $month|$month \\d{1,2}(?!\\d)|\\b\\p{L}{1,3} \\d{4}\\b")
+}.replace(this) { it.value.replace(' ', '\u00A0') }
+
+private val writtenDates = ConcurrentHashMap<Locale, Regex>()
+
+/** The same for a pattern that is still to be filled in: "d 'de' MMM 'de' y". */
+private fun String.wholeDay(): String = DAY_AND_MONTH.replace(this) { it.value.replace(' ', '\u00A0') }.replace(WORD_AND_YEAR, "\u00A0")
+
+private val DAY_AND_MONTH = "(?:[^A-Za-z']|'[^']*')*".let { between -> Regex("d{1,2}$between[ML]+|[ML]+${between}d{1,2}") }
+private val WORD_AND_YEAR = Regex("(?<=') (?=[yu])")
+
+/** A whole date, as the language writes it: "21 de dez. de 2026", "Dec 21, 2026". */
+fun fullDate(locale: Locale): DateTimeFormatter = fullDates.getOrPut(locale) {
+    val pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(FormatStyle.MEDIUM, null, IsoChronology.INSTANCE, locale)
+    DateTimeFormatter.ofPattern(pattern.wholeDay(), locale)
+}
+
+private val fullDates = ConcurrentHashMap<Locale, DateTimeFormatter>()
+
 /** The short dates of lists and charts, with the month first where the language puts it first ("Dec 21", "21 dez."). */
 enum class ShortDate(private val dayFirst: String, private val monthFirst: String) {
-    DAY("d MMM", "MMM d"),
-    WEEKDAY("EEE d MMM", "EEE, MMM d"),
-    YEAR("d MMM yyyy", "MMM d, yyyy");
+    DAY("d\u00A0MMM", "MMM\u00A0d"),
+    WEEKDAY("EEE d\u00A0MMM", "EEE, MMM\u00A0d"),
+    YEAR("d\u00A0MMM yyyy", "MMM\u00A0d, yyyy"),
+
+    /** A day of a week or month whose name is already on the page: "qua. 24", "Wed 24". */
+    IN_PERIOD("EEE\u00A0d", "EEE\u00A0d");
 
     fun format(locale: Locale): DateTimeFormatter = DateTimeFormatter.ofPattern(if (monthFirst(locale)) monthFirst else dayFirst, locale)
 
@@ -59,9 +91,9 @@ enum class ShortDate(private val dayFirst: String, private val monthFirst: Strin
     }
 }
 
-/** How Android writes a date with the fields of [skeleton] in [locale]. Each answer is kept: for one, Android copies all the patterns of the language. */
+/** How Android writes a date with the fields of [skeleton] in [locale], the day held to its month. Each answer is kept: for one, Android copies all the patterns of the language. */
 fun datePattern(locale: Locale, skeleton: String): String =
-    datePatterns.getOrPut(locale to skeleton) { DateFormat.getBestDateTimePattern(locale, skeleton) }
+    datePatterns.getOrPut(locale to skeleton) { DateFormat.getBestDateTimePattern(locale, skeleton).wholeDay() }
 
 private val datePatterns = ConcurrentHashMap<Pair<Locale, String>, String>()
 
@@ -129,7 +161,7 @@ fun dayTitle(day: LocalDate): String {
     return if (!day.isBefore(currentDate().minusDays(6))) {
         day.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
     } else {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(day)
+        fullDate(locale).format(day)
     }
 }
 
@@ -169,6 +201,8 @@ fun dateRange(first: LocalDate, last: LocalDate): String {
     }
 }
 
-/** "October 2026". */
+/** A month with its year, as the language writes it: "dezembro de 2026", "December 2026", or [short], "dez. de 2026", "Dec 2026". */
+fun monthFormat(locale: Locale, short: Boolean = false): DateTimeFormatter = DateTimeFormatter.ofPattern(datePattern(locale, if (short) "yMMM" else "yMMMM"), locale)
+
 @Composable
-fun monthName(first: LocalDate): String = DateTimeFormatter.ofPattern("LLLL yyyy", LocalConfiguration.current.locales[0]).format(first)
+fun monthName(first: LocalDate): String = monthFormat(LocalConfiguration.current.locales[0]).format(first)

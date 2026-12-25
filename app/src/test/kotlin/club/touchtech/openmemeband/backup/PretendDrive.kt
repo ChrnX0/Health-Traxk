@@ -19,6 +19,9 @@ class PretendDrive : ExternalResource() {
     /** No room for another copy. All the rest works. */
     var full = false
 
+    /** Comes before it hands out a copy: a network that takes its time. */
+    var beforeDownload = {}
+
     /** How many copies were sent to it, those it had no room for as well. */
     var offered = 0
         private set
@@ -35,15 +38,19 @@ class PretendDrive : ExternalResource() {
 
     private fun answer(chain: Interceptor.Chain): Response {
         val q = chain.request()
-        fun answer(body: String, code: Int = 200, location: String? = null) = Response.Builder().request(q)
+        fun answer(body: ByteArray, code: Int = 200, location: String? = null) = Response.Builder().request(q)
             .protocol(Protocol.HTTP_1_1).code(code).message("-").apply { location?.let { header("Location", it) } }
             .body(body.toResponseBody("application/json".toMediaType())).build()
+        fun answer(body: String, code: Int = 200, location: String? = null) = answer(body.toByteArray(), code, location)
         fun refuse(code: Int, reason: String) = answer("""{"error":{"errors":[{"reason":"$reason"}]}}""", code)
         refusal?.let { (code, reason) -> return refuse(code, reason) }
         return when (q.method) {
             "GET" -> when {
                 q.url.pathSegments.last() == "about" -> answer("""{"user":{"emailAddress":"$EMAIL"}}""")
-                q.url.queryParameter("alt") == "media" -> answer(String(files.getValue(q.url.pathSegments.last())))
+                q.url.queryParameter("alt") == "media" -> {
+                    beforeDownload()
+                    answer(files.getValue(q.url.pathSegments.last()))
+                }
                 else -> answer(files.entries.reversed().joinToString(",", """{"files":[""", "]}") { (id, bytes) ->
                     """{"id":"$id","modifiedTime":"2026-12-20T10:00:00.000Z","size":"${bytes.size}"}"""
                 })

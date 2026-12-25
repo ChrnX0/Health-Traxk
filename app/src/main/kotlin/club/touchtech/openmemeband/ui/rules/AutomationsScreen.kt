@@ -101,7 +101,7 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
     val untold = untold(support)
     val templates = ruleTemplates.filter { (trigger, _) -> trigger.kind !in untold }
     var adding by rememberSaveable { mutableStateOf(false) }
-    var open by remember { mutableStateOf<Pair<String, Slot>?>(null) }
+    var open by rememberSaveable { mutableStateOf<Pair<String, Slot>?>(null) }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     val rules = view?.rules.orEmpty()
 
@@ -329,7 +329,7 @@ private fun WordSheet(rule: AutomationRule, slot: Slot, untold: Set<Trigger.Kind
 /** Only calls, nothing, or some people. The last one needs a name before it changes the rule. */
 @Composable
 private fun AudienceOptions(rule: AutomationRule, now: Audience, onChange: ((AutomationRule) -> AutomationRule) -> Unit, onDismiss: () -> Unit) {
-    var people by remember { mutableStateOf(now == Audience.PEOPLE) }
+    var people by rememberSaveable { mutableStateOf(now == Audience.PEOPLE) }
     val label: @Composable (Audience) -> String = { who ->
         if (who == Audience.PEOPLE) stringResource(R.string.rules_pick_people) else actionWord(Action.LetThrough(who), emptyList())
     }
