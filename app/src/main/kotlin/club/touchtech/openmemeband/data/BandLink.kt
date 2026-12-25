@@ -24,6 +24,9 @@ interface BandLink {
     /** The same for the files of a study, like the recording of a night, from channel 9. */
     val studies: SharedFlow<BandEvent>
 
+    /** Pieces of the files the band sends by itself or on request, one after the other: screenshots and the record of its use. */
+    val bulk: SharedFlow<ByteArray>
+
     /**
      * Sends an encoded command built by a feature. [label] goes in the log, so it must never
      * contain message text. Returns false when not logged in. [quiet] skips the "Sent" log line,

@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.Cursor
 import android.util.JsonWriter
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
+import club.touchtech.openmemeband.protocol.activity.BandUse
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
@@ -76,6 +77,8 @@ object HealthDataExport {
         Table("breathing", "start", "tz"),
         Table("sleep_motion", "start", "tz"),
         Table("band_alerts", "start", "tz", named("kind") { BandAlertKind.entries.getOrNull(it)?.name?.lowercase() }, listOf("start", "kind", "band")),
+        // Band by band, each by time: to put years of lines in another order, the database would sort them all for each piece it hands over.
+        Table("band_usage", "at", null, { listOf(Extra("what") { BandUse.word(it.usageLine()) }) }),
     )
 
     private val iso = DateTimeFormatter.ISO_OFFSET_DATE_TIME

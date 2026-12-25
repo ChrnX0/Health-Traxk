@@ -329,6 +329,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
 
     val memory = BandMemory()
     val recordings = BandRecordings()
+    val diary = BandDiary()
 
     /** Nobody has timed how often a real one says [counters]: every second, or only when one of them changes and whenever it is asked. */
     @Volatile var tellsOnlyChanges = false
@@ -577,6 +578,19 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         }
     }
 
+    /** Sends a file on the channel of bulk data, its [pieces] numbered already. False when nobody is there to take it. */
+    private fun sendBulk(pieces: List<ByteArray>): Boolean {
+        val open = line
+        if (open != null) {
+            if (!open.silent) pieces.forEach { open.say(it, DataPayload.CHANNEL_DATA) }
+            return !open.silent
+        }
+        if (onAir) return false
+        val deliver = connection.javaClass.getDeclaredMethod("onEvent", BandEvent::class.java).apply { isAccessible = true }
+        pieces.forEach { deliver.invoke(connection, BandEvent.Bulk(it)) }
+        return true
+    }
+
     /** One part of a file that the app sends. */
     internal fun receivePart(bytes: ByteArray) = looks.part(bytes)
 
@@ -646,6 +660,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "2/2" -> send(type, subtype) { it.message(4, Fields().message(3, Fields().text(1, serial).text(2, "3.2.7").text(3, "").text(4, model))) }
             // A Band 10 never answers this one.
             "2/78" -> read(type, subtype) { it.message(4, Fields().message(48, Fields().bool(1, battery.charging == true).int(2, battery.levelPercent).bool(3, worn).bool(4, asleep))) }
+            // The answer is the files themselves.
+            "2/80" -> diary.asked(r.message(4)?.message(50), ::sendBulk)
             "8/1", "8/2" -> {
                 // Someone who asks for the day's files is up: the night it is recording ends there (docs/protocol/spec-activity-sync.md §4.1).
                 if (subtype == 1 && asleep && r.message(10)?.message(5)?.int(1) == 0) sleep(false)

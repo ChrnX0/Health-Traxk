@@ -2,8 +2,6 @@ package club.touchtech.openmemeband.protocol.features
 
 import club.touchtech.openmemeband.protocol.wire.ProtoMessage
 import club.touchtech.openmemeband.protocol.wire.ProtoWriter
-import java.io.ByteArrayOutputStream
-import java.util.zip.CRC32
 
 /** A picture of the band's screen, as the band sent it. [name] is the band's own text: don't trust it as a path. */
 public class BandScreenshot(public val name: String, public val png: ByteArray)
@@ -42,15 +40,9 @@ public object Screenshots {
     private const val PERMISSION_MEDIA = 2
 }
 
-/**
- * Puts one screenshot together from its bulk segments: `00 85 | total u16 | number u16 | part`,
- * little-endian, numbered from 1 and in order. The whole is
- * `name length u8 | name | 5 unknown bytes | PNG | CRC-32`.
- */
+/** Puts one screenshot together from its bulk segments ([BulkFileAssembler]). */
 public class ScreenshotAssembler {
-    private val buffer = ByteArrayOutputStream()
-    private var total = 0
-    private var last = 0
+    private val files = BulkFileAssembler(KIND, MAX_BYTES)
 
     public sealed interface Result {
         /** Bulk data of another kind. */
@@ -60,53 +52,22 @@ public class ScreenshotAssembler {
         public data class Error(val reason: String) : Result
     }
 
-    public fun feed(segment: ByteArray): Result {
-        if (segment.size < HEADER || segment[0].toInt() != 0 || segment[1] != KIND) return Result.NotScreenshot
-        val of = u16(segment, 2)
-        val number = u16(segment, 4)
-        if (number == 1) {
-            reset()
-            total = of
-        }
-        if (of == 0 || of != total || number != last + 1) return drop("segment $number of $of after $last of $total")
-        if (buffer.size() + segment.size - HEADER > MAX_BYTES) return drop("too large")
-        buffer.write(segment, HEADER, segment.size - HEADER)
-        last = number
-        if (number < total) return Result.Progress(number, total)
-        val whole = buffer.toByteArray()
-        reset()
-        return parse(whole)
+    public fun feed(segment: ByteArray): Result = when (val r = files.feed(segment)) {
+        BulkFileAssembler.Result.NotThisKind -> Result.NotScreenshot
+        is BulkFileAssembler.Result.Progress -> Result.Progress(r.number, r.total)
+        is BulkFileAssembler.Result.Error -> Result.Error(r.reason)
+        is BulkFileAssembler.Result.Complete -> picture(r.file)
     }
 
-    public fun reset() {
-        buffer.reset()
-        total = 0
-        last = 0
-    }
+    public fun reset(): Unit = files.reset()
 
-    private fun drop(reason: String): Result {
-        reset()
-        return Result.Error(reason)
+    private fun picture(file: BulkFile): Result {
+        val starts = file.content.copyOf(minOf(PNG.size, file.content.size))
+        return if (starts.contentEquals(PNG)) Result.Complete(BandScreenshot(file.name, file.content)) else Result.Error("not a PNG")
     }
-
-    private fun parse(raw: ByteArray): Result {
-        val nameLength = raw.firstOrNull()?.toInt()?.and(0xFF) ?: return Result.Error("empty")
-        val pngAt = 1 + nameLength + UNKNOWN
-        val end = raw.size - CRC
-        if (end < pngAt + PNG.size) return Result.Error("too short")
-        val crc = CRC32().apply { update(raw, 0, end) }.value
-        if (crc != (u16(raw, end).toLong() or (u16(raw, end + 2).toLong() shl 16))) return Result.Error("bad checksum")
-        if (!raw.copyOfRange(pngAt, pngAt + PNG.size).contentEquals(PNG)) return Result.Error("not a PNG")
-        return Result.Complete(BandScreenshot(String(raw, 1, nameLength, Charsets.UTF_8), raw.copyOfRange(pngAt, end)))
-    }
-
-    private fun u16(b: ByteArray, at: Int): Int = (b[at].toInt() and 0xFF) or ((b[at + 1].toInt() and 0xFF) shl 8)
 
     private companion object {
-        const val HEADER = 6
         const val KIND = 0x85.toByte()
-        const val UNKNOWN = 5
-        const val CRC = 4
         const val MAX_BYTES = 8 * 1024 * 1024
         val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
     }

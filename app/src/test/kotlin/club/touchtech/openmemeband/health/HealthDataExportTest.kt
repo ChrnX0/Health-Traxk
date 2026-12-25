@@ -5,6 +5,7 @@ import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.AlertReading
 import club.touchtech.openmemeband.protocol.activity.BandAlert
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
+import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
@@ -223,6 +224,21 @@ class HealthDataExportTest {
                 "2026-12-20T16:02:05-03:00,2,0,1797793325,1797793385,-10800,100,101,101,1,high_heart_rate",
             ),
             csv().getValue("band_alerts"),
+        )
+    }
+
+    @Test
+    fun `what the band noted about its use goes out as it wrote it, with a word for what is known`() {
+        val at = 1_797_786_125L
+        store.putUsage(listOf(Line(3, "3", at + 60, 2_880, "20,2,100,4,170,0"), Line(1, "5", at, 4, ""), Line(5, "39", at + 90, 0, "1,0,0,0,0,0")), band = 2)
+        assertEquals(
+            listOf(
+                "local_time,band,at,type,code,seconds,rest,what",
+                "2026-12-20T14:02:05-03:00,2,1797786125,1,5,4,,screen_wrist",
+                "2026-12-20T14:03:05-03:00,2,1797786185,3,3,2880,\"20,2,100,4,170,0\",charge",
+                "2026-12-20T14:03:35-03:00,2,1797786215,5,39,0,\"1,0,0,0,0,0\",",
+            ),
+            csv().getValue("band_usage"),
         )
     }
 
