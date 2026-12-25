@@ -65,6 +65,7 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import java.io.File
+import java.net.ProxySelector
 import java.text.DateFormatSymbols
 import java.time.Duration
 import java.time.LocalDate
@@ -78,6 +79,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.AfterClass
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -919,13 +921,21 @@ abstract class RealApp {
     }
 
     companion object {
-        /** Before the app starts, because it opens Health Connect on its own, and goes to sleep by the clock there is. */
+        private val internet = ProxySelector.getDefault()
+
+        /** Before the app starts, because it opens Health Connect and asks for the weather on its own, and goes to sleep by the clock there is. */
         @BeforeClass
         @JvmStatic
         fun beforeTheApp() {
             HealthConnectAccess.replacement = ::TourHealthConnect
             DelayClock.install()
+            ProxySelector.setDefault(NoInternet)
         }
+
+        /** Robolectric downloads each Android that the next classes run on. */
+        @AfterClass
+        @JvmStatic
+        fun giveTheInternetBack() = ProxySelector.setDefault(internet)
 
         /** How the log tells that a task ended with an error, or that a message of the band was lost to one. */
         private val STOPPED = Regex("Feature task failed|Handling \\w+ failed")
