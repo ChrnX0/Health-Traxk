@@ -19,14 +19,14 @@ internal object DiscoveryHistory {
     const val IMPORT = "import"
 
     /**
-     * The nights that say what is usual on [date], with its own. Read once for all that a screen shows of them: three parts of Today ask at
-     * the same time. Who looks for a night that the store hasn't told of yet ([HealthStore.changes]) goes by [read].
+     * The nights that say what is usual on each day from [first] to [date], with their own. Read once for all that a screen shows of them:
+     * three parts of Today ask at the same time. Who looks for a night that the store hasn't told of yet ([HealthStore.changes]) goes by [read].
      */
-    fun upTo(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId): NightHistory {
+    fun upTo(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId, first: LocalDate = date): NightHistory {
         val files = listOf(UsualChanges.now, FirmwareAnswersStore.changes.value)
         // A mode that is on reaches as far as today.
-        return store.kept(listOf("nights", date, zone, LocalDate.now(), files)) {
-            read(context, store, date.minusDays(PersonalRange.WINDOW_DAYS + 1L), date, zone)
+        return store.kept(listOf("nights", first, date, zone, LocalDate.now(), files)) {
+            read(context, store, first.minusDays(PersonalRange.WINDOW_DAYS + 1L), date, zone)
         }
     }
 

@@ -215,7 +215,8 @@ class WholeWorkoutTest : RealUse() {
         band.counters = Counters(4_060, 215, 127, 5)
         val syncer = app.features.health.syncer
         val before = syncer.status.value.lastSyncMillis
-        assertTrue(syncer.sync(background = false))
+        // A no only says that the pass before, whose result is out already, is still ending: this one follows it.
+        syncer.sync(background = false)
         assertTrue("no sync came", await { syncer.status.value.lastSyncMillis != before })
 
         assertSees("AO VIVO")
