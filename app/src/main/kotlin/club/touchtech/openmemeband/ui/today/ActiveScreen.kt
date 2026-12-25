@@ -213,7 +213,7 @@ private fun DaysCard(week: ActiveWeek) {
     DetailCard {
         CardHeader(
             stringResource(R.string.today_each_day),
-            best?.let { stringResource(R.string.active_best_day, shortDay(it.date), minutesText(it.minutes!!.points)) },
+            best?.let { stringResource(R.string.active_best_day, shortDay(it.date, inside = true), minutesText(it.minutes!!.points)) },
         )
         DayColumns(week)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

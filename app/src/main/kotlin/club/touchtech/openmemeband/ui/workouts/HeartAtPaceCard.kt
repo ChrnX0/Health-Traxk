@@ -44,7 +44,7 @@ import kotlin.math.abs
 internal fun HeartAtPaceCard(heart: HeartAtPace?, drift: HeartDrift?, treadmill: Boolean, zone: ZoneId, onMonths: () -> Unit) {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(18.dp),
+        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SealedTitle(R.drawable.ic_favorite, stringResource(R.string.hpace_title), c.heart, null)

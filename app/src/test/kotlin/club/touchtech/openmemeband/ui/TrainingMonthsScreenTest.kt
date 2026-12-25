@@ -25,7 +25,11 @@ class TrainingMonthsScreenTest : RealApp() {
 
     private fun first(back: Int, hour: Int = 0): Long = at(month(back).atDay(1), hour)
 
-    private fun name(back: Int, short: Boolean = false): String = monthFormat(Locale.forLanguageTag("pt-BR"), short).format(month(back)).replace('\u00a0', ' ')
+    /** That month as a sentence says it: "julho de 2026". */
+    private fun inside(back: Int, short: Boolean = false): String = monthFormat(Locale.forLanguageTag("pt-BR"), short).format(month(back)).replace('\u00a0', ' ')
+
+    /** As a text begins with it: "Julho de 2026". */
+    private fun name(back: Int, short: Boolean = false): String = inside(back, short).replaceFirstChar(Char::titlecase)
 
     private fun run(at: Long, km: Int, minutes: Int = km * 6, bpm: Int = 150, sport: Int = RUN) = store.putDone(at, sport, seconds = minutes * 60, metres = km * 1_000, avgHr = bpm)
 
@@ -52,7 +56,7 @@ class TrainingMonthsScreenTest : RealApp() {
         run(first(0), km = 10)
         open(height = 6000)
         go(Tab.WORKOUTS)
-        val head = name(1).replaceFirstChar(Char::titlecase)
+        val head = name(1)
         assertEquals("$head 2 treinos · 1h 48m · 28,0 km", row(head))
         tap(head)
         says("Mês a mês")
@@ -73,7 +77,7 @@ class TrainingMonthsScreenTest : RealApp() {
         run(first(1), km = 8)
         run(at(month(1).atEndOfMonth()), km = 5)
         page()
-        says("Este mês · ${name(0)}")
+        says("Este mês · ${inside(0)}")
         says("Corrida ao ar livre 10,0 km 1 treino · 1h 00m · 300 kcal")
         val until = today.minusMonths(1)
         says(if (until == month(1).atEndOfMonth()) "No mês anterior inteiro: 13,0 km" else "Até o mesmo dia do mês anterior: 8,0 km")
@@ -167,7 +171,7 @@ class TrainingMonthsScreenTest : RealApp() {
         open(height = 6000)
         go(Route.TrainingWeeks(RUNS))
         tap("Mês a mês")
-        says("Este mês · ${name(0)}")
+        says("Este mês · ${inside(0)}")
         says("10,0 km")
     }
 
@@ -180,7 +184,7 @@ class TrainingMonthsScreenTest : RealApp() {
         go(Route.Workout(first(0)))
         assertSees("Ritmo e batimento")
         tap("Mês a mês")
-        says("Este mês · ${name(0)}")
+        says("Este mês · ${inside(0)}")
         says("Batimento no mesmo ritmo")
     }
 
@@ -191,8 +195,8 @@ class TrainingMonthsScreenTest : RealApp() {
         four(0, bpm = 142)
         page()
         says("Batimento no mesmo ritmo")
-        says("8 bpm a menos que em ${name(3)}")
-        says("Para correr a 6:00 /km em ${name(0)}")
+        says("8 bpm a menos que em ${inside(3)}")
+        says("Para correr a 6:00 /km em ${inside(0)}")
         assertEquals("${name(3)} 150 bpm 4 corridas", row("${name(3)} 150"))
         assertEquals("${name(0)} 142 bpm 4 corridas", row("${name(0)} 142"))
         val told = tips("Corridas levadas a 6:00 /km")
@@ -211,12 +215,12 @@ class TrainingMonthsScreenTest : RealApp() {
         four(1, bpm = 157)
         repeat(3) { run(first(0, hour = it * 2), km = 5, bpm = 140 + it) }
         page()
-        says("7 bpm a mais que em ${name(3)}")
-        says("Para correr a 6:00 /km em ${name(1)}")
+        says("7 bpm a mais que em ${inside(3)}")
+        says("Para correr a 6:00 /km em ${inside(1)}")
         assertEquals("${name(0, short = true)} · 3 corridas, de 140 a 142 bpm", tips("Corridas levadas a 6:00 /km")[11])
         repeat(4) { run(first(0, hour = 6 + it * 2), km = 5, bpm = 151) }
         store.notifyChanged()
-        says("Sem mudança clara desde ${name(3)}")
+        says("Sem mudança clara desde ${inside(3)}")
     }
 
     @Test
@@ -226,7 +230,7 @@ class TrainingMonthsScreenTest : RealApp() {
         four(1, bpm = 142)
         four(0, bpm = 120)
         page(back = 1)
-        says("8 bpm a menos que em ${name(4)}")
+        says("8 bpm a menos que em ${inside(4)}")
         assertEquals("${name(1, short = true)} · média de 142 bpm em 4 corridas", tips("Corridas levadas a 6:00 /km").last())
     }
 
@@ -240,7 +244,7 @@ class TrainingMonthsScreenTest : RealApp() {
         assertEquals("${name(0, short = true)} · 1 corrida, 150 bpm", tips("Corridas levadas a 6:00 /km")[11])
         repeat(3) { run(first(0, hour = 2 + it * 2), km = 5, bpm = 150) }
         store.notifyChanged()
-        says("Batimento no mesmo ritmo 150 bpm Para correr a 6:00 /km em ${name(0)} Com outro mês de 4 corridas, o app compara os dois.")
+        says("Batimento no mesmo ritmo 150 bpm Para correr a 6:00 /km em ${inside(0)} Com outro mês de 4 corridas, o app compara os dois.")
     }
 
     @Test

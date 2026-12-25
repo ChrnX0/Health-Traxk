@@ -45,6 +45,8 @@ import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
+import club.touchtech.openmemeband.ui.today.dayName
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.trends.FreeDaysSheet
 import club.touchtech.openmemeband.ui.trends.freeNames
 import java.time.LocalDate
@@ -74,7 +76,7 @@ fun DaysOffScreen(vm: DaysOffViewModel = viewModel()) {
     @Composable
     fun Holidays(national: Boolean) = RowGroup {
         BrazilHoliday.entries.filter { it.national == national }.map { it to it.next(today) }.sortedBy { it.second }.forEach { (holiday, date) ->
-            row { SwitchListRow(stringResource(holiday.title), shortDate(date), holiday in holidays) { DaysOffStore.setHoliday(context, holiday, it) } }
+            row { SwitchListRow(stringResource(holiday.title), dayName(date), holiday in holidays) { DaysOffStore.setHoliday(context, holiday, it) } }
         }
     }
 
@@ -112,7 +114,7 @@ fun DaysOffScreen(vm: DaysOffViewModel = viewModel()) {
             }
         }
         item(key = "week") {
-            RowGroup { row { NavRow(stringResource(R.string.jetlag_free_title), freeNames(free)) { pickingWeek = true } } }
+            RowGroup { row { NavRow(stringResource(R.string.jetlag_free_title), freeNames(free).firstInText()) { pickingWeek = true } } }
         }
         item(key = "national") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -165,9 +167,11 @@ private fun kindOf(works: Boolean): String = stringResource(if (works) R.string.
 private fun describe(own: DaysOffStore.Own, today: LocalDate): String {
     val days = own.days
     val next = days.next(today)
+    // A row with a name of its own says its kind before the dates.
+    val named = own.name.isNotEmpty()
     return listOfNotNull(
-        kindOf(days.works).takeIf { own.name.isNotEmpty() },
-        if (days.from == days.to) shortDate(days.from) else stringResource(R.string.daysoff_range, shortDate(days.from), shortDate(days.to)),
+        kindOf(days.works).takeIf { named },
+        if (days.from == days.to) dayName(days.from, inside = named) else stringResource(R.string.daysoff_range, dayName(days.from, inside = named), dayName(days.to, inside = true)),
         if (days.everyYear) stringResource(R.string.daysoff_every_year) else null,
         if (next == null) stringResource(R.string.daysoff_over) else null,
     ).joinToString("\u00A0· ")
@@ -243,8 +247,8 @@ private fun OwnDaysSheet(own: DaysOffStore.Own?, today: LocalDate, onSave: (Days
         }
         FilledField(stringResource(R.string.daysoff_name), name, { name = it }, max = NAME_MAX)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PickerField(stringResource(R.string.daysoff_from), shortDate(from), R.drawable.ic_calendar_today, { pickingFrom = true }, Modifier.fillMaxWidth())
-            PickerField(stringResource(R.string.daysoff_to), shortDate(to), R.drawable.ic_calendar_today, { pickingTo = true }, Modifier.fillMaxWidth())
+            PickerField(stringResource(R.string.daysoff_from), dayName(from), R.drawable.ic_calendar_today, { pickingFrom = true }, Modifier.fillMaxWidth())
+            PickerField(stringResource(R.string.daysoff_to), dayName(to), R.drawable.ic_calendar_today, { pickingTo = true }, Modifier.fillMaxWidth())
         }
         RowGroup { row { SwitchListRow(stringResource(R.string.daysoff_repeat), checked = everyYear) { everyYear = it } } }
         SheetActions(

@@ -263,13 +263,13 @@ internal fun ProfileEditorSheet(
 
 @Composable
 private fun InnerGroupOnContainer(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(OmbShapes.inner).background(Omb.colors.surfaceContainer)) { content() }
+    Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer)) { content() }
 }
 
 @Composable
 private fun TimeLikeRow(label: String, value: String, onClick: () -> Unit) {
     TextWithSide(
-        Modifier.fillMaxWidth().clip(OmbShapes.inner).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         side = { Text(value, style = Omb.text.chip, color = Omb.colors.primary) },
     ) { Text(label, style = Omb.text.rowTitle, color = Omb.colors.text) }
 }

@@ -263,7 +263,7 @@ private fun FilterChip(label: String, onClick: () -> Unit) {
     Row(
         Modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(OmbShapes.button)
             .background(Omb.colors.surfaceContainer)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 12.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
@@ -366,16 +366,15 @@ private fun LiveCard(gps: PhoneGps.State, lostAt: Long?, onPause: () -> Unit, on
                 if (gps.active) Icon(painterResource(R.drawable.ic_gps_fixed), null, Modifier.size(16.dp), tint = c.onPrimary)
             }
         }
-        val none = stringResource(R.string.workouts_none)
         Figures(
             listOf(
-                (pulse?.toString() ?: none) to stringResource(R.string.workouts_live_bpm),
+                pulse?.toString() to stringResource(R.string.workouts_live_bpm),
                 if (gps.active || (gps.distanceM ?: 0) > 0) {
-                    (gps.distanceM?.let { km(it, 2) } ?: none) to stringResource(R.string.workouts_unit_km)
+                    gps.distanceM?.let { km(it, 2) } to stringResource(R.string.workouts_unit_km)
                 } else {
-                    (gps.kcal?.let { count(it) } ?: none) to stringResource(R.string.workouts_unit_kcal)
+                    gps.kcal?.let { count(it) } to stringResource(R.string.workouts_unit_kcal)
                 },
-                (elapsed?.let { clock(it) } ?: none) to stringResource(R.string.workouts_unit_time),
+                elapsed?.let { clock(it) } to stringResource(R.string.workouts_unit_time),
             ),
             Omb.text.figureL, c.onPrimary, gap = 8.dp,
         )
@@ -471,7 +470,7 @@ private fun MonthHead(month: WorkoutLog.Month, onOpen: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                monthName(month.month.atDay(1)).replaceFirstChar(Char::titlecase),
+                monthName(month.month.atDay(1)),
                 style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() },
             )
             Text(totalsLine(month.totals, withTime = true), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
@@ -514,7 +513,7 @@ private fun WorkoutRow(w: HealthStore.Workout, holds: Boolean, onClick: () -> Un
 private fun EmptyCard() {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(20.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IconTile(R.drawable.ic_nav_workouts, size = 48.dp)

@@ -70,7 +70,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.Track
-import club.touchtech.openmemeband.ui.today.startOfRange
+import club.touchtech.openmemeband.ui.today.shortRange
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.LocalDate
 import java.time.ZoneId
@@ -201,7 +201,7 @@ internal fun ExplorerScreen(model: ExplorerViewModel = viewModel()) {
 private fun MeasureField(label: String, m: Measure, onClick: () -> Unit) {
     val c = Omb.colors
     Row(
-        Modifier.heightIn(min = 72.dp).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        Modifier.heightIn(min = 72.dp).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(painterResource(measureIcon(m)), null, Modifier.size(22.dp), tint = measureInk(m))
@@ -370,10 +370,7 @@ private fun LineTitle(measure: Measure, values: List<Double?>) {
     val range = if (known.isEmpty()) {
         stringResource(R.string.trends_no_data)
     } else {
-        val low = measureText(measure, known.min())
-        val high = measureText(measure, known.max())
-        // Two readings that round to the same are one value to whoever reads them.
-        if (low == high) high else "${startOfRange(low, high)}\u00A0–\u00A0$high"
+        shortRange(measureText(measure, known.min()), measureText(measure, known.max()))
     }
     LegendItem(measureInk(measure), "${measureName(measure)}: $range", line = true)
 }

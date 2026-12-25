@@ -47,6 +47,7 @@ import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
@@ -220,7 +221,7 @@ private fun wearingLabel(mode: Int): Int = when (mode) {
 private fun RaiseCard(wake: RaiseToWakeSettings, onMode: (Int) -> Unit, onPick: (Boolean) -> Unit) {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.primaryContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primaryContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column {
@@ -239,7 +240,7 @@ private fun RaiseCard(wake: RaiseToWakeSettings, onMode: (Int) -> Unit, onPick: 
 private fun LockCard(lock: OffWristLock, onChange: (Boolean) -> Unit) {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.surfaceContainer).padding(16.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
@@ -256,7 +257,7 @@ private fun LockCard(lock: OffWristLock, onChange: (Boolean) -> Unit) {
         }
         if (lock.required) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.sunContainer).padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().clip(OmbShapes.inner).background(c.sunContainer).padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {

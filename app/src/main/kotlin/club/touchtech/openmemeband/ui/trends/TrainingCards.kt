@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,6 +42,7 @@ import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.InfoButton
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -56,8 +56,10 @@ import club.touchtech.openmemeband.ui.today.ReadinessLevelChip
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.readinessColor
 import club.touchtech.openmemeband.ui.today.readinessReason
+import club.touchtech.openmemeband.ui.today.word
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -118,8 +120,8 @@ internal fun LazyListScope.trainingSection(t: Trends, training: TrainingPage, on
         item(key = "training_row") {
             if (recovery != null && vo2 != null) {
                 AdaptiveCards(
-                    { m -> RecoveryTile(recovery, m) { onInfo(MetricInfo.RECOVERY) } },
-                    { m -> Vo2Tile(vo2, m) { onInfo(MetricInfo.VO2) } },
+                    { m -> RecoveryTile(recovery, m, beside = stringResource(R.string.trends_vo2)) { onInfo(MetricInfo.RECOVERY) } },
+                    { m -> Vo2Tile(vo2, m, beside = stringResource(R.string.trends_recovery)) { onInfo(MetricInfo.VO2) } },
                 )
             } else {
                 val whole = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
@@ -136,8 +138,8 @@ internal fun LazyListScope.trainingSection(t: Trends, training: TrainingPage, on
 @Composable
 private fun Card(container: Color, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
-        modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(container).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(container).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
 }
 
@@ -148,16 +150,16 @@ private fun Meta(text: String, color: Color) {
 
 @Composable
 private fun LevelChip(text: String, container: Color, content: Color) {
-    Box(Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(container).padding(horizontal = 10.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.heightIn(min = LEVEL_HEIGHT).clip(OmbShapes.label).background(container).padding(horizontal = 10.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
         Text(text, style = Omb.text.meta.copy(fontWeight = FontWeight.Bold), color = content)
     }
 }
 
-/** "Today" (or "today" mid-sentence) or the day's name: a weekday within the week, else a date. */
+/** "Today", a weekday within the week, else a date; and "today" when it stands [inside] a sentence. */
 @Composable
-private fun dayWord(date: LocalDate, locale: Locale, lower: Boolean = false): String = when {
-    date == currentDate() -> stringResource(if (lower) R.string.trends_today_lower else R.string.trends_today)
-    date.isAfter(currentDate().minusDays(7)) -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+private fun dayWord(date: LocalDate, locale: Locale, inside: Boolean = false): String = when {
+    date == currentDate() -> word(R.string.h_today, inside)
+    date.isAfter(currentDate().minusDays(7)) -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale).let { if (inside) it else it.firstInText() }
     else -> ShortDate.DAY.format(locale).format(date)
 }
 
@@ -165,27 +167,15 @@ private fun dayWord(date: LocalDate, locale: Locale, lower: Boolean = false): St
 private fun ReadinessTrendCard(t: Trends, r: ReadinessSnapshot, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
-    val week = t.roomy
     val score = r.latest.score ?: return
     val title = stringResource(R.string.readiness_title)
     Card(c.surfaceContainer) {
-        TopWithLevel(title, { ReadinessLevelChip(score.level) }, onInfo) {
+        TopWithLevel(title, onInfo, { ReadinessLevelChip(score.level) }) {
             TileTitle(R.drawable.ic_self_improvement, title, iconTint = c.primary, labelColor = c.text)
             Text(score.value.toString(), style = tileFigure, color = c.text)
         }
         val colors = Readiness.Level.entries.associateWith { readinessColor(it) }
-        if (r.days.count { it != null } > 1) {
-            DayBars(
-                values = t.bars(r.days),
-                name = title,
-                height = 48.dp,
-                gap = if (week) 6.dp else 2.dp,
-                corner = if (week) 6.dp else 2.dp,
-                scale = { it / 100f },
-                color = { colors.getValue(Readiness.level(it)) },
-                stub = c.primary.copy(alpha = 0.15f),
-            ) { i -> barTip(t, i, t.bars(r.days).getOrNull(i)?.toString()) }
-        }
+        if (r.days.count { it != null } > 1) TrendBars(t, t.bars(r.days), title, c.primary, { it / 100f }, color = { colors.getValue(Readiness.level(it)) })
         Meta(dayWord(r.latest.date, locale) + (r.weekAvg?.let { "\u00A0· " + stringResource(R.string.trends_readiness_week, it) } ?: ""), c.textSecondary)
         Meta(readinessReason(score.reason), c.text)
         Meta(stringResource(R.string.trends_readiness_note), c.textSecondary)
@@ -196,28 +186,18 @@ private fun ReadinessTrendCard(t: Trends, r: ReadinessSnapshot, onInfo: () -> Un
 private fun LoadCard(t: Trends, days: List<Int?>, load: LoadSnapshot, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
-    val week = t.roomy
     val bars = t.dailyBars(days)
     val max = (bars.filterNotNull().maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
     val chip: @Composable () -> Unit = {
         loadLevelLabel(load.level)?.let { LevelChip(stringResource(it), c.primaryContainer, c.onPrimaryContainer) }
     }
     Card(c.surfaceContainer) {
-        TopWithLevel(stringResource(R.string.trends_load_info_title), chip, onInfo) {
+        TopWithLevel(stringResource(R.string.trends_load_info_title), onInfo, chip) {
             TileTitle(R.drawable.ic_fitness_center, stringResource(R.string.trends_load_title), iconTint = c.primary, labelColor = c.text)
-            Text(load.week?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
+            FigureText(load.week?.toString(), tileFigure, c.text)
         }
         if (days.any { it != null }) {
-            DayBars(
-                values = bars,
-                name = stringResource(R.string.trends_load_title),
-                height = 48.dp,
-                gap = if (week) 6.dp else 2.dp,
-                corner = if (week) 6.dp else 2.dp,
-                scale = { it / max },
-                color = { c.primary },
-                stub = c.primary.copy(alpha = 0.15f),
-            ) { i -> barTip(t, i, bars.getOrNull(i)?.toString()) }
+            TrendBars(t, bars, stringResource(R.string.trends_load_title), c.primary, { it / max })
             Meta(stringResource(if (t.range == TrendRange.QUARTER) R.string.trends_load_bars_week else R.string.trends_load_bars), c.textSecondary)
         }
         load.day?.let { Meta(stringResource(R.string.trends_load_day, dayWord(load.date, locale), it), c.textSecondary) }
@@ -243,26 +223,29 @@ private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
         }
     }
     Card(c.surfaceContainer) {
-        TopWithLevel(title, chip, onInfo) {
+        TopWithLevel(title, onInfo, chip) {
             TileTitle(R.drawable.ic_nav_trends, title, iconTint = c.primary, labelColor = c.text)
             Text(if (f.form > 0) "+${f.form}" else f.form.toString(), style = tileFigure, color = c.text)
         }
         if (f.fitnessDays.count { it != null } > 1) {
             val n = f.fitnessDays.size
-            ChartScrub(
-                slots = n,
-                name = title,
-                tip = { i ->
-                    val parts = listOfNotNull(
-                        f.fitnessDays.getOrNull(i)?.let { stringResource(R.string.trends_form_fitness, it.roundToInt()) },
-                        f.fatigueDays.getOrNull(i)?.let { stringResource(R.string.trends_form_fatigue, it.roundToInt()) },
-                    )
-                    dayTip(t, i, parts.takeIf { it.isNotEmpty() }?.joinToString("\u00A0· "))
-                },
-                modifier = Modifier.fillMaxWidth(),
-                center = { i -> if (n <= 1) 0.5f else i / (n - 1f) },
-                guide = c.textSecondary.copy(alpha = 0.5f),
-            ) { TwoLines(f.fitnessDays, f.fatigueDays, c.primary, fatigueColor, c.textSecondary.copy(alpha = 0.14f), Modifier.fillMaxWidth().height(56.dp)) }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ChartScrub(
+                    slots = n,
+                    name = title,
+                    tip = { i ->
+                        val parts = listOfNotNull(
+                            f.fitnessDays.getOrNull(i)?.let { stringResource(R.string.trends_form_fitness, it.roundToInt()) },
+                            f.fatigueDays.getOrNull(i)?.let { stringResource(R.string.trends_form_fatigue, it.roundToInt()) },
+                        )
+                        dayTip(t, i, parts.takeIf { it.isNotEmpty() }?.joinToString("\u00A0· "))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    center = { i -> if (n <= 1) 0.5f else i / (n - 1f) },
+                    guide = c.textSecondary.copy(alpha = 0.5f),
+                ) { TwoLines(f.fitnessDays, f.fatigueDays, c.primary, fatigueColor, c.textSecondary.copy(alpha = 0.14f), Modifier.fillMaxWidth().height(56.dp)) }
+                AxisLabels(t)
+            }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Legend(c.primary, stringResource(R.string.trends_form_fitness, f.fitness))
@@ -332,29 +315,16 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
     val c = Omb.colors
     val on = c.move
     val locale = uiLocale()
-    val week = t.roomy
+    val bars = t.bars(days)
     // The band's goal is 100 over 7 days.
-    val max = maxOf(100, t.bars(days).filterNotNull().maxOrNull() ?: 0).toFloat()
-    val infoTitle = stringResource(R.string.trends_vitality_info_title)
+    val max = maxOf(100, bars.filterNotNull().maxOrNull() ?: 0).toFloat()
     Card(c.surfaceContainer) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.weight(1f).saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_vitality_title), on, c.text)
-                Text(v.total?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
-            }
-            InfoButton(stringResource(R.string.info_about, infoTitle), c.textSecondary, onInfo)
+        TopWithLevel(stringResource(R.string.trends_vitality_info_title), onInfo) {
+            TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_vitality_title), on, c.text)
+            FigureText(v.total?.toString(), tileFigure, c.text)
         }
         if (days.any { it != null }) {
-            DayBars(
-                values = t.bars(days),
-                name = stringResource(R.string.trends_vitality_title),
-                height = 48.dp,
-                gap = if (week) 6.dp else 2.dp,
-                corner = if (week) 6.dp else 2.dp,
-                scale = { it / max },
-                color = { if (it >= 100) on else on.copy(alpha = 0.55f) },
-                stub = on.copy(alpha = 0.15f),
-            ) { i -> barTip(t, i, t.bars(days).getOrNull(i)?.toString()) }
+            TrendBars(t, bars, stringResource(R.string.trends_vitality_title), on, { it / max }, color = { if (it >= 100) on else on.copy(alpha = 0.55f) })
             Meta(stringResource(if (t.range == TrendRange.QUARTER) R.string.trends_vitality_bars_week else R.string.trends_vitality_bars), c.textSecondary)
         }
         v.today?.let { Meta(pluralStringResource(R.plurals.trends_vitality_day, countForm(it), dayWord(v.date, locale), it), c.textSecondary) }
@@ -368,8 +338,8 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
 private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
-    val week = t.roomy
-    val max = (t.bars(h.days).filterNotNull().maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
+    val bars = t.bars(h.days)
+    val max = (bars.filterNotNull().maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
     val title = stringResource(R.string.trends_hrv_title)
     val chip: @Composable () -> Unit = {
         when (h.position) {
@@ -380,34 +350,18 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
         }
     }
     Card(c.surfaceContainer) {
-        TopWithLevel(title, chip, onInfo) {
+        TopWithLevel(title, onInfo, chip) {
             TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(h.last.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
-                Text(
-                    stringResource(R.string.trends_hrv_unit),
-                    style = Omb.text.meta.copy(fontWeight = FontWeight.Bold),
-                    color = c.textSecondary,
-                    modifier = Modifier.alignByBaseline(),
-                )
+                FigureUnit(stringResource(R.string.trends_hrv_unit), Modifier.alignByBaseline())
             }
         }
-        if (h.days.count { it != null } > 1) {
-            DayBars(
-                values = t.bars(h.days),
-                name = title,
-                height = 48.dp,
-                gap = if (week) 6.dp else 2.dp,
-                corner = if (week) 6.dp else 2.dp,
-                scale = { it / max },
-                color = { c.heart },
-                stub = c.heart.copy(alpha = 0.15f),
-            ) { i -> barTip(t, i, t.bars(h.days).getOrNull(i)?.let { "$it\u00A0" + stringResource(R.string.trends_hrv_unit) }) }
-        }
+        if (h.days.count { it != null } > 1) TrendBars(t, bars, title, c.heart, { it / max }) { "$it\u00A0" + stringResource(R.string.trends_hrv_unit) }
         val night = if (h.date == currentDate()) {
             stringResource(R.string.sleep_last_night)
         } else {
-            stringResource(R.string.trends_hrv_night, dayWord(h.date.minusDays(1), locale))
+            stringResource(R.string.trends_hrv_night, dayWord(h.date.minusDays(1), locale, inside = true))
         }
         Meta(night, c.textSecondary)
         val usual = h.usual
@@ -429,7 +383,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
 }
 
 @Composable
-private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, onInfo: () -> Unit) {
+private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, beside: String? = null, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
     val title = stringResource(R.string.trends_recovery)
@@ -437,13 +391,12 @@ private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, onInfo: () -> 
         modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TileTitle(R.drawable.ic_battery_charging, title, c.move, c.text)
+        TileTitle(R.drawable.ic_battery_charging, title, c.move, c.text, beside)
         // Beside the figure: beside the title it takes the room that its longest word needs.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.trends_hours, r.hours), Modifier.weight(1f), style = tileFigure, color = c.text)
             InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
         }
-        Spacer(Modifier.weight(1f))
         r.asOf?.let { at ->
             val date = Instant.ofEpochSecond(at).atZone(currentZone()).toLocalDate()
             val text = if (date == currentDate()) {
@@ -457,7 +410,7 @@ private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, onInfo: () -> 
 }
 
 @Composable
-private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier, onInfo: () -> Unit) {
+private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier, beside: String? = null, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
     val title = stringResource(R.string.trends_vo2)
@@ -465,23 +418,17 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier, onInfo: () -> Unit) {
         modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text)
+        TileTitle(R.drawable.ic_monitor_heart, title, c.heart, c.text, beside)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // The unit goes under the figure where it has no room beside it. In two lines of its own it left the card too short for the date.
             FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(v.value.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
-                Text(
-                    stringResource(R.string.trends_vo2_unit),
-                    style = Omb.text.meta.copy(fontWeight = FontWeight.Bold),
-                    color = c.textSecondary,
-                    modifier = Modifier.alignByBaseline(),
-                )
+                FigureUnit(stringResource(R.string.trends_vo2_unit), Modifier.alignByBaseline())
             }
             InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
         }
-        Spacer(Modifier.weight(1f))
         v.rating?.let { Meta(stringResource(R.string.trends_vo2_rating, stringResource(it.label())), c.text) }
         val date = Instant.ofEpochSecond(v.time).atZone(currentZone()).toLocalDate()
-        Meta(stringResource(R.string.trends_vo2_measured, dayWord(date, locale, lower = true)), c.textSecondary)
+        Meta(stringResource(R.string.trends_vo2_measured, dayWord(date, locale, inside = true)), c.textSecondary)
     }
 }

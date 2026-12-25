@@ -183,7 +183,7 @@ class ExerciseScreenTest : RealApp() {
         /** "1. 8 × 60 kg" */
         val SET = Regex("^\\d+\\. \\d+ × ")
 
-        /** " ter., 21 de dez. · " */
-        val DAY = Regex(" (Hoje|Ontem|\\p{L}{3}\\., \\d+ de \\p{L}{3,4}\\.( de \\d{4})?) · ")
+        /** " Ter. 21 dez. · " */
+        val DAY = Regex(" (Hoje|Ontem|\\p{Lu}\\p{L}{2}\\. \\d+ \\p{L}{3,4}\\.( \\d{4})?) · ")
     }
 }

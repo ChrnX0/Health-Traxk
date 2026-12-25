@@ -77,6 +77,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.WideSegmented
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.settings.ChoiceLabel
@@ -139,7 +140,7 @@ private fun Tools(photos: List<FacePhoto>, photo: FacePhoto?, vm: PhotoFaceViewM
             Step(R.drawable.ic_chevron_right, R.string.photo_face_later, photo != photos.last()) { vm.move(photo.file, 1) },
         )
     }
-    PillButton(stringResource(R.string.photo_face_remove), { vm.remove(photo.file) }, style = PillStyle.TEXT, icon = R.drawable.ic_delete_outline)
+    PillButton(stringResource(R.string.photo_face_remove), { vm.remove(photo.file) }, Modifier.inLine(), style = PillStyle.TEXT, icon = R.drawable.ic_delete_outline)
 }
 
 private class Step(@DrawableRes val icon: Int, @StringRes val name: Int, val enabled: Boolean, val onClick: () -> Unit)

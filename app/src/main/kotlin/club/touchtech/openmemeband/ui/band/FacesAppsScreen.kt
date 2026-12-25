@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -418,7 +417,7 @@ internal fun JobCard(job: FileJob, fileName: String?, onClear: () -> Unit) {
         Modifier
             .tellsEndOf(FeaturesViewModel.FILES_JOB, features, seen)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .clip(OmbShapes.group)
             .drawBehind {
                 if (finished != null) {
                     drawRect(bg.copy(alpha = DRAINED_ALPHA))

@@ -258,7 +258,7 @@ private fun ConnectionCheckBanner(
             val name = state.band?.name ?: stringResource(R.string.band_your_band)
             val level = link.battery?.levelPercent
             Row(
-                Modifier.fillMaxWidth().clip(OmbShapes.banner).background(c.mintContainer).padding(12.dp),
+                Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.mintContainer).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

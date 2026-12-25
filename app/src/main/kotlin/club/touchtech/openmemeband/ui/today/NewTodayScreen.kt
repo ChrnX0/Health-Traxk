@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.ui.today
 
 import club.touchtech.openmemeband.ui.components.BothEnds
+import club.touchtech.openmemeband.ui.components.inLine
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.health.WellbeingStore
@@ -204,7 +206,7 @@ internal fun NewTodayTab(
                 val open = { item: DayItem -> openItem(item, day, navigator) { context.startActivity(it) } }
                 Column(
                     Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer)
-                        .daySwipe(day, today, health::showDay).padding(14.dp),
+                        .daySwipe(day, today, health::showDay).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     GlanceDials(
@@ -214,7 +216,7 @@ internal fun NewTodayTab(
                     BothEnds(
                         Modifier.heightIn(min = 48.dp),
                         start = { Text(stringResource(R.string.day_section), style = Omb.text.cardTitle, color = Omb.colors.text) },
-                        end = { if (!settings.todayList) TextButton(onClick = { legend = true }) { Text(stringResource(R.string.ribbon_legend_title)) } },
+                        end = { if (!settings.todayList) TextButton(onClick = { legend = true }, Modifier.inLine()) { Text(stringResource(R.string.ribbon_legend_title)) } },
                     )
                     if (settings.todayList) {
                         LivingList(shown, p.sports, p.ahead.filter { it.start > now }, now.takeIf { isToday }, nowText, onOpen = open)
@@ -239,7 +241,7 @@ internal fun NewTodayTab(
                             Text(stringResource(R.string.day_read_until, rememberClock().at(it)), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                         }
                         if (!p.calendar) {
-                            TextButton(onClick = { askCalendar.launch(Manifest.permission.READ_CALENDAR) }) { Text(stringResource(R.string.day_show_calendar)) }
+                            TextButton(onClick = { askCalendar.launch(Manifest.permission.READ_CALENDAR) }, Modifier.inLine()) { Text(stringResource(R.string.day_show_calendar)) }
                         }
                     }
                 }
@@ -269,7 +271,7 @@ internal fun NewTodayTab(
         item(key = "cards") {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 SectionTitle(stringResource(R.string.ux_details_section), Modifier.weight(1f))
-                TextButton(onClick = { sheet = TodaySheet.CARDS }) { Text(stringResource(R.string.ux_goals_edit)) }
+                TextButton(onClick = { sheet = TodaySheet.CARDS }, Modifier.onPage().inLine()) { Text(stringResource(R.string.ux_goals_edit)) }
             }
         }
         // Each row by itself, made as it comes into sight: all of them at once held the list up while it scrolled.
@@ -465,7 +467,7 @@ internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCo
         TodayStory.Kind.NO_NIGHT, TodayStory.Kind.NOTHING -> null
     }
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(container).saidAsOne().padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(container).saidAsOne().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(headlineText(headline, now != null, bedtime?.of), style = Omb.text.sheetTitle, color = ink)

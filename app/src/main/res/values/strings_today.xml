@@ -118,7 +118,6 @@
     <string name="today_sub_heart_live">live from the band</string>
     <string name="today_sub_stress">measured all day</string>
     <string name="today_sub_calories">active burn</string>
-    <string name="today_goal_reached">Goal reached</string>
     <string name="today_steps_to_go">%1$s to go\u00A0· about %2$s of walking</string>
     <string name="today_steps_short">%1$s short of your goal</string>
     <string name="today_by_hour">By hour</string>
@@ -128,7 +127,6 @@
     <string name="today_kcal">%1$s\u00A0kcal</string>
     <string name="today_vitality_week">Vitality over 7\u00A0days</string>
     <string name="today_this_week">This week</string>
-    <string name="today_goal_met_days">Goal met %1$d of %2$s</string>
     <string name="today_bpm_now">bpm now</string>
     <string name="today_bpm_resting">bpm resting</string>
     <string name="today_bpm_at">bpm at %1$s</string>
@@ -239,13 +237,13 @@
     <string name="readiness_chip_recovery">Recovery %1$d\u00A0h left</string>
     <!-- "Readiness starts after 7 nights of HRV (4 so far)" -->
     <plurals name="readiness_few_nights">
-        <item quantity="one">Your normal comes from only %1$d\u00A0night with HRV. The score is more certain from %2$d on.</item>
-        <item quantity="other">Your normal comes from only %1$d\u00A0nights with HRV. The score is more certain from %2$d on.</item>
+        <item quantity="one">Your usual comes from only %1$d\u00A0night with HRV. The score is more certain from %2$d on.</item>
+        <item quantity="other">Your usual comes from only %1$d\u00A0nights with HRV. The score is more certain from %2$d on.</item>
     </plurals>
     <plurals name="readiness_pending">
         <item quantity="one">Readiness starts after %2$d\u00A0nights of HRV (%1$d so far)</item>
         <item quantity="other">Readiness starts after %2$d\u00A0nights of HRV (%1$d so far)</item>
     </plurals>
     <string name="readiness_no_hrv">No overnight HRV for this morning, so no score.</string>
-    <string name="today_avg_full_days">Average, full days</string>
+    <string name="today_avg_full_days">Average without today</string>
 </resources>

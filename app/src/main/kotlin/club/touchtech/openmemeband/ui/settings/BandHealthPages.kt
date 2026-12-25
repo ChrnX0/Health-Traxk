@@ -71,6 +71,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.control.AnswerText
 import club.touchtech.openmemeband.ui.control.HeartPart
 import club.touchtech.openmemeband.ui.control.TestingSeal
@@ -461,7 +462,7 @@ internal fun LightMovementPage(features: FeaturesViewModel = viewModel()) {
         }
         item(key = "notes") {
             val notes = listOfNotNull(R.string.light_note_when, R.string.light_note_sleeve, R.string.light_note_program, R.string.light_note_unseen.takeIf { !proven })
-            Explain(*notes.map { stringResource(it) }.toTypedArray(), label = stringResource(R.string.ux_how_it_works))
+            Explain(*notes.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage(), label = stringResource(R.string.ux_how_it_works))
         }
     }
 }
@@ -495,7 +496,7 @@ internal fun DiaryReminderPage(features: FeaturesViewModel = viewModel()) {
                 stringResource(R.string.diary_ask_how_asleep),
                 stringResource(R.string.diary_ask_how_off),
                 stringResource(R.string.diary_ask_how_known),
-                label = stringResource(R.string.ux_how_it_works),
+                modifier = Modifier.onPage(), label = stringResource(R.string.ux_how_it_works),
             )
         }
     }
@@ -626,10 +627,10 @@ internal fun ScheduleTimesSheet(which: ScheduleSheet, features: FeaturesViewMode
     }
 }
 
-/** On a sheet (surface) the inner group sits on the container colour instead. */
+/** On a sheet the group is a card itself, on the container colour. */
 @Composable
 private fun InnerGroupOnSheet(content: @Composable InnerRows.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(OmbShapes.inner).background(Omb.colors.surfaceContainer)) {
-        CompositionLocalProvider(LocalInnerDivider provides Omb.colors.surface) { InnerRows.content() }
+    Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer)) {
+        CompositionLocalProvider(LocalInnerDivider provides Omb.colors.surface, LocalInnerMargin provides 16.dp) { InnerRows.content() }
     }
 }

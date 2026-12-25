@@ -43,6 +43,8 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.inLine
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.health.HealthPrivacyActivity
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -208,7 +210,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
         item {
             Explain(
                 stringResource(R.string.hcx_why_month), stringResource(R.string.hcx_why_twice), stringResource(R.string.hcx_why_intensity),
-                stringResource(R.string.hcx_why_notes), stringResource(R.string.hcx_why_apart),
+                stringResource(R.string.hcx_why_notes), stringResource(R.string.hcx_why_apart), modifier = Modifier.onPage(),
             )
         }
     }
@@ -313,7 +315,7 @@ private fun WrittenKinds(health: HealthViewModel, status: HealthConnectExport.St
                         },
                         // The route goes with its workout.
                         trailing = if (on && allowed && kind.key != "route") ({
-                            TextButton({ health.exportCategory(kind.permission) }, enabled = !status.running) { Text(stringResource(R.string.hcx_send_again)) }
+                            TextButton({ health.exportCategory(kind.permission) }, Modifier.inLine(), enabled = !status.running) { Text(stringResource(R.string.hcx_send_again)) }
                         }) else null,
                     )
                 }

@@ -96,11 +96,11 @@ class WholeOmronTest : RealOmron() {
         tap(word(R.string.sheet_handle))
 
         val figure = if (device === scale) "149" else "259/214"
-        val row = nodes().map(::words).first { figure in it && it.startsWith(word(R.string.workouts_today)) && it != figure }
+        val row = nodes().map(::words).first { figure in it && it.startsWith(word(R.string.h_today)) && it != figure }
         tap(row)
         look(R.string.omron_delete)
         tap(word(R.string.omron_delete))
-        look(R.string.cpap_erase_do)
+        look(R.string.alarms_delete)
         tap(word(R.string.cancel))
         tap(word(R.string.sheet_handle))
 

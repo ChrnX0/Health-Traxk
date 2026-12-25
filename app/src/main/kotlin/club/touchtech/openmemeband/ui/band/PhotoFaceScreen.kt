@@ -43,6 +43,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -117,7 +118,7 @@ fun PhotoFaceScreen(vm: PhotoFaceViewModel = viewModel(), files: FacesAppsViewMo
             }
             item(key = "how") {
                 val notes = listOfNotNull(R.string.photo_face_note_photos, R.string.photo_face_note_again, R.string.photo_face_note_format.takeIf { !proven })
-                Explain(*notes.map { stringResource(it) }.toTypedArray(), label = stringResource(R.string.ux_how_it_works))
+                Explain(*notes.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage(), label = stringResource(R.string.ux_how_it_works))
             }
             item(key = "end") { Spacer(Modifier.height(72.dp)) }
         }

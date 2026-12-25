@@ -45,6 +45,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.IndicatorDisc
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -173,7 +174,7 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
     OmbSheet(onDismiss) {
         if (current != null) {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.roseContainer).padding(18.dp),
+                Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.roseContainer).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 TextWithSide(below = 8.dp, leads = true, side = { IndicatorDisc(Indicator.DIAMOND, c.onRoseContainer, c.surface) }) {

@@ -128,8 +128,8 @@ fun GoalKind.discColors(): Pair<Color, Color> {
     }
 }
 
-/** The figure in a goal ring: "412", "7:24", "8,412", "4.2", or a dash when nothing was measured. */
-fun GoalProgress.figure(): String = if (!known) "—" else when (goal.kind) {
+/** The figure in a goal ring: "412", "7:24", "8,412", "4.2", or null when nothing was measured. */
+fun GoalProgress.figure(): String? = if (!known) null else when (goal.kind) {
     GoalKind.SLEEP -> {
         val minutes = (value * 60).roundToInt()
         "%d:%02d".format(Locale.getDefault(), minutes / 60, minutes % 60)
@@ -138,8 +138,12 @@ fun GoalProgress.figure(): String = if (!known) "—" else when (goal.kind) {
     else -> formatInt(value.toInt())
 }
 
-/** [figure] in a line of text, where a length of sleep reads as everywhere else ("7h 24m"): "7:24" would be an hour of the day. */
-fun GoalProgress.figureInText(): String = if (known && goal.kind == GoalKind.SLEEP) formatMinutes((value * 60).roundToInt()) else figure()
+/** "8,412 of 10,000", or "no data · goal of 10,000". A length of sleep reads as everywhere else ("7h 24m"): "7:24" would be an hour of the day. */
+@Composable
+fun GoalProgress.text(): String {
+    val figure = figure() ?: return stringResource(R.string.ux_goal_none, goalOf(goal))
+    return stringResource(R.string.ux_goal_line, if (goal.kind == GoalKind.SLEEP) formatMinutes((value * 60).roundToInt()) else figure, goalOf(goal))
+}
 
 /** "of 600 kcal", "of 8 h", "of 1 session" under the figure. */
 @Composable

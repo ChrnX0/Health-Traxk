@@ -6,7 +6,7 @@
     <string name="felt_whole">Pense no treino inteiro, não só no fim.</string>
     <string name="felt_give">Dar uma nota</string>
     <string name="felt_change">Mudar a nota</string>
-    <string name="felt_remove">Tirar a nota</string>
+    <string name="felt_remove">Excluir a nota</string>
     <string name="felt_of_ten">%1$d\u00A0de\u00A010</string>
 
     <!-- As palavras da escala publicada em português (Nakamura e outros, 2010). Para 6, 8 e 9 ela não tem: o app diz entre quais ficam. -->

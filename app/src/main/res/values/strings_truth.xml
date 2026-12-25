@@ -28,7 +28,7 @@
     <string name="truth_energy_range">highest\u00A0%1$d\u00A0· lowest\u00A0%2$d</string>
     <string name="truth_energy_bar">From the lowest to the highest charge</string>
     <string name="truth_stood">Stood %1$d\u00A0h</string>
-    <string name="truth_energy_lowest">lowest %1$d</string>
+    <string name="truth_energy_lowest">lowest\u00A0%1$d</string>
     <string name="truth_energy_per_day">Body energy per day</string>
     <string name="truth_breathing">Breathing during sleep</string>
     <string name="truth_breathing_value">%1$.1f\u00A0a minute</string>
@@ -46,5 +46,5 @@
     <string name="truth_breathing_how_seal">The mark tells how much of your sleep those stretches cover.</string>
     <string name="truth_breathing_how_usual">Your usual is where about nine in ten of your nights of the last 6\u00A0weeks fall, without the ones you marked as unusual.</string>
     <string name="truth_breathing_how_limits">This number hasn’t been checked against another device. Compare it with your other nights; it can’t diagnose anything.</string>
-    <string name="truth_daily_average_full">average of full days</string>
+    <string name="truth_daily_average_full">average without today</string>
 </resources>

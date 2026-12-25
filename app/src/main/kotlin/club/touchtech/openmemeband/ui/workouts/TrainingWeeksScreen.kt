@@ -125,7 +125,7 @@ internal fun WeekCard(log: List<WorkoutLog.Entry>, unusual: Set<Long>?, onOpen: 
     val now = weeks.last()
     val most = weeks.maxOf { it.totals.seconds }.coerceAtLeast(1)
     Column(
-        Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onOpen).padding(18.dp),
+        Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onOpen).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

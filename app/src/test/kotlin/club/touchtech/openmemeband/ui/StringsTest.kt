@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.holding
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -257,16 +258,32 @@ class StringsTest {
                 "\\blocal (record|history|summary|comparison|file|send|request|sleep|night|category|data|health)|keystore|\\bcache\\b|\\bcoverage\\b|\\bsparse|\\bHR\\b|\\bsleep sessions?\\b|" +
                 "\\bdefer|OAuth|evidence|awakening|\\bspm\\b|HRV \\(RMSSD\\)",
         )
+        assertEquals("say it as you would to a friend in", "", found(hard).joinToString("\n"))
+    }
+
+    /** The app compares a person with their own days. With two names for that, one of them reads as something else. */
+    @Test
+    fun `what is usual for a person has one name`() {
+        val other = mapOf("values-pt-rBR" to "\\bhabitua(l|is)\\b", "values" to "\\byour normal\\b")
+        assertEquals("say \"seu normal\" and \"your usual\" in", "", found(other).joinToString("\n"))
+    }
+
+    /** "Meta concluída" on the page of a week and "Meta atingida" on its chart were the same goal. */
+    @Test
+    fun `a goal that was met is said in one word`() =
+        assertEquals("say \"meta atingida\" in", "", found(mapOf("values-pt-rBR" to "\\bmetas?\\b.*\\bconclu")).joinToString("\n"))
+
+    /** The lines of each folder's texts that hold one of its [words]. */
+    private fun found(words: Map<String, String>): List<String> {
         // What stands for a number, "%2$02d", is no word.
         val filled = Regex("%\\d\\$[\\d.]*[a-z]")
-        val found = hard.flatMap { (folder, words) ->
-            val one = Regex(words, RegexOption.IGNORE_CASE)
+        return words.flatMap { (folder, those) ->
+            val one = Regex(those, RegexOption.IGNORE_CASE)
             File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
                 file.readLines().filter { ("<string " in it || "<item " in it) && "name=\"control_words" !in it && "name=\"traxk_ai_told" !in it }
                     .mapNotNull { line -> one.find(line.substringAfter('>').replace(filled, ""))?.let { "$folder/${file.name} [${it.value.trim()}]: ${line.trim()}" } }
             }
         }
-        assertEquals("say it as you would to a friend in", "", found.joinToString("\n"))
     }
 
     /** What no screen shows any more would go on being translated, checked and shipped. */
@@ -288,5 +305,46 @@ class StringsTest {
         val byHand = Regex("ofLocalizedDate\\(|ofLocalizedDateTime\\(|getDate(?:Time)?Instance\\((?:\\w+\\.)*(?:MEDIUM|LONG|FULL)|getBestDateTimePattern\\(|formatDateRange\\(|formatDateTime\\(|\"[^\"]*(?:d[^\"A-Za-z]+MMM|MMM[^\"A-Za-z]+d)[^\"]*\"")
         val found = code("").filter { (file, line) -> file != "Format.kt" && byHand.containsMatchIn(line) }.map { (file, line) -> "$file: $line" }
         assertEquals("write it with fullDate, ShortDate, datePattern or dateTimeText", "", found.joinToString("\n"))
+    }
+
+    /** A screen reader has no word for a dash. FigureText draws it where there is no figure, and says that there is no data. */
+    @Test
+    fun `a missing figure is drawn in one place`() {
+        val code = code("").filter { (file, line) -> file != "FigureText.kt" && Regex("\"[—–](?:(?:\\\\u00A0| )[—–])?°?\"").containsMatchIn(line) }.map { (file, line) -> "$file: $line" }
+        val texts = listOf("values", "values-pt-rBR").flatMap { folder ->
+            File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file -> file.readLines().filter { Regex(">[—–]°?</").containsMatchIn(it) }.map { "$folder/${file.name}: ${it.trim()}" } }
+        }
+        assertEquals("give FigureText a null in", "", (code + texts).joinToString("\n"))
+    }
+
+    /** "44 – 156" in Portuguese, "44–156" in English, where only whole dates have the spaces: what joins the two ends is a text, and none of the code writes it. */
+    @Test
+    fun `a range is written the way its language writes it`() {
+        val code = code("").filter { (_, line) -> Regex("(?:\\}|\\$\\w+)–\\$|\\\\u00A0–\\\\u00A0\\$").containsMatchIn(line) }.map { (file, line) -> "$file: $line" }
+        val end = "%\\d\\$[\\d.,]*[ds](?:%%)?"
+        val texts = mapOf("values" to Regex("$end\\\\u00A0–(?: |\\\\u00A0)$end"), "values-pt-rBR" to Regex("$end–$end")).flatMap { (folder, wrong) ->
+            (strings(folder) - "today_date_range").filterValues(wrong::containsMatchIn).map { (name, text) -> "$folder $name: $text" }
+        }
+        assertEquals("shortRange() or a text joins the two ends in", "", (code + texts).joinToString("\n"))
+    }
+
+    /** "Apagar esta regra?" over a button that says "Excluir": whoever reads only the button has to know what was asked. */
+    @Test
+    fun `the button of a question says what was asked`() {
+        fun String.inside(): String {
+            var open = 1
+            return takeWhile { open += if (it == '(') 1 else if (it == ')') -1 else 0; open > 0 }
+        }
+        fun String.text(part: String) = Regex("\\b(?:$part) = [^=]*?R\\.string\\.(\\w+)").find(this)?.groupValues?.get(1)
+        val asked = File(res.parentFile, "kotlin").walk().filter { it.extension == "kt" }
+            .flatMap { it.readText().split(Regex("\\b(?:ConfirmDialog|ConfirmSheet|OmbDialog)\\(")).drop(1) }.map { it.inside() }
+            .mapNotNull { window -> window.text("question|title")?.let { it to (window.text("confirm|action|confirmButton") ?: return@mapNotNull null) } }.toList()
+        assertTrue("${asked.size} windows", asked.size > 15)
+        val found = listOf("values", "values-pt-rBR").flatMap { folder ->
+            val texts = strings(folder)
+            asked.map { (question, button) -> texts.getValue(question) to texts.getValue(button) }
+                .filter { (question, button) -> "?" in question && !question.contains(button.substringBefore(' '), ignoreCase = true) }.map { (question, button) -> "$folder: $question [$button]" }
+        }
+        assertEquals("", found.joinToString("\n"))
     }
 }

@@ -56,8 +56,8 @@ internal fun PeriodPages(period: Period, title: String, opened: LocalDate? = nul
             val scope = rememberCoroutineScope()
             val shown = period.startAt(pager.currentPage, today, firstDay)
             val month = period == Period.MONTH
-            val name = if (month) monthName(shown) else dateRange(shown, period.endOf(shown))
             val newest = pager.currentPage == period.last
+            val name = if (month) monthName(shown, inside = newest) else dateRange(shown, period.endOf(shown))
             val show: (LocalDate) -> Unit = { day -> scope.launch { pager.goTo(period.pageOf(day, today, firstDay), still) } }
             Shows(shown)
             OmbTopBar(

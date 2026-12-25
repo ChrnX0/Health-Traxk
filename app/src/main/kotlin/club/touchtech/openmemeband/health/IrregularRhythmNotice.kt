@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.today.Clock
 import club.touchtech.openmemeband.ui.today.OccurrenceWords
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -76,7 +77,7 @@ internal object IrregularRhythmNotice {
         val locale = context.resources.configuration.locales[0]
         val words = OccurrenceWords(context.resources, Clock(timeFormat(context, locale), zone))
         // The date and not "today", since it can be read on another day.
-        val moment = context.getString(R.string.today_reading_at, ShortDate.WEEKDAY.format(locale).format(day), words.hours(last))
+        val moment = context.getString(R.string.today_reading_at, ShortDate.WEEKDAY.format(locale).format(day).firstInText(), words.hours(last))
         val count = if (times > 1) " " + context.getString(R.string.occ_notice_times, context.counted(R.plurals.alerts_rules_times, times)) else ""
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)

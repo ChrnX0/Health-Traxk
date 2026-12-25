@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.WholeLines
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
@@ -363,7 +364,7 @@ private fun CountTile(@PluralsRes noun: Int, n: Int?) = CountTile(n, counted(nou
 @Composable
 private fun CountTile(value: Int?, label: String) {
     Column(Modifier.clip(OmbShapes.inner).background(Omb.colors.surface).saidAsOne().padding(14.dp)) {
-        Text(value?.let { "%,d".format(it) } ?: "–", style = Omb.text.figureM, color = Omb.colors.text)
+        FigureText(value?.let { "%,d".format(it) }, Omb.text.figureM, Omb.colors.text)
         Text(label, style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
 }

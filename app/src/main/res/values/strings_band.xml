@@ -111,8 +111,6 @@
     <string name="band_state_loading_sub">This takes a moment.</string>
     <string name="band_state_no_answer">The band didn’t answer</string>
     <string name="band_state_no_answer_sub">It may be busy. Try again.</string>
-    <string name="band_today">Today</string>
-    <string name="band_tomorrow">Tomorrow</string>
     <string name="band_every_day">Every day</string>
     <string name="band_from_day">from %1$s</string>
     <string name="band_mon_fri">Mon–Fri</string>

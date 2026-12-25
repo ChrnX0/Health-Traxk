@@ -370,8 +370,8 @@ class WristRecordsInUseTest : RealUse() {
         const val WALK = 2
         const val NAME = "Recordes no pulso"
 
-        /** " ter., 21 de dez." */
-        val DAY = Regex(" (Hoje|Ontem|\\p{L}{3}\\., \\d+ de \\p{L}{3,4}\\.( de \\d{4})?)")
+        /** " Ter. 21 dez." */
+        val DAY = Regex(" (Hoje|Ontem|\\p{Lu}\\p{L}{2}\\. \\d+ \\p{L}{3,4}\\.( \\d{4})?)")
 
         /** For Android's clock in the tests it is 1970, so it writes the year of any day. */
         val YEAR = Regex(" de \\d{4},")
