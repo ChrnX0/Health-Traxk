@@ -51,8 +51,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,6 +69,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.WholeText
+import club.touchtech.openmemeband.ui.components.switchCalled
 import club.touchtech.openmemeband.ui.settings.MultiPermissionItem
 import club.touchtech.openmemeband.ui.settings.MultiPermissionSheet
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -223,13 +222,13 @@ fun HintRow(text: String, action: String, onAction: () -> Unit) {
     }
 }
 
-/** The 52×32 switch in custom colours, for switches on coloured cards (hero, music). */
+/** The 52×32 switch in custom colours, for switches on coloured cards (hero, music). Its [name] is as in [OmbSwitch]. */
 @Composable
-fun CardSwitch(name: String, checked: Boolean, onChange: (Boolean) -> Unit, on: androidx.compose.ui.graphics.Color, off: androidx.compose.ui.graphics.Color) {
+fun CardSwitch(name: String?, checked: Boolean, onChange: (Boolean) -> Unit, on: androidx.compose.ui.graphics.Color, off: androidx.compose.ui.graphics.Color) {
     androidx.compose.material3.Switch(
         checked = checked,
         onCheckedChange = onChange,
-        modifier = Modifier.semantics { contentDescription = name },
+        modifier = Modifier.switchCalled(name),
         colors = androidx.compose.material3.SwitchDefaults.colors(
             checkedThumbColor = off,
             checkedTrackColor = on,

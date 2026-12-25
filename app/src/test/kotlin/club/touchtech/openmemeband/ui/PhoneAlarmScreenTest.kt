@@ -198,9 +198,9 @@ class PhoneAlarmScreenTest : RealApp() {
         for (end in WristRing.entries) {
             WristRingStore.keep(app, sevenPastMidnight(), end)
             assertSees(told.getValue(end))
-            assertEquals("one at a time", 1, texts().distinct().count { it in told.values })
+            assertEquals("one at a time", 1, written().distinct().count { it in told.values })
         }
-        assertTrue("${texts()}", texts().any { it.startsWith("Última vez: ") && it.endsWith("00:07") })
+        assertTrue("${texts()}", written().any { it.startsWith("Última vez: ") && it.endsWith("00:07") })
     }
 
     @Test

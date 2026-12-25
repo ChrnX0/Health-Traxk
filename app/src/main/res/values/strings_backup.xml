@@ -2,11 +2,12 @@
 <resources>
     <!-- Settings → Data: back up and restore -->
     <string name="backup_title">Back up</string>
-    <string name="backup_sub">Health data, QR codes, the photos of your watch face and most settings in one file. It isn’t encrypted, so keep it private. Left out, to set again after restoring: the route’s private area, the bedtime reminder, the morning notices, sync automations, the lock and automatic cleaning, and any accounts or keys.</string>
+    <string name="backup_sub">A ZIP with the health data, QR codes, the photos of your watch face and most settings.</string>
+    <string name="backup_note">The ZIP has no password, so keep it somewhere private. Left out, to set again after restoring: the route’s private area, the bedtime reminder, the morning notices, sync automations, the lock and automatic cleaning, and any accounts or keys.</string>
     <string name="backup_saving">Saving…</string>
     <plurals name="backup_saved">
-        <item quantity="one">Backup saved (%d file)</item>
-        <item quantity="other">Backup saved (%d files)</item>
+        <item quantity="one">Backup saved (%,d\u00A0file)</item>
+        <item quantity="other">Backup saved (%,d\u00A0files)</item>
     </plurals>
     <string name="backup_failed">Couldn’t save the backup</string>
 

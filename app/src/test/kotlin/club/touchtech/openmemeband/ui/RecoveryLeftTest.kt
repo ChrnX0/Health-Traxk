@@ -32,8 +32,7 @@ class RecoveryLeftTest : InTheMorning() {
         tap("Recuperação")
         assertSees("Faltam 12 h de recuperação")
         go(Tab.TRENDS)
-        assertSees("Tempo de recuperação")
-        assertTrue("${texts()}", await { texts().zipWithNext().any { (label, value) -> label == "Tempo de recuperação" && value == "12 h" } })
+        assertSees("Tempo de recuperação 12 h")
     }
 
     @Test

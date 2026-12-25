@@ -68,6 +68,7 @@ import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.components.rowItems
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -225,7 +226,7 @@ private fun syncedText(sync: ActivitySyncer.Status): String {
         minutes < 1 -> stringResource(R.string.workouts_synced_now)
         minutes < 60 -> stringResource(R.string.workouts_synced_min, minutes.toInt())
         minutes < 24 * 60 -> stringResource(R.string.workouts_synced_hours, (minutes / 60).toInt())
-        else -> stringResource(R.string.workouts_synced_on, dayName(last / 1000))
+        else -> stringResource(R.string.workouts_synced_on, dayName(last / 1000, inside = true))
     }
 }
 
@@ -392,7 +393,7 @@ private fun LiveDetails(s: LiveSession.Snapshot, gps: PhoneGps.State, pulse: Int
     val zone = s.zone?.takeIf { pulse != null && s.zoneSeconds.isNotEmpty() }
     val spent = s.zoneSeconds.withIndex().filter { it.value >= 60 }.map { (i, seconds) -> stringResource(R.string.effort_zone_time, i + 1, hm(seconds / 60)) }
     if (zone != null || spent.isNotEmpty()) {
-        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (zone != null) {
                 Text(stringResource(if (zone == 0) R.string.live_zone_below else R.string.live_zone, zone), style = Omb.text.chip, color = c.onPrimary)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.bubbleReach
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
@@ -293,7 +294,7 @@ internal fun Answer(pair: MeasurePair) {
 
 /** The second number on the days the first was high, or low. Both bars start at zero, so their lengths compare honestly. */
 @Composable
-private fun ThirdBar(label: String, value: String, part: Double, ink: Color) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun ThirdBar(label: String, value: String, part: Double, ink: Color) = Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, Modifier.weight(1f), style = Omb.text.rowTitle, color = Omb.colors.text)
         Text(value, style = Omb.text.figureS, color = Omb.colors.text)

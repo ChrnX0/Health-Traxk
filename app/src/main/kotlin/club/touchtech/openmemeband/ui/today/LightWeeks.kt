@@ -33,7 +33,9 @@ import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.standingOut
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -113,7 +115,7 @@ private fun RhythmCard(weeks: LightRhythm, hours: Boolean) {
         SealedTitle(measures?.quality) { Text(stringResource(R.string.light_rhythm), style = Omb.text.cardTitle, color = c.text) }
         if (measures == null) {
             Text(
-                stringResource(R.string.light_rhythm_few, RestActivity.MIN_DAYS, RestActivity.WHOLE_DAY_HOURS, weeks.wholeDays),
+                stringResource(R.string.light_rhythm_few, RestActivity.MIN_DAYS, RestActivity.WHOLE_DAY_HOURS, counted(R.plurals.count_days, weeks.wholeDays)),
                 style = Omb.text.body, color = c.textSecondary,
             )
         }
@@ -170,7 +172,7 @@ private fun HoursOfDays(days: List<LightRhythm.Day>) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
             Column(Modifier.width(gutter).height(height), verticalArrangement = Arrangement.SpaceBetween) {
-                ends.forEach { Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 1) }
+                ends.forEach { Text(it, Modifier.forTheEye(), style = Omb.text.meta, color = c.textSecondary, maxLines = 1) }
             }
             ChartScrub(
                 slots = 24,
@@ -206,9 +208,9 @@ private fun HoursOfDays(days: List<LightRhythm.Day>) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.light_less), style = noteStyle(), color = c.textSecondary)
+            Text(stringResource(R.string.light_less), Modifier.forTheEye(), style = noteStyle(), color = c.textSecondary)
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { listOf(0f, 0.1f, 0.4f, 1f).forEach { Swatch(c.move.copy(alpha = strength(it))) } }
-            Text(stringResource(R.string.light_more), style = noteStyle(), color = c.textSecondary)
+            Text(stringResource(R.string.light_more), Modifier.forTheEye(), style = noteStyle(), color = c.textSecondary)
         }
         Text(stringResource(R.string.light_blank), style = noteStyle(), color = c.textSecondary)
     }

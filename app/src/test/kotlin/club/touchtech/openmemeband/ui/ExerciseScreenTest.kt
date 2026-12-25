@@ -31,8 +31,8 @@ class ExerciseScreenTest : RealApp() {
         assertEquals(records.toList(), told(names))
     }
 
-    /** Whether each set of the session took a record. It is told under the set. */
-    private fun tookOne() = texts().zipWithNext().filter { (set, _) -> SET.containsMatchIn(set) }.map { (_, under) -> under.startsWith("recorde: ") }
+    /** Whether each set of the session took a record. It is told with the set. */
+    private fun tookOne() = texts().filter { SET.containsMatchIn(it) }.map { " recorde: " in it }
 
     @Test
     fun `an exercise tells how it has gone, its records and its sessions`() {

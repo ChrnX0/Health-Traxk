@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_title">Criar backup</string>
-    <string name="backup_sub">Salve os dados de saúde, os códigos QR, as fotos do seu mostrador e quase todas as configurações. O ZIP está sem senha. Escolha um destino privado. Ficam de fora, para ajustar de novo após restaurar: a zona de privacidade da rota, o lembrete de dormir, os avisos da manhã, as automações de sincronização, a trava e a limpeza automática, além de contas e chaves.</string>
+    <string name="backup_sub">Um ZIP com os dados de saúde, os códigos QR, as fotos do seu mostrador e quase todas as configurações.</string>
+    <string name="backup_note">O ZIP está sem senha: guarde em um lugar só seu. Ficam de fora, para ajustar de novo após restaurar: a zona de privacidade da rota, o lembrete de dormir, os avisos da manhã, as automações de sincronização, a trava e a limpeza automática, além de contas e chaves.</string>
     <string name="backup_saving">Salvando…</string>
     <plurals name="backup_saved">
-        <item quantity="one">Backup salvo (%d arquivo)</item>
-        <item quantity="other">Backup salvo (%d arquivos)</item>
+        <item quantity="one">Backup salvo (%,d\u00A0arquivo)</item>
+        <item quantity="other">Backup salvo (%,d\u00A0arquivos)</item>
     </plurals>
     <string name="backup_failed">Não foi possível salvar o backup.</string>
     <string name="restore_title">Restaurar backup</string>

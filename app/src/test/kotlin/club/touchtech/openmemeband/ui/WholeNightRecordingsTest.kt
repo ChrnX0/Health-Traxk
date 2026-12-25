@@ -36,6 +36,7 @@ class WholeNightRecordingsTest : RealRecordings() {
         assertSees(says)
         (badTexts() + unreadTexts()).forEach { found += "with '$says' it $it" }
         unnamed().forEach { found += "with '$says' there is no name for $it" }
+        scraps().forEach { found += "with '$says' a screen reader $it" }
     }
 
     /** Opens the page of all nights, or of one, with its explanation open. */

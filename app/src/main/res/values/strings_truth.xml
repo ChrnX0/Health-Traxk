@@ -2,8 +2,8 @@
 <resources>
     <string name="truth_conn_erase_title">Erase the connection history?</string>
     <plurals name="truth_conn_erase_body">
-        <item quantity="one">%1$d entry will be erased from this phone. This can’t be undone.</item>
-        <item quantity="other">%1$d entries will be erased from this phone. This can’t be undone.</item>
+        <item quantity="one">%1$,d\u00A0entry will be erased from this phone. This can’t be undone.</item>
+        <item quantity="other">%1$,d\u00A0entries will be erased from this phone. This can’t be undone.</item>
     </plurals>
     <string name="truth_conn_erase">Erase history</string>
     <string name="truth_close">Close</string>
@@ -12,7 +12,7 @@
     <string name="truth_sleep_averages_only">This night came with averages only, without the readings through the night.</string>
     <string name="truth_live_paused">Paused</string>
     <string name="truth_energy">Body energy</string>
-    <string name="truth_energy_sub">the band’s score, 1 to 100</string>
+    <string name="truth_energy_sub">1 to 100, by the band</string>
     <string name="truth_energy_meta">At\u00A0%1$s\u00A0· highest\u00A0%2$d, lowest\u00A0%3$d</string>
     <string name="truth_energy_at">at %1$s</string>
     <string name="truth_energy_wake">On waking</string>
@@ -31,7 +31,7 @@
     <string name="truth_energy_lowest">lowest %1$d</string>
     <string name="truth_energy_per_day">Body energy per day</string>
     <string name="truth_breathing">Breathing during sleep</string>
-    <string name="truth_breathing_value">%1$.1f a minute</string>
+    <string name="truth_breathing_value">%1$.1f\u00A0a minute</string>
     <string name="truth_breathing_within">Within your usual of the last 6\u00A0weeks, %1$.1f to %2$.1f.</string>
     <string name="truth_breathing_above">Above your usual of the last 6\u00A0weeks, %1$.1f to %2$.1f.</string>
     <string name="truth_breathing_below">Below your usual of the last 6\u00A0weeks, %1$.1f to %2$.1f.</string>
@@ -39,7 +39,7 @@
     <string name="truth_breathing_old">This night couldn’t be measured again from the band’s file. This is the old number, which also counted stretches of a few seconds, too short to rely on.</string>
     <string name="truth_breathing_series">Breaths a minute</string>
     <string name="truth_breathing_chart">Breaths a minute in each still stretch</string>
-    <string name="truth_breathing_rate">%1$d a minute</string>
+    <string name="truth_breathing_rate">%1$d\u00A0a minute</string>
     <string name="truth_breathing_key">Still stretch</string>
     <string name="truth_breathing_key_average">The night’s average</string>
     <string name="truth_breathing_how">The band counts breaths while your arm is still, and gives one number for each still stretch. Stretches of 1\u00A0minute or more count here, each for as long as it lasted: a few seconds hold only one or two breaths, too few to rely on.</string>

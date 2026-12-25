@@ -57,6 +57,8 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.asksFor
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.typed
@@ -234,7 +236,7 @@ private fun ProtocolMenu(protocol: String, onPick: (String) -> Unit) {
                 .padding(start = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(protocol, style = Omb.text.body.copy(fontSize = 15.sp, fontWeight = Omb.text.rowTitle.fontWeight), color = c.text)
+            Text(protocol, Modifier.forTheEye(), style = Omb.text.body.copy(fontSize = 15.sp, fontWeight = Omb.text.rowTitle.fontWeight), color = c.text)
             Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(18.dp), tint = c.textSecondary)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = c.surfaceContainer) {
@@ -290,7 +292,7 @@ internal fun CodeField(
                 }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
-            Text(label, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = accent)
+            Text(label, Modifier.forTheEye(), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = accent)
             // Enlarged, what comes before would leave the text a few letters to a line.
             if (largeText) leading?.invoke()
             Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -306,7 +308,7 @@ internal fun CodeField(
                 val fieldModifier = Modifier
                     .weight(1f)
                     .alignByBaseline()
-                    .semantics { contentDescription = label }
+                    .asksFor(label)
                     .onFocusChanged { focused = it.isFocused }
                 val decorator = TextFieldDecorator { inner ->
                     Box {

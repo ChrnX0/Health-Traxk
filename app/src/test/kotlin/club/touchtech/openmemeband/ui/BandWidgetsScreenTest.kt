@@ -31,8 +31,9 @@ class BandWidgetsScreenTest : RealApp() {
         assertSees("Passos hoje")
     }
 
-    /** The names on the switches that are [state], from the top. */
-    private fun switches(state: ToggleableState) = nodes().filter { it.config.getOrNull(SemanticsProperties.ToggleableState) == state }.map(::words)
+    /** The names of the rows that are [state], from the top. */
+    private fun switches(state: ToggleableState) =
+        nodes().filter { it.config.getOrNull(SemanticsProperties.ToggleableState) == state }.map { it.config[SemanticsProperties.Text].first().text }
 
     private fun switch(name: String) = find(name) { it.config.getOrNull(SemanticsProperties.ToggleableState) != null }
 
@@ -64,9 +65,9 @@ class BandWidgetsScreenTest : RealApp() {
         val others = switches(ToggleableState.Off)
         assertEquals(listOf("Passos hoje", "Calorias hoje", "Movimento", "Em pé hoje", "Frequência cardíaca atual"), others.take(5))
         assertEquals(27, others.size)
-        // The app it belongs to, where it isn't called the same: the forecast has three, and the stopwatch says its own name in the row and on the switch.
-        assertEquals(3, texts().count { it == "Clima" })
-        assertEquals(2, texts().count { it == "Cronômetro" })
+        // The app it belongs to, where it isn't called the same: the forecast has three, and the stopwatch says its own name once.
+        assertEquals(3, texts().count { it.endsWith(" Clima") })
+        assertEquals(listOf("Cronômetro"), texts().filter { "Cronômetro" in it })
     }
 
     @Test

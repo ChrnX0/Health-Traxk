@@ -64,6 +64,7 @@ import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SheetButtons
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -300,6 +301,7 @@ internal fun DayCircles(mask: Int, locale: Locale, onToggle: (Int) -> Unit) = Bo
             ) {
                 Text(
                     letter,
+                    Modifier.forTheEye(),
                     style = Omb.text.tileLabel.copy(fontWeight = if (on) Omb.text.tileLabel.fontWeight else Omb.text.meta.fontWeight),
                     color = if (on) c.onPrimaryContainer else c.textSecondary,
                     textAlign = TextAlign.Center,

@@ -30,8 +30,6 @@ class TrainingWeeksScreenTest : RealApp() {
     /** A run of so many [minutes] in each of the last weeks before this one, the oldest first, in zone 4: four points a minute. */
     private fun before(vararg minutes: Int = USUAL) = minutes.forEachIndexed { i, m -> store.putBeats(at(minutes.size - i), m to 150) }
 
-    private fun says(text: String) = assertTrue("no text is '$text': ${texts().distinct().take(80)}", await { texts().any { it == text } })
-
     /** The text that begins with [start], whole: what a row or a card says. */
     private fun row(start: String): String {
         assertTrue("nothing begins with '$start': ${texts().distinct().take(80)}", await { texts().any { it.startsWith(start) } })
@@ -53,10 +51,10 @@ class TrainingWeeksScreenTest : RealApp() {
         assertTrue(card, card.startsWith("Esta semana 1h 00m 1 treino"))
         assertTrue(card, "Já acima do seu normal, de 20 min a 55 min" in card)
         tap("Esta semana")
-        says("Semanas de treino")
-        says("Todos os treinos")
-        says("240 pontos")
-        says("Já acima do seu normal, de 79 a 218 pontos")
+        assertExactly("Semanas de treino")
+        assertExactly("Todos os treinos")
+        assertExactly("240 pontos")
+        assertExactly("Já acima do seu normal, de 79 a 218 pontos")
     }
 
     @Test
@@ -64,13 +62,13 @@ class TrainingWeeksScreenTest : RealApp() {
         before()
         store.putBeats(at(0), 10 to 150)
         page()
-        says("40 pontos")
-        says("Seu normal é de 79 a 218 pontos por semana")
+        assertExactly("40 pontos")
+        assertExactly("Seu normal é de 79 a 218 pontos por semana")
         tap("Duração")
-        says("Seu normal é de 20 min a 55 min por semana")
+        assertExactly("Seu normal é de 20 min a 55 min por semana")
         tap("Zonas 4 e 5")
-        says("10 min")
-        says("Seu normal é de 20 min a 55 min por semana")
+        assertExactly("10 min")
+        assertExactly("Seu normal é de 20 min a 55 min por semana")
     }
 
     @Test
@@ -78,7 +76,7 @@ class TrainingWeeksScreenTest : RealApp() {
         before(250, 260, 270, 250, 260, 270, 250)
         store.putBeats(at(0), 300 to 150)
         page()
-        says("1.200 pontos")
+        assertExactly("1.200 pontos")
         assertTrue("no range of large sums: ${texts().distinct().take(40)}", await { texts().any { Regex("Já acima do seu normal, de \\d{3} a 1\\.\\d{3} pontos").matches(it) } })
     }
 
@@ -86,15 +84,15 @@ class TrainingWeeksScreenTest : RealApp() {
     fun `a week over is held against those before it`() {
         before(30, 40, 30, 50, 40, 30, 40, 50, 30, 10, 90)
         page()
-        says("Nenhum treino ainda")
+        assertExactly("Nenhum treino ainda")
         tap("Semana anterior")
-        says("360 pontos")
-        says("Acima do seu normal, de 61 a 219 pontos")
+        assertExactly("360 pontos")
+        assertExactly("Acima do seu normal, de 61 a 219 pontos")
         tap("Semana anterior")
-        says("40 pontos")
-        says("Abaixo do seu normal, de 69 a 228 pontos")
+        assertExactly("40 pontos")
+        assertExactly("Abaixo do seu normal, de 69 a 228 pontos")
         tap("Semana anterior")
-        says("120 pontos")
+        assertExactly("120 pontos")
         assertSees("Dentro do seu normal, ")
         assertFalse("no week in this one's past is this week", sees("Esta semana"))
     }
@@ -107,19 +105,19 @@ class TrainingWeeksScreenTest : RealApp() {
         go(Tab.WORKOUTS)
         assertTrue(row("Esta semana"), "Faltam 4 semanas para saber seu normal" in row("Esta semana"))
         go(Route.TrainingWeeks())
-        says("Faltam 4 semanas para saber seu normal")
+        assertExactly("Faltam 4 semanas para saber seu normal")
         tap("Semana anterior")
-        says("Faltaram 5 semanas antes desta para saber seu normal")
+        assertExactly("Faltaram 5 semanas antes desta para saber seu normal")
     }
 
     @Test
     fun `a trip doesn't count for what is usual, as soon as it is told`() {
         before(30, 40, 30, 50, 40, 30, 40)
         page()
-        says("Seu normal é de 83 a 205 pontos por semana")
+        assertExactly("Seu normal é de 83 a 205 pontos por semana")
         val first = now.minusWeeks(3).toEpochDay()
         LifeModeStore.save(app, LifeModes.Period("trip", LifeMode.TRAVEL, first, first + 6))
-        says("Falta 1 semana para saber seu normal")
+        assertExactly("Falta 1 semana para saber seu normal")
     }
 
     @Test
@@ -133,7 +131,7 @@ class TrainingWeeksScreenTest : RealApp() {
         val first = 0.5f / 12
         assertTrue(touched("Esforço por semana", first).orEmpty().endsWith(" · 120 pontos ›"))
         touched("Esforço por semana", first)
-        says("120 pontos")
+        assertExactly("120 pontos")
         assertFalse(sees("Esta semana"))
     }
 
@@ -142,13 +140,23 @@ class TrainingWeeksScreenTest : RealApp() {
         before()
         store.putBeats(at(0), 10 to 80, 10 to 100, 20 to 130)
         page()
-        says("Tempo em cada zona")
+        assertExactly("Tempo em cada zona")
         assertEquals("Abaixo da zona 1 10 min · 2% nas 12 semanas 25%", row("Abaixo da zona 1"))
         assertEquals("Zona 1 10 min · 2% nas 12 semanas 25%", row("Zona 1"))
         assertEquals("Zona 3 20 min · 5% nas 12 semanas 50%", row("Zona 3"))
         assertEquals("Zona 4 0 min · 91% nas 12 semanas 0%", row("Zona 4 "))
         assertFalse("nobody was in it", sees("Zona 5"))
         assertFalse(sees("Zona 2"))
+        assertFalse("the names of the two bars say nothing without the bars: ${heard()}", "Esta semana" in heard())
+    }
+
+    @Test
+    fun `a week without training has the zones of all the weeks to tell, and says so`() {
+        before()
+        page()
+        assertExactly("Nenhum treino ainda")
+        assertEquals("Zona 4 7h 00m 100%", row("Zona 4 "))
+        assertTrue("nobody knows of when the lines are: ${heard()}", "As 12 semanas" in heard())
     }
 
     @Test
@@ -168,18 +176,18 @@ class TrainingWeeksScreenTest : RealApp() {
         store.putBeats(at(0) + 7_200, 40 to 100, sport = RIDE)
         store.putBeats(at(1), 50 to 150)
         page()
-        says("160 pontos")
-        says("Treinos da semana")
+        assertExactly("160 pontos")
+        assertExactly("Treinos da semana")
         assertTrue(row("Corrida ao ar livre").endsWith("120 pontos"))
         tap("Duração")
         assertTrue(row("Ciclismo ao ar livre").endsWith("40 min"))
         tap("Esforço")
         assertTrue(row("Ciclismo ao ar livre").endsWith("40 pontos"))
         tap("Ciclismo ao ar livre")
-        says("Esforço 40 pontos 1 ponto por minuto na zona 1, até 5 na zona 5")
+        assertExactly("Esforço 40 pontos 1 ponto por minuto na zona 1, até 5 na zona 5")
         // Which one that is stands beside its name.
-        says("1 · Leve")
-        says("5 · VO₂ máximo")
+        assertExactly("1 · Leve")
+        assertExactly("5 · VO₂ máximo")
     }
 
     @Test
@@ -192,7 +200,7 @@ class TrainingWeeksScreenTest : RealApp() {
         tap("Ciclismo ao ar livre")
         assertTrue(row("Esta semana"), row("Esta semana").startsWith("Esta semana 40 min 1 treino"))
         tap("Esta semana")
-        says("40 pontos")
+        assertExactly("40 pontos")
         assertFalse(sees("Todos os treinos"))
         assertFalse(sees("Corrida ao ar livre"))
     }
@@ -201,7 +209,7 @@ class TrainingWeeksScreenTest : RealApp() {
     fun `without a heart rate only the time is added up`() {
         store.putDone(at(0), RUN, seconds = 1_800)
         page()
-        says("30 min")
+        assertExactly("30 min")
         assertSees("Nenhum treino destas semanas tem batimento")
         for (gone in listOf("pontos", "Zonas 4 e 5", "Tempo em cada zona")) assertFalse(gone, sees(gone))
     }
@@ -212,7 +220,7 @@ class TrainingWeeksScreenTest : RealApp() {
         open(height = 6000)
         runBlocking { app.features.update { it.copy(profile = null) } }
         go(Route.TrainingWeeks())
-        says("30 min")
+        assertExactly("30 min")
         assertSees("o app precisa das suas zonas de frequência cardíaca")
         tap("Preencher o perfil")
         assertSees("Definir perfil e metas")
@@ -224,15 +232,15 @@ class TrainingWeeksScreenTest : RealApp() {
         store.putDone(at(0), RUN, seconds = 3_600)
         store.putSamples(at(0), List(181) { HealthStore.Sample(at(0) + it * 10, 150, null, null) })
         page()
-        says("120 pontos")
-        says("Só 50% do tempo de treino tem batimento, então o número real pode ser maior.")
+        assertExactly("120 pontos")
+        assertExactly("Só 50% do tempo de treino tem batimento, então o número real pode ser maior.")
         assertTrue(tips("Esforço por semana").last(), tips("Esforço por semana").last().endsWith(" · pelo menos 120 pontos"))
         assertEquals("Sem batimento 30 min · 6% nas 12 semanas 50%", row("Sem batimento"))
         tap("Duração")
-        says("1h 00m")
+        assertExactly("1h 00m")
         assertFalse("nothing is missing of the time", sees("o número real pode ser maior"))
         tap("Corrida ao ar livre")
-        says("Esforço 120 pontos Só 50% do treino tem batimento, então foi pelo menos isso")
+        assertExactly("Esforço 120 pontos Só 50% do treino tem batimento, então foi pelo menos isso")
     }
 
     @Test

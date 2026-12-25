@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.chartCard
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.standingOut
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.formatMinutes
@@ -57,7 +58,7 @@ internal fun WorkoutCaloriesCard(calories: WorkoutCalories, active: Int, total: 
         LabelsAlong(listOf(clock(0), clock(minOf(rates.size * calories.stretchS, length))), Omb.text.meta, c.textSecondary)
         val more = total != null && total > active
         if (more) Text(stringResource(R.string.wcal_of_total, count(active), count(total)), style = Omb.text.rowSub, color = c.textSecondary)
-        usual?.let { Text(stringResource(R.string.wcal_usual, rate(it.perMinute), it.workouts), style = Omb.text.rowSub, color = c.textSecondary) }
+        usual?.let { Text(stringResource(R.string.wcal_usual, rate(it.perMinute), counted(R.plurals.count_workouts, it.workouts)), style = Omb.text.rowSub, color = c.textSecondary) }
         Explain(
             *listOfNotNull(
                 stringResource(R.string.wcal_how),
