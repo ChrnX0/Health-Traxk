@@ -99,9 +99,9 @@ fun CardHeader(title: String, note: String? = null) = TextWithSide(
 @Composable
 fun noteStyle() = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold)
 
-/** A small figure card in a 2-up grid (Distance, Active calories…). */
+/** A small figure card in a 2-up grid (Distance, Active calories…), with what there is to say of the figure [under] it. */
 @Composable
-fun StatCard(@DrawableRes icon: Int, label: String, value: String, modifier: Modifier = Modifier, tint: Color = Omb.colors.primary) {
+fun StatCard(@DrawableRes icon: Int, label: String, value: String, modifier: Modifier = Modifier, tint: Color = Omb.colors.primary, under: @Composable () -> Unit = {}) {
     val c = Omb.colors
     Column(
         modifier.clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).padding(16.dp),
@@ -112,6 +112,7 @@ fun StatCard(@DrawableRes icon: Int, label: String, value: String, modifier: Mod
             Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.text)
         }
         Text(value, style = OmbType.figureM.copy(fontSize = OmbType.figureL.fontSize * 0.75f), color = c.text)
+        under()
     }
 }
 

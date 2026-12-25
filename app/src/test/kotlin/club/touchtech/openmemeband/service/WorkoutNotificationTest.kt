@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
+import android.text.format.DateFormat
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.LinkState
@@ -17,6 +19,7 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
 import club.touchtech.openmemeband.ui.nav.Tab
 import java.time.Duration
+import java.util.Date
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -185,6 +188,61 @@ class WorkoutNotificationTest {
         assertNotNull("each step of the reconnecting says it again", shown())
         pass(600)
         assertNull(shown())
+    }
+
+    /** The time of day of [at]. The clock on the wall stands still here while the phone's own goes on, so a few seconds may pass. */
+    private fun since(at: Long) = (0..5).map {
+        DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - at) + it * 1_000))
+    }
+
+    /** First the pulse is missed, and a minute later the phone finds out that nobody answers. It is one silence, with one beginning. */
+    private fun TestScope.fallsSilent(hub: HealthHub, tell: () -> Unit) {
+        pass(20) {
+            tell()
+            link.heardAt = SystemClock.elapsedRealtime()
+        }
+        val last = SystemClock.elapsedRealtime()
+        pass(95)
+        assertTrue("${since(last)}: ${words()}", words()?.contains("Sem batimentos") == true)
+        link.isReady = false
+        link.state.value = LinkState.Waiting(null, 0)
+        hub.onDisconnected()
+        pass(5)
+        assertTrue("${since(last)}: ${words()}", since(last).any { "Sem contato com a pulseira desde $it" in words()!! })
+    }
+
+    @Test
+    fun `without a pulse and then without the band, it says the same since when`() = runTest {
+        val hub = hub()
+        hub.strength()
+        fallsSilent(hub) { hub.pulse(128) }
+    }
+
+    @Test
+    fun `and so it does of one that sends its own numbers`() = runTest {
+        val hub = hub()
+        hub.strength()
+        fallsSilent(hub) { hub.counts(128) }
+    }
+
+    @Test
+    fun `and of one begun on the phone`() = runTest {
+        val hub = hub()
+        hub.begun()
+        fallsSilent(hub) { hub.counts(128) }
+    }
+
+    @Test
+    fun `the next one begun on the phone waits for its first pulse, whatever the one before had`() = runTest {
+        val hub = hub()
+        hub.begun()
+        pass(20) { hub.counts(128) }
+        hub.phone.finish()
+        hub.onBand(Incoming.Workout(WorkoutMessage.Answer(0)))
+        pass(60)
+        hub.begun()
+        pass(5)
+        assertTrue(words()!!, "Esperando os batimentos" in words()!!)
     }
 
     @Test

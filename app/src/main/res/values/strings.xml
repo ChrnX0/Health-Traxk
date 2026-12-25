@@ -26,7 +26,7 @@
     <string name="traxk_sleep_complete_stages">Averages use %1$s with all stages recorded.</string>
     <string name="traxk_sleep_missing_dates">Days without a sleep record</string>
     <string name="traxk_sleep_missing_dates_note">The band may not have been worn, may not have detected sleep, or may not have synced yet.</string>
-    <string name="traxk_sleep_oxygen_night_average">Recorded overnight average: %1$d%%.</string>
+    <string name="traxk_sleep_oxygen_night_average">Recorded average: %1$d%%.</string>
     <string name="traxk_sleep_oxygen_day_average">Average of this day’s readings during sleep: %1$d%%.</string>
     <string name="traxk_sleep_oxygen_day_below">In this day’s portion of sleep, below %3$d%%: %1$d of %2$s.</string>
     <string name="traxk_today_customize">Choose summary cards</string>

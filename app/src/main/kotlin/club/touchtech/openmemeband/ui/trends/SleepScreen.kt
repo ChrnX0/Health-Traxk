@@ -636,9 +636,10 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     val flow = remember(period, start) { sleepVm.period(period, start) }
                     val initial = remember(period, start) { sleepVm.cachedPeriod(period, start) }
                     val pd by flow.collectAsStateWithLifecycle(initial)
+                    val usual by remember(period, start) { sleepVm.usualAverages(period, start) }.collectAsStateWithLifecycle(emptyMap())
                     PageCards {
                         val p = pd ?: return@PageCards
-                        sleepPeriod(p, goalHours, today, selectedDate) { picked ->
+                        sleepPeriod(p, usual, goalHours, today, selectedDate) { picked ->
                             shownDay = picked.toEpochDay()
                             period = Period.DAY
                         }

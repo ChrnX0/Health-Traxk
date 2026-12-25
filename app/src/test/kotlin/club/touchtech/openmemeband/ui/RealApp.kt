@@ -456,6 +456,9 @@ abstract class RealApp {
     /** As [nodes], with each text on its own, also those that a button or a chart is read out together with. */
     protected fun parts(): List<SemanticsNode> = windows().reversed().flatMap(::found).flatMap { apart(it.semanticsOwner.unmergedRootSemanticsNode) }
 
+    /** Whether [n] is on the page in front. Those beside it may be ready too, outside the window and with buttons of their own. */
+    protected fun inWindow(n: SemanticsNode): Boolean = n.positionInRoot.x in 0f..<(n.root as View).width.toFloat()
+
     /** What a finger reaches: an open sheet, question or menu takes every tap, and nothing behind it gets one. */
     protected fun inFront(): List<SemanticsNode> = windows().lastOrNull()?.let(::within).orEmpty()
 
