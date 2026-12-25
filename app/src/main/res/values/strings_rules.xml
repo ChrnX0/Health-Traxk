@@ -8,7 +8,7 @@
     <string name="rules_add_sub">Pick one. You can change its words afterwards.</string>
     <string name="rules_add_none">You already have every ready-made rule. Change the words of one of yours, and its first version comes back here.</string>
     <string name="rules_delete">Delete the rule: %1$s</string>
-    <string name="rules_delete_question">Delete this rule?</string>
+    <string name="rules_delete_question">Delete the rule “%1$s”?</string>
     <string name="rules_row_none">None on</string>
     <string name="rules_sentence_when">When I %1$s, %2$s.</string>
     <string name="rules_sentence_meeting">%1$s before a meeting, and until it ends, %2$s.</string>

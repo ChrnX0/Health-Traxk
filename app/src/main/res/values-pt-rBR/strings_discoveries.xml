@@ -103,8 +103,8 @@
     <string name="disc_trial_followed">Segui o plano</string>
     <string name="disc_trial_no_peeking">O resultado só aparece no fim: olhar antes faz sorte parecer efeito.</string>
     <string name="disc_trial_stop">Encerrar o teste</string>
-    <string name="disc_trial_delete">Apagar</string>
-    <string name="disc_trial_delete_title">Apagar este teste?</string>
+    <string name="disc_trial_delete">Excluir</string>
+    <string name="disc_trial_delete_title">Excluir este teste?</string>
     <string name="disc_trial_delete_body">O sorteio e suas marcações são apagados. Suas noites ficam.</string>
     <string name="disc_trial_pair">%1$s e %2$s</string>
     <string name="disc_trial_not_enough">Não sei: são precisos %2$d\u00A0blocos com leitura dos dois lados, e este teste tem %1$d.</string>

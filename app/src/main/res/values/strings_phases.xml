@@ -565,6 +565,7 @@
     <string name="traxk_strength_remove_set">Remove set</string>
     <string name="traxk_strength_recorded">Recorded at the same time</string>
     <string name="traxk_strength_delete">Delete session</string>
+    <string name="traxk_strength_delete_q">Delete this session?</string>
     <string name="traxk_strength_delete_body">The sets you wrote down will be removed from this phone. Workouts recorded by the band stay.</string>
     <string name="traxk_strength_rest">Rest: %1$s</string>
     <string name="traxk_strength_rest_over">Ready: %1$s of rest</string>
@@ -661,6 +662,7 @@
     <string name="traxk_perm_ai_none">No key saved</string>
     <string name="traxk_perm_ai_some">Key saved</string>
     <string name="traxk_perm_ai_remove">Remove saved AI keys</string>
+    <string name="traxk_perm_ai_remove_q">Remove the saved AI keys?</string>
     <string name="traxk_perm_ai_remove_body">The keys saved on this phone are erased. To ask an AI again you will need to type a key. The key stays valid at the provider until you revoke it there.</string>
     <string name="traxk_keep_title">How long to keep things</string>
     <string name="traxk_keep_sub">Logs, AI requests, exported copies and raw files</string>
@@ -678,7 +680,7 @@
     <string name="traxk_keep_confirm">Delete older items?</string>
     <string name="traxk_keep_confirm_body">Everything of this kind older than %1$d\u00A0days is deleted now, and then once a day. This can’t be undone.</string>
     <string name="traxk_keep_count">Items that would go now: %1$,d.</string>
-    <string name="traxk_keep_confirm_button">Apply this period</string>
+    <string name="traxk_keep_confirm_button">Delete the older ones</string>
     <string name="traxk_keep_backups">Google Drive holds a single backup that each new one replaces, and backups saved to a file are yours to delete, so neither has a period here.</string>
     <string name="traxk_report_title">Diagnostic report</string>
     <string name="traxk_report_intro">Choose what goes in. Each part is shown exactly as it will be shared; the app version and the time always go with it.</string>
@@ -717,7 +719,7 @@
     <string name="traxk_guide_task_second">Second opinion: %1$s, %2$s</string>
     <string name="traxk_guide_forget">Forget these choices</string>
     <string name="traxk_guide_reset">Reset topics, frequency and tone</string>
-    <string name="traxk_guide_reset_q">Go back to the first topics, frequency and tone?</string>
+    <string name="traxk_guide_reset_q">Reset the topics, frequency and tone to the first ones?</string>
     <string name="traxk_guide_reset_yes">Reset</string>
     <string name="traxk_guide_reset_done">Topics, frequency and tone reset</string>
     <string name="traxk_guide_one_topic">One topic always stays on. To get no summary at all, turn off the morning notification.</string>
@@ -980,7 +982,7 @@
     <string name="traxk_share_note">For the other app: address content://%1$s/steps, with the key as the only selection argument. Optional from and to in Unix seconds. Routes, notes and cycle data are never shared.</string>
     <string name="traxk_share_detail">Can read: %1$s. Data since %2$s. Good until %3$s.</string>
     <string name="traxk_share_revoke">Take the key back</string>
-    <string name="traxk_share_revoke_q">Revoke the key of “%1$s”? The app that uses it stops reading at once.</string>
+    <string name="traxk_share_revoke_q">Take back the key of “%1$s”? The app that uses it stops reading at once.</string>
     <string name="traxk_share_forget">Remove from the list</string>
     <string name="traxk_share_who">Which app is it for?</string>
     <string name="traxk_share_valid">The key works for</string>

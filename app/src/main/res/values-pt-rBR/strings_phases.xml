@@ -31,7 +31,7 @@
     <string name="traxk_diary_factors">Fatores de ontem</string>
     <string name="traxk_diary_note">Nota curta (opcional)</string>
     <string name="traxk_diary_save">Salvar diário</string>
-    <string name="traxk_diary_clear">Apagar registro</string>
+    <string name="traxk_diary_clear">Excluir registro</string>
     <string name="traxk_diary_factor_caffeine">Cafeína tarde</string>
     <string name="traxk_diary_factor_workout">Treino tarde</string>
     <string name="traxk_diary_factor_stress">Estresse</string>
@@ -306,7 +306,7 @@
     <string name="phase9_tools_title">Ferramentas de saúde</string>
     <string name="phase9_tools_intro">Planeje a hora de dormir, meça os batimentos em repouso ou prepare um relatório para compartilhar.</string>
     <string name="phase9_routine_permission">Permita notificações nas configurações do Android para ativar o lembrete.</string>
-    <string name="phase9_rest_delete">Apagar a medição salva</string>
+    <string name="phase9_rest_delete">Excluir a medição salva</string>
     <string name="phase9_report_loading">Lendo seus registros…</string>
     <string name="phase9_report_choose_nights">Escolher noites individuais</string>
     <string name="phase9_report_hide_nights">Ocultar seleção de noites</string>
@@ -566,6 +566,7 @@
     <string name="traxk_strength_remove_set">Remover série</string>
     <string name="traxk_strength_recorded">Registrado no mesmo horário</string>
     <string name="traxk_strength_delete">Excluir sessão</string>
+    <string name="traxk_strength_delete_q">Excluir esta sessão?</string>
     <string name="traxk_strength_delete_body">As séries anotadas serão removidas deste celular. Os treinos gravados pela pulseira ficam.</string>
     <string name="traxk_strength_rest">Descanso: %1$s</string>
     <string name="traxk_strength_rest_over">Pronto: %1$s de descanso</string>
@@ -591,7 +592,7 @@
     <string name="traxk_symptom_slight">leve</string>
     <string name="traxk_symptom_strong">forte</string>
     <string name="traxk_symptom_level">intensidade %1$d de 5</string>
-    <string name="traxk_symptom_delete">Apagar do diário</string>
+    <string name="traxk_symptom_delete">Excluir do diário</string>
     <string name="traxk_symptom_compare">Ao lado das suas medições</string>
     <string name="traxk_symptom_sleep">Sono da noite anterior</string>
     <string name="traxk_symptom_rest">Frequência em repouso</string>
@@ -612,15 +613,15 @@
     <string name="traxk_tip_no_change">Não fez diferença</string>
     <string name="traxk_tip_not_practical">Não deu para fazer</string>
     <string name="traxk_tip_later">Perguntar em 7\u00A0dias</string>
-    <string name="traxk_tip_delete">Apagar dica</string>
+    <string name="traxk_tip_delete">Excluir dica</string>
     <string name="traxk_tip_note">Quando chegar o dia, a pergunta aparece na tela Hoje. As dicas ficam neste celular e nos seus backups.</string>
     <string name="traxk_pause_title">Pausas nas metas</string>
     <string name="traxk_pause_from">A partir de</string>
     <string name="traxk_pause_days">Dias</string>
     <string name="traxk_pause_reason">Motivo (opcional)</string>
     <string name="traxk_pause_add">Adicionar pausa</string>
-    <string name="traxk_pause_delete">Apagar pausa</string>
-    <string name="traxk_pause_delete_q">Apagar esta pausa? As metas desses dias voltam a contar.</string>
+    <string name="traxk_pause_delete">Excluir pausa</string>
+    <string name="traxk_pause_delete_q">Excluir esta pausa? As metas desses dias voltam a contar.</string>
     <string name="traxk_pause_note">Dias em pausa não contam nem a favor nem contra as metas no Histórico. Passos, sono e o resto continuam registrados, e a pulseira mantém as metas dela.</string>
     <string name="traxk_pause_today">Metas em pausa neste dia</string>
     <string name="traxk_pause_trend">Dias em pausa fora da conta: %1$d</string>
@@ -640,7 +641,7 @@
     <string name="traxk_breath_discard">Não salvar</string>
     <string name="traxk_breath_left">Tempo restante: %1$s</string>
     <string name="traxk_breath_past">Sessões anteriores</string>
-    <string name="traxk_breath_delete">Apagar sessão</string>
+    <string name="traxk_breath_delete">Excluir sessão</string>
     <string name="traxk_breath_change">tensão %1$d\u00A0→ %2$d</string>
     <string name="traxk_breath_bpm">%1$d\u00A0→ %2$d\u00A0bpm</string>
     <string name="traxk_breath_note">Respire de forma confortável e pare se sentir tontura. A frequência cardíaca só aparece quando a pulseira envia leituras ao vivo.</string>
@@ -662,6 +663,7 @@
     <string name="traxk_perm_ai_none">Nenhuma chave salva</string>
     <string name="traxk_perm_ai_some">Chave salva</string>
     <string name="traxk_perm_ai_remove">Remover chaves de IA salvas</string>
+    <string name="traxk_perm_ai_remove_q">Remover as chaves de IA salvas?</string>
     <string name="traxk_perm_ai_remove_body">As chaves salvas neste celular são apagadas. Para consultar uma IA de novo, será preciso digitar uma chave. A chave continua válida no provedor até você revogá-la lá.</string>
     <string name="traxk_keep_title">Por quanto tempo guardar</string>
     <string name="traxk_keep_sub">Registros, consultas à IA, cópias exportadas e arquivos brutos</string>
@@ -679,7 +681,7 @@
     <string name="traxk_keep_confirm">Apagar os itens mais antigos?</string>
     <string name="traxk_keep_confirm_body">Tudo deste tipo com mais de %1$d\u00A0dias é apagado agora e, depois, uma vez por dia. Não dá para desfazer.</string>
     <string name="traxk_keep_count">Itens que sairiam agora: %1$,d.</string>
-    <string name="traxk_keep_confirm_button">Aplicar este prazo</string>
+    <string name="traxk_keep_confirm_button">Apagar os mais antigos</string>
     <string name="traxk_keep_backups">O Google Drive guarda uma única cópia, substituída a cada backup, e os backups salvos em arquivo ficam sob seu controle. Por isso nenhum dos dois tem prazo aqui.</string>
     <string name="traxk_report_title">Relatório de diagnóstico</string>
     <string name="traxk_report_intro">Escolha o que entra. Cada parte aparece exatamente como será compartilhada; a versão do app e a hora sempre vão junto.</string>
@@ -718,7 +720,7 @@
     <string name="traxk_guide_task_second">Segunda opinião: %1$s, %2$s</string>
     <string name="traxk_guide_forget">Esquecer estas escolhas</string>
     <string name="traxk_guide_reset">Restaurar temas, frequência e tom</string>
-    <string name="traxk_guide_reset_q">Voltar aos temas, à frequência e ao tom iniciais?</string>
+    <string name="traxk_guide_reset_q">Restaurar os temas, a frequência e o tom iniciais?</string>
     <string name="traxk_guide_reset_yes">Restaurar</string>
     <string name="traxk_guide_reset_done">Temas, frequência e tom restaurados</string>
     <string name="traxk_guide_one_topic">Um tema sempre fica ligado. Para não receber nenhum resumo, desative a notificação da manhã.</string>
@@ -1064,10 +1066,10 @@
     <string name="traxk_file_no_switch">A pulseira não trocou o mostrador</string>
     <string name="traxk_file_styling">Trocando o estilo</string>
     <string name="traxk_file_no_style">A pulseira não trocou o estilo</string>
-    <string name="traxk_file_deleting">Apagando o mostrador</string>
-    <string name="traxk_file_face_locked">Este mostrador não pode ser apagado</string>
-    <string name="traxk_file_no_delete">A pulseira não apagou o mostrador</string>
-    <string name="traxk_file_face_deleted">Mostrador apagado</string>
+    <string name="traxk_file_deleting">Excluindo o mostrador</string>
+    <string name="traxk_file_face_locked">Este mostrador não pode ser excluído</string>
+    <string name="traxk_file_no_delete">A pulseira não excluiu o mostrador</string>
+    <string name="traxk_file_face_deleted">Mostrador excluído</string>
     <string name="traxk_file_removing">Removendo o app</string>
     <string name="traxk_file_app_locked">Este app vem com a pulseira e não pode ser removido</string>
     <string name="traxk_file_app_still">O app continua na pulseira</string>
@@ -1091,10 +1093,10 @@
     <string name="traxk_file_sending">Enviando</string>
     <string name="traxk_file_going_on">Continuando de onde parou</string>
     <string name="traxk_file_busy">A pulseira está ocupada. Tente de novo daqui a pouco</string>
-    <string name="traxk_file_no_room_one">Não há espaço na pulseira. Apague um mostrador e tente de novo.</string>
-    <string name="traxk_file_no_room">Não há espaço na pulseira. Apague alguns mostradores e tente de novo.</string>
+    <string name="traxk_file_no_room_one">Não há espaço na pulseira. Exclua um mostrador e tente de novo.</string>
+    <string name="traxk_file_no_room">Não há espaço na pulseira. Exclua alguns mostradores e tente de novo.</string>
     <string name="traxk_file_low_battery">A bateria da pulseira está fraca demais</string>
-    <string name="traxk_file_too_many">A pulseira não aceita mais mostradores. Apague um antes.</string>
+    <string name="traxk_file_too_many">A pulseira não aceita mais mostradores. Exclua um antes.</string>
     <string name="traxk_file_face_installed">Mostrador instalado: %1$s</string>
     <string name="traxk_file_app_installed">App instalado: %1$s</string>
     <string name="traxk_file_app_refused">A pulseira recusou (código %1$d). Ela pode estar ocupada ou sem espaço.</string>

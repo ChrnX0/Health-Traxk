@@ -158,7 +158,7 @@ class OneStopEachTest : WholeTexts() {
         assertTrue("${app.features.state.value.dailyGoals}", await { app.features.state.value.dailyGoals.map { it.kind } == listOf(GoalKind.SLEEP, GoalKind.CALORIES) })
     }
 
-    /** Its sentence is said once, where its words are. */
+    /** Its sentence is said once, where its words are, and again where it is asked whether to delete it: two rules may begin alike. */
     @Test
     fun `a rule is turned and deleted by when it acts`() {
         val rules = app.features.automations
@@ -168,10 +168,15 @@ class OneStopEachTest : WholeTexts() {
         go(Route.Automations)
         assertHeard("Quando eu começar um treino, deixe passar só chamadas.")
         assertHeard("Quando eu começar um treino")
-        assertHeard("Apagar a regra: Quando eu começar um treino")
+        assertHeard("Excluir a regra: Quando eu começar um treino")
         tap("Quando eu começar um treino")
         assertTrue("still on", await { rules.view.value?.rules?.single()?.enabled == false })
         assertEquals(emptyList<String>(), scraps())
+        tap("Excluir a regra: Quando eu começar um treino")
+        assertSees("Excluir a regra “Quando eu começar um treino, deixe passar só chamadas”?")
+        assertEquals(emptyList<String>(), scraps())
+        tap("Excluir")
+        assertTrue("still there", await { rules.view.value?.rules?.isEmpty() == true })
     }
 
     @Test

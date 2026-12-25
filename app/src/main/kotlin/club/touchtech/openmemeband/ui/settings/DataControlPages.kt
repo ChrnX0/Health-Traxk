@@ -152,7 +152,7 @@ internal fun PermissionHistoryPage() {
     }
     if (removingKeys) {
         ConfirmSheet(
-            title = stringResource(R.string.traxk_perm_ai_remove),
+            title = stringResource(R.string.traxk_perm_ai_remove_q),
             body = stringResource(R.string.traxk_perm_ai_remove_body),
             action = stringResource(R.string.traxk_perm_ai_remove),
             onDismiss = { removingKeys = false },

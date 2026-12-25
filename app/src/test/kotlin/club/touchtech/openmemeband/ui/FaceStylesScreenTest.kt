@@ -247,7 +247,7 @@ class FaceStylesScreenTest : RealApp() {
         }
         val busy = "A pulseira está ocupada. Tente de novo daqui a pouco"
         assertEquals(
-            mapOf(1 to busy, 2 to busy, 3 to "Não há espaço na pulseira. Apague alguns mostradores e tente de novo.", 4 to "A bateria da pulseira está fraca demais", 5 to "A pulseira recusou o envio (erro 5)"),
+            mapOf(1 to busy, 2 to busy, 3 to "Não há espaço na pulseira. Exclua alguns mostradores e tente de novo.", 4 to "A bateria da pulseira está fraca demais", 5 to "A pulseira recusou o envio (erro 5)"),
             said,
         )
     }

@@ -332,14 +332,18 @@ class WholeNamesTest : WholeTexts() {
         wholeAtEverySize(Route.AppRules(CHAT), "Regras de Assistente de Configuração do Samsung Galaxy Watch Active")
     }
 
-    /** One of each kind, with the one a Band 10 can't serve, which tells what does the same there. */
+    /** One of each kind, with the one a Band 10 can't serve, which tells what does the same there, and the question that names all of a rule before it goes. */
     @Test
     fun `every rule is whole, and why one never acts`() {
         val rules = listOf(Trigger.TookOff, Trigger.FellAsleep, Trigger.WorkoutStarted, Trigger.BeforeMeeting(10), Trigger.HeartHigh(110, 5))
             .mapIndexed { i, trigger -> AutomationRule("$i", trigger, Action.LetThrough(Audience.PEOPLE), listOf("Mariana do Consultório", "Francisco")) }
         await { app.features.automations.view.value != null }
         app.features.automations.edit { rules }
-        wholeAtEverySize(Route.Automations, "não avisa o app quando sai do pulso") { assertSees("com “Só com a pulseira no corpo” ligado") }
+        wholeAtEverySize(Route.Automations, "não avisa o app quando sai do pulso") {
+            assertSees("com “Só com a pulseira no corpo” ligado")
+            tap("Excluir a regra: Quando eu tirar a pulseira")
+            assertSees("Excluir a regra “Quando eu tirar a pulseira, deixe passar só Mariana do Consultório e Francisco”?")
+        }
     }
 
     @Test

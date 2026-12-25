@@ -501,9 +501,9 @@
     <string name="cycle_band_reminders_sub">3\u00A0dias antes da menstruação e 1\u00A0dia antes da ovulação e da janela fértil</string>
     <string name="cycle_band_sent">Enviado à pulseira.</string>
     <string name="cycle_band_took">A pulseira tinha alterações mais recentes. Elas já estão aqui.</string>
-    <string name="cycle_clear">Excluir todos os dados do ciclo</string>
-    <string name="cycle_clear_q">Excluir deste celular todas as menstruações e configurações registradas e desativar o acompanhamento?</string>
-    <string name="cycle_cleared">Dados do ciclo excluídos</string>
+    <string name="cycle_clear">Apagar todos os dados do ciclo</string>
+    <string name="cycle_clear_q">Apagar deste celular todas as menstruações e configurações registradas e desativar o acompanhamento?</string>
+    <string name="cycle_cleared">Dados do ciclo apagados</string>
     <string name="cycle_cycle_length">Duração do ciclo</string>
     <plurals name="cycle_days">
         <item quantity="one">%d\u00A0dia</item>

@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.holding
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -318,5 +319,25 @@ class StringsTest {
             (strings(folder) - "today_date_range").filterValues(wrong::containsMatchIn).map { (name, text) -> "$folder $name: $text" }
         }
         assertEquals("shortRange() or a text joins the two ends in", "", (code + texts).joinToString("\n"))
+    }
+
+    /** "Apagar esta regra?" over a button that says "Excluir": whoever reads only the button has to know what was asked. */
+    @Test
+    fun `the button of a question says what was asked`() {
+        fun String.inside(): String {
+            var open = 1
+            return takeWhile { open += if (it == '(') 1 else if (it == ')') -1 else 0; open > 0 }
+        }
+        fun String.text(part: String) = Regex("\\b(?:$part) = [^=]*?R\\.string\\.(\\w+)").find(this)?.groupValues?.get(1)
+        val asked = File(res.parentFile, "kotlin").walk().filter { it.extension == "kt" }
+            .flatMap { it.readText().split(Regex("\\b(?:ConfirmDialog|ConfirmSheet|OmbDialog)\\(")).drop(1) }.map { it.inside() }
+            .mapNotNull { window -> window.text("question|title")?.let { it to (window.text("confirm|action|confirmButton") ?: return@mapNotNull null) } }.toList()
+        assertTrue("${asked.size} windows", asked.size > 15)
+        val found = listOf("values", "values-pt-rBR").flatMap { folder ->
+            val texts = strings(folder)
+            asked.map { (question, button) -> texts.getValue(question) to texts.getValue(button) }
+                .filter { (question, button) -> "?" in question && !question.contains(button.substringBefore(' '), ignoreCase = true) }.map { (question, button) -> "$folder: $question [$button]" }
+        }
+        assertEquals("", found.joinToString("\n"))
     }
 }
