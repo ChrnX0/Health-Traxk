@@ -587,7 +587,8 @@ private fun factorName(key: String?): String = when (key) {
 @Composable
 private fun ExperimentNights(title: String, days: List<Long>, minutes: Map<Long?, Int?>) {
     val date = ShortDate.WEEKDAY.format(uiLocale())
-    val lines = days.map { day -> "${date.format(LocalDate.ofEpochDay(day))}: ${minutes[day]?.let { hm(it) } ?: "—"}" }
+    val none = stringResource(R.string.no_data)
+    val lines = days.map { day -> "${date.format(LocalDate.ofEpochDay(day))}: ${minutes[day]?.let { hm(it) } ?: none}" }
     Text("$title (${days.size})", style = Omb.text.meta, color = Omb.colors.text)
     if (lines.isNotEmpty()) WholeLines(lines.joinToString("\n"), Omb.text.meta, Omb.colors.textSecondary)
 }

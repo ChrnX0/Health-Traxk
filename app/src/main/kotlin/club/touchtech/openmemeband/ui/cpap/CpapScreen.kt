@@ -218,6 +218,7 @@ private fun LastNights(nights: List<CpapSummary>, ending: LocalDate) = Card {
     )
     val name = stringResource(R.string.cpap_use_chart)
     val none = stringResource(R.string.cpap_no_night)
+    val unread = stringResource(R.string.no_data)
     val most = maxOf(FULL_NIGHT_MIN, used.maxOrNull() ?: 0).toFloat()
     Text(name, Modifier.padding(top = 6.dp), style = Omb.text.rowSub, color = c.textSecondary)
     DayBars(
@@ -231,7 +232,7 @@ private fun LastNights(nights: List<CpapSummary>, ending: LocalDate) = Card {
         stub = c.sleep.copy(alpha = 0.18f),
     ) { i ->
         evenings.getOrNull(i)?.let { evening ->
-            val said = if (evening in of) of[evening]?.usageMinutes?.let { hm(it) } ?: "—" else none
+            val said = if (evening in of) of[evening]?.usageMinutes?.let { hm(it) } ?: unread else none
             stringResource(R.string.today_sub, date.format(evening.plusDays(1)), said)
         }
     }
@@ -260,9 +261,15 @@ private fun Account(state: MyAirSyncer.State, onRead: () -> Unit, onSignOut: () 
 
 @Composable
 private fun NightRow(night: CpapSummary, onClick: () -> Unit) {
-    val use = night.usageMinutes?.let { hm(it) } ?: "—"
+    val use = night.usageMinutes?.let { hm(it) }
+    val events = night.ahi?.let { oneDecimal(it) }
+    val said = when {
+        use != null && events != null -> stringResource(R.string.cpap_row, use, events)
+        events != null -> stringResource(R.string.control_value, stringResource(R.string.cpap_events_hour), events)
+        else -> use ?: stringResource(R.string.today_no_readings)
+    }
     ListRow(
-        nightName(night.evening), night.ahi?.let { stringResource(R.string.cpap_row, use, oneDecimal(it)) } ?: use, onClick = onClick,
+        nightName(night.evening), said, onClick = onClick,
         trailing = { Icon(painterResource(R.drawable.ic_chevron_right), null, tint = Omb.colors.textSecondary) },
     )
 }

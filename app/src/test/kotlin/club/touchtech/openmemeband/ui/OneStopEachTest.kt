@@ -358,7 +358,7 @@ class OneStopEachTest : WholeTexts() {
         app.features.update { it.copy(weatherOn = true, weatherPlace = WeatherPlace("Curitiba, PR, Brasil", -25.44, -49.28)) }
         show()
         go(Route.WeatherMusic)
-        assertTrue("${heard()}", await { heard().any { it.startsWith("Curitiba, PR, Brasil · agora, –°, ") } })
+        assertTrue("${heard()}", await { heard().any { it.startsWith("Curitiba, PR, Brasil · agora, ") } })
     }
 
     /** What to do is said when it changes. A number each second would talk over it. */

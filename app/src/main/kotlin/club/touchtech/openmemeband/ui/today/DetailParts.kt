@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ChartScrub
@@ -103,7 +104,7 @@ fun noteStyle() = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold)
 
 /** A small figure card in a 2-up grid (Distance, Active calories…), with what there is to say of the figure [under] it. */
 @Composable
-fun StatCard(@DrawableRes icon: Int, label: String, value: String, modifier: Modifier = Modifier, tint: Color = Omb.colors.primary, under: @Composable () -> Unit = {}) {
+fun StatCard(@DrawableRes icon: Int, label: String, value: String?, modifier: Modifier = Modifier, tint: Color = Omb.colors.primary, under: @Composable () -> Unit = {}) {
     val c = Omb.colors
     Column(
         modifier.clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
@@ -113,7 +114,7 @@ fun StatCard(@DrawableRes icon: Int, label: String, value: String, modifier: Mod
             Icon(painterResource(icon), null, Modifier.size(16.dp), tint = tint)
             Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.text)
         }
-        Text(value, style = OmbType.figureM.copy(fontSize = OmbType.figureL.fontSize * 0.75f), color = c.text)
+        FigureText(value, OmbType.figureM.copy(fontSize = OmbType.figureL.fontSize * 0.75f), c.text)
         under()
     }
 }

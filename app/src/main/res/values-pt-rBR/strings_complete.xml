@@ -471,7 +471,6 @@
     <string name="bandsettings_weather_f_later">Vale no app agora, e na pulseira quando o clima estiver ligado com um lugar</string>
     <string name="bandsettings_weather_failed">A última atualização falhou</string>
     <string name="bandsettings_weather_humidity">Umidade %1$d%%</string>
-    <string name="bandsettings_weather_no_temp">–°</string>
     <string name="bandsettings_weather_on">Clima na pulseira</string>
     <string name="bandsettings_weather_on_sub">Agora, por hora e 7\u00A0dias\u00A0· atualizado a cada 30\u00A0min</string>
     <string name="bandsettings_weather_pick_place">Escolha um lugar para ver o clima na pulseira</string>
@@ -917,7 +916,6 @@
     <string name="trends_goal_hours">%1$d\u00A0h</string>
     <string name="trends_goal_row_desc">%1$s: meta atingida em %2$d de %3$s</string>
     <string name="trends_goal_row_unknown_desc">%1$s: ainda sem medição</string>
-    <string name="trends_goal_unknown">—</string>
     <string name="trends_highest_on">Maior valor em %1$s</string>
     <string name="trends_hours">%1$d\u00A0h</string>
     <string name="trends_hrv_night">Noite de %1$s</string>
@@ -935,7 +933,6 @@
         <item quantity="one">%1$d\u00A0noite</item>
         <item quantity="other">%1$d\u00A0noites</item>
     </plurals>
-    <string name="trends_none">—</string>
     <string name="trends_on_track">%1$s dentro da meta.</string>
     <string name="trends_percent">%1$d%%</string>
     <string name="trends_period_sub">%1$s\u00A0· %2$s</string>
@@ -1019,7 +1016,6 @@
     <string name="workouts_gpx">GPX</string>
     <string name="workouts_hr_avg_max">média\u00A0%1$d\u00A0· máx.\u00A0%2$d</string>
     <string name="workouts_live_bpm">bpm</string>
-    <string name="workouts_none">–</string>
     <string name="workouts_not_found">Este treino não está mais guardado no celular.</string>
     <string name="workouts_notif_open">Abrir</string>
     <string name="workouts_notif_text">Somente durante o treino</string>

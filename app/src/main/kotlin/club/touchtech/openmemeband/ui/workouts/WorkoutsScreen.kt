@@ -340,16 +340,15 @@ private fun LiveCard(gps: PhoneGps.State, lostAt: Long?, onPause: () -> Unit, on
                 if (gps.active) Icon(painterResource(R.drawable.ic_gps_fixed), null, Modifier.size(16.dp), tint = c.onPrimary)
             }
         }
-        val none = stringResource(R.string.workouts_none)
         Figures(
             listOf(
-                (pulse?.toString() ?: none) to stringResource(R.string.workouts_live_bpm),
+                pulse?.toString() to stringResource(R.string.workouts_live_bpm),
                 if (gps.active || (gps.distanceM ?: 0) > 0) {
-                    (gps.distanceM?.let { km(it, 2) } ?: none) to stringResource(R.string.workouts_unit_km)
+                    gps.distanceM?.let { km(it, 2) } to stringResource(R.string.workouts_unit_km)
                 } else {
-                    (gps.kcal?.let { count(it) } ?: none) to stringResource(R.string.workouts_unit_kcal)
+                    gps.kcal?.let { count(it) } to stringResource(R.string.workouts_unit_kcal)
                 },
-                (elapsed?.let { clock(it) } ?: none) to stringResource(R.string.workouts_unit_time),
+                elapsed?.let { clock(it) } to stringResource(R.string.workouts_unit_time),
             ),
             Omb.text.figureL, c.onPrimary, gap = 8.dp,
         )

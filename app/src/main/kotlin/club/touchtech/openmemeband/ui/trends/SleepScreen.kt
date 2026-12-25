@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.protocol.activity.SleptDay
 import club.touchtech.openmemeband.protocol.activity.SleepDebt
 import club.touchtech.openmemeband.protocol.activity.SleepNeed
 import club.touchtech.openmemeband.protocol.activity.TodayStory
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
@@ -1644,10 +1645,9 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, usua
 @Composable
 private fun Vitals(s: HealthStore.Sleep) {
     val c = Omb.colors
-    val none = stringResource(R.string.trends_none)
     EvenColumns(most = if (largeText) 1 else 2, gap = 12.dp) {
-        VitalTile(R.drawable.ic_favorite, s.avgHr?.let { stringResource(R.string.sleep_bpm, it) } ?: none, stringResource(R.string.sleep_avg_hr), c.heart)
-        VitalTile(R.drawable.ic_water_drop, s.avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: none, stringResource(R.string.sleep_avg_spo2), c.water)
+        VitalTile(R.drawable.ic_favorite, s.avgHr?.let { stringResource(R.string.sleep_bpm, it) }, stringResource(R.string.sleep_avg_hr), c.heart)
+        VitalTile(R.drawable.ic_water_drop, s.avgSpo2?.let { stringResource(R.string.trends_percent, it) }, stringResource(R.string.sleep_avg_spo2), c.water)
     }
 }
 
@@ -1674,13 +1674,13 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
 }
 
 @Composable
-private fun VitalTile(icon: Int, value: String, label: String, tint: Color) {
+private fun VitalTile(icon: Int, value: String?, label: String, tint: Color) {
     val c = Omb.colors
     Column(Modifier.clip(OmbShapes.group).background(c.surfaceContainer).saidAsOne().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(icon), null, Modifier.size(16.dp), tint = tint)
             Text(label, style = Omb.text.rowSub, color = c.textSecondary)
         }
-        Text(value, style = Omb.text.figureM, color = c.text)
+        FigureText(value, Omb.text.figureM, c.text)
     }
 }

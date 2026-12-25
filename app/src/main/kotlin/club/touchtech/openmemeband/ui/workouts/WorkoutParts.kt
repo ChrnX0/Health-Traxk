@@ -45,6 +45,8 @@ import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.FigureText
+import club.touchtech.openmemeband.ui.components.NO_FIGURE
 import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
@@ -148,17 +150,17 @@ internal fun MeasureGrid(cells: List<Measure>, maxColumns: Int, labelColor: Colo
 
 /** A figure with its unit underneath ("28:41" over "time"). */
 @Composable
-internal fun Figure(value: String, unit: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+internal fun Figure(value: String?, unit: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
     Column(modifier.saidAsOne()) {
-        Text(value, style = style, color = color, maxLines = 1)
+        FigureText(value, style, color, maxLines = 1)
         Text(unit, style = Omb.text.meta, color = color)
     }
 }
 
 /** [figures] side by side, or two to a row where one would be cut, such as the time of a workout of hours, or with large text. */
 @Composable
-internal fun Figures(figures: List<Pair<String, String>>, style: TextStyle, color: Color, gap: Dp) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val fit = fitSideBySide(figures.map { it.first }, style, maxWidth, gap, counting = true, labels = figures.map { it.second })
+internal fun Figures(figures: List<Pair<String?, String>>, style: TextStyle, color: Color, gap: Dp) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val fit = fitSideBySide(figures.map { it.first ?: NO_FIGURE }, style, maxWidth, gap, counting = true, labels = figures.map { it.second })
     val columns = if (largeText || !fit) 2 else figures.size
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         figures.chunked(columns).forEach { row ->

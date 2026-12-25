@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.ui.trends
 import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.semantics.semantics
+import club.touchtech.openmemeband.ui.components.FigureText
+import club.touchtech.openmemeband.ui.components.NO_FIGURE
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.nav.Navigator
@@ -495,7 +497,7 @@ private fun GoalRow(row: GoalDays, range: TrendRange, nameWidth: Dp, countStyle:
             }
             val count = @Composable { modifier: Modifier ->
                 Text(
-                    if (row.met == null) stringResource(R.string.trends_goal_unknown) else stringResource(R.string.trends_goal_count, row.count, days),
+                    if (row.met == null) NO_FIGURE else stringResource(R.string.trends_goal_count, row.count, days),
                     modifier, style = countStyle, color = c.text, textAlign = TextAlign.End, maxLines = 1,
                 )
             }
@@ -524,11 +526,7 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, usual: Personal
     ) {
         TileTitle(R.drawable.ic_bedtime, stringResource(R.string.trends_sleep_avg), c.sleep, c.text)
         val average = t.average { it.sleepMin }
-        Text(
-            average?.let { hm(it) } ?: stringResource(R.string.trends_none),
-            style = Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.025).em),
-            color = c.text,
-        )
+        FigureText(average?.let { hm(it) }, Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.025).em), c.text)
         AveragePlace(usual, average?.toDouble())
         val scored = scores.filterNotNull()
         val parts = listOfNotNull(
@@ -655,7 +653,7 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
     val max = maxOf(goal, bars.filterNotNull().maxOrNull() ?: 0).toFloat()
     Tile(modifier, onClick) {
         TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.trends_steps), c.water, c.text)
-        Text(t.dailyAverage { it.steps }?.let { numbers.format(it) } ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
+        FigureText(t.dailyAverage { it.steps }?.let { numbers.format(it) }, tileFigure, c.text, told = true)
         TileMeta(stringResource(averageLabel(t) { it.steps }))
         DayBars(
             values = bars,
@@ -691,7 +689,7 @@ private fun RestingTile(t: Trends, usual: PersonalRange?, modifier: Modifier, on
     Tile(modifier, onClick) {
         TileTitle(R.drawable.ic_favorite, stringResource(R.string.trends_resting_hr), c.heart, c.text)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(avg?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
+            FigureText(avg?.toString(), tileFigure, c.text, Modifier.alignByBaseline(), told = true)
             if (avg != null) Text(stringResource(R.string.trends_bpm), style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.textSecondary, modifier = Modifier.alignByBaseline())
         }
         TileMeta(stringResource(R.string.truth_daily_average))
@@ -746,7 +744,7 @@ private fun StressTile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
     val max = maxOf(1, bars.filterNotNull().maxOrNull() ?: 0).toFloat()
     Tile(modifier, onClick) {
         TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_stress), c.energy, c.text)
-        Text(t.average { it.avgStress }?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
+        FigureText(t.average { it.avgStress }?.toString(), tileFigure, c.text, told = true)
         TileMeta(stringResource(R.string.truth_daily_average))
         DayBars(
             values = bars,
@@ -774,7 +772,7 @@ private fun Spo2Tile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
     val lo = minOf(90, present.minOrNull() ?: 90)
     Tile(modifier, onClick) {
         TileTitle(R.drawable.ic_water_drop, stringResource(R.string.trends_spo2), c.water, c.text)
-        Text(t.average { it.avgSpo2 }?.let { stringResource(R.string.trends_percent, it) } ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
+        FigureText(t.average { it.avgSpo2 }?.let { stringResource(R.string.trends_percent, it) }, tileFigure, c.text, told = true)
         TileMeta(stringResource(R.string.truth_daily_average))
         DayBars(
             values = values,

@@ -43,6 +43,7 @@ import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.InfoButton
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -205,7 +206,7 @@ private fun LoadCard(t: Trends, days: List<Int?>, load: LoadSnapshot, onInfo: ()
     Card(c.surfaceContainer) {
         TopWithLevel(stringResource(R.string.trends_load_info_title), chip, onInfo) {
             TileTitle(R.drawable.ic_fitness_center, stringResource(R.string.trends_load_title), iconTint = c.primary, labelColor = c.text)
-            Text(load.week?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
+            FigureText(load.week?.toString(), tileFigure, c.text)
         }
         if (days.any { it != null }) {
             DayBars(
@@ -340,7 +341,7 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(Modifier.weight(1f).saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_vitality_title), on, c.text)
-                Text(v.total?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
+                FigureText(v.total?.toString(), tileFigure, c.text)
             }
             InfoButton(stringResource(R.string.info_about, infoTitle), c.textSecondary, onInfo)
         }

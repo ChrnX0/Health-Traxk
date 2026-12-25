@@ -92,7 +92,7 @@ class LightScreenTest : LitDays() {
         worn(at(8), at(20), light = { if (it == 200) 640 else 300 })
         show()
         says("0 min de luz forte")
-        says("Primeira luz forte —")
+        assertGone("Primeira luz forte")
         says("Mais forte, às 11:20 640 lux")
     }
 

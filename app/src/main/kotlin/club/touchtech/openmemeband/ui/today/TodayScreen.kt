@@ -68,6 +68,7 @@ import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
@@ -774,7 +775,7 @@ private fun GoalCard(progress: List<GoalProgress>, headline: String, onEdit: () 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val room = (maxWidth - 8.dp * (progress.size - 1)) / progress.size - 20.dp
                 val words = progress.flatMap { goalOf(it.goal).split(' ') }
-                if (labelWidth(progress.map { it.figure() }, goalFigure) <= room && labelWidth(words, Omb.text.meta) <= room) {
+                if (labelWidth(progress.mapNotNull { it.figure() }, goalFigure) <= room && labelWidth(words, Omb.text.meta) <= room) {
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         progress.forEach { p -> GoalRingTile(p, Modifier.weight(1f).fillMaxHeight()) }
                     }
@@ -807,10 +808,10 @@ private fun GoalRingTile(p: GoalProgress, modifier: Modifier, wide: Boolean = fa
         }
     }
     val texts = @Composable {
-        Text(p.figure(), style = goalFigure, color = fg, maxLines = 1)
+        FigureText(p.figure(), goalFigure, fg, maxLines = 1)
         Text(goalOf(p.goal), style = Omb.text.meta, color = fg, textAlign = if (wide) TextAlign.Start else TextAlign.Center)
     }
-    val said = "${stringResource(p.goal.kind.label)}: ${p.figureInText()} ${goalOf(p.goal)}"
+    val said = "${stringResource(p.goal.kind.label)}: ${p.text()}"
     val tile = modifier.clip(OmbShapes.tile).background(bg).clearAndSetSemantics { contentDescription = said }.padding(10.dp)
     if (wide) {
         Row(tile, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

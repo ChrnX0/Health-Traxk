@@ -64,6 +64,7 @@ import club.touchtech.openmemeband.ui.alerts.rememberPermissionFlow
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.rememberNow
+import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -366,10 +367,11 @@ private fun WeatherHero(s: FeatureState, snapshots: Map<WeatherPlace, WeatherSna
                         color = c.onPrimary,
                     )
                 }
-                Text(
-                    if (snap != null) stringResource(R.string.bandsettings_weather_temp, s.shown(snap.current.temperatureC)) else stringResource(R.string.bandsettings_weather_no_temp),
-                    style = Omb.text.figureHero.copy(fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = (-0.025).em),
-                    color = c.onPrimary,
+                // Without a forecast, the line under it says why.
+                FigureText(
+                    snap?.let { stringResource(R.string.bandsettings_weather_temp, s.shown(it.current.temperatureC)) },
+                    Omb.text.figureHero.copy(fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = (-0.025).em),
+                    c.onPrimary, told = true,
                 )
                 val today = snap?.daily?.firstOrNull()
                 val humidity = snap?.current?.humidityPercent

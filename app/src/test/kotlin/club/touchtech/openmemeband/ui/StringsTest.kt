@@ -298,4 +298,14 @@ class StringsTest {
         val found = code("").filter { (file, line) -> file != "Format.kt" && byHand.containsMatchIn(line) }.map { (file, line) -> "$file: $line" }
         assertEquals("write it with fullDate, ShortDate, datePattern or dateTimeText", "", found.joinToString("\n"))
     }
+
+    /** A screen reader has no word for a dash. FigureText draws it where there is no figure, and says that there is no data. */
+    @Test
+    fun `a missing figure is drawn in one place`() {
+        val code = code("").filter { (file, line) -> file != "FigureText.kt" && Regex("\"[—–](?:(?:\\\\u00A0| )[—–])?°?\"").containsMatchIn(line) }.map { (file, line) -> "$file: $line" }
+        val texts = listOf("values", "values-pt-rBR").flatMap { folder ->
+            File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file -> file.readLines().filter { Regex(">[—–]°?</").containsMatchIn(it) }.map { "$folder/${file.name}: ${it.trim()}" } }
+        }
+        assertEquals("give FigureText a null in", "", (code + texts).joinToString("\n"))
+    }
 }

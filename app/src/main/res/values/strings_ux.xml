@@ -2,7 +2,7 @@
 <resources>
     <!-- Shorter words for the redesigned screens (Today first). -->
     <string name="ux_dial_recovery">Recovery</string>
-    <string name="ux_dial_none">no data</string>
+    <string name="no_data">no data</string>
     <string name="ux_dial_learning">learning</string>
     <string name="ux_dial_good">good</string>
     <string name="ux_dial_steady">moderate</string>
@@ -22,6 +22,7 @@
     <string name="ux_day_close">Show less</string>
     <string name="ux_day_next">Coming up</string>
     <string name="ux_goal_line">%1$s %2$s</string>
+    <string name="ux_goal_none">no data\u00A0· goal %1$s</string>
     <string name="ux_goals_edit">Edit</string>
     <string name="ux_details_section">In detail</string>
     <string name="ux_tools">Tools</string>

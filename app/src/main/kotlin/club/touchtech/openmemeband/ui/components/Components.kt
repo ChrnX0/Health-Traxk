@@ -705,13 +705,13 @@ fun ListRow(
 fun FigureRow(
     title: String,
     subtitle: String?,
-    figure: String,
+    figure: String?,
     style: TextStyle = Omb.text.figureS,
     color: Color = Omb.colors.text,
     onClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    val value = @Composable { Text(figure, style = style, color = color) }
+    val value = @Composable { FigureText(figure, style, color) }
     ListRow(title, subtitle, onClick = onClick, leading = leading, mark = value.takeIf { largeText }, markAtEnd = true, trailing = if (largeText) null else ({ value() }))
 }
 

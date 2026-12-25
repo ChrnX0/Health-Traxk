@@ -638,6 +638,7 @@ abstract class RealApp {
      * its axis, which the chart says with each of its values. Beside each other they are parts of one sentence. And a figure alone at its stop, which nobody knows what it is of.
      * A choice says one thing, "5 min", and stays out, and "5 km, 28:41" at one stop is a name and its figure. Then what one stop says twice: a sentence and the texts that it was made of, or a day and its letter.
      * And a row and the switch in it, two stops with one name that do the same: a row that does something else says what. A page can have the name of its first switch.
+     * And a dash, which is drawn where there is no figure and is no word at all.
      */
     protected fun scraps(): List<String> = stops().flatMap { all ->
         val said = all.filterNot { it.tapped && it.says.size == 1 }.flatMap { stop -> stop.says.map { stop to it } }
@@ -650,7 +651,8 @@ abstract class RealApp {
             all.filter(::repeats).map { "says twice '${it.says.joinToString(", ")}'" } +
             all.zipWithNext().filter { (row, switch) ->
                 switch.turns && !row.turns && !row.heading && switch.says.first() == row.says.first() && if (row.tapped) row.does == null else row.says.size == 1
-            }.map { (row) -> "says '${row.says.first()}' and then its switch says it again" }
+            }.map { (row) -> "says '${row.says.first()}' and then its switch says it again" } +
+            all.flatMap { stop -> stop.says.filter(DASH::matches).map { "says '$it' in '${stop.says.joinToString(", ")}': there is no word for a dash" } }
     }
 
     private fun repeats(stop: Stop): Boolean {
@@ -934,7 +936,10 @@ abstract class RealApp {
         private val SCRAP = Regex("${LETTER.pattern}|[−+<>]?\\d+([.,:]\\d+)*( ?(%|bpm|h|min|kg|km|ms|AM|PM))?|\\d{1,2} \\p{L}{3}\\.?|\\p{L}{3}\\.? \\d{1,2}")
 
         private val UNIT = Regex(UNITS)
-        private val FIGURE = Regex("[−+<>≈]?\\d[\\d.,:/]*( ?(%|°|$UNITS|\\d[\\d.,:]*))*|[—–]°?")
+        private val FIGURE = Regex("[−+<>≈]?\\d[\\d.,:/]*( ?(%|°|$UNITS|\\d[\\d.,:]*))*")
+
+        /** What is drawn where there is no figure. */
+        private val DASH = Regex("[—–]( [—–])?°?")
 
         /** The words for a stretch of time, which stay with their number too: "19 horas", also where Android writes it. */
         const val TIMES = "segundos?|minutos?|horas?|dias?|noites?|semanas?|mês|meses|anos?|seconds?|minutes?|hours?|days?|nights?|weeks?|months?|years?"

@@ -58,8 +58,6 @@ import club.touchtech.openmemeband.ui.theme.OmbType
 import java.time.LocalDate
 import kotlin.math.min
 
-private const val DASH = "—"
-
 /** What every week or month section gets. */
 internal class PeriodContext(
     val data: PeriodData,
@@ -150,7 +148,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
             { m ->
                 StatCard(
                     R.drawable.ic_straighten, stringResource(R.string.h_distance),
-                    x.total { it.distanceM }?.let { kmText(it, counted.any { d -> d.distanceM == null || d.activity.distanceIsPartial }) } ?: DASH,
+                    x.total { it.distanceM }?.let { kmText(it, counted.any { d -> d.distanceM == null || d.activity.distanceIsPartial }) },
                     m.fillMaxHeight(),
                 )
             },
@@ -182,7 +180,7 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             FigureOf(
-                (resting ?: avg)?.toString() ?: DASH,
+                (resting ?: avg)?.toString(),
                 stringResource(if (resting != null) R.string.today_bpm_resting_avg else R.string.today_bpm_avg),
                 c.onRoseContainer,
                 size = 64,
@@ -230,7 +228,12 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
     occurrences(Occurrences.PULSE, x)
     dayList(x) { d ->
         val range = if (d.minHr != null && d.maxHr != null) stringResource(R.string.today_range, d.minHr, d.maxHr) else null
-        val sub = if (d.restingHr != null || d.avgHr != null) stringResource(R.string.today_hr_day_sub, d.restingHr?.toString() ?: DASH, d.avgHr?.toString() ?: DASH) else null
+        val sub = when {
+            d.restingHr != null && d.avgHr != null -> stringResource(R.string.today_hr_day_sub, d.restingHr.toString(), d.avgHr.toString())
+            d.restingHr != null -> stringResource(R.string.today_resting, d.restingHr)
+            d.avgHr != null -> stringResource(R.string.sleep_nap_hr, d.avgHr)
+            else -> null
+        }
         DayRowText(range ?: d.avgHr?.let { stringResource(R.string.today_bpm_value, it) }, sub)
     }
 }
@@ -309,7 +312,7 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
             { m ->
                 HeroTile(
                     c.mintContainer, c.onMintContainer, R.drawable.ic_self_improvement, stringResource(R.string.h_average),
-                    avg?.toString() ?: DASH,
+                    avg?.toString(),
                     avg?.let { stressLevel(it) } ?: stringResource(R.string.today_no_readings),
                     modifier = m.fillMaxHeight(),
                 )
@@ -317,7 +320,7 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
             { m ->
                 HeroTile(
                     c.sunContainer, c.onSunContainer, R.drawable.ic_calendar_today, stringResource(R.string.today_calmest_day),
-                    calmest.avgStress?.toString() ?: DASH,
+                    calmest.avgStress?.toString(),
                     dayName(calmest.date),
                     modifier = m.fillMaxHeight(),
                 )
@@ -367,7 +370,7 @@ internal fun LazyListScope.energyPeriod(x: PeriodContext) {
             { m ->
                 HeroTile(
                     c.mintContainer, c.onMintContainer, R.drawable.ic_battery_charging, stringResource(R.string.truth_energy_avg_high),
-                    x.average { it.maxEnergy }?.toString() ?: DASH,
+                    x.average { it.maxEnergy }?.toString(),
                     stringResource(R.string.truth_energy_avg_low, x.average { it.minEnergy } ?: 0),
                     modifier = m.fillMaxHeight(),
                 )
@@ -375,7 +378,7 @@ internal fun LazyListScope.energyPeriod(x: PeriodContext) {
             { m ->
                 HeroTile(
                     c.sunContainer, c.onSunContainer, R.drawable.ic_calendar_today, stringResource(R.string.truth_energy_best_day),
-                    best.maxEnergy?.toString() ?: DASH,
+                    best.maxEnergy?.toString(),
                     dayName(best.date),
                     modifier = m.fillMaxHeight(),
                 )
@@ -509,7 +512,7 @@ private fun LazyListScope.dayList(x: PeriodContext, line: @Composable (PeriodDay
                 row {
                     val l = line(d)
                     FigureRow(
-                        dayName(d.date), l.sub, l.figure ?: DASH, OmbType.figureM.copy(fontSize = 18.sp), if (l.figure != null) c.text else c.textSecondary,
+                        dayName(d.date), l.sub, l.figure, OmbType.figureM.copy(fontSize = 18.sp), if (l.figure != null) c.text else c.textSecondary,
                         onClick = { x.openDay(d.date) },
                     )
                 }
