@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.backup
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
 import androidx.work.Configuration
 import androidx.work.Data
@@ -17,6 +18,9 @@ import club.touchtech.openmemeband.backup.DriveBackup.Cause
 import club.touchtech.openmemeband.data.KeyVault
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.LocalRecords
+import club.touchtech.openmemeband.health.RecordKind
+import club.touchtech.openmemeband.health.RecordTime
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.ui.RealApp
@@ -30,14 +34,20 @@ import java.io.File
 import java.lang.reflect.Proxy
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.roundToInt
+import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.exception.ZipException
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -45,8 +55,8 @@ import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
 /**
- * The automatic copy to Google Drive holds the whole history, 17 MB after one year and 85 after five, and new data comes in all day long.
- * It goes once a day, over Wi-Fi. JUnit 4, for Robolectric.
+ * The automatic copy to Google Drive holds the whole history, 37 MB after one year of routes and 191 after five, and new data comes in all
+ * day long. It goes once a day, over Wi-Fi, and one that was cut goes on from there. JUnit 4, for Robolectric.
  */
 class DriveBackupTest : RealApp() {
     @get:Rule val pretend = PretendDrive()
@@ -75,6 +85,7 @@ class DriveBackupTest : RealApp() {
     fun signOut() {
         works.cancelAllWork().result.get()
         prefs.edit().clear().commit()
+        large.delete()
         startAgain()
         DriveBackup.google = realGoogle
     }
@@ -94,6 +105,47 @@ class DriveBackupTest : RealApp() {
     /** Something to copy, stored before the app was looking. */
     private fun history() = app.features.health.store.putMinutes(0, listOf(MinuteSample(1_790_000_000L, heartRate = 60)))
 
+    /** Something large to copy, that no compression makes smaller, and that means nothing to the app. */
+    private val large get() = File(app.filesDir, "face-previews/large.bin")
+
+    private fun largeHistory() {
+        history()
+        large.apply { parentFile!!.mkdirs() }.writeBytes(Random(1).nextBytes(400_000))
+    }
+
+    /** Archives of copies that are in the phone. */
+    private fun archives() = app.cacheDir.list()!!.filter { it.startsWith("drive-backup-") }
+
+    /** The size of the one that is there, as the page writes it. */
+    private fun archiveSize() = "${(File(app.cacheDir, archives().single()).length() / 1000.0).roundToInt()} kB"
+
+    /** The copy of the day is cut in the middle. */
+    private fun cutToday(copiedMinutesAgo: Long = 25 * 60) {
+        history()
+        turnedOn(copiedMinutesAgo)
+        pretend.cutAfter = 3_000
+        assertFalse(upload(Cause.NEW_DATA))
+        assertEquals(1, archives().size)
+    }
+
+    /** The next copy is made anew, and doesn't finish the one before it. */
+    private fun assertNextIsNew() {
+        val before = System.currentTimeMillis()
+        var inPhone = 0
+        pretend.beforeOffer = { inPhone = archives().size }
+        assertTrue(upload(Cause.NEW_DATA))
+        assertTrue("it finished the one before it", drive.status.value.lastUpload!! >= before)
+        assertEquals("with years of routes there is no room for two", 1, inPhone)
+        assertEquals(emptyList<String>(), archives())
+    }
+
+    /** What waits to go was made so many minutes ago. */
+    private fun madeMinutesAgo(minutes: Long) {
+        val waiting = JSONObject(prefs.getString("unfinished", null)!!).put("made", System.currentTimeMillis() - minutes * 60_000)
+        prefs.edit().putString("unfinished", waiting.toString()).commit()
+        startAgain()
+    }
+
     /** The band sends a minute. Twice, because the app looks at the second only once it is done with the first. */
     private fun newData() {
         val seen = app.getSharedPreferences("health_connect_sync", Context.MODE_PRIVATE)
@@ -103,6 +155,14 @@ class DriveBackupTest : RealApp() {
             app.features.health.store.notifyChanged()
             assertTrue("the app didn't notice the new data", await { seen.getLong("generation", 0) > before })
         }
+    }
+
+    /** New data asks for no copy now. One may be waiting that was asked for before that. */
+    private fun assertNewDataAsksForNone() {
+        newData()
+        works.cancelAllWork().result.get()
+        newData()
+        assertEquals(emptyList<NetworkType>(), waitingFor())
     }
 
     /** The networks that the copies waiting to go are waiting for. */
@@ -118,16 +178,33 @@ class DriveBackupTest : RealApp() {
     /** Does what the waiting work would. False means that Android is to try again. */
     private fun upload(cause: Cause): Boolean = waitFor { drive.upload(cause) }
 
-    /** What Android does with the copy asked for: it runs it, unless a try has just failed and it is too soon for the next. */
-    private fun androidRunsIt() {
-        val all = works as WorkManagerImpl
-        val waiting = works.getWorkInfosForUniqueWork("drive-backup-asked").get().single { it.state == WorkInfo.State.ENQUEUED }
-        var over = false
-        val processor = Processor(app, Configuration.Builder().build(), all.workTaskExecutor, all.workDatabase)
-        processor.addExecutionListener { _, _ -> over = true }
-        assertTrue(waitFor { processor.startWork(StartStopToken(WorkGenerationalId(waiting.id.toString(), waiting.generation))) })
-        assertTrue("the copy never ended", await { over })
+    /** The copy asked for. */
+    private fun asked() = works.getWorkInfosForUniqueWork("drive-backup-asked").get().single { it.state != WorkInfo.State.SUCCEEDED }
+
+    /** Android at work on the copy asked for. */
+    private inner class Running {
+        private val all = works as WorkManagerImpl
+        private val token = StartStopToken(WorkGenerationalId(asked().id.toString(), asked().generation))
+        private val processor = Processor(app, Configuration.Builder().build(), all.workTaskExecutor, all.workDatabase)
+        private var over = false
+
+        init {
+            assertEquals(WorkInfo.State.ENQUEUED, asked().state)
+            processor.addExecutionListener { _, _ -> over = true }
+            assertTrue(waitFor { processor.startWork(token) })
+        }
+
+        fun ends() = assertTrue("the copy never ended", await { over })
+
+        /** The Wi-Fi went, or its time was up. */
+        fun stops() {
+            assertTrue(processor.stopWork(token, WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY))
+            ends()
+        }
     }
+
+    /** What Android does with the copy asked for: it runs it, unless a try has just failed and it is too soon for the next. */
+    private fun androidRunsIt() = Running().ends()
 
     /** Whether the copy called [id] in the account opens with [password]. */
     private fun opens(id: String, password: String): Boolean {
@@ -170,9 +247,7 @@ class DriveBackupTest : RealApp() {
         assertEquals(listOf(NetworkType.UNMETERED), waitingFor())
         assertTrue(upload(Cause.NEW_DATA))
         assertEquals(1, pretend.files.size)
-        works.cancelAllWork().result.get()
-        newData()
-        assertEquals(emptyList<NetworkType>(), waitingFor())
+        assertNewDataAsksForNone()
     }
 
     @Test
@@ -243,7 +318,7 @@ class DriveBackupTest : RealApp() {
         androidRunsIt()
         assertEquals(1, pretend.files.size)
         assertGone("Backup agendado.")
-        assertSees("Último envio")
+        assertSees("Última cópia")
     }
 
     @Test
@@ -356,11 +431,11 @@ class DriveBackupTest : RealApp() {
         assertTrue(upload(Cause.ASKED))
         open()
         go(Route.SettingsSub(SettingsPage.DRIVE_BACKUP))
-        assertSees("Último envio")
+        assertSees("Última cópia")
         pretend.files.clear()
         tap("Restaurar do Drive")
         assertSees("Nenhuma cópia encontrada nesta conta.")
-        assertGone("Último envio")
+        assertGone("Última cópia")
         assertEquals("another one goes", listOf(NetworkType.UNMETERED), waitingFor())
     }
 
@@ -401,7 +476,7 @@ class DriveBackupTest : RealApp() {
         turnedOn(copiedMinutesAgo = 25 * 60)
         open()
         go(Route.SettingsSub(SettingsPage.DATA_BACKUPS))
-        assertSees("Último envio")
+        assertSees("Última cópia")
         authorized = false
         assertTrue(upload(Cause.NEW_DATA))
         assertSees("Autorize o acesso ao Drive novamente para continuar.")
@@ -458,14 +533,327 @@ class DriveBackupTest : RealApp() {
     }
 
     @Test
+    fun `a copy cut in the middle goes on from there, also after the app was closed`() {
+        largeHistory()
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        pretend.cutAfter = 300_000
+        assertFalse(upload(Cause.NEW_DATA))
+        assertEquals(emptySet<String>(), pretend.files.keys)
+        assertEquals(1, archives().size)
+        pretend.overloaded = true
+        assertFalse(upload(Cause.NEW_DATA))
+        pretend.overloaded = false
+        startAgain()
+        assertTrue(upload(Cause.NEW_DATA))
+        val (id, copy) = pretend.files.entries.single()
+        assertTrue("${pretend.received} bytes sent for a copy of ${copy.size}", pretend.received < copy.size + PretendDrive.PIECE)
+        assertTrue(opens(id, PASSWORD))
+        assertEquals("the phone keeps what is in Drive", emptyList<String>(), archives())
+    }
+
+    @Test
+    fun `a copy that took days to get there is told by when it was made, and the next one is due`() {
+        cutToday(copiedMinutesAgo = 4 * 24 * 60)
+        madeMinutesAgo(3 * 24 * 60)
+        // Two days with no Wi-Fi: it goes over the phone's own network, and only what is left of it.
+        assertTrue(upload(Cause.DAILY))
+        assertTrue("it began again", pretend.received < pretend.files.values.single().size + PretendDrive.PIECE)
+        repeat(2) {
+            val days = (System.currentTimeMillis() - drive.status.value.lastUpload!!) / 86_400_000.0
+            assertEquals("what came in since isn't in it", 3.0, days, 0.01)
+            startAgain()
+        }
+        newData()
+        assertEquals(listOf(NetworkType.UNMETERED), waitingFor())
+    }
+
+    @Test
+    fun `after a week, when Drive has forgotten it, a copy that was cut isn't finished`() {
+        cutToday()
+        madeMinutesAgo(7 * 24 * 60)
+        assertNextIsNew()
+    }
+
+    @Test
+    fun `without its archive a copy that was cut is made anew, and isn't said to go on`() {
+        cutToday()
+        // Android empties the cache whenever it needs the room.
+        File(app.cacheDir, archives().single()).delete()
+        assertTrue(upload(Cause.NEW_DATA))
+        assertTrue(opens(pretend.files.keys.single(), PASSWORD))
+        cutToday()
+        assertNotNull(drive.progress.value)
+        File(app.cacheDir, archives().single()).delete()
+        startAgain()
+        assertNull(drive.progress.value)
+    }
+
+    @Test
+    fun `how much went is noted a hundred times on the way, and not at each piece`() {
+        history()
+        large.apply { parentFile!!.mkdirs() }.writeBytes(Random(1).nextBytes(10_000_000))
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        val noted = AtomicInteger()
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == "unfinished") noted.incrementAndGet() }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        assertTrue(upload(Cause.NEW_DATA))
+        settle(500)
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+        assertTrue("$noted", noted.get() in 50..105)
+    }
+
+    @Test
+    fun `a new password isn't left waiting for a copy that has the old one`() {
+        history()
+        turnedOn(copiedMinutesAgo = null)
+        pretend.cutAfter = 3_000
+        drive.enqueueNow()
+        androidRunsIt()
+        assertEquals(1, archives().size)
+        waitFor { drive.enable(ANOTHER) }
+        androidRunsIt()
+        assertEquals(listOf(true), pretend.files.keys.map { opens(it, ANOTHER) })
+    }
+
+    @Test
+    fun `what was erased doesn't go with a copy that was cut`() {
+        val health = app.features.health
+        val ways = listOf<suspend () -> Unit>(
+            { LocalRecords(app, health.store).delete(RecordKind.SLEEP, RecordTime.ALL) },
+            { health.others.forget() },
+            { health.cpap.eraseNights() },
+            { app.features.cycle.clearAll() },
+        )
+        for (erase in ways) {
+            cutToday()
+            waitFor { erase() }
+            assertEquals("the phone still has it", emptyList<String>(), archives())
+            assertNextIsNew()
+        }
+    }
+
+    @Test
+    fun `erased while a copy is going, it isn't there to go on with`() {
+        largeHistory()
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        pretend.stuckAt = 200_000
+        drive.enqueueNow()
+        val running = Running()
+        assertTrue(await { pretend.received > 100_000 })
+        drive.onErased()
+        running.stops()
+        assertEquals(emptyList<String>(), archives())
+        pretend.stuckAt = null
+        assertNextIsNew()
+    }
+
+    @Test
+    fun `asked for again because it was cut, a copy goes on`() {
+        largeHistory()
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        pretend.cutAfter = 300_000
+        drive.enqueueNow()
+        androidRunsIt()
+        assertEquals(DriveBackup.Issue.CONNECTION, drive.status.value.issue)
+        drive.enqueueNow()
+        androidRunsIt()
+        assertTrue("it began again", pretend.received < pretend.files.values.single().size + PretendDrive.PIECE)
+        assertEquals(null, drive.status.value.issue)
+    }
+
+    @Test
+    fun `a copy asked for has all that came in until then`() {
+        history()
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        // The one of the day was cut. Then more came in, and someone about to change phones asks for a copy.
+        pretend.cutAfter = 3_000
+        assertFalse(upload(Cause.NEW_DATA))
+        largeHistory()
+        drive.enqueueNow()
+        androidRunsIt()
+        assertTrue("it lacks what came in", pretend.files.values.single().size > 400_000)
+        // Neither does the one that was cut an hour ago do.
+        large.delete()
+        pretend.cutAfter = 3_000
+        drive.enqueueNow()
+        androidRunsIt()
+        madeMinutesAgo(61)
+        largeHistory()
+        drive.enqueueNow()
+        androidRunsIt()
+        assertEquals(1, pretend.files.size)
+        assertTrue("it lacks what came in", pretend.files.values.single().size > 400_000)
+    }
+
+    @Test
+    fun `asked for while another try waits, a copy goes once`() {
+        history()
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        pretend.refusal = 503 to "backendError"
+        drive.enqueueNow()
+        androidRunsIt()
+        pretend.refusal = null
+        // New data and Wi-Fi came first. The one asked for has its next try minutes later.
+        assertTrue(upload(Cause.NEW_DATA))
+        prefs.edit().putLong("last_upload", System.currentTimeMillis() - 5 * 60_000).commit()
+        startAgain()
+        assertTrue(upload(Cause.ASKED))
+        assertEquals(1, pretend.offered)
+    }
+
+    @Test
+    fun `once Drive takes nothing more at an address the copy goes to another`() {
+        largeHistory()
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        pretend.cutAfter = 300_000
+        assertFalse(upload(Cause.NEW_DATA))
+        pretend.forgetSendings()
+        assertFalse(upload(Cause.NEW_DATA))
+        assertTrue(upload(Cause.NEW_DATA))
+        val (id, copy) = pretend.files.entries.single()
+        assertEquals(300_000L + copy.size, pretend.received)
+        assertTrue(opens(id, PASSWORD))
+    }
+
+    @Test
+    fun `a copy that Drive holds otherwise than it was sent doesn't count`() {
+        history()
+        turnedOn(copiedMinutesAgo = null)
+        pretend.garbled = true
+        assertTrue("all of it goes again and again", upload(Cause.NEW_DATA))
+        assertEquals(null, drive.status.value.lastUpload)
+        assertEquals(DriveBackup.Issue.CONNECTION, drive.status.value.issue)
+        // Not before some hours went by.
+        assertNewDataAsksForNone()
+        pretend.garbled = false
+        assertTrue(upload(Cause.NEW_DATA))
+        assertTrue(drive.status.value.lastUpload != null)
+        // It goes over the other, and nobody finds one that doesn't open.
+        assertEquals(listOf(true), pretend.files.keys.map { opens(it, PASSWORD) })
+    }
+
+    @Test
+    fun `a copy counts also when Drive doesn't say what it adds up to`() {
+        history()
+        turnedOn(copiedMinutesAgo = null)
+        pretend.withoutSum = true
+        assertTrue(upload(Cause.NEW_DATA))
+        assertNotNull(drive.status.value.lastUpload)
+    }
+
+    @Test
+    fun `Android stops a copy in the middle, and later it goes on`() {
+        largeHistory()
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        pretend.stuckAt = 200_000
+        drive.enqueueNow()
+        val running = Running()
+        assertTrue(await { pretend.received > 100_000 })
+        running.stops()
+        assertTrue("its bytes still go", await { !pretend.busy })
+        assertFalse(drive.status.value.busy)
+        assertEquals("a stop is no failure", null, drive.status.value.issue)
+        assertEquals(WorkInfo.State.ENQUEUED, asked().state)
+        pretend.stuckAt = null
+        assertTrue(upload(Cause.ASKED))
+        val (id, copy) = pretend.files.entries.single()
+        assertTrue("${pretend.received} bytes sent for a copy of ${copy.size}", pretend.received < copy.size + PretendDrive.PIECE)
+        assertTrue(opens(id, PASSWORD))
+    }
+
+    @Test
+    fun `its page tells how much went, and stops a copy that is going`() = stopped("Desativar backup automático", "Ativar backup automático")
+
+    @Test
+    fun `an account is let go while a copy goes to it`() = stopped("Desvincular conta", "Vincular conta Google")
+
+    /** [button] ends a copy that is going, and is called [after] from then on. */
+    private fun stopped(button: String, after: String) {
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        pretend.stuckAt = 200_000
+        open()
+        largeHistory()
+        go(Route.SettingsSub(SettingsPage.DRIVE_BACKUP))
+        tap("Fazer backup agora")
+        val running = Running()
+        assertTrue(await { pretend.received > 100_000 })
+        assertSees("Enviando: 197 kB de ${archiveSize()}")
+        assertFalse("nothing was cut", sees("Já foram"))
+        assertEquals(emptyList<String>(), badTexts() + unreadTexts())
+        tap(button)
+        // What WorkManager does with a work that is called off.
+        assertTrue("it waits for the rest", await { works.getWorkInfosForUniqueWork("drive-backup-asked").get().single().state == WorkInfo.State.CANCELLED })
+        running.stops()
+        assertSees(after)
+        assertGone("Enviando")
+        assertGone("Processando…")
+        assertEquals(emptyList<String>(), archives())
+        assertEquals(emptySet<String>(), pretend.files.keys)
+    }
+
+    @Test
+    fun `its page tells that a copy that was cut goes on`() {
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        pretend.cutAfter = 200_000
+        open(fontScale = 2f)
+        largeHistory()
+        go(Route.SettingsSub(SettingsPage.DRIVE_BACKUP))
+        tap("Fazer backup agora")
+        androidRunsIt()
+        assertSees("Backup agendado.")
+        val left = "Já foram 197 kB de ${archiveSize()}. O próximo envio continua daí."
+        assertSees(left)
+        assertFalse("nobody has to try again", sees("Não foi possível"))
+        assertEquals(emptyList<String>(), badTexts() + unreadTexts())
+        // The app that starts after this one was closed tells it too.
+        startAgain()
+        go(Tab.BAND)
+        assertGone(left)
+        go(Route.SettingsSub(SettingsPage.DRIVE_BACKUP))
+        assertSees(left)
+        tap("Fazer backup agora")
+        androidRunsIt()
+        assertGone("Já foram")
+        assertSees("Última cópia")
+    }
+
+    @Test
+    fun `turned off, or with another account, nothing of a copy that was cut is left`() {
+        val another: suspend () -> Unit = { pretend.email = "another@example.com"; drive.connect(drive.authorize()) }
+        for (end in listOf<suspend () -> Unit>({ drive.disable() }, { drive.disconnect() }, another)) {
+            cutToday()
+            waitFor { end() }
+            assertEquals(emptyList<String>(), archives())
+            assertEquals(null, prefs.getString("unfinished", null))
+        }
+    }
+
+    @Test
+    fun `what an app that was closed in the middle left behind goes away`() {
+        history()
+        turnedOn(copiedMinutesAgo = 25 * 60)
+        File(app.cacheDir, "drive-backup-123.zip").writeText("of a version that kept none")
+        assertTrue(upload(Cause.NEW_DATA))
+        assertEquals(emptyList<String>(), archives())
+    }
+
+    @Test
+    fun `a restored history doesn't finish the copy of the one before it`() {
+        cutToday()
+        DriveBackup.historyReplaced(app)
+        startAgain()
+        assertNextIsNew()
+    }
+
+    @Test
     fun `a full Drive isn't offered another copy at every change`() {
         history()
         turnedOn(copiedMinutesAgo = 25 * 60)
         pretend.full = true
         assertTrue(upload(Cause.NEW_DATA))
         assertEquals(DriveBackup.Issue.STORAGE_FULL, drive.status.value.issue)
-        newData()
-        assertEquals(emptyList<NetworkType>(), waitingFor())
+        assertNull("none of it went", drive.progress.value)
+        assertNewDataAsksForNone()
         prefs.edit().putLong("last_try", System.currentTimeMillis() - 7 * 3_600_000).commit()
         newData()
         assertEquals("some hours later", listOf(NetworkType.UNMETERED), waitingFor())

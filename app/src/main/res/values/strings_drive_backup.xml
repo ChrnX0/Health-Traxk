@@ -17,8 +17,10 @@
     <string name="traxk_drive_restore">Restore from Drive</string>
     <string name="traxk_drive_restore_sub">Check the copy before it takes the place of the data on this phone.</string>
     <string name="traxk_drive_scope">Drive keeps this phone’s latest encrypted copy. Copies made before you reinstalled the app or restored a backup, and those of another phone, stay there, and you choose which one to restore. Keep the backup password. You will need it to restore.</string>
-    <string name="traxk_drive_last">Last upload: %1$s</string>
+    <string name="traxk_drive_last">Last copy: %1$s</string>
     <string name="traxk_drive_working">Working…</string>
+    <string name="traxk_drive_sending">Sending: %1$s of %2$s</string>
+    <string name="traxk_drive_cut">%1$s of %2$s went so far. The next try goes on from there.</string>
     <string name="traxk_drive_oauth_missing">This version of the app isn’t registered with Google, so the Drive backup doesn’t work in it.</string>
     <string name="traxk_drive_authorize_failed">Google authorization could not be completed.</string>
     <string name="traxk_drive_issue_auth">Authorize access to Drive again before continuing.</string>

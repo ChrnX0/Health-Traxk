@@ -4,13 +4,18 @@ import java.io.File
 import java.io.IOException
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okio.BufferedSink
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -21,6 +26,9 @@ internal object DriveBackupApi {
     private val upload = "https://www.googleapis.com/upload/drive/v3/".toHttpUrl()
     private val json = "application/json; charset=utf-8".toMediaType()
     private val zip = "application/zip".toMediaType()
+
+    /** What Drive answers while it lacks a part of a copy. */
+    private const val INCOMPLETE = 308
 
     /**
      * With no limit for a whole call: the copy grows with the years, and on a slow network a large one would be cut off every time. What
@@ -48,9 +56,9 @@ internal object DriveBackupApi {
 
     private val TEMPORARY = setOf("userRateLimitExceeded", "rateLimitExceeded", "dailyLimitExceeded", "sharingRateLimitExceeded")
 
-    fun account(token: String): String {
+    suspend fun account(token: String): String {
         val url = api.newBuilder().addPathSegment("about").addQueryParameter("fields", "user(emailAddress)").build()
-        return response(request(token).url(url).build()) {
+        return answer(request(token).url(url).build()) {
             bodyJson(it).getJSONObject("user").getString("emailAddress")
         }
     }
@@ -59,7 +67,7 @@ internal object DriveBackupApi {
     data class Copy(val id: String, val modifiedAt: Long, val size: Long)
 
     /** Every copy in the account, newest first. */
-    fun copies(token: String): List<Copy> {
+    suspend fun copies(token: String): List<Copy> {
         val found = ArrayList<Copy>()
         var page: String? = null
         do {
@@ -71,7 +79,7 @@ internal object DriveBackupApi {
                 .addQueryParameter("pageSize", "100")
                 .apply { page?.let { addQueryParameter("pageToken", it) } }
                 .build()
-            val result = response(request(token).url(url).build()) { bodyJson(it) }
+            val result = answer(request(token).url(url).build()) { bodyJson(it) }
             val files = result.getJSONArray("files")
             for (i in 0 until files.length()) {
                 val file = files.getJSONObject(i)
@@ -84,35 +92,92 @@ internal object DriveBackupApi {
     }
 
     /**
-     * Sends [archive] and returns the id of the copy that now holds it. It only ever writes over [own], the copy
-     * this installation made, and not even that when the new one is much smaller: a fresh or emptied app must not
-     * replace the history saved before it. Every other copy stays as it is.
+     * Has Drive ready to take a copy of [size] bytes, and returns the address to send it to. The copy only ever goes over [own], the one
+     * this installation made, and not even over that when it is much smaller: a fresh or emptied app must not replace the history saved
+     * before it. Every other copy stays as it is.
      */
-    fun upload(token: String, archive: File, own: String?): String {
-        val replaced = own?.let { id -> copies(token).firstOrNull { it.id == id } }?.takeIf { replaces(archive.length(), it.size) }?.id
+    suspend fun open(token: String, size: Long, own: String?): String {
+        val replaced = own?.let { id -> copies(token).firstOrNull { it.id == id } }?.takeIf { replaces(size, it.size) }?.id
         val url = upload.newBuilder().addPathSegment("files").apply { replaced?.let { addPathSegment(it) } }
-            .addQueryParameter("uploadType", "resumable").addQueryParameter("fields", "id").build()
+            .addQueryParameter("uploadType", "resumable").addQueryParameter("fields", "id,md5Checksum").build()
         val metadata = JSONObject().put("name", FILE_NAME)
         if (replaced == null) metadata.put("parents", JSONArray().put("appDataFolder"))
         val initialize = request(token).url(url)
             .header("X-Upload-Content-Type", "application/zip")
-            .header("X-Upload-Content-Length", archive.length().toString())
+            .header("X-Upload-Content-Length", size.toString())
             .method(if (replaced == null) "POST" else "PATCH", metadata.toString().toRequestBody(json))
             .build()
-        val session = response(initialize) { result ->
+        return answer(initialize) { result ->
             result.header("Location")?.toHttpUrl()?.takeIf {
                 it.isHttps && it.host == upload.host && it.encodedPath.startsWith("/upload/drive/v3/")
-            } ?: throw IOException("Invalid Drive upload session")
+            }?.toString() ?: throw IOException("Invalid Drive upload session")
         }
-        return response(request(token).url(session).put(archive.asRequestBody(zip)).build()) { bodyJson(it).getString("id") }
+    }
+
+    /** A copy that is all there: its [id], and Drive's own [md5] of what it holds. */
+    class Saved(val id: String, val md5: String?)
+
+    /** Drive's answer to what was sent: the copy, once all of it is there, or else how many bytes are [there]. */
+    private class Reply(val saved: Saved?, val there: Long)
+
+    /**
+     * Sends [archive] to its [address], and returns once all of it is there. Drive keeps what it got of a copy that was cut, for a week: one
+     * that has [begun] goes on from there. [going] hears how many bytes went, some 16 times for each megabyte.
+     */
+    suspend fun send(token: String, address: String, archive: File, begun: Boolean, going: (Long) -> Unit): Saved {
+        val size = archive.length()
+        var from = 0L
+        if (begun) {
+            val reply = put(token, address, "bytes */$size", ByteArray(0).toRequestBody())
+            reply.saved?.let { return it }
+            from = reply.there
+        }
+        while (true) {
+            val reply = put(token, address, "bytes $from-${size - 1}/$size".takeIf { from > 0 }, Rest(archive, from, going))
+            reply.saved?.let { return it }
+            // It may keep less than all in one go, but not nothing.
+            if (reply.there <= from) throw IOException("Drive keeps nothing of what is sent")
+            from = reply.there
+        }
+    }
+
+    private suspend fun put(token: String, address: String, range: String?, body: RequestBody): Reply {
+        val request = request(token).url(address).put(body).apply { range?.let { header("Content-Range", it) } }.build()
+        return answer(request, INCOMPLETE) { result ->
+            if (result.code == INCOMPLETE) {
+                // "bytes=0-42", or nothing at all while it has nothing.
+                Reply(null, result.header("Range")?.substringAfterLast('-')?.toLongOrNull()?.plus(1) ?: 0L)
+            } else {
+                bodyJson(result).let { Reply(Saved(it.getString("id"), it.optString("md5Checksum").ifEmpty { null }), 0L) }
+            }
+        }
+    }
+
+    /** A file from its byte [from] on. OkHttp may not send it again by itself: how much of it arrived has to be asked first. */
+    private class Rest(private val file: File, private val from: Long, private val going: (Long) -> Unit) : RequestBody() {
+        override fun contentType() = zip
+        override fun contentLength() = file.length() - from
+        override fun isOneShot() = true
+        override fun writeTo(sink: BufferedSink) = file.inputStream().use { input ->
+            input.channel.position(from)
+            val buffer = ByteArray(64 * 1024)
+            var sent = from
+            while (true) {
+                going(sent)
+                val read = input.read(buffer)
+                if (read < 0) break
+                sink.write(buffer, 0, read)
+                sent += read
+            }
+        }
     }
 
     /** Whether an archive of [size] bytes may take the place of one of [old] bytes. */
     private fun replaces(size: Long, old: Long) = size * 2 >= old
 
-    fun download(token: String, id: String, target: File) {
+    suspend fun download(token: String, id: String, target: File) {
         val url = api.newBuilder().addPathSegment("files").addPathSegment(id).addQueryParameter("alt", "media").build()
-        response(request(token).url(url).build()) { result ->
+        answer(request(token).url(url).build()) { result ->
             val body = result.body ?: throw IOException("Missing Drive backup")
             body.byteStream().use { input ->
                 target.outputStream().buffered().use { output -> AppBackup.copyRestoreArchive(input, output) }
@@ -122,9 +187,22 @@ internal object DriveBackupApi {
 
     private fun request(token: String) = Request.Builder().header("Authorization", "Bearer $token")
 
-    private fun <T> response(request: Request, action: (Response) -> T): T = http.newCall(request).execute().use {
-        if (!it.isSuccessful) throw HttpFailure(it.code, reason(it))
-        action(it)
+    /** What [read] makes of Drive's answer. Once nobody waits for it any more, nothing more goes or comes. */
+    private suspend fun <T> answer(request: Request, alsoGood: Int? = null, read: (Response) -> T): T = suspendCancellableCoroutine { waiting ->
+        val call = http.newCall(request)
+        waiting.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) = waiting.resumeWithException(e)
+
+            override fun onResponse(call: Call, response: Response) = waiting.resumeWith(
+                runCatching {
+                    response.use {
+                        if (!it.isSuccessful && it.code != alsoGood) throw HttpFailure(it.code, reason(it))
+                        read(it)
+                    }
+                },
+            )
+        })
     }
 
     private fun reason(response: Response): String? = runCatching {

@@ -55,6 +55,18 @@ class BackupFileTest : RealApp() {
         assertEquals("one of its files is another", RestoreResult.NotABackup, read(entries + ("files/sport_zones.json" to "[]".toByteArray())))
     }
 
+    @Test
+    fun `an app closed in the middle of a backup or of a restore leaves nothing behind`() {
+        val left = listOf("backup-123/databases/health.db", "restore-archive-123.zip", "drive-restore-123.zip", "phone-move-123.zip")
+            .map { File(app.cacheDir, it).apply { parentFile!!.mkdirs() }.apply { writeText("the whole history") } }
+        // A copy on its way to Google Drive goes on.
+        val going = File(app.cacheDir, "drive-backup-123.zip").apply { writeText("a copy") }
+        AppBackup.applyPending(app)
+        assertEquals(emptyList<File>(), left.filter { it.exists() })
+        assertEquals(false, File(app.cacheDir, "backup-123").exists())
+        assertTrue(going.delete())
+    }
+
     private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private companion object {

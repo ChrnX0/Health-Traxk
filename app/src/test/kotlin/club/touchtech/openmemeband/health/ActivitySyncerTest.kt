@@ -216,6 +216,16 @@ class ActivitySyncerTest {
     }
 
     @Test
+    fun `the first start of an app with no files tells of nothing new`() = runTest {
+        start()
+        val before = store.changes.value
+        val once = listOf(syncer.backfillOnce(), syncer.hrvBackfillOnce(), syncer.recoverNightsOnce())
+        runCurrent()
+        assertTrue(once.all { it.isCompleted })
+        assertEquals("every screen is read again, and a copy goes to Drive", before, store.changes.value)
+    }
+
+    @Test
     fun `files saved before an interruption are read at the next start, though one of them is damaged`() = runTest {
         val night = 1_795_212_600L
         store.writableDatabase.execSQL("INSERT INTO raw_files (key, ts, type, subtype, detail, bytes, parsed) VALUES ('damaged', 1, 0, 8, 0, X'00', 0)")
