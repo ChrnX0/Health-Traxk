@@ -4,6 +4,10 @@ import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.protocol.activity.BandAlert
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
+import club.touchtech.openmemeband.protocol.activity.BandUse
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.MissingReadings.Stretch
+import club.touchtech.openmemeband.protocol.activity.MissingReadings.Why
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import org.junit.After
@@ -14,6 +18,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** What a band noted about its own use, kept because the band throws it away once the phone has it. JUnit 4, for Robolectric. */
 @RunWith(RobolectricTestRunner::class)
@@ -71,6 +77,7 @@ class HealthStoreUsageTest {
         store.putUsage(others + dark + charge + off + on, band = 1)
         store.putUsage(listOf(charge.copy(at = t + 1)), band = 2)
         assertEquals(listOf(on, off, charge, dark), store.usageChanges(1, t, t + 9_001))
+        assertEquals("the app calls a change what the database does", listOf(dark, charge, off, on), (others + dark + charge + off + on).filter(BandUse::isChange))
         assertEquals(listOf(off, charge), store.usageChanges(1, t + 3, t + 9_000))
         val steps = store.asked { store.usageChanges(1, t, t + 9_001) }.flatMap(store::plan)
         assertEquals("$steps", listOf(true), steps.map { "band_usage_changes (band=? AND at>? AND at<?)" in it })
@@ -102,6 +109,73 @@ class HealthStoreUsageTest {
         fun off(vararg asleep: WearLog.Span) = store.offWrist(t, t, t + 8 * HOUR, asleep.toList())
         assertEquals(listOf(WearLog.Span(t, t + HOUR)), off(WearLog.Span(t + HOUR, t + 8 * HOUR)))
         assertEquals(emptyList<WearLog.Span>(), off(WearLog.Span(t, t + 8 * HOUR)))
+    }
+
+    /** The app has met the band, and knows it by its number. */
+    private fun met(band: Int) = assertEquals(band, store.bandNumber("AA:BB:CC:DD:EE:0$band"))
+
+    private fun read(from: Long, to: Long) = store.putMinutes(0, (t + from until t + to step 60).map { MinuteSample(it, heartRate = 60) })
+
+    @Test
+    fun `why nothing was read is told by the band that was worn`() {
+        met(1)
+        met(2)
+        // One went to a drawer weeks before, when the other took its place.
+        store.putUsage(listOf(lit(-20 * DAY, 0, TAKEN_OFF)), band = 1)
+        val charge = Line(3, "3", t + 8 * HOUR, 2_880, "20,2,100,4,170,0")
+        store.putUsage(listOf(lit(-20 * DAY, 0, PUT_ON), lit(8 * HOUR, 0, TAKEN_OFF), charge, lit(9 * HOUR, 0, PUT_ON), lit(20 * HOUR, 0, TAKEN_OFF)), band = 2)
+        read(0, 8 * HOUR)
+        read(9 * HOUR, 20 * HOUR)
+        val charging = Stretch(t + 8 * HOUR, t + 9 * HOUR, Why.CHARGING, BandUse.Charge(t + 8 * HOUR, t + 8 * HOUR + 2_880, 20, 100, full = true))
+        assertEquals(listOf(charging), store.missing(t, t + DAY))
+        // It was read again on the next day: only then is it known that it wasn't waiting for a sync.
+        read(DAY + 6 * HOUR, DAY + 7 * HOUR)
+        assertEquals(listOf(charging, Stretch(t + 20 * HOUR, t + DAY, Why.OFF_WRIST)), store.missing(t, t + DAY))
+        assertEquals(listOf(Stretch(t + DAY, t + DAY + 6 * HOUR, Why.OFF_WRIST)), store.missing(t + DAY, t + 2 * DAY))
+    }
+
+    @Test
+    fun `a day in the middle of two weeks without the band is told too`() {
+        met(1)
+        store.putUsage(listOf(lit(0, 0, TAKEN_OFF), lit(14 * DAY, 0, PUT_ON)), band = 1)
+        assertEquals(listOf(Stretch(t + 7 * DAY, t + 8 * DAY, Why.OFF_WRIST)), store.missing(t + 7 * DAY, t + 8 * DAY))
+    }
+
+    /** It goes by the clock of where the person is: midnight there, and not the one of the world's. */
+    @Test
+    fun `a night without sleep is explained by where the band was`() {
+        val zone = ZoneId.of("America/Sao_Paulo")
+        val day = LocalDate.of(2026, 12, 20)
+        fun at(hour: Int, minute: Int = 0) = day.atStartOfDay(zone).toEpochSecond() + hour * HOUR + minute * 60 - t
+        met(1)
+        store.putUsage(listOf(lit(at(-60), 0, PUT_ON), lit(at(-2, 40), 0, TAKEN_OFF), lit(at(3, 30), 0, PUT_ON)), band = 1)
+        assertEquals(Stretch(t + at(-2, 40), t + at(3, 30), Why.OFF_WRIST), store.whyNoNight(day, zone))
+        assertEquals(null, store.whyNoNight(day.minusDays(1), zone))
+        // For weeks in a drawer: every night of them.
+        store.putUsage(listOf(lit(at(10), 0, TAKEN_OFF), lit(at(20 * 24), 0, PUT_ON)), band = 1)
+        assertEquals(Why.OFF_WRIST, store.whyNoNight(day.plusDays(10), zone)?.why)
+        val month = List(30) { day.plusDays(it.toLong()) }
+        assertEquals(listOf(day) + month.subList(1, 20), store.whyNoNight(month, zone).keys.toList())
+        // All of them at once: the bands, what this one noted, and a reading for each of the two times that it was off.
+        fun questions(dates: List<LocalDate>): Long {
+            val before = store.operations()
+            store.whyNoNight(dates, zone)
+            return (store.operations() - before) / 2
+        }
+        assertEquals(4, questions(month))
+        assertEquals(0, questions(emptyList()))
+    }
+
+    @Test
+    fun `what is missing is found without going through years of readings`() {
+        met(1)
+        store.putUsage(listOf(lit(-DAY, 0, TAKEN_OFF)), band = 1)
+        read(5 * HOUR, 6 * HOUR)
+        val asked = store.asked { assertEquals(listOf(Stretch(t, t + 5 * HOUR, Why.OFF_WRIST)), store.missing(t, t + DAY)) }
+        val steps = asked.flatMap(store::plan)
+        assertEquals("$steps", listOf("bands"), steps.filter { it.startsWith("SCAN") }.map { it.removePrefix("SCAN ").removePrefix("TABLE ").substringBefore(' ') })
+        // Nothing was noted: nothing more to ask.
+        assertEquals(2, store.asked { store.missing(t + 90 * DAY, t + 91 * DAY) }.size)
     }
 
     /** They go out in pieces, and one may end among lines of the same second that only a word tells apart. */

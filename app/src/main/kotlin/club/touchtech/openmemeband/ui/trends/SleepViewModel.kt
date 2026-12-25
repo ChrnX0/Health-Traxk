@@ -48,7 +48,9 @@ import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.whole
+import club.touchtech.openmemeband.health.whyNoNight
 import club.touchtech.openmemeband.protocol.activity.KeptRecording
+import club.touchtech.openmemeband.protocol.activity.MissingReadings
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
@@ -159,12 +161,17 @@ data class SleepPeriodData(
     val period: Period,
     val start: LocalDate,
     val days: List<SleepPeriodDay>,
+    /** Of the days without sleep, those for which the band says why. */
+    val noNight: Map<LocalDate, MissingReadings.Stretch> = emptyMap(),
 ) {
     val end: LocalDate get() = period.endOf(start)
     val past: List<SleepPeriodDay> get() = days.filter { !it.future }
 
     /** How many nights there can be so far. Last night's, on [today], isn't missing before it comes. */
     fun nightsDue(today: LocalDate): Int = past.count { it.date != today || it.night != null }
+
+    /** The days that are over and have no sleep at all. */
+    fun nightsMissing(today: LocalDate): List<LocalDate> = past.filter { it.date.isBefore(today) && it.main == null }.map { it.date }
 
     fun average(pick: (SleepPeriodDay) -> Int?): Int? =
         past.mapNotNull(pick).takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
@@ -466,7 +473,8 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
                 moves = motions[date]?.first?.anHour,
             )
         }
-        return SleepPeriodData(period, first, days)
+        val data = SleepPeriodData(period, first, days)
+        return data.copy(noNight = store.whyNoNight(data.nightsMissing(today), zone))
     }
 
     private fun stageMin(s: HealthStore.Sleep, stages: List<HealthStore.Stage>, stage: SleepStage): Int? {
