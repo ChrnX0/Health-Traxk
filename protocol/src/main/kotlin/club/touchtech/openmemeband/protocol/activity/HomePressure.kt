@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.protocol.activity
 import club.touchtech.openmemeband.protocol.data.ExternalDays
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlin.math.roundToInt
 
 /**
@@ -22,9 +23,10 @@ public object HomePressure {
     /** The guideline asks for four to six days within a week. */
     public const val WEEK: Int = 7
 
-    private const val DAY_STARTS = 4
-    private const val NOON = 12
-    private const val EVENING_STARTS = 17
+    /** Where a day begins, and its morning. Whoever goes to bed after midnight is still in the evening before. */
+    public val DAY_STARTS: LocalTime = LocalTime.of(4, 0)
+    public val MORNING_ENDS: LocalTime = LocalTime.NOON
+    public val EVENING_STARTS: LocalTime = LocalTime.of(17, 0)
 
     /** [at] is by the clock of the place where it was taken. */
     public data class Reading(
@@ -69,13 +71,13 @@ public object HomePressure {
         val enough: Boolean get() = (all?.readings ?: 0) >= READINGS && wholeDays >= DAYS
     }
 
-    /** The day that a reading counts for. Whoever goes to bed after midnight is still in the evening before. */
-    public fun day(at: LocalDateTime): LocalDate = at.minusHours(DAY_STARTS.toLong()).toLocalDate()
+    /** The day that a reading counts for. */
+    public fun day(at: LocalDateTime): LocalDate = if (at.toLocalTime() < DAY_STARTS) at.toLocalDate().minusDays(1) else at.toLocalDate()
 
     /** The guideline asks for readings in the morning and from dusk on. What is taken in between counts only in the average of all. */
-    public fun part(at: LocalDateTime): Part = when (at.hour) {
-        in DAY_STARTS until NOON -> Part.MORNING
-        in NOON until EVENING_STARTS -> Part.AFTERNOON
+    public fun part(at: LocalDateTime): Part = when (at.toLocalTime()) {
+        in DAY_STARTS..<MORNING_ENDS -> Part.MORNING
+        in MORNING_ENDS..<EVENING_STARTS -> Part.AFTERNOON
         else -> Part.EVENING
     }
 

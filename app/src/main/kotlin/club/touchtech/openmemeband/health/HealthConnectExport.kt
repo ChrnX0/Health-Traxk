@@ -179,7 +179,7 @@ class HealthConnectExport internal constructor(
     /** The newest blood pressure of these days: by the own monitor or, while this is on, by another app, from the copy [HealthConnectMirror] keeps. */
     internal fun latestPressure(): ExternalRow? {
         val now = Instant.now().epochSecond
-        return store.measured("pressure", now - RECENT_DAYS * 86_400, now + 1, limit = 1, others = enabled).firstOrNull()
+        return store.measured("pressure", now - RECENT_DAYS * 86_400, measuredUntil(now), limit = 1, others = enabled).firstOrNull()
     }
 
     var enabled: Boolean

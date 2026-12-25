@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A pressão arterial em casa: a média de uma semana, o limite com que ela é comparada e como medir. Os números são das diretrizes brasileiras de 2023 e 2025. -->
+<resources>
+    <plurals name="count_measured">
+        <item quantity="one">%1$,d\u00A0medida</item>
+        <item quantity="many">%1$,d\u00A0medidas</item>
+        <item quantity="other">%1$,d\u00A0medidas</item>
+    </plurals>
+
+    <!-- Uma medida tão alta que não espera a média -->
+    <string name="bp_alarm">Pressão muito alta</string>
+    <string name="bp_alarm_sub">Descanse 30\u00A0minutos num lugar calmo e meça de novo. Se continuar assim, procure um médico nos próximos dias. Com dor no peito, falta de ar, dor de cabeça forte, fraqueza, confusão ou dificuldade para falar ou enxergar, ligue 192 (SAMU) ou vá a um pronto-socorro agora.</string>
+
+    <!-- A média dos sete dias até a última medida -->
+    <string name="bp_average">Média em casa</string>
+    <string name="bp_high">Alta</string>
+    <string name="bp_normal">Normal</string>
+    <string name="bp_high_sub">Em casa, a média é alta a partir de 130 no primeiro número ou de 80 no segundo. Mostre estas medidas ao seu médico.</string>
+    <string name="bp_normal_sub">Em casa, a média normal fica abaixo de 130/80.</string>
+    <string name="bp_so_far_high">Por enquanto a média está no limite de 130/80 ou acima dele. Faltam medidas para dizer se ela é mesmo alta.</string>
+    <string name="bp_so_far_normal">Por enquanto a média está abaixo do limite de 130/80. Faltam medidas para dizer se ela é mesmo normal.</string>
+    <string name="bp_measured">Medidas</string>
+    <string name="bp_whole_days">Dias com manhã e noite</string>
+    <string name="bp_so_far">%1$d\u00A0de\u00A0%2$d</string>
+    <string name="bp_only_one">Uma medida sozinha não faz média. Meça por alguns dias, de manhã e à noite.</string>
+    <string name="bp_none_counts">Nenhuma medida deste período conta para a média.</string>
+    <string name="bp_morning">Manhã</string>
+    <string name="bp_evening">Noite</string>
+    <plurals name="bp_out_badly">
+        <item quantity="one">%1$,d\u00A0medida ficou de fora: o medidor avisou que ela não foi bem feita.</item>
+        <item quantity="many">%1$,d\u00A0medidas ficaram de fora: o medidor avisou que elas não foram bem feitas.</item>
+        <item quantity="other">%1$,d\u00A0medidas ficaram de fora: o medidor avisou que elas não foram bem feitas.</item>
+    </plurals>
+    <plurals name="bp_out_unlikely">
+        <item quantity="one">%1$,d\u00A0medida ficou de fora: os números dela são improváveis.</item>
+        <item quantity="many">%1$,d\u00A0medidas ficaram de fora: os números delas são improváveis.</item>
+        <item quantity="other">%1$,d\u00A0medidas ficaram de fora: os números delas são improváveis.</item>
+    </plurals>
+
+    <!-- O gráfico e a lista -->
+    <string name="bp_by_day">Média de cada dia</string>
+    <string name="bp_by_week">Média de cada semana</string>
+    <string name="bp_limits">Cada traço vai do segundo número ao primeiro. As linhas tracejadas marcam 130 e 80, de onde a média em casa passa a ser alta.</string>
+    <string name="bp_limit">limite de %1$d</string>
+    <string name="bp_first">Primeiro número</string>
+    <string name="bp_second">Segundo número</string>
+    <string name="bp_pulse">pulso\u00A0%1$d</string>
+    <string name="bp_unlikely">números improváveis</string>
+    <string name="bp_out">fora da média</string>
+    <string name="bp_report">Relatório em PDF</string>
+
+    <!-- Como medir -->
+    <string name="bp_how">Como medir em casa</string>
+    <string name="bp_how_days">Por 4\u00A0a\u00A06\u00A0dias seguidos, meça três vezes de manhã e três do fim da tarde em diante, com 1 ou 2\u00A0minutos entre uma e outra.</string>
+    <string name="bp_how_before">Meça antes do café da manhã e antes do jantar, e antes do remédio da pressão, se você toma algum. Depois de comer, espere 2\u00A0horas.</string>
+    <string name="bp_how_rest">Nos 30\u00A0minutos antes, não fume, não tome café e não faça exercício. Esvazie a bexiga, sente-se e descanse 5\u00A0minutos.</string>
+    <string name="bp_how_sit">Costas apoiadas na cadeira, pernas descruzadas, pés no chão. Não fale enquanto mede, nem entre uma medida e outra.</string>
+    <string name="bp_how_arm">Apoie o braço na mesa, com a braçadeira na altura do coração. Use sempre o mesmo braço.</string>
+
+    <!-- Como a média é calculada -->
+    <string name="bp_calc_week">A média junta as medidas dos 7\u00A0dias que terminam na última, e todas pesam o mesmo. A manhã vai das %1$s às %2$s, e a noite começa às %3$s. O que foi medido entre as duas entra só na média de todas, e o que foi medido antes das %1$s conta no dia anterior.</string>
+    <string name="bp_calc_out">Ficam de fora as medidas em que o medidor avisou de movimento, da braçadeira ou da posição do punho, e as de números improváveis, como as diretrizes pedem. A que teve batimentos irregulares entra na média.</string>
+    <string name="bp_calc_limit">O limite é o das diretrizes brasileiras de 2023 e 2025, que pedem pelo menos 14\u00A0medidas em 4\u00A0dias com manhã e noite. Na gravidez, o limite é 135/85. Alguns medidores ainda usam 135/85 para todos.</string>
+    <string name="bp_calc_wrist">As diretrizes preferem medidores de braço: os de punho erram mais, principalmente fora da altura do coração.</string>
+    <string name="bp_calc_doctor">Isto não é um diagnóstico. Se há hipertensão, e se algum remédio muda, quem diz é o médico.</string>
+</resources>

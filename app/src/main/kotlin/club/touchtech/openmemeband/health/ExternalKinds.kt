@@ -41,6 +41,7 @@ import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.WheelchairPushesRecord
 import club.touchtech.openmemeband.protocol.data.ExternalDays
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.reflect.KClass
 
@@ -65,6 +66,9 @@ internal data class ExternalRow(
     val irregular: Boolean = false,
 ) {
     val warned: Boolean get() = badlyTaken || irregular
+
+    /** The clock of the place where it was recorded, or that of the [phone] where its app didn't say. */
+    fun clock(phone: ZoneId): ZoneId = tz?.let { ZoneOffset.ofTotalSeconds(it) } ?: phone
 }
 
 /**

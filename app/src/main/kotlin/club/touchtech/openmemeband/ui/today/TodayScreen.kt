@@ -267,7 +267,7 @@ internal fun OtherAppsAndTip(health: HealthViewModel, weights: Weights, today: L
         ExternalVitalCard(
             stringResource(R.string.traxk_pressure),
             externalText("pressure", it.value, it.value2),
-            it.warnedAfter(sourceText(it.app, it.start)),
+            it.warnedAfter(sourceText(it.app, it.start, it.clock(ZoneId.systemDefault()))),
         ) { navigator.push(Route.OtherAppMetric("pressure")) }
     }
     val context = LocalContext.current

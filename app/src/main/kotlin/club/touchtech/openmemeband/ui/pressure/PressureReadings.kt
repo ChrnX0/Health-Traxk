@@ -1,0 +1,76 @@
+package club.touchtech.openmemeband.ui.pressure
+
+import club.touchtech.openmemeband.health.ExternalRow
+import club.touchtech.openmemeband.health.measuredUntil
+import club.touchtech.openmemeband.protocol.activity.HomePressure
+import club.touchtech.openmemeband.protocol.data.ExternalDays
+import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.settings.Reach
+import club.touchtech.openmemeband.ui.settings.choices
+import club.touchtech.openmemeband.ui.settings.of
+import club.touchtech.openmemeband.ui.settings.reading
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** This row as the averages take it, by the clock of the place where it was measured. */
+internal fun ExternalRow.pressure(phone: ZoneId): HomePressure.Reading =
+    HomePressure.Reading(Instant.ofEpochSecond(start).atZone(clock(phone)).toLocalDateTime(), value, value2 ?: 0.0, value3?.roundToInt(), badlyTaken)
+
+/** The blood pressures of a year up to [today] or, where nothing was measured in it, those of the last ones, however long ago. */
+internal suspend fun HealthViewModel.pressures(today: LocalDate, phone: ZoneId): Pressures = withContext(Dispatchers.Default) {
+    val last = lastMeasured(PRESSURE)?.let { HomePressure.day(it.pressure(phone).at) } ?: today
+    val since = minOf(today.minusDays(Reach.YEAR.days - 1L), last.minusDays(HomePressure.WEEK - 1L))
+    Pressures(recorded(PRESSURE, since.minusDays(HomePressure.WEEK.toLong()).atStartOfDay(phone).toEpochSecond(), measuredUntil()), since, phone)
+}
+
+/** What everybody measured, newest first: [all] from [since] on and, before it, a week for the average of whoever measured last at its start. */
+internal class Pressures(private val all: List<ExternalRow>, since: LocalDate, private val phone: ZoneId) {
+    /** Who can be chosen. */
+    val sources: List<String> = choices(all.filter { HomePressure.day(it.pressure(phone).at) >= since }.map { it.reading(PRESSURE, phone) })
+
+    fun of(source: String): PressureReadings = PressureReadings(all.of(source, PRESSURE), phone)
+}
+
+/** The [rows] of whoever is chosen, at least one, newest first, and what can be said of them. */
+internal class PressureReadings(val rows: List<ExternalRow>, phone: ZoneId) {
+    private val readings = rows.map { it.pressure(phone) }
+    private val days = readings.map { HomePressure.day(it.at) }
+
+    /** For each of the [rows], why the averages go without it. */
+    val leftOut: List<HomePressure.LeftOut?> = HomePressure.leftOut(readings)
+
+    /** The seven days that end with the last reading. */
+    val week: HomePressure.Period = HomePressure.period(readings, days.max())
+
+    /** Whether the last reading is very high. Whoever measured again and found less has done what there was to do. */
+    val alarming: Boolean = readings.first().let { HomePressure.alarming(it.systolic, it.diastolic) }
+
+    /** What the chart and the list show of a [Reach]. */
+    class Seen(
+        /** The places in the [rows], also of those that the averages go without. */
+        val places: List<Int>,
+        /** On how many days there are any. */
+        val days: Int,
+        val points: List<ExternalDays.Point?>,
+        /** Of all that count, each the same. Null without any. */
+        val average: HomePressure.Average?,
+        val systolic: ClosedRange<Double>,
+        val diastolic: ClosedRange<Double>,
+    )
+
+    fun seen(reach: Reach, today: LocalDate): Seen {
+        // The clock of the monitor may be past midnight already, and so may be the place of a trip.
+        val until = maxOf(today, days.max())
+        val places = days.indices.filter { days[it] > until.minusDays(reach.days.toLong()) }
+        val counted = places.filter { leftOut[it] == null }.map(readings::get)
+        fun range(of: (HomePressure.Reading) -> Double) = (counted.minOfOrNull(of) ?: 0.0)..(counted.maxOfOrNull(of) ?: 0.0)
+        return Seen(
+            places, places.distinctBy { days[it] }.size, HomePressure.points(counted, until, reach.count, reach.step), HomePressure.average(counted),
+            range { it.systolic }, range { it.diastolic },
+        )
+    }
+}

@@ -31,6 +31,7 @@ import club.touchtech.openmemeband.health.hrvFor
 import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.health.manual
 import club.touchtech.openmemeband.health.measured
+import club.touchtech.openmemeband.health.measuredUntil
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.missing
 import club.touchtech.openmemeband.health.newestExternal
@@ -327,10 +328,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     /** All that the own devices and other apps have of [kind] from [from] until [to], newest first. A measurement that both have is there twice. */
     internal suspend fun recorded(kind: String, from: Long, to: Long): List<ExternalRow> = withContext(Dispatchers.IO) { hub.store.recorded(kind, from, to) }
 
-    /** The last of them up to now, however long ago. */
-    internal suspend fun lastMeasured(kind: String): ExternalRow? = withContext(Dispatchers.IO) {
-        hub.store.measured(kind, 0, System.currentTimeMillis() / 1000 + 1, limit = 1).firstOrNull()
-    }
+    /** The last of them, however long ago. */
+    internal suspend fun lastMeasured(kind: String): ExternalRow? = withContext(Dispatchers.IO) { hub.store.measured(kind, 0, measuredUntil(), limit = 1).firstOrNull() }
 
     fun sendAllHistory() {
         hub.askForHistory()

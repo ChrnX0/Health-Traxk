@@ -174,6 +174,39 @@ class OwnMeasurementsTest : RealOmron() {
         assertSees("118/76 mmHg")
     }
 
+    /** Their clocks are set by hand and know nothing of time zones. Whatever hour a device tells, what it tells has been measured. */
+    @Test
+    fun `what a device with its clock ahead measured counts as soon as it is read`() {
+        monitor.press(0, today("00:01"), 121, 78, 62)
+        scale.weigh(0, today("00:01"), 80.4)
+        paired(monitor)
+        paired(scale)
+        open(height = 6_000)
+        assertSees("121/78 mmHg")
+        assertSees("80,4 kg")
+        // It is nine in the morning here.
+        for ((at, pressure, kg) in listOf(Triple(today("11:30"), 118 to 76, 79.9), Triple(today("02:00").plusDays(1), 116 to 74, 79.5))) {
+            monitor.press(0, at, pressure.first, pressure.second, 64)
+            scale.weigh(0, at, kg)
+            reads(monitor)
+            reads(scale)
+            val (told, weight) = "${pressure.first}/${pressure.second} mmHg" to "$kg kg".replace('.', ',')
+            assertSees(told)
+            assertSees(weight)
+            assertEquals("the weight of the profile", kg.toFloat(), app.features.state.value.weights.now?.kg)
+            tap("Pressão arterial")
+            assertSees(told)
+            assertEquals("the pressure at the top of its page", told, written().first { it.endsWith(" mmHg") })
+            assertEquals("and in the list", told, records().first { it.endsWith(" mmHg") })
+            back()
+            tap("Último peso")
+            assertSees(weight)
+            assertEquals("the weight at the top of its page", weight, written().first { it.endsWith(" kg") })
+            assertEquals("and in the list", weight, records().first { it.endsWith(" kg") })
+            back()
+        }
+    }
+
     // --- the page of a measure ---
 
     @Test
