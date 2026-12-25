@@ -370,7 +370,7 @@ private fun <T> FieldChips(title: String, options: List<T>, chosen: Set<T>, labe
         Options {
             options.forEach { option ->
                 val on = option in chosen
-                OptionPill(stringResource(label(option)), on, Pick.ANY) { onChange(if (on) chosen - option else chosen + option) }
+                OptionPill(stringResource(label(option)).firstInText(), on, Pick.ANY) { onChange(if (on) chosen - option else chosen + option) }
             }
         }
     }
