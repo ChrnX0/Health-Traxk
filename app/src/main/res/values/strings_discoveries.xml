@@ -32,6 +32,8 @@
     <string name="disc_sentinel_yes">Had a reason</string>
     <string name="disc_sentinel_no">No reason</string>
     <string name="disc_sentinel_unsure">Not sure</string>
+    <string name="disc_sentinel_marked">You marked days of this warning as out of the ordinary, so it had a reason.</string>
+    <string name="disc_sentinel_mark">Mark as illness, trip or shifts</string>
     <string name="disc_sentinel_all">Show all %1$d</string>
     <string name="disc_sentinel_justified">Of the warnings you answered, %1$d%% had a reason (answers: %2$d, margin %3$d%% to %4$d%%).</string>
     <string name="disc_sentinel_limits" formatted="false">It is tuned to stay quiet and misses moderate changes: in simulated nights with two signals it found 80% of the strong ones and 11% of the moderate ones. No warning doesn\'t mean all is well.</string>

@@ -367,11 +367,13 @@ private fun SyncSheet(health: HealthViewModel, vm: TodayViewModel, setup: SetupV
                 style = Omb.text.rowSub,
                 color = Omb.colors.textSecondary,
             )
-            Text(
-                stringResource(R.string.traxk_sync_queue_hc, queue?.pendingHealthConnect ?: 0),
-                style = Omb.text.rowSub,
-                color = Omb.colors.textSecondary,
-            )
+            if (healthConnectEnabled) {
+                Text(
+                    stringResource(R.string.traxk_sync_queue_hc, queue?.pendingHealthConnect ?: 0),
+                    style = Omb.text.rowSub,
+                    color = Omb.colors.textSecondary,
+                )
+            }
             if (sync.batterySavingActive || sync.deferredCount > 0) {
                 Text(
                     stringResource(R.string.traxk_sync_battery_deferred, sync.deferredCount),
@@ -572,7 +574,7 @@ private fun healthConnectLine(enabled: Boolean, status: HealthConnectExport.Stat
         status.running -> stringResource(R.string.traxk_hc_syncing)
         status.issue == HealthConnectExport.Issue.NO_WRITE_PERMISSION -> stringResource(R.string.traxk_hc_permissions)
         status.issue == HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> stringResource(R.string.h_hc_missing)
-        status.lastResult?.startsWith("Failed:") == true -> stringResource(R.string.traxk_hc_failed)
+        status.failed -> stringResource(R.string.traxk_hc_failed)
         last == null -> stringResource(R.string.traxk_hc_waiting)
         else -> stringResource(R.string.traxk_hc_last, dateTimeText(LocalContext.current, last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH))
     }

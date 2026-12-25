@@ -141,9 +141,9 @@ internal fun HealthConnectHubRow(health: HealthViewModel) {
         status.running -> stringResource(R.string.settings_hc_status_exporting)
         enabled && granted.isNotEmpty() ->
             if (granted.size < all) {
-                stringResource(R.string.settings_hc_status_on_partial, granted.size, all, lastExportLine(status.lastExportMillis))
+                stringResource(R.string.settings_hc_status_on_partial, granted.size, all, lastExportLine(status))
             } else {
-                stringResource(R.string.settings_hc_status_on, lastExportLine(status.lastExportMillis))
+                stringResource(R.string.settings_hc_status_on, lastExportLine(status))
             }
         granted.isEmpty() -> stringResource(R.string.settings_hc_status_setup)
         else -> stringResource(R.string.settings_hc_status_off)

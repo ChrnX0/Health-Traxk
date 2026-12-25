@@ -120,6 +120,7 @@ import club.touchtech.openmemeband.ui.components.InfoButton
 import androidx.compose.ui.platform.LocalContext
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.ordinary
 import club.touchtech.openmemeband.health.timing
 import club.touchtech.openmemeband.health.usualBefore
 import club.touchtech.openmemeband.health.usualSleep
@@ -350,33 +351,32 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 }
                 val workWeek by WorkWeekStore.changes.collectAsStateWithLifecycle()
                 val freeDays = remember(context, workWeek) { WorkWeekStore.free(context) }
-                val sleptDays = remember(allDays, page, freeDays) {
-                    allDays.take(page + 1).takeLast(SleepNeed.LOOK_BACK_DAYS).mapNotNull { night ->
-                        night.sleptMinutes?.let { SleptDay(night.date.toEpochDay(), it + night.napMinutes, night.date.dayOfWeek in freeDays) }
-                    }
+                val lately = remember(allDays, page) { allDays.take(page + 1).takeLast(SleepNeed.LOOK_BACK_DAYS) }
+                fun List<SleepDays.Day<HealthStore.Sleep>>.slept() = mapNotNull { night ->
+                    night.sleptMinutes?.let { SleptDay(night.date.toEpochDay(), it + night.napMinutes, night.date.dayOfWeek in freeDays) }
                 }
-                val need = remember(sleptDays) { SleepNeed.of(sleptDays, day.date.toEpochDay()) }
-                val debt = remember(sleptDays) { need?.let { SleepDebt.of(sleptDays, it, day.date.toEpochDay()) } }
-                val jetLag = remember(allDays, page, freeDays) {
+                // The need and the two clocks of the week are of the ordinary nights. Sleep missed on the others was missed all the same.
+                val ordinaryDays = remember(lately, unusual, freeDays) { unusual?.let { lately.ordinary(it).slept() } }
+                val need = remember(ordinaryDays) { ordinaryDays?.let { SleepNeed.of(it, day.date.toEpochDay()) } }
+                val debt = remember(lately, need, freeDays) { need?.let { SleepDebt.of(lately.slept(), it, day.date.toEpochDay()) } }
+                val fourWeeks = remember(lately, unusual) {
                     val start = day.date.minusDays(SocialJetLag.LOOK_BACK_DAYS.toLong())
-                    SocialJetLag.of(
-                        allDays.take(page + 1).filter { it.date > start && !it.main.nap }
-                            .map { SocialJetLag.Night(it.first.start, it.last.end, it.first.tz, it.date.dayOfWeek in freeDays) },
-                    )
+                    unusual?.let { marked -> lately.filter { it.date > start && !it.main.nap }.ordinary(marked) }
                 }
-                val regularity = remember(allDays, page, freeDays) {
-                    val start = day.date.minusDays(SocialJetLag.LOOK_BACK_DAYS.toLong())
-                    val nights = allDays.take(page + 1)
-                        .filter { it.date > start && !it.main.nap }
-                        .map {
+                val jetLag = remember(fourWeeks, freeDays) {
+                    SocialJetLag.of(fourWeeks.orEmpty().map { SocialJetLag.Night(it.first.start, it.last.end, it.first.tz, it.date.dayOfWeek in freeDays) })
+                }
+                val regularity = remember(fourWeeks, freeDays) {
+                    SleepRegularity.compute(
+                        fourWeeks.orEmpty().map {
                             SleepRegularity.Night(
                                 startEpochSeconds = it.first.start,
                                 endEpochSeconds = it.last.end,
                                 tzOffsetSeconds = it.first.tz,
                                 isWeekendWake = it.date.dayOfWeek in freeDays,
                             )
-                        }
-                    SleepRegularity.compute(nights)
+                        },
+                    )
                 }
                 val interruptions = remember(night) {
                     SleepInterruptions.analyze(
@@ -487,8 +487,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     story?.inBed?.let { inBed -> item(key = "inBed") { NightInBedCard(inBed, night, displayZone) } }
                     story?.moves?.let { moves -> item(key = "motion") { NightMotionCard(moves, loaded?.motion.orEmpty().isNotEmpty(), displayZone) } }
                     if (!mainNight.session.nap) {
-                        item(key = "need") { SleepNeedCard(need, debt, sleptDays.size) }
-                        if (regularity.weekdayCount > 0 || regularity.weekendCount > 0) item(key = "jetlag") { SocialJetLagCard(jetLag, regularity, freeDays) }
+                        if (ordinaryDays != null) item(key = "need") { SleepNeedCard(need, debt, ordinaryDays.size) }
+                        if (fourWeeks != null) item(key = "jetlag") { SocialJetLagCard(jetLag, regularity, freeDays) }
                     }
                     val s = mainNight.session
                     val vitals = story?.vitals.orEmpty()
@@ -513,7 +513,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     }
                     if (!mainNight.session.nap) item(key = "quickDiary") {
                         val mode = remember(context, day.date, modesVersion) { LifeModes.active(LifeModeStore.periods(context), day.date.toEpochDay())?.mode }
-                        SleepDiaryCard(sleepVm, day.date, previous, diaryEntry, mode) { diaryDay = day.date.toEpochDay() }
+                        SleepDiaryCard(sleepVm, day.date, previous, diaryEntry, mode, { navigator.push(it) }) { diaryDay = day.date.toEpochDay() }
                     }
                     if (!mainNight.session.nap) item(key = "compare") {
                         FoldGroup(
@@ -734,6 +734,7 @@ private fun SleepDiaryCard(
     full: SleepDiaryStore.Entry?,
     /** The life mode that was on this day, which makes the night an unusual one by itself. */
     mode: LifeMode?,
+    onOpen: (Route) -> Unit,
     onFull: () -> Unit,
 ) {
     val revision by vm.diaryRevision.collectAsStateWithLifecycle()
@@ -806,10 +807,13 @@ private fun SleepDiaryCard(
                 Switch(checked = unusual, modifier = Modifier.semantics { contentDescription = name }, enabled = marked || !unusual, onCheckedChange = { vm.setFactor(date, SleepDiaryStore.Factor.ATYPICAL, it) })
             }
             if (unusual) Text(
-                if (said || mode == null) stringResource(R.string.traxk_diary_unusual_note)
+                if (mode == null) stringResource(R.string.traxk_diary_unusual_note)
                 else stringResource(R.string.traxk_diary_unusual_mode, stringResource(LifeModeSwitch.name(mode))),
                 style = Omb.text.rowSub, color = c.textSecondary,
             )
+            // A trip or a flu is seldom one night, and here they are marked one by one.
+            if (mode != null) TextButton(onClick = { onOpen(Route.LifeModes) }) { Text(stringResource(R.string.mode_title)) }
+            else if (said) TextButton(onClick = { onOpen(Route.MarkDays(date, date, LifeModeStore.modeOf(factors))) }) { Text(stringResource(R.string.mode_from_diary)) }
         }
         val rested = record?.rested
         val tired = record?.tired

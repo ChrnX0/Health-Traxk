@@ -349,19 +349,19 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         hub.importer.audit(uris, password)
     }
 
-    /** Confirms a previously audited Mi Fitness import; then exports recent data to Health Connect if enabled. */
+    /** Confirms a previously audited Mi Fitness import; then sends the last month to Health Connect if that is on. */
     fun confirmMiFitnessImport() {
-        hub.importer.confirmImport { if (hub.healthConnect.enabled) hub.healthConnect.export() }
+        hub.importer.confirmImport(::exportImported)
+    }
+
+    /** An import brings days from before the last export, which a usual one no longer goes back to. */
+    private suspend fun exportImported() {
+        if (hub.healthConnect.enabled) hub.healthConnect.export(full = true)
     }
 
     /** Cancels a pending Mi Fitness audit preview and wipes its transient password from memory. */
     fun cancelMiFitnessAudit() {
         hub.importer.cancelAudit()
-    }
-
-    /** Imports a Mi Fitness export; then sends recent data to Health Connect if that is on. */
-    fun importMiFitness(uris: List<android.net.Uri>, password: CharArray) {
-        hub.importer.start(uris, password) { if (hub.healthConnect.enabled) hub.healthConnect.export() }
     }
 
     override fun onCleared() {

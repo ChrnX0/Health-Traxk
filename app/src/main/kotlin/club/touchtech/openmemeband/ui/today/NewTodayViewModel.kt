@@ -161,7 +161,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
 
         val (dayStart, dayEnd) = LocalDayWindow.bounds(date, zone)
         val from = dayStart - 86_400
-        val history = RibbonSource.history(store, RibbonSource.anchor(date), zone)
+        val history = RibbonSource.history(store, RibbonSource.anchor(date), zone, nightHistory.unusual)
         val workouts = store.workoutsIn(from, dayEnd)
         val whole = RibbonSource.day(store, date, zone, history.normal)
 
