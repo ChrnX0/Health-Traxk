@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import android.database.Cursor
+import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import club.touchtech.openmemeband.diagnostics.LogBook
@@ -129,6 +130,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         EXTERNAL_TABLES.forEach(db::execSQL)
         BAND_TABLES.forEach(db::execSQL)
         db.execSQL(ALERTS_TABLE)
+        USAGE_TABLES.forEach(db::execSQL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -203,6 +205,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             // Only adds a table; ActivitySyncer fills it in from raw files.
             db.execSQL(ALERTS_TABLE)
         }
+        if (oldVersion < 15) {
+            // Only adds a table, for what the band hasn't been asked for before.
+            USAGE_TABLES.forEach(db::execSQL)
+        }
     }
 
     // --- raw files ---
@@ -228,11 +234,14 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             val rows = readableDatabase.rawQuery("SELECT * FROM $table $after ORDER BY ${by.joinToString()} LIMIT $DUMP_ROWS", null).use { c ->
                 if (after.isEmpty()) header(c.columnNames)
                 while (c.moveToNext()) row(c)
-                if (c.moveToLast()) after = "WHERE (${by.joinToString()}) > (${by.joinToString { c.getLong(c.getColumnIndexOrThrow(it)).toString() }})"
+                if (c.moveToLast()) after = "WHERE (${by.joinToString()}) > (${by.joinToString { c.literal(c.getColumnIndexOrThrow(it)) }})"
                 c.count
             }
         } while (rows == DUMP_ROWS)
     }
+
+    /** The value in [column], a whole number or a text, as a statement has it. */
+    private fun Cursor.literal(column: Int) = getString(column).let { if (getType(column) == Cursor.FIELD_TYPE_STRING) DatabaseUtils.sqlEscapeString(it) else it }
 
     /** The oldest time anything was recorded, or null when the store is empty. */
     fun earliest(): Long? = readableDatabase.rawQuery(
@@ -494,7 +503,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 14
+        private const val VERSION = 15
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -530,7 +539,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         private val COUNTED = arrayOf(
             "raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries",
-            "band_alerts",
+            "band_alerts", "band_usage",
         )
 
         private const val HEALTH_EXPORT_TABLE = "CREATE TABLE health_export_pending " +
@@ -606,6 +615,17 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             "PRIMARY KEY (band, kind, start))"
 
         /**
+         * Schema 15: the lines a band writes about its own use (UsageRecord), as they came, also those nobody can explain yet: the band
+         * throws them away once the phone has them, and no raw file keeps them. All of a line tells it apart, so the same one twice is one.
+         */
+        private val USAGE_TABLES = listOf(
+            "CREATE TABLE IF NOT EXISTS band_usage (band INTEGER NOT NULL, at INTEGER NOT NULL, type INTEGER NOT NULL, " +
+                "code TEXT NOT NULL, seconds INTEGER NOT NULL, rest TEXT NOT NULL, PRIMARY KEY (band, at, type, code, seconds, rest)) WITHOUT ROWID",
+            // A few in thousands of lines, asked for over months.
+            "CREATE INDEX IF NOT EXISTS band_usage_changes ON band_usage (band, at) WHERE $USAGE_CHANGES",
+        )
+
+        /**
          * Schema 11: every field the band filled in for a workout, by its own number for it, those with a column in
          * `workouts` included: there a total can stand in for the band's figure, or an import can. NUMERIC keeps a whole number whole.
          */
@@ -631,7 +651,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-            "sleep_motion", "band_alerts",
+            "sleep_motion", "band_alerts", "band_usage",
         )
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {

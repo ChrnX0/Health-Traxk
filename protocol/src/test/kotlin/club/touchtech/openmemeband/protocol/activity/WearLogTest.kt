@@ -25,4 +25,14 @@ class WearLogTest {
         assertEquals(500, WearLog.knownSeconds(log, 0, 1_000))
         assertEquals(listOf(Span(100, 700)), WearLog.offSpans(log.take(1), 0, 700))
     }
+
+    @Test
+    fun `the time on the wrist is told only where all of it is known`() {
+        val log = listOf(Entry(0, Event.ON), Entry(100, Event.OFF), Entry(400, Event.ON), Entry(800, Event.UNKNOWN), Entry(900, Event.OFF))
+        assertEquals(500, WearLog.wornSeconds(log, 0, 800))
+        assertEquals(0, WearLog.wornSeconds(log, 900, 1_000))
+        assertNull(WearLog.wornSeconds(log, 0, 801))
+        assertNull(WearLog.wornSeconds(log, -1, 100))
+        assertNull(WearLog.wornSeconds(emptyList(), 0, 100))
+    }
 }

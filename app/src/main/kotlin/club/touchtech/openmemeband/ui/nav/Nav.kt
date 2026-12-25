@@ -47,6 +47,7 @@ enum class SettingsPage {
     GUIDANCE,
     SENSOR_PROFILES,
     BAND_CONDITION,
+    BAND_USE,
     FIRMWARE_MAP,
     IMPORT_TRACKS,
     COMPARE_SOURCES,

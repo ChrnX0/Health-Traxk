@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="band_use_title">Uso da pulseira</string>
+    <string name="band_use_row_sub">Tela, tempo no pulso e cargas</string>
+
+    <!-- Enquanto a pulseira não contou nada -->
+    <string name="band_use_what">O que a pulseira anota</string>
+    <string name="band_use_what_sub">Quanto tempo a tela ficou acesa e por quê, quando você pôs e tirou a pulseira, e cada carga.</string>
+    <string name="band_use_connect_sub">A pulseira entrega as anotações quando está conectada.</string>
+    <string name="band_use_not_offered_sub">Esta pulseira não conta o próprio uso ao celular.</string>
+    <string name="band_use_waiting">Esperando as anotações da pulseira</string>
+    <string name="band_use_waiting_sub">No primeiro pedido ela pode só preparar o que anotou. O app pede de novo em alguns minutos.</string>
+
+    <!-- A tela -->
+    <string name="band_use_screen">Tela acesa</string>
+    <plurals name="band_use_mean">
+        <item quantity="one">%1$d\u00A0dia inteiro</item>
+        <item quantity="many">média de %1$d\u00A0dias</item>
+        <item quantity="other">média de %1$d\u00A0dias</item>
+    </plurals>
+    <string name="band_use_a_day">por\u00A0dia</string>
+    <plurals name="band_use_times">
+        <item quantity="one">%1$s\u00A0vez</item>
+        <item quantity="many">%1$s\u00A0vezes</item>
+        <item quantity="other">%1$s\u00A0vezes</item>
+    </plurals>
+    <plurals name="band_use_times_a_day">
+        <item quantity="one">%1$s\u00A0vez por dia</item>
+        <item quantity="many">%1$s\u00A0vezes por dia</item>
+        <item quantity="other">%1$s\u00A0vezes por dia</item>
+    </plurals>
+    <string name="band_use_days">Tela acesa em cada um dos 7\u00A0dias antes de hoje</string>
+    <string name="band_use_day_tip">%1$s\u00A0· %2$s\u00A0· %3$s</string>
+    <string name="band_use_day_missing">faltam anotações</string>
+    <string name="band_use_today">Hoje, até %1$s\u00A0· %2$s\u00A0· %3$s</string>
+    <string name="band_use_until">hoje, até %1$s</string>
+    <string name="band_use_last">Última anotação\u00A0· %1$s</string>
+    <string name="band_use_first_day">A média por dia aparece depois do primeiro dia inteiro.</string>
+
+    <!-- O que a acendeu -->
+    <string name="band_use_why">O que acendeu a tela</string>
+    <plurals name="band_use_sum">
+        <item quantity="one">%1$d\u00A0dia</item>
+        <item quantity="many">soma de %1$d\u00A0dias</item>
+        <item quantity="other">soma de %1$d\u00A0dias</item>
+    </plurals>
+    <string name="band_use_sum_today">hoje</string>
+    <string name="band_use_cause_wrist">Levantar o pulso</string>
+    <string name="band_use_cause_touch">Toque</string>
+    <string name="band_use_cause_phone">Notificações do celular</string>
+    <string name="band_use_cause_call">Chamadas</string>
+    <string name="band_use_cause_alarm">Alarmes</string>
+    <string name="band_use_cause_reminder">Lembretes, agenda e timer</string>
+    <string name="band_use_cause_health">Avisos de saúde e metas</string>
+    <string name="band_use_cause_workout">Treinos</string>
+    <string name="band_use_cause_battery">Carregador e bateria fraca</string>
+    <string name="band_use_cause_other">Outros motivos</string>
+    <string name="band_use_always_on">Tela sempre ativa: %1$s, fora da conta acima</string>
+
+    <!-- O pulso -->
+    <string name="band_use_worn">No pulso</string>
+    <string name="band_use_worn_unknown">Ainda não dá para saber. A pulseira só anota a hora em que é posta ou tirada.</string>
+    <string name="band_use_never_off">Não saiu do pulso nenhuma vez.</string>
+    <string name="band_use_off">Fora do pulso</string>
+    <string name="band_use_off_since">%1$s, desde %2$s</string>
+    <string name="band_use_off_still">Ainda fora na última anotação\u00A0· %1$s</string>
+    <string name="band_use_more">Mostrar mais %1$d</string>
+
+    <!-- A bateria -->
+    <string name="band_use_charges">Cargas</string>
+    <string name="band_use_charged_every">Entre uma carga e outra</string>
+    <plurals name="band_use_every_days">
+        <item quantity="one">%1$s\u00A0dia</item>
+        <item quantity="many">%1$s\u00A0dias</item>
+        <item quantity="other">%1$s\u00A0dias</item>
+    </plurals>
+    <string name="band_use_charge">De %1$d%% a %2$d%% em %3$s</string>
+    <string name="band_use_power">Desligamentos</string>
+    <string name="band_use_power_off">Desligada</string>
+    <string name="band_use_power_empty">Ficou sem bateria</string>
+    <string name="band_use_power_restart">Reiniciada</string>
+
+    <!-- Como se chega a isso -->
+    <string name="band_use_how_who">Quem anota é a própria pulseira. O app busca as anotações junto com as leituras, mais ou menos uma vez por hora, e quando você abre esta página.</string>
+    <string name="band_use_how_day">Cada dia vai da meia-noite à meia-noite. Quando algo acontece com a tela já acesa, só conta o tempo que ele acrescenta: por isso a soma dos motivos dá o tempo total.</string>
+    <string name="band_use_how_whole">Um dia só entra na média quando a pulseira contou todo ele. Depois de 18\u00A0horas no pulso sem nenhuma anotação, o app entende que falta um pedaço.</string>
+    <string name="band_use_how_kept">A pulseira guarda as anotações até o celular buscar. Se ele ficar longe por tempo demais, ela apaga as mais antigas.</string>
+</resources>

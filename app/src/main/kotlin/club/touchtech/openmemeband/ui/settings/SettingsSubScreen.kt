@@ -28,6 +28,7 @@ fun SettingsSubScreen(page: SettingsPage) {
         SettingsPage.GUIDANCE -> GuidancePage()
         SettingsPage.SENSOR_PROFILES -> SensorProfilesPage()
         SettingsPage.BAND_CONDITION -> BandConditionPage()
+        SettingsPage.BAND_USE -> BandUsePage()
         SettingsPage.FIRMWARE_MAP -> FirmwareMapPage()
         SettingsPage.IMPORT_TRACKS -> ImportTracksPage()
         SettingsPage.COMPARE_SOURCES -> CompareSourcesPage()

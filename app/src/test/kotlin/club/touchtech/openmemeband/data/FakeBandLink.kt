@@ -17,6 +17,8 @@ class FakeBandLink : BandLink {
     override val activity = MutableSharedFlow<BandEvent>(extraBufferCapacity = 256)
     override val studies = MutableSharedFlow<BandEvent>(extraBufferCapacity = 256)
 
+    override val bulk = MutableSharedFlow<ByteArray>(extraBufferCapacity = 256)
+
     /** What was sent, oldest first. The sync sends from a thread of its own, also while a test reads this. */
     val sent: MutableList<ByteArray> = CopyOnWriteArrayList()
 
