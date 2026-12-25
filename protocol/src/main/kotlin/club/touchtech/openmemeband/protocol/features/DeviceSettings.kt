@@ -48,6 +48,9 @@ public enum class SettingKind(
 
     // The light and the movement of each minute, which the band leaves out of its minute files: docs/protocol/spec-light-movement.md.
     LIGHT_AND_MOVEMENT(8, 61, 62, 10, 58),
+
+    // The question that the band asks by itself about the sleep diary: docs/protocol/spec-band-settings-extra.md §12.
+    SLEEP_DIARY_REMINDER(8, 63, 69, 10, 59),
     ;
 
     public companion object {
@@ -203,6 +206,63 @@ public data class LightMovementSettings(val enabled: Boolean) {
 
     public companion object {
         public fun read(raw: ByteArray): LightMovementSettings = LightMovementSettings(ProtoMessage.parse(raw).bool(1) ?: false)
+    }
+}
+
+/**
+ * Health.59: the question whether to fill in the sleep diary, which the band asks by itself every day at each of the [times].
+ * Off, it keeps the ones it had and goes on telling them. See docs/protocol/spec-band-settings-extra.md §12.
+ */
+public data class SleepDiaryReminder(val enabled: Boolean, val times: List<DayTime>) {
+    /**
+     * The band takes new times only together with an "on", so an "off" sends back the ones in [raw]. An "on" without any would leave it
+     * asking at the old ones, and one with more than [MOST] would have it count times it has no room for: neither ever goes out.
+     */
+    public fun applyTo(raw: ByteArray): ByteArray {
+        val sent = times.inOrder().take(MOST)
+        val on = enabled && sent.isNotEmpty()
+        val patch = ProtoPatch(raw).bool(F_ON, on)
+        if (on) {
+            patch.remove(F_TIME)
+            sent.forEach { patch.add(F_TIME, ProtoWriter().uint(1, it.hour).uint(2, it.minute).toByteArray()) }
+        }
+        return patch.toByteArray()
+    }
+
+    /**
+     * With [into] in the place of [out], or added when there is no [out], or with [out] taken away when there is no [into]. The last one
+     * stays, for it's the switch that stops the question, and so does a list that has no room for one more.
+     */
+    public fun replacing(out: DayTime?, into: DayTime?): SleepDiaryReminder {
+        val left = (times.filterNot { it == out } + listOfNotNull(into)).inOrder()
+        return if (left.isEmpty() || left.size > maxOf(times.size, MOST)) this else copy(times = left)
+    }
+
+    public companion object {
+        /** As many times as the band has room for. */
+        public const val MOST: Int = 12
+        private const val F_ON = 1
+        private const val F_TIME = 2
+        private const val AFTER_WAKING_UP = 30
+        private const val DAY = 24 * 60
+
+        /**
+         * The time to begin with: half an hour after the user mostly gets up, at the minute [wakingUp] of the day, by when they are up and
+         * still remember the night. On the nearest five minutes, and at eight when that isn't known.
+         */
+        public fun firstTime(wakingUp: Int?): DayTime {
+            if (wakingUp == null) return DayTime(8, 0)
+            val minute = (wakingUp + AFTER_WAKING_UP + 2) / 5 * 5 % DAY
+            return DayTime(minute / 60, minute % 60)
+        }
+
+        /** The times come in the order of the day, whatever the band's. */
+        public fun read(raw: ByteArray): SleepDiaryReminder {
+            val m = ProtoMessage.parse(raw)
+            return SleepDiaryReminder(m.bool(F_ON) ?: false, m.messages(F_TIME).map { DayTime.of(it, DayTime(0, 0)) }.inOrder())
+        }
+
+        private fun List<DayTime>.inOrder() = distinct().sortedWith(compareBy({ it.hour }, { it.minute }))
     }
 }
 

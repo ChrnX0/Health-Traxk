@@ -28,9 +28,8 @@ internal class HealthConnectReplaced(private val client: HealthConnectClient, pr
     ): List<Long> {
         if (stored.isEmpty()) return emptyList()
         val known = stored.mapTo(HashSet()) { it.start }
-        return HealthConnectSources.readAll(client, type, from - DAY, to + DAY, own).mapNotNull { record ->
-            val start = start(record, kind)?.takeIf { it !in known } ?: return@mapNotNull null
-            start.takeIf { stored.any { same(Span(start, end(record)), it) } }
+        return HealthConnectSources.readAll(client, type, from - DAY, to + DAY, own) { record ->
+            start(record, kind)?.takeIf { start -> start !in known && stored.any { same(Span(start, end(record)), it) } }
         }
     }
 

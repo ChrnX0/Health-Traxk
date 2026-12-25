@@ -97,6 +97,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.WearLogStore
@@ -141,6 +142,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
+import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.timeFormat
@@ -220,6 +222,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     val days by sleepVm.days.collectAsStateWithLifecycle()
     val sync by health.sync.collectAsStateWithLifecycle()
     val settings by features.settings.collectAsStateWithLifecycle()
+    val support by features.bandSupport.collectAsStateWithLifecycle()
     val connected = bandConnected()
     LaunchedEffect(connected) { if (connected) health.syncIfStale() }
     val navigator = nav
@@ -543,7 +546,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     }
                     if (!mainNight.session.nap) item(key = "quickDiary") {
                         val mode = remember(context, day.date, modesVersion) { LifeModes.active(LifeModeStore.periods(context), day.date.toEpochDay())?.mode }
-                        SleepDiaryCard(sleepVm, day.date, previous, diaryEntry, mode, { navigator.push(it) }) { diaryDay = day.date.toEpochDay() }
+                        val bandAsks = support[BandSupport.setting(SettingKind.SLEEP_DIARY_REMINDER)] == true
+                        SleepDiaryCard(sleepVm, day.date, previous, diaryEntry, mode, bandAsks, { navigator.turnTo(it) }) { diaryDay = day.date.toEpochDay() }
                     }
                     if (!mainNight.session.nap) item(key = "compare") {
                         FoldGroup(
@@ -766,6 +770,8 @@ private fun SleepDiaryCard(
     full: SleepDiaryStore.Entry?,
     /** The life mode that was on this day, which makes the night an unusual one by itself. */
     mode: LifeMode?,
+    /** Whether the band can ask for this every day, by itself. */
+    bandAsks: Boolean,
     onOpen: (Route) -> Unit,
     onFull: () -> Unit,
 ) {
@@ -846,6 +852,7 @@ private fun SleepDiaryCard(
             // A trip or a flu is seldom one night, and here they are marked one by one.
             if (mode != null) TextButton(onClick = { onOpen(Route.LifeModes) }) { Text(stringResource(R.string.mode_title)) }
             else if (said) TextButton(onClick = { onOpen(Route.MarkDays(date, date, LifeModeStore.modeOf(factors))) }) { Text(stringResource(R.string.mode_from_diary)) }
+            if (bandAsks) TextButton(onClick = { onOpen(Route.SettingsSub(SettingsPage.DIARY_REMINDER)) }) { Text(stringResource(R.string.diary_ask_link)) }
         }
         val rested = record?.rested
         val tired = record?.tired

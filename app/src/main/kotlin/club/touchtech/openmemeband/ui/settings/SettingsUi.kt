@@ -218,7 +218,7 @@ internal fun InnerRows.InnerDivider() {
 
 /** [texts] in the middle of a row of an [InnerGroup], which [modifier] makes as tall as it has to be, and [side] at their right or under them. */
 @Composable
-private fun InnerRow(modifier: Modifier, side: @Composable () -> Unit, texts: @Composable () -> Unit) =
+internal fun InnerRow(modifier: Modifier, side: @Composable () -> Unit, texts: @Composable () -> Unit) =
     Box(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
         TextWithSide(Modifier.fillMaxWidth(), side = side, texts = texts)
     }

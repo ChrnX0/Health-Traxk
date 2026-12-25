@@ -276,7 +276,7 @@ class HealthConnectWorkoutTest {
         assertTrue("whole quarters of an hour", steps().all { it.start % 900 == 0L && it.end - it.start == 900L })
         assertEquals("the pulse of its minutes", 150, pulse(start, end).max())
         assertAsNew("the other app has it")
-        connect.from("com.other") { deleteRecords(ExerciseSessionRecord::class, TimeRangeFilter.after(Instant.EPOCH)) }
+        connect.takenBackBy<ExerciseSessionRecord>("com.other")
         export.export(full = true)
         assertEquals(3_012.0, metres().inside(start, end), 0.5)
         assertAsNew("this app has it alone")
@@ -483,7 +483,7 @@ class HealthConnectWorkoutTest {
                     told.append(" day")
                 }
                 7, 8 -> if (chance(4)) {
-                    connect.from("com.other") { deleteRecords(ExerciseSessionRecord::class, TimeRangeFilter.after(Instant.EPOCH)) }
+                    connect.takenBackBy<ExerciseSessionRecord>("com.other")
                     told.append(" theirs-gone")
                 } else workouts.randomOrNull(random)?.let {
                     connect.anotherAppHas(listOf(it.start - random.nextLong(30) to it.end + random.nextLong(30)))
