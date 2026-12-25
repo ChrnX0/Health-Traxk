@@ -1,0 +1,42 @@
+# All the tests as if it were another day or hour, once a day. A check always runs them at the same ones (tests.yml), so that the date stops
+# nobody: what goes wrong on a holiday, on a weekend or at midnight shows here. It is a test that goes by the date, or an error of the app.
+name: Another day
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      at:
+        description: The day and hour in São Paulo, as "06:29 saturday" or "2026-12-31 23:40". With nothing, those whose turn it is.
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  choose:
+    runs-on: ubuntu-latest
+    outputs:
+      at: ${{ steps.choose.outputs.at }}
+    steps:
+      - name: Choose the day and hour
+        id: choose
+        env:
+          AT: ${{ inputs.at }}
+          TZ: America/Sao_Paulo
+        run: |
+          # The simulated band has an alarm at 06:30, and a time is widest between 10:00 and 12:59. No test should live through midnight: a
+          # part takes less than 20 minutes.
+          turns=('00:01 tomorrow' '06:29 saturday' '23:40 sunday' '10:50 25 december' '23:40 31 december' '12:40 1 january next year' '03:10 monday' '00:05 1 march next year')
+          [ -n "$AT" ] || AT="${turns[$(($(date +%s) / 86400 % ${#turns[@]}))]}"
+          at="$(date -d "$AT" '+%F %H:%M')"
+          echo "at=$at" >> "$GITHUB_OUTPUT"
+          date -d "$at" '+The tests run as if it were %A, %F, from %H:%M.' >> "$GITHUB_STEP_SUMMARY"
+
+  tests:
+    needs: choose
+    uses: ./.github/workflows/tests.yml
+    with:
+      at: ${{ needs.choose.outputs.at }}

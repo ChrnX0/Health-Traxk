@@ -5,6 +5,13 @@ name: Tests
 
 on:
   workflow_call:
+    inputs:
+      at:
+        description: The day and hour, in São Paulo, that the tests take for now.
+        type: string
+        # An ordinary Wednesday, with no holiday nine days before or after, at the hour when the times take the most room. With the real
+        # clock, a holiday, a weekend, midnight or the simulated band's alarm of 06:30 stopped everybody. another-day.yml tries those.
+        default: '2026-12-16 10:00'
     outputs:
       parts:
         description: The numbers of the parts. A second try may have fewer, and what the others left in the first is still there.
@@ -85,9 +92,11 @@ jobs:
       - name: Test this part of the app
         env:
           LIST: ${{ needs.divide.outputs.list }}
+          AT: ${{ inputs.at }}
         run: |
           echo "$LIST" > app/test-parts.txt
-          ./gradlew :app:testDebugUnitTest -PtestPart=${{ matrix.part }}
+          clock="$(tools/ci/clock.sh "$AT")"
+          ./gradlew :app:testDebugUnitTest -PtestPart=${{ matrix.part }} -PtestClock="$clock"
       - name: Keep the Androids of Robolectric
         # From the last part, which has the quick tests, and with them those of the Androids that only one class runs on.
         if: github.ref == 'refs/heads/main' && matrix.part == strategy.job-total && steps.androids.outputs.cache-hit != 'true'
