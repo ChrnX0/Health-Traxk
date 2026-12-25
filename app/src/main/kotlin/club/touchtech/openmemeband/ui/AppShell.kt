@@ -142,6 +142,8 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.omron.OmronScreen
+import club.touchtech.openmemeband.ui.pressure.PRESSURE
+import club.touchtech.openmemeband.ui.pressure.PressureScreen
 import club.touchtech.openmemeband.ui.recordings.NightRecordingScreen
 import club.touchtech.openmemeband.ui.recordings.NightRecordingsScreen
 import club.touchtech.openmemeband.ui.ribbon.RibbonFieldScreen
@@ -567,7 +569,7 @@ private fun RouteScreen(route: Route) {
         is Route.ActiveMinutes -> ActiveScreen(route.day)
         is Route.LightMovement -> LightScreen(route.day)
         is Route.Workout -> WorkoutDetailScreen(route.start)
-        is Route.OtherAppMetric -> OtherAppMetricScreen(route.kind)
+        is Route.OtherAppMetric -> if (route.kind == PRESSURE) PressureScreen() else OtherAppMetricScreen(route.kind)
         Route.SportZones -> SportZonesScreen()
         Route.TrainingCalendar -> TrainingCalendarScreen()
         Route.StrengthLog -> StrengthLogScreen()

@@ -338,7 +338,7 @@ class StringsTest {
     @Test
     fun `a day has its long form only where it stands for itself`() {
         // The calendar, a birthday, and what is printed.
-        val alone = setOf("Format.kt", "ListsUi.kt", "ProfilePage.kt", "HealthReportSheet.kt", "SleepPdfReport.kt")
+        val alone = setOf("Format.kt", "ListsUi.kt", "ProfilePage.kt", "HealthReportSheet.kt", "PressureReport.kt", "SleepPdfReport.kt")
         assertEquals("dayName() or dateRange() writes it in", "", code("").filter { (file, line) -> "fullDate(" in line && file !in alone }.joinToString("\n") { (file, line) -> "$file: $line" })
     }
 
