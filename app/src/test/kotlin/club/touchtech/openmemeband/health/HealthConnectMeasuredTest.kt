@@ -31,6 +31,8 @@ import kotlin.reflect.KClass
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -283,15 +285,46 @@ class HealthConnectMeasuredTest {
     }
 
     @Test
-    fun `it goes all the same when repeats are wanted, or when others can't be read`() = runBlocking {
+    fun `it goes all the same when repeats are wanted, or when others' may not be read`() = runBlocking {
         put(weighing(ago(5)))
         othersHave(theirWeight(ago(5), 80.05), theirFat(ago(5), 28.1), theirBurn(ago(5), 1717.0))
         assertEquals("Nothing to export", export.export())
         connect.permissions.replaceGrantedPermissions(HealthConnectExport.PERMISSIONS - HealthPermission.getReadPermission(BodyFatRecord::class))
-        connect.fake.overrides.readRecords = Stub { request -> if (request?.recordType == BasalMetabolicRateRecord::class) error("busy") else null }
-        assertEquals("one it may not read and one without an answer", "Exported 1 body_fat, 1 bmr", export.export(full = true))
+        assertEquals("Exported 1 body_fat", export.export(full = true))
         export.skipShared = false
-        assertEquals("Exported 1 weight", export.export())
+        assertEquals("Exported 1 weight, 1 bmr", export.export())
+        export.skipShared = true
+        connect.permissions.replaceGrantedPermissions(HealthConnectExport.PERMISSIONS)
+        export.export()
+        assertEquals("they are repeats again", listOf(0, 0, 0), listOf(connect.there<WeightRecord>().size, connect.there<BodyFatRecord>().size, connect.there<BasalMetabolicRateRecord>().size))
+    }
+
+    @Test
+    fun `what another app has stays out when it can't be looked at any more, as with the app closed`() = runBlocking {
+        put(weighing(ago(40), 1), weighing(ago(0, "00:01"), 2))
+        othersHave(theirWeight(ago(40), 80.05), theirWeight(ago(0, "00:01"), 80.05), theirWeight(ago(0, "00:02"), 80.5))
+        assertEquals("Exported 2 body_fat, 2 bmr", export.export())
+        connect.closed = true
+        put(weighing(ago(0, "00:02"), 3, 80.5))
+        assertEquals("nobody could say whether another app has the new one", "Exported 1 weight, 1 body_fat, 1 bmr", export.export())
+        assertEquals(listOf(ago(0, "00:02").moment), times<WeightRecord>())
+        assertEquals("nor all of it sent again", "Exported 1 weight, 3 body_fat, 3 bmr", export.export(full = true))
+        connect.closed = false
+        export.export()
+        assertEquals("the repeat leaves once it is known for one", emptyList<Instant>(), times<WeightRecord>())
+    }
+
+    @Test
+    fun `the whole history waits for an answer rather than repeat what another app has`() = runBlocking {
+        put(weighing(ago(40)), pressure(ago(41)))
+        othersHave(theirWeight(ago(40), 80.05))
+        connect.closed = true
+        export.askForHistory()
+        assertFalse(export.sendHistory())
+        assertEquals(0 to 0, connect.there<WeightRecord>().size to connect.there<BloodPressureRecord>().size)
+        connect.closed = false
+        while (export.history.value != null) assertTrue(export.sendHistory())
+        assertEquals(0 to 1, connect.there<WeightRecord>().size to connect.there<BloodPressureRecord>().size)
     }
 
     @Test

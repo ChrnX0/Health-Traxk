@@ -7,6 +7,7 @@ import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.ChangesTokenRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.response.ChangesResponse
@@ -17,6 +18,8 @@ import androidx.health.connect.client.testing.FakePermissionController
 import androidx.health.connect.client.time.TimeRangeFilter
 import java.time.Instant
 import kotlin.reflect.KClass
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import org.robolectric.RuntimeEnvironment
 
 /** Health Connect made up: Google's fake client, every type available, and other apps that write to it. */
@@ -28,11 +31,14 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
     /** Features this phone's Health Connect lacks. */
     var missing: Set<Int> = emptySet()
 
-    /** One call of the app: it [writes] or reads, and [takesBack] the records with these names. */
-    class Call(val writes: Boolean, val takesBack: List<String> = emptyList())
+    /** One call of the app: it [writes] or reads, and [sends] or [takesBack] the records with these names. */
+    class Call(val writes: Boolean, val takesBack: List<String> = emptyList(), val sends: List<String> = emptyList())
 
     /** Hears of every call the app makes, before it is answered. What it throws is what the app gets. */
     var onCall: (Call) -> Unit = {}
+
+    /** The app is closed, without a service of its own and the permission for that. Android then answers only who asks for nothing but its own records. */
+    var closed = false
 
     /** The most places of routes that came back in one answer, which the app had to have room for at once. */
     var mostPlaces = 0
@@ -59,39 +65,43 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
         places += came
     }
 
+    /** As with Android's own: what was asked is done all the same, but whoever gave up meanwhile doesn't hear of it, and stops there. */
+    private suspend fun <T> answered(answer: T): T = answer.also { currentCoroutineContext().ensureActive() }
+
     private val answers = object : HealthConnectClient by fake {
         private fun reads() = onCall(Call(writes = false))
 
         override suspend fun insertRecords(records: List<Record>): InsertRecordsResponse {
-            onCall(Call(writes = true))
-            return fake.insertRecords(records).also { keep(records) }
+            onCall(Call(writes = true, sends = records.mapNotNull { it.metadata.clientRecordId }))
+            return answered(fake.insertRecords(records).also { keep(records) })
         }
 
         override suspend fun deleteRecords(recordType: KClass<out Record>, recordIdsList: List<String>, clientRecordIdsList: List<String>) {
             onCall(Call(writes = true, takesBack = recordIdsList + clientRecordIdsList))
-            fake.deleteRecords(recordType, recordIdsList, clientRecordIdsList)
+            answered(fake.deleteRecords(recordType, recordIdsList, clientRecordIdsList))
         }
 
         override suspend fun deleteRecords(recordType: KClass<out Record>, timeRangeFilter: TimeRangeFilter) {
             onCall(Call(writes = true))
-            fake.deleteRecords(recordType, timeRangeFilter)
+            answered(fake.deleteRecords(recordType, timeRangeFilter))
         }
 
         override suspend fun <T : Record> readRecords(request: ReadRecordsRequest<T>): ReadRecordsResponse<T> {
             reads()
-            return fake.readRecords(request).also { note(it.records) }
+            if (closed && request.dataOriginFilter != setOf(DataOrigin(own))) throw SecurityException("from other applications")
+            return answered(fake.readRecords(request)).also { note(it.records) }
         }
 
         override suspend fun getChangesToken(request: ChangesTokenRequest): String {
             reads()
-            return fake.getChangesToken(request)
+            return answered(fake.getChangesToken(request))
         }
 
         override suspend fun getChanges(changesToken: String) = getChanges(changesToken, fake.pageSizeGetChanges)
 
         override suspend fun getChanges(changesToken: String, pageSize: Int): ChangesResponse {
             reads()
-            return fake.getChanges(changesToken, minOf(pageSize, fake.pageSizeGetChanges))
+            return answered(fake.getChanges(changesToken, minOf(pageSize, fake.pageSizeGetChanges)))
                 .also { answer -> note(answer.changes.mapNotNull { (it as? UpsertionChange)?.record }) }
         }
     }
@@ -120,4 +130,12 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
 
     suspend inline fun <reified T : Record> there(app: String = RuntimeEnvironment.getApplication().packageName): List<T> =
         fake.readRecords(ReadRecordsRequest(T::class, TimeRangeFilter.after(Instant.EPOCH))).records.filter { it.metadata.dataOrigin.packageName == app }
+}
+
+/** The whole history, sent as the app does it: what is new first, and then piece by piece. Returns what the app says of it. */
+internal suspend fun HealthConnectExport.exportAll(): String {
+    askForHistory()
+    exportAutomatically(hasPending = true)
+    while (history.value != null) if (!sendHistory()) return "Failed"
+    return status.value.lastResult!!
 }

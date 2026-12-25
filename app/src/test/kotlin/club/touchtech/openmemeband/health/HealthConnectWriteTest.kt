@@ -38,6 +38,7 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -379,6 +380,37 @@ class HealthConnectWriteTest {
         assertEquals(1, connect.there<SleepSessionRecord>().size)
     }
 
+    @Test
+    fun `what another app has stays out when it can't be looked at any more, as with the app closed`() = runBlocking {
+        val night = hour - 12 * 3600
+        val later = hour + 2 * 3600
+        store.putWorkout(workout(hour), null)
+        store.putSleep(night(night, night + 8 * 3600), emptyList(), "f")
+        ranWithAnotherApp(hour)
+        connect.from("com.other") {
+            insertRecords(listOf(SleepSessionRecord(Instant.ofEpochSecond(night + 300), ZoneOffset.UTC, Instant.ofEpochSecond(night + 8 * 3600), ZoneOffset.UTC, Metadata.manualEntry("n", 1))))
+        }
+        export.export()
+        connect.closed = true
+        store.putWorkout(workout(later), null)
+        export.export()
+        assertEquals("nobody could say whether another app has the new one", setOf("workout-$later"), workoutsThere())
+        assertEquals(emptySet<String>(), ids(connect.there<SleepSessionRecord>()))
+        assertEquals(setOf(hour), export.leftOut)
+        // The other app takes both back, and once it can be looked at they go.
+        connect.takenBackBy<ExerciseSessionRecord>("com.other")
+        connect.takenBackBy<SleepSessionRecord>("com.other")
+        connect.closed = false
+        export.export()
+        assertEquals(setOf("workout-$hour", "workout-$later"), workoutsThere())
+        assertEquals(setOf("sleep-$night"), ids(connect.there<SleepSessionRecord>()))
+        // From then on they are this app's, which corrects them without looking.
+        connect.closed = true
+        store.putSleep(night(night, night + 7 * 3600), emptyList(), "f")
+        export.export()
+        assertEquals(night + 7 * 3600, connect.there<SleepSessionRecord>().single().endTime.epochSecond)
+    }
+
     /** Notes two sets, the last one [length] seconds after the session began. */
     private fun lift(start: Long, reps: Int = 10, length: Long = 600) = StrengthLogStore.change(app, start) {
         val sets = listOf(StrengthLog.Entry(reps, 60.0, start + length / 2), StrengthLog.Entry(8, 65.0, start + length))
@@ -449,6 +481,19 @@ class HealthConnectWriteTest {
         connect.fake.overrides.readRecords = null
         assertEquals(setOf("strength-$old"), lifts())
         export.export()
+        assertEquals(emptySet<String>(), lifts())
+    }
+
+    @Test
+    fun `a strength session another app has stays out with the app closed too, and the whole history waits for it to open`() = runBlocking {
+        lift(hour)
+        othersLift(hour)
+        export.export()
+        connect.closed = true
+        export.export()
+        assertEquals(emptySet<String>(), lifts())
+        export.askForHistory()
+        assertFalse(export.sendHistory())
         assertEquals(emptySet<String>(), lifts())
     }
 

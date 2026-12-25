@@ -11,6 +11,16 @@
     <string name="hcx_read_never">Nada lido ainda</string>
     <string name="hcx_read_failed">Não deu para ler desta vez: %1$s. O app tenta de novo sozinho.</string>
     <string name="hcx_now">Sincronizar agora</string>
+    <string name="hcx_history">Enviando todo o histórico</string>
+    <!-- Above how far it got, on the page of an import, which else doesn't tell where it goes. -->
+    <string name="hcx_history_import">Envio de todo o histórico à Conexão Saúde</string>
+    <string name="hcx_history_begun">Começa pelos dados mais antigos. Se você fechar o app, o envio continua de onde parou.</string>
+    <string name="hcx_history_reached">Já foi até %1$s. Se você fechar o app, o envio continua daí.</string>
+    <string name="hcx_history_failed">O envio do histórico parou em %1$s. O app tenta de novo sozinho e continua daí.</string>
+    <string name="hcx_history_failed_early">O histórico ainda não começou a ir. O app tenta de novo sozinho.</string>
+    <string name="hcx_history_stop">Parar o envio</string>
+    <string name="hcx_history_stopped">Envio parado. O que já foi continua na Conexão Saúde.</string>
+    <string name="hcx_history_sent">Todo o histórico foi enviado à Conexão Saúde</string>
     <string name="hcx_missing_title">Permitir o que falta</string>
     <plurals name="hcx_missing_sub">
         <item quantity="one">%1$d permissão ainda desligada</item>
@@ -37,7 +47,7 @@
     </plurals>
     <string name="hcx_state_empty">Permitido\u00A0· sem registros</string>
     <string name="hcx_records">Registros guardados: %1$s</string>
-    <string name="hcx_why_month">O que a pulseira grava vai sozinho. De um histórico importado ou restaurado vão sozinhos só os últimos 30\u00A0dias, e assim também com um tipo que você permitir depois. Enviar todo o histórico manda o resto.</string>
+    <string name="hcx_why_month">O que a pulseira grava vai sozinho. De um histórico importado ou restaurado vão sozinhos só os últimos 30\u00A0dias, e assim também com um tipo que você permitir depois. Enviar todo o histórico manda o resto, e se você fechar o app continua de onde parou.</string>
     <string name="hcx_why_twice">O treino, a noite ou a medida que outro app já gravou não vai de novo. Passos, distância e calorias vão: a própria Conexão Saúde conta só um app por vez, na ordem que você define lá.</string>
     <string name="hcx_why_devices">Da balança vão o peso, a gordura corporal e o metabolismo basal e, do medidor, a pressão, sempre desde a primeira medida. Músculo, gordura visceral, IMC, pulso e os avisos do medidor ficam só aqui.</string>
     <string name="hcx_why_intensity" formatted="false">Os minutos ativos usam a intensidade que a pulseira mede a cada minuto. Onde ela não vem, valem os passos, 100\u00A0por minuto para moderado e 130 para intenso, e durante um treino o batimento, 64% e 77% do seu máximo.</string>

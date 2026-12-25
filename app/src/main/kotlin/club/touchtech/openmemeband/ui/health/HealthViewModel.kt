@@ -160,6 +160,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val sync = hub.syncer.status
     val liveUpdates = hub.liveUpdates
     val healthConnect = hub.healthConnect.status
+
+    /** How far the whole history is on its way to Health Connect, while one is. */
+    val history = hub.healthConnect.history
+
     /** Bumps when the stored data changes. */
     val changes get() = store.changes
 
@@ -206,6 +210,14 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     /** One-shot messages, each delivered once and in order. */
     val toast: Flow<String> = _toast.receiveAsFlow()
+
+    init {
+        viewModelScope.launch {
+            hub.healthConnect.historySent.collect { some ->
+                tell(getApplication<Application>().getString(if (some) R.string.hcx_history_sent else R.string.traxk_hc_no_records))
+            }
+        }
+    }
 
     private val days = DayCache(store.changes, ::load)
 
@@ -320,11 +332,13 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         hub.store.measured(kind, 0, System.currentTimeMillis() / 1000 + 1, limit = 1).firstOrNull()
     }
 
-    fun exportAllHistory() {
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { hub.healthConnect.exportAll() }
-            tell(localizedHealthExport(getApplication(), result))
-        }
+    fun sendAllHistory() {
+        hub.askForHistory()
+    }
+
+    fun stopHistory() {
+        hub.dropHistory()
+        tell(getApplication<Application>().getString(R.string.hcx_history_stopped))
     }
 
     internal fun exportCategory(permission: String) {
@@ -339,6 +353,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             launch { hub.readOthers(minGapSeconds = 0L) }
             val result = withContext(Dispatchers.IO) { hub.healthConnect.export(full) }
+            hub.goOnWithHistory()
             tell(localizedHealthExport(getApplication(), result))
         }
     }
@@ -390,9 +405,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         hub.importer.confirmImport(::exportImported)
     }
 
-    /** An import brings days from before the last export, which a usual one no longer goes back to. */
+    /** An import brings days from before the last export, which a usual one no longer goes back to. A whole history on its way may be past them. */
     private suspend fun exportImported() {
         if (hub.healthConnect.enabled) hub.healthConnect.export(full = true)
+        if (history.value != null) hub.askForHistory()
     }
 
     /** Cancels a pending Mi Fitness audit preview and wipes its transient password from memory. */

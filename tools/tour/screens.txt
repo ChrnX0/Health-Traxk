@@ -42,6 +42,7 @@ explorador-big|tall,big|route:Explorer
 controle-night|tall,night|tab:BAND
 conexao|tall|route:Settings:HEALTH_CONNECT
 conexao-tipos|tall|route:Settings:HEALTH_CONNECT>O que este app grava>O que este app lê
+conexao-historico|tall|history:5>route:Settings:HEALTH_CONNECT
 conexao-escuro|tall night|route:Settings:HEALTH_CONNECT
 conexao-grande|tall big|route:Settings:HEALTH_CONNECT
 outros-apps|tall|route:Settings:OTHER_APPS

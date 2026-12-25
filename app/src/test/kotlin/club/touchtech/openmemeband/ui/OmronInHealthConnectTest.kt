@@ -280,7 +280,7 @@ class OmronInHealthConnectTest : RealOmron() {
         tap(word(R.string.ux_how_it_works))
         assertSees(word(R.string.omron_note_kept))
         look("the scale")
-        tap(nodes().map(::words).first { "80" in it && it.startsWith(word(R.string.workouts_today)) && it != "80,4 kg" })
+        tap(nodes().map(::words).first { "80" in it && it.startsWith(word(R.string.h_today)) && it != "80,4 kg" })
         tap(word(R.string.omron_delete))
         look("the question about one")
         tap(word(R.string.cancel))
