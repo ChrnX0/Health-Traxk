@@ -15,10 +15,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Not for main: there the publication (publish-apk.yml) runs them, and gives no APK unless they pass. Run twice for each commit, they
-  # took the machines that the pull requests were waiting for.
+  # Not for main: there the publication (publish-apk.yml) runs them if no check has, and gives no APK unless they pass. Run twice for each
+  # commit, they took the machines that the pull requests were waiting for.
   tests:
     if: github.event_name != 'push'
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/tests.yml
 
   apk:
@@ -70,11 +73,19 @@ jobs:
               print('Extra:', sorted(pt - en))
               raise SystemExit(1)
           PY
-      - name: Assemble the APKs
-        run: ./gradlew :app:assemblePublished :app:assembleDebug
+      - name: Assemble the APKs, test the protocol, and list every test of the app
+        run: ./gradlew :app:assemblePublished :app:assembleDebug :protocol:test :app:testDebugUnitTest --test-dry-run --continue
+      - name: Upload the list of tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-all
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: ignore
+          overwrite: true
       - name: Ask for the libraries of the job "lint" too, for they are kept here
         if: github.event_name == 'push'
-        run: &lint ./gradlew :app:lintDebug :protocol:test :app:testDebugUnitTest --test-dry-run --continue
+        run: &lint ./gradlew :app:lintDebug
       - uses: actions/upload-artifact@v4
         with:
           name: health-traxk-debug
@@ -83,7 +94,7 @@ jobs:
             app/build/outputs/apk/published/*.apk
           if-no-files-found: error
 
-  # On a machine of its own, because the check would wait for it otherwise.
+  # On a machine of its own, and with nothing else to do there: it reads the whole app in a single thread, and the check waits for it.
   lint:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
@@ -95,7 +106,7 @@ jobs:
       - *android
       - *platform
       - *bandapps
-      - name: Android lint, the tests of the protocol, and a list of every test of the app
+      - name: Android lint
         run: *lint
       - name: Upload lint report
         if: always()
@@ -104,14 +115,6 @@ jobs:
           name: android-lint-report
           path: app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
-      - name: Upload the list of tests
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: tests-all
-          path: app/build/test-results/testDebugUnitTest/*.xml
-          if-no-files-found: ignore
-          overwrite: true
 
   # The one to look at in a pull request: green only when all the others are. It always runs there, because GitHub takes a skipped job for
   # a green one.
@@ -135,6 +138,22 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
       - name: Check that every test ran once
-        run: python3 tools/ci/test_parts.py tests
+        run: python3 tools/ci/test_parts.py check tests '${{ needs.tests.outputs.parts }}'
       - name: Check that the others passed
         run: test "${{ needs.tests.result }} ${{ needs.apk.result }} ${{ needs.lint.result }}" = "success success success"
+      - name: Keep the times of the tests, by which the next checks divide them
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-times
+          path: test-times.json
+          overwrite: true
+      # The publication looks for this name: when main gets these same files, it doesn't run the tests again.
+      - name: Find what Git calls these files
+        id: files
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - name: Say that they were tested
+        uses: actions/upload-artifact@v4
+        with:
+          name: tested-${{ steps.files.outputs.tree }}
+          path: test-times.json
+          overwrite: true

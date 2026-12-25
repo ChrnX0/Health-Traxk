@@ -1,25 +1,56 @@
-# The tests of the app, divided among machines that run at the same time. The check of a pull request and the publication both call this.
-# Each lists every test in another job, and in the end sees with tools/ci/test_parts.py that all of them ran once.
+# The tests of the app, divided among machines that run at the same time. The check of a pull request calls this, and so does the
+# publication of a commit that no check has tested. Each lists every test in another job, and in the end sees with tools/ci/test_parts.py
+# that all of them ran once.
 name: Tests
 
 on:
   workflow_call:
+    outputs:
+      parts:
+        description: The numbers of the parts. A second try may have fewer, and what the others left in the first is still there.
+        value: ${{ jobs.divide.outputs.parts }}
 
 permissions:
   contents: read
+  # The times that the last checks kept.
+  actions: read
 
 jobs:
+  divide:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.divide.outputs.parts }}
+      list: ${{ steps.divide.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take the times of the last five checks
+        # Without them the tests are divided all the same, less evenly.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir times
+          # Not those of a fork, which could say anything.
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=test-times&per_page=50" \
+            --jq '[.artifacts[] | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at)[-5:][].id' > ids
+          for id in $(cat ids); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "times/$id.zip"
+          done
+      - name: Divide the tests
+        id: divide
+        run: python3 tools/ci/test_parts.py divide times | tee -a "$GITHUB_OUTPUT"
+
   # Not called "part", as it was: a job first takes the libraries that one of its own name kept, and the last ones that "part" kept lack
   # those of the tests. With this name it takes the newest of all.
   share:
     name: part (${{ matrix.part }})
+    needs: divide
     runs-on: ubuntu-latest
     strategy:
       # When a part fails, the others still say what else does.
       fail-fast: false
       matrix:
-        # app/test-parts.txt fills all but the last one, which has the rest.
-        part: [1, 2, 3, 4]
+        part: ${{ fromJSON(needs.divide.outputs.parts) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -52,10 +83,14 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ steps.robolectric.outputs.version }}
       - name: Test this part of the app
-        run: ./gradlew :app:testDebugUnitTest -PtestPart=${{ matrix.part }}
+        env:
+          LIST: ${{ needs.divide.outputs.list }}
+        run: |
+          echo "$LIST" > app/test-parts.txt
+          ./gradlew :app:testDebugUnitTest -PtestPart=${{ matrix.part }}
       - name: Keep the Androids of Robolectric
         # From the last part, which has the quick tests, and with them those of the Androids that only one class runs on.
-        if: github.ref == 'refs/heads/main' && matrix.part == 4 && steps.androids.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && matrix.part == strategy.job-total && steps.androids.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/.m2/repository/org/robolectric

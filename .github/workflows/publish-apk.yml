@@ -14,13 +14,54 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Whether the check of a pull request has already run every test on the very files of this commit, as when main hasn't moved since.
+  tested:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      # Only the tests of main keep the Androids of Robolectric for everyone (tests.yml): when it is a new version, they have to run here.
+      - name: Find the version of Robolectric
+        id: robolectric
+        run: sed -n 's/^robolectric = "\(.*\)"/version=\1/p' gradle/libs.versions.toml >> "$GITHUB_OUTPUT"
+      - name: See if its Androids are kept
+        id: androids
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ steps.robolectric.outputs.version }}
+          lookup-only: true
+      - name: Look for the check that tested these files
+        id: find
+        if: steps.androids.outputs.cache-hit == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          # Not one of a fork, which could say anything. When GitHub doesn't answer, the tests run.
+          if run="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$tree" \
+            --jq '[.artifacts[] | select(.workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty')"; then
+            echo "run=$run" >> "$GITHUB_OUTPUT"
+            echo "${run:+Tested in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run}"
+          fi
+
   tests:
+    needs: tested
+    if: needs.tested.outputs.run == ''
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/tests.yml
 
   # Not called "apk", as it was: a job first takes the libraries that one of its own name kept, and the last ones that this one kept are
   # gone, so that it downloaded all of them each time. With this name it takes the newest of all.
   package:
     name: apk
+    needs: tested
     runs-on: ubuntu-latest
     outputs:
       version-code: ${{ steps.identity.outputs.version-code }}
@@ -62,12 +103,14 @@ jobs:
           VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))
           echo "version-code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "version-name=build.$VERSION_CODE+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-      - name: Assemble the APKs, test the protocol, and list every test of the app
+      - name: Assemble the APKs, and unless a check did, test the protocol and list every test of the app
         env:
           OMB_VERSION_CODE: ${{ steps.identity.outputs.version-code }}
           OMB_VERSION_NAME: ${{ steps.identity.outputs.version-name }}
-        run: ./gradlew :app:assemblePublished :app:assembleDebug :protocol:test :app:testDebugUnitTest --test-dry-run
+          UNTESTED: ${{ needs.tested.outputs.run == '' && ':protocol:test :app:testDebugUnitTest --test-dry-run' || '' }}
+        run: ./gradlew :app:assemblePublished :app:assembleDebug $UNTESTED
       - name: Upload the list of tests
+        if: needs.tested.outputs.run == ''
         uses: actions/upload-artifact@v4
         with:
           name: tests-all
@@ -117,7 +160,11 @@ jobs:
           overwrite: true
 
   publish:
-    needs: [tests, package]
+    needs: [tested, tests, package]
+    # Written out, because GitHub skips a job when one that it needs was skipped.
+    if: >-
+      !cancelled() && needs.package.result == 'success' &&
+      (needs.tests.result == 'success' || needs.tests.result == 'skipped' && needs.tested.outputs.run != '')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -127,11 +174,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        if: needs.tests.result == 'success'
         with:
           pattern: tests-*
           path: tests
       - name: Check that every test ran once
-        run: python3 tools/ci/test_parts.py tests
+        if: needs.tests.result == 'success'
+        run: python3 tools/ci/test_parts.py check tests '${{ needs.tests.outputs.parts }}'
       - uses: actions/download-artifact@v4
         with:
           name: dist

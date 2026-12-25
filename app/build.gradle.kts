@@ -116,8 +116,8 @@ android {
             it.testLogging.events("passed", "failed", "skipped")
             // What was on the screen when a test failed, in the log that GitHub keeps.
             it.testLogging.exceptionFormat = TestExceptionFormat.FULL
-            // -PtestPart=2 runs one part of the tests: GitHub runs them all at once, each on a machine of its own.
-            // The last part has every class that test-parts.txt doesn't name, so a new one is never left out.
+            // -PtestPart=2 runs one part of the tests: GitHub runs them all at once, each on a machine of its own. There
+            // tools/ci/test_parts.py makes test-parts.txt. The last part has every class that it doesn't name, so none is left out.
             providers.gradleProperty("testPart").orNull?.toInt()?.let { part ->
                 val listed = file("test-parts.txt").readLines().filterNot { line -> line.startsWith("#") }
                     .associate { line -> line.substringAfter(' ') to line.substringBefore(' ').toInt() }
