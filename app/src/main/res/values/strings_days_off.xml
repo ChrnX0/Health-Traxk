@@ -40,7 +40,6 @@
     <string name="daysoff_repeat">Repeat every year</string>
     <string name="daysoff_every_year">every year</string>
     <string name="daysoff_over">over</string>
-    <string name="daysoff_range">%1$s to %2$s</string>
     <string name="daysoff_delete_q">Delete these dates?</string>
 
     <!-- The holidays of Brazil. -->

@@ -46,6 +46,7 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.CycleImportButton
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
+import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -99,7 +100,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
                 RowGroup {
                     forecast.nextPeriod()?.let { row { ListRow(stringResource(R.string.cycle_next_period), dayName(it)) } }
                     val nextFertile = listOf(today, forecast.nextPeriod() ?: today).mapNotNull { forecast.fertileIn(it) }.firstOrNull { !it.endInclusive.isBefore(today) }
-                    nextFertile?.let { r -> row { ListRow(stringResource(R.string.cycle_fertile), "${dayName(r.start)}\u00A0– ${dayName(r.endInclusive, inside = true)}") } }
+                    nextFertile?.let { r -> row { ListRow(stringResource(R.string.cycle_fertile), dateRange(r.start, r.endInclusive)) } }
                     val nextOvulation = listOf(today, forecast.nextPeriod() ?: today).mapNotNull { forecast.ovulationIn(it) }.firstOrNull { !it.isBefore(today) }
                     nextOvulation?.let { row { ListRow(stringResource(R.string.cycle_ovulation), dayName(it)) } }
                     row {
@@ -121,7 +122,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
                         row {
                             val days = (ChronoUnit.DAYS.between(p.start, p.end ?: today) + 1).toInt()
                             ListRow(
-                                title = p.end?.takeIf { it != p.start }?.let { "${dayName(p.start)}\u00A0– ${dayName(it, inside = true)}" } ?: dayName(p.start),
+                                title = p.end?.takeIf { it != p.start }?.let { dateRange(p.start, it) } ?: dayName(p.start),
                                 subtitle = if (p.end == null) stringResource(R.string.cycle_ongoing, days) else pluralStringResource(R.plurals.cycle_days, days, days),
                                 trailing = { RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.cycle_delete)) { deleting = p } },
                             )

@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.today.Period
+import club.touchtech.openmemeband.ui.today.dateRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,6 +17,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.util.Locale
 
 /** What the metric, workout and trend pages say of days that are old, empty or only begun. */
 class DetailPagesTest : RealApp() {
@@ -67,6 +69,19 @@ class DetailPagesTest : RealApp() {
         assertExactly("80")
     }
 
+    /** A bar with nothing to share out was an empty line between the title and the first row. */
+    @Test
+    fun `a day that has spent nothing yet has no gap where its shares would be`() {
+        day(today.minusDays(1), "active_kcal" to 0, "steps" to 20)
+        minute(midnight(today.minusDays(1)) + 3600, "steps" to 20)
+        open()
+        go(Route.MetricDetail(Metric.CALORIES, today.minusDays(1)))
+        assertSees("Movimento diário")
+        val (title, row) = listOf("Fontes", "Movimento diário").map { text -> parts().first { words(it) == text && inWindow(it) } }
+        val gap = (row.boundsInRoot.top - title.boundsInRoot.bottom) / title.layoutInfo.density.density
+        assertTrue("$gap dp between the title and the first row", gap in 8f..20f)
+    }
+
     @Test
     fun `a goal without readings is unknown and not at zero`() {
         open()
@@ -102,6 +117,21 @@ class DetailPagesTest : RealApp() {
         tap("Adicionar pausa")
         assertEquals(1, WellbeingStore.pauses(activity).size)
         assertSees("já estão pausados")
+    }
+
+    /** "Dom. 20 dez. a amanhã", where every other page says "20 – 26 dez.". */
+    @Test
+    fun `days in a row are written in the same way on every page`() {
+        fun range(first: LocalDate, last: LocalDate) = app.resources.dateRange(first, last, today, Locale.forLanguageTag("pt-BR")).replace('\u00a0', ' ')
+        WellbeingStore.save(app, Wellbeing.Pause("a", today.toEpochDay() - 3, today.toEpochDay(), ""))
+        open()
+        go(Route.GoalPauses)
+        assertExactly(range(today.minusDays(3), today))
+        go(Route.TrainingCalendar)
+        val first = Period.WEEK.startOf(today)
+        assertExactly("Esta semana · ${range(first, first.plusDays(6))}")
+        tap("Próxima semana")
+        assertExactly(range(first.plusDays(7), first.plusDays(13)))
     }
 
     @Test

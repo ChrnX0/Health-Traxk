@@ -40,7 +40,6 @@
     <string name="daysoff_repeat">Repetir todo ano</string>
     <string name="daysoff_every_year">todo ano</string>
     <string name="daysoff_over">já passou</string>
-    <string name="daysoff_range">%1$s a %2$s</string>
     <string name="daysoff_delete_q">Excluir estas datas?</string>
 
     <!-- Os feriados do Brasil. -->

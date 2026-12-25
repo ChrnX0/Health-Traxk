@@ -26,8 +26,6 @@ class DayNamesTest : WholeTexts() {
     private fun name(day: LocalDate) =
         "${week[day.dayOfWeek.ordinal]} ${day.dayOfMonth} ${months[day.monthValue - 1]}" + if (day.year == today.year) "" else " ${day.year}"
 
-    private fun inside(day: LocalDate) = name(day).replaceFirstChar(Char::lowercase)
-
     /** They were "sáb., 20 de dez." on the pages of the workouts and "sáb. 20 dez." on the others. */
     @Test
     fun `a workout is of the same day as the light of that day`() {
@@ -51,7 +49,7 @@ class DayNamesTest : WholeTexts() {
         go(Route.Tasks)
         assertSees("Sáb. 28 dez. 2030 · 12:00")
         go(Route.DaysOff)
-        assertSees("Folga · ${inside(leave)} a ${inside(leave.plusDays(19))}")
+        assertSees("Folga · 7 – 26 jan. ${leave.year}")
         assertSees(name(leave.plusDays(40)))
     }
 

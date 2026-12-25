@@ -1030,7 +1030,7 @@ abstract class RealApp {
         private val LOOSE_MARK = Regex("[$MARKS/][ \u00a0]")
 
         /** One word and its number after a mark, and nothing else up to the next one. An hour or a year is understood without its word. */
-        private val LOOSE_PAIR = Regex("(?<=[$MARKS] )[\\p{L}-]+[:.]? (?!\\d{1,2}:\\d\\d|(?:19|20)\\d\\d(?!\\d))[−+]?\\d[^ \u00a0·\n]*(?:\u00a0\\d[^ \u00a0·\n]*)*(?=\u00a0?(?:·|\n|$))")
+        private val LOOSE_PAIR = Regex("(?<=[$MARKS] )[\\p{L}-]+[:.]? (?!\\d{1,2}:\\d\\d|(?:19|20)\\d\\d(?!\\d))[−+]?\\d[^ \u00a0·\n]*(?:\u00a0(?:(?:de|of)\u00a0)?\\d[^ \u00a0·\n]*)*(?=\u00a0?(?:·|\n|$))")
 
         /** The days of the week and the months as Portuguese writes them, with a small letter. */
         private val DAY_NAMES = "(?:${days("pt-BR")}|${months("pt-BR")})(?!\\p{L})"
