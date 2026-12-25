@@ -206,7 +206,7 @@ class ExplorerScreenTest : RealApp() {
         show()
         for ((name, said) in listOf("Minutos ativos" to "20 min", "Horas em pé" to "6 h", "Esforço do dia" to "\\d+ pontos", "Tempo para adormecer" to "10 min", "Movimento no sono" to "6 vezes por hora", "Menor frequência da noite" to "50 bpm")) {
             choose("Comparar", name)
-            assertTrue("$name: ${texts().filter { it.startsWith(name) }}", await { texts().any { Regex("$name: $said").matches(it) } })
+            assertTrue("$name: ${parts().map(::words).filter { it.startsWith(name) }}", await { parts().any { Regex("$name: $said").matches(words(it)) } })
         }
     }
 
@@ -217,8 +217,8 @@ class ExplorerScreenTest : RealApp() {
         choose("Comparar Passos", "Minutos ativos")
         choose("Com Sono", "Horas em pé")
         assertSees("Horas em pé: 4 h – 9 h")
-        val chart = nodes().first { words(it) == "Minutos ativos em cima, Horas em pé embaixo, dia a dia" }.boundsInRoot
-        fun top(start: String) = nodes().first { words(it).startsWith(start) }.boundsInRoot.top
+        val chart = chart("Minutos ativos em cima, Horas em pé embaixo, dia a dia").boundsInRoot
+        fun top(start: String) = parts().first { words(it).startsWith(start) }.boundsInRoot.top
         assertTrue("both have the same colour: only the place tells them apart", top("Horas em pé: ") > chart.top + chart.height / 3)
         assertTrue(top("Minutos ativos: ") < chart.top + chart.height / 3)
     }
@@ -233,8 +233,8 @@ class ExplorerScreenTest : RealApp() {
         assertNotNull("nothing is said at the last days", touched(name, 0.95f))
         val after = picture(name)
         val rows = (0 until after.height).filter { y -> (0 until after.width).any { x -> before.getPixel(x, y) != after.getPixel(x, y) } }
-        val top = nodes().first { words(it) == name }.boundsInRoot.top
-        val said = listOf("Passos: ", "Tempo para adormecer: ").map { start -> nodes().first { words(it).startsWith(start) }.boundsInRoot.translate(0f, -top) }
+        val top = chart(name).boundsInRoot.top
+        val said = listOf("Passos: ", "Tempo para adormecer: ").map { start -> parts().first { words(it).startsWith(start) }.boundsInRoot.translate(0f, -top) }
         assertEquals("a line under each name", listOf(true, true), said.map { t -> rows.count { it > t.bottom && it < t.bottom + 100 } > 80 })
         assertEquals("the names stay whole", 0, rows.count { y -> said.any { y > it.top && y < it.bottom } })
     }
@@ -248,11 +248,10 @@ class ExplorerScreenTest : RealApp() {
             val dp = activity.resources.displayMetrics.density
             val said = checkNotNull(touched("Passos em cima, Sono embaixo, dia a dia", 0.95f)) { "nothing is said at the last days, at $fontScale" }
             // The words have 5 dp of the bubble around them.
-            val bubble = nodes().last { words(it) == said }.boundsInRoot.inflate(5 * dp)
-            fun place(start: String) = nodes().last { words(it).startsWith(start) }.boundsInRoot
+            val bubble = parts().last { words(it) == said }.boundsInRoot.inflate(5 * dp)
             // The rim of the choice, and as much again free.
-            assertEquals("dp under the choice of days, at $fontScale", 8f, (bubble.top - place("1 ano").bottom) / dp, 1f)
-            assertTrue("the first name, at $fontScale", bubble.bottom <= place("Passos: ").top)
+            assertEquals("dp under the choice of days, at $fontScale", 8f, (bubble.top - nodes().last { words(it).startsWith("1 ano") }.boundsInRoot.bottom) / dp, 1f)
+            assertTrue("the first name, at $fontScale", bubble.bottom <= parts().last { words(it).startsWith("Passos: ") }.boundsInRoot.top)
         }
     }
 

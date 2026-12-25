@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
@@ -61,6 +60,7 @@ import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.protocol.rules.NotificationRules
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.OmbTopBar
+import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -113,14 +113,14 @@ fun AppRulesScreen(packageName: String) {
     val c = Omb.colors
     fun edit(change: (AppRule) -> AppRule) = viewModel.editRule(packageName, change)
 
-    Column(Modifier.screenSurface(c.surface)) {
+    PageColumn(Modifier.screenSurface(c.surface)) {
         OmbTopBar(
             stringResource(R.string.alerts_rules_title, label),
             onBack = { navigator.back() },
             icon = { AppIcon(packageName, 32.dp, RoundedCornerShape(10.dp)) },
         )
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.page(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

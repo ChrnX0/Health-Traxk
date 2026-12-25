@@ -62,6 +62,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -104,11 +105,13 @@ private const val PICK_SHOWN_MS = 4_000L
  *
  * With TalkBack or a keyboard the chart offers "next value" and "previous value" actions, which
  * step through the slots [tip] has something to say about; the picked one is read out as the
- * chart's state, and "open" calls [onOpen] on it.
+ * chart's state, and "open" calls [onOpen] on it. The chart is one stop called [name], also on a
+ * tile that opens a screen: [content] only draws, and gives itself no name.
  */
 @Composable
 fun ChartScrub(
     slots: Int,
+    name: String,
     tip: @Composable (Int) -> String?,
     modifier: Modifier = Modifier,
     center: (Int) -> Float = { (it + 0.5f) / slots },
@@ -183,7 +186,8 @@ fun ChartScrub(
 
     Box(
         modifier
-            .semantics {
+            .semantics(mergeDescendants = true) {
+                contentDescription = name
                 if (slots > 0) {
                     customActions = listOfNotNull(
                         CustomAccessibilityAction(nextLabel) { step(1); true },

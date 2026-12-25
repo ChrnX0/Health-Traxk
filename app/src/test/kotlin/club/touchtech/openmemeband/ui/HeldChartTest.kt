@@ -95,8 +95,7 @@ class HeldChartTest : RealApp() {
     @Test
     fun `a screen reader steps through the chart of a card`() {
         history("Semana")
-        fun card() = nodes().first { words(it).startsWith("Passos") }
-        card().config[SemanticsActions.CustomActions].first { it.label == app.getString(R.string.chart_next_value) }.action()
-        assertTrue("${card().config}", await { card().config.getOrNull(SemanticsProperties.StateDescription).orEmpty().endsWith("15.481") })
+        chart("Passos").config[SemanticsActions.CustomActions].first { it.label == app.getString(R.string.chart_next_value) }.action()
+        assertTrue("${chart("Passos").config}", await { chart("Passos").config.getOrNull(SemanticsProperties.StateDescription).orEmpty().endsWith("15.481") })
     }
 }
