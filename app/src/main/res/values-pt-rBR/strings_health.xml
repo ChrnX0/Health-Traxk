@@ -294,7 +294,7 @@
     <string name="trends_recovery">Tempo de recuperação</string>
     <string name="trends_form_title">Forma física</string>
     <string name="trends_form_fitness">Condicionamento %1$d</string>
-    <string name="trends_form_fatigue">Fadiga %1$d</string>
+    <string name="trends_form_fatigue">Fadiga\u00A0%1$d</string>
     <string name="trends_hrv_title">VFC noturna</string>
     <string name="trends_hrv_within">No seu normal</string>
     <string name="trends_hrv_below">Abaixo do seu normal</string>

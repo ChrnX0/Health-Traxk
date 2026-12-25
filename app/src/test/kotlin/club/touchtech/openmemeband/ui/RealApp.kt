@@ -985,9 +985,9 @@ abstract class RealApp {
         private val DAY_NAMES = "(?:${days("pt-BR")}|${months("pt-BR")})(?!\\p{L})"
         private val SMALL_BEGINNING = Regex("(?m)^$DAY_NAMES")
 
-        /** A song or a contact may have a day in its name, so only what stands after a mark counts, or a word for a day after any word. */
+        /** A song or a contact may have a day in its name, so only what stands after a mark counts, or a word for a day after any word. "Hoje, Histórico" are two pages. */
         private val CAPITAL_INSIDE = Regex(
-            "(?<=[:$MARKS][ \u00a0])(?=\\p{Lu})(?i:$DAY_NAMES|Hoje(?=,| \\d)|(?:Ontem|Amanhã)(?!\\p{L}))|(?<=\\p{Ll}[ \u00a0])(?:Ontem|Amanhã)(?!\\p{L})",
+            "(?<=[:$MARKS][ \u00a0])(?:(?=\\p{Lu})(?i:$DAY_NAMES)|Hoje(?=, [\\p{Ll}\\d]| \\d)|(?:Ontem|Amanhã)(?!\\p{L}))|(?<=\\p{Ll}[ \u00a0])(?:Ontem|Amanhã)(?!\\p{L})",
         )
 
         /** Two numbers and what joins them, with a space there that breaks. What has its unit at both ends, or is an hour or a date with its year, is long, and may part. */

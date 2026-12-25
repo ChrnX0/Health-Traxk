@@ -1053,7 +1053,7 @@
     <string name="traxk_report_readings">Leituras diárias</string>
     <string name="traxk_report_diary">Diário: como foi a noite e os fatores</string>
     <string name="traxk_report_diary_none">Não há registros do diário neste período.</string>
-    <string name="traxk_report_quality">qualidade %1$d/5</string>
+    <string name="traxk_report_quality">qualidade\u00A0%1$d/5</string>
     <string name="traxk_report_minutes">%1$d\u00A0min</string>
     <string name="traxk_report_km">%1$s\u00A0km</string>
     <string name="traxk_report_avg_hr">média de %1$d\u00A0bpm</string>
@@ -1110,8 +1110,8 @@
         <item quantity="many">Plano: %1$d de %2$d treinos feitos\u00A0· %3$s planejados</item>
         <item quantity="other">Plano: %1$d de %2$d treinos feitos\u00A0· %3$s planejados</item>
     </plurals>
-    <string name="traxk_diary_quality_grade">Qualidade %1$d/5</string>
-    <string name="traxk_diary_energy_grade">Energia %1$d/5</string>
+    <string name="traxk_diary_quality_grade">Qualidade\u00A0%1$d/5</string>
+    <string name="traxk_diary_energy_grade">Energia\u00A0%1$d/5</string>
     <string name="traxk_adjust_pick">Escolher a hora</string>
     <string name="sleep_in_parts">Em %1$d partes, a maior de %2$s</string>
     <string name="sleep_same_day">Sono de %1$s</string>

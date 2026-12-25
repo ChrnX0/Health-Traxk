@@ -55,6 +55,7 @@ import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
@@ -141,6 +142,7 @@ internal fun CameraButtonPage(setup: SetupViewModel = viewModel(), features: Fea
                     stringResource(R.string.camera_button_note_link),
                     stringResource(R.string.camera_button_note_unseen, stringResource(R.string.control_testing)).takeIf { !proven },
                 ).toTypedArray(),
+                modifier = Modifier.onPage(),
                 label = stringResource(R.string.ux_how_it_works),
             )
         }

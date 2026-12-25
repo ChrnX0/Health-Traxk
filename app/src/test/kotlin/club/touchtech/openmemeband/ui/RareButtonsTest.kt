@@ -140,7 +140,7 @@ class RareButtonsTest : RealApp() {
         go(Route.SettingsSub(SettingsPage.PROFILE))
         tap("Editar perfil e metas")
         tap("Data de nascimento")
-        tap(month.format(today))
+        tap(month.format(today).replaceFirstChar(Char::titlecase))
         assertSees("${born.year}")
         assertFalse("nobody was born in a year to come", sees("${today.year + 1}"))
         tap("${born.year}")

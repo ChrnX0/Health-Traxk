@@ -13,7 +13,7 @@
     <string name="records_fastest_half">Fastest half marathon</string>
     <string name="records_fastest_marathon">Fastest marathon</string>
     <string name="records_before">up from\u00A0%1$s</string>
-    <string name="records_before_time">down from\u00A0%1$s</string>
+    <string name="records_before_time">down from %1$s</string>
     <string name="records_best_of">best of %1$s</string>
     <string name="records_first">the one to beat</string>
     <string name="records_until">held until %1$s</string>

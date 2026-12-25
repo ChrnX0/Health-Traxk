@@ -107,7 +107,7 @@
     <string name="trends_vo2_measured">Measured %1$s</string>
     <string name="trends_form_title">Form</string>
     <string name="trends_form_fitness">Fitness %1$d</string>
-    <string name="trends_form_fatigue">Fatigue %1$d</string>
+    <string name="trends_form_fatigue">Fatigue\u00A0%1$d</string>
     <string name="trends_form_very_fresh">Well rested</string>
     <string name="trends_form_fresh">Rested</string>
     <string name="trends_form_neutral">Steady</string>

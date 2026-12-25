@@ -1048,7 +1048,7 @@
     <string name="traxk_report_readings">Daily readings</string>
     <string name="traxk_report_diary">Diary: how the night felt and its factors</string>
     <string name="traxk_report_diary_none">No diary entries in this period.</string>
-    <string name="traxk_report_quality">quality %1$d/5</string>
+    <string name="traxk_report_quality">quality\u00A0%1$d/5</string>
     <string name="traxk_report_minutes">%1$d\u00A0min</string>
     <string name="traxk_report_km">%1$s\u00A0km</string>
     <string name="traxk_report_avg_hr">average %1$d\u00A0bpm</string>
@@ -1104,8 +1104,8 @@
         <item quantity="one">Plan: %1$d of %2$d session done\u00A0· %3$s planned</item>
         <item quantity="other">Plan: %1$d of %2$d sessions done\u00A0· %3$s planned</item>
     </plurals>
-    <string name="traxk_diary_quality_grade">Quality %1$d/5</string>
-    <string name="traxk_diary_energy_grade">Energy %1$d/5</string>
+    <string name="traxk_diary_quality_grade">Quality\u00A0%1$d/5</string>
+    <string name="traxk_diary_energy_grade">Energy\u00A0%1$d/5</string>
     <string name="traxk_adjust_pick">Pick the time</string>
     <string name="sleep_in_parts">In %1$d stretches, the longest %2$s</string>
     <string name="sleep_same_day">Sleep of %1$s</string>
