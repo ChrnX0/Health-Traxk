@@ -12,7 +12,9 @@ import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.WristClock
 import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
+import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import java.time.LocalDate
@@ -221,6 +223,52 @@ class ModePutBackByHandTest : RealApp() {
         assertSees("Neste período")
         settle(3_000)
         assertEquals("the profile chosen by hand: ${texts()}", 1, minutes())
+    }
+
+    /** "Plantão" with its measuring, on the band as it is. */
+    private fun shift() {
+        open()
+        band.connect()
+        assertTrue("the band didn't tell what it measures", await { toldWhatItMeasures() })
+        go(Route.LifeModes)
+        tap("Plantão")
+        assertSees("Mudar a medição")
+        flip(2)
+        settle(300)
+        tap("Ligar até")
+        assertSees("A pulseira confirmou.")
+        assertSees("Encerrar agora")
+    }
+
+    /** As the band comes, it measures all that "Plantão" asks for. Then there is nothing to put back, by hand or at the end. */
+    @Test
+    fun `measuring that was already as the mode wants it isn't said to be changed`() {
+        shift()
+        assertGone(MEASURING_CHANGED)
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        assertSees("Em uso")
+        assertGone("Seus ajustes")
+        over()
+        assertEquals(emptyList<String>(), evening())
+        assertNothingOwed()
+    }
+
+    /** Here "Plantão" has only the oxygen to change. How often the heart is measured was the person's own all along. */
+    @Test
+    fun `the end of a mode leaves alone what only the person has changed`() {
+        fun oxygen() = Message(band.spo2.value).int(2)
+        band.spo2.value = Fields().bool(1, true).int(2, 0).int(3, 0).message(4, Fields().bool(1, false).int(2, 90)).encode()
+        shift()
+        assertSees(MEASURING_CHANGED)
+        assertEquals(2, oxygen())
+        assertTrue(app.features.bandSettings.change(SettingKind.HEART_RATE) { HeartRateSettings.read(it).copy(intervalMinutes = 30).applyTo(it) })
+        val known = await { minutes() == 30 && app.features.bandSettings.values.value[SettingKind.HEART_RATE]?.let { HeartRateSettings.read(it).intervalMinutes } == 30 }
+        assertTrue("${minutes()}", known)
+        tap("Encerrar agora")
+        val back = await { oxygen() == 0 && sees("A pulseira confirmou.") }
+        assertTrue("${oxygen()} ${texts()}", back)
+        assertEquals("the person had chosen it", 30, minutes())
+        assertNothingOwed()
     }
 
     private fun profiles() = nodes().filter { words(it) in listOf("Ver mudanças", "Em uso") }

@@ -35,6 +35,9 @@ class SensorProfileSwitch(
         /** The band has all of it. */
         DONE,
 
+        /** It had all of it before: nothing went out, and there is nothing to go back from. */
+        ALREADY,
+
         /** It took a part, or didn't say: there may be something to go back from. */
         PARTLY,
 
@@ -50,18 +53,23 @@ class SensorProfileSwitch(
         // Right after connecting only part of the settings is known, and only that part would be saved and changed.
         if (SensorProfiles.kinds.any { it in settings.unknown.value }) return@run End.NOTHING
         val saved = SensorProfileStore.read(context, key)
-        val start = SensorProfiles.snapshot(settings.values.value)
-        // Only what a profile changes is its to put back: the rest can be changed by hand meanwhile. What was saved is never replaced.
-        val before = start.filterKeys { it in profile.targets } + saved?.before.orEmpty()
-        if (before.isEmpty()) return@run End.NOTHING
+        val current = settings.values.value
+        val start = SensorProfiles.snapshot(current)
+        if (start.keys.none { it in profile.targets }) return@run End.NOTHING
+        // Only what changes now is there to be put back: the rest stays the person's own, even where the profile asks for the same. What was
+        // saved is never replaced.
+        val before = SensorProfiles.changes(profile.targets, current).associate { it.field to it.from } + saved?.before.orEmpty()
+        if (before.isEmpty()) return@run End.ALREADY
         val applied = SensorProfileStore.Applied(profile, before, System.currentTimeMillis())
         SensorProfileStore.save(context, key, applied)
         val wanted = SensorProfiles.wanted(profile, before)
         val answered = write(wanted)
         when {
             answered && has(wanted, start) -> {
-                // What only an earlier profile had changed is back, unless the band doesn't tell it now.
-                SensorProfileStore.save(context, key, applied.copy(before = before.filterKeys { it in profile.targets || it !in start }))
+                // What is again as the person had it needs no going back. What the band doesn't tell now may be otherwise.
+                val now = SensorProfiles.snapshot(settings.values.value)
+                val left = before.filterNot { (field, own) -> now[field] == own }
+                SensorProfileStore.save(context, key, applied.copy(before = left).takeIf { left.isNotEmpty() })
                 End.DONE
             }
             answered && has(start, start) -> {

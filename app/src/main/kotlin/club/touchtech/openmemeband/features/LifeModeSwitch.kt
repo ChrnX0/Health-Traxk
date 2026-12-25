@@ -125,10 +125,11 @@ internal class LifeModeSwitch(
         // Null: the band left before it told which alarms there are to switch off.
         if (!period.owed) return@run if (held == null) Status.NOT_CONFIRMED else Status.IDLE
         val on = set(off.map { it.id }, enabled = false)
-        val measured = if (measure) sensors.apply(profile(mode))?.await() ?: End.NOTHING else End.DONE
+        val measured = if (measure) sensors.apply(profile(mode))?.await() ?: End.NOTHING else End.ALREADY
         // What the band has as before isn't owed. Without its answer it may have been changed, so it stays.
-        owe(period, off.map { it.id } - on.orEmpty().toSet(), sensors = measure && measured != End.NOTHING)
-        if (held != null && on?.isEmpty() == true && measured == End.DONE) Status.CONFIRMED else Status.NOT_CONFIRMED
+        owe(period, off.map { it.id } - on.orEmpty().toSet(), sensors = measured == End.DONE || measured == End.PARTLY)
+        val measures = measured == End.DONE || measured == End.ALREADY
+        if (held != null && on?.isEmpty() == true && measures) Status.CONFIRMED else Status.NOT_CONFIRMED
     }
 
     /** Ends [period] today on the phone; the band is put back in the same tap when it is in reach. */
