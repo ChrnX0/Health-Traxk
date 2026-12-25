@@ -17,6 +17,8 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutDetails
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span as RecordedSpan
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.update
 
@@ -76,12 +78,22 @@ fun HealthStore.told(w: Workout): Workout =
 fun HealthStore.workoutLoads(): List<Pair<Long, Int>> = readableDatabase.rawQuery("SELECT start, load FROM workouts WHERE load IS NOT NULL", null)
     .use { c -> c.map { it.getLong(0) to it.getInt(1) } }
 
-/** The latest VO₂ max at or before [before]: from a band workout or an imported estimate. */
-fun HealthStore.latestVo2(before: Long): Vo2? = readableDatabase.rawQuery(
-    "SELECT t, v FROM (SELECT end_ts AS t, vo2_max AS v FROM workouts WHERE vo2_max IS NOT NULL " +
-        "UNION ALL SELECT ts, value FROM vo2max) WHERE t <= ? ORDER BY t DESC LIMIT 1",
-    arrayOf(before.toString()),
-).use { c -> c.map { Vo2(it.getLong(0), it.getInt(1)) }.firstOrNull() }
+/**
+ * Every VO₂ max at or before [before], the newest first: from the band's workouts, and from an import. The import tells some twice, in the workout and
+ * by itself: one with the same number on the day of a workout is that workout's.
+ */
+fun HealthStore.vo2s(before: Long = Long.MAX_VALUE): List<Vo2> {
+    val zone = ZoneId.systemDefault()
+    fun dayOf(vo2: Vo2) = Instant.ofEpochSecond(vo2.time).atZone(zone).toLocalDate()
+    val all = readableDatabase.rawQuery(
+        "SELECT end_ts AS t, vo2_max, start FROM workouts WHERE vo2_max IS NOT NULL UNION ALL SELECT ts, value, NULL FROM vo2max ORDER BY t DESC", null,
+    ).use { c -> c.map { Vo2(it.getLong(0), it.getInt(1), if (it.isNull(2)) null else it.getLong(2)) } }
+    val told = all.filter { it.workout != null }.mapTo(HashSet()) { dayOf(it) to it.value }
+    return all.filter { it.time <= before && (it.workout != null || (dayOf(it) to it.value) !in told) }
+}
+
+/** The latest VO₂ max at or before [before], the first of [vo2s]: every page has to tell the same one. */
+fun HealthStore.latestVo2(before: Long = Long.MAX_VALUE): Vo2? = vo2s(before).firstOrNull()
 
 /**
  * Adds a workout the user confirmed from a suggestion, unless something already covers that time.

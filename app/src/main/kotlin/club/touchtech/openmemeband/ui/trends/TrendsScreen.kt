@@ -258,7 +258,7 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
             GoalsCard(goalDays(goals, page, pauses), t.range)
         }
         explore(navigator)
-        trainingSection(t, page.training) { info = it }
+        trainingSection(t, page.training, onVo2 = { navigator.push(Route.Vo2Max) }) { info = it }
         page.patterns?.let { p -> item(key = "patterns") { PatternsCard(p, page.previousDays) } }
         item(key = "table") { TableButton({ table = true }) }
     }
@@ -315,7 +315,7 @@ private fun PeriodRow(range: TrendRange, window: TrendWindow, today: LocalDate, 
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundNav(R.drawable.ic_chevron_left, stringResource(R.string.trends_prev_period), enabled = back < pageCount(range) - 1) { onShift(-1) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(dateRange(window.start, window.end), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = Omb.colors.text)
+            Text(dateRange(window.start, window.end), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = Omb.colors.text, textAlign = TextAlign.Center)
             Text(
                 // When the band was last read matters for the days still coming in; beside an old period it reads as its age.
                 if (back <= 0) stringResource(R.string.trends_period_sub, periodWhen, syncLine) else periodWhen,

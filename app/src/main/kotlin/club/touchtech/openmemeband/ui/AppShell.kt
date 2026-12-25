@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -53,6 +54,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -173,6 +175,7 @@ import club.touchtech.openmemeband.ui.workouts.StrengthLogScreen
 import club.touchtech.openmemeband.ui.workouts.StrengthSessionScreen
 import club.touchtech.openmemeband.ui.workouts.TrainingMonthsScreen
 import club.touchtech.openmemeband.ui.workouts.TrainingWeeksScreen
+import club.touchtech.openmemeband.ui.workouts.Vo2Screen
 import club.touchtech.openmemeband.ui.workouts.TrainingCalendarScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutDetailScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutsTab
@@ -194,19 +197,23 @@ private data class PushedEntry(val depth: Int, val route: Route) {
 
 private val Tab.place get() = "tab:$name"
 
-/** What each tab and page goes on from: its scroll position, its day, its open cards. */
-private class Places(private val saved: SaveableStateHolder) {
-    private val starts = mutableStateMapOf<String, Int>()
+/** What each tab and page goes on from: its scroll position, its day, its open cards. [starts] is how often each of them began again. */
+private class Places(private val saved: SaveableStateHolder, starts: MutableState<Map<String, Int>>) {
+    private var starts by starts
 
     @Composable
     fun Keep(place: String, content: @Composable () -> Unit) = key(starts[place]) { saved.SaveableStateProvider(place, content) }
 
-    fun forget(place: String) = saved.removeState(place)
+    /** Of a page that is gone. */
+    fun forget(place: String) {
+        saved.removeState(place)
+        starts -= place
+    }
 
     /** Forgets it even while it is on screen, where it is made anew. */
     fun startOver(place: String) {
-        forget(place)
-        starts[place] = (starts[place] ?: 0) + 1
+        saved.removeState(place)
+        starts += place to (starts[place] ?: 0) + 1
     }
 }
 
@@ -335,7 +342,9 @@ fun AppShell(startOnSetup: Boolean) {
     val sheets = remember { mutableStateListOf<Any>() }
     val feet = remember { mutableStateMapOf<Any, Int>() }
     val saved = rememberSaveableStateHolder()
-    val places = remember(saved) { Places(saved) }
+    // Kept too: what a place saved is found again only under the same count.
+    val starts = rememberSaveable { mutableStateOf(emptyMap<String, Int>()) }
+    val places = remember(saved, starts) { Places(saved, starts) }
     val windows = remember(navigator) { TabWindows(covered = { navigator.top != null }) }
     val health: HealthViewModel = viewModel()
     SnackbarBridge(messages)
@@ -463,7 +472,8 @@ fun AppShell(startOnSetup: Boolean) {
             val layers = listOfNotNull(slide.from.takeIf { slide.moving }, slide.to).distinct().sortedBy { it.depth }
             val surface = Omb.colors.surface
             layers.forEach { shown ->
-                key(shown) {
+                // By its name, not by itself: a route with an enum in it has another hash code in each process, and what the page keeps goes by that.
+                key(shown.place) {
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -568,6 +578,7 @@ private fun RouteScreen(route: Route) {
         is Route.StrengthExercise -> ExerciseScreen(route.name)
         Route.MuscleSets -> MuscleSetsScreen()
         Route.Records -> RecordsScreen()
+        Route.Vo2Max -> Vo2Screen()
         is Route.TrainingWeeks -> TrainingWeeksScreen(route.sport)
         is Route.TrainingMonths -> TrainingMonthsScreen(route.sport, route.day)
         Route.Symptoms -> SymptomsScreen()
