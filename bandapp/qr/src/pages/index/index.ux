@@ -4,7 +4,7 @@
     <scroll if="{{ state === 'list' }}" class="listPage" scroll-y="true">
       <text class="label">{{ t.title }}</text>
       <div for="{{ (n, row) in rows }}" class="row" onclick="openAt(n)">
-        <text class="rowText">{{ row.n }}</text>
+        <text class="{{ row.cls }}">{{ row.n }}</text>
       </div>
     </scroll>
 
@@ -23,7 +23,7 @@
       <text class="waitText">{{ waitText }}</text>
     </div>
     <text if="{{ state === 'code' }}" class="{{ nameClass }}" style="top: {{ nameTop }}px;">{{ curName }}</text>
-    <text if="{{ state === 'code' && ready && curX }}" class="xText" style="top: {{ xTop }}px;">{{ curX }}</text>
+    <text if="{{ state === 'code' && ready && curX }}" class="{{ xClass }}" style="top: {{ xTop }}px;">{{ curX }}</text>
     <div if="{{ state === 'code' }}" class="back" style="top: {{ backTop }}px;" onclick="closeCode">
       <text class="backText">{{ t.back }}</text>
     </div>
@@ -46,6 +46,7 @@
   padding: 40px 14px 90px 14px;
 }
 .label {
+  width: 184px;
   height: 28px;
   font-size: 14px;
   font-weight: bold;
@@ -61,11 +62,33 @@
   flex-direction: row;
   align-items: center;
 }
-.rowText {
+/* A name in the list: ROW_STEPS in the script picks the size. */
+.row20 {
   width: 152px;
   font-size: 20px;
   color: #ffffff;
-  lines: 1;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.row16 {
+  width: 152px;
+  font-size: 16px;
+  color: #ffffff;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.row14 {
+  width: 152px;
+  font-size: 14px;
+  color: #ffffff;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.row12 {
+  width: 152px;
+  font-size: 12px;
+  color: #ffffff;
+  lines: 2;
   text-overflow: ellipsis;
 }
 .column {
@@ -123,7 +146,8 @@
   color: #8c8c8c;
   text-align: center;
 }
-.nameM {
+/* The name under a code: NAME_STEPS or BAR_NAME_STEPS picks the size. */
+.name20 {
   position: absolute;
   left: 14px;
   width: 184px;
@@ -134,15 +158,37 @@
   lines: 2;
   text-overflow: ellipsis;
 }
-.nameB {
+.name16 {
   position: absolute;
-  left: 24px;
-  width: 164px;
-  font-size: 20px;
+  left: 14px;
+  width: 184px;
+  font-size: 16px;
   font-weight: bold;
   color: #ffffff;
   text-align: center;
-  lines: 1;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.name14 {
+  position: absolute;
+  left: 14px;
+  width: 184px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.name12 {
+  position: absolute;
+  left: 14px;
+  width: 184px;
+  font-size: 12px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
   text-overflow: ellipsis;
 }
 .back {
@@ -160,11 +206,21 @@
   color: #ffffff;
   text-align: center;
 }
-.xText {
+.digits16 {
   position: absolute;
-  left: 24px;
-  width: 164px;
+  left: 14px;
+  width: 184px;
   font-size: 16px;
+  color: #d6d6d6;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.digits14 {
+  position: absolute;
+  left: 14px;
+  width: 184px;
+  font-size: 14px;
   color: #d6d6d6;
   text-align: center;
   lines: 1;
@@ -174,6 +230,7 @@
 
 <script>
 import { createLink } from '../../../../shared/link.js'
+import { firstFit, heightOf, linesOf } from '../../../../shared/letters.js'
 
 // Each module on its own: a missing one must not take the page down.
 let interconnect = null
@@ -190,23 +247,48 @@ const SCREEN_H = 520
 const MAX_CODES = 30
 const MAX_MODULES = 400
 
+// The letters a name shows whole in, the largest first: in a row of the list, under a 2D code, and
+// under a barcode, which leaves little room for a second line.
+const ROW_ROOM = 152
+const ROW_STEPS = [
+  { name: 'row20', size: 20, lines: 1 },
+  { name: 'row16', size: 16, lines: 2 },
+  { name: 'row14', size: 14, lines: 2 },
+  { name: 'row12', size: 12, lines: 2 }
+]
+const NAME_ROOM = 184
+const NAME_STEPS = [
+  { name: 'name20', size: 20, lines: 2 },
+  { name: 'name16', size: 16, lines: 2 },
+  { name: 'name14', size: 14, lines: 2 },
+  { name: 'name12', size: 12, lines: 2 }
+]
+const BAR_NAME_STEPS = [{ name: 'name20', size: 20, lines: 1 }].concat(NAME_STEPS.slice(1))
+const DIGIT_STEPS = [
+  { name: 'digits16', size: 16, lines: 1 },
+  { name: 'digits14', size: 14, lines: 1 }
+]
+
 // 2D codes ('m'): square modules on a panel up to 200 px wide. The phone adds the quiet zone.
 const M_PANEL = 200
 const M_MAX_H = 300
 const M_NAME_GAP = 10
 const M_NAME_H = 52 // two lines
+const M_MIN_TOP = 52
 
 // Barcodes ('b'): one bar per row, 180 px wide, on a 196 px panel; the band adds the quiet
-// zone above and below (up to 10 modules, at least 16 px).
+// zone above and below (up to 10 modules, at least 16 px). The phone counts on the 308 px that
+// leaves for the bars (BandCodes.BARS_SPACE_PX) when it says whether a barcode fits. From B_MIN_TOP
+// on, the round end of the screen has room for the first bar.
 const B_PANEL_W = 196
 const B_BAR_W = 180
-const B_MAX_H = 320
+const B_MAX_H = 340
 const B_QUIET_MIN = 16
 const B_QUIET_MODULES = 10
 const B_NAME_GAP = 8
-const B_NAME_H = 28
+const B_NAME_H = 28 // at least: a second line takes more
 const B_X_H = 24
-const B_MIN_TOP = 52
+const B_MIN_TOP = 36
 
 // The Back button under the text.
 const BACK_GAP = 12
@@ -362,19 +444,19 @@ function darkRects(code) {
   return rects
 }
 
-// Where everything goes for a code: the panel, its black blocks (px, inside the panel), and
-// the text below.
-function layoutFor(code) {
+// Where everything goes for a code and its name: the panel, its black blocks (px, inside the
+// panel), and the text below.
+function layoutFor(code, name) {
   const rects = darkRects(code)
   if (code.k === 'm') {
     const s = Math.max(1, Math.min(Math.floor(M_PANEL / code.w), Math.floor(M_MAX_H / code.h)))
     const pw = s * code.w
     const ph = s * code.h
-    const top = Math.max(B_MIN_TOP, Math.round((SCREEN_H - (ph + M_NAME_GAP + M_NAME_H + BACK_GAP + BACK_H)) / 2))
+    const top = Math.max(M_MIN_TOP, Math.round((SCREEN_H - (ph + M_NAME_GAP + M_NAME_H + BACK_GAP + BACK_H)) / 2))
     return {
       panel: { l: Math.round((SCREEN_W - pw) / 2), t: top, w: pw, h: ph, r: Math.min(14, 4 * s) },
       rects: rects.map((r) => ({ l: r.x * s, t: r.y * s, w: r.w * s, h: r.h * s })),
-      nameClass: 'nameM',
+      nameClass: nameClassOf(name),
       nameTop: top + ph + M_NAME_GAP,
       xTop: 0,
       backTop: top + ph + M_NAME_GAP + M_NAME_H + BACK_GAP
@@ -386,18 +468,23 @@ function layoutFor(code) {
   const quiet = Math.max(0, Math.min(B_QUIET_MODULES * sy, Math.floor((B_MAX_H - sy * code.h) / 2)))
   const ph = sy * code.h + 2 * quiet
   const ox = Math.floor((B_PANEL_W - sx * code.w) / 2)
-  const text = B_NAME_H + (code.x ? B_X_H : 0)
+  const step = firstFit(name, NAME_ROOM, BAR_NAME_STEPS)
+  const nameH = Math.max(B_NAME_H, heightOf(Math.min(step.lines, linesOf(name, step.size, NAME_ROOM)), step.size))
+  const text = nameH + (code.x ? B_X_H : 0)
   const block = ph + B_NAME_GAP + text + BACK_GAP + BACK_H
   const top = Math.max(B_MIN_TOP, Math.round((SCREEN_H - block) / 2))
   return {
     panel: { l: Math.round((SCREEN_W - B_PANEL_W) / 2), t: top, w: B_PANEL_W, h: ph, r: 12 },
     rects: rects.map((r) => ({ l: ox + r.x * sx, t: quiet + r.y * sy, w: r.w * sx, h: r.h * sy })),
-    nameClass: 'nameB',
+    nameClass: step.name,
     nameTop: top + ph + B_NAME_GAP,
-    xTop: top + ph + B_NAME_GAP + B_NAME_H,
+    xTop: top + ph + B_NAME_GAP + nameH,
     backTop: top + ph + B_NAME_GAP + text + BACK_GAP
   }
 }
+
+// The letters for the name under a 2D code, or under the box that waits for one.
+const nameClassOf = (name) => firstFit(name, NAME_ROOM, NAME_STEPS).name
 
 const WAIT_TOP = Math.round((SCREEN_H - (184 + M_NAME_GAP + M_NAME_H + BACK_GAP + BACK_H)) / 2)
 const WAIT_BACK_TOP = WAIT_TOP + 184 + M_NAME_GAP + M_NAME_H + BACK_GAP
@@ -410,8 +497,9 @@ export default {
     ready: false,
     panel: { l: 0, t: WAIT_TOP, w: 0, h: 0, r: 0 },
     rects: [],
-    nameClass: 'nameM',
+    nameClass: 'name20',
     nameTop: WAIT_TOP + 184 + M_NAME_GAP,
+    xClass: 'digits16',
     xTop: 0,
     backTop: WAIT_BACK_TOP,
     curName: '',
@@ -540,7 +628,7 @@ export default {
     if (this.state === 'code') {
       const e = current ? entryFor(current.id) : null
       if (!e) this.closeCode()
-      else if (this.curName !== e.n) this.curName = e.n
+      else if (this.curName !== e.n) this.rename(e.n)
     } else {
       this.showHome()
     }
@@ -588,7 +676,7 @@ export default {
   // The list, or "No codes yet". The first time there are codes, a single one opens directly.
   showHome() {
     if (this.state === 'code') return
-    this.rows = index.map((e) => ({ i: e.i, n: e.n }))
+    this.rows = index.map((e) => ({ i: e.i, n: e.n, cls: firstFit(e.n, ROW_ROOM, ROW_STEPS).name }))
     const state = index.length ? 'list' : 'empty'
     if (this.state !== state) this.state = state
     if (index.length && !firstShown) {
@@ -607,11 +695,11 @@ export default {
     if (!e) return
     firstShown = true
     if (pendingShow === id) pendingShow = null
-    current = { id }
+    current = { id, code: null }
     this.ready = false
     this.rects = []
     this.panel = { l: 0, t: WAIT_TOP, w: 0, h: 0, r: 0 }
-    this.nameClass = 'nameM'
+    this.nameClass = nameClassOf(e.n)
     this.nameTop = WAIT_TOP + 184 + M_NAME_GAP
     this.backTop = WAIT_BACK_TOP
     this.curName = e.n
@@ -643,8 +731,16 @@ export default {
     })
   },
 
+  // The code that shows, or that is still awaited, has a new name.
+  rename(name) {
+    this.curName = name
+    if (this.ready) this.drawCode(current.code)
+    else this.nameClass = nameClassOf(name)
+  },
+
   drawCode(code) {
-    const lay = layoutFor(code)
+    current.code = code
+    const lay = layoutFor(code, this.curName)
     this.panel = lay.panel
     this.rects = lay.rects
     this.nameClass = lay.nameClass
@@ -652,6 +748,7 @@ export default {
     this.xTop = lay.xTop
     this.backTop = lay.backTop
     this.curX = code.k === 'b' && code.x ? code.x : ''
+    this.xClass = firstFit(this.curX, NAME_ROOM, DIGIT_STEPS).name
     this.ready = true
     // Brightness once the blocks are up, not while they're being drawn.
     setTimeout(() => { if (this.state === 'code' && this.ready) this.raise() }, RAISE_AFTER_MS)
