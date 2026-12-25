@@ -314,7 +314,7 @@ class TurnedPhoneTest : RealApp() {
         tap("OK")
         fun chosen() = nodes().filter { it.config.getOrNull(SemanticsProperties.Selected) == true || "Dia" in words(it) }.map(::words)
         val before = chosen()
-        assertTrue(before.toString(), "Sono" in before && before.any { it.startsWith("Dia ${other.dayOfMonth} ") })
+        assertTrue(before.toString(), "Sono" in before && before.any { Regex("Dia \\S+ ${other.dayOfMonth} .*").matches(it) })
         rotate()
         assertEquals(before, chosen())
     }
