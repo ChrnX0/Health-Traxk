@@ -65,7 +65,11 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.asksFor
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.saidAsOne
+import club.touchtech.openmemeband.ui.components.saidWhenChanged
 import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
@@ -286,9 +290,9 @@ private fun Stepper(label: String, value: String, dimmed: Boolean, onDown: () ->
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepButton(R.drawable.ic_remove, stringResource(R.string.alerts_rules_decrease) + ", " + label, enabled && canDown, onDown)
-        Column(Modifier.weight(1f).alpha(if (dimmed) 0.5f else 1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).alpha(if (dimmed) 0.5f else 1f).saidAsOne(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = Omb.text.meta, color = c.textSecondary)
-            Text(value, style = Omb.text.rowTitle.copy(fontSize = 16.sp, lineHeight = 18.sp), color = c.text)
+            Text(value, Modifier.saidWhenChanged(), style = Omb.text.rowTitle.copy(fontSize = 16.sp, lineHeight = 18.sp), color = c.text)
         }
         StepButton(R.drawable.ic_add, stringResource(R.string.alerts_rules_increase) + ", " + label, enabled && canUp, onUp)
     }
@@ -373,11 +377,13 @@ internal fun WordsField(
                 modifier = Modifier
                     .widthIn(min = 160.dp)
                     .padding(vertical = 6.dp)
+                    // The page has two of them, and both ask for words.
+                    .asksFor("$label, $placeholder")
                     .onFocusChanged { if (!it.isFocused) commitTyped() },
                 decorator = { inner ->
                     Box {
                         if (text.text.isEmpty()) {
-                            Text(placeholder, style = Omb.text.chip.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
+                            Text(placeholder, Modifier.forTheEye(), style = Omb.text.chip.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
                         }
                         inner()
                     }

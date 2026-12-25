@@ -56,7 +56,9 @@ import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.asksFor
 import club.touchtech.openmemeband.ui.components.corners
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.features.AppEntry
@@ -151,10 +153,10 @@ internal fun SearchField(
             cursorBrush = SolidColor(c.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             onKeyboardAction = onSearch?.let { search -> KeyboardActionHandler { search() } },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).asksFor(placeholder),
             decorator = { inner ->
                 Box {
-                    if (state.text.isEmpty()) Text(placeholder, style = style, color = c.textSecondary)
+                    if (state.text.isEmpty()) Text(placeholder, Modifier.forTheEye(), style = style, color = c.textSecondary)
                     inner()
                 }
             },

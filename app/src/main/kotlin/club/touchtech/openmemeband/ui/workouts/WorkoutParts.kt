@@ -46,13 +46,16 @@ import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.fitSideBySide
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.datePattern
 import club.touchtech.openmemeband.ui.today.timeFormat
+import club.touchtech.openmemeband.ui.today.word
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -95,16 +98,16 @@ internal fun twoDecimals(v: Double): String = String.format(locale, "%.2f", v)
 
 private fun at(epoch: Long, zone: ZoneId = ZoneId.systemDefault()): ZonedDateTime = Instant.ofEpochSecond(epoch).atZone(zone)
 
-/** "Today", "Yesterday" or "Wed 25 Nov" (with the year when it isn't this one). */
+/** "Today", "Yesterday" or "Wed 25 Nov" (with the year when it isn't this one), and "yesterday" when it stands [inside] a sentence. */
 @Composable
-internal fun dayName(epoch: Long, zone: ZoneId = currentZone()): String {
+internal fun dayName(epoch: Long, zone: ZoneId = currentZone(), inside: Boolean = false): String {
     val dt = at(epoch, zone)
     // Read for the change of day alone: in [zone] the date can be another one.
     currentDate()
     val today = LocalDate.now(zone)
     return when (dt.toLocalDate()) {
-        today -> stringResource(R.string.workouts_today)
-        today.minusDays(1) -> stringResource(R.string.workouts_yesterday)
+        today -> word(R.string.workouts_today, inside)
+        today.minusDays(1) -> word(R.string.workouts_yesterday, inside)
         else -> {
             val skeleton = if (dt.year == today.year) "EEEdMMM" else "EEEdMMMy"
             DateTimeFormatter.ofPattern(datePattern(locale, skeleton)).format(dt)
@@ -124,8 +127,7 @@ internal fun whenText(epoch: Long): String = stringResource(R.string.workouts_da
 /** A small label above a value, as the stat grids use, and what is said about it under the value. */
 @Composable
 internal fun StatCell(label: String, value: String, labelColor: Color, valueColor: Color, modifier: Modifier = Modifier, note: String? = null) {
-    // Read out as one: a value alone says nothing.
-    Column(modifier.semantics(mergeDescendants = true) {}) {
+    Column(modifier.saidAsOne()) {
         Text(label, style = Omb.text.meta, color = labelColor)
         Text(value, style = Omb.text.cardTitle, color = valueColor)
         if (note != null) Text(note, style = Omb.text.meta, color = labelColor)
@@ -147,7 +149,7 @@ internal fun MeasureGrid(cells: List<Measure>, maxColumns: Int, labelColor: Colo
 /** A figure with its unit underneath ("28:41" over "time"). */
 @Composable
 internal fun Figure(value: String, unit: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
-    Column(modifier) {
+    Column(modifier.saidAsOne()) {
         Text(value, style = style, color = color, maxLines = 1)
         Text(unit, style = Omb.text.meta, color = color)
     }
@@ -184,7 +186,7 @@ internal fun ShareButton(label: String, color: Color, onClick: () -> Unit, horiz
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(painterResource(R.drawable.ic_ios_share), null, Modifier.size(14.dp), tint = color)
-        Text(label, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = color)
+        Text(label, Modifier.forTheEye(), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = color)
     }
 }
 

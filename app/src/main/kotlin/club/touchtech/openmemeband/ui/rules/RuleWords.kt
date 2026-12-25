@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.protocol.rules.AutomationRule
 import club.touchtech.openmemeband.protocol.rules.Screen
 import club.touchtech.openmemeband.protocol.rules.Trigger
 import club.touchtech.openmemeband.protocol.rules.TriggerTrial
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.workouts.timeOfDay
 import club.touchtech.openmemeband.ui.workouts.whenText
@@ -81,7 +82,7 @@ internal fun proofText(proof: AutomationProof): String = when (proof) {
         if (proof.cases == 0 && proof.falseAlarms == 0) {
             stringResource(R.string.rules_proof_untested)
         } else {
-            stringResource(R.string.rules_proof_testing, proof.seen, proof.cases, proof.falseAlarms, TriggerTrial.ENOUGH)
+            stringResource(R.string.rules_proof_testing, proof.seen, proof.cases, counted(R.plurals.count_false_alarms, proof.falseAlarms), TriggerTrial.ENOUGH)
         }
     is AutomationProof.Done -> {
         val tally = proof.tally

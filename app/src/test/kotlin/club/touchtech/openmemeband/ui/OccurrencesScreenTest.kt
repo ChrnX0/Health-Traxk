@@ -17,8 +17,6 @@ import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.TextStyle
-import java.util.Locale
 
 /** What the band noticed by itself: a pulse, oxygen or stress beyond the limit of its alert, and an irregular rhythm. */
 class OccurrencesScreenTest : RealApp() {
@@ -47,9 +45,9 @@ class OccurrencesScreenTest : RealApp() {
         go(Route.MetricDetail(metric, date, period))
     }
 
-    private fun says(text: String) = assertTrue("no text is '$text': ${texts().distinct().take(80)}", await { texts().any { it == text } })
+    private fun says(text: String) = assertExactly(text)
 
-    private fun inOrder(vararg wanted: String) = assertEquals(wanted.toList(), texts().filter { it in wanted }.distinct())
+    private fun inOrder(vararg wanted: String) = assertEquals(wanted.toList(), written().filter { it in wanted }.distinct())
 
     @Test
     fun `a pulse beyond its limit says when, the limit and how far it went`() {
@@ -145,7 +143,7 @@ class OccurrencesScreenTest : RealApp() {
         show()
         says("10:00 – 10:10")
         says("16:00 · limite de 100 bpm")
-        says("20:00")
+        says("Às 20:00")
         says("1 min")
         assertGone("0 min")
     }
@@ -183,7 +181,7 @@ class OccurrencesScreenTest : RealApp() {
         for (hour in 9..13) kept(BandAlertKind.HIGH_HEART_RATE, at(hour), 10, 100, 100 + hour)
         show()
         says("13:00 – 13:10 · limite de 100 bpm")
-        assertEquals(5, texts().count { it == "Frequência alta" })
+        assertEquals(5, written().count { it == "Frequência alta" })
         dropScreen()
         kept(BandAlertKind.HIGH_HEART_RATE, at(14), 10, 100, 114)
         show()
@@ -191,7 +189,7 @@ class OccurrencesScreenTest : RealApp() {
         assertGone("Frequência alta")
         tap("Fora do limite")
         says("14:00 – 14:10 · limite de 100 bpm")
-        assertEquals(6, texts().count { it == "Frequência alta" })
+        assertEquals(6, written().count { it == "Frequência alta" })
     }
 
     @Test
@@ -310,8 +308,7 @@ class OccurrencesScreenTest : RealApp() {
         assertSees("Escolher cartões do resumo")
         assertSees("Metas do dia")
         assertGone("Ritmo irregular")
-        // The week's strip: the letter and the number of each day.
-        tap("${yesterday.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.forLanguageTag("pt-BR"))} ${yesterday.dayOfMonth}")
+        tap(onStrip(yesterday))
         assertSees("Ritmo irregular")
         assertTrue("${rows()}", "14:02 – 14:20" in rows().single())
         tap("Ritmo irregular")

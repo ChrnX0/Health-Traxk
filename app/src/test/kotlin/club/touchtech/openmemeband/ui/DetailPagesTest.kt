@@ -64,7 +64,7 @@ class DetailPagesTest : RealApp() {
         open()
         go(Route.MetricDetail(Metric.CALORIES, today.minusDays(1)))
         assertTrue("${texts()}", await { texts().any { it.startsWith("Treino de força") && it.endsWith(" 520") } })
-        assertTrue("${texts()}", await { "80" in texts() })
+        assertExactly("80")
     }
 
     @Test

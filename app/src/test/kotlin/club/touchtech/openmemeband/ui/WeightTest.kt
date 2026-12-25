@@ -119,7 +119,7 @@ class WeightTest : RealUse() {
         assertWeight(79.5, "79,5 kg", typed = true)
         weighs(81.0, Instant.now())
         read()
-        assertWeight(81.0, "81 kg")
+        assertWeight(81.0, "81,0 kg")
     }
 
     @Test
@@ -137,10 +137,10 @@ class WeightTest : RealUse() {
         weighs(82.0, yesterday.atTime(8, 0).atZone(zone).toInstant())
         weighs(60.0, id = "guest")
         useAtRest()
-        assertWeight(60.0, "60 kg")
+        assertWeight(60.0, "60,0 kg")
         runBlocking { connect!!.from("com.scale") { deleteRecords(WeightRecord::class, emptyList(), listOf("guest")) } }
         read()
-        assertWeight(82.0, "82 kg")
+        assertWeight(82.0, "82,0 kg")
     }
 
     @Test
@@ -241,7 +241,7 @@ class WeightTest : RealUse() {
     fun `the weight can be typed where numbers have other digits`() {
         open("fa-rIR")
         go(Route.SettingsSub(SettingsPage.PROFILE))
-        assertSees("\u06F7\u06F8 kg")
+        assertSees("\u06F7\u06F8\u066B\u06F0 kg")
         tap("Edit profile and goals")
         assertSees("Weight (kg) 78")
         type("Weight (kg)", "79.5")

@@ -1,11 +1,11 @@
 <resources>
     <plurals name="traxk_route_preview_count">
-        <item quantity="one">%1$d location point in the export</item>
-        <item quantity="other">%1$d location points in the export</item>
+        <item quantity="one">%1$,d\u00A0location point in the export</item>
+        <item quantity="other">%1$,d\u00A0location points in the export</item>
     </plurals>
     <string name="traxk_sleep_compare_periods">Compare sleep periods</string>
     <string name="traxk_sleep_compare_since">Starting %1$s</string>
-    <string name="traxk_sleep_compare_missing">Fewer than three nights with known sleep duration.</string>
+    <string name="traxk_sleep_compare_missing">Not enough nights: 3 with a measured length are needed, unusual ones not counted.</string>
     <string name="traxk_sleep_compare_regularity">Typical bedtime variation\u00A0· %1$d\u00A0min (%2$s)</string>
     <plurals name="traxk_sleep_compare_rested">
         <item quantity="one">Rested on %1$d of %2$d rated morning</item>
@@ -22,16 +22,16 @@
     <string name="traxk_diary_unusual_note">The night stays in the history. Your usual and the time you usually fall asleep come from the other nights, on every screen, in notifications and on the band, and so do the readiness score and the diary comparison.</string>
     <string name="traxk_diary_unusual_mode">This day is marked as “%1$s” in Life modes, so the night already counts as unusual. Your usual and the time you usually fall asleep come from the other nights.</string>
     <plurals name="traxk_hc_pending_files">
-        <item quantity="one">%1$d band file with an export pending</item>
-        <item quantity="other">%1$d band files with an export pending</item>
+        <item quantity="one">%1$,d\u00A0band file with an export pending</item>
+        <item quantity="other">%1$,d\u00A0band files with an export pending</item>
     </plurals>
     <plurals name="traxk_band_saved_files">
-        <item quantity="one">%1$d new file in this sync</item>
-        <item quantity="other">%1$d new files in this sync</item>
+        <item quantity="one">%1$,d\u00A0new file in this sync</item>
+        <item quantity="other">%1$,d\u00A0new files in this sync</item>
     </plurals>
     <string name="traxk_sleep_evidence">How much of the night was recorded</string>
     <string name="traxk_sleep_evidence_stages">Sleep stages: recorded for %1$d%% of the night.</string>
-    <string name="traxk_sleep_evidence_interruptions">Times you woke up: %1$d\u00A0· got out of bed: %2$d</string>
+    <string name="traxk_sleep_evidence_interruptions">Woke up %1$s\u00A0· got out of bed %2$s</string>
     <string name="traxk_sleep_evidence_samples">%1$s\u00A0· %2$s, across %3$d%% of the night</string>
     <string name="traxk_sleep_evidence_oxygen_bands">Oxygen readings by range</string>
     <string name="traxk_sleep_evidence_oxygen_bin">%1$d–%2$d%%</string>
@@ -92,7 +92,7 @@
     <string name="traxk_import_daily">Reading daily totals…</string>
     <string name="traxk_import_exercise">Reading workouts…</string>
     <string name="traxk_import_done">Imported %1$s.</string>
-    <string name="traxk_import_duplicates">Workouts already in your history: %1$d.</string>
+    <string name="traxk_import_duplicates">Workouts already in your history: %1$,d.</string>
     <string name="traxk_import_no_tables">No Mi Fitness health tables found in these files.</string>
     <string name="traxk_import_empty">No records to import.</string>
     <string name="traxk_import_failed">Could not finish importing the files.</string>
@@ -100,7 +100,7 @@
     <string name="traxk_hc_no_records">No records to send</string>
     <string name="traxk_export_failed">Could not export the file.</string>
     <string name="traxk_reparse_started">Re-reading saved files…</string>
-    <string name="traxk_sync_files_progress">Files read: %1$d of %2$d</string>
+    <string name="traxk_sync_files_progress">Files read: %1$,d of %2$,d</string>
     <string name="traxk_google_data">Automatic Health Connect sync</string>
     <string name="traxk_google_data_sub">Send approved metrics to Health Connect on this phone.</string>
     <string name="traxk_google_system">Health Connect backup</string>
@@ -151,8 +151,8 @@
     <string name="traxk_sleep_pattern_long">This night was %1$s longer than usual. Look at several nights before drawing a conclusion.</string>
     <string name="traxk_sleep_pattern_similar">This night was within your usual range. Keep tracking to see whether the pattern holds.</string>
     <plurals name="traxk_workouts_count">
-        <item quantity="one">%d\u00A0workout</item>
-        <item quantity="other">%d\u00A0workouts</item>
+        <item quantity="one">%,d\u00A0workout</item>
+        <item quantity="other">%,d\u00A0workouts</item>
     </plurals>
     <string name="traxk_sleep_score_estimated">Estimated score %1$d</string>
     <string name="traxk_sleep_score_band">Band score %1$d</string>

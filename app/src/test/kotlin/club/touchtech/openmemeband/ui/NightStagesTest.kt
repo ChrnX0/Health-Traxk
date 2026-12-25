@@ -43,19 +43,17 @@ class NightStagesTest : InTheMorning() {
         go(Route.Sleep())
     }
 
-    /** What the tile of [stage] says under its name. */
-    private fun tile(stage: String): List<String> {
-        fun found() = texts().let { all ->
-            all.indices.filter { all[it] == stage }.map { all.subList(it + 1, minOf(it + 4, all.size)) }
-                .firstOrNull { after -> after.any { SHARE in it } }?.let { after -> after.take(after.indexOfFirst { SHARE in it } + 1) }
-        }
+    /** What the tile of [stage] says, which is read out as one. */
+    private fun tile(stage: String): String {
+        fun found() = texts().firstOrNull { it.startsWith("$stage ") && SHARE in it }
         await { found() != null }
         return found() ?: throw AssertionError("no tile of $stage: ${texts().distinct().take(120)}")
     }
 
     private fun assertTile(stage: String, vararg says: String) {
-        await { tile(stage) == says.toList() }
-        assertEquals(stage, says.toList(), tile(stage))
+        val all = (listOf(stage) + says).joinToString(" ")
+        await { tile(stage) == all }
+        assertEquals(all, tile(stage))
     }
 
     @Test
@@ -174,7 +172,7 @@ class NightStagesTest : InTheMorning() {
         assertSees(ONE_AS_LONG)
         assertSees("O que destoou: Sono REM abaixo do seu normal, 10 min.")
         assertGone("Seu normal aparece depois de")
-        assertTrue(tile("REM").toString(), tile("REM")[1].startsWith("Abaixo do seu normal: "))
+        assertTrue(tile("REM"), tile("REM").startsWith("REM 10 min Abaixo do seu normal: "))
     }
 
     @Test
@@ -183,12 +181,12 @@ class NightStagesTest : InTheMorning() {
         slept(0)
         page()
         val usual = tile("REM")
-        assertTrue("$usual", usual[1].startsWith("No seu normal: "))
+        assertTrue(usual, " No seu normal: " in usual)
         for (back in 1L..7) slept(back, rem = 5)
         store.notifyChanged()
         assertTrue("seven nights with hardly any REM count", await { tile("REM") != usual })
         for (back in 1L..7) SleepDiaryStore.save(app, LocalDate.now().toEpochDay() - back, SleepDiaryStore.Entry(factors = setOf(SleepDiaryStore.Factor.ILLNESS.key)))
-        assertTile("REM", *usual.toTypedArray())
+        assertTile("REM", usual.removePrefix("REM "))
     }
 
     @Test

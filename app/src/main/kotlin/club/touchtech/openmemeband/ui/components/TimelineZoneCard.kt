@@ -13,8 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
@@ -30,15 +28,12 @@ internal fun TimelineZoneToggleCard(
 ) {
     if (!context.differsFromCurrent) return
     val c = Omb.colors
-    val activeLabel = context.activeLabel(mode)
-    val a11y = stringResource(R.string.traxk_tz_shown_in, activeLabel)
     Column(
         Modifier
             .fillMaxWidth()
             .clip(OmbShapes.group)
             .background(c.surfaceContainer)
-            .padding(16.dp)
-            .semantics(mergeDescendants = false) { contentDescription = a11y },
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.traxk_tz_title), style = Omb.text.cardTitle, color = c.text)

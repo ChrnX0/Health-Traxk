@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.card
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.FilledField
@@ -98,7 +99,7 @@ private fun SessionRow(s: StrengthLog.Session, onClick: () -> Unit) {
         title = whenText(s.start),
         subtitle = listOfNotNull(
             s.exercises.joinToString(", ") { it.name }.ifEmpty { null },
-            stringResource(R.string.traxk_strength_sets, s.setCount),
+            counted(R.plurals.count_sets, s.setCount),
             volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) },
             if (s.estimated) stringResource(R.string.traxk_strength_estimated) else null,
         ).joinToString("\u00A0· "),

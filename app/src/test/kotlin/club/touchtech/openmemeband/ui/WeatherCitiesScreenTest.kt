@@ -4,6 +4,7 @@ import android.Manifest
 import android.location.Location
 import android.location.LocationManager
 import android.os.SystemClock
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -67,9 +68,11 @@ class WeatherCitiesScreenTest : RealUse() {
         assertEquals(says.toList(), section())
     }
 
-    /** A city's row as it is when all is well. Every day has a highest of its own, and what the sky is like is read out for who can't see the drawing. */
-    private fun row(name: String, degrees: Int) =
-        arrayOf(name, "Máx. ${OpenMeteo.high(LocalDate.now())}° · mín. 5°", if (degrees < 15) "Chuva" else if (degrees < 25) "Nuvens" else "Céu limpo", "$degrees°", "Remover $name")
+    /** A city's row as it is when all is well, and its button. Every day has a highest of its own, and what the sky is like is read out for who can't see the drawing. */
+    private fun row(name: String, degrees: Int): Array<String> {
+        val sky = if (degrees < 15) "Chuva" else if (degrees < 25) "Nuvens" else "Céu limpo"
+        return arrayOf("$name Máx. ${OpenMeteo.high(LocalDate.now())}° · mín. 5° $degrees° $sky", "Remover $name")
+    }
 
     private fun search(typed: String) {
         type("", typed)
@@ -80,11 +83,11 @@ class WeatherCitiesScreenTest : RealUse() {
 
     private fun able(n: SemanticsNode) = n.config.getOrNull(SemanticsProperties.Disabled) == null
 
-    /** The handle of a city's row, by what a screen reader can do with it. */
-    private fun handle(action: String) = find("") { n -> n.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == action } }
+    /** A city's row, by what a screen reader can do with it. */
+    private fun movable(action: String) = find("") { n -> n.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == action } }
 
     private fun move(action: String) {
-        handle(action).config[SemanticsActions.CustomActions].first { it.label == action }.action()
+        movable(action).config[SemanticsActions.CustomActions].first { it.label == action }.action()
         settle(300)
     }
 
@@ -142,7 +145,9 @@ class WeatherCitiesScreenTest : RealUse() {
         openPage(curitiba, recife, lisboa)
         assertWrist("São Paulo" to 28, "Curitiba" to 14, "Recife" to 31, "Lisboa" to 17)
         val before = ordersSent()
-        finger(handle("Mover Lisboa para cima"), dy = -160f)
+        // The handle leads the row, 16 dp in.
+        val row = movable("Mover Lisboa para cima")
+        finger(row, dy = -160f, on = row.boundsInRoot.centerLeft + Offset(36 * activity.resources.displayMetrics.density, 0f))
         assertSection(*row("Lisboa", 17), *row("Curitiba", 14), *row("Recife", 31))
         assertWrist("São Paulo" to 28, "Lisboa" to 17, "Curitiba" to 14, "Recife" to 31)
         assertEquals("orders sent for one move", 1, ordersSent() - before)
@@ -162,10 +167,10 @@ class WeatherCitiesScreenTest : RealUse() {
     fun `a single city has nothing to be moved past`() {
         openPage(curitiba)
         assertSection(*row("Curitiba", 14))
-        fun handles() = nodes().count { SemanticsActions.CustomActions in it.config }
-        assertEquals(0, handles())
+        fun movable() = nodes().count { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() }
+        assertEquals(0, movable())
         app.features.update { it.withCity(recife) }
-        assertTrue("${texts()}", await { handles() == 2 })
+        assertTrue("${texts()}", await { movable() == 2 })
     }
 
     @Test
@@ -197,7 +202,7 @@ class WeatherCitiesScreenTest : RealUse() {
     fun `a city that the band had no room for says so`() {
         wrist.room = 2
         openPage(curitiba, recife)
-        assertSection("em teste", *row("Curitiba", 14), "Recife", "A pulseira não guardou esta cidade", "Céu limpo", "31°", "Remover Recife")
+        assertSection("em teste", *row("Curitiba", 14), "Recife A pulseira não guardou esta cidade 31° Céu limpo", "Remover Recife")
         assertWrist("São Paulo" to 28, "Curitiba" to 14)
         assertNotEquals("nothing shows that something went wrong", colour("Máx. ${OpenMeteo.high(LocalDate.now())}° · mín. 5°"), colour("A pulseira não guardou esta cidade"))
         assertEquals("room is promised on a band that had none", "Adicionar cidade", words(button("Adicionar cidade")))
@@ -250,12 +255,12 @@ class WeatherCitiesScreenTest : RealUse() {
     fun `the city the phone is in now stays on the list as the main one, and is not on the wrist twice`() {
         openPage(curitiba, recife)
         app.features.update { it.copy(weatherPlace = WeatherPlace("Curitiba, PR, Brasil", -25.44, -49.28).also { here -> sky[here] = 13 }, weatherFollow = true) }
-        assertSection("Curitiba", "É a cidade principal agora", "Remover Curitiba", *row("Recife", 31))
+        assertSection("Curitiba É a cidade principal agora", "Remover Curitiba", *row("Recife", 31))
         assertWrist("Curitiba" to 13, "Recife" to 31)
         // The very same place, saved once from where the phone was.
         app.features.update { it.copy(weatherPlace = curitiba) }
         assertWrist("Curitiba" to 14, "Recife" to 31)
-        assertSection("Curitiba", "É a cidade principal agora", "Remover Curitiba", *row("Recife", 31))
+        assertSection("Curitiba É a cidade principal agora", "Remover Curitiba", *row("Recife", 31))
     }
 
     @Test
@@ -266,9 +271,9 @@ class WeatherCitiesScreenTest : RealUse() {
         sky.knowsDays = false
         sky.onAsked = { answer.await(60, TimeUnit.SECONDS) }
         app.features.update { it.withCity(curitiba) }
-        assertSection("Curitiba", "Buscando o clima…", "Remover Curitiba")
+        assertSection("Curitiba Buscando o clima…", "Remover Curitiba")
         answer.countDown()
-        assertSection("Curitiba", "Sem previsão para hoje", "Chuva", "14°", "Remover Curitiba")
+        assertSection("Curitiba Sem previsão para hoje 14° Chuva", "Remover Curitiba")
     }
 
     @Test
@@ -310,7 +315,7 @@ class WeatherCitiesScreenTest : RealUse() {
         assertSees("Não foi possível buscar. Verifique a internet e tente de novo.")
         tap("Fechar painel")
         app.features.update { it.withCity(recife) }
-        assertSection(*row("Curitiba", 14), "Recife", "A última atualização falhou", "Remover Recife")
+        assertSection(*row("Curitiba", 14), "Recife A última atualização falhou", "Remover Recife")
     }
 
     @Test
@@ -318,7 +323,7 @@ class WeatherCitiesScreenTest : RealUse() {
         openPage(curitiba)
         app.features.update { it.copy(fahrenheit = true) }
         val high = OpenMeteo.high(LocalDate.now()) * 9 / 5.0 + 32
-        assertSection("Curitiba", "Máx. ${Math.round(high)}° · mín. 41°", "Chuva", "57°", "Remover Curitiba")
+        assertSection("Curitiba Máx. ${Math.round(high)}° · mín. 41° 57° Chuva", "Remover Curitiba")
     }
 
     @Test
@@ -411,7 +416,7 @@ class WeatherCitiesScreenTest : RealUse() {
                 assertSees("-12°")
                 assertSees("-11°")
                 assertEquals("$language at $fontScale", emptyList<String>(), badTexts() + unreadTexts())
-                val ends = texts().filter { "Máx." in it || "High" in it }.flatMap(::lines).map { it.substringAfterLast(' ') }
+                val ends = parts().map(::words).filter { "Máx." in it || "High" in it }.distinct().flatMap(::lines).map { it.substringAfterLast(' ') }
                 assertEquals("a line of $ends ends before its number, $language at $fontScale", emptyList<String>(), ends.filter { it in listOf("Máx.", "mín.", "umidade", "High", "low", "humidity") })
                 assertEquals(emptyList<String>(), unnamed())
                 tap(add)

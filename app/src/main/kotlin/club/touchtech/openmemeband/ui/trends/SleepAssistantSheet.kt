@@ -4,6 +4,7 @@ import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.nav.Route
 import android.content.Context
@@ -438,7 +439,7 @@ private fun ProviderKeyFields(credentials: ProviderCredentials, busy: Boolean, p
 @Composable
 private fun SwitchLine(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = Omb.text.body)
+        Text(label, Modifier.weight(1f).forTheEye(), style = Omb.text.body)
         Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.semantics { contentDescription = label }, enabled = enabled)
     }
 }

@@ -91,6 +91,7 @@ import club.touchtech.openmemeband.ui.settings.SettingsViewModel
 import club.touchtech.openmemeband.ui.settings.SleepWidgetRow
 import club.touchtech.openmemeband.ui.settings.ThemeRow
 import club.touchtech.openmemeband.ui.settings.bandConnectionSummary
+import club.touchtech.openmemeband.ui.settings.keptSummary
 import club.touchtech.openmemeband.ui.settings.updatesHubSummary
 import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
@@ -388,8 +389,7 @@ private fun tabValue(id: String, f: ControlFacts, mode: CardMode, vm: BandTabVie
             val context = LocalContext.current
             val copies by remember(context) { DriveBackup.get(context) }.status.collectAsStateWithLifecycle()
             if (copies.stopped != null) stringResource(R.string.traxk_drive_stopped_row)
-            else counts?.let { stringResource(R.string.settings_data_summary, it["raw_files"] ?: 0, it["sleep"] ?: 0, it["workouts"] ?: 0) }
-                ?: stringResource(R.string.settings_data_hub_sub_fallback)
+            else counts?.let { keptSummary(it) } ?: stringResource(R.string.settings_data_hub_sub_fallback)
         }
         ControlCatalog.UPDATES -> {
             val updater = LocalContext.current.updater

@@ -59,6 +59,8 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.forTheEye
+import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
@@ -238,12 +240,16 @@ private fun DayColumns(week: ActiveWeek) {
     val c = Omb.colors
     val days = week.days
     val top = maxOf(days.maxOf { it.minutes?.points ?: 0 }, DAY_SCALE).toFloat()
-    val strength = stringResource(R.string.active_strength)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ChartScrub(
             slots = days.size,
             name = stringResource(R.string.active_per_day),
-            tip = { i -> days.getOrNull(i)?.takeIf { !it.date.isAfter(week.today) }?.let { stringResource(R.string.today_sub, shortDay(it.date), split(it.minutes)) } },
+            tip = { i ->
+                days.getOrNull(i)?.takeIf { !it.date.isAfter(week.today) }?.let { day ->
+                    val said = stringResource(R.string.today_sub, shortDay(day.date), split(day.minutes))
+                    if (day.strength) stringResource(R.string.today_sub, said, stringResource(R.string.active_strength)) else said
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
             mirrorInRtl = true,
         ) { picked ->
@@ -264,10 +270,11 @@ private fun DayColumns(week: ActiveWeek) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         weekdayLetter(day.date),
+                        Modifier.forTheEye(),
                         style = Omb.text.meta.copy(fontWeight = if (isToday) FontWeight.ExtraBold else FontWeight.Bold),
                         color = if (isToday) c.primary else c.textSecondary,
                     )
-                    if (day.strength && !day.date.isAfter(week.today)) Icon(painterResource(R.drawable.ic_fitness_center), strength, Modifier.size(14.dp), tint = c.move)
+                    if (day.strength && !day.date.isAfter(week.today)) Icon(painterResource(R.drawable.ic_fitness_center), null, Modifier.size(14.dp), tint = c.move)
                 }
             }
         }
@@ -303,7 +310,7 @@ private fun SourcesCard(page: ActivePage) {
 private fun Source(@DrawableRes icon: Int, name: String, whenText: String?, minutes: ActiveMinutes, most: Float, onOpen: (() -> Unit)? = null) {
     val c = Omb.colors
     Row(
-        Modifier.fillMaxWidth().clip(OmbShapes.small).then(if (onOpen != null) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier).heightIn(min = 48.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.small).then(if (onOpen != null) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier.saidAsOne()).heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Disc(icon, c.move.copy(alpha = TRACK_ALPHA), c.text)

@@ -134,7 +134,7 @@ class PhoneAtBedtimeTest : RealUse() {
         tap("Controle")
         type("Buscar qualquer ajuste", "dormir")
         assertSees("Celular na hora de dormir")
-        flip(switches().indexOf("Celular na hora de dormir"))
+        flip(switches().indexOfFirst { it.startsWith("Celular na hora de dormir") })
         assertTrue("the band wasn't told: ${report()}", await { band.bedtime.screens.last() == OFF })
         val told = band.bedtime.screens.size
         screen(on = false, locked = true)
@@ -165,10 +165,10 @@ class PhoneAtBedtimeTest : RealUse() {
         app.features.settingMemory.proved(PhoneSettings.PHONE_USE)
         assertGone("em teste")
         assertTrue("it isn't on by itself", app.features.state.value.phoneUseAtBedtime)
-        flip(switches().indexOf("Celular na hora de dormir"))
+        flip(switches().indexOfFirst { it.startsWith("Celular na hora de dormir") })
         assertTrue("it is still on", await { !app.features.state.value.phoneUseAtBedtime })
     }
 
-    /** The names of the switches on the screen, from the top. */
+    /** What the rows with a switch say, from the top. */
     private fun switches(): List<String> = nodes().filter { it.config.contains(SemanticsProperties.ToggleableState) }.map(::words)
 }

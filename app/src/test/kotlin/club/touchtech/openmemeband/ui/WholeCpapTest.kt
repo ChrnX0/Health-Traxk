@@ -36,6 +36,7 @@ class WholeCpapTest : RealCpap() {
         // The dots of a long password go on past the edge of its field.
         (badTexts() + unreadTexts()).filterNot { '•' in it }.forEach { found += "with '$says' it $it" }
         unnamed().forEach { found += "with '$says' there is no name for $it" }
+        scraps().forEach { found += "with '$says' a screen reader $it" }
     }
 
     private fun start(fontScale: Float, language: String, width: Int, bold: Boolean) {

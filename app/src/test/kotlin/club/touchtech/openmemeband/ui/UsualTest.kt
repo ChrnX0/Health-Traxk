@@ -60,12 +60,6 @@ class UsualTest : InTheMorning() {
         for (back in home until home + 7) night(back, "02:00" to "06:00")
     }
 
-    /** What is written under [title]. */
-    private fun under(title: String): String {
-        await { title in texts() }
-        return texts().let { it.getOrNull(it.indexOf(title) + 1) }.orEmpty()
-    }
-
     private fun onTheBand() = app.features.traxk.night(Instant.now().epochSecond).second.optInt("u")
 
     /** The morning's notices are posted. */
@@ -89,7 +83,7 @@ class UsualTest : InTheMorning() {
         tap("Comparar com outras noites")
         val sleep = listOf(discoveries, said("nas 6 semanas anteriores"), said("Início habitual do sono"))
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        return (away + hoje + sleep + under("Tempo de sono usual") + under("Horário usual de dormir")).joinToString("\n")
+        return (away + hoje + sleep + under("Tempo de sono normal") + under("Horário normal de dormir")).joinToString("\n")
     }
 
     private val ownNights = """
@@ -156,8 +150,8 @@ class UsualTest : InTheMorning() {
         assertEquals("Seu normal: 3h 32m a 8h 14m · 13 noites nas 6 semanas anteriores", said("nas 6 semanas anteriores"))
         assertEquals("Início habitual do sono às 01:00 · 13 noites", said("Início habitual do sono"))
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        assertEquals("3h 32m a 8h 14m, a partir de 13 dias", under("Tempo de sono usual"))
-        assertEquals("01:00, a partir de 13 dias", under("Horário usual de dormir"))
+        assertEquals("3h 32m a 8h 14m, a partir de 13 dias", under("Tempo de sono normal"))
+        assertEquals("01:00, a partir de 13 dias", under("Horário normal de dormir"))
     }
 
     @Test
@@ -229,7 +223,7 @@ class UsualTest : InTheMorning() {
         go(Route.Discoveries)
         told["the discoveries"] = "${ends(said("Repouso: ", "seu normal"))} and ${ends(said("VFC: ", "seu normal"))}"
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        told["what the app learned"] = "${ends(under("Frequência de repouso usual"))} and ${ends(under("VFC noturna usual"))}"
+        told["what the app learned"] = "${ends(under("Frequência em repouso normal"))} and ${ends(under("VFC normal da noite"))}"
         assertEquals(told.mapValues { "49–55 and 43–60" }, told.toMap())
         go(Route.MetricDetail(Metric.HEART_RATE))
         assertEquals("the page of the pulse", "49–55", ends(said("Coração em repouso: ", "seu normal")))
@@ -328,7 +322,7 @@ class UsualTest : InTheMorning() {
         backFromAnIllness(marked = false)
         open()
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
-        assertEquals("41 bpm a 72 bpm, a partir de 19 dias", under("Frequência de repouso usual"))
+        assertEquals("41 bpm a 72 bpm, a partir de 19 dias", under("Frequência em repouso normal"))
         markTheIllness()
         assertSees("49 bpm a 55 bpm, a partir de 12 dias")
     }
@@ -484,17 +478,17 @@ class UsualTest : InTheMorning() {
         open()
         go(Route.Sleep())
         tap("Comparar com outras noites")
-        assertSees("Dias de trabalho (10 noites): dormir 22:00 · ponto médio 01:30 · acordar 05:00")
-        assertSees("Dias livres (4 noites): dormir 23:00 · ponto médio 03:30 · acordar 08:00")
+        assertSees("Dias de trabalho (10 noites): dormir 22:00 · meio da noite 01:30 · acordar 05:00")
+        assertSees("Dias livres (4 noites): dormir 23:00 · meio da noite 03:30 · acordar 08:00")
         tap("Ver os números")
-        assertSees("Dormiu às 23:00 · horário habitual 23:00 antes de folgas · noites comparadas: 4")
+        assertSees("Dormiu às 23:00 · horário habitual 23:00 antes de folgas · comparado com 4 noites")
         // A day of work among them says as much as another of its kind.
         only(today.minusDays(7), works = true)
         assertSees("Dias de trabalho (11 noites)")
-        assertSees("horário habitual 23:00 antes de folgas · noites comparadas: 3")
+        assertSees("horário habitual 23:00 antes de folgas · comparado com 3 noites")
         // With two left there are too few of them to tell their hours apart.
         only(today.minusDays(8)..today.minusDays(7), works = true)
-        assertSees("horário habitual 22:00 · noites comparadas: 14")
+        assertSees("horário habitual 22:00 · comparado com 14 noites")
         assertGone("Dias livres (")
     }
 

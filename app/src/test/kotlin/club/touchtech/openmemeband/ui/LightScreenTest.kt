@@ -53,10 +53,8 @@ class LightScreenTest : LitDays() {
         show()
         says(name(day))
         says("1h 35m de luz forte")
-        says("Primeira luz forte")
-        says("07:40")
-        says("Mais forte, às 12:00")
-        says("22.000 lux")
+        says("Primeira luz forte 07:40")
+        says("Mais forte, às 12:00 22.000 lux")
         assertSees("Bem medido")
     }
 
@@ -94,9 +92,8 @@ class LightScreenTest : LitDays() {
         worn(at(8), at(20), light = { if (it == 200) 640 else 300 })
         show()
         says("0 min de luz forte")
-        says("—")
-        says("Mais forte, às 11:20")
-        says("640 lux")
+        says("Primeira luz forte —")
+        says("Mais forte, às 11:20 640 lux")
     }
 
     @Test
@@ -200,7 +197,7 @@ class LightScreenTest : LitDays() {
     fun `a dot is on the strongest light of the day`() {
         aDay()
         show()
-        says("Mais forte, às 12:00")
+        assertSees("Mais forte, às 12:00")
         val picture = picture("Luz ao longo do dia")
         // The line goes up to it from the quarter of an hour before, and is much thinner.
         for ((x, y) in listOf(0 to 0, -6 to 0, 0 to -6, 0 to 6)) {
@@ -391,7 +388,7 @@ class LightScreenTest : LitDays() {
         worn(at(8), at(20), light = { 300 })
         show()
         says("0 min de luz forte")
-        assertSees("Até agora: 0")
+        assertSees("Até agora: 0 dias.")
         assertFalse(sees("Luz forte em cada dia"))
         assertFalse(sees("menos"))
         explain("O ritmo dos seus dias")
@@ -404,7 +401,7 @@ class LightScreenTest : LitDays() {
     fun `few whole days say how many are still missing`() {
         aDay()
         show()
-        says("Com 8 dias inteiros (20 horas medidas ou mais em cada um), os números do seu ritmo aparecem aqui. Até agora: 1.")
+        says("Com 8 dias inteiros (20 horas medidas ou mais em cada um), os números do seu ritmo aparecem aqui. Até agora: 1 dia.")
         assertFalse(sees("Dias parecidos"))
     }
 
