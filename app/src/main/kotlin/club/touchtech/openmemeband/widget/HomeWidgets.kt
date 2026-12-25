@@ -116,6 +116,8 @@ internal object HomeWidgets {
         scope.launch { draw(app, kind, null) }
     }
 
+    /** One at a time: what was being drawn as the user hid the values would still put them there, over the widget that hides them. */
+    @Synchronized
     fun draw(context: Context, kind: Class<out HomeWidget>, only: IntArray?) {
         // Null on phones without home-screen widgets.
         val manager = AppWidgetManager.getInstance(context) ?: return
