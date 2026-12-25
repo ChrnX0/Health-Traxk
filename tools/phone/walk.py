@@ -22,6 +22,8 @@ sys.path.insert(0, str(TOOLS / "speed"))
 from emulator import APP, HOME, TABS, Emulator  # noqa: E402
 
 WALK = "com.healthtraxk.walk"
+# How the names of the app's own classes begin.
+CODE = "club.touchtech.openmemeband"
 # What the app asks for again on purpose: a password, a pairing under way. And a page beside the app's own, which its icon closes.
 FORGETS = {"Entrar no myAir", "Parear a balança", "Parear o medidor", "Como o Health-Traxk usa dados de saúde"}
 
@@ -98,20 +100,32 @@ def closings(phone, out):
 
 
 def works(phone, out):
-    """Has Android run now every work that the app left for later, and says how each one ended."""
+    """On the next day, has Android run every work that the app left for later, and opens the app. Gives back the works that broke."""
+    # WorkManager sends back a work whose time has not come, whatever Android says.
+    phone.sh(f"settings put global auto_time 0; cmd alarm set-time $(( ($(date +%s) + {26 * 3600}) * 1000 ))")
+    since = phone.sh("date '+%m-%d %H:%M:%S.000'").strip()
+    time.sleep(5)
     waiting = phone.sh("dumpsys jobscheduler")
     (out / "jobs.txt").write_text(waiting, encoding="utf-8")
     # One of WorkManager's has the name of its space before the number of the app. Its own name and its space come before the app's too.
     found = dict.fromkeys(re.findall(rf"JOB (?:(\S+?):)?#?u\d+a\d+/(\d+): \S+ \S*?{re.escape(APP)}/", waiting))
-    since = phone.sh("date '+%m-%d %H:%M:%S.000'").strip()
     for space, job in found:
         phone.sh(f"cmd jobscheduler run -f {'-n ' + space if space else ''} {APP} {job}")
-    time.sleep(20)
-    said = phone.adb("logcat", "-b", "main", "-d", "-T", since)
+    begun = -1
+    for _ in range(20):
+        time.sleep(3)
+        before, said = begun, phone.adb("logcat", "-b", "main", "-d", "-T", since)
+        mine = [line for line in said.splitlines() if " WM-" in line and CODE in line]
+        begun = sum("Starting work for" in line for line in mine)
+        if before == begun <= sum(bool(re.search("Worker result|failed because|was cancelled", line)) for line in mine):
+            break
     (out / "works.txt").write_text(said, encoding="utf-8")
-    print(f"works: {len(found)} asked for", flush=True)
-    for line in sorted(set(re.findall(r"WM-WorkerWrapper\s*: (.*)", said))):
-        print("  ", re.sub(r"\bid=[0-9a-f-]+, ", "", line)[:200], flush=True)
+    print(f"the next day, {since}: {len(found)} works asked for, {begun} begun", flush=True)
+    for line in sorted({re.sub(r"^.*? WM-\w+\s*: |\bid=[0-9a-f-]+, ", "", line) for line in mine}):
+        print("  ", line[:200], flush=True)
+    print("opens on that day:", phone.open(), flush=True)
+    lines = said.splitlines()
+    return ["\n".join(lines[i:i + 30]) for i, line in enumerate(lines) if line in mine and re.search("failed because|Could not (create|instantiate)", line)]
 
 
 def walked(phone, given):
@@ -132,13 +146,15 @@ def walked(phone, given):
                 said.append(heard.rstrip())
                 print(said[-1], flush=True)
         phone.adb("pull", f"/sdcard/Android/data/{WALK}/files/walk/.", given.out)
-        works(phone, given.out)
+        broke = works(phone, given.out)
         after = nights(stored(phone, folder))
         print(f"nights: {before} before, {after} after", flush=True)
     forgot = [line for line in said if line.startswith("NOT KEPT ") and re.sub("^NOT KEPT (what was typed on )?", "", line).split(" | ")[0] not in FORGETS]
     for line in forgot:
         print("\nTHE APP FORGOT, once Android had closed it:", line.removeprefix("NOT KEPT "), flush=True)
-    return after >= before and not forgot and any(line.startswith("END") for line in said)
+    for one in broke:
+        print("\nA WORK IN THE BACKGROUND BROKE:\n" + one, flush=True)
+    return after >= before and not forgot and not broke and any(line.startswith("END") for line in said)
 
 
 def main():
