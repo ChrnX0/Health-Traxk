@@ -11,12 +11,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
@@ -38,6 +34,7 @@ import club.touchtech.openmemeband.backup.DriveBackupApi
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.SecretField
 import club.touchtech.openmemeband.ui.components.fileSize
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.nav.nav
@@ -275,8 +272,12 @@ private fun DrivePasswordSheet(action: PasswordAction, onDismiss: () -> Unit, on
                 style = Omb.text.sheetTitle, color = Omb.colors.text,
             )
             if (creating) BodyNote(stringResource(R.string.traxk_drive_password_help, DriveBackup.MIN_PASSWORD))
-            PasswordField(password, stringResource(R.string.traxk_drive_password))
-            if (creating) PasswordField(repeated, stringResource(R.string.traxk_drive_password_repeat))
+            SecretField(stringResource(R.string.traxk_drive_password), password)
+            if (creating) {
+                // Said once as much as the first was typed, or it would be there from the first letter on.
+                val differ = repText.length >= pwText.length && repText != pwText
+                SecretField(stringResource(R.string.traxk_drive_password_repeat), repeated, error = if (differ) stringResource(R.string.drive_passwords_differ) else null)
+            }
             PillButton(
                 stringResource(if (creating) R.string.traxk_drive_turn_on else R.string.traxk_drive_check_copy),
                 {
@@ -291,15 +292,4 @@ private fun DrivePasswordSheet(action: PasswordAction, onDismiss: () -> Unit, on
             )
         }
     }
-}
-
-@Composable
-private fun PasswordField(state: TextFieldState, label: String) {
-    OutlinedSecureTextField(
-        state = state,
-        label = { Text(label) },
-        modifier = Modifier.fillMaxWidth(),
-        textObfuscationMode = TextObfuscationMode.Hidden,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-    )
 }

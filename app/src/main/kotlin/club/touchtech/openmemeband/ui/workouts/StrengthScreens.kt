@@ -29,7 +29,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,7 +53,9 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
+import club.touchtech.openmemeband.ui.components.NumberField
 import club.touchtech.openmemeband.ui.components.OmbDialog
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -68,7 +69,6 @@ import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.health.HealthViewModel
-import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -207,7 +207,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
         if (resting) item(key = "rest") { RestTimer(session, times) }
         item(key = "entry") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledField(
+                OmbField(
                     stringResource(R.string.traxk_strength_exercise), exercise,
                     {
                         exercise = it
@@ -377,7 +377,10 @@ private fun SetFields(reps: Int, onReps: (Int) -> Unit, warmUp: Boolean, onWarmU
         row { ListRow(stringResource(R.string.traxk_strength_reps), trailing = { Stepper(reps, 1..200, reps.toString(), onReps) }) }
         row { SwitchListRow(stringResource(R.string.oneset_warm_up), if (warmUp) stringResource(R.string.oneset_warm_up_out) else null, warmUp, onChange = onWarmUp) }
     }
-    FilledField(stringResource(R.string.traxk_strength_load), load, onLoad, keyboardType = KeyboardType.Decimal)
+    NumberField(
+        stringResource(R.string.traxk_strength_load), load, onLoad, max = 7, decimal = true,
+        hint = stringResource(R.string.lift_load_empty), error = if (isLoad(load)) null else stringResource(R.string.lift_load_bad),
+    )
 }
 
 /** Whether [typed] can be the load of a set: nothing at all is the body's own weight. */
@@ -422,10 +425,10 @@ private fun NoteField(stored: String, onWrite: (String) -> Unit) {
         write()
     }
     DisposableEffect(Unit) { onDispose { write() } }
-    FilledField(stringResource(R.string.traxk_plan_field_note), typed ?: stored, {
+    OmbField(stringResource(R.string.traxk_plan_field_note), typed ?: stored, {
         typed = it
         waits = true
-    })
+    }, style = Omb.text.body)
 }
 
 /** The rests chosen so far, and whether the end of one is [told]. */

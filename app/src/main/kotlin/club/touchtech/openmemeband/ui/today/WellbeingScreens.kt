@@ -31,6 +31,7 @@ import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -40,7 +41,6 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.health.HealthViewModel
-import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.lists.PickerField
@@ -213,7 +213,7 @@ private fun SymptomSheet(
     val minutes = s.minutes ?: 0
     OmbSheet(onDismiss) {
         Text(stringResource(if (isNew) R.string.traxk_symptom_add else R.string.traxk_symptom_edit), style = Omb.text.sheetTitle, color = Omb.colors.text)
-        FilledField(stringResource(R.string.traxk_symptom_name), s.name, { s = s.copy(name = it) }, max = 60)
+        OmbField(stringResource(R.string.traxk_symptom_name), s.name, { s = s.copy(name = it) }, max = 60)
         val offered = names.filter { !it.equals(s.name.trim(), ignoreCase = true) }.take(6)
         if (isNew && offered.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -238,7 +238,7 @@ private fun SymptomSheet(
                 })
             }
         }
-        FilledField(stringResource(R.string.traxk_plan_field_note), s.note, { s = s.copy(note = it) }, max = 280)
+        OmbField(stringResource(R.string.traxk_plan_field_note), s.note, { s = s.copy(note = it) }, max = 280, style = Omb.text.body)
         val ahead = s.start > System.currentTimeMillis() / 1000
         if (ahead) Text(stringResource(R.string.traxk_symptom_ahead), style = Omb.text.rowSub, color = Omb.colors.error)
         PillButton(
@@ -273,7 +273,7 @@ internal fun TipsScreen(suggested: String = "") {
     PushedScreen(stringResource(R.string.traxk_tip_title), onBack = { n.back() }) {
         item(key = "new") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledField(stringResource(R.string.traxk_tip_field), text, { text = it }, max = 500)
+                OmbField(stringResource(R.string.traxk_tip_field), text, { text = it }, max = 500, style = Omb.text.body)
                 RowGroup {
                     row { ListRow(stringResource(R.string.traxk_tip_after), trailing = { Stepper(days, 1..60, days.toString()) { days = it } }) }
                 }
@@ -370,7 +370,7 @@ internal fun GoalPausesScreen() {
                 RowGroup {
                     row { ListRow(stringResource(R.string.traxk_pause_days), trailing = { Stepper(days, 1..90, days.toString()) { days = it } }) }
                 }
-                FilledField(stringResource(R.string.traxk_pause_reason), reason, { reason = it }, max = 80)
+                OmbField(stringResource(R.string.traxk_pause_reason), reason, { reason = it }, max = 80)
                 val paused = pauses.any { from >= it.from && from + days - 1 <= it.to }
                 if (paused) Text(stringResource(R.string.traxk_pause_already), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 PillButton(stringResource(R.string.traxk_pause_add), {

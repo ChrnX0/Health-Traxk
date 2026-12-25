@@ -7,17 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.then
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -32,42 +27,28 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.ui.components.KeepFirst
-import club.touchtech.openmemeband.ui.components.NoLineBreaks
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
-import club.touchtech.openmemeband.ui.components.asksFor
-import club.touchtech.openmemeband.ui.components.forTheEye
-import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
-import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.components.wholeFrom
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.firstInText
@@ -78,47 +59,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.Locale
-
-/** The designs' filled text field (as in the reminder editor): container colour, rounded top, underline. It grows with what is typed, or the end of a long name would be out of sight. */
-@Composable
-internal fun FilledField(
-    label: String,
-    value: String,
-    onValue: (String) -> Unit,
-    keyboardType: KeyboardType = KeyboardType.Text,
-    capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
-    /** The most characters its owner keeps. */
-    max: Int = Int.MAX_VALUE,
-) {
-    val c = Omb.colors
-    var focused by remember { mutableStateOf(false) }
-    val line = if (focused) c.primary else c.textSecondary.copy(alpha = 0.5f)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-            .background(c.surfaceContainer)
-            .drawBehind {
-                val w = (if (focused) 2.dp else 1.dp).toPx()
-                drawLine(line, Offset(0f, size.height - w / 2), Offset(size.width, size.height - w / 2), w)
-            }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-        Text(label, Modifier.forTheEye(), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = if (focused) c.primary else c.textSecondary)
-        BasicTextField(
-            state = rememberHoistedTextFieldState(value, onValue),
-            inputTransformation = NoLineBreaks.then(KeepFirst(max)),
-            textStyle = Omb.text.body.copy(fontSize = 17.sp, fontWeight = Omb.text.rowTitle.fontWeight, color = c.text).typed(),
-            cursorBrush = SolidColor(c.primary),
-            keyboardOptions = KeyboardOptions(capitalization = capitalization, keyboardType = keyboardType, imeAction = ImeAction.Done),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 2.dp)
-                .asksFor(label)
-                .onFocusChanged { focused = it.isFocused },
-        )
-    }
-}
 
 /** A field that opens a picker ("Date / Mon 30 Nov"). It stands on a page or a sheet by itself, so it is a card like those around it. */
 @Composable

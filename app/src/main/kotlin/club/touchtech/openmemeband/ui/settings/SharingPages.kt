@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import android.app.Application
@@ -60,7 +61,6 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.components.retainScope
-import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.code
@@ -236,8 +236,10 @@ internal fun MovePhonePage(vm: PhoneMoveViewModel = viewModel()) {
                         val code = remember(typed) { TransferCode.read(typed) }
                         val whole = typed.count { it.isLetterOrDigit() } >= TransferCode.LETTERS
                         BodyNote(stringResource(R.string.traxk_move_receive_body))
-                        FilledField(stringResource(R.string.traxk_move_code), typed, { typed = it }, max = 60, capitalization = KeyboardCapitalization.Characters)
-                        if (whole && code == null) BodyNote(stringResource(R.string.traxk_move_bad_code), error = true)
+                        OmbField(
+                            stringResource(R.string.traxk_move_code), typed, { typed = it }, max = 60, capitalization = KeyboardCapitalization.Characters,
+                            error = if (whole && code == null) stringResource(R.string.traxk_move_bad_code) else null,
+                        )
                         PillButton(
                             stringResource(R.string.traxk_move_receive_button),
                             { code?.let { c -> nearby { vm.receive(c) } } },
@@ -383,7 +385,7 @@ private fun NewGrantSheet(onDismiss: () -> Unit, onCreate: (String, Set<AccessGr
     OmbSheet(onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.traxk_share_new), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            FilledField(stringResource(R.string.traxk_share_who), label, { label = it }, max = 40)
+            OmbField(stringResource(R.string.traxk_share_who), label, { label = it }, max = 40)
             RowGroup {
                 AccessGrant.Scope.entries.forEach { s ->
                     row {

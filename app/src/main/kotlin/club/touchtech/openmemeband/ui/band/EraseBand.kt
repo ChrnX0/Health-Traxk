@@ -3,8 +3,6 @@ package club.touchtech.openmemeband.ui.band
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
-import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -65,15 +63,7 @@ internal fun EraseBandSheet(onErase: () -> Unit, onDismiss: () -> Unit) {
             Text(stringResource(R.string.band_erase_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
             Text(stringResource(R.string.band_erase_body), style = Omb.text.body, color = Omb.colors.textSecondary)
         }
-        OutlinedTextField(
-            value = typed,
-            onValueChange = { typed = it },
-            singleLine = true,
-            label = { Text(stringResource(R.string.band_erase_type, word)) },
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
-            shape = OmbShapes.small,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        OmbField(stringResource(R.string.band_erase_type, word), typed, { typed = it }, capitalization = KeyboardCapitalization.Characters)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(
                 stringResource(R.string.band_erase_button),

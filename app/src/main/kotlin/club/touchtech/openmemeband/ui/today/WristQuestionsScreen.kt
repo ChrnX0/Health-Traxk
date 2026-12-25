@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.PillStyle
 import android.Manifest
 import android.os.Build
@@ -31,7 +32,6 @@ import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.counted
-import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbSwitch
@@ -43,7 +43,6 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
-import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalTime
 import java.util.UUID
 
@@ -100,10 +99,9 @@ internal fun WristQuestionsScreen() {
         item(key = "new") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionTitle(stringResource(R.string.wrist_new))
-                FilledField(stringResource(R.string.wrist_text), text, { text = it }, max = TEXT_MAX)
                 val asked = questions.any { it.text.trim().equals(text.trim(), ignoreCase = true) }
-                if (asked) Text(stringResource(R.string.wrist_already), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-                PillButton(stringResource(R.string.wrist_every_day, clock.ofDay(today, minute * 60)), { picking = "" }, style = PillStyle.OUTLINED, icon = R.drawable.ic_schedule)
+                OmbField(stringResource(R.string.wrist_text), text, { text = it }, max = TEXT_MAX, error = if (asked) stringResource(R.string.wrist_already) else null)
+                PillButton(stringResource(R.string.wrist_every_day, clock.ofDay(today, minute * 60)), { picking = "" }, style = PillStyle.TONAL, icon = R.drawable.ic_schedule)
                 PillButton(stringResource(R.string.wrist_add), {
                     save(WristQuestions.Question(UUID.randomUUID().toString(), text.trim(), minute))
                     text = ""

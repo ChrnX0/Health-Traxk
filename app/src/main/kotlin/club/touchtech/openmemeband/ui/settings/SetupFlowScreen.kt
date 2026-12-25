@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.OutputTransformation
@@ -54,18 +53,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -82,6 +75,8 @@ import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.protocol.keyimport.FoundKey
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.AtTheFoot
+import club.touchtech.openmemeband.ui.components.Eye
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbTopBar
@@ -91,9 +86,6 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
-import club.touchtech.openmemeband.ui.components.asksFor
-import club.touchtech.openmemeband.ui.components.corners
-import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.lowWindow
 import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
@@ -521,7 +513,6 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
     var nothingToPaste by rememberSaveable { mutableStateOf(false) }
     val pickLogs = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) setup.importLogs(uri) }
     val validation = state.keyValidation
-    val bad = validation is KeyValidation.NotHex || validation is KeyValidation.WrongLength
 
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primaryContainer).padding(20.dp),
@@ -529,65 +520,25 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
     ) {
         StepHead("2", stringResource(R.string.settings_setup_add_key), stringResource(R.string.settings_setup_key_format))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val fieldShape = corners(16.dp, 16.dp, 4.dp, 4.dp)
-            val keyDescription = stringResource(R.string.key_card_title)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .clip(fieldShape)
-                    .background(c.surface)
-                    .drawUnderline(if (bad) c.error else c.primary)
-                    .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(keyDescription, Modifier.forTheEye(), style = Omb.text.meta, color = if (bad) c.error else c.primary)
-                    val key = rememberHoistedTextFieldState(state.keyInput, setup::onKeyInputChanged)
-                    // Kept between recompositions: a new one on every key restarts the keyboard session and swaps fast letters.
-                    val groups = remember(visible) { keyGroups(visible) }
-                    BasicTextField(
-                        state = key,
-                        inputTransformation = KeyInput,
-                        textStyle = Omb.text.chip.code().copy(fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 0.4.sp, color = c.text),
-                        cursorBrush = SolidColor(c.primary),
-                        outputTransformation = groups,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.None,
-                            autoCorrectEnabled = false,
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done,
-                        ),
-                        onKeyboardAction = { focus.clearFocus() },
-                        lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = KEY_LINES),
-                        modifier = Modifier.fillMaxWidth().asksFor(keyDescription),
-                        decorator = { inner ->
-                            Box {
-                                if (key.text.isEmpty()) {
-                                    Text(
-                                        stringResource(R.string.settings_setup_key_placeholder),
-                                        style = Omb.text.chip.code().copy(fontSize = 16.sp),
-                                        color = c.textSecondary.copy(alpha = 0.6f),
-                                    )
-                                }
-                                inner()
-                            }
-                        },
-                    )
-                }
-                Box(
-                    Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button) { visible = !visible },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(if (visible) R.drawable.ic_visibility else R.drawable.ic_visibility_off),
-                        stringResource(if (visible) R.string.key_hide else R.string.key_show),
-                        Modifier.size(20.dp),
-                        tint = c.textSecondary,
-                    )
-                }
-            }
+            val name = stringResource(R.string.key_card_title)
+            // Kept between recompositions: a new one on every key restarts the keyboard session and swaps fast letters.
+            val groups = remember(visible) { keyGroups(visible) }
+            OmbField(
+                name, rememberHoistedTextFieldState(state.keyInput, setup::onKeyInputChanged),
+                placeholder = stringResource(R.string.settings_setup_key_placeholder),
+                error = when (validation) {
+                    KeyValidation.NotHex -> stringResource(R.string.key_error_not_hex)
+                    is KeyValidation.WrongLength -> stringResource(R.string.key_error_length, validation.hexDigits)
+                    else -> null
+                },
+                change = KeyInput,
+                keyboard = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                onKeyboardAction = { focus.clearFocus() },
+                lines = TextFieldLineLimits.MultiLine(maxHeightInLines = KEY_LINES),
+                style = Omb.text.chip.code().copy(letterSpacing = 0.4.sp),
+                shownAs = groups,
+                end = { Eye(name, visible) { visible = !visible } },
+            )
             ValidationLine(state)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -629,26 +580,18 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
     }
 }
 
-/** The underline under the key field, 2 dp in primary (error when the key is wrong). */
-private fun Modifier.drawUnderline(color: Color): Modifier = drawWithContent {
-    drawContent()
-    val h = 2.dp.toPx()
-    drawRect(color, topLeft = Offset(0f, size.height - h), size = Size(size.width, h))
-}
-
 @Composable
 private fun ValidationLine(state: SetupUiState) {
     val c = Omb.colors
-    val validation = state.keyValidation
-    val (icon, text, color) = when {
-        validation == KeyValidation.Valid -> Triple(R.drawable.ic_check_circle, stringResource(R.string.key_hint_valid), c.onMintContainer)
-        validation == KeyValidation.NotHex -> Triple(R.drawable.ic_error, stringResource(R.string.key_error_not_hex), c.error)
-        validation is KeyValidation.WrongLength -> Triple(R.drawable.ic_error, stringResource(R.string.key_error_length, validation.hexDigits), c.error)
-        state.savedKey != null -> Triple(R.drawable.ic_check_circle, stringResource(R.string.settings_setup_saved_key, state.savedKey.toHex().takeLast(4)), c.onPrimaryContainer)
+    val (text, color) = when {
+        state.keyValidation == KeyValidation.Valid -> stringResource(R.string.key_hint_valid) to c.onMintContainer
+        // The field itself says what is wrong with it.
+        state.keyValidation is KeyValidation.NotHex || state.keyValidation is KeyValidation.WrongLength -> return
+        state.savedKey != null -> stringResource(R.string.settings_setup_saved_key, state.savedKey.toHex().takeLast(4)) to c.onPrimaryContainer
         else -> return
     }
-    Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(painterResource(icon), null, Modifier.size(14.dp), tint = color)
+    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(painterResource(R.drawable.ic_check_circle), null, Modifier.size(14.dp), tint = color)
         Text(text, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = color)
     }
 }
