@@ -262,7 +262,7 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
             if (includeSleep && nights != null) {
                 PillButton(
                     stringResource(if (selectingNights) R.string.phase9_report_hide_nights else R.string.phase9_report_choose_nights),
-                    { selectingNights = !selectingNights }, style = PillStyle.TONAL,
+                    { selectingNights = !selectingNights }, Modifier.fillMaxWidth(), style = PillStyle.TONAL,
                 )
                 if (selectingNights) {
                     val today = currentDate()
@@ -387,7 +387,7 @@ private fun <T> FieldChips(title: String, options: List<T>, chosen: Set<T>, labe
         Options {
             options.forEach { option ->
                 val on = option in chosen
-                OptionPill(stringResource(label(option)), on, Pick.ANY) { onChange(if (on) chosen - option else chosen + option) }
+                OptionPill(stringResource(label(option)).firstInText(), on, Pick.ANY) { onChange(if (on) chosen - option else chosen + option) }
             }
         }
     }

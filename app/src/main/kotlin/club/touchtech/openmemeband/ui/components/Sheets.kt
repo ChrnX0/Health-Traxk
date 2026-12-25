@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -24,8 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -124,19 +121,11 @@ fun PermissionSheetContent(spec: PermissionSpec, onAllow: () -> Unit, onLater: (
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             spec.reasons.forEach { reason ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = c.primary)
-                    WholeText(reason, Omb.text.chip.copy(fontWeight = Omb.text.rowTitle.fontWeight), c.text, Modifier.weight(1f))
-                }
+                TextWithIcon(R.drawable.ic_check, c.primary, reason, Omb.text.chip.copy(fontWeight = Omb.text.rowTitle.fontWeight), c.text)
             }
         }
     }
-    if (spec.privacy != null) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(R.drawable.ic_shield), null, Modifier.size(14.dp), tint = c.textSecondary)
-            Text(spec.privacy, style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
-        }
-    }
+    if (spec.privacy != null) PrivacyNote(spec.privacy)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PillButton(spec.allowLabel, onAllow, Modifier.fillMaxWidth(), large = true)
         PillButton(spec.laterLabel, onLater, Modifier.fillMaxWidth(), style = PillStyle.TEXT)

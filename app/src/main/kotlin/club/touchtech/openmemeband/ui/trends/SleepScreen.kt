@@ -149,6 +149,8 @@ import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.ui.today.LegendItem
+import club.touchtech.openmemeband.ui.today.Swatch
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
@@ -178,6 +180,7 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.position
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbDialog
@@ -611,7 +614,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                             item(key = "report") {
                                 val guardExport = rememberSensitiveExport()
                                 PillButton(
-                                    stringResource(R.string.traxk_sleep_pdf_export), { guardExport { health.shareSleepPdf(p.past.map { it.date to it.night }) } }, style = PillStyle.TONAL,
+                                    stringResource(R.string.traxk_sleep_pdf_export), { guardExport { health.shareSleepPdf(p.past.map { it.date to it.night }) } },
+                                    Modifier.fillMaxWidth(), style = PillStyle.TONAL, icon = R.drawable.ic_ios_share,
                                 )
                             }
                         }
@@ -685,20 +689,22 @@ private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, ma
         ChoicePills((1..maximum).map { it to pluralStringResource(before, it, it) }, offset) { offset = it }
         comparison?.let { (latest, prior) ->
             listOf(current.start to latest, otherStart to prior).forEach { (date, stats) ->
-                Text(stringResource(R.string.traxk_sleep_compare_since, dayName(date, inside = true)), style = Omb.text.rowTitle, color = c.text)
-                val duration = stats.duration
-                Text(
-                    if (duration == null) stringResource(R.string.traxk_sleep_compare_missing)
-                    else stringResource(R.string.traxk_sleep_pattern_history, hm(duration.medianMinutes), counted(R.plurals.count_nights_earlier, duration.nights)),
-                    style = Omb.text.rowSub, color = c.textSecondary,
-                )
-                stats.bedtime?.let { timing ->
-                    Text(stringResource(R.string.traxk_sleep_compare_regularity, timing.usualDeviationMinutes, counted(R.plurals.count_nights, timing.nights)),
-                        style = Omb.text.rowSub, color = c.textSecondary)
-                }
-                if (stats.rated > 0) {
-                    Text(pluralStringResource(R.plurals.traxk_sleep_compare_rested, stats.rated, stats.rested, stats.rated),
-                        style = Omb.text.rowSub, color = c.textSecondary)
+                Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.traxk_sleep_compare_since, dayName(date, inside = true)), style = Omb.text.rowTitle, color = c.text)
+                    val duration = stats.duration
+                    Text(
+                        if (duration == null) stringResource(R.string.traxk_sleep_compare_missing)
+                        else stringResource(R.string.traxk_sleep_pattern_history, hm(duration.medianMinutes), counted(R.plurals.count_nights_earlier, duration.nights)),
+                        style = Omb.text.rowSub, color = c.textSecondary,
+                    )
+                    stats.bedtime?.let { timing ->
+                        Text(stringResource(R.string.traxk_sleep_compare_regularity, timing.usualDeviationMinutes, counted(R.plurals.count_nights, timing.nights)),
+                            style = Omb.text.rowSub, color = c.textSecondary)
+                    }
+                    if (stats.rated > 0) {
+                        Text(pluralStringResource(R.plurals.traxk_sleep_compare_rested, stats.rated, stats.rested, stats.rated),
+                            style = Omb.text.rowSub, color = c.textSecondary)
+                    }
                 }
             }
             Text(stringResource(R.string.traxk_sleep_compare_same_days, counted(R.plurals.count_days, current.past.size)),
@@ -969,13 +975,7 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
                         .filter { it.second > 0 }
                     if (parts.isNotEmpty()) {
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            parts.forEach { (stage, min) ->
-                                val look = looks.getValue(stage)
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Box(Modifier.size(8.dp).clip(CircleShape).background(look.color))
-                                    Text("${stringResource(look.label)} ${hm(min)}", style = Omb.text.meta, color = c.textSecondary)
-                                }
-                            }
+                            parts.forEach { (stage, min) -> looks.getValue(stage).let { LegendItem(it.color, "${stringResource(it.label)} ${hm(min)}") } }
                         }
                     }
                 }
@@ -1554,7 +1554,7 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, usua
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.size(12.dp).clip(RoundedCornerShape(2.dp)).background(look.color))
+            Swatch(look.color)
             Text(stringResource(look.label), style = Omb.text.chip, color = on)
         }
         Text(hm(minutes), style = Omb.text.figureL.copy(fontSize = 22.sp, lineHeight = 24.sp, letterSpacing = (-0.025).em), color = on)
@@ -1621,10 +1621,7 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
 private fun VitalTile(icon: Int, value: String?, label: String, tint: Color) {
     val c = Omb.colors
     Column(Modifier.clip(OmbShapes.group).background(c.surfaceContainer).saidAsOne().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.nameOfCell(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(icon), null, Modifier.size(16.dp), tint = tint)
-            Text(label, style = Omb.text.rowSub, color = c.textSecondary)
-        }
+        TextWithIcon(icon, tint, label, Omb.text.rowSub, c.textSecondary, Modifier.nameOfCell(), size = 16.dp)
         FigureText(value, Omb.text.figureM, c.text)
     }
 }

@@ -85,6 +85,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.lowWindow
@@ -441,14 +442,10 @@ private fun StepTwo(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
             TextWithSide(Modifier.weight(1f), side = { PillButton(stringResource(R.string.band_change), onChange, style = PillStyle.TEXT) }) {
                 Column {
                     Text(state.band?.name ?: stringResource(R.string.band_unnamed), style = Omb.text.rowTitle, color = c.text)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(painterResource(R.drawable.ic_bluetooth), null, Modifier.size(14.dp), tint = c.textSecondary)
-                        Text(
-                            stringResource(if (allowed) R.string.settings_setup_paired else R.string.settings_setup_paired_no_nearby),
-                            style = Omb.text.rowSub,
-                            color = c.textSecondary,
-                        )
-                    }
+                    TextWithIcon(
+                        R.drawable.ic_bluetooth, c.textSecondary,
+                        stringResource(if (allowed) R.string.settings_setup_paired else R.string.settings_setup_paired_no_nearby), Omb.text.rowSub, c.textSecondary, size = 14.dp,
+                    )
                 }
             }
         }
@@ -590,10 +587,7 @@ private fun ValidationLine(state: SetupUiState) {
         state.savedKey != null -> stringResource(R.string.settings_setup_saved_key, state.savedKey.toHex().takeLast(4)) to c.onPrimaryContainer
         else -> return
     }
-    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(painterResource(R.drawable.ic_check_circle), null, Modifier.size(14.dp), tint = color)
-        Text(text, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = color)
-    }
+    TextWithIcon(R.drawable.ic_check_circle, color, text, Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color, Modifier.padding(horizontal = 16.dp), size = 14.dp)
 }
 
 /** What's typed into the key field: no whitespace, lower case. Edits character by character so the cursor stays put. */

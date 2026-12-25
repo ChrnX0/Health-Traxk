@@ -47,8 +47,10 @@
         <item quantity="other">%1$d more days to know your usual at these hours</item>
     </plurals>
     <string name="day_why_readiness">Recovery at %1$d.</string>
-    <string name="day_why_above">What stood out: %1$s above your usual, %2$s.</string>
-    <string name="day_why_below">What stood out: %1$s below your usual, %2$s.</string>
+    <string name="day_why_out">What stood out: %1$s</string>
+    <string name="day_why_out_many">What stood out</string>
+    <string name="day_why_above">%1$s above your usual, %2$s.</string>
+    <string name="day_why_below">%1$s below your usual, %2$s.</string>
     <string name="day_why_calm">The night’s other numbers were within your usual.</string>
     <string name="day_why_near">The night’s other numbers were close to your usual.</string>
     <string name="day_stage_deep">Deep sleep</string>

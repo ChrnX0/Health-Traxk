@@ -103,6 +103,7 @@ import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
+import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
@@ -543,9 +544,8 @@ internal fun TodaySyncCard(
     ) {
         val details = if (onDetails != null) Modifier.clickable(role = Role.Button, onClick = onSetup ?: onDetails) else Modifier
         Row(
-            Modifier.fillMaxWidth().then(details).padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().then(details).padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 Modifier.size(40.dp).clip(CircleShape).background(if (connected) c.mintContainer else c.surface),
@@ -553,8 +553,9 @@ internal fun TodaySyncCard(
             ) {
                 Icon(painterResource(R.drawable.ic_sync), null, Modifier.size(20.dp), tint = iconColor)
             }
-            TextWithSide(Modifier.weight(1f), below = 0.dp, oneLine = largeText, side = action) {
-                Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            TextWithAction(Modifier.weight(1f), action) {
+                // Two lines stand beside the middle of the disc, and more begin with it.
+                Column(Modifier.heightIn(min = 40.dp), verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
                     Text(stringResource(headline), style = Omb.text.rowTitle, color = c.text)
                     Text(
                         when {

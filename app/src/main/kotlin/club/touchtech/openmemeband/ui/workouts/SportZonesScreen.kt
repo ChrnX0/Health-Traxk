@@ -74,7 +74,7 @@ internal fun SportZonesScreen(health: HealthViewModel = viewModel(), vm: Workout
                 }
             }
         }
-        item { PillButton(stringResource(R.string.traxk_zones_add), { picking = true }, icon = R.drawable.ic_add) }
+        item { PillButton(stringResource(R.string.traxk_zones_add), { picking = true }, Modifier.fillMaxWidth(), large = true, icon = R.drawable.ic_add) }
         if (versions.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.traxk_zones_history)) }
             item {

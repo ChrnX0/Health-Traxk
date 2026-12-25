@@ -8,7 +8,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.text.format.DateFormat
 import android.util.LruCache
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -68,7 +67,9 @@ import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PermissionSpec
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.PrivacyNote
 import club.touchtech.openmemeband.ui.components.TextWithAction
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.switchCalled
 import club.touchtech.openmemeband.ui.settings.MultiPermissionItem
@@ -217,15 +218,8 @@ fun Modifier.screenSurface(surface: androidx.compose.ui.graphics.Color): Modifie
 /** A row inside a group that explains what's missing, with one small action. */
 @Composable
 fun HintRow(text: String, action: String, onAction: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(painterResource(R.drawable.ic_error), null, Modifier.size(18.dp), tint = Omb.colors.textSecondary)
-        TextWithAction(Modifier.weight(1f), action = { PillButton(action, onAction, style = PillStyle.TONAL) }) {
-            WholeText(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-        }
+    TextWithAction(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), action = { PillButton(action, onAction, style = PillStyle.TONAL) }) {
+        TextWithIcon(R.drawable.ic_error, Omb.colors.textSecondary, text, Omb.text.rowSub, Omb.colors.textSecondary)
     }
 }
 
@@ -452,21 +446,10 @@ private fun NotificationAccessSheet(onOpen: () -> Unit, onAppInfo: () -> Unit, o
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             listOf(R.string.alerts_perm_na_why1, R.string.alerts_perm_na_why3, R.string.alerts_perm_na_why2).forEach { reason ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = c.primary)
-                    Text(
-                        stringResource(reason),
-                        style = Omb.text.chip.copy(fontWeight = Omb.text.rowTitle.fontWeight),
-                        color = c.text,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                TextWithIcon(R.drawable.ic_check, c.primary, stringResource(reason), Omb.text.chip.copy(fontWeight = Omb.text.rowTitle.fontWeight), c.text)
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(R.drawable.ic_shield), null, Modifier.size(14.dp), tint = c.textSecondary)
-            Text(stringResource(R.string.alerts_perm_na_privacy), style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
-        }
+        PrivacyNote(stringResource(R.string.alerts_perm_na_privacy))
         TextWithAction(
             Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.sunContainer).padding(horizontal = 16.dp, vertical = 12.dp),
             action = { PillButton(stringResource(R.string.alerts_perm_app_info), onAppInfo, container = c.onSunContainer, content = c.sunContainer) },
