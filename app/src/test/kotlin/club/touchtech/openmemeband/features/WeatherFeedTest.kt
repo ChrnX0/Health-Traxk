@@ -15,6 +15,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -48,11 +49,14 @@ class WeatherFeedTest {
     private val link = FakeBandLink()
     private val wrist = BandWeather { _, _ -> }
 
+    /** Runs whenever the feed looks at the settings. */
+    private var onLook = {}
+
     private fun at(hour: Int, minute: Int, second: Int = 0, day: LocalDate = this.day): Instant = day.atTime(hour, minute, second).atZone(ZoneId.systemDefault()).toInstant()
 
     private fun TestScope.feed(proved: () -> Unit = {}): WeatherFeed {
         val feed = WeatherFeed(
-            RuntimeEnvironment.getApplication(), link, backgroundScope, { phone }, { phone = it(phone) },
+            RuntimeEnvironment.getApplication(), link, backgroundScope, { onLook().let { phone } }, { phone = it(phone) },
             web = sky::answer, io = StandardTestDispatcher(testScheduler), clock = { now }, proved = proved,
         )
         link.onSend = { bytes ->
@@ -469,6 +473,34 @@ class WeatherFeedTest {
         choose(there, lisboa)
         wrist.onlyReorders = true
         connect(feed())
+        assertEquals(listOf("São Paulo" to 28, "Curitiba" to 14, "Lisboa" to 19), onWrist())
+    }
+
+    /** The band keeps the weather of a city that isn't on its list only until that of the next one comes. */
+    @Test
+    fun `weather that the page sends while the band's list is looked at reaches every city`() = runTest {
+        choose(there, lisboa)
+        val feed = feed()
+        // It is here already, and goes out at once.
+        link.isReady = false
+        feed.keepFresh()
+        runCurrent()
+        link.isReady = true
+        val page = Thread { runBlocking { feed.pushFresh() } }
+        val band = link.onSend
+        link.onSend = { bytes ->
+            if (FakeBandLink.commandOf(bytes) == "10/5") {
+                link.onSend = band
+                onLook = {
+                    onLook = {}
+                    page.start()
+                    repeat(5_000) { if (page.isAlive && page.state != Thread.State.BLOCKED) Thread.sleep(1) }
+                }
+            }
+            band(bytes)
+        }
+        connect(feed)
+        page.join()
         assertEquals(listOf("São Paulo" to 28, "Curitiba" to 14, "Lisboa" to 19), onWrist())
     }
 

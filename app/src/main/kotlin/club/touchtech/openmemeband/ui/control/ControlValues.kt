@@ -32,6 +32,7 @@ import club.touchtech.openmemeband.protocol.features.RaiseToWakeSettings
 import club.touchtech.openmemeband.protocol.features.ScreenOnSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SettingValues
+import club.touchtech.openmemeband.protocol.features.SleepDiaryReminder
 import club.touchtech.openmemeband.protocol.features.SleepModeSettings
 import club.touchtech.openmemeband.protocol.features.SleepTrackingSettings
 import club.touchtech.openmemeband.protocol.features.SpO2Frequency
@@ -155,6 +156,10 @@ internal fun bandDetails(kind: SettingKind, raw: ByteArray): List<Pair<String, S
     SettingKind.SCREEN_ON_NOTIFICATIONS -> listOf(stringResource(R.string.gaps_screen_on) to onOff(ScreenOnSettings.read(raw).enabled))
     SettingKind.NIGHT_RECORDING -> listOf(stringResource(R.string.rec_title) to onOff(NightRecordingSettings.read(raw).enabled))
     SettingKind.LIGHT_AND_MOVEMENT -> listOf(stringResource(R.string.light_title) to onOff(LightMovementSettings.read(raw).enabled))
+    SettingKind.SLEEP_DIARY_REMINDER -> SleepDiaryReminder.read(raw).let {
+        val times = it.times.map { time -> formatDayTime(time) }.takeIf { all -> it.enabled && all.isNotEmpty() }
+        listOf(stringResource(R.string.diary_ask_title) to (times?.joinToString() ?: onOff(it.enabled)))
+    }
 }
 
 /** The band's own name for [widget], or its number when it has none. */
@@ -247,6 +252,7 @@ internal fun changeTitle(key: String): Int = when (key) {
         SettingKind.SCREEN_ON_NOTIFICATIONS -> R.string.gaps_screen_on
         SettingKind.NIGHT_RECORDING -> R.string.rec_title
         SettingKind.LIGHT_AND_MOVEMENT -> R.string.light_title
+        SettingKind.SLEEP_DIARY_REMINDER -> R.string.diary_ask_title
         null -> R.string.control_other
     }
 }
