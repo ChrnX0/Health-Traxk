@@ -136,17 +136,27 @@ public class PersonalRange internal constructor(
         internal fun rangeOf(values: List<Double>, step: Double): ClosedRange<Double>? =
             middle(values, step)?.let { (centre, spread) -> centre - WIDTH * spread..centre + WIDTH * spread }
 
+        /** [rangeOf] for the average over as many as [nights]. It lies around the plain mean: the few that are far off count in an average like any other. */
+        internal fun rangeOfAverage(values: List<Double>, nights: Int, step: Double): ClosedRange<Double>? {
+            if (nights == 1) return rangeOf(values, step)
+            val (_, spread) = middle(values, step) ?: return null
+            val margin = WIDTH * spread * sqrt(evened(nights) + MIDDLE_DOUBT / values.size)
+            return values.average().let { it - margin..it + margin }
+        }
+
         /**
          * [rangeOf] for a number that goes along with another, as REM does with the time asleep: what the [known] pairs, that other one first,
-         * tell of it where that other one is [at]. They go by a straight line that never falls, nor rises by more than the other one does.
+         * tell of it where that other one is [at], for the average over as many as [nights]. They go by a straight line that never falls, nor rises by
+         * more than the other one does.
          */
-        internal fun rangeAlong(known: List<Pair<Double, Double>>, at: Double, step: Double): ClosedRange<Double>? {
+        internal fun rangeAlong(known: List<Pair<Double, Double>>, at: Double, nights: Int, step: Double): ClosedRange<Double>? {
             val mean = known.sumOf { it.first } / known.size
             val apart = known.sumOf { (x, _) -> (x - mean) * (x - mean) }.coerceAtLeast(step * step)
             val slope = (known.sumOf { (x, y) -> (x - mean) * y } / apart).coerceIn(0.0, 1.0)
             val (centre, spread) = middle(known.map { (x, y) -> y - slope * (x - mean) }, step, learned = 2) ?: return null
             // The further from those known, the less the line says.
-            val margin = WIDTH * spread * sqrt(1 + (at - mean) * (at - mean) / apart / (1 + 1.0 / known.size))
+            val off = (at - mean) * (at - mean) / apart
+            val margin = WIDTH * spread * sqrt(if (nights == 1) 1 + off / (1 + 1.0 / known.size) else evened(nights) + MIDDLE_DOUBT / known.size + off)
             return (centre + slope * (at - mean)).let { it - margin..it + margin }
         }
 

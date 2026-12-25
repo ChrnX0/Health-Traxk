@@ -68,6 +68,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
+import club.touchtech.openmemeband.protocol.discovery.AverageStages
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.health.SleepNight
@@ -160,6 +161,9 @@ data class SleepPeriodDay(
     /** The night in all its stretches, with the naps of the day; null on a day without sleep. */
     internal val night: SleepDays.Day<HealthStore.Sleep>? get() = main?.let { SleepDays.Day(date, it, extras) }
 }
+
+/** What was usual for the averages of a week or month of sleep: of the numbers of its nights, and of their stages beside the average itself. */
+internal data class UsualAverages(val numbers: Map<NightMetric, PersonalRange> = emptyMap(), val stages: AverageStages? = null)
 
 /** A week or month of sleep data for [SleepScreen]. */
 data class SleepPeriodData(
@@ -437,10 +441,11 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         }.flowOn(Dispatchers.IO)
     }
 
-    /** What was usual for the average of each number of the nights of the period; again when a night, a marked day or a day off changes. */
-    internal fun usualAverages(period: Period, start: LocalDate): Flow<Map<NightMetric, PersonalRange>> = combine(store.changes, UsualChanges.flow) { _, _ ->
+    /** What was usual for the averages of the nights of the period; again when a night, a marked day or a day off changes. */
+    internal fun usualAverages(period: Period, start: LocalDate): Flow<UsualAverages> = combine(store.changes, UsualChanges.flow) { _, _ ->
         val last = minOf(period.endOf(start), LocalDate.now())
-        DiscoveryHistory.upTo(getApplication(), store, last, zone, first = start).usualAverages(start, last)
+        val history = DiscoveryHistory.upTo(getApplication(), store, last, zone, first = start)
+        UsualAverages(history.usualAverages(start, last), history.averageStages(start.toEpochDay(), last.toEpochDay()))
     }.flowOn(Dispatchers.IO)
 
     private fun loadPeriod(period: Period, first: LocalDate): SleepPeriodData {
