@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One set of the strength log: whether it was a warm-up, and how to put it right. -->
+<resources>
+    <string name="oneset_warm_up">Warm-up</string>
+    <string name="oneset_warm_up_out">Stays out of records, volume and sets per muscle</string>
+    <string name="oneset_warm_up_row">Warm-up: %1$s</string>
+    <plurals name="oneset_warm_ups">
+        <item quantity="one">%1$d\u00A0warm-up set</item>
+        <item quantity="other">%1$d\u00A0warm-up sets</item>
+    </plurals>
+    <string name="oneset_edit">Correct set</string>
+    <string name="oneset_title">Set\u00A0%1$d of %2$s</string>
+    <string name="oneset_warm_up_title">Warm-up for %1$s</string>
+</resources>

@@ -59,6 +59,21 @@ class TurnedPhoneTest : RealApp() {
     }
 
     @Test
+    fun `a set being put right`() {
+        val start = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+        app.putSession(start, "Supino" to "8x600")
+        open()
+        go(Route.StrengthSession(start))
+        tap("1. 8 × 600 kg")
+        tap("Aquecimento")
+        tap("Mais, 8")
+        type("Carga em kg", "60")
+        rotate()
+        tap("Salvar")
+        assertSees("Aquecimento: 9 × 60 kg")
+    }
+
+    @Test
     fun `zones set by hand`() {
         open()
         go(Route.SportZones)

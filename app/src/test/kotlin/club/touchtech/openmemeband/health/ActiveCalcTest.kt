@@ -86,8 +86,9 @@ class ActiveCalcTest {
         workout(at(0, 7), at(0, 8), sport = 308)
         workout(at(1, 7), at(1, 8), sport = 1)
         fun session(start: Long, vararg sets: StrengthLog.Entry) = StrengthLog.Session("$start", start, listOf(StrengthLog.Exercise("Agachamento", sets.toList())))
-        val week = weeks(sessions = listOf(session(at(2, 23, 30), StrengthLog.Entry(10, 40.0, at(2, 23, 31))), session(at(4, 9)))).single()
-        assertEquals("an empty log is no training", listOf(true, false, true, false, false, false, false), week.days.map { it.strength })
+        val warmedUp = session(at(5, 9), StrengthLog.Entry(10, 20.0, at(5, 9, 5), warmUp = true))
+        val week = weeks(sessions = listOf(session(at(2, 23, 30), StrengthLog.Entry(10, 40.0, at(2, 23, 31))), session(at(4, 9)), warmedUp)).single()
+        assertEquals("an empty log is no training, nor is a warm-up alone", listOf(true, false, true, false, false, false, false), week.days.map { it.strength })
         assertEquals(2, week.strengthDays)
     }
 

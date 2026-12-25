@@ -16,9 +16,10 @@ import kotlin.test.assertTrue
 class StrengthRecordsTest {
     private val day = 86_400L
 
-    /** "8x60 8x60 5x70 12" on day [on]: repetitions times kilograms, or repetitions alone for the body's own weight. */
+    /** "8x60 8x60 5x70 12" on day [on]: repetitions times kilograms, or repetitions alone for the body's own weight. "w10x20" is a warm-up. */
     private fun sets(on: Int, text: String, from: Int = 0): List<Entry> = text.split(" ").mapIndexed { i, set ->
-        Entry(set.substringBefore("x").toInt(), set.substringAfter("x", "").toDoubleOrNull(), on * day + from + 60 * i)
+        val (reps, kg) = (set.removePrefix("w") + "x").split("x")
+        Entry(reps.toInt(), kg.toDoubleOrNull(), on * day + from + 60 * i, warmUp = set.startsWith("w"))
     }
 
     private fun session(on: Int, vararg exercises: Pair<String, String>) =
@@ -151,6 +152,17 @@ class StrengthRecordsTest {
         val bench = listOf(twice).only()
         assertEquals(2, bench.days.single().sets.size)
         assertEquals(listOf(1L to 870_00), bench.marks(Kind.SESSION_VOLUME))
+    }
+
+    @Test
+    fun `a warm-up takes no record and is in none of what is told of an exercise`() {
+        val bench = listOf(bench(1, "w20x80 8x60"), bench(2, "w12x40 w10x50 8x60 8x60"), bench(3, "w12x40")).only()
+        assertEquals(listOf(1L to 60_00), bench.marks(Kind.LOAD))
+        assertEquals(listOf(1L to 480_00, 2L to 960_00), bench.marks(Kind.SESSION_VOLUME))
+        assertEquals(listOf(Lift(8, 60.0, day)), bench.lifts)
+        assertEquals(listOf(1, 2), bench.days.map { it.sets.size }, "and a session of warm-ups alone is none of it")
+        assertEquals(listOf(1L to 10), listOf(session(1, "Barra fixa" to "w15 10")).only().marks(Kind.SESSION_REPS))
+        assertEquals(emptyList(), StrengthRecords.of(listOf(bench(1, "w12x40"))))
     }
 
     @Test

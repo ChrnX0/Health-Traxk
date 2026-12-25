@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uma série do registro de força: se foi de aquecimento, e como corrigi-la. -->
+<resources>
+    <string name="oneset_warm_up">Aquecimento</string>
+    <string name="oneset_warm_up_out">Fica fora dos recordes, do volume e das séries por músculo</string>
+    <string name="oneset_warm_up_row">Aquecimento: %1$s</string>
+    <plurals name="oneset_warm_ups">
+        <item quantity="one">%1$d\u00A0série de aquecimento</item>
+        <item quantity="other">%1$d\u00A0séries de aquecimento</item>
+    </plurals>
+    <string name="oneset_edit">Corrigir série</string>
+    <string name="oneset_title">Série\u00A0%1$d de %2$s</string>
+    <string name="oneset_warm_up_title">Aquecimento de %1$s</string>
+</resources>

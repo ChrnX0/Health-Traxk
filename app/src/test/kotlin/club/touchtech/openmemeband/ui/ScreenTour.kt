@@ -293,14 +293,14 @@ class ScreenTour {
         )
     }
 
-    /** Three sessions in each of the last fourteen weeks, every one for muscles of its own. In the last whole week there is an exercise that the app doesn't know. */
+    /** Three sessions in each of the last fourteen weeks, every one for muscles of its own, two of them with warm-ups. In the last whole week there is an exercise that the app doesn't know. */
     private fun routine(app: OpenMemeBandApp) = (13L downTo 0L).forEach { back ->
         val first = Period.WEEK.startOf(LocalDate.now()).minusWeeks(back)
         val more = listOf(1, 0, 2, 1)[(back % 4).toInt()]
         fun sets(n: Int, each: String) = List(n) { each }.joinToString(" ")
-        val push = listOf("Supino reto" to sets(4 + more, "8x60"), "Desenvolvimento com halteres" to sets(3, "10x16"), "Tríceps na polia" to sets(3, "12x25"))
+        val push = listOf("Supino reto" to "w12x20 w8x40 " + sets(4 + more, "8x60"), "Desenvolvimento com halteres" to sets(3, "10x16"), "Tríceps na polia" to sets(3, "12x25"))
         val pull = listOf("Barra fixa" to sets(3, "8"), "Remada curvada" to sets(3 + more, "10x50"), "Rosca direta" to sets(3, "12x25"))
-        val legs = listOf("Agachamento" to sets(4, "8x80"), "Leg press" to sets(3 + more, "10x160"), "Stiff" to sets(3, "10x60"), "Panturrilha em pé" to sets(3, "15x40"))
+        val legs = listOf("Agachamento" to "w10x40 " + sets(4, "8x80"), "Leg press" to sets(3 + more, "10x160"), "Stiff" to sets(3, "10x60"), "Panturrilha em pé" to sets(3, "15x40"))
         val odd = if (back == 1L) listOf("Circuito do professor" to sets(3, "15")) else emptyList()
         listOf(1L to push, 3L to pull, 5L to legs + odd).forEach { (day, exercises) ->
             val at = first.plusDays(day).atTime(18, 5).atZone(ZoneId.systemDefault()).toEpochSecond()
