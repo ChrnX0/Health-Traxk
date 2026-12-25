@@ -126,6 +126,7 @@ internal fun ScaleScreen(kind: String, health: HealthViewModel = viewModel()) {
         card("why") {
             val texts = listOfNotNull(
                 R.string.wt_calc_trend, R.string.wt_calc_water.takeIf { kind == WEIGHT }, R.string.wt_calc_fat.takeIf { kind == BODY_FAT || seen.parts != null }, R.string.wt_calc_out,
+                R.string.wt_calc_scales.takeIf { app == TOGETHER },
             ) + whyApart(app)
             Explain(stringResource(R.string.wt_calc_first, HomePressure.DAY_STARTS.format(timeFormat())), *texts.map { stringResource(it) }.toTypedArray(), modifier = Modifier.onPage())
         }

@@ -492,7 +492,7 @@ abstract class RealApp {
         n.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty(),
         n.config.getOrNull(SemanticsProperties.HintText).orEmpty(),
         n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" "),
-    ).filter { it.isNotEmpty() }.joinToString(" ").replace('\u00a0', ' ').replace("\uFEFF", "")
+    ).filter { it.isNotEmpty() }.joinToString(" ").replace('\u00a0', ' ').replace(Regex("[\uFEFF\u200B]"), "")
 
     /** A chart being read has its bubble among its [words] too. */
     private fun called(n: SemanticsNode, name: String) = n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.replace('\u00a0', ' ') == name }

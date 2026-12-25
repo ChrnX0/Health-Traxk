@@ -55,4 +55,5 @@
     <string name="wt_calc_water" formatted="false">A água do corpo sozinha pode mudar o peso em cerca de 1\u00A0kg de um dia para o outro. Por isso, uma mudança só é dada como certa quando passa de 2% do peso, ou de 3% com menos de três dias de pesagem em quatro semanas. Mesmo assim, com o peso parado, até 5 em cada 100\u00A0dias mostram uma mudança que não houve.</string>
     <string name="wt_calc_fat">Uma balança de casa não mede a gordura: calcula, a partir de uma corrente fraca que passa pelos pés, e pode ficar vários pontos longe de um laboratório. O que vale é a mudança ao longo de meses, quando passa de 2,6\u00A0pontos percentuais, ou de 4 com poucas pesagens.</string>
     <string name="wt_calc_out" formatted="false">Fica de fora a pesagem que está a mais de 5% das outras das duas semanas em volta: deve ser de outra pessoa.</string>
+    <string name="wt_calc_scales">Duas balanças podem não marcar o mesmo. Se você usa mais de uma, escolha uma só no alto da página para ver a tendência dela.</string>
 </resources>

@@ -10,7 +10,7 @@
     <string name="wt_a_week">about %1$s a week</string>
     <string name="wt_a_month">about %1$s a month</string>
     <string name="wt_no_difference">No difference since %1$s</string>
-    <string name="wt_from_to">From %1$s to %2$s since %3$s</string>
+    <string name="wt_from_to">From %1$s\u00A0to\u00A0%2$s since %3$s</string>
     <string name="wt_may_be_water">A difference of up to %1$s can be just body water.</string>
     <string name="wt_more_than_water">That’s more than %1$s, which is what body water can change by itself.</string>
     <string name="wt_may_be_error">A difference of up to %1$s can be just the scale’s error.</string>
@@ -53,4 +53,5 @@
     <string name="wt_calc_water" formatted="false">Body water alone can change the weight by about 1\u00A0kg from one day to the next. So a change is only told as a real one when it’s more than 2% of the weight, or 3% with fewer than three days with a weighing in four weeks. Even so, with a steady weight, up to 5 in 100\u00A0days show a change that didn’t happen.</string>
     <string name="wt_calc_fat">A home scale doesn’t measure fat: it works it out from a weak current that passes through the feet, and can be several points away from a laboratory. What counts is the change over months, when it’s more than 2.6\u00A0percentage points, or 4 with few weighings.</string>
     <string name="wt_calc_out" formatted="false">A weighing more than 5% away from the others of the two weeks around it is left out: it’s likely somebody else’s.</string>
+    <string name="wt_calc_scales">Two scales may not show the same. If you use more than one, choose just one at the top of the page to see its trend.</string>
 </resources>

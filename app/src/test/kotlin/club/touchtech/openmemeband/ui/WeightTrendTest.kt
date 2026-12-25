@@ -309,6 +309,19 @@ class WeightTrendTest : RealWeight() {
         assertEquals(listOf(listOf("Hoje, 06:20", "80,3 kg", "gordura 25,0%"), listOf(day(30) + ", 06:20", "85,0 kg")), records())
     }
 
+    /** A trend over two scales that disagree would change with the weight standing still. */
+    @Test
+    fun `where all are together the page says what two scales can do to a trend`() {
+        kept(losing(1L..45L))
+        theirs(Triple(0L, 80.3, null))
+        page()
+        tap("Como é calculado")
+        assertSees("Duas balanças podem não marcar o mesmo.")
+        tap("Balança Omron")
+        assertGone("Duas balanças")
+        assertSees("O que os seus aparelhos mediram fica separado aqui.")
+    }
+
     /** Between two apps, which may have the same weighings a little apart, nobody chooses for the person. */
     @Test
     fun `other apps alone are one at a time`() {
