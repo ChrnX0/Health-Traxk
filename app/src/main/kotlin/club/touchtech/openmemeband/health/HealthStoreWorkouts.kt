@@ -92,7 +92,10 @@ fun HealthStore.addConfirmedWorkout(w: Workout): Boolean {
     tx { db ->
         val taken = db.rawQuery("SELECT 1 FROM workouts WHERE start < ? AND end_ts > ? LIMIT 1", arrayOf(w.end.toString(), w.start.toString()))
             .use { it.moveToFirst() }
-        if (!taken) putWorkout(w, CONFIRMED_FILE)
+        if (!taken) {
+            putWorkout(w, CONFIRMED_FILE)
+            queueWorkoutExport(w.start)
+        }
         added = !taken
     }
     if (added) notifyChanged()
@@ -127,8 +130,10 @@ fun HealthStore.addFileWorkout(w: Workout, samples: List<Sample>, route: List<Po
 fun HealthStore.putPhoneWorkout(w: Workout) {
     tx { db ->
         db.delete("workout_samples", "workout = ? AND ts > ?", arrayOf(w.start.toString(), w.end.toString()))
+        queueWorkoutsExport(CONFIRMED_FILE, from = w.start, to = w.end)
         db.delete("workouts", "file = ? AND start < ? AND end_ts > ?", arrayOf(CONFIRMED_FILE, w.end.toString(), w.start.toString()))
         putWorkout(w, PHONE_FILE)
+        queueWorkoutExport(w.start)
         if (route(w.start).isNotEmpty()) markPhoneGps(w.start)
         joinWorkoutTwins()
     }
@@ -142,7 +147,11 @@ fun HealthStore.dropPhoneWorkout(start: Long) = tx { db ->
 
 /** Takes back a workout added by [addConfirmedWorkout]; never touches one the band or an import gave. */
 fun HealthStore.removeConfirmedWorkout(start: Long): Boolean {
-    val removed = writableDatabase.delete("workouts", "start = ? AND file = ?", arrayOf(start.toString(), CONFIRMED_FILE)) > 0
+    var removed = false
+    tx { db ->
+        removed = db.delete("workouts", "start = ? AND file = ?", arrayOf(start.toString(), CONFIRMED_FILE)) > 0
+        if (removed) queueWorkoutExport(start)
+    }
     if (removed) notifyChanged()
     return removed
 }

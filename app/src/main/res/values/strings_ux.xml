@@ -88,7 +88,7 @@
     <string name="ux_mode_shift_sub">Night or shift work</string>
     <string name="ux_mode_changes">During this time</string>
     <string name="ux_mode_goals">Goals don’t count</string>
-    <string name="ux_mode_nights">Nights are marked in Discoveries and left out of your usual</string>
+    <string name="ux_mode_nights">Days are marked in Discoveries and left out of your usual</string>
     <string name="ux_dial_in_bed">%1$s in bed</string>
     <string name="ux_workout_export_plain">Export</string>
     <string name="ux_workout_export_plain_sub">GPX, TCX or FIT, for another app</string>

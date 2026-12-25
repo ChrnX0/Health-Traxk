@@ -78,15 +78,15 @@ internal class LifeModeSwitch(
         if (_status.value != Status.WORKING) _status.value = Status.IDLE
     }
 
-    fun start(mode: LifeMode, to: LocalDate, silence: Boolean, alarmsOff: Boolean, measure: Boolean) = run {
-        val today = LocalDate.now().toEpochDay()
+    /** The band changes now, whatever day life did: [from] can be some days ago. */
+    fun start(mode: LifeMode, to: LocalDate, silence: Boolean, alarmsOff: Boolean, measure: Boolean, from: LocalDate = LocalDate.now()) = run {
         val now = LocalDateTime.now()
         val held = if (alarmsOff) readAlarms() ?: alarms.book.value?.alarms else emptyList()
         val off = held.orEmpty().filter { it.enabled }.mapNotNull { alarm -> alarm.id?.let { LifeModes.Off(it, listOf(LifeModes.Was(alarm.copy(id = null), now))) } }
         // Saved before the first write, so a change cut halfway can still be put back.
-        val period = LifeModes.Period(UUID.randomUUID().toString(), mode, today, to.toEpochDay(), silence, off, measure, since = now, band = band())
+        val period = LifeModes.Period(newId(), mode, from.toEpochDay(), to.toEpochDay(), silence, off, measure, since = now, band = band())
         LifeModeStore.save(context, period)
-        WellbeingStore.save(context, Wellbeing.Pause(pauseId(period), period.from, period.to, context.getString(name(mode))))
+        pauseGoals(period)
         WristClock.schedule(context)
         // Null: the band left before it told which alarms there are to switch off.
         if (!period.owed) return@run if (held == null) Status.NOT_CONFIRMED else Status.IDLE
@@ -102,12 +102,30 @@ internal class LifeModeSwitch(
         val today = LocalDate.now().toEpochDay()
         val ended = LifeModes.end(period, today)
         LifeModeStore.update(context, period.id) { LifeModes.end(it, today) }
-        if (ended.to < ended.from) {
-            WellbeingStore.deletePause(context, pauseId(period))
-        } else {
-            WellbeingStore.save(context, Wellbeing.Pause(pauseId(period), ended.from, ended.to, context.getString(name(period.mode))))
-        }
+        if (ended.to < ended.from) WellbeingStore.deletePause(context, pauseId(period)) else pauseGoals(ended)
         if (putBack && ended.owed) restore(ended) else Status.IDLE
+    }
+
+    /** Marks days that went by. It is all on the phone, so it's done once this returns. */
+    fun mark(mode: LifeMode, from: LocalDate, to: LocalDate) {
+        val period = LifeModes.Period(newId(), mode, from.toEpochDay(), to.toEpochDay())
+        LifeModeStore.save(context, period)
+        pauseGoals(period)
+    }
+
+    /** Gives [period] other days, and leaves alone what it changed on the band. */
+    fun move(period: LifeModes.Period, from: LocalDate, to: LocalDate) {
+        val moved = period.copy(from = from.toEpochDay(), to = to.toEpochDay())
+        // The reminder is for the last day: one that comes later has its own.
+        LifeModeStore.update(context, period.id) { it.copy(from = moved.from, to = moved.to, reminded = it.reminded && moved.to <= it.to) }
+        pauseGoals(moved)
+        WristClock.schedule(context)
+    }
+
+    /** Takes the mark of a [period] that is over off its days: they are ordinary ones again, and their goals count. */
+    fun unmark(period: LifeModes.Period) {
+        LifeModeStore.delete(context, period.id)
+        WellbeingStore.deletePause(context, pauseId(period))
     }
 
     fun putBack(period: LifeModes.Period) = run { restore(period) }
@@ -171,7 +189,13 @@ internal class LifeModeSwitch(
         }.also { job = it }
     }
 
+    /** On the days of [period] the goals don't count. */
+    private fun pauseGoals(period: LifeModes.Period) =
+        WellbeingStore.save(context, Wellbeing.Pause(pauseId(period), period.from, period.to, context.getString(name(period.mode))))
+
     private fun pauseId(period: LifeModes.Period) = "mode-${period.id}"
+
+    private fun newId() = UUID.randomUUID().toString()
 
     companion object {
         private const val WRITE_SPACING_MS = 1_200L

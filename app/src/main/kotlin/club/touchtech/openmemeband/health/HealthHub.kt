@@ -200,6 +200,12 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         }
     }
 
+    /** Whether what another app already has is left out. Changed, what was held back goes, or what is there twice is taken back. */
+    fun leaveSharedOut(on: Boolean) {
+        healthConnect.skipShared = on
+        if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
+    }
+
     /** Returns false on a transient failure so the system can retry with backoff. */
     internal suspend fun exportPending(): Boolean = pendingExportLock.withLock {
         if (!healthConnect.enabled) return@withLock true

@@ -132,6 +132,13 @@ class NightSentinelTest {
     }
 
     @Test
+    fun `an alert on a day that the user marked had a reason, whatever was answered before`() {
+        val alerts = listOf(10L to 12L, 20L to 20L, 30L to 31L).map { (from, to) -> NightSentinel.Alert(from, to, 4.0, emptyList()) }
+        val answers = mapOf(10L to false, 20L to false)
+        assertEquals(mapOf(10L to true, 20L to false, 30L to true), NightSentinel.reasons(alerts, answers, unusual = setOf(12L, 25L, 31L)))
+    }
+
+    @Test
     fun `a morning warning waits for enough nights and for the user's answers`() {
         val cold = NightSentinel.Alert(200, 200, 6.0, emptyList())
         val old = NightSentinel.Alert(120, 121, 6.0, emptyList())
