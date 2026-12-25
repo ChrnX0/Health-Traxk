@@ -13,6 +13,9 @@ import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
+import club.touchtech.openmemeband.protocol.omron.BodyReading
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
+import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.protocol.fit.TrackFiles
 import java.io.File
 import java.time.Instant
@@ -130,6 +133,34 @@ class HealthDataExportTest {
         val same = json().getJSONArray("cpap_events").let { a -> List(a.length()) { a.getJSONObject(it) } }
         assertEquals(listOf(false, true, false), same.map { it.isNull("local_time") })
         assertEquals("$evening", json().getJSONArray("cpap_nights").getJSONObject(0).getString("local_time"))
+    }
+
+    @Test
+    fun `what the person's own scale and monitor measured goes out with all that they said`() {
+        fun clock(hour: String) = today.minusDays(1).atTime(LocalTime.parse(hour))
+        store.putOmron(
+            listOf(
+                OmronRecord(0, byteArrayOf(1, -1), BodyReading(clock("07:05"), 80.05, 28.1, null, 11, 1717, 27.0, number = 7)),
+                OmronRecord(1, byteArrayOf(2, -2), BodyReading(clock("07:06"), 80.0, 28.2, 31.9, 11, 1716, 27.0, number = 8)),
+                OmronRecord(0, byteArrayOf(3, -3), PressureReading(clock("07:08:09"), 121, 78, 61, moved = true, irregular = false, cuffWell = true, wristWell = true)),
+            ),
+            OmronOwner("5f1c09aa", 1),
+            zone,
+        )
+        val sheets = csv().mapValues { (_, lines) -> lines.map { it.split(",") }.let { rows -> rows.drop(1).map { rows.first().zip(it).toMap() } } }
+        fun row(sheet: String, i: Int, vararg columns: String) = sheets.getValue(sheet)[i].let { row -> columns.map { row[it] } }
+        assertEquals(
+            listOf("07:05", "80.05", "28.1", "", "11", "1717", "27.0", "7", "5f1c09aa", "2", "01ff"),
+            row("body_readings", 0, "local_time", "kg", "fat", "muscle", "visceral", "bmr", "bmi", "number", "device", "person", "raw")
+                .mapIndexed { i, it -> if (i == 0) it!!.drop(11).take(5) else it },
+        )
+        assertEquals(listOf("80.0", "8"), row("body_readings", 1, "kg", "number"))
+        assertEquals(
+            listOf("07:08:09", "121", "78", "61", "1", "0", "1", "1", "03fd"),
+            row("pressure_readings", 0, "local_time", "systolic", "diastolic", "pulse", "moved", "irregular", "cuff_well", "wrist_well", "raw")
+                .mapIndexed { i, it -> if (i == 0) it!!.drop(11).take(8) else it },
+        )
+        assertEquals(80.05, json().getJSONArray("body_readings").getJSONObject(0).getDouble("kg"), 0.0)
     }
 
     @Test

@@ -5,9 +5,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.putCpap
 import club.touchtech.openmemeband.health.putMinutes
+import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.health.putWorkout
@@ -16,6 +18,9 @@ import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
+import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
+import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
@@ -147,6 +152,20 @@ class LongListsTest : RealApp() {
         assertSees("Últimos 30 dias")
         scroll(3_000)
         assertSamePlaceAfter(Route.CpapNight(nightOf(30)))
+    }
+
+    /** Four a day, each higher by one than the one after it, which tells them apart. */
+    private fun aMonthOfPressures() = 120.also { count ->
+        val readings = (0 until count).map { PressureReading(LocalDate.now().minusDays(1 + it / 4L).atTime(20 - it % 4 * 4, 0), 100 + it, 80, 60, moved = false, irregular = false, cuffWell = true, wristWell = true) }
+        store.putOmron(readings.reversed().mapIndexed { place, it -> OmronRecord(place, byteArrayOf(1), it) }, OmronOwner("5f1c09aa", 0), zone)
+    }
+
+    @Test
+    fun `a month of measurements of the blood pressure`() {
+        val pressures = aMonthOfPressures()
+        go(Route.Omron(OmronModel.PRESSURE))
+        assertSees("Ao longo do tempo")
+        assertMadeAFewAtATime((100 until 100 + pressures).map { "$it/80 mmHg" }) { texts().mapNotNull { Regex("\\d+/80 mmHg$").find(it)?.value } }
     }
 
     private fun sessionOf(place: Int) = LocalDate.now().minusDays(place + 1L).atTime(18, 0).atZone(zone).toEpochSecond()

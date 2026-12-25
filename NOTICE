@@ -54,5 +54,9 @@ ZXing core                              Apache-2.0          same
 Zip4j                                   Apache-2.0          same
 resmed_myair_sensors (the requests to   MIT                 resmed_myair_sensors-MIT.txt
   myAir and how to read its answers)
+hass-omron (messages, pairing key and   MIT                 hass-omron-MIT.txt
+  records of Omron's devices)
+omron-viva (records of the Omron        MIT                 omron-viva-MIT.txt
+  HBF-222T scale)
 Google Play services (auth)             Android SDK         https://developer.android.com/studio/terms
                                         License (not free)

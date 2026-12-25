@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.ViewModel
 import club.touchtech.openmemeband.protocol.activity.LifeMode
+import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.today.Period
 import java.time.LocalDate
 
@@ -76,6 +77,9 @@ sealed interface Route : Serializable {
 
     /** One of them, by the evening it began. */
     data class CpapNight(val evening: LocalDate) : Route
+
+    /** One of the person's own devices, the scale or the blood pressure monitor, and what it measured. */
+    data class Omron(val model: OmronModel) : Route
 
     /** With no [day] it follows the day Today shows; with one it keeps its own, leaving Today where it was. */
     data class MetricDetail(val metric: Metric, val day: LocalDate? = null, val period: Period = Period.DAY) : Route

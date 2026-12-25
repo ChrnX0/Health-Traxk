@@ -764,7 +764,8 @@ class HealthConnectWriteTest {
     @Test
     fun `Today's pressure comes from the copy`() = runBlocking {
         assertNull(export.latestPressure())
-        store.putExternal(listOf(ExternalRow("u", "pressure", hour, hour, null, 121.0, 78.0, app = "com.cuff")), 1)
-        assertEquals(HealthConnectExport.ExternalPressure(121.0, 78.0, hour, "com.cuff"), export.latestPressure())
+        val cuff = ExternalRow("u", "pressure", hour, hour, null, 121.0, 78.0, app = "com.cuff")
+        store.putExternal(listOf(cuff), 1)
+        assertEquals(cuff, export.latestPressure())
     }
 }
