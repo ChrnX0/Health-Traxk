@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.discovery
 
 import club.touchtech.openmemeband.protocol.activity.SleepDays
+import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.data.Span
 import java.time.ZoneId
@@ -16,6 +17,8 @@ public data class NightHistory(
     val unusual: Set<Long> = emptySet(),
     /** Which days are worked, for what the time to get up decides. Without it every day is alike. */
     val calendar: WorkCalendar? = null,
+    /** How long each stage lasted, by waking day. */
+    val stages: Map<Long, SleepStageMinutes> = emptyMap(),
 ) {
     /** The newest day with something measured during the sleep itself. */
     val lastNight: Long? get() = readings.filterKeys { it != NightMetric.RESTING_HR }.values.flatten().maxOfOrNull { it.day }
@@ -28,6 +31,7 @@ public data class NightHistory(
         markers.filter { it.day >= day },
         unusual.filterTo(HashSet()) { it >= day },
         calendar,
+        stages.filterKeys { it >= day },
     )
 
     public fun reading(metric: NightMetric, day: Long): Reading? = readings[metric]?.lastOrNull { it.day == day }
@@ -37,6 +41,9 @@ public data class NightHistory(
 
     /** The nights behind [usual], from the source that measured last. */
     public fun counted(metric: NightMetric, day: Long): List<Reading> = PersonalRange.counted(metric, readings[metric].orEmpty(), day, source(metric, day), unusual, calendar)
+
+    /** The stages of the night that ended on [day], beside what is usual in one as long. Null without a night. */
+    public fun stagesOf(day: Long): NightStages? = stages[day]?.let { NightStages(it, StageRanges.before(stages, day, it, unusual)) }
 
     private fun source(metric: NightMetric, day: Long): String? = readings[metric].orEmpty().filter { it.day <= day }.maxByOrNull { it.day }?.source
 

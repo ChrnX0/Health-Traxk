@@ -78,6 +78,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.TextButton
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -403,10 +404,10 @@ private fun DateRow(day: LocalDate, today: LocalDate, battery: Int?, connected: 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Arrow(R.drawable.ic_chevron_left, stringResource(R.string.day_previous), true) { onDay(day.minusDays(1)) }
         val pick = stringResource(R.string.day_pick)
-        Text(
-            dayName(day),
+        WholeText(
+            dayName(day), Omb.text.screenTitle, Omb.colors.text,
             Modifier.weight(1f).clip(OmbShapes.small).clickable(onClickLabel = pick, role = Role.Button, onClick = onPick).padding(vertical = 8.dp),
-            style = Omb.text.screenTitle, color = Omb.colors.text, textAlign = TextAlign.Center,
+            TextAlign.Center,
         )
         Arrow(R.drawable.ic_chevron_right, stringResource(R.string.day_next), day < today) { onDay(day.plusDays(1)) }
         BandButton(battery, connected, onBand)
@@ -532,12 +533,7 @@ private fun whyText(h: TodayStory.Headline, page: TodayPage, extras: DayExtras?,
         h.kind == TodayStory.Kind.NO_NIGHT -> stringResource(R.string.day_no_night_why)
         h.kind == TodayStory.Kind.IN_BED -> stringResource(R.string.day_in_bed_why)
         !night -> null
-        page.odd != null -> page.odd?.let { odd ->
-            val above = odd.position == PersonalRange.Position.ABOVE
-            stringResource(if (above) R.string.day_why_above else R.string.day_why_below, stringResource(odd.metric.title), odd.metric.text(odd.value))
-        }
-        page.vitals.any { it.metric != NightMetric.SLEEP_MINUTES && it.range != null } -> stringResource(R.string.day_why_calm)
-        else -> steps?.let { stringResource(R.string.day_steps, formatInt(it)) }
+        else -> stoodOut(page.vitals, page.stages)?.first() ?: steps?.let { stringResource(R.string.day_steps, formatInt(it)) }
     }
 }
 

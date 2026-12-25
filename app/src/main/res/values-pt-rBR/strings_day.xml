@@ -46,6 +46,11 @@
     <string name="day_why_above">O que destoou: %1$s acima do seu normal, %2$s.</string>
     <string name="day_why_below">O que destoou: %1$s abaixo do seu normal, %2$s.</string>
     <string name="day_why_calm">Os outros números da noite ficaram no seu normal.</string>
+    <string name="day_why_near">Os outros números da noite ficaram perto do seu normal.</string>
+    <string name="day_stage_deep">Sono profundo</string>
+    <string name="day_stage_rem">Sono REM</string>
+    <string name="day_stage_light">Sono leve</string>
+    <string name="day_stage_awake">Tempo acordado</string>
     <string name="day_metric_sleep">Sono</string>
     <string name="day_metric_resting">Coração em repouso</string>
     <string name="day_metric_hrv">Variação do coração (VFC)</string>
