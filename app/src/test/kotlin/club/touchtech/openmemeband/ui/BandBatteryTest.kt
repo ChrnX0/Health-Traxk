@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.text.format.DateUtils
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
@@ -20,8 +21,8 @@ class BandBatteryTest : RealUse() {
     /** Asks counted from now on; the app looks at the battery's age every five seconds. */
     private fun assertAskedSoon() {
         val before = band.commands.count { it == "2/1" }
-        val since = System.nanoTime()
-        await { band.commands.count { it == "2/1" } > before || System.nanoTime() - since > 12_000_000_000 }
+        val limit = DelayClock.now() + Duration.ofSeconds(12).toNanos()
+        await { band.commands.count { it == "2/1" } > before || DelayClock.now() > limit }
         assertTrue("the app didn't ask for the level", band.commands.count { it == "2/1" } > before)
     }
 
