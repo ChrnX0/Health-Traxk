@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import club.touchtech.openmemeband.health.RepGoalsStore
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
@@ -134,6 +135,22 @@ class PageMarginTest : WholeTexts() {
         }
         assertEquals("", wrong.joinToString("\n"))
         assertTrue("only $loose texts on a page, $buttons text buttons and $wrapped texts of several lines", loose > 100 && buttons > 5 && wrapped > 100)
+    }
+
+    /** The rest, what the last time was and the marks to beat began 4 dp before the titles of the exercises under them. */
+    @Test
+    fun `the texts of a strength session begin where its titles do, also while a rest goes on`() {
+        aDay()
+        app.putSession(at(12, 0, today.minusDays(7)), "Supino" to "12x60 11x60")
+        RepGoalsStore.choose(app, "Supino", 10)
+        app.putSession(at(22, 15), "Agachamento" to "8x60 8x60")
+        show()
+        go(Route.StrengthSession(at(22, 15)))
+        tap("Supino")
+        tap("Quanto descansar")
+        listOf("O tempo escolhido vale para Agachamento.", "Da última vez: 12 × 60 kg", "Recorde: ", "Dá para subir a carga: ").forEach { assertSees(it) }
+        assertEquals("", astray("the session").joinToString("\n"))
+        assertTrue("only $loose texts on the page", loose > 8)
     }
 
     /** The rows of "Todas" lay on no card, and the hour of the reminder and what a wrong record can be were just words. */

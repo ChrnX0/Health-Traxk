@@ -65,6 +65,7 @@ import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.FilledField
@@ -231,12 +232,13 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                 if (previous.isNotEmpty()) {
                     Text(
                         stringResource(R.string.traxk_strength_last, previous.map { setText(it) }.joinToString("\u00A0· ")),
+                        Modifier.onPage(),
                         style = Omb.text.rowSub,
                         color = Omb.colors.textSecondary,
                     )
                 }
-                if (toBeat != null) Text(stringResource(R.string.lift_to_beat, setText(toBeat)), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-                if (goal != null && heavier != null) HeavierText(heavier, goal)
+                if (toBeat != null) Text(stringResource(R.string.lift_to_beat, setText(toBeat)), Modifier.onPage(), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                if (goal != null && heavier != null) HeavierText(heavier, goal, Modifier.onPage())
                 SetFields(
                     reps,
                     {
@@ -478,6 +480,7 @@ private fun RestTimer(session: StrengthLog.Session, times: RestTimesNow) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(if (elapsed >= target) R.string.traxk_strength_rest_over else R.string.traxk_strength_rest, clock(elapsed.toInt())),
+            Modifier.onPage(),
             style = Omb.text.sheetTitle,
             color = Omb.colors.text,
         )
@@ -485,7 +488,7 @@ private fun RestTimer(session: StrengthLog.Session, times: RestTimesNow) {
             RestTimesStore.choose(context, last.exercise, last.set.warmUp, it)
             context.features.rests.follow(session.start)
         }
-        WholeText(stringResource(if (last.set.warmUp) R.string.rest_of_warm_up else R.string.rest_of, last.exercise), Omb.text.rowSub, Omb.colors.textSecondary)
+        WholeText(stringResource(if (last.set.warmUp) R.string.rest_of_warm_up else R.string.rest_of, last.exercise), Omb.text.rowSub, Omb.colors.textSecondary, Modifier.onPage())
     }
 }
 
@@ -510,6 +513,7 @@ private fun RestTelling(told: Boolean, onChanged: () -> Unit) {
             stringResource(R.string.rest_how_strength),
             stringResource(R.string.rest_how_doubt),
             stringResource(R.string.rest_how_band),
+            modifier = Modifier.onPage(),
             label = stringResource(R.string.rest_how),
         )
     }

@@ -35,7 +35,7 @@ internal fun rememberRepGoals(): Map<String, Int>? {
 
 /** Whether the load can go up after the [last] time, for who goes for [goal] repetitions in each set, and why. */
 @Composable
-internal fun HeavierText(last: HeavierLoad.Last, goal: Int) {
+internal fun HeavierText(last: HeavierLoad.Last, goal: Int, modifier: Modifier = Modifier) {
     val load = kilos(last.kg)
     val reps = counted(R.plurals.lift_reps, goal)
     val sets = last.reps.size
@@ -46,7 +46,7 @@ internal fun HeavierText(last: HeavierLoad.Last, goal: Int) {
         last.past == 0 -> counted(R.plurals.heavier_none, sets, load, reps)
         else -> counted(R.plurals.heavier_some, last.past, sets, load, reps)
     }
-    WholeText(says, style = Omb.text.rowSub, color = if (last.canGoUp) Omb.colors.text else Omb.colors.textSecondary)
+    WholeText(says, style = Omb.text.rowSub, color = if (last.canGoUp) Omb.colors.text else Omb.colors.textSecondary, modifier = modifier)
 }
 
 /** The [goal] of an exercise, or what one is for, and the way to choose it. The line keeps its place until the goal is [known]. */
