@@ -86,7 +86,8 @@ data class SettingRecords(
  * Remembers, per band, the last value read for each setting and how each change ended, so the
  * Control tab can show both without a connection. Values are text: hex for the band's bytes.
  * Everything stays in the app's private preferences. The band's PIN never gets here: it is
- * dropped when the reply is parsed (DeviceSettings.parse).
+ * dropped when the reply is parsed (DeviceSettings.parse), and of one typed in the app only what
+ * was done with it is kept ([PinEdit]).
  */
 class SettingMemory(
     context: Context,

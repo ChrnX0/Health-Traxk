@@ -113,6 +113,13 @@ botao-camera|tall band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como
 botao-camera-escuro|tall night band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona
 botao-camera-grande|tall big band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona
 botao-camera-a-mao|tall band|camera>route:Settings:CAMERA_BUTTON>wait:6000
+pin-sem|tall band|route:DisplayLock>wait:14000>Como funciona
+pin-tem|tall band|pin:open>route:DisplayLock>wait:14000
+pin-bloqueada|tall night band|pin:locked>route:DisplayLock>wait:14000>Como funciona
+pin-grande|tall big band|pin:open>route:DisplayLock>wait:14000
+pin-criar|tall band|route:DisplayLock>wait:14000>Criar PIN>type:PIN de 6 números=482713>type:Repita o PIN=482719
+pin-criar-teclado|typing band|route:DisplayLock>wait:14000>Criar PIN
+pin-remover|night band|pin:locked>route:DisplayLock>wait:14000>Remover PIN
 so-na-pulseira|tall band|route:OnlyOnBand
 so-na-pulseira-escuro|tall night band|route:OnlyOnBand
 so-na-pulseira-grande|tall big band|route:OnlyOnBand

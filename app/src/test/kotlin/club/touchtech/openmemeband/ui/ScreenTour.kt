@@ -218,6 +218,7 @@ class ScreenTour {
                 step.startsWith("room:") -> band!!.weather.room = step.drop(5).toInt()
                 step.startsWith("faces:") -> faces(app, band!!, step.drop(6))
                 step == "camera" -> band!!.appMenu.value = BandPreferences.withCamera()
+                step.startsWith("pin:") -> band!!.lock.value = BandPreferences.withPin(locked = step == "pin:locked")
                 step == "button" -> devices.taken("Xiaomi Smart Band 10")
                 step.startsWith("photos:") -> photos(app, step.drop(7))
                 step.startsWith("later:") -> ShadowSystemClock.advanceBy(Duration.ofMinutes(step.drop(6).toLong()))
