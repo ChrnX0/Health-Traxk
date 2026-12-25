@@ -29,9 +29,13 @@
     <string name="hcx_why_month">What the band records goes on its own. Of an imported or restored history only the last 30\u00A0days do, and so it is with a kind you allow later. Send all history sends the rest.</string>
     <string name="hcx_why_twice">A workout or a night another app already has isn\'t sent again. Steps, distance and calories are: Health Connect itself counts only one app at a time, in the order you set there.</string>
     <string name="hcx_why_intensity" formatted="false">Active minutes use the intensity the band measures every minute. Where it is missing, steps stand in, 100 a minute for moderate and 130 for vigorous, and during a workout heart rate, 64% and 77% of your highest.</string>
-    <string name="hcx_why_notes">Sets you write down go inside the workout, with repetitions and load. A planned workout only goes when it has a length. Your notes and symptoms never leave the app.</string>
+    <string name="hcx_why_notes">Sets you write down go inside the workout, with repetitions and load. A planned workout only goes when it has a length. Your notes and symptoms never go to Health Connect.</string>
     <string name="hcx_why_apart">What other apps recorded stays in its own place here. It never enters the band\'s numbers, scores or trends. Only the weight leaves here: the last one measured goes to your profile and the band, until you type another.</string>
     <string name="hcx_why_kept">Weight, blood pressure, sleep and workouts are kept in full. Kinds with hundreds of readings a day, such as heart rate, keep the last 90\u00A0days. If something is deleted in Health Connect, it goes from here too.</string>
+    <string name="hcx_forget">Delete these copies</string>
+    <string name="hcx_forget_sub">The app isn’t reading Health Connect. They stay here until you delete them.</string>
+    <string name="hcx_forget_q">Delete from this phone what the app copied from other apps? The records stay in those apps, and the weight in your profile stays as it is. This can’t be undone.</string>
+    <string name="hcx_forget_do">Delete</string>
     <string name="hcx_empty_off_title">Turn Health Connect on to see this</string>
     <string name="hcx_empty_title">No other app has recorded anything yet</string>
     <string name="hcx_empty_body">As soon as another app writes to Health Connect, such as a scale\'s, it shows up here.</string>
@@ -129,4 +133,30 @@
     <string name="hcx_send_again">Send</string>
     <string name="hcx_by_day">By day</string>
     <string name="hcx_by_week">By week</string>
+    <string name="hc_privacy_title">How Health-Traxk uses health data</string>
+    <string name="hc_privacy_sub">What stays here, what leaves and how to delete it</string>
+    <string name="hc_privacy_here_title">Stays on this phone and the band</string>
+    <string name="hc_privacy_here_band">What the band measures: steps, distance, calories, heart rate, blood oxygen, stress, sleep, workouts and routes. The rest is worked out right here, such as overnight heart rate variability.</string>
+    <string name="hc_privacy_here_use">What the band notes about itself: when you put it on and took it off, its charges and when its screen lit up.</string>
+    <string name="hc_privacy_here_written">What you write: weight, diary, symptoms, cycle, workouts and notes.</string>
+    <string name="hc_privacy_here_sent">The band gets your profile and goals from here, and last night for its Traxk app. The cycle goes only if you turn tracking on.</string>
+    <string name="hc_privacy_here_night">The recording of the night, if you turn it on. It stays out of backups and of a move to another phone.</string>
+    <string name="hc_privacy_here_nobody">The app has no server, no sign-up and no ads. Whoever makes it gets none of this.</string>
+    <string name="hc_privacy_in_title">Comes from other apps</string>
+    <string name="hc_privacy_in_what">With your permission, the app reads in Health Connect what other apps recorded and keeps a copy on this phone: body, heart and circulation, vital signs, activity, workouts, sleep and mind, food and water.</string>
+    <string name="hc_privacy_in_when">Reading with the app closed and going back more than 30\u00A0days each take one more permission. Periods are read only when you ask to import them.</string>
+    <string name="hc_privacy_in_gone">If you take a permission away, the copy of what it let the app read is deleted at the next read.</string>
+    <string name="hc_privacy_out_title">Leaves only if you turn it on or ask</string>
+    <string name="hc_privacy_out_hc">What the band measured and the workouts you wrote down or planned, of the kinds you allow. The apps you allow there can read it.</string>
+    <string name="hc_privacy_out_drive">An automatic copy, encrypted with your password.</string>
+    <string name="hc_privacy_out_ai_title">AI requests</string>
+    <string name="hc_privacy_out_ai">Your question and the report of the night, which you check before sending, to the service you choose.</string>
+    <string name="hc_privacy_out_share">Steps, heart rate, sleep or workouts, to read only, with a key that expires and that you can cancel.</string>
+    <string name="hc_privacy_out_files_title">Files you save or share</string>
+    <string name="hc_privacy_out_files">Backups and exports have no password: whoever gets the file can read it.</string>
+    <string name="hc_privacy_erase_title">To delete it</string>
+    <string name="hc_privacy_erase_here">In the app, open %1$s, %2$s and %3$s. “%4$s” is there.</string>
+    <string name="hc_privacy_erase_copies">What came from other apps: on the app’s %1$s page, turn the sync off and open %2$s. “%3$s” is there.</string>
+    <string name="hc_privacy_erase_all">Uninstalling the app deletes all that it keeps on this phone.</string>
+    <string name="hc_privacy_erase_there">What has already left has to be deleted where it is: on the band, in Health Connect, in Google Drive or in the app that got it.</string>
 </resources>

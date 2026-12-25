@@ -132,6 +132,20 @@ class HealthConnectMirrorTest {
     }
 
     @Test
+    fun `the copies can be erased, and the next read takes everything again`() = runBlocking {
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(81.0, "b", now - 90_000))) }
+        val mirror = mirror()
+        mirror.pull()
+        assertEquals("records erased", 2, mirror.forget())
+        assertEquals(emptyMap<String, Int>(), store.externalCounts())
+        assertNull(store.externalRead("weight"))
+        assertNull("nothing here was read any more", mirror.state.value.lastReadMillis)
+        assertEquals("for the screens to read again", 2L, mirror.state.value.version)
+        mirror.pull(minGapSeconds = 600)
+        assertEquals(setOf(80.0, 81.0), rows("weight").map { it.value }.toSet())
+    }
+
+    @Test
     fun `a database restored on another phone starts over there`() = runBlocking {
         connect.from(scale) { insertRecords(listOf(weight(80.0, "a"))) }
         mirror().pull()

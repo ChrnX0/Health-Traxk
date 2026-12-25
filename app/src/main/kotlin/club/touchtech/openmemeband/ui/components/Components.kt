@@ -7,6 +7,7 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.role
@@ -18,6 +19,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,9 +53,11 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -75,11 +79,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -93,6 +102,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.withTimeoutOrNull
@@ -167,6 +177,10 @@ fun LazyListScope.card(key: Any, content: @Composable () -> Unit) = item(key) { 
 /** The user picked a font size at which side-by-side text no longer fits: any above Android's first step over the usual one. */
 internal val largeText: Boolean
     @Composable get() = LocalDensity.current.fontScale > 1.15f
+
+/** The phone lies down, or the app has about half of the screen. What stays in place there leaves little room for the rest. */
+internal val lowWindow: Boolean
+    @Composable get() = LocalWindowInfo.current.containerDpSize.height < 480.dp
 
 /** Two cards at regular widths, one per row when the available text area is narrow. */
 @Composable
@@ -401,18 +415,82 @@ fun PushedScreen(
     state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+    PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         OmbTopBar(title, onBack, subtitle, actions = actions)
-        PageCards(state, content)
+        PageCards(Modifier.page(), state, content)
     }
 }
 
+/** What stays in place over a page may take one part in this many of the room. */
+private const val TOP_SHARE = 3
+
+/**
+ * A column with a page in it, the part with [PageColumnScope.page], which takes all the room that the rest leaves. The rest is the top: the title and
+ * the buttons that stay in place over the page.
+ *
+ * With large letters in a window with little height, as half of the screen or the phone lying down, the top would leave the page no more than a strip.
+ * So one that takes more than a third of the room goes up with the page, as if it were the first of its cards, and is back at the start of the page.
+ */
+@Composable
+internal fun PageColumn(modifier: Modifier = Modifier, content: @Composable PageColumnScope.() -> Unit) {
+    // Known once the top is measured, for the next frame. In both frames the top is whole with the page right under it, so nothing jumps.
+    var goes by rememberSaveable { mutableStateOf(false) }
+    val up = rememberScrollState()
+    val scope = remember(up) { PageColumnScope(up) }
+    val moves = goes
+    // Whole again when the room is short the next time.
+    LaunchedEffect(moves) { if (!moves) up.scrollTo(0) }
+    Layout({ scope.content() }, modifier.fillMaxSize().then(if (moves) Modifier.nestedScroll(scope.topFirst).verticalScroll(up) else Modifier)) { parts, constraints ->
+        // With a scroll around it, only the least height tells how much is seen.
+        val room = constraints.minHeight
+        val (pages, tops) = parts.partition { it.layoutId == Page }
+        val above = tops.map { it.measure(Constraints(maxWidth = constraints.maxWidth)) }
+        val top = above.sumOf { it.height }
+        val page = pages.map { it.measure(Constraints.fixed(constraints.maxWidth, if (moves) room else (room - top).coerceAtLeast(0))) }
+        goes = top * TOP_SHARE > room
+        val all = above + page
+        layout(constraints.maxWidth, if (moves) all.sumOf { it.height }.coerceAtLeast(room) else room) {
+            var y = 0
+            all.forEach { part ->
+                part.placeRelative(0, y)
+                y += part.height
+            }
+        }
+    }
+}
+
+internal class PageColumnScope(private val up: ScrollState) {
+    private var shown: Any? = null
+
+    /** A finger that goes up moves the top away before the cards. On the way down the cards come first: the scroll around both takes what they leave. */
+    val topFirst = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource) =
+            if (available.y < 0) Offset(0f, -up.dispatchRawDelta(-available.y)) else Offset.Zero
+    }
+
+    /** The part that moves under the top. */
+    fun Modifier.page() = layoutId(Page)
+
+    /** The top is back each time that the page goes on to show something else, such as another day. */
+    @Composable
+    fun Shows(what: Any) {
+        val still = LocalReduceMotion.current
+        LaunchedEffect(what) {
+            val before = shown
+            shown = what
+            if (before != null && before != what) if (still) up.scrollTo(0) else up.animateScrollTo(0)
+        }
+    }
+}
+
+private object Page
+
 /** The cards under the bar of a pushed screen, or of one of its pages: a lazy column with the 16 dp gutter, clear of the phone's own bar at the end. */
 @Composable
-internal fun PageCards(state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
+internal fun PageCards(modifier: Modifier = Modifier, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
     KeepPlace(state, content)
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         state = state,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

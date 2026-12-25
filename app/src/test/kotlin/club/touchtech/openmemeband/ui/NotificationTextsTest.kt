@@ -160,6 +160,7 @@ class NotificationTextsTest : InTheMorning() {
     /** The measure itself: a text with no style ends with its line, and one with it after the ten that Android has room for. */
     @Test
     fun `what Android leaves out of a notification is found`() {
+        RuntimeEnvironment.setQualifiers("+pt-rBR-w384dp-h832dp-notnight-xhdpi")
         fun words(n: Int) = List(n) { "palavra" }.joinToString(" ")
         fun cut(n: Int, tell: NotificationCompat.Builder.(String) -> NotificationCompat.Builder) =
             mapOf("$n words" to NotificationCompat.Builder(app, "any").setSmallIcon(R.drawable.ic_stat_band).setContentTitle("Um título").tell(words(n)).build()).cutTexts(app)
