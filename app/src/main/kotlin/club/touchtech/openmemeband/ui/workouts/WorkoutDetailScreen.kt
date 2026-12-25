@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
+import club.touchtech.openmemeband.health.span
 import club.touchtech.openmemeband.protocol.activity.RacePrediction
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.Shares
@@ -131,6 +132,8 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         value = extras?.route?.let { vm.sameRoute(w, it) }.orEmpty()
     }
     val records = vm.rememberRecords(workouts)
+    val felt = vm.rememberFelt(w, workouts)
+    var rating by rememberSaveable(w.start) { mutableStateOf(false) }
     var comparing by rememberSaveable(w.start) { mutableStateOf(false) }
     var exporting by rememberSaveable(w.start) { mutableStateOf(false) }
     var zoneMode by rememberSaveable(w.start) { mutableStateOf(TimelineZone.Mode.ORIGIN) }
@@ -166,12 +169,15 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         if (records != null && (!counts || records.takenBy(w.start).any)) {
             item(key = "records") { WorkoutRecordsCard(records, w.start, counts, displayZone) { vm.setCounted(w.start, it) } }
         }
+        if (felt != null && (felt.rating != null || felt.asking)) {
+            item(key = "felt") { FeltEffortCard(felt, w.start, w.seconds(), displayZone, onOpen = { n.push(Route.Workout(it)) }) { rating = true } }
+        }
         if (w.confirmed) {
             item(key = "confirmed") {
                 Card {
                     Text(stringResource(R.string.traxk_suggest_origin), style = Omb.text.body, color = Omb.colors.textSecondary)
                     PillButton(stringResource(R.string.traxk_suggest_undo), {
-                        vm.removeConfirmed(w.start)
+                        vm.removeConfirmed(w)
                         n.back()
                     }, style = PillStyle.TONAL)
                 }
@@ -256,6 +262,10 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
                 }
             }
         }
+    }
+    if (rating) FeltEffortSheet(felt?.rating, onDismiss = { rating = false }) {
+        vm.rate(w.span, it)
+        rating = false
     }
 }
 

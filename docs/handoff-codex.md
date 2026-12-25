@@ -422,6 +422,7 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Revogação, nova concessão, relógio atrasado e deduplicação no Health Connect.
   - Treino na Conexão Saúde: gravar uma corrida ou caminhada, sincronizar e comparar distância, calorias ativas, passos e a maior frequência cardíaca do treino em outro app (Samsung Health ou o do Google) com a página do treino aqui; depois comparar os passos do dia. Os números foram conferidos só com uma Conexão Saúde simulada.
   - O que o app diz da Conexão Saúde, também conferido só com a simulada: abrir um treino, tocar em **Exportar** e ver "Salvo na Conexão Saúde"; apagar esse treino no app dela e voltar: a frase some. Confirmar um treino sugerido de dias atrás e achá-lo lá; tocar em **Remover este treino** e ver que ele sai.
+  - A nota de um treino e a carga das séries, também conferidas só com a simulada: dar uma nota a um treino que já está na Conexão Saúde, esperar o envio e procurar, em outro app que a leia, o esforço percebido desse treino. Uma Conexão Saúde sem `FEATURE_EXERCISE_SESSION_IMPROVEMENTS` não guarda nenhum dos dois, e o app os manda quando ela passar a aceitar. Não se sabe se a do S25+ já aceita, nem se a tela dela mostra esses números.
   - Restauração do backup cifrado do Google Drive em outro aparelho.
   - Limites, modelos e erros reais dos provedores de IA com chaves válidas.
   - Revisão visual em temas claro/escuro, fonte ampliada e TalkBack em todas as telas novas.

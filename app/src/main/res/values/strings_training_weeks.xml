@@ -31,8 +31,16 @@
     </plurals>
     <string name="weeks_partial">Only %1$d%% of the training time has a heart rate, so the real number may be higher.</string>
     <string name="weeks_at_least">at least %1$s</string>
-    <string name="weeks_only_time">No workout of these weeks has a heart rate, so only the time can be added up.</string>
+    <string name="weeks_only_time">No workout of these weeks has a heart rate, so the effort and the zones can\'t be added up.</string>
     <string name="weeks_workouts">Workouts of the week</string>
+
+    <!-- By the rating that the person gives to each workout: how many of the week's have one, and the one of each in the list. -->
+    <plurals name="weeks_partly_rated">
+        <item quantity="one">Only %1$d\u00A0of\u00A0%2$d\u00A0workouts has a rating, so the real number may be higher.</item>
+        <item quantity="other">Only %1$d\u00A0of\u00A0%2$d\u00A0workouts have a rating, so the real number may be higher.</item>
+    </plurals>
+    <string name="weeks_no_rating">No rating</string>
+    <string name="weeks_rating">rating\u00A0%1$d</string>
 
     <!-- The time in each zone, of this week and of those of the chart. -->
     <string name="weeks_zones">Time in each zone</string>
@@ -49,6 +57,7 @@
     <string name="weeks_how_hard">It is the training time with the heart rate in the two highest zones.</string>
     <string name="weeks_how_usual">Your usual is where about nine in ten of the earlier weeks of the chart fall, since your first workout. It takes at least 7, and leaves out those with most days marked as unusual, of travel or of illness.</string>
     <string name="weeks_how_unread">For the effort and the zones, weeks with more than a tenth of the time without a heart rate don\'t count either.</string>
+    <string name="weeks_how_unrated">By your rating, the weeks before your first one don\'t count either, nor those with more than a tenth of the time without a rating.</string>
     <string name="weeks_how_limits">Above or below doesn\'t mean too much or too little, and predicts no injury. Strength training gets fewer points than it feels like, because the heart rate rises less.</string>
     <string name="weeks_how_limits_time">Above or below doesn\'t mean too much or too little, and predicts no injury.</string>
     <string name="weeks_how_zones">The zones are those on the page of each workout: the ones you set, those of the band, or those worked out from your maximum heart rate. The percentages are of the training time, of this week and of the weeks of the chart.</string>
