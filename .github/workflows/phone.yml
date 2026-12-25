@@ -54,7 +54,7 @@ jobs:
             # The commit of main that these files were put together with, or the newest one before it.
             git rev-list --first-parent HEAD^1 | tools/phone/published.sh older.apk
           else
-            git rev-list --first-parent HEAD | tools/phone/published.sh newer.apk
+            git rev-list --first-parent HEAD | tools/phone/published.sh newer.apk mapping.txt
             git rev-list --first-parent --before='3 days ago' HEAD | tools/phone/published.sh older.apk
           fi
       - name: Start Android
@@ -81,10 +81,14 @@ jobs:
         with:
           name: health-traxk-debug
           path: check
+      - uses: actions/download-artifact@v4
+        if: inputs.check
+        with:
+          name: mapping
       - name: Walk through the app
         run: |
           [ ! -d check ] || mv check/published/app-published.apk newer.apk
-          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --out walk ${{ inputs.check && '--seconds 150' || '--seconds 1500 --kills' }}
+          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --mapping mapping.txt --out walk ${{ inputs.check && '--seconds 150' || '--seconds 1500 --kills' }}
       - if: always()
         run: tail -20 emulator.log
       # What it saw: a picture and the texts of each page, what it pressed, and the log of Android.

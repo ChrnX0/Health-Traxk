@@ -23,7 +23,7 @@ python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills
 ## Como ler o que ele diz
 
 - `PAGE 12 Saúde <- Hoje > Saúde`: a página 12, e o caminho até ela.
-- `CLOSED …`: o app fechou depois do último toque do caminho. O motivo vem no fim, depois de `THE APP CLOSED`.
+- `CLOSED …`: o app fechou depois do último toque do caminho. O motivo vem no fim, depois de `THE APP CLOSED`, com os arquivos e linhas do código se ele receber o mapa daquele APK (`--mapping mapping.txt`): fica no artefato `mapping` da conferência, e em `mapping.txt.gz` na release do commit.
 - `NOT KEPT … | is …`: o Android fechou o app naquela página e ele voltou em outra. Não faz falhar: uma folha ou uma pergunta aberta pode se perder.
 - `OUTSIDE …`: o toque abriu outro app. Ele volta sozinho.
 - `NOT found again`: o botão que levava a uma página mudou de nome ou sumiu depois de outros toques.
@@ -37,3 +37,7 @@ O número de uma página, uma data ou um valor não a tornam outra: `kind()` em 
 - Botões que apagam, esquecem, restauram ou desemparelham são pulados, porque deixariam as páginas seguintes sem o que mostrar. Os campos de texto ficam vazios.
 - Se o que aparece está certo ou bonito: para isso existem os testes e `tools/tour`.
 - Um celular da Samsung.
+
+## Quando só o APK publicado erra
+
+Ele leva só o código que o R8 vê alguém usar. Uma classe chamada pelo nome fica de fora, e o app fecha com `ClassNotFoundException`, `NoSuchMethodException` ou `InstantiationException` ao chegar nela. Para ter certeza, passe de novo com o `debug/app-debug.apk` do mesmo artefato, que leva tudo: se ele não fecha, falta uma regra em `app/src/published/keepRules/`.
