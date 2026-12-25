@@ -2,13 +2,21 @@ package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.DaysOffStore
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
+import club.touchtech.openmemeband.health.putCpap
+import club.touchtech.openmemeband.health.putMinutes
+import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.MarkedDays
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -46,6 +54,45 @@ class WholeComparedNightsTest : WholeTexts() {
         }
     }
 
+    /** What the app knows of by itself: how much there was of it or where that comes from, how its nights are told apart, and what else those nights had. */
+    @Test
+    fun `what nobody had to write down`() {
+        daysOff()
+        for (back in 0L..55L) known(back, listOf(0, 0, 1, 2, 2)[(back % 5).toInt()])
+        val habits = listOf(
+            R.string.traxk_exp_steps, R.string.traxk_exp_stress, R.string.traxk_exp_late_bed, R.string.traxk_exp_cpap,
+            R.string.traxk_diary_factor_nap, R.string.traxk_diary_factor_workout, R.string.traxk_exp_trained,
+        )
+        atEverySize {
+            compared(today) + habits.flatMap { habit ->
+                explain(told(R.string.traxk_exp_title), told(habit))
+                val others = written().dropWhile { it != told(R.string.traxk_exp_confounders) }.count { "100%" in it }
+                assertEquals("what else the nights of ${told(habit)} had", 4, others)
+                tap(activity.getString(R.string.traxk_evidence_show_nights))
+                still().map { "${told(habit)}: $it" }
+            }
+        }
+    }
+
+    /** Eleven days with steps: too few with many of them. Long before, as many nights and nothing known of the days before them. */
+    @Test
+    fun `too little of what nobody had to write down`() {
+        daysOff()
+        val nights = listOf(0L, 1L, 2L, 3L, 4L, 5L, 6L, 7L, 30L, 33L, 38L)
+        for (back in nights) known(back, listOf(0, 0, 1, 2, 2)[(back % 5).toInt()], only = true)
+        val long = today.minusDays(200)
+        for (back in nights) night(200 + back, mark = 3)
+        atEverySize {
+            val few = compared(today)
+            assertSees(told(R.string.traxk_exp_need_more_groups).substringBefore("%"))
+            assertSees(told(R.string.traxk_exp_diary))
+            back()
+            val none = compared(long)
+            assertSees(told(R.string.traxk_exp_unmarked))
+            few + none
+        }
+    }
+
     /** Too few nights, and enough of them with none to hold against another: the last four weeks are days off, and the four before them working days. */
     @Test
     fun `why nights are not compared`() {
@@ -70,7 +117,7 @@ class WholeComparedNightsTest : WholeTexts() {
         go(Route.Sleep(day))
         tap(activity.getString(R.string.ux_sleep_compare))
         val cards = listOf(R.string.traxk_sleep_cmp_title, R.string.traxk_exp_title).map { told(it) }
-        await { cards.all { title -> written().any { it == title } } }
+        assertTrue("one of $cards isn't there", await { cards.all { title -> written().any { it == title } } })
         // Where no habit was marked there are no nights behind it, and nothing to explain.
         val nights = sees(activity.getString(R.string.traxk_evidence_show_nights))
         val open = if (nights) cards else cards.take(1)
@@ -99,6 +146,34 @@ class WholeComparedNightsTest : WholeTexts() {
             if (back % 3 == 1L) put("workouts", "start" to at(17, day = today.minusDays(back)), "end_ts" to at(18, day = today.minusDays(back)), "sport" to STRENGTH, "duration_s" to 3_600)
         }
     }
+
+    /**
+     * The night that ended [back] days ago after a day with little (0), much (2) or neither of everything that nobody has to write down, and as far from the
+     * others in every number. With steps [only] all nights are the same.
+     *
+     * Most nights of a level begin at the same minute, and the others further from the middle one, so that no third ends within a level, whatever the date.
+     */
+    private fun known(back: Long, level: Int, only: Boolean = false) {
+        val some = (back * 5 % 7).toInt()
+        val further = maxOf(0, some - 3) * 4
+        fun of(vararg levels: Int) = levels[level]
+        if (only) night(back, mark = 3) else night(
+            back, hour = of(-70 - further, 10, 95 + further), deep = of(32, 75, 118) + some, rem = of(38, 82, 126) + some, light = of(516, 300, 84) + some * 3, awake = of(18, 61, 104) + some,
+            heart = of(52, 61, 71) + some % 3, hrv = of(58, 40, 22) + some, oxygen = of(97, 94, 91) + some % 2, mark = of(4, 3, 1) + some % 2,
+        )
+        val day = today.minusDays(back + 1)
+        val store = app.features.health.store
+        val steps = listOf(120, 170, 220)[level]
+        store.putMinutes(offset(day), List(56) { MinuteSample(at(8, day = day) + it * 900, heartRate = 70, steps = steps, stress = if (only) null else 20 + 25 * level) })
+        if (only) return
+        store.putCpap(listOf(CpapNight(day, usageMinutes = if (level == 2) 400 else 100)))
+        if (level < 2) return
+        put("workouts", "start" to at(20, day = day), "end_ts" to at(21, day = day), "sport" to STRENGTH, "duration_s" to 3_600)
+        val nap = at(14, day = day)
+        store.putSleep(HealthStore.Sleep(nap, nap + 2_400, offset(day), 0, 40, 0, 0, null, 55, 96, nap = true), listOf(HealthStore.Stage(nap, nap + 2_400, SleepStage.LIGHT)), "nap$nap")
+    }
+
+    private fun offset(day: LocalDate) = zone.rules.getOffset(day.atTime(12, 0)).totalSeconds
 
     /** The night that ended [back] days ago, begun [hour] minutes from midnight, with a [mark] and the [factors] of its diary. */
     private fun night(
