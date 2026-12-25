@@ -265,6 +265,55 @@ class PhoneGpsTest {
         assertFalse(gps.state.value.running)
     }
 
+    /** Carried away, the band falls silent at once. The phone finds out up to a minute and a half later. */
+    @Test
+    fun `out of reach begins with the band's last word, not when the phone finds out`() = runTest {
+        for (after in listOf(8, 50, 90)) {
+            val before = gps()
+            before.onBand(open(sport = INDOOR))
+            before.onBand(status(0))
+            pass(20, before, talking = true)
+            val last = SystemClock.elapsedRealtime().also { link.heardAt = it }
+            pass(after, before)
+            before.onDisconnected()
+            assertEquals("found out $after s after it", last, before.state.value.lostAt)
+            assertEquals("nor does it move when the app is closed meanwhile", last, closedAndOpened(away = 60).state.value.lostAt)
+            link.heardAt = null
+        }
+    }
+
+    @Test
+    fun `a band that says nothing at all has ended nothing`() = runTest {
+        for (sport in listOf(INDOOR, OUTDOOR_RUN)) {
+            val gps = gps()
+            gps.onBand(open(sport))
+            gps.onBand(status(0))
+            pass(20, gps, talking = true)
+            val last = SystemClock.elapsedRealtime().also { link.heardAt = it }
+            pass(95, gps)
+            assertTrue("it may only be out of reach: ${gps.state.value}", gps.state.value.running)
+            assertEquals("no file of it is asked for", 0, finished)
+            gps.onDisconnected()
+            assertEquals(last, gps.state.value.lostAt)
+        }
+    }
+
+    @Test
+    fun `one that says everything but how the workout goes has ended it`() = runTest {
+        for (sport in listOf(INDOOR, OUTDOOR_RUN)) {
+            val gps = gps()
+            gps.onBand(open(sport))
+            gps.onBand(status(0))
+            pass(20, gps, talking = true)
+            repeat(80) {
+                link.heardAt = SystemClock.elapsedRealtime()
+                pass(1, gps)
+            }
+            assertFalse("${gps.state.value}", gps.state.value.running)
+            assertEquals(null, gps.state.value.lostAt)
+        }
+    }
+
     @Test
     fun `a band that goes quiet for a minute ends it`() = runTest {
         val gps = gps()
