@@ -33,6 +33,13 @@
     <string name="disc_usual_daily">%1$s, day by day</string>
     <string name="disc_usual_oxygen">The number is the average recorded for the whole night.</string>
     <string name="disc_usual_how">Each day’s range comes from the %1$d\u00A0weeks before it, without the days you marked as unusual. About nine in ten days fall inside the range, so one in ten outside is ordinary.</string>
+    <!-- Under the average of a week or a month. %1$s is its range: "51 to 53 bpm". -->
+    <string name="usual_average_within">In your usual for an average: %1$s</string>
+    <string name="usual_average_above">Above your usual for an average: %1$s</string>
+    <string name="usual_average_below">Below your usual for an average: %1$s</string>
+    <string name="usual_average_how">The usual for an average comes from the 6\u00A0weeks before its first night, without the ones you marked as unusual. It is narrower than that of a single night, because an average changes less.</string>
+    <string name="usual_average_sleep">For the time asleep, each night counts with the usual of a day like its own: off or worked.</string>
+    <string name="usual_average_nights">Average of the nights: %1$s</string>
     <!-- On the page of the stress, only against the same hours of other days. "Above your usual for the hours measured on days off" -->
     <string name="disc_usual_hours_within">In your usual for the hours measured</string>
     <string name="disc_usual_hours_above">Above your usual for the hours measured</string>

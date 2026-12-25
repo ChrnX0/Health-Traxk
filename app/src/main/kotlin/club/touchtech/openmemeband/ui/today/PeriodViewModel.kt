@@ -17,6 +17,7 @@ import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.StandingDay
 import club.touchtech.openmemeband.protocol.discovery.DayLevel
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -137,6 +138,9 @@ data class PeriodData(val period: Period, val start: LocalDate, val days: List<P
     fun total(pick: (PeriodDay) -> Int?): Int? = days.mapNotNull(pick).takeIf { it.isNotEmpty() }?.sum()
 }
 
+/** What the nights of a week or a month gave of one number, each with what was usual on its morning, and what was [usual] for their average. */
+internal class Vitals(val days: Map<LocalDate, Vital>, val usual: PersonalRange?)
+
 /**
  * Loads weeks and months for the metric detail screens straight from the health store, which adds up
  * the days itself: a month is 40,000 minutes. Results are cached per period and reloaded only when
@@ -166,13 +170,16 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
         }.flowOn(Dispatchers.IO)
     }
 
-    /** What each night of the period gave of [metric], with what was usual on that morning; again when a night, a marked day or a day off changes. */
-    internal fun vitals(metric: NightMetric, period: Period, start: LocalDate): Flow<Map<LocalDate, Vital>> = combine(store.changes, UsualChanges.flow) { _, _ ->
+    /** What the nights of the period gave of [metric]; again when a night, a marked day or a day off changes. */
+    internal fun vitals(metric: NightMetric, period: Period, start: LocalDate): Flow<Vitals> = combine(store.changes, UsualChanges.flow) { _, _ ->
         val last = minOf(period.endOf(start), LocalDate.now())
         val nights = DiscoveryHistory.upTo(getApplication(), store, last, zone, first = start)
-        generateSequence(start) { it.plusDays(1) }.takeWhile { it <= last }.mapNotNull { date ->
-            nights.reading(metric, date.toEpochDay())?.let { date to Vital(metric, it.value, nights.usual(metric, it.day)) }
-        }.toMap()
+        Vitals(
+            generateSequence(start) { it.plusDays(1) }.takeWhile { it <= last }.mapNotNull { date ->
+                nights.reading(metric, date.toEpochDay())?.let { date to Vital(metric, it.value, nights.usual(metric, it.day)) }
+            }.toMap(),
+            nights.usualAverage(metric, start.toEpochDay(), last.toEpochDay()),
+        )
     }.flowOn(Dispatchers.IO)
 
     /** The stress of each day of the period against what is usual in the hours it was read in; again when a reading, a marked day or a day off changes. */
