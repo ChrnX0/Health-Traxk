@@ -5,14 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,13 +17,12 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -44,15 +38,12 @@ import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
-import club.touchtech.openmemeband.ui.components.NoLineBreaks
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
-import club.touchtech.openmemeband.ui.components.asksFor
-import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
-import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -136,37 +127,15 @@ private fun Editor(current: QuickReplies, connected: Boolean, smsGranted: Boolea
                 row { ListRow(title = "“${stringResource(R.string.alerts_answer_reply)}”", subtitle = stringResource(R.string.alerts_qr_answer_row)) }
             }
         }
-        RowGroup {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             fields.forEachIndexed { i, value ->
-                row {
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("${i + 1}", style = Omb.text.figureS, color = c.primary, modifier = Modifier.width(28.dp).forTheEye())
-                        val state = rememberHoistedTextFieldState(value) { fields[i] = it }
-                        val asked = stringResource(R.string.alerts_qr_reply_n, i + 1)
-                        BasicTextField(
-                            state = state,
-                            inputTransformation = NoLineBreaks,
-                            textStyle = Omb.text.rowTitle.copy(color = c.text).typed(),
-                            cursorBrush = SolidColor(c.primary),
-                            keyboardOptions = KeyboardOptions(imeAction = if (i < fields.lastIndex) ImeAction.Next else ImeAction.Done),
-                            modifier = Modifier.weight(1f).asksFor(asked),
-                            decorator = { inner ->
-                                Box {
-                                    if (state.text.isEmpty()) Text(asked, Modifier.forTheEye(), style = Omb.text.rowTitle, color = c.textSecondary)
-                                    inner()
-                                }
-                            },
-                        )
-                    }
-                }
-            }
-            if (!smsGranted) {
-                row { HintRow(stringResource(R.string.alerts_qr_sms_needed), stringResource(R.string.alerts_allow), onAskSms) }
+                OmbField(
+                    stringResource(R.string.alerts_qr_reply_n, i + 1), rememberHoistedTextFieldState(value) { fields[i] = it },
+                    keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = if (i < fields.lastIndex) ImeAction.Next else ImeAction.Done),
+                )
             }
         }
+        if (!smsGranted) RowGroup { row { HintRow(stringResource(R.string.alerts_qr_sms_needed), stringResource(R.string.alerts_allow), onAskSms) } }
         Footnote(stringResource(R.string.qr_limit, slots))
         PillButton(
             stringResource(R.string.alerts_qr_save),

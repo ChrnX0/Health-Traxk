@@ -8,7 +8,8 @@ releases="https://github.com/${GITHUB_REPOSITORY:-ChrnX0/Health-Traxk}/releases/
 while read -r commit; do
   if said="$(curl -fsSL --retry 3 -o "$1" "$releases/debug-$commit/Health-Traxk-debug.apk" 2>&1)"; then
     git log -1 --format="$1: %h of %cs, %s" "$commit"
-    [ -z "${2:-}" ] || curl -fsSL --retry 3 "$releases/debug-$commit/mapping.txt.gz" | gunzip > "$2"
+    # What was published before R8 took part has no such file.
+    [ -z "${2:-}" ] || curl -fsSL --retry 3 "$releases/debug-$commit/mapping.txt.gz" 2> /dev/null | gunzip > "$2" 2> /dev/null || rm -f "$2"
     exit 0
   fi
 done

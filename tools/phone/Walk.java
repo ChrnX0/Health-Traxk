@@ -41,6 +41,10 @@ public class Walk extends Instrumentation {
     private static final String OUT = "(?i)(voltar|back|fechar.*|close.*|alça do painel|drag handle)";
     /** What would leave the pages after it with nothing to show. */
     private static final String ERASES = "(?i).*(apagar|excluir|remover|esquecer|restaurar|desparear|redefinir|sair da conta|erase|delete|remove|forget|restore|unpair|reset|sign out).*";
+    /** How a group says of itself that what is in it isn't on the page. */
+    private static final String FOLDED = "(?i)(fechado|closed)";
+    /** What it writes in a field: right where a number is asked for too. */
+    private static final String TYPED = "7";
     private static final int DEEPEST = 7;
     /** Of a page: nobody knows where the app is, or it closed. */
     private static final int LOST = -1;
@@ -61,7 +65,7 @@ public class Walk extends Instrumentation {
     private final Map<String, List<String>> unfinished = new LinkedHashMap<>();
     /** The pages on which Android has closed the app. */
     private final Set<String> survived = new LinkedHashSet<>();
-    private int presses, lost, closed, kept, notKept;
+    private int presses, lost, closed, kept, changed, notKept;
     private String process = "";
     /** What the screen shows, as of the last look at it. */
     private List<AccessibilityNodeInfo> shown = new ArrayList<>();
@@ -93,8 +97,8 @@ public class Walk extends Instrumentation {
             try (PrintWriter all = new PrintWriter(new File(out, "pressed.txt"), "UTF-8")) {
                 for (String one : pressed) all.println(one);
             }
-            end.putString(REPORT_KEY_STREAMRESULT, String.format(Locale.ROOT, "END pages=%d presses=%d lost=%d closed=%d kept=%d notkept=%d unfinished=%d seconds=%d%n",
-                    pages.size(), presses, lost, closed, kept, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000));
+            end.putString(REPORT_KEY_STREAMRESULT, String.format(Locale.ROOT, "END pages=%d presses=%d lost=%d closed=%d kept=%d changed=%d notkept=%d unfinished=%d seconds=%d%n",
+                    pages.size(), presses, lost, closed, kept, changed, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000));
             finish(Activity.RESULT_OK, end);
         } catch (Throwable error) {
             end.putString(REPORT_KEY_STREAMRESULT, "FAILED " + Log.getStackTraceString(error));
@@ -140,11 +144,28 @@ public class Walk extends Instrumentation {
 
     private AccessibilityNodeInfo find(String what) throws Exception {
         do {
-            for (AccessibilityNodeInfo node : pressable()) if (kind(label(node)).equals(kind(what))) return node;
-            // What a row says of itself under its name changes as the walk presses things.
-            for (AccessibilityNodeInfo node : pressable()) if (row(label(node)).equals(row(what))) return node;
+            AccessibilityNodeInfo found = inView(what);
+            // The app opens with its groups folded, and the walk may have found it in one that it had opened.
+            for (int i = 0; i < 12 && found == null && unfold(); i++) found = inView(what);
+            if (found != null) return found;
         } while (down());
         return null;
+    }
+
+    private AccessibilityNodeInfo inView(String what) {
+        for (AccessibilityNodeInfo node : pressable()) if (kind(label(node)).equals(kind(what))) return node;
+        // What a row says of itself under its name changes as the walk presses things.
+        for (AccessibilityNodeInfo node : pressable()) if (row(label(node)).equals(row(what))) return node;
+        return null;
+    }
+
+    private boolean unfold() {
+        for (AccessibilityNodeInfo node : pressable()) {
+            if (node.getStateDescription() == null || !node.getStateDescription().toString().matches(FOLDED)) continue;
+            click(node);
+            return true;
+        }
+        return false;
     }
 
     private static String row(String label) {
@@ -247,8 +268,11 @@ public class Walk extends Instrumentation {
             int at = where();
             if (at > 0 && at <= depth) return at;
             if (atHome()) return LOST;
+            String left = front() + name();
             ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
             calm();
+            // A page slow to go would have the next Back meant for it leave the page under it, and in the end the app.
+            for (int wait = 0; wait < 5 && left.equals(front() + name()); wait++) calm();
         }
         return LOST;
     }
@@ -256,6 +280,8 @@ public class Walk extends Instrumentation {
     /** Android closes the app while it isn't in front, as it does for want of memory, and the person comes back to it. */
     private int killed(String here, int depth, List<String> path) throws Exception {
         if (where() != depth) return depth;
+        boolean typed = type();
+        List<String> had = seen();
         ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
         calm();
         // It is only then, some seconds after the home screen shows, that Android has kept where the app was, and closes an app for want of memory.
@@ -278,11 +304,60 @@ public class Walk extends Instrumentation {
         int at = where();
         if (at == depth) {
             kept++;
+            compare(here, had, typed);
             return depth;
         }
         notKept++;
         say("NOT KEPT " + here + " | is " + name() + " <- " + String.join(" > ", path));
         return at > 0 ? at : LOST;
+    }
+
+    /** Says what of the page came back other than it was: its place, its day, what was written on it. */
+    private void compare(String here, List<String> had, boolean typed) {
+        List<String> gone = new ArrayList<>();
+        // What the page reads from storage comes some moments after it.
+        for (int wait = 0, same = 0; wait < 10 && same < 3; wait++) {
+            int before = gone.size();
+            gone.clear();
+            gone.addAll(had);
+            seen().forEach(gone::remove);
+            if (gone.isEmpty()) break;
+            same = gone.size() == before ? same + 1 : 0;
+            SystemClock.sleep(200);
+            calm();
+        }
+        if (typed && gone.contains(TYPED)) {
+            notKept++;
+            say("NOT KEPT what was typed on " + here);
+        }
+        // A time that went on or a list one row further is no other page.
+        boolean other = gone.size() * 2 > had.size();
+        if (other) changed++;
+        say((other ? "CHANGED " : "KEPT ") + here + " | " + (had.size() - gone.size()) + " of " + had.size() + " texts" + (gone.isEmpty() ? "" : " | not: " + String.join("; ", gone.subList(0, Math.min(5, gone.size())))));
+    }
+
+    /** Writes something in the first empty field, if the page has one that isn't for a secret: those are lost on purpose. */
+    private boolean type() {
+        for (AccessibilityNodeInfo node : shown) {
+            if (!node.isEditable() || !node.isEnabled() || !node.isVisibleToUser() || node.isPassword()) continue;
+            if (node.getText() != null && node.getText().length() > 0 && !node.isShowingHintText()) continue;
+            Bundle text = new Bundle();
+            text.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, TYPED);
+            node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text);
+            calm();
+            return seen().contains(TYPED);
+        }
+        return false;
+    }
+
+    /** The texts in view, as they are. */
+    private List<String> seen() {
+        List<String> all = new ArrayList<>();
+        for (AccessibilityNodeInfo node : shown) {
+            String said = node.isEditable() && node.getText() != null ? node.getText().toString() : words(node);
+            if (node.isVisibleToUser() && !said.isEmpty()) all.add(said);
+        }
+        return all;
     }
 
     /** What Android knows of the app's page: in which state it is, and whether what it had to keep was kept. */

@@ -253,7 +253,7 @@ private fun Account(state: MyAirSyncer.State, onRead: () -> Unit, onSignOut: () 
     }
     // Asking the same again gets nowhere until the person has done what the banner says.
     if (state.trouble?.stops != true) {
-        PillButton(stringResource(R.string.cpap_read_now), onRead, Modifier.fillMaxWidth(), PillStyle.OUTLINED, enabled = !state.running, icon = R.drawable.ic_sync)
+        PillButton(stringResource(R.string.cpap_read_now), onRead, Modifier.fillMaxWidth(), PillStyle.TONAL, enabled = !state.running, icon = R.drawable.ic_sync)
     }
     PillButton(stringResource(R.string.cpap_sign_out), onSignOut, Modifier.fillMaxWidth(), PillStyle.TEXT)
     Footnote(stringResource(R.string.cpap_sign_out_sub))

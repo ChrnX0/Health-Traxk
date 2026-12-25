@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
+import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -45,7 +46,6 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.health.HealthViewModel
-import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.lists.PickerField
@@ -277,7 +277,7 @@ private fun SessionSheet(
                 }
             }
         }
-        FilledField(stringResource(R.string.traxk_plan_field_note), s.note, { s = s.copy(note = it) })
+        OmbField(stringResource(R.string.traxk_plan_field_note), s.note, { s = s.copy(note = it) }, style = Omb.text.body)
         if (!isNew) {
             ChoicePills(
                 listOf(

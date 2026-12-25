@@ -214,7 +214,7 @@ internal fun NewTodayTab(
                         onRecovery = { sheet = TodaySheet.RECOVERY }, onSteps = { navigator.push(Route.MetricDetail(Metric.STEPS, day)) },
                     )
                     BothEnds(
-                        Modifier.heightIn(min = 48.dp),
+                        Modifier.padding(top = 8.dp),
                         start = { Text(stringResource(R.string.day_section), style = Omb.text.cardTitle, color = Omb.colors.text) },
                         end = { if (!settings.todayList) TextButton(onClick = { legend = true }, Modifier.inLine()) { Text(stringResource(R.string.ribbon_legend_title)) } },
                     )

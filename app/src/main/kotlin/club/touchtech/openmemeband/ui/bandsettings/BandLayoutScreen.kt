@@ -13,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -81,13 +80,13 @@ fun BandLayoutScreen() {
     val menuKey = menuRaw?.contentHashCode()
     val menu = remember(menuKey) { menuRaw?.let { runCatching { BandMenu.read(it) }.getOrNull() } }
     val menuStart = remember(menuKey) { menu?.let(::grouped) }
-    var menuDraft by retain(menuKey) { mutableStateOf(menuStart) }
+    var menuDraft by rememberSaveable(menuKey) { mutableStateOf(menuStart) }
 
     val sportsRaw = lastSent(values[SettingKind.WORKOUT_LIST].takeIf { connected })
     val sportsKey = sportsRaw?.contentHashCode()
     val sports = remember(sportsKey) { sportsRaw?.let { runCatching { WorkoutList.read(it) }.getOrNull() } }
     val sportsStart = remember(sportsKey) { sports?.items?.filter { it.shown }?.map { it.index } }
-    var sportsDraft by retain(sportsKey) { mutableStateOf(sportsStart) }
+    var sportsDraft by rememberSaveable(sportsKey) { mutableStateOf(sportsStart) }
 
     val menuDirty = menuDraft != menuStart
     val sportsDirty = sportsDraft != sportsStart
@@ -161,12 +160,12 @@ fun BandLayoutScreen() {
 }
 
 /**
- * What the band last sent, kept while the connection drops and while the phone is turned, so what was being changed
- * isn't lost. A list that comes back different starts the draft again.
+ * What the band last sent, kept while the connection drops, while the phone is turned and when Android ends the app in the background,
+ * so what was being changed isn't lost. A list that comes back different starts the draft again.
  */
 @Composable
 internal fun lastSent(now: ByteArray?): ByteArray? {
-    val kept = retain { arrayOfNulls<ByteArray>(1) }
+    val kept = rememberSaveable { arrayOfNulls<ByteArray>(1) }
     if (now != null) kept[0] = now
     return kept[0]
 }

@@ -72,7 +72,7 @@ fun FavouriteContactsScreen() {
             PillButton(
                 stringResource(R.string.alerts_fav_open_contacts),
                 onClick = { context.openSafely(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)) },
-                style = PillStyle.OUTLINED,
+                style = PillStyle.TONAL,
             )
         }
     }

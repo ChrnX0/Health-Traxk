@@ -5,8 +5,6 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +23,7 @@ import club.touchtech.openmemeband.health.SyncIntegrations
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.SecretField
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -95,14 +94,10 @@ internal fun SyncIntegrationsPage() {
             Text(stringResource(R.string.traxk_integrations_webhook), style = Omb.text.sheetTitle, color = Omb.colors.text)
             status.host?.let { BodyNote(stringResource(R.string.traxk_integrations_active, it)) }
             BodyNote(stringResource(R.string.traxk_integrations_privacy))
-            OutlinedSecureTextField(
-                state = url,
-                enabled = !saving, isError = invalid, modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                textObfuscationMode = TextObfuscationMode.Hidden,
-                label = { Text(stringResource(R.string.traxk_integrations_url)) },
+            SecretField(
+                stringResource(R.string.traxk_integrations_url), url, enabled = !saving, error = if (invalid) stringResource(R.string.traxk_integrations_invalid) else null,
+                keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
             )
-            if (invalid) BodyNote(stringResource(R.string.traxk_integrations_invalid), error = true)
             PillButton(stringResource(R.string.traxk_integrations_enable), {
                 saving = true
                 scope.launch {

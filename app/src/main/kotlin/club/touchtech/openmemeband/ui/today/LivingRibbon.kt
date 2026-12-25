@@ -182,13 +182,14 @@ private fun Ribbon(
     val tops = RibbonLabels.place(which.map { scale.at(labels[it].item.at) - sizes[it] / 2 }, which.map { sizes[it] }, scale.length)
     val kept = which.mapIndexed { i, label -> Placed(labels[label], tops[i], sizes[label]) }
     val height = maxOf(scale.length, kept.lastOrNull()?.let { it.top + it.size } ?: 0f).dp
-    val hours = generateSequence(scale.start - Math.floorMod(scale.start, 3600L) + 3600L) { it + 3600L }.takeWhile { it < scale.end }
+    // Midnight too, when the ribbon begins there.
+    val hours = generateSequence(scale.start + Math.floorMod(-scale.start, 3600L)) { it + 3600L }.takeWhile { it < scale.end }
         .filter { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).let { t -> t.minute == 0 && t.hour % (if (now != null && it > now) 6 else 3) == 0 } }.toList()
 
     Box(Modifier.fillMaxWidth().height(height).alarmDrag(alarm, kept.firstOrNull { it.label.item.isAlarm }?.let { it.top..it.top + it.size })) {
         hours.forEach { at ->
             Text(
-                clock.at(at), Modifier.offset(y = scale.at(at).dp - noteLine / 2).clearAndSetSemantics {},
+                clock.at(at), Modifier.offset(y = (scale.at(at).dp - noteLine / 2).coerceAtLeast(0.dp)).clearAndSetSemantics {},
                 style = Omb.text.meta, color = c.textSecondary, maxLines = 1,
             )
         }

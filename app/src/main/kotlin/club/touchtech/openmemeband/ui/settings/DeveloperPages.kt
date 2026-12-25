@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,13 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.AdaptiveFields
+import club.touchtech.openmemeband.ui.components.FieldName
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.NumberField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -77,18 +75,6 @@ private fun ShareLogsRow() {
     ) { navigator.push(Route.SettingsSub(SettingsPage.DIAGNOSTICS)) }
 }
 
-/** A field for a number of up to three digits. */
-@Composable
-private fun NumberField(name: String, value: String, modifier: Modifier, onChange: (String) -> Unit) = OutlinedTextField(
-    value = value,
-    onValueChange = { onChange(it.filter(Char::isDigit).take(3)) },
-    label = { Text(name) },
-    singleLine = true,
-    shape = OmbShapes.small,
-    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-    modifier = modifier,
-)
-
 /** Unhandled band messages, decoded field by field, and a request sender. */
 @Composable
 internal fun InspectorPage(setup: SetupViewModel = viewModel(), features: FeaturesViewModel = viewModel()) {
@@ -107,9 +93,9 @@ internal fun InspectorPage(setup: SetupViewModel = viewModel(), features: Featur
             SettingsCard(stringResource(R.string.settings_inspector_send)) {
                 val names = listOf(stringResource(R.string.inspector_type), stringResource(R.string.inspector_subtype))
                 AdaptiveFields(
-                    names, MaterialTheme.typography.bodyLarge, gap = 8.dp, inset = 32.dp,
-                    { NumberField(names[0], type, it) { typed -> type = typed } },
-                    { NumberField(names[1], subtype, it) { typed -> subtype = typed } },
+                    names, FieldName, gap = 8.dp, inset = 32.dp,
+                    { NumberField(names[0], type, { typed -> type = typed }, it, max = 3) },
+                    { NumberField(names[1], subtype, { typed -> subtype = typed }, it, max = 3) },
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PillButton(
