@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
@@ -62,7 +61,6 @@ import club.touchtech.openmemeband.ui.today.readinessReason
 import club.touchtech.openmemeband.ui.today.word
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -124,9 +122,8 @@ internal fun LazyListScope.trainingSection(t: Trends, training: TrainingPage, on
                     { m -> Vo2Tile(vo2, m, beside = stringResource(R.string.trends_recovery)) { onInfo(MetricInfo.VO2) } },
                 )
             } else {
-                val whole = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
-                if (recovery != null) RecoveryTile(recovery, whole) { onInfo(MetricInfo.RECOVERY) }
-                if (vo2 != null) Vo2Tile(vo2, whole) { onInfo(MetricInfo.VO2) }
+                if (recovery != null) RecoveryTile(recovery) { onInfo(MetricInfo.RECOVERY) }
+                if (vo2 != null) Vo2Tile(vo2) { onInfo(MetricInfo.VO2) }
             }
         }
     }
@@ -382,21 +379,44 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
     }
 }
 
+/**
+ * A card with a [figure] and no chart, which shares its line with the one that has the title [beside], or has it for itself. There it begins as the
+ * other cards do; beside another the "?" stands on the figure's line, because on the title's it takes the room that its longest word needs.
+ */
 @Composable
-private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, beside: String? = null, onInfo: () -> Unit) {
+private fun FigureCard(
+    @DrawableRes icon: Int, title: String, iconTint: Color, modifier: Modifier, beside: String?, onInfo: () -> Unit, figure: @Composable () -> Unit, notes: @Composable () -> Unit,
+) {
+    val c = Omb.colors
+    if (beside == null) {
+        Card(c.surfaceContainer, modifier) {
+            TopWithLevel(title, onInfo) {
+                TileTitle(icon, title, iconTint, c.text)
+                figure()
+            }
+            notes()
+        }
+    } else {
+        Column(
+            modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            TileTitle(icon, title, iconTint, c.text, beside)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { figure() }
+                InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
+            }
+            notes()
+        }
+    }
+}
+
+@Composable
+private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier = Modifier, beside: String? = null, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
-    val title = stringResource(R.string.trends_recovery)
-    Column(
-        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        TileTitle(R.drawable.ic_battery_charging, title, c.move, c.text, beside)
-        // Beside the figure: beside the title it takes the room that its longest word needs.
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.trends_hours, r.hours), Modifier.weight(1f), style = tileFigure, color = c.text)
-            InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
-        }
+    val figure = @Composable { Text(stringResource(R.string.trends_hours, r.hours), style = tileFigure, color = c.text) }
+    FigureCard(R.drawable.ic_battery_charging, stringResource(R.string.trends_recovery), c.move, modifier, beside, onInfo, figure) {
         r.asOf?.let { at ->
             val date = Instant.ofEpochSecond(at).atZone(currentZone()).toLocalDate()
             val text = if (date == currentDate()) {
@@ -410,23 +430,17 @@ private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, beside: String
 }
 
 @Composable
-private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier, beside: String? = null, onInfo: () -> Unit) {
+private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier = Modifier, beside: String? = null, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
-    val title = stringResource(R.string.trends_vo2)
-    Column(
-        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        TileTitle(R.drawable.ic_monitor_heart, title, c.heart, c.text, beside)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            // The unit goes under the figure where it has no room beside it. In two lines of its own it left the card too short for the date.
-            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(v.value.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
-                FigureUnit(stringResource(R.string.trends_vo2_unit), Modifier.alignByBaseline())
-            }
-            InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
+    val figure = @Composable {
+        // The unit goes under the figure where it has no room beside it. In two lines of its own it left the card too short for the date.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(v.value.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
+            FigureUnit(stringResource(R.string.trends_vo2_unit), Modifier.alignByBaseline())
         }
+    }
+    FigureCard(R.drawable.ic_monitor_heart, stringResource(R.string.trends_vo2), c.heart, modifier, beside, onInfo, figure) {
         v.rating?.let { Meta(stringResource(R.string.trends_vo2_rating, stringResource(it.label())), c.text) }
         val date = Instant.ofEpochSecond(v.time).atZone(currentZone()).toLocalDate()
         Meta(stringResource(R.string.trends_vo2_measured, dayWord(date, locale, inside = true)), c.textSecondary)

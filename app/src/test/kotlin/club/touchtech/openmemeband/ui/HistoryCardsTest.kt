@@ -120,6 +120,23 @@ class HistoryCardsTest : WholeTexts() {
         }
     }
 
+    /** Beside another card there is no room for the "?" on the title's line, and it stands beside the figure. */
+    @Test
+    fun `a card that has its line to itself begins as the others do`() {
+        val store = app.features.health.store.writableDatabase
+        for ((name, other) in listOf("Tempo de recuperação" to "DELETE FROM vo2max", "VO₂ máximo" to "UPDATE summaries SET recovery_hours = NULL")) {
+            store.delete("vo2max", null, null)
+            store.execSQL("INSERT INTO vo2max (ts, value, level) VALUES (?, ?, ?)", arrayOf<Any>(at(18, 50), 46, 4))
+            store.execSQL(other)
+            history()
+            val title = title(name)
+            val about = nodes().first { inWindow(it) && it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("Sobre $name") }.dp
+            assertEquals("$name: the '?' beside the title", title.center.y, about.center.y, 1f)
+            assertEquals("$name: the figure under the title", figure("Vitalidade · 7 dias").second.top - title("Vitalidade · 7 dias").bottom, figure(name).second.top - title.bottom, 1f)
+            another()
+        }
+    }
+
     /** The card of [name], from edge to edge: the smallest part around its title that is a stop of its own. */
     private fun card(name: String): Rect = title(name).center.let { at ->
         nodes().filter { inWindow(it) && words(it) != name }.map { it.dp }.filter { at in it }.minBy { it.height }
