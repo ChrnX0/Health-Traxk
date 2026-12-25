@@ -28,6 +28,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
@@ -38,6 +39,10 @@ import org.robolectric.Shadows.shadowOf
 class PhoneAlarmScreenTest : InTheMorning() {
     private val band by lazy { SimulatedBand(app) }
     private val wrist get() = band.alarmPage
+
+    /** A new simulated band has an alarm at 06:30, and about that time the app leaves the wrist to it. These tests run at any hour. */
+    @Before
+    fun noAlarmsOfItsOwn() = band.alarms.clear()
 
     private fun allow(yes: Boolean) {
         val listener = ComponentName(app, BandNotificationListener::class.java).flattenToString()
