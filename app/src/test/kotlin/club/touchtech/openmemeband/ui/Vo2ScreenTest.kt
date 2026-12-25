@@ -139,6 +139,7 @@ class Vo2ScreenTest : RealApp() {
         assertSees("Todos os valores")
         fun listed() = texts().count { it.startsWith("Corrida ao ar livre") }
         assertEquals(30, listed())
+        assertEquals("the button beside the list", find("Corrida ao ar livre").boundsInRoot.width, find("Mostrar mais").boundsInRoot.width)
         tap("Mostrar mais")
         assertTrue("${listed()}", await { listed() == 31 })
         assertFalse(sees("Mostrar mais"))
