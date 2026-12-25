@@ -251,7 +251,7 @@ That is total 1 and index 1; the file ID (manual measurement, v2); the reserved 
 - Send 8/5 with `Health.3` = the file's 7-byte ID, **after the raw file is safely stored**. Parsing can be redone later from the stored bytes.
 - **One ack per file.** No ack is sent for the ID list itself.
 - **If the phone never acks,** the file stays on the band and is listed again in the next 8/1 or 8/2 reply. Not acking risks filling the band's storage. Whether the band deletes the oldest unacked files when it is full is **Not yet confirmed on hardware**.
-- **Files still being written** are acked like any other file and fetched again on later syncs. A test Band 10 lists the same all-day sleep file ID again after an ack, and the file keeps growing through the night (**Confirmed on a Band 10**). Store by ID and let a newer copy replace the older one.
+- **Files still being written** are acked like any other file and fetched again on later syncs. A test Band 10 lists the same all-day sleep file ID again after an ack, and the file keeps growing through the night (**Confirmed on a Band 10**). Store by ID and let a newer copy replace the older one. After the night has ended and the file is acked, it isn't listed any more ([spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md) §2.6).
 - Do not request or ack daily subtype 5 (user profile).
 
 ### 4.8 Ordering, concurrency and timeouts
@@ -471,7 +471,7 @@ So opening the app at 3 in the morning would cut the night in two. In the middle
 3. With a multi-ID 8/3, in what order are the files sent, and is there any gap or marker between them?
 4. Typical chunk size on channel 5, and whether the band ever sends channel 5 with opcode 1 (plaintext).
 5. Does today's growing daily-details file keep the same ID all day?
-6. Does the band delete acked files at once? Is there a cap on unacked files, and does it drop the oldest when full?
+6. Does the band delete acked files at once? A finished night is no longer listed (§4.7), which doesn't tell whether it was deleted. Is there a cap on unacked files, and does it drop the oldest when full?
 7. Does the band push anything when new daily data exists that could replace polling?
 8. The RealTimeStats update rate, and the meaning of fields 3 and 5.
 9. Whether 8/1 with reason 0 ends the night on a real band as its program says (§7.1), and how long the band then takes to write that night down.

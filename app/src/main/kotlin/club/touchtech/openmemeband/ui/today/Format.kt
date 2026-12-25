@@ -111,8 +111,8 @@ fun ago(millis: Long, now: Long = System.currentTimeMillis(), short: Boolean = f
 
 private val AFTER_NUMBER = Regex("(?<=\\d) (?=\\p{L})")
 
-/** Metres as kilometres with one decimal: "6.1". */
-fun formatKm(metres: Int): String = "%.1f".format(Locale.getDefault(), metres / 1000.0)
+/** Metres as kilometres: "6.1", or "1,204.0" for months of them. */
+fun formatKm(metres: Int, decimals: Int = 1): String = "%,.${decimals}f".format(Locale.getDefault(), metres / 1000.0)
 
 /** Kilometres walked; [partial] when some of the day's steps have no distance, so there were at least these. */
 @Composable

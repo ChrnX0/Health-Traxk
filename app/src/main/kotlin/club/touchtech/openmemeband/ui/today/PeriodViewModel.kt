@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.DiscoveryHistory
+import club.touchtech.openmemeband.health.PulseLevel
+import club.touchtech.openmemeband.health.PulseLevels
 import club.touchtech.openmemeband.health.StandingCalc
 import club.touchtech.openmemeband.health.StressLevels
 import club.touchtech.openmemeband.health.UsualChanges
@@ -185,6 +187,11 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
     /** The stress of each day of the period against what is usual in the hours it was read in; again when a reading, a marked day or a day off changes. */
     internal fun stress(period: Period, start: LocalDate): Flow<Map<LocalDate, DayLevel>> = combine(store.changes, UsualChanges.flow) { _, _ ->
         StressLevels.of(getApplication(), store, start, minOf(period.endOf(start), LocalDate.now()), zone)
+    }.flowOn(Dispatchers.IO)
+
+    /** The pulse of each day of the period against what is usual; again when a reading, a night, a marked day or a day off changes. */
+    internal fun pulse(period: Period, start: LocalDate): Flow<Map<LocalDate, PulseLevel>> = combine(store.changes, UsualChanges.flow) { _, _ ->
+        PulseLevels.of(getApplication(), store, start, minOf(period.endOf(start), LocalDate.now()), zone)
     }.flowOn(Dispatchers.IO)
 
     private fun start(d: LocalDate) = d.atStartOfDay(zone).toEpochSecond()

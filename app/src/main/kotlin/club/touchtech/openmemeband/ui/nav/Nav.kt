@@ -109,6 +109,9 @@ sealed interface Route : Serializable {
 
     /** The training of each week: of the one [sport], by its name in `Sports`, or of all. */
     data class TrainingWeeks(val sport: String? = null) : Route
+
+    /** The same of each month. It opens on the one that holds [day], or on this one. */
+    data class TrainingMonths(val sport: String? = null, val day: LocalDate? = null) : Route
     data object Symptoms : Route
     data object Discoveries : Route
     data object RibbonField : Route
