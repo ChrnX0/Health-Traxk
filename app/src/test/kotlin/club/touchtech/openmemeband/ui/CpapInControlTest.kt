@@ -97,28 +97,29 @@ class CpapInControlTest : RealCpap() {
     @Test
     fun `whoever deletes their sleep is told that the nights of the CPAP go with it`() {
         val too = "As noites do CPAP do mesmo período também"
-        fun asked(of: String) {
+        fun asked(of: String, how: String) {
             tap(of)
             tap("Apagar dados selecionados")
-            assertSees("Apagar localmente")
+            assertSees("Apagar $how?")
             settle(600)
         }
         sleptInStages(ago = 1)
+        used(ago = 60)
+        app.features.health.store.putStrength(System.currentTimeMillis() / 1000 - 7_200, 1_800)
         open()
         go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
-        asked("Sono")
-        assertFalse("there are none", sees(too))
+        asked("Sono", "1 registro")
+        assertFalse("there are none of the last 30 days", sees(too))
         tap("Cancelar")
         used(ago = 1)
-        used(ago = 60)
         signedIn()
-        asked("Treinos")
+        asked("Treinos", "1 registro")
         assertFalse("the workouts have none", sees(too))
         tap("Cancelar")
-        asked("Sono")
+        asked("Sono", "2 registros")
         assertSees(too)
-        tap("Apagar localmente")
-        assertSees("Registros locais removidos: 2.")
+        tap("Apagar deste celular")
+        assertSees("Registros apagados: 2.")
         fun evenings() = app.features.health.store.cpapSummaries().map { it.evening }
         assertEquals("only the last 30 days", listOf(evening(60)), evenings())
         readAgain()

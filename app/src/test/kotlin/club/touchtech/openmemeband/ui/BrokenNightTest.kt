@@ -1,8 +1,12 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.Context
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.MorningNotification
 import club.touchtech.openmemeband.health.SleepBriefing
+import club.touchtech.openmemeband.health.putSleep
+import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -40,10 +44,29 @@ class BrokenNightTest : InTheMorning() {
         for (back in 1L..7) night(back, "23:00" to "06:30")
         night(0, "23:00" to "03:00")
         MorningNotification.maybeNotifyLatestNight(app, store)
-        assertTrue(told(41081), "3h 30m shorter" in told(41081))
+        assertTrue(told(41081), told(41081).startsWith("You slept 4h 00m, 3h 30m less than usual (7h 30m)."))
         night(0, "04:00" to "06:30")
         MorningNotification.maybeNotifyLatestNight(app, store)
-        assertTrue(told(41081), "1h 00m shorter" in told(41081))
+        assertTrue(told(41081), told(41081).startsWith("You slept 6h 30m, 1h 00m less than usual (7h 30m)."))
+    }
+
+    @Test
+    fun `the morning notice says how long the night was while there is no usual one yet`() {
+        MorningNotification.setEnabled(app, true)
+        night(0, "23:00" to "06:00")
+        MorningNotification.maybeNotifyLatestNight(app, store)
+        assertEquals("You slept 7h 00m. The band recorded 100% of the night.", told(41081))
+    }
+
+    @Test
+    fun `the morning notice counts the stretches the band did not record`() {
+        MorningNotification.setEnabled(app, true)
+        night(0, "23:00" to "07:00")
+        val sent = store.sleeps(at("20:00"), at("09:00")).single()
+        val stages = listOf(sent.start to at("03:00"), at("04:00") to sent.end).map { (from, to) -> HealthStore.Stage(from, to, SleepStage.LIGHT) }
+        store.putSleep(sent.copy(lightMin = 420), stages, "night${sent.start}")
+        MorningNotification.maybeNotifyLatestNight(app, store)
+        assertEquals("You slept 7h 00m. The band recorded 87% of the night, with 1 stretch without data.", told(41081))
     }
 
     @Test

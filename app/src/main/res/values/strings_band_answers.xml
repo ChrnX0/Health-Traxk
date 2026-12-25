@@ -6,7 +6,7 @@
     <string name="band_change_kept">The band kept its earlier value.</string>
     <string name="band_state_refused">The band refused to answer</string>
     <string name="band_state_refused_sub">What it holds is unknown. It may be busy, so try again.</string>
-    <string name="setting_refused_sub">This firmware may not have this option.</string>
+    <string name="setting_refused_sub">This version of the band may not have this option.</string>
     <string name="setting_answer_done">%1$s: the band confirmed.</string>
     <string name="setting_answer_refused">%1$s: the band refused and kept its earlier value.</string>
     <string name="setting_answer_kept">%1$s: the band kept another value.</string>

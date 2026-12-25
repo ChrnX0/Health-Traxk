@@ -78,7 +78,7 @@ class UsualTest : InTheMorning() {
     /** How long the user usually sleeps and from when, as each place tells it. */
     private fun everywhere(): String {
         tellTheMorning()
-        val away = listOf(told(41081).substringBefore(" The night"), told(17).lines().last(), "${onTheBand()} minutes on the band")
+        val away = listOf(told(41081).substringBefore(" The band"), told(17).lines().last(), "${onTheBand()} minutes on the band")
         open()
         tap("Ver medições e referências")
         val hoje = listOf(said("Seu normal", " – "), said("nas 6 semanas anteriores"), said("Hora de dormir "))
@@ -93,7 +93,7 @@ class UsualTest : InTheMorning() {
     }
 
     private val ownNights = """
-        Sleep duration was within your usual (6h 40m to 7h 20m). Sleep started near your usual bedtime.
+        You slept 7h 00m, within your usual (6h 40m to 7h 20m). Sleep started near your usual bedtime.
         Your usual: 6h 40m to 7h 20m (8 nights).
         420 minutes on the band
         Seu normal: 6h 40m – 7h 20m
@@ -225,7 +225,7 @@ class UsualTest : InTheMorning() {
         dropScreen()
         open()
         tap("Recuperação")
-        told["the recovery score"] = "${ends(said("FC em repouso ", "seu normal"))} and ${ends(said("VFC ", "seu normal"))}"
+        told["the recovery score"] = "${ends(said("Frequência em repouso ", "seu normal"))} and ${ends(said("VFC ", "seu normal"))}"
         go(Route.Discoveries)
         told["the discoveries"] = "${ends(said("Repouso: ", "seu normal"))} and ${ends(said("VFC: ", "seu normal"))}"
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
@@ -428,7 +428,7 @@ class UsualTest : InTheMorning() {
         daysOff(0, 1)
         sixWeeks()
         val told = """
-            Sleep duration was within your usual (8h 41m to 9h 19m on days off). Sleep started near your usual bedtime.
+            You slept 9h 00m, within your usual (8h 41m to 9h 19m on days off). Sleep started near your usual bedtime.
             Your usual: 8h 41m to 9h 19m on days off (12 nights).
             540 minutes on the band
             Seu normal: 8h 41m – 9h 19m nas folgas
@@ -486,7 +486,7 @@ class UsualTest : InTheMorning() {
         tap("Comparar com outras noites")
         assertSees("Dias de trabalho (10 noites): dormir 22:00 · ponto médio 01:30 · acordar 05:00")
         assertSees("Dias livres (4 noites): dormir 23:00 · ponto médio 03:30 · acordar 08:00")
-        tap("Ver evidências")
+        tap("Ver os números")
         assertSees("Dormiu às 23:00 · horário habitual 23:00 antes de folgas · noites comparadas: 4")
         // A day of work among them says as much as another of its kind.
         only(today.minusDays(7), works = true)

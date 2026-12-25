@@ -258,7 +258,7 @@ class NightsTest {
     @Test
     fun `each end of a record has its own date`() {
         Locale.setDefault(Locale.forLanguageTag("pt-BR"))
-        val text = sessionText(sleep("2026-12-22T23:40", "2026-12-23T06:39", 400), DateTimeFormatter.ofPattern("HH:mm"))
+        val text = sessionText(sleep("2026-12-22T23:40", "2026-12-23T06:39", 400), DateTimeFormatter.ofPattern("HH:mm")).replace('\u00a0', ' ')
         assertTrue(text, text.indexOf("22") in 0 until text.indexOf("23:40") && text.indexOf("23 ") > text.indexOf("→"))
     }
 

@@ -1,0 +1,63 @@
+package club.touchtech.openmemeband.health
+
+import android.content.Context
+import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
+import java.time.LocalDate
+
+/** A kind of record that can be deleted from this phone. */
+internal enum class RecordKind { SLEEP, WORKOUTS, DIARY, CONNECTIONS }
+
+/** The time whose records are deleted. The [RecordKind.CONNECTIONS] go all at once. */
+internal enum class RecordTime {
+    LAST_7D, LAST_30D, OLDER_90D, ALL;
+
+    /** In Unix seconds. A day more than [now], for a band whose clock ran ahead. */
+    fun seconds(now: Long): LongRange = when (this) {
+        LAST_7D -> now - 7 * DAY..now + DAY
+        LAST_30D -> now - 30 * DAY..now + DAY
+        OLDER_90D -> 0..now - 90 * DAY
+        ALL -> 0..now + DAY
+    }
+
+    /** In days since 1970. */
+    fun days(today: Long): LongRange = when (this) {
+        LAST_7D -> today - 7..today + 1
+        LAST_30D -> today - 30..today + 1
+        OLDER_90D -> Long.MIN_VALUE..today - 90
+        ALL -> Long.MIN_VALUE..Long.MAX_VALUE
+    }
+
+    private companion object {
+        const val DAY = 86_400L
+    }
+}
+
+/** How many records there are of a kind and of a time, and how many of them are nights of the CPAP, which nobody looks for among their sleep. */
+internal class RecordCount(val all: Int, val cpap: Int = 0)
+
+/** The records of a kind and of a time that this phone keeps: how many there are, and their deletion, which can't be undone. */
+internal class LocalRecords(private val context: Context, private val store: HealthStore) {
+    fun count(kind: RecordKind, time: RecordTime): RecordCount = when (kind) {
+        RecordKind.SLEEP -> time.now().let {
+            val cpap = store.countCpapRange(it.first, it.last)
+            RecordCount(store.countSleepRange(it.first, it.last) + RecordingStore.countRange(context, it.first, it.last) + cpap, cpap)
+        }
+        RecordKind.WORKOUTS -> time.now().let { RecordCount(store.countWorkoutsRange(it.first, it.last)) }
+        RecordKind.DIARY -> time.today().let { RecordCount(SleepDiaryStore.countRange(context, it.first, it.last) + DiscoveryStore.countReasons(context, it.first, it.last)) }
+        RecordKind.CONNECTIONS -> RecordCount(ConnectionHistoryStore.list(context).size)
+    }
+
+    /** Returns how many went. */
+    fun delete(kind: RecordKind, time: RecordTime): Int = when (kind) {
+        RecordKind.SLEEP -> time.now().let {
+            store.deleteSleepRange(it.first, it.last) + RecordingStore.deleteRange(context, it.first, it.last) + store.deleteCpapRange(it.first, it.last)
+        }
+        RecordKind.WORKOUTS -> time.now().let { store.deleteWorkoutsRange(it.first, it.last) }
+        RecordKind.DIARY -> time.today().let { SleepDiaryStore.deleteRange(context, it.first, it.last) + DiscoveryStore.deleteReasons(context, it.first, it.last) }
+        RecordKind.CONNECTIONS -> ConnectionHistoryStore.list(context).size.also { ConnectionHistoryStore.clear(context) }
+    }
+
+    private fun RecordTime.now() = seconds(System.currentTimeMillis() / 1000)
+
+    private fun RecordTime.today() = days(LocalDate.now().toEpochDay())
+}

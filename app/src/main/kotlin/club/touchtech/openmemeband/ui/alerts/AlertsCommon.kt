@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -288,18 +289,22 @@ fun TimePickerDialog(minute: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) 
 /** The permissions these screens ask for, each with its own sheet. */
 enum class Perm { NOTIFICATION_ACCESS, POST_NOTIFICATIONS, CONTACTS, CALENDAR, DND }
 
-/** Which sheet is open; [ask] opens one. Show the sheets with [PermissionSheets]. */
-class PermissionFlow {
-    var showing by mutableStateOf<Perm?>(null)
-    internal var pending: Perm? = null
+/** Which sheet is open, and what Android was asked; [ask] opens a sheet. Show the sheets with [PermissionSheets]. */
+class PermissionFlow internal constructor(showing: Perm? = null, internal var pending: Perm? = null) {
+    var showing by mutableStateOf(showing)
 
     fun ask(perm: Perm) {
         showing = perm
     }
+
+    internal companion object {
+        // Android's answer can come to a new screen: the phone was turned with the question open.
+        val Saver = listSaver<PermissionFlow, Perm?>({ listOf(it.showing, it.pending) }, { (showing, pending) -> PermissionFlow(showing, pending) })
+    }
 }
 
 @Composable
-fun rememberPermissionFlow(): PermissionFlow = remember { PermissionFlow() }
+fun rememberPermissionFlow(): PermissionFlow = rememberSaveable(saver = PermissionFlow.Saver) { PermissionFlow() }
 
 /**
  * Shows the open permission sheet and, on Allow, the system prompt or settings page.

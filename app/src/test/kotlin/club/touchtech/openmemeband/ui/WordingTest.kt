@@ -2,9 +2,12 @@ package club.touchtech.openmemeband.ui
 
 import android.content.res.Configuration
 import android.provider.Settings
+import android.text.format.DateUtils
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.AssistantWording
+import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
@@ -17,7 +20,11 @@ import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.datePattern
+import club.touchtech.openmemeband.ui.today.dateTimeText
 import club.touchtech.openmemeband.ui.today.formatMinutes
+import club.touchtech.openmemeband.ui.today.fullDate
+import club.touchtech.openmemeband.ui.today.monthFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,6 +32,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.Period
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -57,6 +65,19 @@ class WordingTest : RealApp() {
         }
     }
 
+    /** In a language that mostly goes with twelve hours: what another app had measured was told by the language, and not by the phone. */
+    @Test
+    fun `a phone on twenty-four hours never reads AM or PM`() {
+        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
+        val at = today.minusDays(1).atTime(19, 10).atZone(zone).toEpochSecond()
+        app.features.health.store.putExternal(listOf(ExternalRow("p", "pressure", at, at, null, 121.0, 78.0, app = "com.cuff")), 1)
+        open("en-rUS")
+        go(Route.OtherAppMetric("pressure"))
+        assertSees("121/78")
+        assertEquals(emptyList<String>(), texts().filter { Regex("\\d\\s(AM|PM)\\b").containsMatchIn(it) })
+        assertSees("19:10")
+    }
+
     @Test
     fun `one night is not one nights`() {
         nights(1)
@@ -70,10 +91,54 @@ class WordingTest : RealApp() {
     @Test
     fun `the month comes first where the language says so`() {
         val day = LocalDate.of(2026, 12, 21)
-        assertEquals("Dec 21", ShortDate.DAY.format(Locale.US).format(day))
-        assertEquals("Mon, Dec 21", ShortDate.WEEKDAY.format(Locale.US).format(day))
-        assertEquals("Dec 21, 2026", ShortDate.YEAR.format(Locale.US).format(day))
-        assertTrue(ShortDate.DAY.format(Locale.forLanguageTag("pt-BR")).format(day).startsWith("21 dez"))
+        assertEquals("Dec\u00A021", ShortDate.DAY.format(Locale.US).format(day))
+        assertEquals("Mon, Dec\u00A021", ShortDate.WEEKDAY.format(Locale.US).format(day))
+        assertEquals("Dec\u00A021, 2026", ShortDate.YEAR.format(Locale.US).format(day))
+        assertTrue(ShortDate.DAY.format(Locale.forLanguageTag("pt-BR")).format(day).startsWith("21\u00A0dez"))
+    }
+
+    /** "21" at the end of a line and "de dez." on the next read as two things. The year may go down, with the word that leads to it. */
+    @Test
+    fun `a date keeps its day and its month on one line`() {
+        val day = LocalDate.of(2026, 12, 21)
+        assertEquals("21\u00A0de\u00A0dez. de\u00A02026", fullDate(Locale.forLanguageTag("pt-BR")).format(day))
+        assertEquals("Dec\u00A021, 2026", fullDate(Locale.US).format(day))
+        assertEquals("21\u00A0Dec 2026", fullDate(Locale.UK).format(day))
+        assertEquals("21.12.2026", fullDate(Locale.GERMANY).format(day))
+        assertEquals("2026/12/21", fullDate(Locale.JAPAN).format(day))
+        fun said(locale: Locale, fields: String) = DateTimeFormatter.ofPattern(datePattern(locale, fields), locale).format(day)
+        assertEquals("seg., 21\u00A0de\u00A0dez.", said(Locale.forLanguageTag("pt-BR"), "EEEdMMM"))
+        assertEquals("Mon, Dec\u00A021", said(Locale.US, "EEEdMMM"))
+    }
+
+    /** "Melhor dia · qua." and then "24" alone on the next line. */
+    @Test
+    fun `a day of the week keeps its number`() {
+        val day = LocalDate.of(2026, 12, 21)
+        assertEquals("seg.\u00A021", ShortDate.IN_PERIOD.format(Locale.forLanguageTag("pt-BR")).format(day))
+        assertEquals("Mon\u00A021", ShortDate.IN_PERIOD.format(Locale.US).format(day))
+    }
+
+    @Test
+    fun `a month has its year as the language writes it`() {
+        val day = LocalDate.of(2026, 12, 1)
+        assertEquals("dezembro de\u00A02026", monthFormat(Locale.forLanguageTag("pt-BR")).format(day))
+        assertEquals("dez. de\u00A02026", monthFormat(Locale.forLanguageTag("pt-BR"), short = true).format(day))
+        assertEquals("December 2026", monthFormat(Locale.US).format(day))
+        assertEquals("Dec 2026", monthFormat(Locale.US, short = true).format(day))
+    }
+
+    @Test
+    fun `a date that Android writes keeps them too`() {
+        val at = LocalDate.of(2025, 12, 21).atTime(14, 15).atZone(zone).toInstant().toEpochMilli()
+        fun said(vararg flags: Int) = dateTimeText(app, at, flags.fold(DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME) { all, flag -> all or flag })
+        open()
+        assertEquals("21\u00A0de\u00A0dezembro de\u00A02025 às 14:15", said())
+        assertEquals("21\u00A0de\u00A0dez. de\u00A02025, 14:15", said(DateUtils.FORMAT_ABBREV_MONTH))
+        assertEquals("21\u00A0de\u00A0dez., 14:15", said(DateUtils.FORMAT_ABBREV_MONTH, DateUtils.FORMAT_NO_YEAR))
+        // Where the day is another one, on the other side of the world.
+        val short = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR
+        assertEquals("22\u00A0de\u00A0dez., 02:15", dateTimeText(app, at, short, "Asia/Tokyo"))
     }
 
     @Test

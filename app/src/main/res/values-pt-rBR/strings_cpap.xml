@@ -63,7 +63,7 @@
     <string name="cpap_use">Tempo de uso</string>
     <string name="cpap_events_hour">Eventos por hora</string>
     <string name="cpap_hour_by_hour">Hora a hora</string>
-    <string name="cpap_hour_by_hour_sub">Cada pausa, a máscara e as fases do sono</string>
+    <string name="cpap_hour_by_hour_sub">Cada pausa, a máscara e os estágios do sono</string>
     <string name="cpap_with">Noites com o CPAP</string>
     <string name="cpap_use_mean">Uso médio</string>
     <string name="cpap_use_chart">Tempo de uso de cada noite</string>
@@ -100,8 +100,8 @@
     <string name="cpap_rera_sub">Um esforço crescente para respirar, que termina em um breve despertar. Não entra nos eventos por hora.</string>
     <string name="cpap_other_sub">O app não conhece este nome, que veio assim do myAir.</string>
 
-    <!-- As pausas em cada fase do sono -->
-    <string name="cpap_by_stage">Em cada fase do sono</string>
+    <!-- As pausas em cada estágio do sono -->
+    <string name="cpap_by_stage">Em cada estágio do sono</string>
     <plurals name="cpap_events">
         <item quantity="one">%1$d\u00A0evento</item>
         <item quantity="many">%1$d\u00A0eventos</item>
@@ -117,10 +117,10 @@
     <string name="cpap_mask_off">sem a máscara</string>
     <string name="cpap_hourless">Sem hora</string>
     <string name="cpap_outside">Fora do sono da pulseira</string>
-    <string name="cpap_no_stages">A pulseira não registrou fases do sono nestas horas.</string>
+    <string name="cpap_no_stages">A pulseira não registrou os estágios do sono nestas horas.</string>
     <string name="cpap_how_chart">Cada barra é um evento, na hora em que começou: quanto mais alta, mais tempo ele durou. A mais alta é de um minuto ou mais.</string>
-    <string name="cpap_how_stage">O tempo de cada fase é o que a máscara ficou no rosto nela. Só entram os eventos que o CPAP conta por hora.</string>
-    <string name="cpap_how_clock">A hora dos eventos é a do relógio do CPAP, e a das fases do sono, a da pulseira. Se os dois não batem, um evento pode aparecer na fase vizinha.</string>
+    <string name="cpap_how_stage">O tempo de cada estágio é o que a máscara ficou no rosto nele. Só entram os eventos que o CPAP conta por hora.</string>
+    <string name="cpap_how_clock">A hora dos eventos é a do relógio do CPAP, e a dos estágios do sono, a da pulseira. Se os dois não batem, um evento pode aparecer no estágio vizinho.</string>
 
     <!-- Os números da noite -->
     <string name="cpap_numbers">Os números do CPAP</string>
