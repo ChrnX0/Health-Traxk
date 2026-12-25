@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.data
 
+import android.os.SystemClock
 import club.touchtech.openmemeband.protocol.session.BandEvent
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,12 @@ interface BandLink {
 
     /** The address of the band that is logged in now, or null. */
     val readyAddress: String?
+
+    /**
+     * When the band last said anything, on [SystemClock.elapsedRealtime]; null before it ever did. The link ends up to a minute
+     * and a half after that, because it takes the phone so long to find out that a band carried away says nothing any more.
+     */
+    val heardAt: Long?
 
     /** Activity-file traffic from channel 5: whole files, chunk progress and dropped files. */
     val activity: SharedFlow<BandEvent>
@@ -40,3 +47,6 @@ interface BandLink {
     /** Asks for the battery level; the answer shows up in [state]. */
     fun refreshBattery()
 }
+
+/** Up to when what the band told holds, seen at [now]: it may be out of reach since, and nobody knows it yet. */
+fun BandLink.lastHeard(now: Long = SystemClock.elapsedRealtime()): Long = heardAt?.coerceAtMost(now) ?: now

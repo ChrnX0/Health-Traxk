@@ -761,9 +761,6 @@
     <string name="traxk_trend_week_avg">média de %1$s por dia</string>
     <string name="traxk_trend_mixed_quarter">As metas variaram ao longo do trimestre.</string>
     <string name="traxk_trend_steady_quarter">Estável durante todo o trimestre</string>
-    <string name="traxk_trend_below_quarter">%1$d abaixo das 13\u00A0semanas anteriores</string>
-    <string name="traxk_trend_above_quarter">%1$d acima das 13\u00A0semanas anteriores</string>
-    <string name="traxk_trend_same_quarter">O mesmo que nas 13\u00A0semanas anteriores</string>
     <string name="traxk_patterns_title">Sua rotina</string>
     <string name="traxk_patterns_against">Em comparação com os %1$d\u00A0dias anteriores</string>
     <string name="traxk_patterns_steady">Sem mudança clara em relação aos %1$d\u00A0dias anteriores.</string>

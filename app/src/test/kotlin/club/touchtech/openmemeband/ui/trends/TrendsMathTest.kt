@@ -20,7 +20,7 @@ class TrendsMathTest {
         val days = TrendWindow.weeks(today, 0, DayOfWeek.MONDAY).days
         return TrendPage(
             Trends(TrendRange.WEEK, days.last(), days.map { day(it, steps[it], sleep[it]) }, today),
-            days.map { workouts[it] ?: 0 }, days.map { null }, days.map { null }, null,
+            days.map { workouts[it] ?: 0 }, days.map { null }, days.map { null },
         )
     }
 
