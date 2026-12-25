@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.omron
 
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
@@ -20,6 +21,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.robolectric.RuntimeEnvironment
@@ -27,6 +29,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.annotation.RealObject
+import org.robolectric.shadows.ShadowBluetoothAdapter
 import org.robolectric.shadows.ShadowBluetoothGatt
 import org.robolectric.util.ReflectionHelpers
 
@@ -34,7 +37,8 @@ import org.robolectric.util.ReflectionHelpers
  * A [device] as the Bluetooth of an Android phone has it: whoever connects to its address gets a link that behaves as a phone's does. What the
  * phone does here was read in Android 15's and 17's own code (`BluetoothGatt`, in the images that the tests run on): it takes one thing at a
  * time and answers it later; when the device refuses something because the two aren't paired, Android pairs, does it again by itself, and only
- * then tells the app; and nobody is told of what was going on when the link ended. How it [mends] a pairing was seen on an emulator with Android 17.
+ * then tells the app; and nobody is told of what was going on when the link ended. How it [mends] a pairing was seen on an emulator with Android
+ * 17, and so was where its question opens ([askedInFront]).
  */
 internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope) {
     /** The device as Android gives it to an app. */
@@ -62,6 +66,30 @@ internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope)
 
     /** It hangs up when the pairing fails. */
     @Volatile var leavesUnpaired = false
+
+    /**
+     * Where Android's last question about pairing opened: in front of the app if the phone looked for devices of every kind in the minute before,
+     * and otherwise among the notifications, for the person to find. Null while it asked nothing.
+     */
+    @Volatile var askedInFront: Boolean? = null
+
+    /** How long after it is told to Android begins to look for devices of every kind. Null: it refuses to. */
+    @Volatile var looksAfter: Long? = 120L
+
+    /** How many times it did. */
+    @Volatile var looked = 0
+    private var minute: Job? = null
+
+    /** Android looked for devices of every kind, and it is over. */
+    fun phoneLooked() {
+        looked++
+        minute?.cancel()
+        minute = scope.launch { delay(60_000) }
+    }
+
+    fun asks() {
+        askedInFront = minute?.isActive == true
+    }
 
     /** Android finds by itself that the device lost its half of the bond, as soon as they connect, and pairs again. Android 17 does. */
     @Volatile var mends = false
@@ -165,12 +193,55 @@ internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope)
         val BATTERY_LEVEL: UUID = standard(0x2A19)
         val SWITCH: UUID = standard(0x2902)
 
+        val adapter: BluetoothAdapter get() = RuntimeEnvironment.getApplication().getSystemService(BluetoothManager::class.java).adapter
+
         /** Who searches with this phone. */
-        fun searches(): Set<ScanCallback> =
-            RuntimeEnvironment.getApplication().getSystemService(BluetoothManager::class.java).adapter.bluetoothLeScanner?.let { shadowOf(it).scanCallbacks }.orEmpty()
+        fun searches(): Set<ScanCallback> = adapter.bluetoothLeScanner?.let { shadowOf(it).scanCallbacks }.orEmpty()
 
         private fun standard(number: Int): UUID = UUID.fromString("%08x-0000-1000-8000-00805f9b34fb".format(number))
     }
+}
+
+/**
+ * Android's own search for devices of every kind. It begins and ends a moment after it is told to, and who tells it to stop before it began
+ * isn't heard: then it goes on for 12 seconds. With no [OmronInReach] it is Robolectric's own.
+ */
+@Implements(BluetoothAdapter::class)
+internal class ShadowPhoneSearch : ShadowBluetoothAdapter() {
+    @Volatile private var on = false
+    private val reach get() = OmronInReach.near.values.firstOrNull()
+
+    @Implementation
+    override fun startDiscovery(): Boolean {
+        val reach = reach ?: return super.startDiscovery()
+        val after = reach.looksAfter ?: return false
+        reach.scope.launch {
+            delay(after)
+            on = true
+            delay(12_000)
+            stop()
+        }
+        return true
+    }
+
+    @Implementation
+    override fun cancelDiscovery(): Boolean {
+        val reach = reach ?: return super.cancelDiscovery()
+        if (on) reach.scope.launch {
+            delay(120)
+            stop()
+        }
+        return true
+    }
+
+    private fun stop() {
+        if (!on) return
+        on = false
+        OmronInReach.near.values.forEach { it.phoneLooked() }
+    }
+
+    @Implementation
+    override fun isDiscovering(): Boolean = if (reach == null) super.isDiscovering() else on
 }
 
 /**
@@ -213,6 +284,8 @@ internal class ShadowOmronGatt : ShadowBluetoothGatt() {
         this.callback = callback
         val reach = OmronInReach.near[real.device.address] ?: return
         check(reach.links.none { it.linked }) { "two links with one device" }
+        // Android's documents say not to: the phone has one radio, and that search takes nearly all of it.
+        check(!OmronInReach.adapter.isDiscovering) { "a link while Android still looks for devices" }
         this.reach = reach
         reach.links += this
         listed = true
@@ -360,6 +433,7 @@ internal class ShadowOmronGatt : ShadowBluetoothGatt() {
 
     private suspend fun pair(reach: OmronInReach): Int {
         reach.bond = BluetoothDevice.BOND_BONDING
+        reach.asks()
         delay(if (reach.person == null) 30_000 else reach.thinks)
         if (linked && reach.person == true) {
             reach.bond = BluetoothDevice.BOND_BONDED
@@ -375,6 +449,7 @@ internal class ShadowOmronGatt : ShadowBluetoothGatt() {
     /** Once the person agrees, Android takes its old half apart, and for a moment there is none. Without a yes it keeps it, ends the link and tells the apps. */
     private suspend fun mend(reach: OmronInReach) {
         reach.bond = BluetoothDevice.BOND_BONDING
+        reach.asks()
         delay(if (reach.person == null) 30_000 else reach.thinks)
         if (!linked) return
         if (reach.person != true) {

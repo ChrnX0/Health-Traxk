@@ -381,7 +381,7 @@ internal class PretendAir(private val scope: CoroutineScope) : OmronAir {
         }
     }
 
-    override suspend fun connect(address: String, asking: (Boolean) -> Unit): OmronLink {
+    override suspend fun connect(address: String, pairs: Boolean, asking: (Boolean) -> Unit): OmronLink {
         delay(400)
         val device = calling.firstOrNull { it.mac == address } ?: throw OmronError(OmronTrouble.LOST, "it went away")
         check(links.none { it.up && it.device === device }) { "two links with one device, whose answers would mix" }

@@ -180,10 +180,10 @@ internal class OmronReader(
     }
 
     private suspend fun pair(near: OmronNear, told: (OmronStep) -> Unit, taken: () -> Unit): OmronEntry =
-        connect(near.address, told).use { link -> pair(near, OmronSession(link, model, ::here), told, taken) }
+        connect(near.address, pairs = true, told).use { link -> pair(near, OmronSession(link, model, ::here), told, taken) }
 
-    private suspend fun connect(address: String, told: (OmronStep) -> Unit): OmronLink =
-        air.connect(address) { asking -> told(if (asking) OmronStep.Asking else OmronStep.Connecting) }
+    private suspend fun connect(address: String, pairs: Boolean, told: (OmronStep) -> Unit): OmronLink =
+        air.connect(address, pairs) { asking -> told(if (asking) OmronStep.Asking else OmronStep.Connecting) }
 
     private suspend fun pair(near: OmronNear, session: OmronSession, told: (OmronStep) -> Unit, taken: () -> Unit): OmronEntry {
         val name = session.model()
@@ -348,7 +348,7 @@ internal class OmronReader(
         told(OmronStep.Looking)
         val near = listening { it.address == paired.address } ?: throw notFound()
         told(OmronStep.Connecting)
-        val read = connect(paired.address, told).use { link -> OmronSession(link, model, ::here).read(paired.key, people, told) }
+        val read = connect(paired.address, pairs = false, told).use { link -> OmronSession(link, model, ::here).read(paired.key, people, told) }
         return OmronEntry.Who(read, mark(paired.address), near.call?.clockSet != false)
     }
 

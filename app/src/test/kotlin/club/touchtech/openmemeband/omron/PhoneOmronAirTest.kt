@@ -156,6 +156,67 @@ class PhoneOmronAirTest {
         assertSame(near.heardAs, near.links.single().of)
     }
 
+    // --- Android's question ---
+
+    private suspend fun pairing(near: OmronInReach) = air.connect(near.device.mac, pairs = true).use { it.listen(OmronEar.FIRST, true) }
+
+    /** Among the notifications it ends after half a minute, and whoever has the device in the hand and the app in front may not see it. */
+    @Test
+    fun `Android asks about the pairing in front of the app`() = runTest {
+        val near = OmronInReach(scale, backgroundScope).appear()
+        pairing(near)
+        assertEquals(true, near.askedInFront)
+        assertEquals("once is enough", 1, near.looked)
+        // The phone may still know a device that forgot it, and then Android asks too.
+        near.knowsThePhone = false
+        near.mends = true
+        near.askedInFront = null
+        delay(120_000)
+        pairing(near)
+        assertEquals(true, near.askedInFront)
+    }
+
+    /** The device waits a few seconds only for whoever it knows. */
+    @Test
+    fun `where nothing will be asked nobody waits for that`() = runTest {
+        val near = OmronInReach(scale, backgroundScope).appear()
+        near.bond = BluetoothDevice.BOND_BONDED
+        near.knowsThePhone = true
+        air.connect(scale.mac).use { it.listen(OmronEar.FIRST, true) }
+        assertEquals(listOf(0, null), listOf(near.looked, near.askedInFront))
+        // In the phone's settings anybody can take a device out.
+        near.bond = BluetoothDevice.BOND_NONE
+        air.connect(scale.mac).use { it.listen(OmronEar.FIRST, true) }
+        assertEquals(true, near.askedInFront)
+    }
+
+    @Test
+    fun `a phone that won't look for devices pairs all the same`() = runTest {
+        for (after in listOf(null, 5_000L)) {
+            val near = OmronInReach(scale, backgroundScope).appear()
+            near.looksAfter = after
+            pairing(near)
+            assertEquals("$after", BluetoothDevice.BOND_BONDED, near.bond)
+            assertEquals("$after", false, near.askedInFront)
+        }
+        shadowOf(application).denyPermissions(Manifest.permission.BLUETOOTH_SCAN)
+        val near = OmronInReach(scale, backgroundScope).appear()
+        pairing(near)
+        assertEquals(BluetoothDevice.BOND_BONDED, near.bond)
+    }
+
+    @Test
+    fun `whoever leaves in that moment leaves no search behind`() = runTest {
+        for (after in listOf(50L, 150L, 250L)) {
+            val near = OmronInReach(scale, backgroundScope).appear()
+            val leaves = launch { pairing(near) }
+            delay(after)
+            leaves.cancelAndJoin()
+            delay(1_000)
+            assertEquals("$after", false, adapter.isDiscovering)
+        }
+    }
+
     // --- what stands in the way ---
 
     @Test
@@ -225,6 +286,7 @@ class PhoneOmronAirTest {
             val person = if (device === scale) 2 else 1
             val entry = reader.pair { }
             assertTrue("$entry", entry is OmronEntry.Who)
+            assertEquals(true, reach.askedInFront)
             assertNull(reader.choose(entry as OmronEntry.Who, person))
             assertEquals(1, reader.state.value.brought)
 

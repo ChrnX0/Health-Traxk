@@ -70,7 +70,7 @@ internal class PhoneOmronAir(private val context: Context) : OmronAir {
         }
     }
 
-    override suspend fun connect(address: String, asking: (Boolean) -> Unit): OmronLink =
+    override suspend fun connect(address: String, pairs: Boolean, asking: (Boolean) -> Unit): OmronLink =
         GattOmronLink.to(heard[address] ?: adapter?.getRemoteDevice(address) ?: throw off(), context, asking)
 
     private fun ready() {
