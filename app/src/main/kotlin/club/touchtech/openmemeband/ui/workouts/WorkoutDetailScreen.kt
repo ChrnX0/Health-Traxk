@@ -66,6 +66,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutComparison
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.FirstLineIcon
 import club.touchtech.openmemeband.ui.components.FitText
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -75,6 +76,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.TextButton
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.WholeText
@@ -342,8 +344,8 @@ internal fun Card(content: @Composable () -> Unit) {
 
 @Composable
 internal fun CardHead(title: String, note: String?, icon: Int? = null, iconTint: Color = Omb.colors.text) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) Icon(painterResource(icon), null, Modifier.padding(end = 6.dp).size(18.dp), tint = iconTint)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (icon != null) FirstLineIcon(icon, iconTint, Omb.text.rowTitle)
         TextWithSide(
             Modifier.weight(1f), below = 0.dp, oneLine = largeText, under = Alignment.Start,
             side = { if (note != null) Text(note, style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.textSecondary) },
@@ -708,12 +710,9 @@ private fun ExportCard(
         Modifier.fillMaxWidth().clip(shape).border(BorderStroke(1.dp, c.textSecondary.copy(alpha = 0.3f)), shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (saved) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(painterResource(R.drawable.ic_check_circle), null, Modifier.size(18.dp), tint = c.onMintContainer)
-                Text(stringResource(R.string.workouts_saved_hc), style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text)
-            }
-        }
+        if (saved) TextWithIcon(
+            R.drawable.ic_check_circle, c.onMintContainer, stringResource(R.string.workouts_saved_hc), Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), c.text,
+        )
         if (hasRoute) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.traxk_route_privacy_title), style = Omb.text.rowSub, color = c.text)

@@ -55,6 +55,7 @@ import club.touchtech.openmemeband.ui.components.PageCards
 import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.TableRow
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
@@ -220,10 +221,7 @@ private fun DaysCard(week: ActiveWeek) {
             LegendItem(c.move.copy(alpha = MODERATE_ALPHA), stringResource(R.string.active_moderate))
             LegendItem(c.move, stringResource(R.string.active_vigorous))
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(painterResource(R.drawable.ic_fitness_center), null, Modifier.size(20.dp), tint = c.move)
-            Text(strengthText(week.strengthDays), style = Omb.text.rowSub, color = c.text)
-        }
+        TextWithIcon(R.drawable.ic_fitness_center, c.move, strengthText(week.strengthDays), Omb.text.rowSub, c.text)
     }
 }
 

@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.protocol.activity.RestingBurn
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.FigureText
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.components.forTheEye
@@ -45,7 +46,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,12 +61,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -1023,10 +1021,7 @@ internal fun HeroTile(bg: Color, fg: Color, icon: Int, label: String, value: Str
         modifier.clip(OmbShapes.group).background(bg).saidAsOne().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(Modifier.nameOfCell(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(icon), null, Modifier.size(18.dp), tint = fg)
-            Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = fg)
-        }
+        TextWithIcon(icon, fg, label, Omb.text.chip.copy(fontWeight = FontWeight.Bold), fg, Modifier.nameOfCell())
         FigureText(value, OmbType.figureHero, fg, maxLines = 1)
         Spacer(Modifier.weight(1f))
         Text(meta, style = noteStyle(), color = fg)
@@ -1223,10 +1218,7 @@ internal fun OxygenHero(title: String, average: Int?, lowest: Int?, lowestNote: 
         },
     ) {
         Column(Modifier.saidAsOne()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(painterResource(R.drawable.ic_water_drop), null, Modifier.size(18.dp), tint = c.onWaterContainer)
-                Text(title, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.onWaterContainer)
-            }
+            TextWithIcon(R.drawable.ic_water_drop, c.onWaterContainer, title, Omb.text.chip.copy(fontWeight = FontWeight.Bold), c.onWaterContainer)
             FigureText(
                 average?.let { stringResource(R.string.today_percent, it) },
                 OmbType.figureXL.copy(fontSize = 64.sp, letterSpacing = (-0.0312).em), c.onWaterContainer, maxLines = 1,

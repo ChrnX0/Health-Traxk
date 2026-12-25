@@ -53,6 +53,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.largeText
@@ -293,11 +294,10 @@ private fun VitalTile(v: Vital, onClick: (() -> Unit)?) {
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.saidAsOne()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(Modifier.nameOfCell(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(v.metric.icon), null, Modifier.size(16.dp), tint = v.metric.tint())
-            Text(stringResource(v.metric.shortTitle), Modifier.weight(1f), style = Omb.text.rowSub, color = c.textSecondary)
-            v.quality?.let { QualityMark(it, label = false) }
-        }
+        TextWithIcon(
+            v.metric.icon, v.metric.tint(), stringResource(v.metric.shortTitle), Omb.text.rowSub, c.textSecondary, Modifier.nameOfCell(), size = 16.dp,
+            end = v.quality?.let { { QualityMark(it, label = false) } },
+        )
         Text(amount(v.metric, v.value), style = Omb.text.figureM, color = c.text)
         if (range != null) {
             RangeBar(v.value, range.low, range.high, v.metric.tint())

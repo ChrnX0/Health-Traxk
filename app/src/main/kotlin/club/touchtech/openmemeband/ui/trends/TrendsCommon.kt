@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.today.ShortDate
@@ -103,13 +104,8 @@ internal fun syncText(status: ActivitySyncer.Status, lower: Boolean): String {
 
 /** A tile's title: 18 dp icon and a 15/800 label, the icon on the label's first line. */
 @Composable
-internal fun TileTitle(@DrawableRes icon: Int, label: String, iconTint: Color, labelColor: Color = iconTint) {
-    val style = Omb.text.tileLabel
-    Row(Modifier.nameOfCell(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.height(lineHeight(style)), contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(18.dp), tint = iconTint) }
-        Text(label, style = style, color = labelColor)
-    }
-}
+internal fun TileTitle(@DrawableRes icon: Int, label: String, iconTint: Color, labelColor: Color = iconTint) =
+    TextWithIcon(icon, iconTint, label, Omb.text.tileLabel, labelColor, Modifier.nameOfCell())
 
 /** A card's [TileTitle] with its [quality]. */
 @Composable

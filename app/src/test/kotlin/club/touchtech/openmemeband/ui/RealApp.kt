@@ -81,6 +81,7 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -949,6 +950,18 @@ abstract class RealApp {
         return Bitmap.createBitmap(at.width.toInt(), at.height.toInt(), Bitmap.Config.ARGB_8888)
             .also { (chart.root as View).draw(Canvas(it).apply { translate(-at.left, -at.top) }) }
     }
+
+    /** The rows in which the icon before [text] is drawn, seen from the line that the text begins on. Between the two lies nothing but their ground. */
+    protected fun Bitmap.iconBeside(text: SemanticsNode, wide: Float = 18f): IntRange {
+        val box = text.boundsInRoot
+        val (gap, from) = listOf(3f, 6f + wide).map { (box.left - it * text.layoutInfo.density.density).toInt().coerceAtLeast(0) }
+        val drawn = (box.top.toInt() until box.bottom.toInt()).filter { y -> (from..gap).any { !near(getPixel(it, y), getPixel(gap, y)) } }
+        assertTrue("nothing is drawn beside '${words(text)}'", drawn.isNotEmpty())
+        return drawn.first()..drawn.last()
+    }
+
+    /** The edge of a shape in the colour of its ground is a shade off, which no eye sees. */
+    protected fun near(one: Int, other: Int) = listOf(16, 8, 0).all { abs((one shr it and 0xFF) - (other shr it and 0xFF)) < 2 }
 
     /** The window at the front as it is drawn. */
     protected fun screen(): Bitmap = windows().last().let { front -> Bitmap.createBitmap(front.width, front.height, Bitmap.Config.ARGB_8888).also { front.draw(Canvas(it)) } }

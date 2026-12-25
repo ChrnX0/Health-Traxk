@@ -178,6 +178,7 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.position
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbDialog
@@ -1621,10 +1622,7 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
 private fun VitalTile(icon: Int, value: String?, label: String, tint: Color) {
     val c = Omb.colors
     Column(Modifier.clip(OmbShapes.group).background(c.surfaceContainer).saidAsOne().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.nameOfCell(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(icon), null, Modifier.size(16.dp), tint = tint)
-            Text(label, style = Omb.text.rowSub, color = c.textSecondary)
-        }
+        TextWithIcon(icon, tint, label, Omb.text.rowSub, c.textSecondary, Modifier.nameOfCell(), size = 16.dp)
         FigureText(value, Omb.text.figureM, c.text)
     }
 }
