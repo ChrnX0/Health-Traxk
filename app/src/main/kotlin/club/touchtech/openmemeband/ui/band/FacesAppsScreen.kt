@@ -87,8 +87,10 @@ import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithAction
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.features.tellsEndOf
@@ -312,10 +314,10 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
         }
         // Only when the band is too low for big files.
         if ((lastBattery ?: 100) <= 20) item(key = "battery") {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
-                Icon(painterResource(R.drawable.ic_battery_charging), null, Modifier.size(16.dp), tint = Omb.colors.textSecondary)
-                Text(stringResource(R.string.band_battery_note), style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = Omb.colors.textSecondary)
-            }
+            TextWithIcon(
+                R.drawable.ic_battery_charging, Omb.colors.textSecondary, stringResource(R.string.band_battery_note),
+                Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), Omb.colors.textSecondary, Modifier.onPage(), size = 16.dp,
+            )
         }
     }
 

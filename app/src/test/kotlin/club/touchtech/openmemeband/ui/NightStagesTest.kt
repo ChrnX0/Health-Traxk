@@ -143,18 +143,16 @@ class NightStagesTest : InTheMorning() {
         resting(0, 70)
         slept(0, rem = 40, oxygen = 88)
         page()
-        assertSees("O que destoou: Sono REM")
+        assertSees("Sono REM abaixo do seu normal, 40 min.")
+        // "O que destoou:" began each of them.
         assertEquals(
-            listOf(
-                "O que destoou: Oxigênio dormindo abaixo do seu normal, 88%.",
-                "O que destoou: Coração em repouso acima do seu normal, 70 bpm.",
-                "O que destoou: Sono REM abaixo do seu normal, 40 min.",
-            ),
-            texts().filter { it.startsWith("O que destoou") }.distinct(),
+            listOf("O que destoou", "Oxigênio dormindo abaixo do seu normal, 88%.", "Coração em repouso acima do seu normal, 70 bpm.", "Sono REM abaixo do seu normal, 40 min."),
+            written().distinct().dropWhile { "destoou" !in it }.take(4),
         )
+        assertEquals(1, written().distinct().count { "destoou" in it })
         back()
         assertSees("O que destoou: Oxigênio dormindo abaixo do seu normal, 88%.")
-        assertEquals("only the first of them on Hoje", 1, texts().filter { "O que destoou" in it }.distinct().size)
+        assertEquals("only the first of them on Hoje", 1, written().distinct().count { "destoou" in it || "do seu normal, " in it })
     }
 
     @Test

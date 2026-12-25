@@ -48,6 +48,7 @@ import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.health.DayData
 import club.touchtech.openmemeband.ui.health.SleepNight
@@ -355,9 +356,7 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score:
             .clickable(role = Role.Button) { navigator.push(Route.Sleep(day)) }.padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(painterResource(R.drawable.ic_bedtime), null, Modifier.size(18.dp), tint = c.onSleepContainer)
-            Text(stringResource(R.string.h_sleep), Modifier.weight(1f), style = Omb.text.cardTitle, color = c.onSleepContainer)
+        TextWithIcon(R.drawable.ic_bedtime, c.onSleepContainer, stringResource(R.string.h_sleep), Omb.text.cardTitle, c.onSleepContainer, Modifier.fillMaxWidth()) {
             Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp), tint = c.onSleepContainer)
         }
         if (night == null) {
