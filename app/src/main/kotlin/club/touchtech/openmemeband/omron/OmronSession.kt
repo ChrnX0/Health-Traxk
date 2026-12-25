@@ -37,15 +37,21 @@ internal class OmronSession(private val link: OmronLink, private val model: Omro
 
     suspend fun model(): String? = link.model()
 
-    /** Gives the device our [key], which takes the place of the one that it has. Its "P" has to be blinking. */
-    suspend fun pair(key: ByteArray) {
+    /**
+     * Gives the device our [key], which takes the place of the one that it has. Its "P" has to be blinking. [taken] is told once it said yes,
+     * also when the person left meanwhile: from then on the device opens to nobody else.
+     */
+    suspend fun pair(key: ByteArray, taken: () -> Unit) {
         link.listen(OmronEar.FIRST)
         delay(if (isScale) 1_000 else 250)
         link.listen(OmronEar.LOCK)
         if (!takesAKey()) throw OmronError(OmronTrouble.NOT_WAITING, "it isn't waiting for a new app")
-        link.knock(OmronLock.newKey(key))
-        // Some models say yes with a number that others say no with. That the key was taken shows when it opens the memory.
-        lockSays(OmronLock.About.NEW_KEY, LOCK_MS) ?: throw OmronError(OmronTrouble.SILENT, "no answer to the new key")
+        withContext(NonCancellable) {
+            link.knock(OmronLock.newKey(key))
+            // Some models say yes with a number that others say no with. That the key was taken shows when it opens the memory.
+            lockSays(OmronLock.About.NEW_KEY, LOCK_MS) ?: throw OmronError(OmronTrouble.SILENT, "no answer to the new key")
+            taken()
+        }
         link.listen(OmronEar.LOCK, on = false)
         link.listen(OmronEar.FIRST, on = false)
         delay(1_000)

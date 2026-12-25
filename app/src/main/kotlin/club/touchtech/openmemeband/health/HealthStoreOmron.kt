@@ -126,6 +126,10 @@ internal fun HealthStore.deleteOmron(model: OmronModel, id: Long) {
 
 private const val IN_RANGE = "at >= ? AND at <= ?"
 
+/** How many measurements of one of them are here. */
+internal fun HealthStore.countOmron(model: OmronModel): Int =
+    readableDatabase.rawQuery("SELECT COUNT(*) FROM ${model.table}", null).use { it.moveToFirst(); it.getInt(0) }
+
 /** How many measurements of both devices [deleteOmronRange] would delete. */
 internal fun HealthStore.countOmronRange(from: Long, to: Long): Int = OmronModel.entries.sumOf { model ->
     readableDatabase.rawQuery("SELECT COUNT(*) FROM ${model.table} WHERE $IN_RANGE", arrayOf(from.toString(), to.toString())).use { it.moveToFirst(); it.getInt(0) }

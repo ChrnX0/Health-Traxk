@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.omron
 
+import club.touchtech.openmemeband.protocol.omron.OmronCall
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import java.time.LocalDateTime
 import java.util.concurrent.CopyOnWriteArrayList
@@ -7,6 +8,8 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 
 /** What can go wrong with one thing asked of the pretend device. */
@@ -35,12 +38,21 @@ internal enum class Mishap {
  * that it was given and to no other, takes a new one only while its "P" blinks, answers in pieces of 16 bytes over four channels, and a scale that
  * is spoken to in another order than the one of the official app doesn't answer and ends on "Err". Paulo's own devices were never read.
  */
-internal class PretendOmron(val model: OmronModel) {
+internal class PretendOmron(val model: OmronModel, val mac: String = if (model == OmronModel.SCALE) "00:5F:BF:12:34:56" else "28:FF:B2:65:43:21") {
     /** The key that it was last given, by any app. */
     @Volatile var key: ByteArray? = null
 
     /** Its "P" blinks: somebody held its button. */
     @Volatile var waitsForApp = false
+
+    /** What it calls itself to whoever is near. */
+    @Volatile var airName: String? = (if (model == OmronModel.SCALE) "BLEsmart_00010109" else "BLEsmart_0000011F") + mac.replace(":", "")
+
+    /** Somebody set its clock. */
+    @Volatile var clockSet = true
+
+    /** Its call has the form that the projects describe. */
+    @Volatile var plainCall = true
 
     /** What it says that its model is. */
     @Volatile var name: String? = if (model == OmronModel.SCALE) "HBF-222T_LA" else "HEM-6232T_LA"
@@ -67,6 +79,9 @@ internal class PretendOmron(val model: OmronModel) {
 
     /** Set by the link: it hangs up by itself some seconds after a scale was told that this is all. */
     var hangUpLater: () -> Unit = {}
+
+    /** Set by a test: something happens just after the phone hangs up. */
+    @Volatile var left: () -> Unit = {}
 
     val memory = ByteArray(0x2000) { -1 }
     private val ears = linkedSetOf<OmronEar>()
@@ -275,32 +290,37 @@ internal class PretendOmron(val model: OmronModel) {
 }
 
 /** The link with a [device] that is near, with nothing of Android between them. */
-internal class PretendOmronLink(private val device: PretendOmron, private val scope: CoroutineScope) : OmronLink {
+internal class PretendOmronLink(val device: PretendOmron, private val scope: CoroutineScope) : OmronLink {
     override val heard = Channel<OmronHeard>(Channel.UNLIMITED)
     override var up = true
         private set
 
     init {
         device.speak = { ear, bytes -> heard.trySend(OmronHeard(ear, bytes)) }
-        device.hangUp = ::close
+        device.hangUp = ::end
         device.hangUpLater = {
             scope.launch {
                 delay(3_000)
-                close()
+                end()
             }
         }
         device.connected()
     }
 
-    override fun close() {
+    private fun end() {
         up = false
         heard.close()
+    }
+
+    override fun close() {
+        end()
+        device.left()
     }
 
     /** Each thing takes the radio a moment. */
     private suspend fun near(what: String = "") {
         delay(15)
-        if (device.mishap(what) == Mishap.GONE) close()
+        if (device.mishap(what) == Mishap.GONE) end()
         if (!up) throw OmronError(OmronTrouble.LOST, "the pretend device hung up")
     }
 
@@ -329,5 +349,33 @@ internal class PretendOmronLink(private val device: PretendOmron, private val sc
         near("battery")
         device.asked += "battery"
         return device.battery
+    }
+}
+
+/** The air around the phone, where a device is heard while it is among those [calling]: somebody pressed its button. */
+internal class PretendAir(private val scope: CoroutineScope) : OmronAir {
+    val calling = CopyOnWriteArrayList<PretendOmron>()
+
+    /** Why the phone can't listen. */
+    @Volatile var trouble: OmronTrouble? = null
+
+    /** How many times somebody began to listen. */
+    @Volatile var listened = 0
+    val links = CopyOnWriteArrayList<PretendOmronLink>()
+
+    override fun calls(): Flow<OmronNear> = flow {
+        listened++
+        while (true) {
+            trouble?.let { throw OmronError(it, "the test wants it so") }
+            for (device in calling) emit(OmronNear(device.mac, device.airName, OmronCall(device.waitsForApp, device.clockSet, 1).takeIf { device.plainCall }))
+            delay(250)
+        }
+    }
+
+    override suspend fun connect(address: String): OmronLink {
+        delay(400)
+        val device = calling.firstOrNull { it.mac == address } ?: throw OmronError(OmronTrouble.LOST, "it went away")
+        check(links.none { it.up && it.device === device }) { "two links with one device, whose answers would mix" }
+        return PretendOmronLink(device, scope).also { links += it }
     }
 }

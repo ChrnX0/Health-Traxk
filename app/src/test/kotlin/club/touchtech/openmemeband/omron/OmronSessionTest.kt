@@ -254,7 +254,7 @@ class OmronSessionTest {
         scale.waitsForApp = true
         scale.weigh(0, now, 70.0)
         val session = visit(scale)
-        session.pair(ourKey)
+        session.pair(ourKey) {}
         assertArrayEquals(ourKey, scale.key)
         assertEquals(listOf("listen first", "listen lock", "may I give a key", "new key", "leave lock", "leave first"), scale.asked)
         assertEquals(1, session.read(ourKey, (0..3).toList()) { _, _ -> }.people.getValue(0).records.size)
@@ -267,7 +267,7 @@ class OmronSessionTest {
         monitor.waitsForApp = true
         monitor.press(1, now, 120, 80, 60)
         val session = visit(monitor)
-        session.pair(ourKey)
+        session.pair(ourKey) {}
         assertEquals(1, session.read(ourKey, listOf(0, 1)) { _, _ -> }.people.getValue(1).records.size)
     }
 
@@ -275,7 +275,7 @@ class OmronSessionTest {
     fun `without a blinking P no key is given, and the other app keeps the device`() = runTest {
         for (device in listOf(scale, monitor)) {
             device.key = theirs
-            assertEquals(OmronTrouble.NOT_WAITING, trouble { visit(device).pair(ourKey) })
+            assertEquals(OmronTrouble.NOT_WAITING, trouble { visit(device).pair(ourKey) {} })
             assertArrayEquals(theirs, device.key)
             assertFalse("${device.asked}", "new key" in device.asked)
         }
@@ -285,7 +285,7 @@ class OmronSessionTest {
     fun `a P that begins to blink a moment later is still in time`() = runTest {
         scale.lockSays = { word -> byteArrayOf(0x82.toByte(), 0x0F).takeIf { word == "may I give a key" && scale.asked.count { it == word } < 4 } }
         scale.waitsForApp = true
-        visit(scale).pair(ourKey)
+        visit(scale).pair(ourKey) {}
         assertArrayEquals(ourKey, scale.key)
     }
 
@@ -293,7 +293,7 @@ class OmronSessionTest {
     fun `a device that says nothing of the new key hasn't taken it for sure`() = runTest {
         scale.waitsForApp = true
         scale.lockSays = { word -> ByteArray(0).takeIf { word == "new key" } }
-        assertEquals(OmronTrouble.SILENT, trouble { visit(scale).pair(ourKey) })
+        assertEquals(OmronTrouble.SILENT, trouble { visit(scale).pair(ourKey) {} })
     }
 
     @Test

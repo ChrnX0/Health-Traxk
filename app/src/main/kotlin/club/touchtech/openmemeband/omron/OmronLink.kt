@@ -33,8 +33,11 @@ internal enum class OmronTrouble {
     NOT_STORED,
 }
 
-/** The [message] is for the log: nothing of the person, of what was measured, of the key or of the device's address. */
-internal class OmronError(val trouble: OmronTrouble, message: String) : Exception(message)
+/**
+ * The [message] is for the log: nothing of the person, of what was measured, of the key or of the device's address. [name] is what the device
+ * calls itself, when it is another model.
+ */
+internal class OmronError(val trouble: OmronTrouble, message: String, val name: String? = null) : Exception(message)
 
 /** Where a device speaks: by the four channels of its memory, in the order of the pieces of an answer, and by its lock. */
 internal enum class OmronEar { FIRST, SECOND, THIRD, FOURTH, LOCK }

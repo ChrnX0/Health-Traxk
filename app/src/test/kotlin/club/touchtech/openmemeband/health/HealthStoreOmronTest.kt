@@ -115,12 +115,16 @@ class HealthStoreOmronTest {
 
     @Test
     fun `those of a stretch of time go together, and are counted before`() {
-        put(weighing("20T07:00", 1), weighing("24T07:05", 7), pressure("20T08:00"), pressure("24T07:08"), pressure("24T09:00"))
+        put(weighing("20T07:00", 1), weighing("24T00:00", 6), weighing("24T23:59", 7), pressure("20T08:00"), pressure("24T07:08"), pressure("24T09:00"))
         val day = at("24T00:00")..at("24T23:59")
-        assertEquals(3, store.countOmronRange(day.first, day.last))
-        assertEquals(3, store.deleteOmronRange(day.first, day.last))
+        assertEquals("the first and the last second count", 4, store.countOmronRange(day.first, day.last))
+        assertEquals(4, store.deleteOmronRange(day.first, day.last))
         assertEquals(0, store.countOmronRange(day.first, day.last))
-        assertEquals(0, put(weighing("24T07:05", 7), pressure("24T07:08"), pressure("24T09:00")))
+        assertEquals(0, put(weighing("24T00:00", 6), weighing("24T23:59", 7), pressure("24T07:08"), pressure("24T09:00")))
+        assertEquals(
+            "each device's are remembered as its own, for a later version that has to tell them apart", mapOf(4 to 2, 5 to 2),
+            store.readableDatabase.rawQuery("SELECT kind, COUNT(*) FROM deleted_records GROUP BY kind", null).use { c -> c.map { it.getInt(0) to it.getInt(1) } }.toMap(),
+        )
         assertEquals(listOf(1) to listOf(20), weighings().map { it.number } to pressures().map { it.at.dayOfMonth })
     }
 
