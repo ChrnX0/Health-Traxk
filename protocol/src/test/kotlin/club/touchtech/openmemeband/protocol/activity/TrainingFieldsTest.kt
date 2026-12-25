@@ -229,4 +229,25 @@ class TrainingFieldsTest {
         assertEquals(Training.vo2Rating(47, 25, 1), Training.vo2Rating(47, 16, 1))
         assertEquals(Training.Vo2Rating.SUPERIOR, Training.vo2Rating(43, 85, 1))
     }
+
+    @Test
+    fun `each vo2 max rating begins at the first whole number that gets it`() {
+        // 38.5, 42.4, 46.4 and 52.5.
+        assertEquals(listOf(39, 43, 47, 53), Training.vo2Starts(45, 1))
+        // 33.0 is a whole number already.
+        assertEquals(listOf(33, 37, 40, 46), Training.vo2Starts(45, 2))
+        for (sex in 1..2) for (age in 15..90) {
+            val starts = Training.vo2Starts(age, sex)
+            assertEquals(Training.Vo2Rating.entries.drop(1), starts.map { Training.vo2Rating(it, age, sex) }, "$age years, sex $sex")
+            assertEquals(Training.Vo2Rating.entries.dropLast(1), starts.map { Training.vo2Rating(it - 1, age, sex) }, "$age years, sex $sex, one less")
+        }
+    }
+
+    @Test
+    fun `the vo2 max ratings are told by the ten years they are of`() {
+        assertEquals(listOf(40..49, 40..49, 50..59), listOf(40, 49, 50).map(Training::vo2Ages))
+        // Nobody younger than 20 nor older than 79 was in the table: they get the nearest.
+        assertEquals(listOf(20..29, 20..29, 70..79, 70..79), listOf(15, 20, 79, 90).map(Training::vo2Ages))
+        for (sex in 1..2) for (age in 15..90) for (same in Training.vo2Ages(age)) assertEquals(Training.vo2Starts(age, sex), Training.vo2Starts(same, sex), "$age and $same years")
+    }
 }

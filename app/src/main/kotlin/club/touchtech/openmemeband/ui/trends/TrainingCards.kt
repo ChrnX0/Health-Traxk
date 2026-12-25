@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,7 +91,7 @@ internal fun effectLevelLabel(level: Int?): Int? = when (level) {
 }
 
 @StringRes
-private fun Training.Vo2Rating.label(): Int = when (this) {
+internal fun Training.Vo2Rating.label(): Int = when (this) {
     Training.Vo2Rating.POOR -> R.string.trends_vo2_poor
     Training.Vo2Rating.FAIR -> R.string.trends_vo2_fair
     Training.Vo2Rating.GOOD -> R.string.trends_vo2_good
@@ -103,9 +104,9 @@ private fun Training.Vo2Rating.label(): Int = when (this) {
 /**
  * The Training section: load, form, Vitality, overnight HRV, recovery and VO₂ max side by side,
  * then readiness last. Full-width cards use uniform tile corners (no bento radii); each card
- * offers an info button explaining what the metric is and how to look at it.
+ * offers an info button explaining what the metric is and how to look at it. The VO₂ max has a page of its own, which [onVo2] opens.
  */
-internal fun LazyListScope.trainingSection(t: Trends, training: TrainingPage, onInfo: (MetricInfo) -> Unit) {
+internal fun LazyListScope.trainingSection(t: Trends, training: TrainingPage, onVo2: () -> Unit, onInfo: (MetricInfo) -> Unit) {
     if (training.isEmpty) return
     item(key = "training_title") { SectionTitle(stringResource(R.string.trends_training)) }
     training.load?.let { load -> item(key = "training_load") { LoadCard(t, training.loadDays, load) { onInfo(MetricInfo.LOAD) } } }
@@ -119,11 +120,11 @@ internal fun LazyListScope.trainingSection(t: Trends, training: TrainingPage, on
             if (recovery != null && vo2 != null) {
                 AdaptiveCards(
                     { m -> RecoveryTile(recovery, m, shared = true) { onInfo(MetricInfo.RECOVERY) } },
-                    { m -> Vo2Tile(vo2, m, shared = true) { onInfo(MetricInfo.VO2) } },
+                    { m -> Vo2Tile(vo2, m, shared = true, onOpen = onVo2) { onInfo(MetricInfo.VO2) } },
                 )
             } else {
                 if (recovery != null) RecoveryTile(recovery) { onInfo(MetricInfo.RECOVERY) }
-                if (vo2 != null) Vo2Tile(vo2) { onInfo(MetricInfo.VO2) }
+                if (vo2 != null) Vo2Tile(vo2, onOpen = onVo2) { onInfo(MetricInfo.VO2) }
             }
         }
     }
@@ -133,9 +134,10 @@ internal fun LazyListScope.trainingSection(t: Trends, training: TrainingPage, on
 // ------------------------------------------------------------------ Cards
 
 @Composable
-private fun Card(container: Color, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun Card(container: Color, modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Column(
-        modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(container).padding(16.dp),
+        modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(container)
+            .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
 }
@@ -373,16 +375,18 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
 
 /**
  * A card with a [figure] and no chart, which has its line for itself or [shared] with another. For itself it begins as the other cards do; beside
- * another the "?" stands on the figure's line, because on the title's it takes the room that its longest word needs.
+ * another the "?" stands on the figure's line, because on the title's it takes the room that its longest word needs. All of it but the "?" [opens]
+ * the page of the metric, if there is one.
  */
 @Composable
 private fun FigureCard(
-    @DrawableRes icon: Int, title: String, iconTint: Color, modifier: Modifier, shared: Boolean, onInfo: () -> Unit, figure: @Composable () -> Unit, notes: @Composable () -> Unit,
+    @DrawableRes icon: Int, title: String, iconTint: Color, modifier: Modifier, shared: Boolean, onInfo: () -> Unit, figure: @Composable () -> Unit, opens: (() -> Unit)? = null,
+    notes: @Composable () -> Unit,
 ) {
     val c = Omb.colors
     if (!shared) {
-        Card(c.surfaceContainer, modifier) {
-            TopWithLevel(title, onInfo) {
+        Card(c.surfaceContainer, modifier, opens) {
+            TopWithLevel(title, onInfo, withCard = opens != null) {
                 TileTitle(icon, title, iconTint, c.text)
                 figure()
             }
@@ -390,7 +394,8 @@ private fun FigureCard(
         }
     } else {
         Column(
-            modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).saidAsOne().padding(16.dp),
+            modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer)
+                .then(if (opens != null) Modifier.clickable(onClick = opens) else Modifier.saidAsOne()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TileTitle(icon, title, iconTint, c.text)
@@ -422,7 +427,7 @@ private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier = Modifier, sha
 }
 
 @Composable
-private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier = Modifier, shared: Boolean = false, onInfo: () -> Unit) {
+private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier = Modifier, shared: Boolean = false, onOpen: () -> Unit, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
     val figure = @Composable {
@@ -432,7 +437,7 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier = Modifier, shared: Boole
             FigureUnit(stringResource(R.string.trends_vo2_unit), Modifier.alignByBaseline())
         }
     }
-    FigureCard(R.drawable.ic_monitor_heart, stringResource(R.string.trends_vo2), c.heart, modifier, shared, onInfo, figure) {
+    FigureCard(R.drawable.ic_monitor_heart, stringResource(R.string.trends_vo2), c.heart, modifier, shared, onInfo, figure, onOpen) {
         v.rating?.let { Meta(stringResource(R.string.trends_vo2_rating, stringResource(it.label())), c.text) }
         val date = Instant.ofEpochSecond(v.time).atZone(currentZone()).toLocalDate()
         Meta(stringResource(R.string.trends_vo2_measured, dayWord(date, locale, inside = true)), c.textSecondary)

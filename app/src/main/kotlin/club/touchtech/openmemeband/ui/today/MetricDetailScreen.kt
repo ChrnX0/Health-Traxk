@@ -1051,7 +1051,7 @@ private fun HoursPlace(level: DayLevel, range: String? = null) {
         null -> counted(R.plurals.day_hours_missing, PersonalRange.MIN_NIGHTS - level.days)
     }
     val whole = range?.let { stringResource(R.string.disc_usual_hours_range, said, it) } ?: said
-    Text(onDays(whole, level.of), style = Omb.text.rowSub, color = if (level.position.out) Omb.colors.energy else Omb.colors.textSecondary)
+    WholeText(onDays(whole, level.of), style = Omb.text.rowSub, color = if (level.position.out) Omb.colors.energy else Omb.colors.textSecondary)
 }
 
 /** What is [usual] at each hour since midnight: on a day that changes the clock those aren't the hours it shows. */

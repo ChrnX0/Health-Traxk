@@ -75,6 +75,9 @@ semanas-grande|tall big|route:TrainingWeeks>wait:1500>Semana anterior
 meses|tall|route:TrainingMonths>wait:1500
 meses-escuro|tall night|route:TrainingMonths:Outdoor run>wait:1500>Mês anterior
 meses-grande|tall big|route:TrainingMonths:Outdoor run>wait:1500>Mês anterior
+vo2|tall|route:Vo2Max>wait:1500>Como é calculado
+vo2-escuro|tall night|route:Vo2Max>wait:1500
+vo2-grande|tall big|route:Vo2Max>wait:1500>Como é calculado
 cpap-fora|tall|route:Cpap>Como funciona
 cpap-entrar||route:Cpap>Entrar na conta do myAir>wait:3000
 cpap-entrar-escuro|typing night|route:Cpap>Entrar na conta do myAir>wait:3000

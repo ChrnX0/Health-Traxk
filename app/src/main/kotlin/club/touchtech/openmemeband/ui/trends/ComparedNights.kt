@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.NightHabits
+import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.discovery.Habits.Answer
 import club.touchtech.openmemeband.protocol.discovery.Habits.Measure
@@ -31,6 +32,7 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.WholeLines
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -40,6 +42,7 @@ import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.firstInText
+import club.touchtech.openmemeband.ui.today.formatInt
 import club.touchtech.openmemeband.ui.today.rangeText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.today.word
@@ -69,7 +72,9 @@ internal fun FourWeeksCard(found: Habits.Found, everyNight: Boolean, onEveryNigh
             found.differences.isEmpty() -> Text(stringResource(R.string.traxk_sleep_cmp_other_days), style = Omb.text.rowSub, color = c.textSecondary)
             else -> Differences(found, R.string.traxk_sleep_cmp_pair, R.string.traxk_sleep_cmp_none, R.string.traxk_sleep_cmp_unknown)
         }
-        if (found.told.isNotEmpty()) Others(R.string.traxk_sleep_cmp_confounders, R.string.traxk_sleep_cmp_confounder, found.others)
+        // When they began is one of the numbers compared.
+        val others = found.others.filterNot { it.habit == NightHabits.LATE_BED }
+        if (found.told.isNotEmpty()) Others(R.string.traxk_sleep_cmp_confounders, R.string.traxk_sleep_cmp_confounder, others)
         if (onEveryNight != null) {
             TextButton(onClick = onEveryNight, Modifier.inLine()) {
                 Text(stringResource(if (everyNight) R.string.traxk_sleep_cmp_exclude_atypical else R.string.traxk_sleep_cmp_include_atypical))
@@ -86,10 +91,11 @@ internal fun FourWeeksCard(found: Habits.Found, everyNight: Boolean, onEveryNigh
 @Composable
 internal fun HabitsCard(found: Map<String, Habits.Found>, slept: Map<Long, Int?>, onDiscoveries: () -> Unit) {
     val c = Omb.colors
-    // One that nobody marked has nothing to hold against the other nights.
+    // One that no night had has nothing to hold against the others. What somebody took the trouble to write down is ahead of what was known without that.
     val (differ, others) = remember(found) {
         val (some, none) = found.entries.filter { it.value.with.isNotEmpty() }.partition { it.value.told.isNotEmpty() }
-        some.sortedByDescending { it.value.weight }.map { it.key } to none.sortedByDescending { it.value.with.size }.map { it.key }
+        some.sortedByDescending { it.value.weight }.map { it.key } to
+            none.sortedWith(compareBy({ it.key in NightHabits.AUTOMATIC }, { -it.value.with.size })).map { it.key }
     }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val shown = (differ + others).let { all -> chosen.takeIf { it in all } ?: all.firstOrNull() }
@@ -102,6 +108,7 @@ internal fun HabitsCard(found: Map<String, Habits.Found>, slept: Map<Long, Int?>
             HabitChips(R.string.traxk_exp_differs_not.takeIf { apart }, others, shown) { chosen = it }
             HabitNights(shown, found.getValue(shown), slept, onDiscoveries)
         }
+        if ((differ + others).all { it in NightHabits.AUTOMATIC }) Text(stringResource(R.string.traxk_exp_diary), style = Omb.text.rowSub, color = c.textSecondary)
     }
 }
 
@@ -127,35 +134,45 @@ private fun HabitChips(@StringRes title: Int?, habits: List<String>, shown: Stri
 @Composable
 private fun HabitNights(habit: String, found: Habits.Found, slept: Map<Long, Int?>, onDiscoveries: () -> Unit) {
     val c = Omb.colors
+    val words = WORDS[habit] ?: Words()
+    val groups = words.groups
     val nights = listOf(found.with, found.without).map { counted(R.plurals.count_nights, it.size) }
-    Text(stringResource(R.string.traxk_exp_counts, nights[0], nights[1]), style = Omb.text.rowSub, color = c.textSecondary)
+    Text(stringResource(groups.counts, nights[0], nights[1]), style = Omb.text.rowSub, color = c.textSecondary)
+    found.amounts?.let { (more, less) -> amounts(habit, more.roundToInt(), less.roundToInt()) }?.let { Text(it, style = Omb.text.rowSub, color = c.textSecondary) }
     if (found.differences.isEmpty()) {
         val needed = listOf(Habits.MIN_NIGHTS, Habits.MIN_WITHOUT).map { counted(R.plurals.count_nights, it) }
-        Text(stringResource(R.string.traxk_exp_need_more, needed[0], needed[1]), style = Omb.text.rowSub, color = c.textSecondary)
+        Text(stringResource(groups.needed, needed[0], needed[1]), style = Omb.text.rowSub, color = c.textSecondary)
     } else {
-        Differences(found, R.string.traxk_exp_pair, R.string.traxk_exp_none, R.string.traxk_exp_unknown)
+        Differences(found, groups.pair, R.string.traxk_exp_none, R.string.traxk_exp_unknown)
     }
-    val automatic = habit in NightHabits.AUTOMATIC
     if (found.told.isNotEmpty()) {
-        // A walk is itself a workout, so one always "explains" the other.
-        val others = found.others.filterNot { automatic && it.habit in NightHabits.AUTOMATIC }
+        val others = found.others.filterNot { habit in MOVING && it.habit in MOVING }
         if (others.isEmpty()) Text(stringResource(R.string.traxk_exp_cause), style = Omb.text.rowSub, color = c.text)
-        Others(R.string.traxk_exp_confounders, R.string.traxk_exp_confounder, others)
+        Others(R.string.traxk_exp_confounders, groups.other, others)
         if (CHOOSABLE.any { it.key == habit }) {
             Text(stringResource(R.string.traxk_exp_try), style = Omb.text.rowSub, color = c.text)
             TextButton(onClick = onDiscoveries, Modifier.inLine()) { Text(stringResource(R.string.traxk_exp_try_open)) }
         }
     }
-    if (automatic) Text(stringResource(R.string.traxk_exp_automatic), style = Omb.text.meta, color = c.textSecondary)
+    if (words.source != null) Text(stringResource(words.source), style = Omb.text.meta, color = c.textSecondary)
     var open by rememberSaveable(habit) { mutableStateOf(false) }
     TextButton(onClick = { open = !open }, Modifier.inLine()) {
         Text(stringResource(if (open) R.string.traxk_evidence_hide_nights else R.string.traxk_evidence_show_nights))
     }
     if (open) {
-        UsedNights(stringResource(R.string.traxk_exp_nights_with), found.with, slept)
-        UsedNights(stringResource(R.string.traxk_exp_nights_without), found.without, slept)
+        UsedNights(stringResource(groups.first), found.with, slept)
+        UsedNights(stringResource(groups.second), found.without, slept)
     }
-    Explain(stringResource(R.string.traxk_exp_how_kind), stringResource(R.string.traxk_exp_how_stages), stringResource(R.string.traxk_exp_how_sure))
+    val how = words.how + listOf(R.string.traxk_exp_how_kind, R.string.traxk_exp_how_stages, R.string.traxk_exp_how_sure)
+    Explain(*how.map { stringResource(it) }.toTypedArray())
+}
+
+/** How many steps are many of them, and when is late. */
+@Composable
+private fun amounts(habit: String, more: Int, less: Int): String? = when (habit) {
+    NightHabits.STEPS -> stringResource(R.string.traxk_exp_amount_steps, formatInt(more), formatInt(less))
+    NightHabits.LATE_BED -> stringResource(R.string.traxk_exp_amount_bed, moment(Measure.BEDTIME, more), moment(Measure.BEDTIME, less))
+    else -> null
 }
 
 /** What is told, or that there is [none] of it, and then what is alike and what the nights can't tell. [pair] says what each side had. */
@@ -195,7 +212,7 @@ private fun ToldDifference(difference: Habits.Difference, @StringRes pair: Int) 
         Text(stringResource(phrase, stringResource(measure.label()), written(measure, abs(by))), style = Omb.text.body, color = Omb.colors.text)
         val sides = stringResource(pair, moment(measure, with), moment(measure, with - by))
         val margin = stringResource(R.string.traxk_exp_margin, rangeText(written(measure, least), written(measure, most)))
-        Text("$sides $margin", style = Omb.text.meta, color = Omb.colors.textSecondary)
+        WholeText("$sides $margin", style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
 }
 
@@ -215,12 +232,44 @@ private fun UsedNights(title: String, days: List<Long>, slept: Map<Long, Int?>) 
     if (lines.isNotEmpty()) WholeLines(lines.joinToString("\n"), Omb.text.meta, Omb.colors.textSecondary)
 }
 
-@Composable
-private fun habitName(habit: String): String = when (habit) {
-    NightHabits.TRAINED -> stringResource(R.string.traxk_exp_trained)
-    NightHabits.WALKED -> stringResource(R.string.traxk_exp_walked)
-    else -> factorName(habit)
+/** What the two groups of nights are called: one [first], the other [second]. */
+private enum class Groups(
+    @StringRes val counts: Int, @StringRes val needed: Int, @StringRes val pair: Int, @StringRes val other: Int, @StringRes val first: Int, @StringRes val second: Int,
+) {
+    WITH(
+        R.string.traxk_exp_counts, R.string.traxk_exp_need_more, R.string.traxk_exp_pair, R.string.traxk_exp_confounder,
+        R.string.traxk_exp_nights_with, R.string.traxk_exp_nights_without,
+    ),
+    MORE(
+        R.string.traxk_exp_counts_more, R.string.traxk_exp_need_more_groups, R.string.traxk_exp_pair_more, R.string.traxk_exp_confounder_more,
+        R.string.traxk_exp_nights_more, R.string.traxk_exp_nights_less,
+    ),
+    LATER(
+        R.string.traxk_exp_counts_later, R.string.traxk_exp_need_more_groups, R.string.traxk_exp_pair_later, R.string.traxk_exp_confounder_later,
+        R.string.traxk_exp_nights_later, R.string.traxk_exp_nights_earlier,
+    ),
 }
+
+/** What is said of a habit: its [name], if the diary has none for it, the [source] of what is known of it and [how] its nights are told apart. */
+private class Words(@StringRes val name: Int? = null, val groups: Groups = Groups.WITH, @StringRes val source: Int? = null, val how: List<Int> = emptyList())
+
+/** Of those that the app knows of by itself. The others are the diary's. */
+private val WORDS = mapOf(
+    NightHabits.TRAINED to Words(R.string.traxk_exp_trained, source = R.string.traxk_exp_automatic),
+    NightHabits.WALKED to Words(R.string.traxk_exp_walked, source = R.string.traxk_exp_automatic),
+    Factor.LATE_WORKOUT.key to Words(source = R.string.traxk_exp_late_workout_note),
+    Factor.NAP.key to Words(source = R.string.traxk_exp_nap_note),
+    NightHabits.STEPS to Words(R.string.traxk_exp_steps, Groups.MORE, how = listOf(R.string.traxk_exp_how_thirds, R.string.traxk_exp_how_steps)),
+    NightHabits.STRESS to Words(R.string.traxk_exp_stress, Groups.MORE, how = listOf(R.string.traxk_exp_how_thirds, R.string.traxk_exp_how_stress)),
+    NightHabits.LATE_BED to Words(R.string.traxk_exp_late_bed, Groups.LATER, how = listOf(R.string.traxk_exp_how_thirds)),
+    NightHabits.CPAP to Words(R.string.traxk_exp_cpap, source = R.string.traxk_exp_cpap_note),
+)
+
+/** Nearly one thing: a run is a workout and has many steps. Any of them always goes along with the others, and explains none. */
+private val MOVING = setOf(NightHabits.TRAINED, NightHabits.WALKED, Factor.LATE_WORKOUT.key, NightHabits.STEPS)
+
+@Composable
+private fun habitName(habit: String): String = WORDS[habit]?.name?.let { stringResource(it) } ?: factorName(habit)
 
 @StringRes
 private fun Measure.label(): Int = when (this) {

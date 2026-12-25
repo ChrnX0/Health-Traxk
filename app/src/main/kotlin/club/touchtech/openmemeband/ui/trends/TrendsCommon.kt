@@ -118,10 +118,11 @@ internal fun SealedTitle(quality: MetricQuality?, title: @Composable () -> Unit)
 
 /**
  * The top of a card: [texts], which are its title and its figure, the [level] that says the figure in a word, and the button that explains
- * what [about] is, all three on the title's line. Where that has no room for the level, it goes under the texts.
+ * what [about] is, all three on the title's line. Where that has no room for the level, it goes under the texts. In a card that opens something the
+ * texts are said [withCard], as all of it is one thing to tap.
  */
 @Composable
-internal fun TopWithLevel(about: String, onInfo: () -> Unit, level: @Composable () -> Unit = {}, texts: @Composable ColumnScope.() -> Unit) {
+internal fun TopWithLevel(about: String, onInfo: () -> Unit, level: @Composable () -> Unit = {}, withCard: Boolean = false, texts: @Composable ColumnScope.() -> Unit) {
     val line = lineHeight(Omb.text.tileLabel)
     // The level is taller than the title. It rises over it, into the card's margin, and the title stands where those of the other cards do.
     val over = ((LEVEL_HEIGHT - line) / 2).coerceAtLeast(0.dp)
@@ -131,7 +132,7 @@ internal fun TopWithLevel(about: String, onInfo: () -> Unit, level: @Composable 
     }
     Row(raised.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         TextWithSide(Modifier.weight(1f), gap = 6.dp, oneLine = true, beside = Alignment.Top, under = Alignment.Start, side = level) {
-            Column(Modifier.saidAsOne().padding(top = over), verticalArrangement = Arrangement.spacedBy(8.dp), content = texts)
+            Column((if (withCard) Modifier else Modifier.saidAsOne()).padding(top = over), verticalArrangement = Arrangement.spacedBy(8.dp), content = texts)
         }
         Box(Modifier.padding(top = over).height(line), contentAlignment = Alignment.Center) {
             InfoButton(stringResource(R.string.info_about, about), Omb.colors.textSecondary, onInfo)

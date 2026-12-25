@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
@@ -40,7 +41,7 @@ internal fun NightStoryCards(story: NightStory, zone: ZoneId) {
 internal fun NightWhy(story: NightStory, stages: NightStages?, ink: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         story.length.normal?.let {
-            Text(stringResource(R.string.day_normal, sleepRange(it)), style = Omb.text.body, color = ink)
+            WholeText(stringResource(R.string.day_normal, sleepRange(it)), style = Omb.text.body, color = ink)
         }
         story.resembles?.let {
             Text(

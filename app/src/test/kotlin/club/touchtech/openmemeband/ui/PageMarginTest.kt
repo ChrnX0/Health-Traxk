@@ -43,6 +43,16 @@ class PageMarginTest : WholeTexts() {
 
     private fun SemanticsNode.isCentred() = laid().layoutInput.style.textAlign == TextAlign.Center
 
+    /**
+     * From where to where its first line goes. Compose tells the lines of a text as if it filled all the room that it was offered, and one in the
+     * middle of that room stands further in than the text itself does when it takes less.
+     */
+    private fun SemanticsNode.firstLine(): Pair<Float, Float> {
+        val laid = laid()
+        val left = boundsInRoot.left - if (isCentred()) (laid.multiParagraph.width - size.width) / 2 else 0f
+        return left + laid.getLineLeft(0) to left + laid.getLineRight(0)
+    }
+
     /** The title of a section, on one line. */
     private fun SemanticsNode.isTitle() = SemanticsProperties.Heading in config && laid().let { it.layoutInput.style.fontSize == 16.sp && it.lineCount == 1 }
 
@@ -177,7 +187,7 @@ class PageMarginTest : WholeTexts() {
             fun isAfter(other: SemanticsNode) = other.left > before.left && before.boundsInRoot.center.y in other.boundsInRoot.run { top..bottom }
             val after = arrows.filter(::isAfter).minByOrNull { it.left } ?: return@mapNotNull null
             val name = texts.filter { isAfter(it) && it.left < after.left }.minByOrNull { it.left } ?: return@mapNotNull null
-            val (start, end) = name.laid().run { name.boundsInRoot.left + getLineLeft(0) to name.boundsInRoot.left + getLineRight(0) }
+            val (start, end) = name.firstLine()
             val far = ((start - before.boundsInRoot.right) - (after.boundsInRoot.left - end)) / 2 / name.dp
             count("periods", 1)
             "$where: '${words(name)}' stands ${abs(far)} dp aside of the middle of its arrows".takeIf { abs(far) > 2 }
@@ -249,7 +259,7 @@ class PageMarginTest : WholeTexts() {
         lookAt(
             listOf(
                 Route.Sleep(), Route.Sleep(period = Period.WEEK), Route.Sleep(period = Period.MONTH), Route.Records, Route.Discoveries, Route.Explorer, Route.StrengthLog, Route.StrengthExercises, Route.MuscleSets,
-                Route.StrengthExercise("Supino"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.LightMovement(today),
+                Route.StrengthExercise("Supino"), Route.TrainingCalendar, Route.SportZones, Route.Symptoms, Route.Breathing, Route.RibbonField, Route.TrainingWeeks(), Route.TrainingMonths(), Route.Vo2Max, Route.LightMovement(today),
                 Route.ActiveMinutes(today), Route.Workout(at(18, 10)), Route.OtherAppMetric("weight"), Route.CpapNight(LocalDate.of(2025, 12, 28)),
             ),
             "on the page" to 20, "text buttons" to 20, "in several lines" to 50, "wide buttons" to 6, "figures" to 40, "icons" to 5, "periods" to 3, before = tabs,
@@ -358,5 +368,25 @@ class PageMarginTest : WholeTexts() {
             astray("$tab")
         }.joinToString("\n"))
         assertTrue("only $seen", seen.getValue("in several lines") > 10)
+    }
+
+    /** "27 dez. 2026 – 2 jan. 2027" takes two lines with large text, and the first of them stood 20 dp aside of the middle. */
+    @Test
+    fun `the dates of a period that goes on into another year stay in the middle of its arrows`() {
+        open(height = 3600, fontScale = 1.5f, width = 384)
+        go(Tab.TRENDS)
+        tap("Trimestre")
+        settle(600)
+        // The page beside is drawn too, out of the window, with arrows of its own.
+        fun dates() = parts().filter { inWindow(it) }.map(::words).first { "–" in it }
+        fun years() = Regex("\\b20\\d\\d\\b").findAll(dates()).count()
+        fun before() = parts().first { button -> button.isButton() && inWindow(button) && all(button).any { "anterior" in words(it) } }
+        repeat(4) {
+            if (years() < 2) before().config[SemanticsActions.OnClick].action?.invoke()
+            settle(600)
+        }
+        assertEquals("the years in '${dates()}'", 2, years())
+        assertEquals("", astray(dates()).joinToString("\n"))
+        assertTrue("no dates between two arrows", seen.getValue("periods") > 0)
     }
 }

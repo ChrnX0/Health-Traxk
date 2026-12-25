@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import kotlin.math.ceil
+
 /** Labels for the band's training numbers (docs/protocol/spec-hrv-vo2-load.md §3, §6). */
 public object Training {
     /**
@@ -38,10 +40,19 @@ public object Training {
         doubleArrayOf(25.9, 28.1, 30.9, 36.7),
     )
 
+    /** The row of the table for a person of [ageYears]: the nearest one outside 20–79. */
+    private fun vo2Row(ageYears: Int): Int = ((ageYears - 20) / 10).coerceIn(0, 5)
+
+    /** The ages of the people that somebody of [ageYears] is rated among. */
+    public fun vo2Ages(ageYears: Int): IntRange = (20 + 10 * vo2Row(ageYears)).let { it..it + 9 }
+
     /** [sex] 1 male, 2 female, as in UserProfile. Ages outside 20–79 use the nearest row. */
     public fun vo2Rating(vo2: Int, ageYears: Int, sex: Int): Vo2Rating {
-        val row = (if (sex == 2) WOMEN else MEN)[((ageYears - 20) / 10).coerceIn(0, 5)]
-        val above = row.count { vo2 >= it }
+        val above = vo2Starts(ageYears, sex).count { vo2 >= it }
         return Vo2Rating.entries[above]
     }
+
+    /** The first whole number that is fair, good, excellent and superior at this age and [sex], as in [vo2Rating]. */
+    public fun vo2Starts(ageYears: Int, sex: Int): List<Int> =
+        (if (sex == 2) WOMEN else MEN)[vo2Row(ageYears)].map { ceil(it).toInt() }
 }

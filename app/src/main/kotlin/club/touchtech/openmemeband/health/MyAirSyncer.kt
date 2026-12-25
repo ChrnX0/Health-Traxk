@@ -407,6 +407,9 @@ internal class MyAirSyncer(
         /** The evening of the last night that can be over at [time]. */
         fun lastNight(time: ZonedDateTime): LocalDate = time.minusHours(UP_BY).toLocalDate().minusDays(1)
 
+        /** Whether all that myAir has was read, so that an evening without a night here is one without the CPAP. */
+        fun readWhole(context: Context): Boolean = context.getSharedPreferences("myair", Context.MODE_PRIVATE).let { it.contains(READ_DAY) && !it.contains(OLDER_TO) }
+
         private const val HANDSET = "handset"
         private const val OWNER = "owner"
         private const val TRIED_AT = "tried_at"

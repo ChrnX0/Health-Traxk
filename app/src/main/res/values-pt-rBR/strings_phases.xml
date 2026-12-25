@@ -15,7 +15,7 @@
     <string name="traxk_hc_type_sleep">Sono</string>
     <string name="traxk_hc_type_workout">Treinos</string>
     <string name="traxk_hc_type_route">Rotas de treino</string>
-    <string name="traxk_hc_type_vo2">VO₂ máx.</string>
+    <string name="traxk_hc_type_vo2">VO₂ máximo</string>
     <string name="traxk_hc_type_hrv">Variação do coração (VFC)</string>
     <string name="traxk_hc_type_speed">Velocidade nos treinos</string>
     <string name="traxk_hc_type_cadence">Cadência nos treinos</string>
@@ -182,11 +182,12 @@
     <string name="traxk_exp_alike">Sem diferença que dê para notar: %1$s.</string>
     <string name="traxk_exp_unknown">Ainda não dá para saber: %1$s.</string>
     <string name="traxk_exp_need_more">Para comparar, são precisas pelo menos %1$s com e %2$s sem, do mesmo tipo de dia (trabalho ou folga) e a no máximo 6\u00A0semanas umas das outras.</string>
-    <string name="traxk_exp_unmarked">Nenhuma noite marcada ainda. No diário matinal desta página, marque o que aconteceu no dia, como café tarde ou álcool, para comparar aqui as noites com e sem.</string>
+    <string name="traxk_exp_unmarked">Ainda não há o que comparar. O app compara sozinho as noites depois de um treino, de um cochilo ou de um dia com mais passos ou estresse, as que começaram mais tarde e as com CPAP.</string>
+    <string name="traxk_exp_diary">O que só você sabe, como café tarde ou álcool, marque no diário matinal desta página para comparar também.</string>
     <string name="traxk_exp_cause">Isso não prova a causa: outra coisa dos mesmos dias pode explicar.</string>
     <string name="traxk_exp_try">Para testar, use o Teste em mim, em Descobertas: o app sorteia as noites com e sem.</string>
     <string name="traxk_exp_try_open">Abrir Descobertas</string>
-    <string name="traxk_exp_how_kind">Cada noite com é comparada só com noites sem que terminaram no mesmo tipo de dia (trabalho ou folga), até 6\u00A0semanas antes ou depois dela. Os dias que você marcou como atípicos ficam de fora.</string>
+    <string name="traxk_exp_how_kind">Cada noite é comparada só com as do outro grupo que terminaram no mesmo tipo de dia (trabalho ou folga), até 6\u00A0semanas antes ou depois dela. Os dias que você marcou como atípicos ficam de fora.</string>
     <string name="traxk_exp_how_stages">O sono profundo e o REM são comparados com o que é comum em noites do mesmo tamanho.</string>
     <string name="traxk_exp_how_sure">Uma diferença só aparece quando dá para notar e é difícil de explicar pelo acaso. Quanto mais coisas são comparadas, mais certa ela precisa ser. Mesmo assim, cerca de 1 em cada 20 das que aparecem pode ser acaso.</string>
 
@@ -258,7 +259,7 @@
     <string name="traxk_import_cat_sleep_scores">Pontuações de sono</string>
     <string name="traxk_import_cat_workouts">Treinos</string>
     <string name="traxk_import_cat_manual">Medições manuais</string>
-    <string name="traxk_import_cat_vo2">Estimativas de VO₂ máx.</string>
+    <string name="traxk_import_cat_vo2">Estimativas de VO₂ máximo</string>
     <string name="phase9_rest_title">Medir em repouso</string>
     <string name="phase9_rest_explain">Descanse por um minuto com esta tela aberta. A pulseira manda os batimentos cerca de uma vez por segundo e pode repetir a mesma leitura. Não é um exame médico.</string>
     <string name="phase9_rest_posture">Postura</string>
@@ -1031,6 +1032,29 @@
     <string name="traxk_exp_automatic">Vem dos treinos registrados. Uma caminhada que não foi registrada conta como dia sem caminhada.</string>
     <string name="traxk_exp_nights_with">Noites com</string>
     <string name="traxk_exp_nights_without">Noites sem</string>
+    <string name="traxk_exp_steps">Dia com mais passos</string>
+    <string name="traxk_exp_stress">Dia com mais estresse medido</string>
+    <string name="traxk_exp_late_bed">Foi dormir mais tarde</string>
+    <string name="traxk_exp_cpap">CPAP por 4\u00A0horas ou mais</string>
+    <string name="traxk_exp_counts_more">%1$s com mais\u00A0· %2$s com menos</string>
+    <string name="traxk_exp_pair_more">%1$s com mais e %2$s com menos.</string>
+    <string name="traxk_exp_confounder_more">%1$s: %2$d%% das noites com mais, %3$d%% das noites com menos</string>
+    <string name="traxk_exp_nights_more">Noites com mais</string>
+    <string name="traxk_exp_nights_less">Noites com menos</string>
+    <string name="traxk_exp_counts_later">%1$s que começaram mais tarde\u00A0· %2$s que começaram mais cedo</string>
+    <string name="traxk_exp_pair_later">%1$s começando mais tarde e %2$s começando mais cedo.</string>
+    <string name="traxk_exp_confounder_later">%1$s: %2$d%% das noites que começaram mais tarde, %3$d%% das que começaram mais cedo</string>
+    <string name="traxk_exp_nights_later">Noites que começaram mais tarde</string>
+    <string name="traxk_exp_nights_earlier">Noites que começaram mais cedo</string>
+    <string name="traxk_exp_need_more_groups">Para comparar, são precisas pelo menos %1$s de um grupo e %2$s do outro, do mesmo tipo de dia (trabalho ou folga) e a no máximo 6\u00A0semanas umas das outras.</string>
+    <string name="traxk_exp_amount_steps">Em média, %1$s passos nos dias com mais e %2$s nos dias com menos.</string>
+    <string name="traxk_exp_amount_bed">Em média, %1$s nas que começaram mais tarde e %2$s nas que começaram mais cedo.</string>
+    <string name="traxk_exp_late_workout_note">Conta o treino registrado que terminou menos de 4\u00A0horas antes do horário em que você costuma dormir, e o que você marcou no diário. Caminhada não conta.</string>
+    <string name="traxk_exp_nap_note">Conta o cochilo que a pulseira registrou e o que você marcou no diário. Um dia só entra como sem cochilo se você usou a pulseira por 10\u00A0horas ou mais, sem contar o sono, ou se preencheu o diário.</string>
+    <string name="traxk_exp_cpap_note">Vem do myAir. Uma noite com menos de 4\u00A0horas de uso conta como sem.</string>
+    <string name="traxk_exp_how_thirds">As noites próximas e do mesmo tipo de dia (trabalho ou folga) são divididas em três partes iguais. A do meio fica de fora, porque se parece demais com as outras duas.</string>
+    <string name="traxk_exp_how_steps">Só entram os dias em que você usou a pulseira por 10\u00A0horas ou mais, sem contar o sono.</string>
+    <string name="traxk_exp_how_stress">O estresse de cada hora fora do sono é comparado com o da mesma hora dos outros dias. Um dia com menos de 6\u00A0horas medidas fica de fora.</string>
     <string name="traxk_ai_categories">Dados que entram</string>
     <string name="traxk_ai_cat_heart">Frequência cardíaca</string>
     <string name="traxk_ai_cat_hrv">VFC</string>
@@ -1271,9 +1295,9 @@
         <item quantity="other">%1$,d\u00A0medições</item>
     </plurals>
     <plurals name="traxk_import_vo2">
-        <item quantity="one">%1$,d\u00A0leitura de VO₂ máx.</item>
-        <item quantity="many">%1$,d\u00A0leituras de VO₂ máx.</item>
-        <item quantity="other">%1$,d\u00A0leituras de VO₂ máx.</item>
+        <item quantity="one">%1$,d\u00A0leitura de VO₂ máximo</item>
+        <item quantity="many">%1$,d\u00A0leituras de VO₂ máximo</item>
+        <item quantity="other">%1$,d\u00A0leituras de VO₂ máximo</item>
     </plurals>
     <string name="aqi_good">boa</string>
     <string name="aqi_moderate">moderada</string>
