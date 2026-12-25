@@ -69,6 +69,16 @@ class SensorProfilesTest : RealApp() {
 
     private fun stress() = Message(band.stress.value).int(1)
 
+    /** The person does it by hand, on the page of the stress. */
+    private fun switchOffTheStress() {
+        assertTrue(app.features.bandSettings.change(SettingKind.STRESS) { StressSettings.read(it).copy(allDay = false).applyTo(it) })
+        assertTrue("${stress()}", await { stress() == 0 })
+    }
+
+    private fun measureHeartEvery30() {
+        band.heartRate.value = Fields().bool(1, false).int(2, 30).bool(3, false).int(4, 120).encode()
+    }
+
     private val notAll get() = message(R.string.traxk_sensor_failed)
     private val refused get() = message(R.string.traxk_sensor_refused)
 
@@ -179,17 +189,53 @@ class SensorProfilesTest : RealApp() {
     /** "Sono" says nothing of the stress, so that isn't its to put back. */
     @Test
     fun `what a profile never changed stays as the person has left it since`() {
-        band.heartRate.value = Fields().bool(1, false).int(2, 30).bool(3, false).int(4, 120).encode()
+        measureHeartEvery30()
         connect()
         go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
         use(SLEEP)
         assertSees("antes do perfil “Sono”")
         assertTrue("${minutes()}", await { minutes() == 10 })
-        assertTrue(app.features.bandSettings.change(SettingKind.STRESS) { StressSettings.read(it).copy(allDay = false).applyTo(it) })
-        assertTrue("${stress()}", await { stress() == 0 })
+        switchOffTheStress()
         goBackToMine()
         assertGone("Seus ajustes")
         assertEquals(30, minutes())
+        assertEquals("the person had switched it off", 0, stress())
+    }
+
+    @Test
+    fun `nor when the band has taken only a part of the profile`() {
+        measureHeartEvery30()
+        band.spo2.value = Fields().bool(1, true).int(2, 0).int(3, 0).message(4, Fields().bool(1, false).int(2, 90)).encode()
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        band.refuses += "8/9"
+        use(SLEEP)
+        assertSees(notAll)
+        assertEquals(10, minutes())
+        switchOffTheStress()
+        goBackToMine()
+        assertGone("Seus ajustes")
+        assertEquals(30, minutes())
+        assertEquals("the person had switched it off", 0, stress())
+    }
+
+    /** "Sono" has switched on again the stress that "Autonomia" had switched off. From then on it is the person's. */
+    @Test
+    fun `what the next profile has put back stays as the person has left it since`() {
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        use(ENDURANCE)
+        assertSees("antes do perfil “Autonomia”")
+        val first = await { minutes() == 30 && stress() == 0 }
+        assertTrue("${minutes()} ${stress()}", first)
+        use(SLEEP)
+        assertSees("antes do perfil “Sono”")
+        // Until it has read back what the band has, the app isn't done.
+        val second = await { minutes() == 10 && stress() == 1 && !app.features.sensorProfiles.writing.value }
+        assertTrue("${minutes()} ${stress()}", second)
+        switchOffTheStress()
+        goBackToMine()
+        assertGone("Seus ajustes")
         assertEquals("the person had switched it off", 0, stress())
     }
 

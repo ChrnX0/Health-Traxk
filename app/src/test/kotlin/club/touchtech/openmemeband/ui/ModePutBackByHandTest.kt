@@ -257,6 +257,8 @@ class ModePutBackByHandTest : RealApp() {
         onTheWrist(on = true)
         assertGone(ALARM_OFF)
         assertSees(MEASURING_CHANGED)
+        // Out of reach the band can't be asked again: what is known goes.
+        band.disconnect()
         leave()
         over()
         assertEquals(listOf("A medição da pulseira continua mudada. Toque para voltar como estava."), evening())
