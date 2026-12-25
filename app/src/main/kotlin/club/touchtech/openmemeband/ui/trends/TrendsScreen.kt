@@ -54,7 +54,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -97,6 +96,7 @@ import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.LightCalc
 import club.touchtech.openmemeband.health.NightScore
+import club.touchtech.openmemeband.ui.components.CardList
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -197,18 +197,14 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
     val data by remember(range, today, back) { vm.page(range, back, today) }.collectAsStateWithLifecycle()
     var info by rememberSaveable { mutableStateOf<MetricInfo?>(null) }
     var table by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    CardList(Modifier.fillMaxSize(), PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), gap = 12.dp) {
         item(key = "period") { PeriodRow(range, window, today, back, syncLine, onShift) }
-        val page = data ?: return@LazyColumn
+        val page = data ?: return@CardList
         val t = page.trends
         if (page.isEmpty) {
             item(key = "empty") { EmptyCard() }
             explore(navigator)
-            return@LazyColumn
+            return@CardList
         }
         // The cards open on the period this page shows, not on the current one.
         val detail = if (range == TrendRange.WEEK) Period.WEEK else Period.MONTH
