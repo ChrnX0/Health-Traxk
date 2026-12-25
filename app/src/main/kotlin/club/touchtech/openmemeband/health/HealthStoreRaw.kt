@@ -69,13 +69,33 @@ fun HealthStore.markParsed(id: ActivityFileId, ok: Boolean, note: String?, band:
     if (ok) queueHealthExport(id, band)
 }
 
-private fun HealthStore.queueHealthExport(id: ActivityFileId, band: Int) = writableDatabase.execSQL(
-    "INSERT OR REPLACE INTO health_export_pending (file_key, file_time) VALUES (?, ?)",
-    arrayOf<Any>(id.key(band), id.timestamp),
+private fun HealthStore.queueHealthExport(id: ActivityFileId, band: Int) = queueHealthExport(id.key(band), id.timestamp)
+
+private fun HealthStore.queueHealthExport(key: String, time: Long) =
+    writableDatabase.execSQL("INSERT OR REPLACE INTO health_export_pending (file_key, file_time) VALUES (?, ?)", arrayOf<Any>(key, time))
+
+/**
+ * No file of the band tells of a workout the user confirmed or that ran on the phone, so that one waits for the export under its
+ * own start: when it comes, however long ago it was, and when it is taken back.
+ */
+internal fun HealthStore.queueWorkoutExport(start: Long) = queueHealthExport("workout-$start", start)
+
+/** As [queueWorkoutExport], every workout stored as one of [files], or only those that share time with [from]..[to]. */
+internal fun HealthStore.queueWorkoutsExport(vararg files: String, from: Long = Long.MIN_VALUE, to: Long = Long.MAX_VALUE) = writableDatabase.execSQL(
+    "INSERT OR REPLACE INTO health_export_pending (file_key, file_time) SELECT 'workout-' || start, start FROM workouts " +
+        "WHERE file IN (${files.joinToString { "?" }}) AND start < ? AND end_ts > ?",
+    arrayOf<Any>(*files, to, from),
 )
 
+/** Of the workouts that wait up to [sequence], those that are no longer here: what was sent of them must go too. */
+internal fun HealthStore.workoutsTakenBack(sequence: Long): List<Long> = readableDatabase.rawQuery(
+    "SELECT file_time FROM health_export_pending WHERE seq <= ? AND file_key = 'workout-' || file_time AND file_time NOT IN (SELECT start FROM workouts)",
+    arrayOf(sequence.toString()),
+).use { c -> c.map { it.getLong(0) } }
+
+/** How many of the band's files wait. */
 internal fun HealthStore.pendingHealthFileCount(): Int = readableDatabase.rawQuery(
-    "SELECT COUNT(*) FROM health_export_pending", null,
+    "SELECT COUNT(*) FROM health_export_pending WHERE file_key NOT LIKE 'workout-%'", null,
 ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
 
 internal fun HealthStore.pendingHealthExport(): PendingHealthExport = readableDatabase.rawQuery(

@@ -17,6 +17,7 @@ import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
+import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.response.InsertRecordsResponse
 import androidx.health.connect.client.testing.stubs.Stub
@@ -393,6 +394,181 @@ class HealthConnectWriteTest {
         val other = FakeHealthConnect(installation = "other")
         HealthConnectExport(app, store, other) { 180 }.export()
         assertTrue(other.there<StepsRecord>().isNotEmpty())
+    }
+
+    @Test
+    fun `a backup opened on another phone doesn't tell of what the old phone sent`() = runBlocking {
+        walk(100)
+        assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = true))
+        val again = HealthConnectExport(app, store, connect) { 180 }
+        assertEquals("the same phone, once the app is opened again", export.status.value, again.status.value)
+        assertTrue(again.typeStatuses().any { it.lastExportMillis != null })
+
+        val other = FakeHealthConnect(installation = "other")
+        val there = HealthConnectExport(app, store, other) { 180 }
+        assertEquals(HealthConnectExport.Status(), there.status.value)
+        assertEquals(emptyList<Any>(), there.typeStatuses().mapNotNull { it.lastExportMillis ?: it.lastCount })
+        // Nothing new came since, and the Health Connect of this phone has nothing yet.
+        assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, there.exportAutomatically(hasPending = false))
+        assertTrue(other.there<StepsRecord>().isNotEmpty())
+    }
+
+    @Test
+    fun `a workout of days ago that only now is kept is sent`() = runBlocking {
+        export.exportAutomatically(hasPending = true)
+        val confirmed = hour - 9 * 86_400
+        val phones = hour - 6 * 86_400
+        store.addConfirmedWorkout(workout(confirmed))
+        store.putPhoneWorkout(workout(phones))
+        assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = true))
+        assertEquals(setOf("workout-$confirmed", "workout-$phones"), ids(connect.there<ExerciseSessionRecord>()))
+        assertEquals("once", HealthConnectExport.AutomaticResult.SKIPPED, export.exportAutomatically(hasPending = false))
+    }
+
+    /** The workouts of this app that Health Connect has. */
+    private suspend fun workoutsThere() = ids(connect.there<ExerciseSessionRecord>())
+
+    /** The run that began at [start], as another app recorded it. */
+    private suspend fun ranWithAnotherApp(start: Long) = connect.from("com.other") {
+        val zone = ZoneOffset.ofHours(-3)
+        insertRecords(
+            listOf(
+                ExerciseSessionRecord(
+                    Instant.ofEpochSecond(start + 20), zone, Instant.ofEpochSecond(start + 1_790), zone, Metadata.manualEntry("w$start", 1),
+                    ExerciseSessionRecord.EXERCISE_TYPE_RUNNING,
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `a confirmed workout gives way there too, to the band's own record and to the phone's`() = runBlocking {
+        val (byBand, byPhone, inLonger) = listOf(hour - 9 * 86_400, hour - 5 * 86_400, hour - 3 * 86_400)
+        listOf(byBand, byPhone, inLonger).forEach { store.addConfirmedWorkout(workout(it)) }
+        export.exportAutomatically(hasPending = true)
+        assertEquals(setOf("workout-$byBand", "workout-$byPhone", "workout-$inLonger"), workoutsThere())
+
+        // The band's file comes late, with the times it measured. The phone's is kept only once the app is opened again.
+        val file = ActivityFileId(byBand + 40, -12, 4, 1, 1, 1)
+        store.putBandWorkout(workout(byBand + 40), file.key())
+        store.markParsed(file, ok = true, note = null)
+        store.putPhoneWorkout(workout(byPhone + 25))
+        // Five times as long: nothing in Health Connect itself says that the short one was a part of it.
+        store.putPhoneWorkout(workout(inLonger - 3_600, inLonger + 5_400))
+        export.exportAutomatically(hasPending = true)
+        assertEquals(setOf("workout-${byBand + 40}", "workout-${byPhone + 25}", "workout-${inLonger - 3_600}"), workoutsThere())
+    }
+
+    @Test
+    fun `a workout that another app has too is left to it, but not the VO2 max, which only the band has`() = runBlocking {
+        store.putWorkout(workout(hour).copy(vo2max = 47), "band")
+        export.export()
+        assertEquals(setOf("workout-$hour"), workoutsThere())
+        ranWithAnotherApp(hour)
+        export.export()
+        assertEquals(emptySet<String>(), workoutsThere())
+        assertEquals(setOf("vo2-$hour"), ids(connect.there<Vo2MaxRecord>()))
+    }
+
+    @Test
+    fun `a first sending that failed is told of after the app is opened again`() = runBlocking {
+        walk(100)
+        connect.fake.overrides.insertRecords = Stub { throw IllegalStateException("quota") }
+        assertEquals(HealthConnectExport.AutomaticResult.RETRY, export.exportAutomatically(hasPending = true))
+        assertTrue(HealthConnectExport(app, store, connect) { 180 }.status.value.failed)
+    }
+
+    @Test
+    fun `a workout taken back that Health Connect wouldn't let go goes with the next export`() = runBlocking {
+        val start = hour - 6 * 86_400
+        store.addConfirmedWorkout(workout(start))
+        export.exportAutomatically(hasPending = true)
+        store.removeConfirmedWorkout(start)
+        connect.fake.overrides.deleteRecords = Stub { throw IllegalStateException("busy") }
+        assertEquals("the rest still goes", HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = true))
+        assertEquals(setOf("workout-$start"), workoutsThere())
+        connect.fake.overrides.deleteRecords = null
+        assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = false))
+        assertEquals(emptySet<String>(), workoutsThere())
+        assertEquals(HealthConnectExport.AutomaticResult.SKIPPED, export.exportAutomatically(hasPending = false))
+    }
+
+    @Test
+    fun `a workout that left the app isn't counted as held back any more`() = runBlocking {
+        val start = hour - 6 * 86_400
+        store.addConfirmedWorkout(workout(start))
+        ranWithAnotherApp(start)
+        export.export()
+        assertEquals(setOf(start), export.leftOut)
+        store.removeConfirmedWorkout(start)
+        export.exportAutomatically(hasPending = true)
+        assertEquals(emptySet<Long>(), export.leftOut)
+    }
+
+    @Test
+    fun `what was held back goes with the next export, however old, also when repeating is allowed in the middle of one`() = runBlocking {
+        val old = hour - 90 * 86_400
+        store.putWorkout(workout(hour), "band")
+        store.putWorkout(workout(old), "band")
+        ranWithAnotherApp(hour)
+        ranWithAnotherApp(old)
+        export.exportAll()
+        assertEquals(setOf(hour, old), export.leftOut)
+        assertEquals(emptySet<String>(), workoutsThere())
+
+        walk(100)
+        connect.fake.overrides.insertRecords = Stub { export.skipShared = false; null }
+        assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = true))
+        connect.fake.overrides.insertRecords = null
+        assertEquals("this one had already looked", emptySet<String>(), workoutsThere())
+        assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = false))
+        assertEquals(setOf("workout-$hour", "workout-$old"), workoutsThere())
+        assertEquals(emptySet<Long>(), export.leftOut)
+        assertEquals(HealthConnectExport.AutomaticResult.SKIPPED, export.exportAutomatically(hasPending = false))
+    }
+
+    @Test
+    fun `a month that couldn't be sent goes with the next export`() = runBlocking {
+        export.exportAutomatically(hasPending = true)
+        // As an import leaves it: no file of the band waits for the export.
+        val start = hour - 9 * 86_400
+        store.putWorkout(workout(start), "import")
+        connect.fake.overrides.insertRecords = Stub { throw IllegalStateException("quota") }
+        assertEquals("Failed: IllegalStateException", export.export(full = true))
+        assertTrue(export.status.value.failed)
+        connect.fake.overrides.insertRecords = null
+        assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = false))
+        assertEquals(setOf("workout-$start"), workoutsThere())
+        assertTrue(!export.status.value.failed)
+    }
+
+    @Test
+    fun `the workouts kept before this version are sent once`() = runBlocking {
+        val (confirmed, phones, files) = listOf(hour - 50 * 86_400, hour - 45 * 86_400, hour - 42 * 86_400)
+        store.putWorkout(workout(confirmed), HealthStore.CONFIRMED_FILE)
+        store.putWorkout(workout(phones), HealthStore.PHONE_FILE)
+        store.putWorkout(workout(files), HealthStore.TRACK_FILE)
+        assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = false))
+        assertEquals(setOf("workout-$confirmed", "workout-$phones"), workoutsThere())
+        // The person deletes one there, and nothing brings it back.
+        connect.fake.deleteRecords(ExerciseSessionRecord::class, emptyList(), listOf("health-traxk-workout-$phones"))
+        assertEquals(HealthConnectExport.AutomaticResult.EXPORTED, export.exportAutomatically(hasPending = true))
+        assertEquals(setOf("workout-$confirmed"), workoutsThere())
+    }
+
+    @Test
+    fun `how many went and when are told of the same export`() = runBlocking {
+        store.putWorkout(workout(hour - 3 * 86_400), "band")
+        export.export()
+        fun told() = export.typeStatuses().first { it.key == "workout" }
+        val sent = told()
+        assertEquals(1, sent.lastCount)
+        // This one goes back a day, and finds no workout there.
+        export.export()
+        assertEquals(sent, told())
+        store.deleteWorkoutsRange(0, hour)
+        export.exportCategory(sent.permission)
+        assertEquals("sent again, with none there", sent, told())
     }
 
     @Test

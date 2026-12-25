@@ -173,6 +173,35 @@ class HealthStoreQueriesTest {
     }
 
     @Test
+    fun `workouts no file of the band tells of wait for the export under their own start`() {
+        val (confirmed, phones, band) = listOf(day, day + 10_000, day + 20_000)
+        store.putWorkout(workout(confirmed), HealthStore.CONFIRMED_FILE)
+        store.putWorkout(workout(phones), HealthStore.PHONE_FILE)
+        store.putWorkout(workout(band), "band")
+        store.queueWorkoutsExport(HealthStore.CONFIRMED_FILE, HealthStore.PHONE_FILE)
+        assertEquals(listOf(confirmed, phones), store.pendingHealthExport().fileTimes.sorted())
+        assertEquals("only the band's files are told as files", 0, store.pendingHealthFileCount())
+        assertEquals(2, store.pendingHealthExportCount())
+        store.acknowledgeHealthExport(store.pendingHealthExport().sequence)
+
+        // Of a time, those that share some of it.
+        store.queueWorkoutsExport(HealthStore.CONFIRMED_FILE, from = confirmed + 1_800, to = confirmed + 3_600)
+        store.queueWorkoutsExport(HealthStore.CONFIRMED_FILE, from = confirmed - 600, to = confirmed)
+        assertEquals(emptyList<Long>(), store.pendingHealthExport().fileTimes)
+        store.queueWorkoutsExport(HealthStore.CONFIRMED_FILE, from = confirmed + 1_799, to = confirmed + 3_600)
+        assertEquals(listOf(confirmed), store.pendingHealthExport().fileTimes)
+
+        // One that is gone is told apart from one that is only waiting, and from the band's files.
+        store.markParsed(raw(day + 30_000, 1, 1, 1).id, ok = true, note = null)
+        val before = store.pendingHealthExport().sequence
+        assertEquals(emptyList<Long>(), store.workoutsTakenBack(before))
+        store.removeConfirmedWorkout(confirmed)
+        assertEquals(emptyList<Long>(), store.workoutsTakenBack(before))
+        assertEquals(listOf(confirmed), store.workoutsTakenBack(store.pendingHealthExport().sequence))
+        assertEquals(1, store.pendingHealthFileCount())
+    }
+
+    @Test
     fun `sleep and training files are picked by their kind`() {
         val nap = raw(day, 0, 7, 0)
         val allDay = raw(day + 1, 0, 8, 0)

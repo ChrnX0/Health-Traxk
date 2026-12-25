@@ -1,13 +1,10 @@
 package club.touchtech.openmemeband.ui.workouts
 
 import android.app.Application
-import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
-import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteMarks
 import club.touchtech.openmemeband.health.SportCodes
@@ -82,7 +79,6 @@ data class WorkoutExtras(
     /** Time in heart-rate zones. Null without zone data or a profile. */
     val zones: HeartZones?,
     val splits: List<Split>,
-    val savedToHealthConnect: Boolean,
     /** The workout's own readings, which are what a shared file holds. */
     val samples: List<HealthStore.Sample> = emptyList(),
     /** How the heart rate came down in its rests and after its end. */
@@ -95,8 +91,7 @@ data class WorkoutExtras(
 
 /**
  * The Workouts tab's extra reading: per-workout detail (samples, route, zones, splits) and
- * whether a workout already went to Health Connect. Lists, live GPS and sharing come from
- * HealthViewModel.
+ * whether Health Connect has a workout. Lists, live GPS and sharing come from HealthViewModel.
  */
 class WorkoutsViewModel(application: Application) : AndroidViewModel(application) {
     private val hub = application.features
@@ -126,7 +121,6 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
                 own = SportZones.inForce(SportZonesStore.all(getApplication()), Sports.of(w).code, w.start),
             ),
             splits = if (Sports.of(w).distance) splits(route, hr, readings.samples, if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S) else emptyList(),
-            savedToHealthConnect = inHealthConnect(w),
             samples = readings.samples,
             falls = health.store.falls(w, HeartRates.of(if (fromMinutes) emptyList() else hr)),
             calories = seconds?.let { WorkoutCalories.of(it, w.start, fields[WorkoutField.ACTIVE_KCAL]?.roundToInt()) },
@@ -250,17 +244,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         hub.state.value.profile?.maxHeartRate to resting?.roundToInt()
     }
 
-    private suspend fun inHealthConnect(w: HealthStore.Workout): Boolean {
-        val hc = health.healthConnect
-        if (w.fromFile || w.start in hc.leftOut) return false
-        if (!hc.enabled || hc.availability() != HealthConnectExport.Availability.AVAILABLE) return false
-        val status = hc.status.value
-        val last = status.lastExportMillis ?: return false
-        if (status.lastResult?.startsWith("Failed") == true) return false
-        // Each export covers everything up to its own time, so a workout that ended before it is in.
-        if (last / 1000 < w.end) return false
-        return HealthPermission.getWritePermission(ExerciseSessionRecord::class) in hc.granted()
-    }
+    suspend fun inHealthConnect(w: HealthStore.Workout): Boolean = withContext(Dispatchers.IO) { health.healthConnect.holds(w) }
 
     companion object {
         private const val SUGGEST_DAYS = 14L

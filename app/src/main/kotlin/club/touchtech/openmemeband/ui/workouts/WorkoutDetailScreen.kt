@@ -64,6 +64,7 @@ import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.activity.WorkoutComparison
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
+import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.components.FitText
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -220,7 +221,12 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
             FoldGroup(
                 stringResource(if (hasRoute) R.string.ux_workout_export else R.string.ux_workout_export_plain),
                 stringResource(if (hasRoute) R.string.ux_workout_export_sub else R.string.ux_workout_export_plain_sub), R.drawable.ic_ios_share, exporting, { exporting = !exporting }) {
-                ExportCard(w, route = route, samples = extras.samples, saved = extras.savedToHealthConnect) { workoutStart, format, trimMeters, zones ->
+                // Asked once more after each export, and on the way back from Health Connect, where it may have been deleted.
+                val export by health.healthConnect.collectAsStateWithLifecycle()
+                val saved by produceState(false, w, export.running, export.lastExportMillis, rememberResumeTick()) {
+                    if (!export.running) value = vm.inHealthConnect(w)
+                }
+                ExportCard(w, route = route, samples = extras.samples, saved = saved) { workoutStart, format, trimMeters, zones ->
                     guardExport { health.shareRoute(workoutStart, format, trimMeters, zones) }
                 }
             }
