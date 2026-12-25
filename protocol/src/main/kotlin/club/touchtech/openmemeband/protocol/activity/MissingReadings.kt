@@ -37,6 +37,13 @@ public object MissingReadings {
         }.sortedBy { it.start }
     }
 
+    /**
+     * Which of [stretches] explains that the night which went past [midnight] has no sleep: one that took half of the six hours after it, at
+     * least. With less than that the band was worn long enough to record some, which may just wait for the next sync.
+     */
+    public fun ofNight(stretches: List<Stretch>, midnight: Long): Stretch? =
+        stretches.map { it to minOf(it.end, midnight + NIGHT_S) - maxOf(it.start, midnight) }.filter { (_, taken) -> taken * 2 >= NIGHT_S }.maxByOrNull { it.second }?.first
+
     private fun away(lines: List<Line>, worn: List<Entry>): List<Away> {
         val dark = BandUse.power(lines).filter { it.power != Power.RESTART }
         val off = worn.mapIndexedNotNull { i, entry ->
@@ -68,4 +75,7 @@ public object MissingReadings {
 
     /** Taken off for less than that, nobody asks why. */
     private const val SHORTEST_S = 600L
+
+    /** Whenever somebody goes to bed, they sleep through most of these hours after midnight. */
+    private const val NIGHT_S = 6 * 3_600L
 }

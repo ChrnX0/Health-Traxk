@@ -176,4 +176,16 @@ class MissingReadingsTest {
         assertEquals(expected, stretches(morning, evening, read = read))
         assertEquals(expected, stretches(evening, morning, read = read))
     }
+
+    @Test
+    fun `a night without sleep is explained by what took half of its hours`() {
+        fun why(vararg stretches: Stretch) = MissingReadings.ofNight(stretches.toList(), midnight)
+        val off = Stretch(at(-2, 40), at(7, 10), Why.OFF_WRIST)
+        assertEquals(off, why(off))
+        val empty = Stretch(at(3), at(8), Why.BATTERY_EMPTY)
+        assertEquals(empty, why(Stretch(at(-1), at(1), Why.CHARGING), empty))
+        // From half past two on it was worn: that sleep may only be waiting for a sync.
+        assertEquals(null, why(Stretch(at(-3), at(2, 30), Why.CHARGING), Stretch(at(7), at(12), Why.OFF_WRIST)))
+        assertEquals(null, why())
+    }
 }
