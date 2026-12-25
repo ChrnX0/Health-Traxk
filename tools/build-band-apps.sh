@@ -6,6 +6,8 @@ project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 asset_dir="$project_root/app/build/generated/bandapps/bandapps"
 mkdir -p "$asset_dir"
 
+node --test "$project_root"/bandapp/shared/test/*.test.mjs >&2
+
 for band_app in nav qr traxk; do
     (
         cd "$project_root/bandapp/$band_app"
