@@ -29,7 +29,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +43,10 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
+import club.touchtech.openmemeband.protocol.discovery.DayLevel
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -66,6 +71,10 @@ internal class PeriodContext(
     val vm: TodayViewModel,
     /** Opens the Day view on that day. */
     val openDay: (LocalDate) -> Unit,
+    /** What the nights gave of the number that this page has of them, each with what was usual on its morning. */
+    val vitals: Map<LocalDate, Vital> = emptyMap(),
+    /** The stress of its days against what is usual in the hours each was read in. */
+    val stress: Map<LocalDate, DayLevel> = emptyMap(),
 ) {
     val month: Boolean get() = data.period == Period.MONTH
 
@@ -216,11 +225,58 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
             }
         }
     }
+    usualDays(x, R.string.ux_vital_resting)
     occurrences(Occurrences.PULSE, x)
     dayList(x) { d ->
         val range = if (d.minHr != null && d.maxHr != null) stringResource(R.string.today_range, d.minHr, d.maxHr) else null
         val sub = if (d.restingHr != null || d.avgHr != null) stringResource(R.string.today_hr_day_sub, d.restingHr?.toString() ?: DASH, d.avgHr?.toString() ?: DASH) else null
         DayRowText(range ?: d.avgHr?.let { stringResource(R.string.today_bpm_value, it) }, sub)
+    }
+}
+
+/** On how many of the [judged] days a number was [out] of what was usual; when on none, that it was in it on all of them. */
+@Composable
+private fun DaysOut(out: Int, judged: Int) {
+    val c = Omb.colors
+    Text(
+        stringResource(if (out > 0) R.string.disc_usual_days_out else R.string.disc_usual_days_within, if (out > 0) out else judged, counted(R.plurals.count_days, judged)),
+        style = Omb.text.rowSub, color = if (out > 0) c.energy else c.textSecondary,
+    )
+}
+
+/** Each day's [PeriodContext.vitals] on the range that was usual that morning. The answer first: on how many of the days it was out of it. Nothing until some day has a range. */
+private fun LazyListScope.usualDays(x: PeriodContext, @StringRes name: Int, @StringRes about: Int? = null) {
+    // Only of these days: just after a move to another week the nights of the one before are still there.
+    val nights = x.days.mapNotNull { x.vitals[it.date] }
+    val judged = nights.filter { it.position != null }
+    if (judged.isEmpty()) return
+    item(key = "usual") {
+        val c = Omb.colors
+        val title = stringResource(name)
+        val out = judged.count { it.position.out }
+        val ink = judged.first().metric.tint()
+        val band = ink.copy(alpha = 0.25f)
+        val bars = x.days.map { d ->
+            val v = x.vitals[d.date]
+            val amount = v?.let { it.metric.text(it.value) }
+            ChartBar(
+                d.date, v?.range?.low?.toFloat(), v?.range?.high?.toFloat(), band, listOfNotNull(v?.let { it.value.toFloat() to if (it.position.out) c.energy else ink }),
+                tip = amount?.let { if (v.position == null) it else stringResource(R.string.today_sub, it, stringResource(v.position.place)) },
+            )
+        }
+        val shown = nights.flatMap { listOfNotNull(it.value, it.range?.low, it.range?.high) }
+        val room = ((shown.max() - shown.min()) / 10).coerceAtLeast(1.0)
+        DetailCard {
+            CardHeader(title)
+            DaysOut(out, judged.size)
+            PeriodChart(bars, (shown.min() - room).toFloat(), (shown.max() + room).toFloat(), if (x.month) 120.dp else 140.dp, stringResource(R.string.disc_usual_daily, title), x)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LegendItem(band, stringResource(R.string.disc_usual_title))
+                LegendItem(ink, title)
+                if (out > 0) LegendItem(c.energy, stringResource(R.string.disc_usual_out))
+            }
+            Explain(*listOfNotNull(about?.let { stringResource(it) }, stringResource(R.string.disc_usual_how, PersonalRange.WINDOW_DAYS / 7)).toTypedArray())
+        }
     }
 }
 
@@ -254,19 +310,33 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
     }
     item(key = "chart") {
         val c = Omb.colors
+        val judged = x.days.mapNotNull { x.stress[it.date]?.position }
         val bars = x.days.map { d ->
-            ChartBar(d.date, null, d.avgStress?.toFloat(), d.avgStress?.let { StressBand.of(it).color() } ?: c.primary, tip = d.avgStress?.let { "$it\u00A0· " + stressLevel(it) })
+            val said = d.avgStress?.let { "$it\u00A0· " + stressLevel(it) }
+            val position = x.stress[d.date]?.position
+            ChartBar(
+                d.date, null, d.avgStress?.toFloat(), d.avgStress?.let { StressBand.of(it).color() } ?: c.primary,
+                tip = if (said != null && position != null) stringResource(R.string.today_sub, said, stringResource(position.place)) else said,
+                place = position,
+            )
         }
         DetailCard {
             CardHeader(stringResource(R.string.today_each_day), stringResource(R.string.today_avg_a_day))
+            if (judged.isNotEmpty()) DaysOut(judged.count { it.out }, judged.size)
             PeriodChart(bars, 0f, 100f, if (x.month) 120.dp else 140.dp, stringResource(R.string.today_stress_per_day), x)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StressBand.entries.forEach { LegendItem(it.color(), stringResource(it.label)) }
+                PersonalRange.Position.entries.filter { it.out && it in judged }.forEach { ArrowItem(it) }
             }
+            if (judged.isNotEmpty()) StressReason()
         }
     }
     occurrences(Occurrences.STRESS, x)
-    dayList(x) { d -> DayRowText(d.avgStress?.toString(), d.avgStress?.let { stressLevel(it) }) }
+    dayList(x) { d ->
+        val level = d.avgStress?.let { stressLevel(it) }
+        val place = x.stress[d.date]?.position
+        DayRowText(d.avgStress?.toString(), if (level != null && place.out) stringResource(R.string.today_sub, level, stringResource(place.place)) else level)
+    }
 }
 
 // ------------------------------------------------------------------ Body energy
@@ -342,6 +412,7 @@ internal fun LazyListScope.spo2Period(x: PeriodContext) {
             }
         }
     }
+    usualDays(x, R.string.today_during_sleep, about = R.string.disc_usual_oxygen)
     occurrences(Occurrences.OXYGEN, x)
     dayList(x) { d ->
         DayRowText(d.avgSpo2?.let { stringResource(R.string.today_percent, it) }, d.minSpo2?.let { stringResource(R.string.today_lowest_value, it) })
@@ -440,7 +511,26 @@ internal class ChartBar(
     val marks: List<Pair<Float, Color>> = emptyList(),
     /** What the day's bar says when touched ("8,412 steps"); null when the day has nothing to show. */
     val tip: String? = null,
+    /** Where the day falls in what is usual, for a bar whose colour already tells something else: out of it, it has an arrow over it. */
+    val place: PersonalRange.Position? = null,
 )
+
+/** An arrow [wide] across around [center]: up for above what is usual, down for below. */
+private fun DrawScope.arrow(place: PersonalRange.Position, center: Offset, wide: Float, color: Color) {
+    val tip = center.y + if (place == PersonalRange.Position.ABOVE) -wide * 0.4f else wide * 0.4f
+    val base = 2 * center.y - tip
+    drawPath(Path().apply { moveTo(center.x, tip); lineTo(center.x - wide / 2, base); lineTo(center.x + wide / 2, base); close() }, color)
+}
+
+/** What the arrows over the bars say. */
+@Composable
+private fun ArrowItem(place: PersonalRange.Position) {
+    val c = Omb.colors
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Canvas(Modifier.size(12.dp)) { arrow(place, center, 10.dp.toPx(), c.text) }
+        Text(stringResource(place.place), style = noteStyle(), color = c.textSecondary)
+    }
+}
 
 /**
  * A bar per day of a week or month between [lo] and [hi], with an optional dashed [goal] line.
@@ -478,7 +568,7 @@ private fun PeriodChart(
             modifier = Modifier.fillMaxWidth(),
             onOpen = { i -> bars.getOrNull(i)?.takeIf { !it.date.isAfter(x.today) }?.let { x.openDay(it.date) } },
         ) { picked ->
-            PeriodBars(bars, lo, range, height, month, gapDp, stub, goal, goalColor, picked)
+            PeriodBars(bars, lo, range, height, month, gapDp, stub, c.text, goal, goalColor, picked)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gapDp)) {
             bars.forEach { b ->
@@ -511,6 +601,7 @@ private fun PeriodBars(
     month: Boolean,
     gapDp: Dp,
     stub: Color,
+    ink: Color,
     goal: Float?,
     goalColor: Color?,
     picked: Int?,
@@ -533,6 +624,8 @@ private fun PeriodBars(
                 val bottom = b.from?.let { y(it) } ?: size.height
                 val top = min(y(b.to), bottom - 4.dp.toPx())
                 drawRoundRect(b.color.dimmedUnless(i == picked, picked != null), Offset(left, top), Size(w, bottom - top), CornerRadius(radius))
+                val wide = min(w, 10.dp.toPx())
+                b.place?.takeIf { it.out }?.let { arrow(it, Offset(left + w / 2, (top - wide).coerceAtLeast(wide / 2)), wide, ink) }
             }
             val dot = min(w / 2, 4.dp.toPx())
             b.marks.forEach { (v, color) -> drawCircle(color, dot, Offset(left + w / 2, y(v))) }

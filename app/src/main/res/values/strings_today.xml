@@ -77,7 +77,7 @@
     <string name="today_no_readings">No readings</string>
     <string name="today_stress_range_meta">%1$s\u00A0· %2$d–%3$d</string>
     <string name="today_stress_relaxed">relaxed</string>
-    <string name="today_stress_normal">normal</string>
+    <string name="today_stress_mild">mild</string>
     <string name="today_stress_medium">medium</string>
     <string name="today_stress_high">high</string>
     <string name="today_km">%1$s\u00A0km</string>
@@ -131,6 +131,7 @@
     <string name="today_this_week">This week</string>
     <string name="today_goal_met_days">Goal met %1$d of %2$s</string>
     <string name="today_bpm_now">bpm now</string>
+    <string name="today_bpm_resting">bpm resting</string>
     <string name="today_bpm_at">bpm at %1$s</string>
     <string name="today_live">LIVE</string>
     <string name="today_through_day">Through the day</string>
@@ -154,7 +155,7 @@
     <string name="today_alerts_off">no alerts</string>
     <string name="today_alerts_stopped">alerts stopped</string>
     <string name="today_stress_relaxed_cap">Relaxed</string>
-    <string name="today_stress_normal_cap">Normal</string>
+    <string name="today_stress_mild_cap">Mild</string>
     <string name="today_stress_medium_cap">Medium</string>
     <string name="today_stress_high_cap">High</string>
     <string name="today_stress_latest">Latest</string>

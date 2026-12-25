@@ -20,7 +20,6 @@ import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.health.sleeps
-import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
@@ -59,13 +58,6 @@ class UsualTest : InTheMorning() {
         daysOff()
         for (back in 0L until home) night(back, "23:00" to "06:00")
         for (back in home until home + 7) night(back, "02:00" to "06:00")
-    }
-
-    /** The first text on screen with all of [words] in it. */
-    private fun said(vararg words: String): String {
-        fun found() = texts().firstOrNull { text -> words.all { it in text } }
-        await { found() != null }
-        return found() ?: "nothing with ${words.toList()} in ${texts().distinct().take(80)}"
     }
 
     /** What is written under [title]. */
@@ -239,6 +231,8 @@ class UsualTest : InTheMorning() {
         go(Route.SettingsSub(SettingsPage.GUIDANCE))
         told["what the app learned"] = "${ends(under("Frequência de repouso usual"))} and ${ends(under("VFC noturna usual"))}"
         assertEquals(told.mapValues { "49–55 and 43–60" }, told.toMap())
+        go(Route.MetricDetail(Metric.HEART_RATE))
+        assertEquals("the page of the pulse", "49–55", ends(said("Coração em repouso: ", "seu normal")))
         go(Tab.TRENDS)
         assertSees("Seu normal das últimas 6 semanas é 43–60 ms")
         go(Route.SportZones)
@@ -415,20 +409,6 @@ class UsualTest : InTheMorning() {
         val at = midnight.toEpochSecond()
         store.putMinutes(midnight.offset.totalSeconds, List(24) { MinuteSample(at + (16 + it) * 1800L, heartRate = 70, steps = 0) })
         store.putSummary(DailySummary(at, midnight.offset.totalSeconds, standingMask = ((1 shl hours) - 1) shl 8), System.currentTimeMillis())
-    }
-
-    /** The days off are those on the weekday of the ones [back], and no holiday: the same on whatever date this runs. */
-    private fun daysOff(vararg back: Long) {
-        WorkWeekStore.change(app) { back.map { today.minusDays(it).dayOfWeek }.toSet() }
-        noHolidays()
-    }
-
-    private var holidays = true
-
-    /** Any of the days told can be one. Once in each test, so that choosing the days off again changes nothing but the week. */
-    private fun noHolidays() {
-        if (holidays) BrazilHoliday.entries.forEach { DaysOffStore.setHoliday(app, it, false) }
-        holidays = false
     }
 
     /** The only days unlike the others of their weekday. */

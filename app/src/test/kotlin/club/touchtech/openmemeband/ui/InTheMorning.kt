@@ -8,9 +8,12 @@ import android.content.Context
 import android.widget.TextView
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepBandWriter
+import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.putSleep
+import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.wire.ProtoDump
 import club.touchtech.openmemeband.widget.HomeWidgets
@@ -82,6 +85,27 @@ abstract class InTheMorning : RealApp() {
         HomeWidgets.draw(app, SleepWidget::class.java, intArrayOf(id))
         val view = shadowOf(widgets).getViewFor(id)
         return listOf(R.id.widget_value, R.id.widget_detail).joinToString(" ") { view.findViewById<TextView>(it).text }.replace('\u00a0', ' ')
+    }
+
+    /** The first text on screen with all of [words] in it. */
+    protected fun said(vararg words: String): String {
+        fun found() = texts().firstOrNull { text -> words.all { it in text } }
+        await { found() != null }
+        return found() ?: "nothing with ${words.toList()} in ${texts().distinct().take(80)}"
+    }
+
+    /** The days off are those on the weekday of the ones [back], and no holiday: the same on whatever date this runs. */
+    protected fun daysOff(vararg back: Long) {
+        WorkWeekStore.change(app) { back.map { LocalDate.now().minusDays(it).dayOfWeek }.toSet() }
+        noHolidays()
+    }
+
+    private var holidays = true
+
+    /** Any of the days told can be one. Once in each test, so that choosing the days off again changes nothing but the week. */
+    protected fun noHolidays() {
+        if (holidays) BrazilHoliday.entries.forEach { DaysOffStore.setHoliday(app, it, false) }
+        holidays = false
     }
 
     /** What the band is sent of the last night, field by field. */

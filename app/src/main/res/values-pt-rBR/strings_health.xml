@@ -45,11 +45,11 @@
     <string name="today_resting">Repouso %1$d</string>
     <string name="today_no_readings">Sem leituras</string>
     <string name="today_stress_relaxed">relaxado</string>
-    <string name="today_stress_normal">normal</string>
+    <string name="today_stress_mild">leve</string>
     <string name="today_stress_medium">moderado</string>
     <string name="today_stress_high">alto</string>
     <string name="today_stress_relaxed_cap">Relaxado</string>
-    <string name="today_stress_normal_cap">Normal</string>
+    <string name="today_stress_mild_cap">Leve</string>
     <string name="today_stress_medium_cap">Moderado</string>
     <string name="today_stress_high_cap">Alto</string>
     <string name="today_stood">Em pé por %1$d de %2$d\u00A0h</string>
@@ -215,6 +215,7 @@
     <string name="today_vitality_week">Vitalidade em 7\u00A0dias</string>
     <string name="today_goal_met_days">Meta atingida em %1$d de %2$s</string>
     <string name="today_bpm_now">bpm agora</string>
+    <string name="today_bpm_resting">bpm em repouso</string>
     <string name="today_bpm_at">bpm às %1$s</string>
     <string name="today_max_at">Máxima de %1$d às %2$s</string>
     <string name="today_settings_generic">Medições e alertas na pulseira</string>
