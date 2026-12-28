@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.BandPins
 import club.touchtech.openmemeband.features.BandSettingsSync
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.FeatureHub
@@ -265,6 +266,16 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     /** Turns the irregular rhythm check on or off on a band that never says whether it is on. */
     fun writeRhythm(on: Boolean) = ask(BandSettingsSync.IRREGULAR_RHYTHM) { hub.bandSettings.writeRhythm(on) }
+
+    /** Gives the band this PIN, in place of the one it may have. */
+    fun setPin(pin: CharSequence) = changePin { it.set(pin) }
+
+    fun removePin() = changePin { it.remove() }
+
+    /** One at a time: a second tap before the page shows the first would find the band busy with it, and that isn't being away. */
+    private fun changePin(change: (BandPins) -> Boolean) {
+        if (settingRecords.value.lastChange(BandPins.KEY)?.outcome != SettingOutcome.WAITING) ask(BandPins.KEY) { change(hub.pins) }
+    }
 
     /** Has the band ask whether to fill in the sleep diary, or stop asking. One that has no hour for it yet is given half an hour after the user mostly gets up. */
     fun askForDiary(on: Boolean) {

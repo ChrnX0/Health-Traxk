@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An app of its own, so that it goes on when the one it walks through closes. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.healthtraxk.walk">
+    <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="37" />
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+    <application android:label="Walk" android:debuggable="true" />
+    <instrumentation android:name="com.healthtraxk.walk.Walk" android:targetPackage="com.healthtraxk.walk" />
+</manifest>

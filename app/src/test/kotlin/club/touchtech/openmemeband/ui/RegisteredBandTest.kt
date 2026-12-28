@@ -69,7 +69,18 @@ class RegisteredBandTest : RealUse() {
         go(Route.SettingsSub(SettingsPage.CONNECTION))
         asked()
         shadowOf(companions).lastAssociationCallback.onFailure("user_rejected")
-        assertSees("O Android não registrou a pulseira (user_rejected).")
+        assertSees("O Android não registrou a pulseira.")
+        assertEquals("Android's own code is shown", emptyList<String>(), texts().filter { "user_rejected" in it })
+        assertEquals(false, on())
+    }
+
+    @Test
+    fun `a band that Android didn't find is told with what to do`() {
+        use()
+        go(Route.SettingsSub(SettingsPage.CONNECTION))
+        asked()
+        shadowOf(companions).lastAssociationCallback.onFailure("discovery_timeout")
+        assertSees("O Android não encontrou a pulseira. Deixe-a perto do celular e tente de novo.")
         assertEquals(false, on())
     }
 

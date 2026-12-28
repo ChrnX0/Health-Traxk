@@ -61,9 +61,10 @@ class PhoneAtBedtimeTest : RealUse() {
         assertTrue("the band thinks that the phone lies there: ${band.bedtime.traces}", await { sway(); band.bedtime.foundAwake >= before + times })
     }
 
+    /** Naming the sensor here too would go through the listeners while the app, on its own thread, takes itself off the list or puts itself on it. */
     private fun sway() = listOf(30.0, 40.0).map(Math::toRadians).forEach { angle ->
         val pull = floatArrayOf(0f, (9.81 * Math.sin(angle)).toFloat(), (9.81 * Math.cos(angle)).toFloat())
-        sensors.sendSensorEventToListeners(SensorEventBuilder.newBuilder(accelerometer, pull).build(), accelerometer)
+        sensors.sendSensorEventToListeners(SensorEventBuilder.newBuilder(accelerometer, pull).build())
     }
 
     private fun report() = runBlocking { app.bandManager.featureReport() }.first { it.startsWith("Phone use at bedtime") }

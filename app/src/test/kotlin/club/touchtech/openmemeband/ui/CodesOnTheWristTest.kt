@@ -198,7 +198,7 @@ class CodesOnTheWristTest : WholeTexts() {
     }
 
     @Test
-    fun `when Android doesn't register the band the page says so, and goes on offering it`() {
+    fun `when Android doesn't find the band the page says so, and goes on offering it`() {
         use()
         chosen()
         begins()
@@ -206,7 +206,7 @@ class CodesOnTheWristTest : WholeTexts() {
         tap("Permitir")
         tap("Permitir")
         companions.lastAssociationCallback.onFailure("discovery_timeout")
-        assertSees("O Android não registrou a pulseira (discovery_timeout).")
+        assertSees("O Android não encontrou a pulseira. Deixe-a perto do celular e tente de novo.")
         assertSees(MISSING)
         assertEquals(0 to 0, asked)
     }

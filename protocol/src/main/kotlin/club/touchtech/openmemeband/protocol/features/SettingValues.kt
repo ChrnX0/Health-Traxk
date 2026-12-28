@@ -27,7 +27,8 @@ public object SettingValues {
         SettingKind.RAISE_TO_WAKE -> listOf(RaiseToWakeSettings.read(raw))
         SettingKind.SLEEP_MODE -> listOf(SleepModeSettings.read(raw))
         SettingKind.GOAL_ALERT -> listOf(GoalAlertSettings.read(raw))
-        SettingKind.OFF_WRIST_LOCK -> listOf(OffWristLock.read(raw))
+        // Being locked now is no part of what was chosen: it comes and goes with the wrist.
+        SettingKind.OFF_WRIST_LOCK -> listOf(OffWristLock.read(raw).copy(locked = false))
         SettingKind.ALWAYS_ON_DISPLAY -> listOf(AodSettings.read(raw))
         SettingKind.APP_MENU -> BandMenu.read(raw).items
         SettingKind.WORKOUT_LIST -> WorkoutList.read(raw).items
