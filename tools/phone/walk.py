@@ -210,7 +210,7 @@ def wear():
     return int(order(f"minutes 600 {RECORDED} 12 1 9 64")), int(order("night 540 1:60 2:90 3:40 1:120 2:50 3:60 0:5 1:30"))
 
 
-def strained():
+def strained(out):
     """What is wrong between the app and the band by now. When Android has just closed the app, it has a minute to find the band again."""
     for _ in range(60):
         band = json.loads(order("state"))
@@ -219,6 +219,9 @@ def strained():
         time.sleep(1)
     print("the band:", {what: found for what, found in band.items() if what != "kinds"}, flush=True)
     found = [f"{what}: {band[what]}" for what in ("broke", "unreadable", "impossible") if band[what]]
+    pressed = out / "pressed.txt"
+    if not band["apps"] and pressed.exists() and re.search("> Instalar$", pressed.read_text("utf-8"), re.MULTILINE):
+        found.append("the walk had an app installed on it, and it has none")
     return found if band["connected"] else [*found, "it is not connected"]
 
 
@@ -252,7 +255,7 @@ def walked(phone, given, look):
         print("opens:", phone.open(), flush=True)
         see = {"see": given.see} if given.see else {}
         said = hand(phone, "Walk", given.out, tabs=",".join(TABS), seconds=given.seconds, kills=str(given.kills).lower(), **see)
-        wrong = strained() if given.band else []
+        wrong = strained(given.out) if given.band else []
         broke = [] if given.see else works(phone, given.out)
         database = stored(phone, folder)
         after = nights(database)

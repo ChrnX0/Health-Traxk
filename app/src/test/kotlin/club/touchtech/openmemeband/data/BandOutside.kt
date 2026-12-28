@@ -90,6 +90,7 @@ object BandOutside {
         put("unreadable", JSONArray(band.unreadable.sorted()))
         put("impossible", JSONArray(band.impossible.sorted()))
         put("notices", band.notices.size)
+        put("apps", JSONArray(band.apps.map { "${it.id} ${it.version}" }))
         put("broke", band.failure?.stackTraceToString() ?: JSONObject.NULL)
     }
 

@@ -31,7 +31,7 @@ python3 tools/phone/walk.py emulator-5554 band          # depois dos dias invent
 python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills --band --out /tmp/passeio
 ```
 
-Com `--band`, a pulseira grava dez horas de uso e uma noite enquanto o app está fechado, logo antes da atualização. No fim do passeio o app tem de estar conectado a ela e ter tudo isso guardado, e ela não pode ter recebido nada que não entenda nem que uma Band 10 não aceite (`BandSays`). O que faltar vem em `THE BAND: …`.
+Com `--band`, a pulseira grava dez horas de uso e uma noite enquanto o app está fechado, logo antes da atualização. No fim do passeio o app tem de estar conectado a ela e ter tudo isso guardado, os miniapps que ele mandou instalar têm de estar nela, e ela não pode ter recebido nada que não entenda nem que uma Band 10 não aceite (`BandSays`). O que faltar vem em `THE BAND: …`.
 
 São três partes:
 
@@ -51,7 +51,7 @@ Ela responde o que já se sabe da pulseira de verdade. O que ainda não se sabe 
 - `NOT found again`: o botão que levava a uma página mudou de nome ou sumiu depois de outros toques.
 - `the next day, …: 3 works asked for, 2 begun`: já no dia seguinte, quantos trabalhos o app tinha deixado para depois e quantos rodaram. As linhas de baixo dizem como cada um terminou.
 
-O nome de uma página é o que o leitor de tela diz quando ela abre. O de uma janela é o título dela, ou as primeiras palavras, vistos quando ela abriu: ao rolar, o título sai da tela. Um número, uma data ou um valor não a tornam outra: `kind()` em `Walk.java` tira isso do nome.
+O nome de uma página é o que o leitor de tela diz quando ela abre. O de uma janela é o título dela, ou as primeiras palavras, vistos quando ela abriu: ao rolar, o título sai da tela. Se uma mensagem está por cima, o passeio espera ela sair. Um número, uma data ou um valor não a tornam outra: `kind()` em `Walk.java` tira isso do nome.
 
 ## O que ele não vê
 
