@@ -228,7 +228,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             // Whoever left the phone at home may have ended a workout at the door. Nothing tells of that one, and its record takes a while.
             if (goneMs >= LONG_GONE_MS) LOOK_AGAIN_MS.forEach { wait ->
                 delayWithSleep(wait)
-                syncAutomatically(minGapMillis = LOOK_AGAIN_MS.first() / 2)
+                syncAutomatically()
             }
         }
     }

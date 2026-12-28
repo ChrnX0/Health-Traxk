@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandMinute
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
@@ -294,7 +295,11 @@ class WholeWorkoutTest : RealUse() {
         band.training.filesAfterMs = 20_000
         val done = band.finishWorkout()
         walkBack()
+        val from = DelayClock.now()
         assertTrue("its record never came", await { records().isNotEmpty() })
+        // The clock on the wall stands as good as still here, as that of a phone does that is set back meanwhile. Neither may hold it up.
+        val took = Duration.ofNanos(DelayClock.now() - from).seconds
+        assertTrue("only $took s after the band was back", took < 60)
         assertEquals(listOf(done.kcal), records().map { it.kcal })
         assertSees("Treino de força")
     }
