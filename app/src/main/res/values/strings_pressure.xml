@@ -108,7 +108,7 @@
     <string name="bp_week_read">Read the monitor</string>
     <string name="bp_week_pair">Pair the monitor</string>
     <string name="bp_week_change">Change</string>
-    <string name="bp_week_enough">There are enough measurements for the average, which is right below.</string>
+    <string name="bp_week_enough">There are enough measurements for the average, which is further down.</string>
     <string name="bp_week_done">Done</string>
     <string name="bp_week_missing">There aren’t enough measurements yet to tell whether the pressure is high or normal.</string>
     <plurals name="bp_week_more">

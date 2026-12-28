@@ -342,7 +342,7 @@ class PressureWeekScreenTest : RealPressure() {
         begun(5)
         kept((1L..5L).flatMap { measured(it) })
         page()
-        assertEquals(listOf(title, span(5, 1), "As medidas bastam para a média, que está logo abaixo."), card("Concluir"))
+        assertEquals(listOf(title, span(5, 1), "As medidas bastam para a média, que está mais abaixo."), card("Concluir"))
         assertEquals("Normal", between("Média em casa", "30 dias")[3])
         tap("Concluir")
         assertGone("Concluir")

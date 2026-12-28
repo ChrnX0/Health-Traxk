@@ -114,7 +114,7 @@
     <string name="bp_week_read">Ler o medidor</string>
     <string name="bp_week_pair">Parear o medidor</string>
     <string name="bp_week_change">Mudar</string>
-    <string name="bp_week_enough">As medidas bastam para a média, que está logo abaixo.</string>
+    <string name="bp_week_enough">As medidas bastam para a média, que está mais abaixo.</string>
     <string name="bp_week_done">Concluir</string>
     <string name="bp_week_missing">Ainda faltam medidas para dizer se a pressão é alta ou normal.</string>
     <plurals name="bp_week_more">

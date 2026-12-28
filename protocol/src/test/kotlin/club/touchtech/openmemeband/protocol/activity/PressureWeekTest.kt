@@ -152,15 +152,19 @@ class PressureWeekTest {
     }
 
     @Test
-    fun `an hour after midnight is of the next date`() {
+    fun `an hour after midnight is of the next date, and four is where the morning begins`() {
         val late = plan.copy(evening = LocalTime.of(0, 30))
         assertEquals(Turn(monday, Part.EVENING, at(1, 0, 30)), progress(at(0, 14), plan = late).next)
+        assertEquals(Turn(monday, Part.MORNING, at(0, 4)), progress(at(-1, 14), plan = plan.copy(morning = LocalTime.of(4, 0))).next)
     }
 
     // ------------------------------------------------------------------ The end
 
     @Test
     fun `it is over once the last evening is measured`() {
+        val almost = progress(at(4, 20, 5), whole(0, 1, 2, 3), readings(4, 7), readings(4, 20, 2))
+        assertFalse(almost.over)
+        assertEquals(1, almost.due?.left)
         val now = progress(at(4, 20, 10), whole(0, 1, 2, 3, 4))
         assertTrue(now.over)
         assertNull(now.due)
@@ -178,6 +182,23 @@ class PressureWeekTest {
     }
 
     @Test
+    fun `the last evening may end after midnight, and is still of its day`() {
+        val now = progress(at(5, 1, 10), whole(1, 2, 3), readings(4, 7), readings(5, 1))
+        assertTrue(now.over)
+        assertTrue(now.enough, "the last day counts as the others do")
+        assertFalse(now.gone)
+    }
+
+    @Test
+    fun `a monitor whose clock is a day ahead doesn't leave it half over`() {
+        val measured = progress(at(3, 21), whole(0, 1, 2), readings(3, 7), readings(4, 20))
+        assertTrue(measured.over)
+        assertNull(measured.due)
+        assertNull(measured.next)
+        assertFalse(progress(at(4, 19), whole(0, 1, 2, 3), readings(5, 7, 1)).gone, "its last evening goes on")
+    }
+
+    @Test
     fun `with too few it is over without being enough`() {
         val now = progress(at(5, 4), whole(0, 1, 2), readings(3, 7), readings(4, 20))
         assertTrue(now.over)
@@ -189,6 +210,7 @@ class PressureWeekTest {
         assertTrue(progress(at(5, 4), whole(-1), whole(0, 1, 2)).enough, "the seven days up to the last reading have four whole ones")
         assertFalse(progress(at(5, 4), whole(-5), whole(0, 1, 2)).enough, "too long ago")
         assertTrue(progress(at(5, 4), whole(-4), whole(0, 1, 2)).enough, "the last reading is of the third day, and the week ends there")
+        assertFalse(progress(at(5, 4), whole(-4), whole(0, 1, 2), readings(4, 20, 1, badly = true)).enough, "it ends with the last one also where that doesn't count")
     }
 
     @Test
@@ -203,6 +225,7 @@ class PressureWeekTest {
         assertFalse(progress(at(12, 3), measured).gone)
         assertTrue(progress(at(12, 4), measured).gone)
         assertTrue(progress(at(6, 8), measured, readings(6, 7, 1)).gone, "the average on the page is no longer the one of these days")
+        assertTrue(progress(at(11, 8), measured, readings(11, 7, 1)).gone, "and a single one may leave it with too few")
         assertFalse(progress(at(2, 8), whole(0, 1), readings(2, 7)).gone, "it still goes on")
     }
 
@@ -220,6 +243,7 @@ class PressureWeekTest {
         assertEquals(More(plan.copy(days = 7), 2), progress(at(5, 4), whole(0, 1)).more)
         val fewEach = (0..4).flatMap { readings(it, 7, 1) + readings(it, 20, 1) }
         assertEquals(More(plan.copy(days = 7), 2), progress(at(5, 4), fewEach).more, "the days are enough and the readings aren't: one more day has 16 of 18")
+        assertEquals(More(plan.copy(days = 6), 1), progress(at(5, 4), fewEach, readings(0, 8, 1), readings(1, 8, 1)).more, "with two more it has them")
     }
 
     @Test
@@ -235,6 +259,7 @@ class PressureWeekTest {
     fun `there are none where more than seven days would have to hold them`() {
         assertNull(progress(at(5, 4), whole(0)).more, "three")
         assertNull(progress(at(6, 13), whole(0, 1, 2)).more, "the next is the eighth")
+        assertNull(progress(at(6, 13), whole(1, 2, 3)).more, "also where the eighth would do")
         assertNull(progress(at(7, 21), whole(0, 1, 2), plan = plan.copy(days = 7)).more)
     }
 
