@@ -339,6 +339,52 @@ class RestAlertTest : RealUse() {
         assertTold("Supino reto: 10 × peso do corpo")
     }
 
+    /** Android leaves the app's notices there when it closes the app, and the band goes on showing its own. */
+    @Test
+    fun `what was told before Android closed the app leaves with the next set`() {
+        session()
+        set("Supino reto")
+        assertRests(90)
+        leave()
+        over()
+        assertTold("Supino reto: 10 × peso do corpo")
+        closedByAndroid()
+        connected()
+        assertTold("Supino reto: 10 × peso do corpo")
+        setOnWrist()
+        assertTakenBack()
+    }
+
+    @Test
+    fun `after Android closed the app the rest still goes by its set`() {
+        RestTimesStore.choose(app, "Supino reto", warmUp = true, seconds = 180)
+        session()
+        set("Supino reto")
+        assertRests(90)
+        closedByAndroid()
+        connected()
+        val set = StrengthLogStore.sessions(app).single().exercises.single().sets.single()
+        StrengthLogStore.change(app, start) { StrengthLog.replace(it, "Supino reto", set, set.copy(warmUp = true)) }
+        assertRests(180)
+        StrengthLogStore.change(app, start) { StrengthLog.removeAt(it, set.at) }
+        assertNoRest()
+    }
+
+    @Test
+    fun `a workout that ended while the app was closed takes its rest along`() {
+        band.counters = SimulatedBand.Counters(4_000, 210, 112, 5)
+        session()
+        band.startWorkout(308, SimulatedBand.Telling.NUMBERS)
+        assertTrue("the workout never began", await { app.features.health.workout.value.running })
+        set("Supino reto")
+        assertRests(90)
+        await { band.exercise!!.pulse.size > 2 }
+        closedByAndroid { band.finishWorkout() }
+        connected()
+        assertNoRest()
+        assertNothingTold()
+    }
+
     @Test
     fun `a wrist out of reach isn't told late`() {
         session()
@@ -389,6 +435,21 @@ class RestAlertTest : RealUse() {
         leave()
         over()
         assertTold("Supino reto: 10 × peso do corpo")
+        ShadowSystemClock.simulateDeepSleep(Duration.ofSeconds(StrengthLog.MAX_REST_S))
+        pass(Duration.ofSeconds(16))
+        assertTrue("still on the wrist", await { onWrist().isEmpty() })
+    }
+
+    @Test
+    fun `it does so also after Android closed the app`() {
+        session()
+        set("Supino reto")
+        assertRests(90)
+        leave()
+        over()
+        assertTold("Supino reto: 10 × peso do corpo")
+        closedByAndroid()
+        connected()
         ShadowSystemClock.simulateDeepSleep(Duration.ofSeconds(StrengthLog.MAX_REST_S))
         pass(Duration.ofSeconds(16))
         assertTrue("still on the wrist", await { onWrist().isEmpty() })

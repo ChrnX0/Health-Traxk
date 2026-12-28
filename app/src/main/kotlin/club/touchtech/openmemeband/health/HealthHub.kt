@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.omron.OmronReader
 import club.touchtech.openmemeband.omron.PhoneOmronAir
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
+import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import java.util.concurrent.ConcurrentHashMap
@@ -309,8 +310,15 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             } else {
                 connection.send(ActivitySync.realtime(false), "live stats off (nobody watching)")
             }
-            // With one of the phone's own going, the wrist's is over, whether anyone heard of that or not.
-            else -> if (!phone.onBand(event)) gps.onBand(event) else if (phone.state.value.live != null) gps.giveWay()
+            else -> if (!phone.onBand(event)) {
+                gps.onBand(event)
+            } else if (phone.state.value.live != null) {
+                // With one of the phone's own going, the wrist's is over, whether anyone heard of that or not.
+                gps.giveWay()
+            } else {
+                // The page of one that is just over, or already that of the next one.
+                ((event as? Incoming.Workout)?.message as? WorkoutMessage.Open)?.let(gps::overheard)
+            }
         }
     }
 

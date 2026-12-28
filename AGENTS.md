@@ -28,6 +28,8 @@ The tests run on the debug build inside a Java that plays Android. The `publishe
 
 Tests that open the app extend `RealApp`. There a `delay()` in the background, the app's or the simulated band's, goes by `DelayClock`, which moves ahead as soon as nobody works. So a test never waits with `Thread.sleep`: `await { … }` waits for what has to happen, and `pass(time)` lets time go by for what the app does after a while. `settle(ms)` draws the screen for that long, but gives the band and the background only a third of it: after it a test can say that something did not happen, never that something did. Only the clock on the wall can't be moved: a test of what compares it with a wait of its own overrides `inRealTime`, and one that makes two things known by the second they began in, such as workouts, waits for another second between them. There is no internet there either, whatever the computer has (`NoInternet`): what a server would answer, the test puts in.
 
+`Random*Test` does things in no order, with the real app and the simulated band (`ui/`) or with one part of the app alone, and after each step asks whether what is shown is what has to be true. A failure tells every step, and the same seed does it all again. After changing workouts, rests, notices, calls, alarms or settings, give the one for it some other seeds in `live(seed, acts)` before the pull request, and leave those out of the commit: one that opens the app takes a minute or two.
+
 ## Non-negotiable Conventions
 
 1. **Localization (EN + PT-BR parity):** Every new user-visible string MUST be added to both `app/src/main/res/values/` and `app/src/main/res/values-pt-rBR/`. Keep 0 missing keys.
