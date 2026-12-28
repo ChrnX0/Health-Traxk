@@ -914,10 +914,12 @@ class PhoneGpsTest {
         pass(5, gps, talking = true)
         pass(75, gps)
         assertFalse(gps.state.value.running)
+        assertEquals("its files are looked for", 1, finished)
         gps.onBand(going(INDOOR))
         assertTrue(gps.state.value.running)
         assertEquals(start, gps.state.value.startedAt)
-        assertEquals("it wasn't over", 0, finished)
+        pass(10, gps, talking = true)
+        assertEquals("it wasn't over", 1, finished)
     }
 
     @Test
