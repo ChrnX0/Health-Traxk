@@ -36,11 +36,11 @@ public object RestTimes {
         session.exercises.flatMap { e -> e.sets.map { ExerciseSet(e.name, it) } }.asReversed().maxByOrNull { it.set.at }
 
     /**
-     * What comes once the rest after the set logged at [at] is over, in the session that began at [start]: the next set of the last time, or one more like
+     * What comes once the rest after the set logged at [at] is over, in the session that goes by [start]: the next set of the last time, or one more like
      * the last when there is nothing left of that. Null when nobody is resting after that set: another came since, or it was taken out.
      */
     public fun next(sessions: List<StrengthLog.Session>, start: Long, at: Long): ExerciseSet? {
-        val session = sessions.firstOrNull { it.start == start } ?: return null
+        val session = sessions.firstOrNull { it.isOf(start) } ?: return null
         val last = last(session)?.takeIf { it.set.at == at } ?: return null
         val exercise = ExerciseNames.next(sessions, session) ?: last.exercise
         return StrengthLog.next(sessions, session, exercise)?.let { ExerciseSet(exercise, it) }

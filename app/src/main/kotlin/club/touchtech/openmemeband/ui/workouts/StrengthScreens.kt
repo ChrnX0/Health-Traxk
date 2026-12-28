@@ -360,7 +360,7 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
             }
         }
         if (stored != null) {
-            item(key = "note") { NoteField(session.note) { StrengthLogStore.note(context, session.id, it) } }
+            item(key = "note") { NoteField(session.note, hurry = joining != null) { StrengthLogStore.note(context, session.id, it) } }
             if (beside != null) {
                 item(key = "join") {
                     PillButton(stringResource(R.string.join_with, timeOfDay(beside.start)), { joining = beside.start }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
@@ -462,20 +462,22 @@ private const val NOTE_REST_MS = 500L
 
 /**
  * The note of a session. It is written down once its typing rests, or when the field goes, and not at each letter: every time, the whole log goes to
- * the file again. What was typed isn't kept beyond that: whoever comes back to the page sees what is stored by then.
+ * the file again. What was typed isn't kept beyond that: whoever comes back to the page sees what is stored by then, and so does the page once another note
+ * was joined to it. In a [hurry] nothing waits: something is about to be done with what is stored.
  */
 @Composable
-private fun NoteField(stored: String, onWrite: (String) -> Unit) {
+private fun NoteField(stored: String, hurry: Boolean, onWrite: (String) -> Unit) {
     var typed by remember { mutableStateOf<String?>(null) }
     var waits by remember { mutableStateOf(false) }
     val write by rememberUpdatedState {
         if (waits) onWrite(typed.orEmpty())
         waits = false
     }
-    LaunchedEffect(typed) {
-        delay(NOTE_REST_MS)
+    LaunchedEffect(typed, hurry) {
+        if (!hurry) delay(NOTE_REST_MS)
         write()
     }
+    LaunchedEffect(stored) { if (!waits) typed = null }
     DisposableEffect(Unit) { onDispose { write() } }
     OmbField(stringResource(R.string.traxk_plan_field_note), typed ?: stored, {
         typed = it

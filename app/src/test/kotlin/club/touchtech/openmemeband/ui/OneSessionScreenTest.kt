@@ -170,6 +170,26 @@ class OneSessionScreenTest : RealUse() {
         assertSessions()
     }
 
+    @Test
+    fun `joined, the page has the notes of both, and what is typed next goes on from them`() {
+        app.putSession(now - 1_800, "Supino" to "8x60")
+        StrengthLogStore.note(app, "${now - 1_800}", "Ombro melhor")
+        open(height = 6000)
+        go(Route.StrengthLog)
+        tap("Nova sessão")
+        set("Remada")
+        type("Anotação", "Dormi pouco")
+        tap("Juntar com a sessão")
+        tap("Juntar")
+        assertSees("1. 8 × 60 kg")
+        fun note() = StrengthLogStore.sessions(app).single().note
+        assertTrue(typed("Anotação"), await { typed("Anotação") == "Ombro melhor\nDormi pouco" })
+        assertEquals("Ombro melhor\nDormi pouco", note())
+        type("Anotação", typed("Anotação") + "\nTreino curto")
+        assertTrue(note(), await { note() == "Ombro melhor\nDormi pouco\nTreino curto" })
+        assertEquals("Ombro melhor\nDormi pouco\nTreino curto", typed("Anotação"))
+    }
+
     /** The notice goes by the start of the session. The page that was left may know the same one by another, or as one asked for by itself. */
     @Test
     fun `a tap on the end of the rest comes back to the page that was left, with what was typed on it`() {
