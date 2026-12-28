@@ -427,6 +427,25 @@ abstract class RealApp {
         settle(1500)
     }
 
+    /** All that is on the screen while the page of [route] opens, looked at twice in each frame. */
+    protected fun seenOpening(route: Route): Set<String> {
+        val looper = shadowOf(Looper.getMainLooper())
+        val page = activity.window.decorView
+        val canvas = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+        val seen = mutableSetOf<String>()
+        ViewModelProvider(activity)[Navigator::class.java].push(route)
+        repeat(60) {
+            looper.idleFor(Duration.ofMillis(8))
+            if (page.isLayoutRequested) {
+                page.measure(View.MeasureSpec.makeMeasureSpec(page.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(page.height, View.MeasureSpec.EXACTLY))
+                page.layout(page.left, page.top, page.right, page.bottom)
+            }
+            page.draw(canvas)
+            seen += texts()
+        }
+        return seen
+    }
+
     /** Whether the app waits as long as it says. Only for what tells the time by the clock on the wall while it waits: nobody can move that one ahead. */
     protected open val inRealTime = false
 

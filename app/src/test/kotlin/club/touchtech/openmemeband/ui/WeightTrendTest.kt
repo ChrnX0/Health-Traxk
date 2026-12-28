@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.putExternal
+import club.touchtech.openmemeband.ui.nav.Route
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -31,7 +32,10 @@ class WeightTrendTest : RealWeight() {
     fun `the trend is told with how much it changed, since when and how fast`() {
         kept(losing(0L..45L))
         page()
-        assertEquals(listOf("80,0 kg", "Balança Omron · hoje, 07:10", "30 dias", "90 dias", "1 ano"), between("80,0 kg", "Tendência"))
+        assertEquals(
+            "with one scale there is nobody to choose",
+            listOf("Peso", "80,0 kg", "Balança Omron · hoje, 07:10", "30 dias", "90 dias", "1 ano"), between("Peso", "Tendência"),
+        )
         assertEquals(
             listOf("80,9 kg", "Caiu", "−2,6 kg desde ${since(29)} · cerca de 0,6 kg por semana", "Passa de 1,7 kg, o quanto a água do corpo pode mudar sozinha."),
             said(),
@@ -42,6 +46,9 @@ class WeightTrendTest : RealWeight() {
             said(),
         )
         assertGone("Gordura")
+        tap("Como é calculado")
+        assertSees("A água do corpo sozinha pode mudar o peso")
+        assertGone("Uma balança de casa não mede a gordura")
     }
 
     @Test
@@ -90,7 +97,10 @@ class WeightTrendTest : RealWeight() {
         kept(weighed(0, 80.0))
         page()
         assertEquals(listOf("Ainda não há tendência: para isso falta uma pesagem em outro dia."), said())
-        assertEquals("and the chart has it, with nothing to tell apart", listOf("${day(0)} · 80,0 kg"), tips("Peso"))
+        val drawn = Drawn(days = 30, empty = 15.0)
+        assertTrue("its dot", drawn.inked(0.0) > 0)
+        assertEquals("and no line through it", 0, drawn.inked(0.46))
+        assertEquals("the chart has it, with nothing to tell apart", listOf("${day(0)} · 80,0 kg"), tips("Peso"))
         listOf("Cada dia", "Menor", "Maior").forEach { assertGone(it) }
         assertSees("1 de 30 dias com registros")
     }
@@ -135,6 +145,14 @@ class WeightTrendTest : RealWeight() {
 
     // --- the chart ---
 
+    /** The chart of the last [days] as it is drawn. On the day [empty] there are only its thin lines. */
+    private inner class Drawn(private val days: Int, private val empty: Double) {
+        val picture = picture("Peso")
+        fun column(back: Double) = (picture.width * (days - 0.5 - back) / days).toInt()
+        fun inked(back: Double) = (0 until picture.height).count { inked(back, it) }
+        fun inked(back: Double, row: Int) = picture.getPixel(column(back), row) != picture.getPixel(column(empty), row)
+    }
+
     @Test
     fun `the chart has the weight of each day beside the trend, and of each week in a year`() {
         kept(losing(0L..45L))
@@ -162,20 +180,20 @@ class WeightTrendTest : RealWeight() {
     fun `the dots stand at the weights, the line at the trend, and each number beside its line`() {
         kept((20L..29L).map { weighed(it, 80.0) } + (0L..9L).map { weighed(it, 90.0) })
         page()
-        val drawn = picture("Peso")
+        val chart = Drawn(days = 30, empty = 15.0)
+        val drawn = chart.picture
         // From 80 to 90 with a tenth of that over the one and under the other.
         fun row(kg: Double) = (drawn.height * (91 - kg) / 12).toInt()
-        fun column(back: Double) = (drawn.width * (29.5 - back) / 30).toInt()
-        val empty = drawn.getPixel(column(15.0), row(81.0))
-        assertTrue("the first dot", drawn.getPixel(column(29.0), row(80.0)) != empty)
-        assertTrue("the last dot", drawn.getPixel(column(0.0), row(90.0)) != empty)
+        val empty = drawn.getPixel(chart.column(15.0), row(81.0))
+        // At first the trend is at the weight itself. Later it is still on its way up, and only the dots are at 90.
+        for (back in listOf(9.0, 5.0, 0.0)) assertTrue("the dot of $back days ago", chart.inked(back, row(90.0)))
         // Ten days at 80 and then ten at 90, ten days later: 0.9 of each day before.
         val older = (20..29).sumOf { Math.pow(0.9, it.toDouble()) }
         val newer = (0..9).sumOf { Math.pow(0.9, it.toDouble()) }
         val now = (older * 80 + newer * 90) / (older + newer)
-        assertTrue("the trend is near $now", (row(now) - 2..row(now) + 2).all { drawn.getPixel(column(0.0), it) != empty })
+        assertTrue("the trend is near $now", (row(now) - 2..row(now) + 2).all { drawn.getPixel(chart.column(0.0), it) != empty })
         // Between the two lots of dots only the line of the trend goes, and the thin lines under it.
-        val line = (0 until drawn.height).filter { drawn.getPixel(column(15.0), it) != empty }
+        val line = (0 until drawn.height).filter { drawn.getPixel(chart.column(15.0), it) != empty }
         val halfway = 80 + ((older * 80 + 90 * Math.pow(0.9, 9.0)) / (older + Math.pow(0.9, 9.0)) - 80) * 5 / 11
         assertTrue("it goes across the gap at ${row(halfway)}: $line", (row(halfway) - 1..row(halfway) + 1).all { it in line })
         val top = chart("Peso").boundsInRoot.top
@@ -191,11 +209,10 @@ class WeightTrendTest : RealWeight() {
         kept(weighed(80, 90.0), weighed(48, 80.0), weighed(4, 80.0))
         page()
         tap("90 dias")
-        val drawn = picture("Peso")
-        fun column(back: Double) = (drawn.width * (89.5 - back) / 90).toInt()
-        fun inked(back: Double) = (0 until drawn.height).count { drawn.getPixel(column(back), it) != drawn.getPixel(column(88.0), it) }
-        assertTrue("joined over 32 days", inked(64.0) > 0)
-        assertEquals("apart over 44 days", 0, inked(26.0))
+        val drawn = Drawn(days = 90, empty = 88.0)
+        assertTrue("joined over 32 days", drawn.inked(64.0) > 0)
+        assertEquals("apart over 44 days", 0, drawn.inked(26.0))
+        assertTrue("one alone has a short line, wider than its dot", drawn.inked(5.3) > 0)
     }
 
     // --- fat and lean mass ---
@@ -219,6 +236,20 @@ class WeightTrendTest : RealWeight() {
         assertEquals(listOf("Hoje, 07:10", "80,0 kg", "gordura 27,0%"), records().first())
     }
 
+    /** The words say how much each part is; only the drawing says which is which. */
+    @Test
+    fun `the first part of the bar is as long as the share of the fat`() {
+        kept(losing(0L..45L) { 27 + it / 15.0 })
+        page()
+        val title = nodes().last { words(it) == "Gordura e massa magra" }.boundsInRoot
+        val fat = nodes().first { "27,6% do peso" in words(it) }.boundsInRoot
+        val drawn = screen()
+        val row = ((title.bottom + fat.top) / 2).toInt()
+        val inside = fat.left.toInt() + 8
+        val end = (inside..fat.right.toInt()).first { drawn.getPixel(it, row) != drawn.getPixel(inside, row) }
+        assertEquals(0.276f, (end - fat.left) / fat.width, 0.01f)
+    }
+
     @Test
     fun `with no two weeks of fat there are the parts and nothing of a change`() {
         kept(weighed(20, 82.0), weighed(1, 80.0, 27.0))
@@ -240,6 +271,17 @@ class WeightTrendTest : RealWeight() {
         assertGone("Massa magra")
         assertEquals("${day(0)} · 27,0% · tendência 28,1%", tips("Gordura corporal").last())
         assertEquals(listOf(listOf("Hoje, 07:10", "27,0%"), listOf("Ontem, 07:10", "27,1%")), records().take(2))
+        tap("Como é calculado")
+        assertSees("Uma balança de casa não mede a gordura")
+        assertGone("A água do corpo sozinha")
+    }
+
+    @Test
+    fun `the average of a week is rounded like all else that is worked out here`() {
+        kept(weighed(1, 80.0, 27.2), weighed(0, 80.0, 27.3))
+        pageOf("body_fat")
+        tap("1 ano")
+        assertEquals("${span(6, 0)} · 27,3% · tendência 27,3%", tips("Gordura corporal").single())
     }
 
     @Test
@@ -298,6 +340,15 @@ class WeightTrendTest : RealWeight() {
         assertEquals(listOf("Nenhuma medida ainda", "Como se pesar"), between("Nenhuma medida ainda", "Peso"))
         tap("Como se pesar")
         assertSees("marca-passo")
+    }
+
+    @Test
+    fun `while the weighings are read the page doesn't say that there are none`() {
+        kept(losing(0L..45L))
+        open()
+        val seen = seenOpening(Route.OtherAppMetric("weight"))
+        assertTrue("$seen", "Peso" in seen && "Nenhuma medida ainda" !in seen)
+        assertSees("80,0 kg")
     }
 
     // --- who weighed ---
@@ -362,9 +413,9 @@ class WeightTrendTest : RealWeight() {
     /** The clock of the scale is set by hand. */
     @Test
     fun `what a scale says it weighed tomorrow is in the chart as well`() {
-        kept(losing(0L..45L) + weighed(-1, 79.9, time = "05:00"))
+        kept(losing(0L..45L) + weighed(-1, 79.9, 26.9, time = "05:00"))
         page()
-        assertEquals("79,9 kg", written().first { it.endsWith(" kg") })
+        assertEquals(listOf("79,9 kg", "Balança Omron · amanhã, 05:00 · gordura 26,9%"), between("79,9 kg", "30 dias"))
         assertEquals("${day(-1)} · 79,9 kg · tendência 80,8 kg", tips("Peso").last())
     }
 

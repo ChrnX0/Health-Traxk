@@ -56,19 +56,28 @@ internal class ChartSpan(values: List<Double>, least: Double) {
 
     class Marks(val numbers: List<Double>, val decimals: Int)
 
-    /** The round numbers that get a line, from the top down: at least [apart] from each other and [edge] from both ends, as parts of the height. */
-    fun marks(apart: Float, edge: Float): Marks {
-        val step = STEPS.firstOrNull { it / height >= apart } ?: STEPS.last()
-        val first = floor((top - height * edge) / step + HAIR).toInt()
-        val last = ceil((top - height * (1 - edge)) / step - HAIR).toInt()
+    /** The round numbers that get a line, from the top down: at least [APART] from each other and [edge] from both ends, as parts of the height. */
+    fun marks(edge: Float): Marks {
+        val step = STEPS.firstOrNull { it / height >= APART } ?: STEPS.last()
+        val first = floor((top - height * edge) / step).toInt()
+        val last = ceil((top - height * (1 - edge)) / step).toInt()
         return Marks((first downTo last).map { ScaleTrend.tenths(it * step) }, if (step < 1) 1 else 0)
     }
 
-    private companion object {
-        val STEPS = listOf(0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0)
+    companion object {
+        private val STEPS = listOf(0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0)
 
-        /** What a computer loses in a division. */
-        const val HAIR = 1e-9
+        /** Of the 180 dp of the chart these are 36, and a number beside it is 32 dp tall in the largest letters. */
+        const val APART = 0.2f
+
+        /**
+         * For the [points] of a [kind], of which at least one has a value, and their trend, which may be over or under all of them. A change that may be water, or an
+         * error of the scale, never takes up half of it.
+         */
+        fun of(kind: String, points: List<ExternalDays.Point?>): ChartSpan {
+            val told = points.filterNotNull().flatMap { listOfNotNull(it.value, it.second) }
+            return ChartSpan(told, least = 2 * if (kind == WEIGHT) told.max() * ScaleTrend.WATER else ScaleTrend.FAT_POINTS)
+        }
     }
 }
 
@@ -84,9 +93,6 @@ internal fun runs(points: List<ExternalDays.Point?>): List<List<Int>> = points.i
 
 private val HEIGHT = 180.dp
 
-/** Under this the numbers beside the chart are too close to each other. */
-private val APART = 36.dp
-
 private const val DOT_ALPHA = 0.4f
 
 /**
@@ -96,12 +102,9 @@ private const val DOT_ALPHA = 0.4f
 @Composable
 internal fun ScaleChart(kind: String, points: List<ExternalDays.Point?>, hasTrend: Boolean, each: String) {
     val c = Omb.colors
-    val known = points.filterNotNull()
-    val told = known.map { it.value } + if (hasTrend) known.mapNotNull { it.second } else emptyList()
-    // What may be water, or an error of the scale, both ways: it never takes up more than half of the chart.
-    val span = ChartSpan(told, least = 2 * if (kind == WEIGHT) told.max() * ScaleTrend.WATER else ScaleTrend.FAT_POINTS)
+    val span = ChartSpan.of(kind, points)
     val line = lineHeight(axisStyle)
-    val marks = span.marks(apart = maxOf(APART, line * 1.5f) / HEIGHT, edge = line / 4 / HEIGHT)
+    val marks = span.marks(edge = line / 4 / HEIGHT)
     val numbers = marks.numbers.map { number(it, marks.decimals) }
     val gutter = labelWidth(numbers, axisStyle) + 6.dp
     val runs = if (hasTrend) runs(points) else emptyList()

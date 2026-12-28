@@ -110,14 +110,14 @@ internal class ScaleReadings(val kind: String, weights: List<ExternalRow>, priva
         val inside = days.filter { it.day >= first }
         val change = ScaleTrend.change(days, until, reach.days)
         val weight = kind == WEIGHT
+        val parts = if (weight && inside.isNotEmpty()) ScaleTrend.parts(weightDays, fatDays) else null
         return Seen(
             shown, shown.count(leftOut::contains), inside.size, ScaleTrend.points(days, until, reach.count, reach.step), inside.firstOrNull(), inside.lastOrNull(),
             change, change?.let { if (weight) ScaleTrend.weightMargin(it) else ScaleTrend.fatMargin(it) },
             change != null && (if (weight) ScaleTrend.weightChanged(change) else ScaleTrend.fatChanged(change)),
             inside.minWithOrNull(compareBy<ScaleTrend.Day> { ScaleTrend.tenths(it.value) }.thenByDescending { it.day }),
             inside.maxWithOrNull(compareBy<ScaleTrend.Day> { ScaleTrend.tenths(it.value) }.thenBy { it.day }),
-            if (weight && inside.isNotEmpty()) ScaleTrend.parts(weightDays, fatDays) else null,
-            if (weight && inside.isNotEmpty()) ScaleTrend.partsChange(weightDays, fatDays, until, reach.days) else null,
+            parts, parts?.let { ScaleTrend.partsChange(weightDays, fatDays, until, reach.days) },
         )
     }
 }

@@ -57,30 +57,45 @@ class ScaleReadingsTest {
         assertEquals(listOf(80.0, 80.4), scales.of(other).rows.map { it.value })
     }
 
+    @Test
+    fun `the fat that one scale tells has no say in what another one weighs`() {
+        val fats = (0..3).flatMap { listOf(fat(it, 27.0), fat(it, 33.0, minute = 20, app = other)) }
+        val scales = Scales(WEIGHT, (0..3).flatMap { listOf(kg(it, 80.0), kg(it, 80.4, minute = 20, app = other)) }, fats, today.minusDays(363), today, here)
+        assertEquals(listOf(27.0, 33.0), listOf(own, other).map { scales.of(it).seen(Reach.MONTH).parts!!.percent })
+    }
+
     // ------------------------------------------------------------------ Somebody else on the scale
 
-    /** A person of about 80 kg and 27% each morning, and one of 62 kg and 33% two days ago in the evening. */
-    private val guest = listOf(kg(2, 62.0, hour = 20)) + (0..9).map { kg(it, 80.0) } to listOf(fat(2, 33.0, hour = 20)) + (0..9).map { fat(it, 27.0) }
+    /** A person of about 80 kg and 27% each morning, and one of 62 kg and 33%: two days ago in the evening, and alone on the day before the first of those. */
+    private val guest = listOf(kg(2, 62.0, hour = 20), kg(10, 62.2)) + (0..9).map { kg(it, 80.0) } to
+        listOf(fat(2, 33.0, hour = 20), fat(10, 33.2)) + (0..9).map { fat(it, 27.0) }
 
     @Test
     fun `a weighing of somebody else is in the list and out of all that is worked out`() {
         val scale = guest.let { (weights, fats) -> scale(WEIGHT, weights, fats) }
         val seen = scale.seen(Reach.MONTH)
-        assertEquals(listOf(62.0), seen.places.filter { it in scale.leftOut }.map { scale.rows[it].value })
-        assertEquals(1, seen.leftOut)
-        assertEquals(11, seen.places.size)
+        assertEquals(listOf(62.0, 62.2), seen.places.filter { it in scale.leftOut }.map { scale.rows[it].value })
+        assertEquals(2, seen.leftOut)
+        assertEquals(12, seen.places.size)
         assertEquals(80.0, seen.now!!.trend, 1e-9)
         assertEquals(80.0, seen.lowest!!.value, 0.0)
-        assertEquals("the day itself has another weighing, which counts", 10, seen.days)
+        assertEquals("one of the days has another weighing, which counts", 10, seen.days)
         assertEquals("and so is its fat", 27.0, seen.parts!!.percent, 0.0)
     }
 
     @Test
     fun `on the page of the fat, one that came with a weighing of somebody else is left out too`() {
         val scale = guest.let { (weights, fats) -> scale(BODY_FAT, weights, fats) }
-        assertEquals(listOf(33.0), scale.leftOut.map { scale.rows[it].value })
+        assertEquals(listOf(33.0, 33.2), scale.leftOut.map { scale.rows[it].value })
         assertEquals(27.0, scale.seen(Reach.MONTH).now!!.trend, 1e-9)
-        assertEquals(1, scale.seen(Reach.MONTH).leftOut)
+        assertEquals(10, scale.seen(Reach.MONTH).days)
+        assertEquals(2, scale.seen(Reach.MONTH).leftOut)
+    }
+
+    @Test
+    fun `a period tells how many of its own were left out`() {
+        val scale = scale(WEIGHT, listOf(kg(40, 62.0)) + (0..49).map { kg(it, 80.0, minute = 30) })
+        assertEquals(listOf(0, 1, 1), Reach.entries.map { scale.seen(it).leftOut })
     }
 
     @Test
@@ -160,13 +175,21 @@ class ScaleReadingsTest {
         assertEquals(80.0, scale.rows.first().value, 0.0)
     }
 
+    /** Another app may keep more than the tenth that the page tells. */
     @Test
-    fun `the lowest and the highest are of a day's figure, the latest of equal ones`() {
-        val scale = scale(WEIGHT, listOf(kg(9, 80.0), kg(9, 82.5, hour = 21), kg(7, 81.0), kg(5, 80.0), kg(3, 81.0), kg(1, 80.6)))
+    fun `the lowest and the highest are of a day's figure, the latest of those that are told the same`() {
+        val scale = scale(WEIGHT, listOf(kg(40, 79.0), kg(9, 80.0), kg(9, 82.5, hour = 21), kg(7, 81.04), kg(5, 80.04), kg(3, 81.0), kg(1, 80.6)))
         val seen = scale.seen(Reach.MONTH)
-        assertEquals(80.0 to today.minusDays(5), seen.lowest!!.let { it.value to it.day })
+        assertEquals(80.04 to today.minusDays(5), seen.lowest!!.let { it.value to it.day })
         assertEquals("not the evening's 82.5", 81.0 to today.minusDays(3), seen.highest!!.let { it.value to it.day })
-        assertEquals(today.minusDays(9), seen.first!!.day)
+        assertEquals("the first of the period", today.minusDays(9), seen.first!!.day)
+    }
+
+    @Test
+    fun `without a weight in the period there are no kilos of fat, also where an app wrote the fat alone`() {
+        val seen = scale(WEIGHT, listOf(kg(31, 80.0), kg(45, 81.0)), listOf(0, 20, 31, 45).map { fat(it, 27.0) }).seen(Reach.MONTH)
+        assertNull(seen.parts)
+        assertNull(seen.partsChange)
     }
 
     // ------------------------------------------------------------------ What changed

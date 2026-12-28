@@ -7,12 +7,10 @@ import org.junit.Test
 
 /** What the chart of the weight goes from and to, where its lines are and which of its days the trend joins. */
 class ScaleChartTest {
-    /** As far apart as on a chart of 180 dp, for letters of the usual size and for the largest. */
-    private val apart = 36 / 180f
-    private val apartLarge = 48 / 180f
+    /** A quarter of a number's line, on a chart of 180 dp and in the largest letters. */
     private val edge = 8 / 180f
 
-    private fun ChartSpan.told(apart: Float = this@ScaleChartTest.apart) = marks(apart, edge).let { it.numbers to it.decimals }
+    private fun ChartSpan.told(edge: Float = this@ScaleChartTest.edge) = marks(edge).let { it.numbers to it.decimals }
 
     @Test
     fun `all there is fits, with a tenth of it to spare over and under`() {
@@ -32,7 +30,6 @@ class ScaleChartTest {
     @Test
     fun `the lines are at round numbers from the top down, as close as their numbers can be read`() {
         assertEquals(listOf(83.0, 82.0, 81.0, 80.0) to 0, ChartSpan(listOf(80.0, 83.5), 3.2).told())
-        assertEquals("larger letters need more room", listOf(82.0, 80.0) to 0, ChartSpan(listOf(80.0, 83.5), 3.2).told(apartLarge))
         assertEquals(listOf(90.0, 85.0, 80.0) to 0, ChartSpan(listOf(80.0, 90.0), 3.2).told())
         assertEquals("of a child, by halves", listOf(30.5, 30.0, 29.5) to 1, ChartSpan(listOf(30.0, 30.0), 1.2).told())
         assertEquals("of a baby", listOf(7.6, 7.5, 7.4) to 1, ChartSpan(listOf(7.5, 7.5), 0.3).told())
@@ -45,20 +42,32 @@ class ScaleChartTest {
         // From 79.9 to 84.1: 84 and 80 would be a tenth of a kilo from the ends, where half of their numbers would be cut off.
         val span = ChartSpan(listOf(80.25, 83.75), least = 3.2)
         assertEquals(listOf(83.0, 82.0, 81.0) to 0, span.told())
-        assertTrue(span.marks(apart, edge).numbers.all { span.down(it) in edge..1 - edge })
-        assertEquals("and with room for them they are", listOf(84.0, 83.0, 82.0, 81.0, 80.0) to 0, span.marks(apart, 0f).let { it.numbers to it.decimals })
+        assertTrue(span.marks(edge).numbers.all { span.down(it) in edge..1 - edge })
+        assertEquals("and with room for them they are", listOf(84.0, 83.0, 82.0, 81.0, 80.0) to 0, span.told(edge = 0f))
     }
 
     @Test
     fun `whatever the numbers, there is a line, and no two are too close`() {
         for (low in 1..60) for (wide in 0..40) {
             val span = ChartSpan(listOf(low * 2.37, low * 2.37 + wide * wide * 0.09), least = low * 2.37 * 0.04)
-            for (room in listOf(apart, apartLarge)) {
-                val at = span.marks(room, edge).numbers.map(span::down)
-                assertTrue("$low $wide", at.isNotEmpty() && at.all { it in edge..1 - edge })
-                assertTrue("$low $wide: $at", at.zipWithNext { above, under -> under - above }.all { it >= room - 1e-4f })
-            }
+            val at = span.marks(edge).numbers.map(span::down)
+            assertTrue("$low $wide", at.isNotEmpty() && at.all { it in edge..1 - edge })
+            assertTrue("$low $wide: $at", at.zipWithNext { above, under -> under - above }.all { it >= 0.2f - 1e-4f })
         }
+    }
+
+    /** Whoever has been losing weight for long: the trend comes down after it. */
+    @Test
+    fun `the trend fits as well, also where it is over all that was weighed`() {
+        val span = ChartSpan.of(WEIGHT, listOf(Point(1, 1, 80.0, 84.0), null, Point(3, 3, 79.0, 83.5)))
+        assertEquals(listOf(1 / 12f, 11 / 12f), listOf(84.0, 79.0).map(span::down).map { Math.round(it * 12) / 12f })
+    }
+
+    @Test
+    fun `a change that may be water, or an error of the scale, never takes up half of the chart`() {
+        fun taken(kind: String, value: Double, change: Double) = ChartSpan.of(kind, listOf(Point(1, 1, value, value))).let { it.down(value) - it.down(value + change) }
+        assertEquals("2% of the weight", 5 / 12f, taken(WEIGHT, 80.0, 1.6), 1e-4f)
+        assertEquals("2.6 points of the fat", 5 / 12f, taken(BODY_FAT, 27.0, 2.6), 1e-4f)
     }
 
     private fun day(day: Long) = Point(day, day, 80.0, 80.0)
