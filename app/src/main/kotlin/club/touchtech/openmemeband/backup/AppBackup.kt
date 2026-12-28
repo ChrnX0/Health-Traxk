@@ -2,13 +2,14 @@ package club.touchtech.openmemeband.backup
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.net.Uri
-import club.touchtech.openmemeband.BuildConfig
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import club.touchtech.openmemeband.protocol.backup.BackupFormat
 import java.io.ByteArrayOutputStream
@@ -165,7 +166,7 @@ object AppBackup {
                 kept.flatMap { expand(base, it) }.forEach { path -> readWhole(File(base, path))?.let { put(path, it.inputStream()) } }
                 made.forEach { path -> File(tmp, path).takeIf { it.isFile }?.let { put(path, it.inputStream()) } }
                 zip.putNextEntry(ZipEntry(MANIFEST))
-                zip.write(manifest(checksums).toString(2).toByteArray())
+                zip.write(manifest(context.installed, checksums).toString(2).toByteArray())
                 zip.closeEntry()
             }
             LogBook.i("Backup written: ${checksums.length()} files")
@@ -373,11 +374,11 @@ object AppBackup {
 
     private fun MessageDigest.hex(): String = digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
-    private fun manifest(checksums: JSONObject) = JSONObject()
+    private fun manifest(app: PackageInfo, checksums: JSONObject) = JSONObject()
         .put("app", "OpenMemeBand")
         .put("format", BackupFormat.CURRENT)
-        .put("versionName", BuildConfig.VERSION_NAME)
-        .put("versionCode", BuildConfig.VERSION_CODE)
+        .put("versionName", app.versionName)
+        .put("versionCode", app.longVersionCode)
         .put("databaseVersion", HealthStore.SCHEMA_VERSION)
         .put("createdAt", System.currentTimeMillis())
         .put("files", checksums.length())

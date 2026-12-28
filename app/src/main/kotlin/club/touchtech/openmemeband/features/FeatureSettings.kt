@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.protocol.activity.Weighing
@@ -109,7 +110,7 @@ internal val Context.featureStore: DataStore<Preferences> by preferencesDataStor
 class FeatureSettings(private val context: Context) {
 
     /** Since when the weight in a profile counts, if it was saved by a version that kept neither its time nor where it came from. */
-    private val installed by lazy { context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime / 1000 }
+    private val installed by lazy { context.installed.firstInstallTime / 1000 }
 
     val state: Flow<FeatureState> = context.featureStore.data.map(::read)
 

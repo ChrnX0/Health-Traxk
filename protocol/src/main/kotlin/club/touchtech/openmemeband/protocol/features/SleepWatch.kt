@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.features
 
+import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.PhoneUse.Ask
 
 /**
@@ -48,6 +49,16 @@ public class SleepWatch(private val say: (Change) -> Unit) {
         }
     }
 
+    /**
+     * The app was closed in the middle of a sleep that began at [since], see [asleepSince], and is open again. For the band that is a
+     * contact lost, and so it is here: they still sleep if it goes on asking.
+     */
+    public fun resume(since: Long) {
+        if (asleep != null || watching) return
+        this.since = since
+        slept = true
+    }
+
     /** The band is connected. It may have asked before the app was done with that. */
     public fun linked(now: Long) {
         if (asleep == null) linkedAt = now
@@ -82,17 +93,29 @@ public class SleepWatch(private val say: (Change) -> Unit) {
         say(Change(asleep, at))
     }
 
-    private companion object {
+    public companion object {
+        /**
+         * Since when the band wanted the phone watched for the sleep that was going on where the [log] of what was said breaks off, by
+         * its clock. Null when they were up.
+         */
+        public fun asleepSince(log: List<WearLog.Entry>): Long? = log.fold(null as Long?) { since, entry ->
+            when (entry.event) {
+                WearLog.Event.ON -> since ?: (entry.at - SURE_S)
+                WearLog.Event.OFF -> null
+                WearLog.Event.UNKNOWN -> since
+            }
+        }
+
         /** The band takes up to a quarter of an hour of stillness for sleep, or takes it back. */
-        const val SURE_S = 15 * 60L
+        private const val SURE_S = 15 * 60L
 
         /** After connecting it asks within two minutes. */
-        const val SILENT_S = 3 * 60L
+        private const val SILENT_S = 3 * 60L
 
         /** Someone who got up can't seem asleep again sooner: it takes ten minutes of stillness and two more until it asks. */
-        const val SHORTEST_S = 10 * 60L
+        private const val SHORTEST_S = 10 * 60L
 
         /** Longer than this, it is another sleep. */
-        const val LONGEST_S = 14 * 3_600L
+        private const val LONGEST_S = 14 * 3_600L
     }
 }
