@@ -147,6 +147,8 @@ class RandomWorkoutsTest : RealUse() {
             band.finishWorkout()
             over(now())
         } else {
+            // Nobody knows how long the band takes to write one down.
+            band.training.filesAfterMs = random.nextLong(0, 25_000)
             finished += band.finishWorkout()
             worn = null
         }
@@ -343,6 +345,7 @@ class RandomWorkoutsTest : RealUse() {
                 if (abs(seconds - tells.time(now) / 1_000) > SLACK_MS / 1_000) add("the wrist shows $seconds s, not ${tells.time(now) / 1_000} s")
             }
             differs("those of the wrist that are kept", stored().filter { it.fromBand }.map { it.start }.sorted(), finished.map { it.start }.sorted())
+            differs("the one still on its way", app.features.health.awaited.state.value, null)
         }
         val ours = stored().filter { it.fromPhone }.sortedBy { it.start }
         if (ours.size != kept.size || ours.zip(kept).any { (w, k) -> w.sport != k.sport || abs((w.durationS ?: 0) - k.seconds) > k.slack }) {

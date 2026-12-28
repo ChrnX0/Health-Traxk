@@ -45,6 +45,10 @@ object Sports {
      */
     private val GPS_SUBTYPES = setOf(1, 2, 4, 5, 6, 10, 15, 17, 21, 22, 23, 24, 25)
 
+    /** On foot and on a bike, by file subtype and by code. Swimming is counted in shorter ways. */
+    private val KEPT_FROM_100_M = setOf(1, 2, 3, 4, 5, 6, 15, 17)
+    private val KEPT_FROM_10_M = setOf(9, 10)
+
     /** Outdoor rock climbing records a route whatever its file subtype. */
     private const val OUTDOOR_ROCK_CLIMBING = 1001
 
@@ -59,6 +63,13 @@ object Sports {
 
     /** Whether the band's 8/30 for [sport] (a file subtype or sport code) needs the phone's location. */
     fun wantsGps(sport: Int): Boolean = sport in GPS_SUBTYPES || sport == OUTDOOR_ROCK_CLIMBING
+
+    /** The metres under which the band throws a workout of [sport] away; null where only its time counts. Read in the program of 3.2.7. */
+    fun leastMetres(sport: Int): Int? = when (sport) {
+        in KEPT_FROM_100_M -> 100
+        in KEPT_FROM_10_M -> 10
+        else -> null
+    }
 
     /**
      * Whether this workout can have a route. A strength or indoor workout never has one, even if

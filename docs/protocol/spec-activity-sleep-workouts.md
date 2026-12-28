@@ -610,7 +610,7 @@ Rules:
 
 - All three files of one workout have the **same file ID except the detailType bits** (and possibly the version byte): the same ts, tz, type and subtype. Use ts + subtype as the workout key.
 - The summary's field 1 start time equals the file ID ts.
-- When a workout ends, the band's 8/26 status message (§7.4) carries the 7-byte IDs of the workout's files in field 5. Fetch exactly those.
+- The band doesn't say which files a workout made. Its 8/26 "finished" has a field 5 for their 7-byte IDs, and 3.2.7 leaves that empty (§7.4). Ask for the list of today (8/1) until it has them.
 - Fetch the summary first, then details, then GPS. The summary is enough to show a workout.
 - Matching samples in time: details record *k* of a segment is at segment start + *k*. GPS points carry their own ts. Join HR, cadence and altitude onto a track point by the **same or nearest second**. Ignore gaps over 5 s, which are pauses (between details segments).
 - Pause intervals come from the gaps between details segments (and from the 8/26 pause/resume events when they were seen live).
@@ -631,7 +631,7 @@ It asks (8/30) for **every** sport, indoor and strength included (**Confirmed on
 |---|---|---|---|
 | 8/30 | band→phone | 25 WorkoutOpen | 1 sport (§3.4 code), 2 protocol version (the Band 10 offers one, 2), 3 main sport (for multisport; equal to field 1 otherwise) |
 | 8/30 | phone→band | 26 WorkoutOpenReply | 1 code, 2 selected version, 3 location accuracy |
-| 8/26 | band→phone | 20 WorkoutStatus | 1 ts, 2 {1 tz: sint32 quarter-hours}, 3 sport, 4 status, 5 bytes: file IDs (7 bytes each, on finish), 6 versions, 7 targets, 8 course, 9 wear mode, 11 extra finish data |
+| 8/26 | band→phone | 20 WorkoutStatus | 1 ts, 2 {1 tz: sint32 quarter-hours}, 3 sport, 4 status, 5 bytes: file IDs (7 bytes each; left out by 3.2.7, §7.4), 6 versions, 7 targets, 8 course, 9 wear mode, 11 extra finish data |
 | 8/26 | phone→band | 20 WorkoutStatus | an order: begin, pause, resume or end a workout (§7.5) |
 | 8/26 answer | band→phone | 21 | the answer to an order: 1 code (§7.5), 2 ids, 3 what is going on (as in the 8/29 reply), 4 gpsAccuracy, 5 selected version, 6 wear mode, 7 results. The same body from the phone, as a reply to the band's own 8/26, is optional; OpenMemeBand does not send it. |
 | 8/48 | phone→band | 40 WorkoutLocation | one fix (§7.2) |
@@ -731,10 +731,12 @@ Example (made up): `08 08 10 32 52 0D D2 02 0A 08 78 10 55 18 DC 0B 20 B0 09`. T
 | 5 | phone | **8/48** for every new fix (1 Hz) until stop. |
 | 6 | band | **8/50** about every second. If they stop for 60 s, treat the workout as over and stop location, but take it up again if they come back. A workout that began (step 4) and never sent any is different: its silence says nothing (see [spec-activity-sync.md](spec-activity-sync.md) §6). |
 | 7 | band | **8/26** status 1 paused and 2 resumed. Keeping location on while paused is safe. |
-| 8 | band | **8/26** status 3 finished, with field 5 = file IDs. The phone stops location and starts the file sync for those IDs (§6). |
+| 8 | band | **8/26** status 3 finished. The phone stops location and asks for the files until they are there (see below). |
 
 Edge cases:
 
+- **The record comes later than the end.** The band says "finished" and only then closes the files, without saying which they are: field 5 was empty in a real log, and the program of 3.2.7 never fills it in. In that log (a strength workout on a real Band 10, 2026-12-22) the list of today had no file of the workout 5 s after the end, and both of them when it was next asked for, 6 min 15 s after. What it takes in between isn't known. OpenMemeBand asks 5, 10, 15, 20, 27 and 36 s after the end and so on, at most a minute apart, until the record is there or it has looked for 10 minutes with the band in reach (`AwaitedWorkout`). After that only its regular syncs look. Nobody tells of a workout that began and ended out of reach, so after a minute or more without the band the list is asked for three more times, 20 s, 90 s and 6 min 30 s after the sync of the login. The diagnostic line `Record of the last workout from the wrist` tells how long it took. While a workout runs, its files are in no list (read in the program of 3.2.7).
+- **Too short to keep:** the band throws away a workout of less than 100 m in the sports 1 to 6, 15 and 17, of less than 10 m in 9 and 10, and of less than 60 s in any other. It asks its wearer first, and then says "finished" as of any other workout, so the end is no promise of a file (read in the program of 3.2.7, **Not yet confirmed on hardware**).
 - **The page is left without beginning:** nothing tells the phone. A sport that uses GPS stops asking; any other goes on, every 5 s of lit screen, until the page of another workout opens and closes (read in the program of 3.2.7, **Not yet confirmed on hardware**). OpenMemeBand takes its location back 60 s after the last question.
 - **Reconnect mid-workout:** in a sport that uses GPS, started on the wrist, the band says 8/26 started once more when the link is back, to get the phone's location for the workout it already has going. Its ts is the moment of the reconnect, not the start (read in the program of 3.2.7, **Not yet confirmed on hardware**). So keep the start time and the numbers of the workout that was running. A question (8/30) may come before it, as before a new workout. What tells the two apart is the 3 s that the wrist counts down: a new one is said at least that long after the first question. OpenMemeBand asks for 2 s, since either message may be late. In any other sport the band doesn't say 8/26 started again; it only asks 8/30, as always. Restart location as soon as an 8/50 arrives with no active session. An 8/50, or an 8/26 with status 1 or 2, also shows a workout that began while the link was down; ignore an 8/50 after status 3, which was still on its way. Optionally send 8/29 to learn the sport and start time.
 - **How long the band waits:** 5 s for each answer. Without one it notes that the phone's GPS timed out and goes by the places that come; the next question is asked as usual. So send "OK" from the last known fix if it is under about 10 s old, and otherwise after 4 s even without a fix. The band takes an OK before the first fix (read in the program of 3.2.7, **Not yet confirmed on hardware**).
@@ -999,3 +1001,4 @@ TCX works for indoor workouts with no GPS (HR and distance only). Prefer it to G
 8. What the results in Health.21 field 7 hold after a workout begun on the phone.
 9. On a real Band 10: the bars and the vibration of §7.1, whether 8/30 goes on after the page of an indoor sport was left, and whether a workout that the band begins by itself asks 8/30 before it says 8/26.
 10. Units of race predictions (153–156) and recovery time (29).
+11. How long after "finished" the files of a workout are in the list of today: more than 5 s and less than 6 min 15 s, the one time it was seen (§7.4).
