@@ -67,6 +67,7 @@ import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onPage
+import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.Stepper
@@ -107,9 +108,17 @@ private fun setText(e: StrengthLog.Entry): String = LocalResources.current.setTe
 internal fun StrengthLogScreen() {
     val n = nav
     val log = rememberStrengthLog { all -> all.sortedByDescending { it.start } to StrengthRecords.of(all).isNotEmpty() }
+    val now = rememberMillis(60_000) / 1000
     PushedScreen(stringResource(R.string.traxk_strength_title), onBack = { n.back() }, gap = 0.dp) {
-        card("start") { PillButton(stringResource(R.string.traxk_strength_start), { n.push(Route.StrengthSession(System.currentTimeMillis() / 1000)) }, Modifier.fillMaxWidth(), large = true, icon = R.drawable.ic_add) }
         val (sessions, measured) = log ?: return@PushedScreen
+        val going = StrengthLog.underWay(sessions, now)
+        if (going != null) card("going") { GoingCard(going) { n.push(Route.StrengthSession(going.start, alone = true)) } }
+        card("start") {
+            PillButton(
+                stringResource(R.string.traxk_strength_start), { n.push(Route.StrengthSession(System.currentTimeMillis() / 1000, alone = going != null)) }, Modifier.fillMaxWidth(),
+                style = if (going == null) PillStyle.FILLED else PillStyle.TONAL, large = true, icon = R.drawable.ic_add,
+            )
+        }
         if (sessions.any { it.work().setCount > 0 }) {
             card("exercises") {
                 RowGroup {
@@ -118,42 +127,59 @@ internal fun StrengthLogScreen() {
                 }
             }
         }
-        rowItems(sessions, key = { it.id }, gap = CARD_GAP) { s -> SessionRow(s) { n.push(Route.StrengthSession(s.start)) } }
+        rowItems(sessions - setOfNotNull(going), key = { it.id }, gap = CARD_GAP) { s -> SessionRow(s) { n.push(Route.StrengthSession(s.start, alone = true)) } }
         card("note") { Footnote(stringResource(R.string.traxk_strength_note)) }
     }
 }
 
+/** The session under way, which most of those who come here are in the middle of. */
 @Composable
-private fun SessionRow(s: StrengthLog.Session, onClick: () -> Unit) {
+private fun GoingCard(s: StrengthLog.Session, onContinue: () -> Unit) = Card {
+    CardHead(stringResource(R.string.going_title), null, R.drawable.ic_fitness_center, Omb.colors.move)
+    Note(contents(s))
+    Note(
+        listOfNotNull(
+            stringResource(R.string.going_since, timeOfDay(s.start)),
+            if (s.setCount > 0) stringResource(R.string.going_last, timeOfDay(s.end)) else null,
+        ).joinToString("\u00A0· "),
+    )
+    PillButton(stringResource(R.string.going_continue), onContinue)
+}
+
+@Composable
+private fun SessionRow(s: StrengthLog.Session, onClick: () -> Unit) = NavRow(whenText(s.start), contents(s), icon = R.drawable.ic_fitness_center, onClick = onClick)
+
+/** What was done in [s], in one line. */
+@Composable
+private fun contents(s: StrengthLog.Session): String {
     val volume = StrengthLog.volumeKg(s.exercises.flatMap { it.sets })
     val sets = s.work().setCount
     val warmUps = s.setCount - sets
-    NavRow(
-        title = whenText(s.start),
-        subtitle = listOfNotNull(
-            s.exercises.joinToString(", ") { it.name }.ifEmpty { null },
-            if (sets > 0 || warmUps == 0) counted(R.plurals.count_sets, sets) else null,
-            if (warmUps > 0) counted(R.plurals.oneset_warm_ups, warmUps) else null,
-            volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) },
-            if (s.estimated) stringResource(R.string.traxk_strength_estimated) else null,
-        ).joinToString("\u00A0· "),
-        icon = R.drawable.ic_fitness_center,
-        onClick = onClick,
-    )
+    return listOfNotNull(
+        s.exercises.joinToString(", ") { it.name }.ifEmpty { null },
+        if (sets > 0 || warmUps == 0) counted(R.plurals.count_sets, sets) else null,
+        if (warmUps > 0) counted(R.plurals.oneset_warm_ups, warmUps) else null,
+        volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) },
+        if (s.estimated) stringResource(R.string.traxk_strength_estimated) else null,
+    ).joinToString("\u00A0· ")
 }
 
-/** One session. Nothing is stored until its first set; every set is stored at once. */
+/**
+ * The session of [start], or the one going on by now, unless it was asked for [alone]. Nothing is stored until its first set; every set is stored at once, and
+ * may come from the wrist too. From then on the page goes by the start of the session, which may be another than its own.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewModel()) {
+internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: HealthViewModel = viewModel()) {
     val n = nav
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val log = rememberStrengthLog { it to StrengthRecords.of(it) }
     val all = log?.first.orEmpty()
     val exercises = log?.second.orEmpty()
-    val id = start.toString()
-    val session = all.firstOrNull { it.id == id } ?: StrengthLog.Session(id, start, emptyList())
+    val stored = remember(all) { StrengthLog.ofPage(all, start, System.currentTimeMillis() / 1000, alone) }
+    val session = stored ?: StrengthLog.Session(start.toString(), start, emptyList())
+    val beside = remember(all, stored) { stored?.let { StrengthLog.beside(all, it) } }
     val workouts by health.workouts.collectAsStateWithLifecycle()
     var exercise by rememberSaveable { mutableStateOf("") }
     // While a name is typed those that go on from it are offered. Once it is chosen, or has a set, it is those that come next.
@@ -165,13 +191,15 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     var added by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<Editing?>(null) }
     var deleting by rememberSaveable { mutableStateOf(false) }
+    // When the session begins that this one may be joined with.
+    var joining by rememberSaveable { mutableStateOf<Long?>(null) }
     val rests = remember(session) { StrengthLog.rests(session) }
     val resting = isResting(remember(session) { RestTimes.last(session) }?.set?.at)
     val times = rememberRestTimes()
     val alert = context.features.rests
-    LifecycleStartEffect(start) {
-        alert.onPage(start)
-        onStopOrDispose { alert.offPage(start) }
+    LifecycleStartEffect(session.start) {
+        alert.onPage(session.start)
+        onStopOrDispose { alert.offPage(session.start) }
     }
     val changes by health.changes.collectAsStateWithLifecycle()
     val hearts by produceState<Map<Long, Int>>(emptyMap(), session, changes) { value = heartAt(context, session) }
@@ -192,17 +220,18 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     val warmUp = ownWarmUp ?: next?.warmUp ?: false
     val reps = ownReps ?: (next ?: session.exercises.flatMap { it.sets }.maxByOrNull { it.at })?.reps ?: 10
     val load = ownLoad ?: next?.kg?.let { asTyped(it) }.orEmpty()
-    val previous = remember(all, exercise) { StrengthLog.previous(all, exercise, start)?.sets.orEmpty().filter { !it.warmUp } }
+    val previous = remember(all, session, exercise) { StrengthLog.previous(all, exercise, session.start)?.sets.orEmpty().filter { !it.warmUp } }
     val toBeat = remember(chosen) { chosen?.let { it.holder(Kind.LOAD) ?: it.holder(Kind.SET_REPS) } }
     val goal = rememberRepGoals()?.get(StrengthLog.key(exercise))
     // Until the first set that counts: from then on the load of the day is chosen.
     val heavier = remember(chosen, goal, session) {
-        if (chosen == null || goal == null || session.work().exercises.any { chosen.isCalled(it.name) }) null else HeavierLoad.last(chosen, goal, start)?.takeIf { it.canGoUp }
+        if (chosen == null || goal == null || session.work().exercises.any { chosen.isCalled(it.name) }) null else HeavierLoad.last(chosen, goal, session.start)?.takeIf { it.canGoUp }
     }
     // A set noted on the wrist may have come since this was drawn. With no sets left it stays until it is deleted below.
-    fun change(change: (StrengthLog.Session) -> StrengthLog.Session) = StrengthLogStore.change(context, start, kept = true, change)
+    fun change(change: (StrengthLog.Session) -> StrengthLog.Session) = StrengthLogStore.change(context, session.start, kept = true, change)
 
-    PushedScreen(stringResource(R.string.traxk_strength_session), onBack = { n.back() }, subtitle = whenText(start)) {
+    // Which session it is is known once the log was read.
+    PushedScreen(stringResource(R.string.traxk_strength_session), onBack = { n.back() }, subtitle = if (log == null) null else whenText(session.start)) {
         if (log == null || times == null) return@PushedScreen
         if (resting) item(key = "rest") { RestTimer(session, times) }
         item(key = "entry") {
@@ -260,8 +289,8 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                     stringResource(R.string.traxk_strength_add),
                     {
                         val entry = StrengthLog.Entry(reps, StrengthLog.parseKg(load), System.currentTimeMillis() / 1000, warmUp = warmUp)
-                        change { StrengthLog.add(it, exercise, entry) }
-                        alert.follow(start)
+                        val into = StrengthLogStore.change(context, { StrengthLog.ofPhone(it, start, entry.at, alone) }, kept = true) { StrengthLog.add(it, exercise, entry) }
+                        alert.follow(into)
                         added = true
                         typing = false
                         // The rest begins to count above the fields, and pushes them down: the keyboard would cover them.
@@ -275,7 +304,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
         }
         session.exercises.forEachIndexed { i, e ->
             val lift = exercises.firstOrNull { it.isCalled(e.name) }
-            val took = lift?.takenBySets(start).orEmpty()
+            val took = lift?.takenBySets(session.start).orEmpty()
             item(key = "ex-$i") {
                 val volume = StrengthLog.volumeKg(e.sets)
                 SectionTitle(listOfNotNull(e.name, volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) }).joinToString("\u00A0· "))
@@ -308,7 +337,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                     if (lift != null) {
                         row {
                             // Those that took all the sets of the session.
-                            val whole = lift.takenBy(start).filter { it.before != null && lift.holder(it.kind) == null }.map { it.kind }
+                            val whole = lift.takenBy(session.start).filter { it.before != null && lift.holder(it.kind) == null }.map { it.kind }
                             NavRow(
                                 stringResource(R.string.lift_page), if (whole.isEmpty()) null else stringResource(R.string.lift_to_beat, names(whole)), R.drawable.ic_nav_trends,
                             ) { n.push(Route.StrengthExercise(e.name)) }
@@ -317,7 +346,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                 }
             }
         }
-        if (resting) item(key = "rest-tell") { RestTelling(times.told) { alert.follow(start) } }
+        if (resting) item(key = "rest-tell") { RestTelling(times.told) { alert.follow(session.start) } }
         // The band's own recording of the same time, when there is one.
         val same = workouts.orEmpty().filter { session.setCount > 0 && !session.estimated && it.start < session.end && it.end > session.start }
         if (same.isNotEmpty()) {
@@ -330,8 +359,13 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                 }
             }
         }
-        if (all.any { it.id == id }) {
-            item(key = "note") { NoteField(session.note) { StrengthLogStore.note(context, id, it) } }
+        if (stored != null) {
+            item(key = "note") { NoteField(session.note, hurry = joining != null) { StrengthLogStore.note(context, session.id, it) } }
+            if (beside != null) {
+                item(key = "join") {
+                    PillButton(stringResource(R.string.join_with, timeOfDay(beside.start)), { joining = beside.start }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+                }
+            }
             item(key = "delete") { PillButton(stringResource(R.string.traxk_strength_delete), { deleting = true }, Modifier.fillMaxWidth(), style = PillStyle.TEXT) }
         }
         if (session.setCount > 0) item(key = "about") { Footnote(stringResource(R.string.traxk_strength_heart_note)) }
@@ -355,13 +389,31 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
             )
         }
     }
+    joining?.let { other ->
+        // It may be gone by now, or be a part of this one already.
+        val isHere = all.any { it.id != session.id && it.isOf(other) }
+        if (log != null && !isHere) LaunchedEffect(Unit) { joining = null }
+        if (isHere) {
+            OmbDialog(
+                onDismiss = { joining = null },
+                title = { Text(stringResource(R.string.join_q)) },
+                confirmButton = {
+                    PillButton(stringResource(R.string.join_do), {
+                        StrengthLogStore.join(context, session.start, other)
+                        joining = null
+                    }, style = PillStyle.TEXT)
+                },
+                dismissButton = { PillButton(stringResource(R.string.cancel), { joining = null }, style = PillStyle.TEXT) },
+            ) { BodyNote(stringResource(R.string.join_body, timeOfDay(other))) }
+        }
+    }
     if (deleting) {
         OmbDialog(
             onDismiss = { deleting = false },
             title = { Text(stringResource(R.string.traxk_strength_delete_q)) },
             confirmButton = {
                 PillButton(stringResource(R.string.traxk_strength_delete), {
-                    StrengthLogStore.delete(context, id)
+                    StrengthLogStore.delete(context, session.id)
                     n.back()
                 }, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer)
             },
@@ -410,25 +462,27 @@ private const val NOTE_REST_MS = 500L
 
 /**
  * The note of a session. It is written down once its typing rests, or when the field goes, and not at each letter: every time, the whole log goes to
- * the file again. What was typed isn't kept beyond that: whoever comes back to the page sees what is stored by then.
+ * the file again. What was typed isn't kept beyond that: whoever comes back to the page sees what is stored by then, and so does the page once another note
+ * was joined to it. In a [hurry] nothing waits: something is about to be done with what is stored.
  */
 @Composable
-private fun NoteField(stored: String, onWrite: (String) -> Unit) {
+private fun NoteField(stored: String, hurry: Boolean, onWrite: (String) -> Unit) {
     var typed by remember { mutableStateOf<String?>(null) }
     var waits by remember { mutableStateOf(false) }
     val write by rememberUpdatedState {
         if (waits) onWrite(typed.orEmpty())
         waits = false
     }
-    LaunchedEffect(typed) {
-        delay(NOTE_REST_MS)
+    LaunchedEffect(typed, hurry) {
+        if (!hurry) delay(NOTE_REST_MS)
         write()
     }
+    LaunchedEffect(stored) { if (!waits) typed = null }
     DisposableEffect(Unit) { onDispose { write() } }
     OmbField(stringResource(R.string.traxk_plan_field_note), typed ?: stored, {
         typed = it
         waits = true
-    }, style = Omb.text.body)
+    }, breaks = true)
 }
 
 /** The rests chosen so far, and whether the end of one is [told]. */

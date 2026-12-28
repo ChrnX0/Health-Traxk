@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
  * goes off. Only a set written down on the phone begins a rest here, for the wrist counts the rest after its own.
  */
 internal class RestAlert(private val context: Context, private val scope: CoroutineScope, private val notifications: NotificationForwarder) {
-    /** The rest after the set of [at], in the session that began at [start]. It is over at [due], on the clock of [SystemClock.elapsedRealtime]. */
+    /** The rest after the set of [at], in the session that goes by [start]. It is over at [due], on the clock of [SystemClock.elapsedRealtime]. */
     data class Rest(val start: Long, val at: Long, val due: Long) {
         /** Nobody has to be told any more. */
         internal var done = false
@@ -65,7 +65,7 @@ internal class RestAlert(private val context: Context, private val scope: Corout
         }
     }
 
-    /** The rest after the last set of the session that began at [start] begins, or goes on with another time chosen for it. */
+    /** The rest after the last set of the session that goes by [start] begins, or goes on with another time chosen for it. */
     fun follow(start: Long) = inTurn { begin(start) }
 
     /** The log changed. A set that came from the wrist ends the rest, as one taken out does, and one put right as a warm-up may have a rest of its own. */
@@ -81,10 +81,10 @@ internal class RestAlert(private val context: Context, private val scope: Corout
         rest = now?.apply { done = true }
     }
 
-    /** The page of the session that began at [start] is on the screen: who sees it knows. */
+    /** The page of the session that goes by [start] is on the screen: who sees it knows. */
     fun onPage(start: Long) = inTurn {
         inFront = start
-        if (rest.let { it == null || it.start == start }) takeBack()
+        if (rest.let { it == null || areOne(it.start, start) }) takeBack()
     }
 
     fun offPage(start: Long) = inTurn { if (inFront == start) inFront = null }
@@ -98,7 +98,7 @@ internal class RestAlert(private val context: Context, private val scope: Corout
         val next = RestTimes.next(StrengthLogStore.sessions(context), rung.start, rung.at) ?: return@withContext
         rest = rung.apply { done = true }
         val notice = notice(rung, next, left * 1000)
-        if (inFront != rung.start) show(notice)
+        if (inFront?.let { areOne(it, rung.start) } != true) show(notice)
         notifications.tell(NOTIFICATION_ID, notice, waits = false)
         leaveInTime(rung)
     }
@@ -115,7 +115,10 @@ internal class RestAlert(private val context: Context, private val scope: Corout
         scope.launch(turns) { work() }
     }
 
-    private fun lastSet(start: Long): RestTimes.ExerciseSet? = StrengthLogStore.sessions(context).firstOrNull { it.start == start }?.let(RestTimes::last)
+    private fun lastSet(start: Long): RestTimes.ExerciseSet? = StrengthLogStore.sessions(context).firstOrNull { it.isOf(start) }?.let(RestTimes::last)
+
+    /** Whether both are of one session. Its page goes by when it begins now, and that changes once it is joined with another, or a set of the wrist comes late. */
+    private fun areOne(start: Long, other: Long): Boolean = start == other || StrengthLogStore.sessions(context).any { it.isOf(start) && it.isOf(other) }
 
     private fun begin(start: Long) {
         clear()

@@ -30,7 +30,7 @@ class FastSetsTest : RealApp() {
         assertEquals("Repetições $reps $load", fields())
     }
 
-    private fun sets() = StrengthLogStore.sessions(app).single { it.start == noon(0) }.exercises.flatMap { e -> e.sets.map { "${e.name} ${it.reps}x${it.kg}" } }
+    private fun sets() = StrengthLogStore.sessions(app).single { it.isOf(noon(0)) }.exercises.flatMap { e -> e.sets.map { "${e.name} ${it.reps}x${it.kg}" } }
 
     @Test
     fun `the most common exercises are offered, then the ones that go on from what is typed`() {
@@ -120,7 +120,8 @@ class FastSetsTest : RealApp() {
         type("Carga em kg", "45")
         tap("Supino reto")
         assertFields(12, "45")
-        StrengthLogStore.change(app, noon(0)) { StrengthLog.add(it, "Rosca", StrengthLog.Entry(9, 10.0, noon(0) + 60)) }
+        val before = System.currentTimeMillis() / 1000 - 60
+        StrengthLogStore.change(app, noon(0)) { StrengthLog.add(it, "Rosca", StrengthLog.Entry(9, 10.0, before)) }
         assertSees("1. 9 × 10 kg")
         assertFields(12, "45")
         tap("Adicionar série")

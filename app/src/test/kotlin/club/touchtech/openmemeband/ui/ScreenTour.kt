@@ -206,6 +206,7 @@ class ScreenTour {
                 step == "nights" -> nights(app)
                 step == "lifts" -> lifts(app)
                 step == "routine" -> routine(app)
+                step == "going" -> going(app)
                 step == "diary" -> diary(app)
                 step == "felt" -> felt(app)
                 step == "used" -> used(app)
@@ -317,6 +318,13 @@ class ScreenTour {
             val at = first.plusDays(day).atTime(18, 5).atZone(ZoneId.systemDefault()).toEpochSecond()
             if (at < System.currentTimeMillis() / 1000) app.putSession(at, *exercises.toTypedArray())
         }
+    }
+
+    /** A strength session under way, its last set three minutes old, and one that ended half an hour before it began, which may be the same workout. */
+    private fun going(app: OpenMemeBandApp) {
+        val now = System.currentTimeMillis() / 1000
+        app.putSession(now - 2_400, "Agachamento" to "w10x40 8x80 8x80")
+        app.putSession(now - 480, "Supino reto" to "w12x20 w8x40 8x60 8x60", "Remada curvada" to "10x50 10x50")
     }
 
     /**

@@ -15,11 +15,13 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.RestAlert
 import club.touchtech.openmemeband.health.RestTimesStore
 import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.TraxkNotes
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Duration
 import java.util.concurrent.ExecutorService
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -67,9 +69,9 @@ class RestAlertTest : RealUse() {
         alarms.fireAlarm(alarm)
     }
 
-    /** The miniapp sends a set as soon as it is noted. */
-    private fun setOnWrist() =
-        StrengthLogStore.change(app, start) { StrengthLog.add(it, "Supino reto", StrengthLog.Entry(8, 60.0, System.currentTimeMillis() / 1000)) }
+    /** The miniapp sends a set as soon as it is noted, or once the phone is near again: one done at [at], in the workout that it began at [began]. */
+    private fun setOnWrist(began: Long = start, at: Long = System.currentTimeMillis() / 1000) =
+        TraxkNotes.take(app, JSONArray("""[{"i":"$at","k":"set","st":$began,"at":$at,"x":"Supino reto","r":8,"w":60}]"""))
 
     private fun onPhone() = shade().filter { it.startsWith(OVER) }
 
@@ -184,6 +186,43 @@ class RestAlertTest : RealUse() {
         over()
         assertTold("Supino reto: 10 × peso do corpo")
         setOnWrist()
+        assertTakenBack()
+    }
+
+    /** The session then began earlier than the phone knew, and what comes next is still the set after the one of the phone. */
+    @Test
+    fun `a set that the wrist noted before that of the phone, and that comes late, leaves the rest as it is`() {
+        session()
+        set("Barra fixa")
+        assertRests(90)
+        setOnWrist(began = start - 900, at = start - 600)
+        assertSees("1. 8 × 60 kg")
+        assertEquals("the session began on the wrist", start - 900, StrengthLogStore.sessions(app).single().start)
+        assertRests(90)
+        over()
+        assertTold("Barra fixa: 10 × peso do corpo", phone = false)
+    }
+
+    @Test
+    fun `the rest goes on in the session that its own was joined with`() {
+        app.putSession(start - 3_600, "Terra" to "5x100")
+        use()
+        go(Route.StrengthLog)
+        tap("Nova sessão")
+        set("Supino reto")
+        assertRests(90)
+        tap("Juntar com a sessão")
+        tap("Juntar")
+        assertSees("1. 5 × 100 kg")
+        assertRests(90)
+        over()
+        assertTold("Supino reto: 10 × peso do corpo", phone = false)
+        tap("Adicionar série")
+        assertRests(90)
+        back()
+        over()
+        assertTold("Supino reto: 10 × peso do corpo")
+        tap("Continuar")
         assertTakenBack()
     }
 
@@ -366,7 +405,7 @@ class RestAlertTest : RealUse() {
         val set = StrengthLogStore.sessions(app).single().exercises.single().sets.single()
         StrengthLogStore.change(app, start) { StrengthLog.replace(it, "Supino reto", set, set.copy(warmUp = true)) }
         assertRests(180)
-        StrengthLogStore.change(app, start) { StrengthLog.removeAt(it, set.at) }
+        StrengthLogStore.change(app, start) { StrengthLog.remove(it, "Supino reto", set.copy(warmUp = true)) }
         assertNoRest()
     }
 
