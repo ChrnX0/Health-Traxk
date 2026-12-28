@@ -229,7 +229,7 @@ fun MetricDetailScreen(
         period = Period.DAY
     }
 
-    PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+    PageColumn(title, Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         // A fresh pager per period (and per day, should the screen stay open past midnight).
         key(period, today) {
             val pager = rememberPagerState(initialPage = period.pageOf(day, today, firstDay)) { period.pages }

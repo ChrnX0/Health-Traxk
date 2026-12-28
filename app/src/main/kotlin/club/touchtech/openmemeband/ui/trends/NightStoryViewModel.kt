@@ -37,7 +37,7 @@ import kotlinx.coroutines.withContext
 internal data class NightStory(
     val length: TodayStory.Headline,
     val vitals: List<Vital>,
-    /** The diary factor the most similar nights share more than chance explains, with how many of them have it. */
+    /** The tag of the diary that the most similar nights share more than chance explains, with how many of them have it. */
     val resembles: Resemblance?,
     val ribbon: DayRibbon.Day,
     /** Null when the all-day readings hold too little of the night. */
@@ -47,7 +47,7 @@ internal data class NightStory(
     /** Null when the band kept too little of the night's movement. */
     val moves: NightMoves? = null,
 ) {
-    data class Resemblance(val factor: SleepDiaryStore.Factor, val hits: Int, val nights: Int)
+    data class Resemblance(val tag: String, val hits: Int, val nights: Int)
 
     val hasRibbon: Boolean get() = ribbon.slots.count { it.read } >= MIN_SLOTS
 
@@ -93,7 +93,7 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
         )
     }
 
-    /** Late workouts are recorded, so they count even on nights without a diary; the other factors need one. */
+    /** Late workouts are recorded, so they count even on nights without a diary; the other tags need one. */
     private fun resemblance(date: LocalDate, history: NightHistory, zone: ZoneId): NightStory.Resemblance? {
         val sources = history.readings.mapValues { (_, nights) -> nights.lastOrNull { it.day <= date.toEpochDay() }?.source }
         val days = history.readings.values.flatten().filter { it.day <= date.toEpochDay() }.map { it.day }.distinct()
@@ -103,15 +103,14 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
         val values = days.associateWith { d ->
             history.readings.mapNotNull { (metric, nights) -> nights.firstOrNull { it.day == d && it.source == sources[metric] }?.let { metric to it.value } }.toMap()
         }
-        fun ask(tags: (Long) -> Set<String>?): NightStory.Resemblance? {
+        fun ask(tags: (Long) -> Map<String, Boolean>): NightStory.Resemblance? {
             val nights = values.map { (d, v) -> NightSignature.Night(d, v, tags(d)) }
             val night = nights.firstOrNull { it.day == date.toEpochDay() } ?: return null
             val tag = NightSignature.of(night, nights)?.tags?.firstOrNull { it.standsOut && it.percent.value > it.usualPercent } ?: return null
-            val factor = SleepDiaryStore.Factor.entries.firstOrNull { it.key == tag.tag } ?: return null
-            return NightStory.Resemblance(factor, Math.round(tag.percent.value * tag.percent.nights / 100).toInt(), tag.percent.nights)
+            return NightStory.Resemblance(tag.tag, Math.round(tag.percent.value * tag.percent.nights / 100).toInt(), tag.percent.nights)
         }
         val workout = SleepDiaryStore.Factor.LATE_WORKOUT.key
-        return ask { d -> if (d in late) setOf(workout) else emptySet() } ?: ask { d -> history.tags[d]?.minus(workout) }
+        return ask { d -> mapOf(workout to (d in late)) } ?: ask { d -> history.tags[d].orEmpty() - workout }
     }
 
     private companion object {

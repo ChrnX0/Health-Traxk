@@ -306,9 +306,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     /** How the reading of other apps' records is going. */
     val others = hub.others.state
 
-    fun readOthers(minGapSeconds: Long = 60L) {
-        viewModelScope.launch { hub.readOthers(minGapSeconds = minGapSeconds) }
-    }
+    /** Goes on when the page that asked for it is left. */
+    fun readOthers(minGapSeconds: Long = 60L): Job = viewModelScope.launch { hub.readOthers(minGapSeconds = minGapSeconds) }
 
     /** Whether what other apps record comes in now. Otherwise what was copied before stays as it is, until the user erases it. */
     suspend fun readsOthers(): Boolean = healthConnectEnabled && healthConnectGranted().orEmpty().let { granted -> ExternalKinds.ALL.any { it.permission in granted } }

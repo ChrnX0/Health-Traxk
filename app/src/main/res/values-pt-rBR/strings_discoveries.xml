@@ -94,7 +94,7 @@
     <string name="disc_alike_title">Noites parecidas com a última</string>
     <string name="disc_alike_intro">%1$s: as mais parecidas entre %2$d\u00A0noites</string>
     <string name="disc_alike_missing">São precisos %1$d sinais na última noite e %2$d\u00A0noites para comparar. Agora: %3$s e %4$s.</string>
-    <string name="disc_alike_no_tags">Nenhuma etiqueta do diário tem %1$d\u00A0noites ainda. Preencha o diário do sono para saber o que elas têm em comum.</string>
+    <string name="disc_alike_no_tags">São precisas %1$d\u00A0noites com o diário preenchido, e a mesma etiqueta em pelo menos %2$d delas.</string>
     <string name="disc_alike_nothing">Nenhuma etiqueta do diário aparece mais nessas noites do que o normal.</string>
     <string name="disc_alike_tag">Em %1$d%% das %2$d\u00A0noites mais parecidas, contra %3$d%% de %4$d\u00A0noites no geral</string>
     <string name="disc_alike_not_cause">Elas andam juntas. Isso não mostra que uma causou a outra; um teste em você chega mais perto disso.</string>

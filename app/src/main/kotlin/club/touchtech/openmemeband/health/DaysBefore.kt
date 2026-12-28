@@ -82,7 +82,7 @@ internal class DaysBefore(
 
     /** The diary may have it, or forget it, and nobody may have [seen] whether there was any. */
     private fun seenOrSaid(factor: Factor, seen: (Day) -> Boolean?) = Known(days.mapNotNull { day ->
-        val known = listOfNotNull(seen(day), diary[day.id]?.let { factor.key in it.factors })
+        val known = listOfNotNull(seen(day), diary[day.id]?.told?.get(factor.key))
         if (known.isEmpty()) null else day.id to known.any { it }
     }.toMap())
 

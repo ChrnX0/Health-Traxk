@@ -329,7 +329,7 @@ class ScreenTour {
 
     /**
      * The morning diary of every night of the database. After a drink, mostly before a day off, the heart rests 5 bpm higher, its variability is a quarter
-     * lower and the night gets a point less. A late coffee, a screen and a nap change nothing. Once a tour.
+     * lower and the night gets a point less. A late coffee, a screen, a nap and a tea, in the user's own words, change nothing. Once a tour.
      */
     private fun diary(app: OpenMemeBandApp) {
         if (SleepDiaryStore.all(app).isNotEmpty()) return
@@ -343,7 +343,8 @@ class ScreenTour {
             val less = if (drink == null) 0 else 1
             val entry = SleepDiaryStore.Entry(
                 quality = 3 + luck.nextInt(3) - less, energy = 3 + luck.nextInt(3) - less,
-                factors = listOfNotNull(drink, one(Factor.CAFFEINE, 30), one(Factor.SCREEN, 45), one(Factor.NAP, 15)).map { it.key }.toSet(),
+                factors = listOfNotNull(drink, one(Factor.CAFFEINE, 30), one(Factor.SCREEN, 45), one(Factor.NAP, 15)).map { it.key }.toSet() +
+                    listOfNotNull("${SleepDiaryStore.OWN}chá de camomila".takeIf { day.toEpochDay() % 4 == 0L }),
             )
             SleepDiaryStore.save(app, day.toEpochDay(), entry)
             if (drink != null) {

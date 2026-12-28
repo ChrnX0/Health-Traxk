@@ -133,6 +133,43 @@ class NightHabitsTest {
         assertEquals(days(0L..5) to days(6L..19), found.with to found.without)
     }
 
+    /** It is asked before all else, and answered with one tap. */
+    @Test
+    fun `how one woke up is compared, and says nothing of coffee or of a nap`() {
+        for (back in 0L..29) {
+            night(back)
+            when (back % 3) {
+                0L -> say(back, 4, 4, CAFFEINE, NAP)
+                1L -> say(back, 4, 4)
+                else -> SleepDiaryStore.update(context, day(back)) { it.copy(energy = if (back % 2 == 0L) 2 else 4) }
+            }
+            if (back % 6 == 2L) trained(at("18:00", back))
+        }
+        val found = habits()
+        for (factor in listOf(CAFFEINE, NAP)) {
+            assertEquals(factor.key, days((0L..29).filter { it % 3 == 0L }) to days((0L..29).filter { it % 3 == 1L }), found.getValue(factor.key).let { it.with to it.without })
+        }
+        val rested = found.getValue(NightHabits.TRAINED).differences.single { it.measure == Measure.ENERGY }
+        assertEquals(2 to 4, rested.with.roundToInt() to rested.without.roundToInt())
+    }
+
+    /** Nobody asked for tea before it was first drunk, and the quick card doesn't ask for a noise that there never was. */
+    @Test
+    fun `a word of one's own is a habit too, and a night is without a habit only when somebody asked for it`() {
+        for (back in 29L downTo 0) {
+            val tea = back <= 20 && back % 2 == 0L
+            night(back, light = if (tea) 230 else 290)
+            SleepDiaryStore.answer(context, day(back)) { it.copy(quality = 4, factors = setOfNotNull(CAFFEINE.key.takeIf { back == 29L }, NOISE.key.takeIf { back < 6 })) }
+            if (tea) SleepDiaryStore.tag(context, day(back), "chá")
+        }
+        val found = habits()
+        fun sides(habit: String) = found.getValue(habit).let { it.with to it.without }
+        assertEquals(days((0L..20).filter { it % 2 == 0L }) to days((0L..20).filter { it % 2 != 0L }), sides("own:chá"))
+        assertEquals(410 to 470, found.getValue("own:chá").differences.single { it.measure == Measure.SLEEP_MINUTES }.let { it.with.roundToInt() to it.without.roundToInt() })
+        assertEquals("the quick card always asks for coffee", days(listOf(29L)) to days(0L..28), sides(CAFFEINE.key))
+        assertEquals("nobody asked for noise before there was any", days(0L..5) to emptyList<Long>(), sides(NOISE.key))
+    }
+
     /** Late enough for it to be tomorrow in Greenwich. */
     @Test
     fun `a workout counts for the night after it, and a walk is one that is told apart`() {
@@ -222,7 +259,11 @@ class NightHabitsTest {
         }
         // The last one goes with the night after it, but isn't a part of it.
         listOf("14:00" to 3L, "16:00" to 29L, "21:10" to 9L).forEach { (time, back) -> night(back, time, 0, 40, 0, 0, nap = true) }
+        // The quick card doesn't ask for a nap that nobody has told of in the weeks around.
+        SleepDiaryStore.answer(context, day(20)) { it.copy(quality = 4) }
         say(24, 4, 4)
+        // The band saw one.
+        say(3, 4, 4)
         say(25, 4, 4, NAP)
         say(26, 4, 4, NAP)
         val found = habits().getValue(NAP.key)
@@ -474,6 +515,7 @@ class NightHabitsTest {
         val TRAVEL = SleepDiaryStore.Factor.TRAVEL
         val LATE_WORKOUT = SleepDiaryStore.Factor.LATE_WORKOUT
         val NAP = SleepDiaryStore.Factor.NAP
+        val NOISE = SleepDiaryStore.Factor.NOISE
         const val INDOOR_WALKING = 333
     }
 }
