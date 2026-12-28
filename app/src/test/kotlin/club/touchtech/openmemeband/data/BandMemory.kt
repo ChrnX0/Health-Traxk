@@ -34,7 +34,7 @@ class BandMemory {
 
     /** Files as another band made them. They are handed over as they are. */
     val more = mutableListOf<ActivityFile>()
-    private val workouts = mutableListOf<BandWorkout>()
+    private val workouts = CopyOnWriteArrayList<BandWorkout>()
     private val delivered = mutableSetOf<String>()
 
     private fun today() = LocalDate.now(ZoneId.systemDefault())
@@ -57,9 +57,9 @@ class BandMemory {
         )
     }
 
-    fun finish(workout: BandWorkout): List<ActivityFile> {
+    /** Its files are complete, and listed from here on. */
+    fun finish(workout: BandWorkout) {
         workouts += workout
-        return BandFiles.workout(workout)
     }
 
     private fun filesOf(day: LocalDate): List<ActivityFile> {

@@ -97,6 +97,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
@@ -206,6 +207,7 @@ class ScreenTour {
                 step == "nights" -> nights(app)
                 step == "lifts" -> lifts(app)
                 step == "routine" -> routine(app)
+                step == "stronger" -> stronger(app)
                 step == "going" -> going(app)
                 step == "diary" -> diary(app)
                 step == "felt" -> felt(app)
@@ -219,6 +221,11 @@ class ScreenTour {
                 }
                 step == "found" -> app.found()
                 step.startsWith("wrist:") -> begun(band!!, step.drop(6).toInt())
+                step == "over" -> band!!.run {
+                    // Its record stays away for as long as pictures are taken.
+                    training.filesAfterMs = Duration.ofDays(1).toMillis()
+                    finishWorkout()
+                }
                 step == "away" -> band!!.disconnect()
                 step.startsWith("cities:") -> cities(app, step.drop(7))
                 step.startsWith("room:") -> band!!.weather.room = step.drop(5).toInt()
@@ -240,7 +247,13 @@ class ScreenTour {
         }
         shot(name)
         println("TOUR OK $name")
+        // A workout left going would go on in the next pictures, and what is said of one that is over would stay in them.
+        if (band?.exercise?.counts == true) {
+            band.finishWorkout()
+            settle(900)
+        }
         band?.disconnect()
+        app.features.health.awaited.close()
         devices.forget()
         controller.pause().stop().destroy()
     }
@@ -317,6 +330,38 @@ class ScreenTour {
         listOf(1L to push, 3L to pull, 5L to legs + odd).forEach { (day, exercises) ->
             val at = first.plusDays(day).atTime(18, 5).atZone(ZoneId.systemDefault()).toEpochSecond()
             if (at < System.currentTimeMillis() / 1000) app.putSession(at, *exercises.toTypedArray())
+        }
+    }
+
+    /**
+     * Two strength sessions in each week of the last year. Four exercises go up, each at its own pace, one comes down in the last weeks, one stays where it was,
+     * and one was begun two weeks ago.
+     */
+    private fun stronger(app: OpenMemeBandApp) {
+        val luck = Random(11)
+        val now = System.currentTimeMillis() / 1000
+        for (back in 51L downTo 0L) for (day in listOf(1L, 4L)) {
+            val at = Period.WEEK.startOf(LocalDate.now()).minusWeeks(back).plusDays(day).atTime(18, 5).atZone(ZoneId.systemDefault()).toEpochSecond()
+            if (at >= now) continue
+            val week = 51 - back
+            // The first set is the best one: the load that makes it worth so many kilos in one repetition, on a day a little better or worse than others.
+            fun sets(worth: Double): String {
+                val reps = 8 + luck.nextInt(3)
+                val kg = (worth * luck.nextDouble(0.97, 1.03) * (37 - reps) / 36 / 2.5).roundToInt() * 2.5
+                return "${reps}x$kg ${reps - 1}x$kg ${reps - 2}x$kg"
+            }
+            app.putSession(
+                at,
+                *listOfNotNull(
+                    "Agachamento livre" to sets(80 + 0.8 * week),
+                    "Supino reto" to sets(66 + 0.4 * week),
+                    ("Levantamento terra" to sets(90 + 2.6 * (week - 38))).takeIf { back < 13 },
+                    "Barra fixa" to (5 + week / 9 + luck.nextInt(2)).let { "$it ${it - 1} ${it - 2}" },
+                    "Remada curvada" to sets(70 - 1.1 * (week - 39).coerceAtLeast(0)),
+                    "Rosca direta" to sets(34.0),
+                    ("Elevação lateral com halteres" to "12x8 12x8 11x8").takeIf { back < 2 },
+                ).toTypedArray(),
+            )
         }
     }
 

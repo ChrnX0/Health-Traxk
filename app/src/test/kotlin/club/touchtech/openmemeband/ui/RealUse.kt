@@ -9,6 +9,7 @@ import android.companion.CompanionDeviceManager
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Handler
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -215,6 +216,35 @@ abstract class RealUse : RealApp() {
         "not connected: ${app.bandManager.link.value}, ${app.bandManager.log.value.takeLast(12)}, band ${band.failure?.stackTraceToString()}",
         await { runServices(); app.bandManager.link.value is LinkState.Connected },
     )
+
+    /** When the app looks for the band again by itself, on the clock on the wall; null while it isn't waiting for that. */
+    protected val nextTry get() = (app.bandManager.link.value as? LinkState.Waiting)?.retryAtMillis
+
+    /** The time of the next try comes, and the band isn't back. */
+    protected fun looksInVain() {
+        assertTrue("${app.bandManager.link.value}", await { nextTry != null })
+        val due = nextTry!!
+        ShadowSystemClock.advanceBy(Duration.ofMillis((due - System.currentTimeMillis()).coerceAtLeast(0)))
+        assertTrue("${app.bandManager.link.value}", await { nextTry.let { it != null && it != due } })
+    }
+
+    /** The app is closed and the band left behind for so long that the phone looks for it only every five minutes. */
+    protected fun leaveBehind() {
+        leave()
+        band.carryAway()
+        repeat(5) { looksInVain() }
+        val wait = nextTry!! - System.currentTimeMillis()
+        assertTrue("$wait ms", wait > 200_000)
+    }
+
+    /** Much sooner than the app would have looked again by itself. */
+    protected fun connectedSoonAfter(event: () -> Unit) {
+        val since = SystemClock.elapsedRealtime()
+        event()
+        connected()
+        val took = SystemClock.elapsedRealtime() - since
+        assertTrue("$took ms", took < 20_000)
+    }
 
     /** Title and text of every notification in the shade, as they read once pulled open. */
     protected fun shade(): List<String> = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.map { n ->

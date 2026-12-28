@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandMinute
+import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
@@ -201,6 +202,123 @@ class WholeWorkoutTest : RealUse() {
         tap("Treinos")
         assertSees("Treino de força")
         assertFalse("${texts()}", sees("Em pausa") || sees("AO VIVO") || sees("SEM CONTATO"))
+    }
+
+    /** It goes on for longer than the minute under which the band keeps none. */
+    private fun goesOn() = repeat(3) {
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(30))
+        settle(6_000)
+    }
+
+    private fun records() = app.features.health.store.workoutsIn(0, Long.MAX_VALUE)
+
+    /** The band says at once that it is over, and has no file of it for a while yet. */
+    @Test
+    fun `ended on the wrist, it is on its way until it is there`() {
+        use()
+        synced()
+        begin()
+        goesOn()
+        tap("Treinos")
+        assertSees("AO VIVO")
+        band.training.filesAfterMs = 40_000
+        val done = band.finishWorkout()
+        assertSees("Treino de força a caminho")
+        assertSees("Entra aqui sozinho assim que a pulseira entregar o registro.")
+        assertFalse("${texts()}", sees("AO VIVO"))
+        settle(30_000)
+        assertTrue("it can't be there yet", records().isEmpty())
+        assertSees("Treino de força a caminho")
+        assertGone("Treino de força a caminho")
+        assertEquals(listOf(done.kcal), records().map { it.kcal })
+        assertSees("Treino de força")
+    }
+
+    @Test
+    fun `the next one can run while the last is still on its way`() {
+        use()
+        synced()
+        begin()
+        goesOn()
+        tap("Treinos")
+        assertSees("AO VIVO")
+        band.training.filesAfterMs = 20_000
+        band.finishWorkout()
+        assertSees("Treino de força a caminho")
+        begin()
+        assertSees("AO VIVO")
+        assertSees("Treino de força a caminho")
+        fun top(text: String) = parts().first { text in words(it) }.boundsInRoot.top
+        assertTrue("what runs now comes first", top("AO VIVO") < top("Treino de força a caminho"))
+        assertTrue("its record never came", await { records().size == 1 })
+        assertGone("Treino de força a caminho")
+        assertSees("AO VIVO")
+    }
+
+    @Test
+    fun `lost for long, it comes once the band is back`() {
+        use()
+        synced()
+        begin()
+        goesOn()
+        tap("Treinos")
+        assertSees("AO VIVO")
+        walkAway()
+        assertSees("SEM CONTATO")
+        band.finishWorkout()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(11))
+        assertGone("SEM CONTATO")
+        assertSees("Treino de força na pulseira")
+        assertSees("Sem contato com a pulseira desde")
+        assertSees("O registro vem quando ela se conectar de novo.")
+        walkBack()
+        // Asked, the band says that it has none going: so it is over, and its record is on its way.
+        assertTrue("its record never came", await { records().size == 1 })
+        assertGone("Treino de força na pulseira")
+        assertGone("Treino de força a caminho")
+        assertSees("Treino de força")
+    }
+
+    /** The phone stays at home and the run ends at its door. Nobody told the app of it, and at the login the band has no file of it yet. */
+    @Test
+    fun `one of which the phone knew nothing comes by itself too`() {
+        use()
+        synced()
+        tap("Treinos")
+        walkAway()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(2))
+        settle(300)
+        band.counters = Counters(4_000, 210, 112, 5)
+        band.startWorkout(STRENGTH, Telling.NUMBERS)
+        assertTrue("the wrist never began it", await { band.exercise?.counts == true })
+        goesOn()
+        band.training.filesAfterMs = 20_000
+        val done = band.finishWorkout()
+        walkBack()
+        val from = DelayClock.now()
+        assertTrue("its record never came", await { records().isNotEmpty() })
+        // The clock on the wall stands as good as still here, as that of a phone does that is set back meanwhile. Neither may hold it up.
+        val took = Duration.ofNanos(DelayClock.now() - from).seconds
+        assertTrue("only $took s after the band was back", took < 60)
+        assertEquals(listOf(done.kcal), records().map { it.kcal })
+        assertSees("Treino de força")
+    }
+
+    /** The band asks whether to end it all the same, and says that it is over as of any other. */
+    @Test
+    fun `one that the band throws away is promised to nobody`() {
+        use()
+        synced()
+        begin()
+        tap("Treinos")
+        assertSees("AO VIVO")
+        band.finishWorkout(tooShort = true)
+        assertGone("AO VIVO")
+        // Long enough to have looked for it a few times.
+        val before = band.commands.count { it == "8/1" }
+        assertTrue("nobody looked for it", await { band.commands.count { it == "8/1" } >= before + 3 })
+        assertFalse("${texts()}", sees("a caminho"))
+        assertTrue(records().isEmpty())
     }
 
     @Test
