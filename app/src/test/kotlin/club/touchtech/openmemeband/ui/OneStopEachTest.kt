@@ -310,6 +310,23 @@ class OneStopEachTest : WholeTexts() {
         assertEquals("${heard()}", ConnectionHistoryStore.list(app).size, heard().count { Regex("\\d.*\\d\\d:\\d\\d.· (Conectado|Desconectado)( \\(\\d\\))?").matches(it) })
     }
 
+    /** What a screen reader says by itself as something opens. Of a node that is covered Android isn't told. */
+    private fun announced() = nodes().filter { SemanticsProperties.PaneTitle in it.config }.map { "${it.info().paneTitle}" }
+
+    @Test
+    fun `the name of a page is told as it opens`() {
+        open()
+        assertEquals("a tab has its name on its button", emptyList<String>(), announced())
+        go(Route.Sleep())
+        assertEquals(listOf("Sono"), announced())
+        go(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+        assertEquals("that of the page under it is told no more", listOf("Conexão Saúde"), announced())
+        back()
+        assertEquals(listOf("Sono"), announced())
+        go(Route.Setup)
+        assertEquals(listOf("Escolha sua pulseira"), announced())
+    }
+
     @Test
     fun `a panel and a calendar are told in the words of the app`() {
         show()

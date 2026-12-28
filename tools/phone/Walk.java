@@ -44,6 +44,8 @@ public class Walk extends Instrumentation {
     private static final String ERASES = "(?i).*(apagar|excluir|remover|esquecer|restaurar|desparear|redefinir|sair da conta|erase|delete|remove|forget|restore|unpair|reset|sign out).*";
     /** How a group says of itself that what is in it isn't on the page. */
     private static final String FOLDED = "(?i)(fechado|closed)";
+    /** What Material calls its own windows, and that doesn't tell one from another. */
+    private static final String ANY_WINDOW = "(?i)(painel|sheet|bottom sheet|escolha o ano|pick the year)";
     /** What it writes in a field: right where a number is asked for too. */
     private static final String TYPED = "7";
     private static final int DEEPEST = 7;
@@ -66,7 +68,7 @@ public class Walk extends Instrumentation {
     private final Map<String, List<String>> unfinished = new LinkedHashMap<>();
     /** The pages on which Android has closed the app. */
     private final Set<String> survived = new LinkedHashSet<>();
-    private int presses, lost, closed, kept, changed, notKept;
+    private int presses, lost, closed, kept, changed, notKept, lying, pairs;
     private String process = "";
     /** What the screen shows, as of the last look at it. */
     private List<AccessibilityNodeInfo> shown = new ArrayList<>();
@@ -98,8 +100,8 @@ public class Walk extends Instrumentation {
             try (PrintWriter all = new PrintWriter(new File(out, "pressed.txt"), "UTF-8")) {
                 for (String one : pressed) all.println(one);
             }
-            end.putString(REPORT_KEY_STREAMRESULT, String.format(Locale.ROOT, "END pages=%d presses=%d lost=%d closed=%d kept=%d changed=%d notkept=%d unfinished=%d seconds=%d%n",
-                    pages.size(), presses, lost, closed, kept, changed, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000));
+            end.putString(REPORT_KEY_STREAMRESULT, String.format(Locale.ROOT, "END pages=%d lying=%d presses=%d lost=%d closed=%d kept=%d changed=%d notkept=%d unfinished=%d seconds=%d%n",
+                    pages.size(), lying, presses, lost, closed, kept, changed, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000));
             finish(Activity.RESULT_OK, end);
         } catch (Throwable error) {
             end.putString(REPORT_KEY_STREAMRESULT, "FAILED " + Log.getStackTraceString(error));
@@ -207,7 +209,9 @@ public class Walk extends Instrumentation {
         open.add(here);
         if (pages.add(here)) {
             say("PAGE " + pages.size() + " " + here + " <- " + String.join(" > ", path));
-            picture(String.format(Locale.ROOT, "%03d", pages.size()));
+            Bitmap picture = ui.takeScreenshot();
+            if (picture != null && picture.getWidth() > picture.getHeight()) lying++;
+            write(picture, String.format(Locale.ROOT, "%03d", pages.size()));
             tree(here, path);
             unfinished.put(here, path);
         }
@@ -282,7 +286,10 @@ public class Walk extends Instrumentation {
     private int killed(String here, int depth, List<String> path) throws Exception {
         if (where() != depth || menu()) return depth;
         boolean typed = type();
+        // What the last press asked for may come only now, such as the phone's own page where a file is chosen.
+        if (where() != depth) return back(depth);
         List<String> had = seen();
+        Bitmap before = ui.takeScreenshot();
         ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
         calm();
         // It is only then, some seconds after the home screen shows, that Android has kept where the app was, and closes an app for want of memory.
@@ -305,16 +312,25 @@ public class Walk extends Instrumentation {
         int at = where();
         if (at == depth) {
             kept++;
-            compare(here, had, typed);
+            if (!compare(here, had, typed)) both(before);
             return depth;
         }
         notKept++;
         say("NOT KEPT " + here + " | is " + name() + " <- " + String.join(" > ", path));
+        both(before);
         return at > 0 ? at : LOST;
     }
 
-    /** Says what of the page came back other than it was: its place, its day, what was written on it. */
-    private void compare(String here, List<String> had, boolean typed) {
+    /** Keeps how a page was that came back other than it was, and how it is now. */
+    private void both(Bitmap before) throws Exception {
+        String name = String.format(Locale.ROOT, "changed-%02d", ++pairs);
+        write(before, name + "-before");
+        write(ui.takeScreenshot(), name + "-after");
+        say("  its pictures: " + name);
+    }
+
+    /** Says what of the page came back other than it was: its place, its day, what was written on it. Gives back whether it is the same. */
+    private boolean compare(String here, List<String> had, boolean typed) {
         List<String> gone = new ArrayList<>();
         // What the page reads from storage comes some moments after it.
         for (int wait = 0, same = 0; wait < 10 && same < 3; wait++) {
@@ -327,7 +343,8 @@ public class Walk extends Instrumentation {
             SystemClock.sleep(200);
             calm();
         }
-        if (typed && gone.contains(TYPED)) {
+        boolean forgot = typed && gone.contains(TYPED);
+        if (forgot) {
             notKept++;
             say("NOT KEPT what was typed on " + here);
         }
@@ -337,6 +354,7 @@ public class Walk extends Instrumentation {
         List<String> came = seen();
         had.forEach(came::remove);
         say((other ? "CHANGED " : "KEPT ") + here + " | " + (had.size() - gone.size()) + " of " + had.size() + " texts" + some(" | not: ", gone) + (other ? some(" | but: ", came) : ""));
+        return !other && !forgot;
     }
 
     private static String some(String title, List<String> texts) {
@@ -452,10 +470,14 @@ public class Walk extends Instrumentation {
         return "no words";
     }
 
-    /** The tab in front, the first heading, or the first words. What changes with the day is left out. */
+    /** The tab in front, the name that a screen reader says as the page opens, the first heading, or the first words. What changes with the day is left out. */
     private String said() {
-        // The title of a tab leaves the page as it scrolls.
+        // The title of a tab leaves the page as it scrolls, and with large letters that of any page.
         for (AccessibilityNodeInfo node : shown) if (node.isSelected() && tabs.contains(label(node)) && top(node) > screen().height() * 3 / 4) return "[" + label(node) + "]";
+        for (AccessibilityNodeInfo node : shown) {
+            String title = clean(node.getPaneTitle());
+            if (!title.isEmpty() && !title.matches(ANY_WINDOW)) return kind(title);
+        }
         for (AccessibilityNodeInfo node : shown) if (node.isHeading() && !label(node).isEmpty()) return kind(label(node));
         for (AccessibilityNodeInfo node : shown) if (!words(node).isEmpty() && !words(node).matches(OUT)) return kind(words(node));
         return "";
@@ -476,7 +498,10 @@ public class Walk extends Instrumentation {
     }
 
     private static String words(AccessibilityNodeInfo node) {
-        CharSequence said = node.getContentDescription() != null ? node.getContentDescription() : node.getText();
+        return clean(node.getContentDescription() != null ? node.getContentDescription() : node.getText());
+    }
+
+    private static String clean(CharSequence said) {
         return said == null ? "" : said.toString().replace('\u00A0', ' ').trim();
     }
 
@@ -563,8 +588,7 @@ public class Walk extends Instrumentation {
         sendStatus(0, said);
     }
 
-    private void picture(String name) throws Exception {
-        Bitmap picture = ui.takeScreenshot();
+    private void write(Bitmap picture, String name) throws Exception {
         if (picture == null) return;
         try (FileOutputStream to = new FileOutputStream(new File(out, name + ".webp"))) {
             picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 60, to);
@@ -583,7 +607,7 @@ public class Walk extends Instrumentation {
         node.getBoundsInScreen(at);
         trees.println(indent + String.valueOf(node.getClassName()).replaceAll(".*\\.", "") + " " + at.toShortString()
                 + (node.isClickable() ? " press" : "") + (node.isEnabled() ? "" : " off") + (node.isCheckable() ? node.isChecked() ? " on" : " unset" : "")
-                + (node.isSelected() ? " selected" : "") + (node.isHeading() ? " heading" : "") + (node.isEditable() ? " field" : "")
+                + (node.isSelected() ? " selected" : "") + (node.isHeading() ? " heading" : "") + (node.getPaneTitle() == null ? "" : " page '" + node.getPaneTitle() + "'") + (node.isEditable() ? " field" : "")
                 + (node.getActionList().contains(AccessibilityAction.ACTION_SCROLL_DOWN) ? " down" : "") + " " + words(node).replace('\n', ' '));
         for (int i = 0; i < node.getChildCount(); i++) {
             AccessibilityNodeInfo child = node.getChild(i);
