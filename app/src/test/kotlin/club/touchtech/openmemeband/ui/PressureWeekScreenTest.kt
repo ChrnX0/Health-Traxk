@@ -44,6 +44,9 @@ class PressureWeekScreenTest : RealPressure() {
         shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(on)
     }
 
+    /** What the page tells anew from here on isn't told because a minute went by. */
+    private fun clockStands() = System.currentTimeMillis().let { ScreenClock.millis = { it } }
+
     /** What Android was asked to allow. */
     private fun asked() = shadowOf(activity).lastRequestedPermission?.requestedPermissions?.toList()
 
@@ -112,6 +115,7 @@ class PressureWeekScreenTest : RealPressure() {
         assertEquals(Week(Plan(LocalDate.now(), 5, LocalTime.of(7, 0), LocalTime.of(20, 0)), reminds = true), week)
         assertEquals(listOf(title, "Dia 1 de 5", "Agora: meça três vezes.", before, "Parear o medidor"), card())
         assertGone("Nenhuma medida ainda")
+        assertGone("Começar")
         assertNull(asked())
     }
 
@@ -184,6 +188,24 @@ class PressureWeekScreenTest : RealPressure() {
     }
 
     @Test
+    fun `leaving the sheet keeps things as they were`() {
+        page()
+        begin()
+        tap("6 dias")
+        tap("Cancelar")
+        assertClosed()
+        assertNull(week)
+        begun(1)
+        assertSees("Dia 2 de 5")
+        val under = week
+        tap("Mudar")
+        tap("6 dias")
+        tap("Cancelar")
+        assertClosed()
+        assertEquals(under, week)
+    }
+
+    @Test
     fun `turning the phone keeps what was picked`() {
         page()
         begin()
@@ -217,6 +239,7 @@ class PressureWeekScreenTest : RealPressure() {
 
     @Test
     fun `the card counts what is left of this morning, and then tells the next hour`() {
+        clockStands()
         begun(0)
         page()
         val rest = listOf(before, "Parear o medidor")

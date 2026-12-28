@@ -2,8 +2,6 @@ package club.touchtech.openmemeband.ui.pressure
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,13 +23,15 @@ import club.touchtech.openmemeband.ui.alerts.NoticeAccess
 import club.touchtech.openmemeband.ui.alerts.TimePickerDialog
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.AdaptiveFields
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.Labelled
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.OptionPill
-import club.touchtech.openmemeband.ui.components.Options
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
 import club.touchtech.openmemeband.ui.lists.PickerField
@@ -60,11 +60,8 @@ internal fun WeekSheet(under: WeekSoFar?, before: Week?, now: LocalDateTime, not
         if (under == null) usual else maxOf(usual.first, under.progress.number ?: 1)..maxOf(usual.last, under.week.plan.days)
     }
 
-    Text(stringResource(if (under == null) R.string.bp_week else R.string.bp_week_change_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.bp_week_days), style = Omb.text.rowTitle, color = Omb.colors.text)
-        Options { for (n in lengths) OptionPill(counted(R.plurals.count_days, n), days == n) { days = n } }
-    }
+    SheetHead(stringResource(if (under == null) R.string.bp_week else R.string.bp_week_change_title))
+    Labelled(stringResource(R.string.bp_week_days)) { ChoicePills(lengths.map { it to counted(R.plurals.count_days, it) }, days) { days = it } }
     val clock = timeFormat()
     val fits = PressureWeek.fits(Part.MORNING, morning) && PressureWeek.fits(Part.EVENING, evening)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -82,13 +79,11 @@ internal fun WeekSheet(under: WeekSoFar?, before: Week?, now: LocalDateTime, not
         if (reminds && !notices.given) row { HintRow(stringResource(R.string.rest_tell_band_only), stringResource(R.string.alerts_allow)) { notices.ask(true) } }
     }
     if (under == null) BodyNote(stringResource(if (from == now.toLocalDate()) R.string.bp_week_today else R.string.bp_week_tomorrow))
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PillButton(
-            stringResource(if (under == null) R.string.bp_week_begin else R.string.bp_week_save),
-            { onKeep(Week(Plan(from, days, morning, evening), reminds)) },
-            Modifier.fillMaxWidth(), large = true, enabled = fits,
-        )
-        if (under != null) PillButton(stringResource(R.string.bp_week_end), { ending = true }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+    SheetFoot(
+        stringResource(if (under == null) R.string.bp_week_begin else R.string.bp_week_save), { onKeep(Week(Plan(from, days, morning, evening), reminds)) }, enabled = fits,
+    ) {
+        if (under != null) WayOut(stringResource(R.string.bp_week_end)) { ending = true }
+        Cancel(onDismiss)
     }
     picking?.let { part ->
         TimePickerDialog(

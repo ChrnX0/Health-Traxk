@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Pressure
@@ -18,6 +19,7 @@ import club.touchtech.openmemeband.features.PressureReminder
 import club.touchtech.openmemeband.features.PressureReminder.Week
 import club.touchtech.openmemeband.health.FakeHealthConnect
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.protocol.activity.HomePressure
@@ -25,6 +27,7 @@ import club.touchtech.openmemeband.protocol.activity.PressureWeek
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
+import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Duration
 import java.time.LocalDate
@@ -65,6 +68,7 @@ class PressureReminderTest : RealUse() {
     @After
     fun forgetHealthConnect() {
         connect = null
+        ScreenClock.millis = System::currentTimeMillis
     }
 
     private fun plan(morning: String = "07:00", evening: String = "20:00", from: LocalDate = today, days: Int = 5) =
@@ -209,6 +213,20 @@ class PressureReminderTest : RealUse() {
         assertEquals(listOf(NotificationManager.IMPORTANCE_DEFAULT, "Semana de medidas da pressão"), listOf(channel.importance, channel.name))
     }
 
+    /** The app looks again whenever something was measured or the clock changed. */
+    @Test
+    fun `whoever put it away isn't told again that morning`() {
+        begins()
+        rings()
+        assertTold(MORNING)
+        notices.activeNotifications.filter { it.notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString() == NAME }.forEach { notices.cancel(it.tag, it.id) }
+        assertEquals("still in the shade", emptyList<String>(), onPhone())
+        app.features.onClockChanged()
+        settle(1_500)
+        assertEquals(emptyList<String>(), onPhone())
+        assertEquals("buzzes on the wrist", 1, buzzes())
+    }
+
     @Test
     fun `whoever has measured by then is left alone`() {
         begins()
@@ -282,9 +300,22 @@ class PressureReminderTest : RealUse() {
         assertTakenBack()
     }
 
+    /** An app that isn't open needs a permission of its own to read there. Without it every kind of record would be told as one that couldn't be read. */
+    @Test
+    fun `without leave to read while closed it goes by what the app knows, and asks for nothing more`() {
+        begins()
+        theirs("06:40")
+        connect!!.permissions.replaceGrantedPermissions(HealthConnectExport.PERMISSIONS - HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND)
+        connect!!.closed = true
+        rings()
+        assertTold(MORNING)
+        assertEquals(emptySet<String>(), app.features.health.others.state.value.failed)
+    }
+
     @Test
     fun `what another app writes while the page is open counts there too`() {
         begins()
+        System.currentTimeMillis().let { ScreenClock.millis = { it } } // so that no minute that goes by has the page look again
         comeBack()
         go(Route.OtherAppMetric("pressure"))
         assertSees("Hoje, 07:00")
@@ -557,6 +588,11 @@ class PressureReminderTest : RealUse() {
         ShadowSystemClock.simulateDeepSleep(Duration.ofMillis(alarm.triggerAtMs - SystemClock.elapsedRealtime()))
         later(11)
         ReflectionHelpers.getField<ExecutorService>(app.bandManager.connection, "writer").execute { Thread.sleep(300) } // still busy with something else
+        var asked = false
+        connect!!.onCall = {
+            if (!asked) Thread.sleep(1_000) // Health Connect takes longer than that to answer
+            asked = true
+        }
         var buzzed: Int? = null
         val done = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
