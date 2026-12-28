@@ -52,7 +52,8 @@ class OneLookTest {
         val files = code.walk().filter { it.extension == "kt" && it.name != "Choices.kt" }.associate { it.name to it.readText() }
         assertEquals("take ChoiceRow, or OptionPill", OWN_CHOICES, files.filterValues { "Role.RadioButton" in it }.keys.sorted())
         assertEquals("take ChoiceRow", emptyList<String>(), files.filterValues { CHECKED.containsMatchIn(it) }.keys.sorted())
-        assertEquals("a button is no option", listOf("SourcePages.kt"), files.filterValues { FILLED_WHEN.containsMatchIn(it) }.keys.sorted())
+        // In these two a button gives way to another one that matters more by then.
+        assertEquals("a button is no option", listOf("SourcePages.kt", "StrengthScreens.kt"), files.filterValues { FILLED_WHEN.containsMatchIn(it) }.keys.sorted())
     }
 
     /** The nights, the symptoms, the days of an exercise and the workouts of the calendar opened a page and looked like lines to read. The arrow had two sizes. */
