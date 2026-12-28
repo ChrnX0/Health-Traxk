@@ -20,6 +20,11 @@ on:
         type: choice
         options: [day, usual, largest, turned, tablet]
         default: day
+      older:
+        description: Which version the update goes over. Its own scripts make up the days, so "now" is for a page that needs what those of today make.
+        type: choice
+        options: [3 days ago, now]
+        default: 3 days ago
 
 permissions:
   contents: read
@@ -61,7 +66,7 @@ jobs:
             git rev-list --first-parent HEAD^1 | tools/phone/published.sh older.apk
           else
             git rev-list --first-parent HEAD | tools/phone/published.sh newer.apk mapping.txt
-            git rev-list --first-parent --before='3 days ago' HEAD | tools/phone/published.sh older.apk
+            git rev-list --first-parent --before='${{ inputs.older || '3 days ago' }}' HEAD | tools/phone/published.sh older.apk
           fi
       - name: Start Android
         run: |
