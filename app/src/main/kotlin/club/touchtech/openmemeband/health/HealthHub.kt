@@ -294,9 +294,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         return true
     }
 
-    /** Reads what other apps changed in Health Connect, unless that was done less than [minGapSeconds] ago. */
+    /** Reads what other apps changed in Health Connect, unless that was done less than [minGapSeconds] ago. Turned off, only tells when it was. */
     suspend fun readOthers(background: Boolean = false, minGapSeconds: Long = OTHERS_GAP_S) {
-        if (healthConnect.enabled) withContext(Dispatchers.IO) { others.pull(background, minGapSeconds) }
+        withContext(Dispatchers.IO) { if (healthConnect.enabled) others.pull(background, minGapSeconds) else others.recall() }
     }
 
     fun onDisconnected() {

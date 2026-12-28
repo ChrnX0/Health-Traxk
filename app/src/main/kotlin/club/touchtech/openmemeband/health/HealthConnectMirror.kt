@@ -44,11 +44,17 @@ class HealthConnectMirror internal constructor(
     /** Whether the read under way stored anything. One that fails halfway leaves here what it had brought, and the screens must show it. */
     private var changed = false
 
+    /** Says when these copies were read, also where nothing reads any more. */
+    suspend fun recall() = lock.withLock { recalled() }
+
+    private fun recalled(): Long? = store.lastExternalRead(access.installation).also { last ->
+        if (_state.value.lastReadMillis == null && last != null) _state.value = _state.value.copy(lastReadMillis = last * 1000)
+    }
+
     /** Reads what changed since the last time. In the [background] only with the permission for it. */
     suspend fun pull(background: Boolean = false, minGapSeconds: Long = 0L) = lock.withLock {
         val install = access.installation
-        val last = store.lastExternalRead(install)
-        if (_state.value.lastReadMillis == null && last != null) _state.value = _state.value.copy(lastReadMillis = last * 1000)
+        val last = recalled()
         if (minGapSeconds > 0 && last != null && now() - last in 0 until minGapSeconds) return@withLock
         val granted = access.grantedOrNull() ?: return@withLock
         if (background && HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND !in granted) return@withLock
