@@ -902,7 +902,7 @@ private fun ManualGroup(manual: List<club.touchtech.openmemeband.health.HealthSt
     RowGroup {
         rows.forEach { (icon, text, value) ->
             row {
-                FigureRow(text.first, text.second, value, OmbType.figureM.copy(fontSize = 18.sp), leading = { Disc(icon, c.roseContainer, c.onRoseContainer) })
+                FigureRow(text.first, text.second, value, leading = { Disc(icon, c.roseContainer, c.onRoseContainer) })
             }
         }
     }

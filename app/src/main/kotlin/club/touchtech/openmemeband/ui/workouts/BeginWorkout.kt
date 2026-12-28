@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,7 +27,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -45,6 +43,7 @@ import club.touchtech.openmemeband.health.PhoneWorkout.Place
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -84,7 +83,7 @@ internal fun BeginRow(proven: Boolean, onClick: () -> Unit) = RowGroup {
         ListRow(
             stringResource(R.string.begin_title), stringResource(R.string.begin_sub), onClick = onClick,
             leading = { IconTile(R.drawable.ic_play_arrow, Omb.colors.primary, Omb.colors.onPrimary) },
-            trailing = { Icon(painterResource(R.drawable.ic_chevron_right), null, tint = Omb.colors.textSecondary) },
+            trailing = { Chevron() },
             mark = if (proven) null else ({ TestingSeal() }),
         )
     }
@@ -104,7 +103,7 @@ internal fun BeginSheet(health: HealthViewModel, first: Int, recent: List<Int>, 
                 ListRow(
                     sportName(sport), stringResource(R.string.begin_change_sport), enabled = !waiting, onClick = { picking = true },
                     leading = SportCodes.byCode(sport)?.let { { IconTile(sportIcon(it)) } },
-                    trailing = { Icon(painterResource(R.drawable.ic_chevron_right), null, tint = Omb.colors.textSecondary) },
+                    trailing = { Chevron() },
                 )
             }
             if (Sports.measuredByGps(sport)) row { GpsRow(health, sport, state.place) }

@@ -75,6 +75,7 @@ import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.ui.LocalOpenSheets
 import club.touchtech.openmemeband.ui.appIsSeen
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -719,7 +720,7 @@ private fun OurAppRow(
                 )
             }
         }
-        if (!update) Icon(painterResource(R.drawable.ic_chevron_right), null, tint = c.textSecondary)
+        if (!update) Chevron()
     }
 }
 

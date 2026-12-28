@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -182,6 +183,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
                                 },
                                 onClick = if (count > 0) ({ navigator.push(Route.OtherAppMetric(kind.key)) }) else null,
                                 leading = { ExternalTile(kind) },
+                                trailing = { if (count > 0) Chevron() },
                             )
                         }
                     }

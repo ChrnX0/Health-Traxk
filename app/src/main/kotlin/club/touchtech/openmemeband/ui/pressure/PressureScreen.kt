@@ -115,7 +115,7 @@ internal fun PressureScreen(health: HealthViewModel = viewModel()) {
             card("title") { SectionTitle(stringResource(R.string.hcx_readings)) }
             rowItems(seen.places.take(shown), key = { "reading-${mine.rows[it].uid}" }, gap = CARD_GAP) { i ->
                 val row = mine.rows[i]
-                FigureRow(dateText(row, zone), notes(row, mine.leftOut[i], app == TOGETHER), externalText(PRESSURE, row.value, row.value2), Omb.text.rowTitle)
+                FigureRow(dateText(row, zone), notes(row, mine.leftOut[i], app == TOGETHER), externalText(PRESSURE, row.value, row.value2))
             }
             if (seen.places.size > shown) card("more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
         }

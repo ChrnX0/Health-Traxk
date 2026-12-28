@@ -56,7 +56,9 @@ import club.touchtech.openmemeband.protocol.activity.LiveSession
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.ui.components.CARD_GAP
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NudgeCard
@@ -220,7 +222,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
             Text(stringResource(R.string.workouts_filter_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
             RowGroup {
                 row {
-                    TypeOption(stringResource(R.string.workouts_filter_all), null, selected = active == null) {
+                    ChoiceRow(stringResource(R.string.workouts_filter_all), active == null) {
                         filter = null
                         picking = false
                     }
@@ -233,7 +235,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 RowGroup {
                     members.forEach { sport ->
                         row {
-                            TypeOption(stringResource(sport.nameRes), sportIcon(sport), selected = active == sport.name) {
+                            ChoiceRow(stringResource(sport.nameRes), active == sport.name, leading = { IconTile(sportIcon(sport)) }) {
                                 filter = sport.name
                                 picking = false
                             }
@@ -277,20 +279,6 @@ private fun SportFilter(label: String, onClick: () -> Unit) {
         Icon(painterResource(R.drawable.ic_tune), null, Modifier.size(16.dp), tint = Omb.colors.text)
         Text(label, style = Omb.text.chip, color = Omb.colors.text)
     }
-}
-
-@Composable
-private fun TypeOption(label: String, icon: Int?, selected: Boolean, onClick: () -> Unit) {
-    ListRow(
-        title = label,
-        onClick = onClick,
-        leading = icon?.let { { IconTile(it) } },
-        trailing = if (selected) {
-            { Icon(painterResource(R.drawable.ic_check), null, tint = Omb.colors.primary) }
-        } else {
-            null
-        },
-    )
 }
 
 // ---------------------------------------------------------------- Live
@@ -508,26 +496,21 @@ private fun MonthHead(month: WorkoutLog.Month, onOpen: () -> Unit) {
 private fun WorkoutRow(w: HealthStore.Workout, holds: Boolean, onClick: () -> Unit) {
     val sport = Sports.of(w)
     val distance = w.shownDistance()
-    ListRow(
+    FigureRow(
         title = stringResource(sport.nameRes),
         subtitle = listOfNotNull(
             dayName(w.start),
             if (distance != null) clock(w.seconds()) else w.kcal?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_value_kcal, count(it)) },
             w.avgHr?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_value_bpm, it) },
         ).joinToString("\u00A0· "),
+        figure = distance?.let { stringResource(R.string.workouts_value_km, km(it)) } ?: hm(w.seconds() / 60),
         onClick = onClick,
-        leading = { IconTile(sportIcon(sport)) },
-        trailing = {
-            Text(
-                distance?.let { stringResource(R.string.workouts_value_km, km(it)) } ?: hm(w.seconds() / 60),
-                style = Omb.text.figureS.copy(fontSize = 18.sp), color = Omb.colors.text, maxLines = 1,
-            )
-        },
         mark = if (holds) {
             { Icon(painterResource(R.drawable.ic_trophy), stringResource(R.string.records_mark), Modifier.size(16.dp), tint = Omb.colors.energy) }
         } else {
             null
         },
+        leading = { IconTile(sportIcon(sport)) },
     )
 }
 

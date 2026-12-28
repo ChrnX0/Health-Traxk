@@ -103,7 +103,7 @@ class FinishedTrialTest : WholeTexts() {
         val tonight = plan.nights.first { it.day == today.toEpochDay() + 1 }
         assertSees("Hoje à noite: ${if (tonight.withFactor) "COM" else "SEM"} cafeína tarde")
         assertSees("Medido por: sono.")
-        assertSaid("""\d dez\.: (COM|SEM) cafeína tarde""")
+        assertSaid("""\d \p{L}{3}\.: (COM|SEM) cafeína tarde""")
     }
 
     @Test

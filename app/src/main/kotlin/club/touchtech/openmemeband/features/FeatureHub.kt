@@ -555,6 +555,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             state.distinctUntilChangedBy { it.favouritesOn }.drop(1).collect { contacts.refresh() }
         }
         scope.launch {
+            state.distinctUntilChangedBy { it.musicOn }.drop(1).collect { music.onSwitched() }
+        }
+        scope.launch {
             health.syncer.completedWithData.collect { sendNight() }
         }
         scope.launch {

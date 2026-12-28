@@ -7,13 +7,7 @@ import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.ui.nav.Route
-import club.touchtech.openmemeband.ui.today.ShortDate
-import club.touchtech.openmemeband.ui.today.dateRange
-import club.touchtech.openmemeband.ui.today.dayName
-import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -21,24 +15,8 @@ import org.junit.Test
 
 /** The page of the blood pressure: the last reading, the average of its week held against the limit of the guidelines, a chart and the readings themselves. */
 class PressureAtHomeTest : RealPressure() {
-    /** From one text of the page to another, without the last. */
-    private fun between(first: String, last: String): List<String> {
-        assertSees(first)
-        return written().dropWhile { it != first }.takeWhile { it != last }
-    }
-
     private fun average() = between("Média em casa", "30 dias")
     private fun records() = between("Registros", "Como medir em casa").drop(1)
-
-    private fun span(from: Long, to: Long) = LocalDate.now().let { plain(app.resources.dateRange(it.minusDays(from), it.minusDays(to), it, portuguese)) }
-    private fun day(back: Long) = LocalDate.now().let { plain(activity.resources.dayName(it.minusDays(back), inside = false, it, portuguese)) }
-    private fun away(hours: Int) = ZoneOffset.ofTotalSeconds(ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds + hours * 3600)
-
-    /** What stands under a chart that goes from the first to the last of these days. */
-    private fun dates(vararg back: Long) = LocalDate.now().let { today ->
-        back.map { today.minusDays(it) }.map { plain((if (it.year == today.year) ShortDate.DAY else ShortDate.YEAR).format(portuguese).format(it)) }
-    }
-
     private fun under(chart: String, count: Int) = between(chart, "Média").takeWhile { !it.startsWith("Cada traço vai") }.takeLast(count)
 
     // --- the average ---
