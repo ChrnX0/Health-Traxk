@@ -30,7 +30,7 @@ class FastSetsTest : RealApp() {
         assertEquals("Repetições $reps $load", fields())
     }
 
-    private fun sets() = StrengthLogStore.sessions(app).single { it.start == noon(0) }.exercises.flatMap { e -> e.sets.map { "${e.name} ${it.reps}x${it.kg}" } }
+    private fun sets() = StrengthLogStore.sessions(app).single { it.isOf(noon(0)) }.exercises.flatMap { e -> e.sets.map { "${e.name} ${it.reps}x${it.kg}" } }
 
     @Test
     fun `the most common exercises are offered, then the ones that go on from what is typed`() {

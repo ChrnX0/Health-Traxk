@@ -19,7 +19,7 @@ class OneSetTest : RealApp() {
         go(Route.StrengthSession(noon(0)))
     }
 
-    private fun entries(): List<Entry> = StrengthLogStore.sessions(app).single { it.start == noon(0) }.exercises.flatMap { it.sets }
+    private fun entries(): List<Entry> = StrengthLogStore.sessions(app).single { it.isOf(noon(0)) }.exercises.flatMap { it.sets }
 
     private fun sets() = entries().map { (if (it.warmUp) "w" else "") + "${it.reps}x${it.kg}" }
 
