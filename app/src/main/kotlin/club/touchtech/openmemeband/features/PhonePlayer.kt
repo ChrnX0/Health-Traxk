@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.media.AudioManager
 import android.media.MediaMetadata
+import android.media.VolumeProvider
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
@@ -65,6 +66,9 @@ internal class PhonePlayer(context: Context, private val changed: () -> Unit) {
 
         override fun onPlaybackStateChanged(state: PlaybackState?) = if (state.plays() != plays) refresh() else tell()
         override fun onMetadataChanged(metadata: MediaMetadata?) = tell()
+
+        /** It went to a television or came back from one, or was made louder there. */
+        override fun onAudioInfoChanged(info: MediaController.PlaybackInfo) = tell()
         override fun onSessionDestroyed() = refresh()
 
         private fun tell() {
@@ -86,6 +90,33 @@ private fun MediaMetadata?.first(vararg keys: String) = keys.firstNotNullOfOrNul
 /** Unofficial but long-standing broadcast; if it ever stops, the volume just follows with the next change. */
 internal const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
 
-/** The phone's music volume, in percent. */
-internal fun AudioManager.musicVolume(): Int =
-    (100.0 * getStreamVolume(AudioManager.STREAM_MUSIC) / getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)).roundToInt()
+/** How loud it plays, in percent: by the volume of the television or speaker that it plays on, else by the [phone]'s for music. */
+internal fun MediaController?.volume(phone: AudioManager): Int {
+    val there = this?.elsewhere()
+    val now = there?.currentVolume ?: phone.getStreamVolume(AudioManager.STREAM_MUSIC)
+    return (100.0 * now / (there?.maxVolume ?: phone.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).coerceAtLeast(1)).roundToInt()
+}
+
+/** Makes it as loud as [percent], there where it plays. */
+internal fun MediaController?.turnTo(percent: Int, phone: AudioManager) {
+    val there = this?.elsewhere()
+    val now = there?.currentVolume ?: phone.getStreamVolume(AudioManager.STREAM_MUSIC)
+    val max = there?.maxVolume ?: phone.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+    val step = percent.compareTo(volume(phone)).coerceIn(-1, 1)
+    // A speaker with few steps would round a small change away.
+    val level = (percent * max / 100.0).roundToInt().let { if (it == now) it + step else it }.coerceIn(0, max)
+    when (there?.volumeControl) {
+        null -> runCatching { phone.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0) }
+        VolumeProvider.VOLUME_CONTROL_ABSOLUTE -> setVolumeTo(level, 0)
+        // It only takes louder and quieter.
+        VolumeProvider.VOLUME_CONTROL_RELATIVE -> if (step != 0) adjustVolume(if (step > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
+        // Only its own remote control turns it.
+        else -> Unit
+    }
+}
+
+/** What Android says of a television or a speaker of the house, with a volume of its own, when it plays there. */
+private fun MediaController.elsewhere(): MediaController.PlaybackInfo? {
+    val info: MediaController.PlaybackInfo? = playbackInfo
+    return info?.takeIf { it.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE }
+}
