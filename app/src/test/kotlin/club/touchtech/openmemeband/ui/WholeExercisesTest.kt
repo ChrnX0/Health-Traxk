@@ -10,7 +10,7 @@ import org.robolectric.Shadows.shadowOf
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** The exercises are read whole at any text size, with long names and heavy loads: in the log, on their page, in a session, while one rests too, and the sheets of a set and of a goal, among the records and on a workout's. */
+/** The exercises are read whole at any text size, with long names and heavy loads: in the log, on their page and over their list, in a session, while one rests too, and the sheets of a set and of a goal, among the records and on a workout's. */
 class WholeExercisesTest : WholeTexts() {
     private fun noon(daysAgo: Long) = LocalDate.now().minusDays(daysAgo).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
 
@@ -80,6 +80,39 @@ class WholeExercisesTest : WholeTexts() {
     }
 
     @Test
+    fun `how much more is lifted than before, for one exercise and for all of them`() {
+        // Every line that the two cards have: a year, light sessions, a load that went up, repetitions that went down, two of no clear change and one too new.
+        repeat(8) { app.putSession(noon(360L - 7 * it), LONG to "10x${50 + it}") }
+        repeat(12) {
+            app.putSession(
+                noon(79L - 7 * it),
+                LONG to if (it == 5) "8x60" else "10x${150 + 8 * it}", ALONE to "${200 - 6 * it}",
+                OTHER to if (it % 2 == 0) "10x20" else "8x20", "Remada" to "10x60", *(if (it > 9) arrayOf("Terra" to "3x200") else emptyArray()),
+            )
+        }
+        atEverySize {
+            go(Route.StrengthExercises)
+            explain(told(R.string.gain_title), told(R.string.ux_explain))
+            assertSees(told(R.string.gain_list_chance))
+            val all = still().map { "all: $it" }
+            go(Route.StrengthExercise(LONG))
+            explain(told(R.string.gain_title), told(R.string.ux_explain))
+            assertSees(told(R.string.gain_how_year))
+            val up = still().map { "up: $it" }
+            go(Route.StrengthExercise(ALONE))
+            explain(told(R.string.gain_title), told(R.string.ux_explain))
+            assertSees(told(R.string.gain_how_limits_body))
+            val down = still().map { "down: $it" }
+            go(Route.StrengthExercise(OTHER))
+            assertSees(told(R.string.gain_none))
+            val neither = still().map { "neither: $it" }
+            go(Route.StrengthExercise("Terra"))
+            assertSees(told(R.string.lift_progress))
+            all + up + down + neither + still().map { "too new: $it" }
+        }
+    }
+
+    @Test
     fun `the session under way, and another that it can be joined with`() {
         val now = System.currentTimeMillis() / 1000
         app.putSession(now - 5_400, LONG to "w200x997.75 10x998.75")
@@ -117,5 +150,6 @@ class WholeExercisesTest : WholeTexts() {
     private companion object {
         const val LONG = "Desenvolvimento com halteres sentado, unilateral"
         const val ALONE = "Paralelepipedamente na barra"
+        const val OTHER = "Elevação lateral com halteres, alternada"
     }
 }
