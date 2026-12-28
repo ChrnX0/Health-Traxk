@@ -432,9 +432,8 @@ class RareButtonsTest : RealApp() {
         go(Route.Discoveries)
         assertSees(s(R.string.disc_sentinel_marked))
         assertFalse("${texts()}", s(R.string.disc_sentinel_yes) in texts())
-        // The rest of the days can still be marked, and the morning warning has its answer.
+        // The rest of the days can still be marked.
         assertSees(s(R.string.disc_sentinel_mark))
-        assertSees(s(R.string.sentinel_morning_title))
     }
 
     @Test

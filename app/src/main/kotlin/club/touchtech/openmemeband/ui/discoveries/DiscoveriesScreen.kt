@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.discoveries
 
 import android.Manifest
+import android.content.res.Resources
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,12 +27,13 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.WristClock
 import club.touchtech.openmemeband.health.SentinelMorning
 import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.words
 import club.touchtech.openmemeband.protocol.discovery.ChangeDay
 import club.touchtech.openmemeband.protocol.discovery.DiscoveryReport
+import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.NightSentinel
 import club.touchtech.openmemeband.protocol.discovery.NightSignature
-import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.SleepConstancy
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -50,10 +53,10 @@ import club.touchtech.openmemeband.ui.today.Track
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
 import club.touchtech.openmemeband.ui.today.firstInText
+import club.touchtech.openmemeband.ui.today.formatMinutes
+import club.touchtech.openmemeband.ui.today.insideText
 import club.touchtech.openmemeband.ui.today.word
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
-import club.touchtech.openmemeband.ui.trends.hm
-import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.text.NumberFormat
 import java.time.LocalDate
 import kotlin.math.abs
@@ -80,7 +83,7 @@ internal fun DiscoveriesScreen(model: DiscoveriesViewModel = viewModel()) {
         }
         item(key = "usual") { UsualCard(report, s.findings.history) }
         item(key = "sentinel") {
-            SentinelCard(report.sentinel, s.saved.reasons, s.findings.history.unusual, model::answer) {
+            SentinelCard(report.sentinel, s.saved.reasons, s.findings.history, model::answer) {
                 navigator.push(Route.MarkDays(LocalDate.ofEpochDay(it.from), LocalDate.ofEpochDay(it.to)))
             }
         }
@@ -96,7 +99,9 @@ internal fun DiscoveriesScreen(model: DiscoveriesViewModel = viewModel()) {
 // ------------------------------------------------------------------ Words and numbers
 
 @Composable
-internal fun metricName(metric: NightMetric, inside: Boolean = false): String = word(
+internal fun metricName(metric: NightMetric, inside: Boolean = false): String = LocalResources.current.metricName(metric, inside)
+
+internal fun Resources.metricName(metric: NightMetric, inside: Boolean = false): String = getString(
     when (metric) {
         NightMetric.RESTING_HR -> R.string.disc_metric_resting
         NightMetric.HRV -> R.string.disc_metric_hrv
@@ -104,23 +109,24 @@ internal fun metricName(metric: NightMetric, inside: Boolean = false): String = 
         NightMetric.BREATHING -> R.string.disc_metric_breathing
         NightMetric.SLEEP_MINUTES -> R.string.disc_metric_sleep
     },
-    inside,
-)
+).let { if (inside) it.insideText() else it }
 
 /** A value with its unit. [fine] adds a decimal, for averages and differences. */
 @Composable
-internal fun amount(metric: NightMetric, value: Double, fine: Boolean = false): String {
+internal fun amount(metric: NightMetric, value: Double, fine: Boolean = false): String = LocalResources.current.amount(metric, value, fine)
+
+internal fun Resources.amount(metric: NightMetric, value: Double, fine: Boolean = false): String {
     val breaths = metric == NightMetric.BREATHING
-    val number = NumberFormat.getNumberInstance(uiLocale()).apply {
+    val number = NumberFormat.getNumberInstance(configuration.locales[0]).apply {
         minimumFractionDigits = if (breaths) 1 else 0
         maximumFractionDigits = if (fine || breaths) 1 else 0
     }.format(value)
     return when (metric) {
-        NightMetric.RESTING_HR -> stringResource(R.string.disc_unit_bpm, number)
-        NightMetric.HRV -> stringResource(R.string.disc_unit_ms, number)
-        NightMetric.SPO2 -> stringResource(R.string.disc_unit_percent, number)
-        NightMetric.BREATHING -> stringResource(R.string.disc_unit_breaths, number)
-        NightMetric.SLEEP_MINUTES -> hm(value.roundToInt())
+        NightMetric.RESTING_HR -> getString(R.string.disc_unit_bpm, number)
+        NightMetric.HRV -> getString(R.string.disc_unit_ms, number)
+        NightMetric.SPO2 -> getString(R.string.disc_unit_percent, number)
+        NightMetric.BREATHING -> getString(R.string.disc_unit_breaths, number)
+        NightMetric.SLEEP_MINUTES -> formatMinutes(value.roundToInt())
     }
 }
 
@@ -153,26 +159,31 @@ internal fun Finding(title: String, sub: String? = null) {
 
 @Composable
 private fun SentinelCard(
-    result: NightSentinel.Result, answers: Map<Long, Boolean>, unusual: Set<Long>, onAnswer: (Long, Boolean?) -> Unit, onMark: (NightSentinel.Alert) -> Unit,
+    result: NightSentinel.Result, answers: Map<Long, Boolean>, history: NightHistory, onAnswer: (Long, Boolean?) -> Unit, onMark: (NightSentinel.Alert) -> Unit,
 ) =
     SettingsCard(stringResource(R.string.disc_sentinel_title)) {
         var all by rememberSaveable { mutableStateOf(false) }
+        val unusual = history.unusual
         // Marking one of its days already told that an alert had a reason.
         val reasons = NightSentinel.reasons(result.alerts, answers, unusual)
         val unmarked = { alert: NightSentinel.Alert -> (alert.from..alert.to).filter { it !in unusual } }
         val asking = { alert: NightSentinel.Alert -> unmarked(alert).size > alert.to - alert.from }
         when {
-            result.checked == 0 -> Finding(stringResource(R.string.disc_dont_know), stringResource(R.string.disc_sentinel_missing, PersonalRange.MIN_NIGHTS))
+            result.checked == 0 -> Finding(stringResource(R.string.disc_dont_know), stringResource(R.string.disc_sentinel_missing, NightSentinel.MIN_BEFORE))
             result.alerts.isEmpty() -> Finding(stringResource(R.string.disc_sentinel_none, counted(R.plurals.count_nights_checked, result.checked)))
             else -> Finding(stringResource(R.string.disc_sentinel_count, counted(R.plurals.count_warnings, result.alerts.size), counted(R.plurals.count_nights_checked, result.checked)), stringResource(R.string.ux_disc_reason).takeIf { result.alerts.any(asking) })
         }
         val newestFirst = result.alerts.asReversed()
         newestFirst.take(if (all) newestFirst.size else ALERTS_SHOWN).forEach { alert ->
-            val days = if (alert.from == alert.to) dayText(alert.from) else dateRange(LocalDate.ofEpochDay(alert.from), LocalDate.ofEpochDay(alert.to))
-            val signals = alert.signals.map {
-                stringResource(R.string.disc_sentinel_signal, metricName(it.metric), amount(it.metric, it.value), amount(it.metric, it.usual.value))
+            val resources = LocalResources.current
+            val words = remember(alert, history, resources) { alert.worst.words(resources, history).joinToString("\n") }
+            if (alert.from == alert.to) {
+                Finding(dayText(alert.from), words)
+            } else {
+                // The numbers are of one night, so they say which.
+                val days = dateRange(LocalDate.ofEpochDay(alert.from), LocalDate.ofEpochDay(alert.to))
+                Finding(days, stringResource(R.string.disc_sentinel_worst, dayText(alert.worst.day)) + "\n" + words)
             }
-            Finding(days, signals.joinToString("\n"))
             if (asking(alert)) {
                 ChoicePills(
                     listOf(true to stringResource(R.string.disc_sentinel_yes), false to stringResource(R.string.disc_sentinel_no), null to stringResource(R.string.disc_sentinel_unsure)),
@@ -190,28 +201,21 @@ private fun SentinelCard(
         NightSentinel.justified(result.alerts, reasons)?.let {
             BodyNote(stringResource(R.string.disc_sentinel_justified, it.value.roundToInt(), counted(R.plurals.count_answers, it.nights), it.low.roundToInt(), it.high.roundToInt()))
         }
-        MorningWarning(NightSentinel.live(result, reasons), result.checked)
+        MorningWarning()
         val how = stringResource(R.string.disc_sentinel_intro)
         if (result.checked > 0) Explain(how, stringResource(R.string.disc_sentinel_limits)) else Explain(how)
     }
 
-/** The switch for the warning on the morning itself, or what is still missing for it. */
+/** The switch for the warning on the morning itself. */
 @Composable
-private fun MorningWarning(live: NightSentinel.Live, checked: Int) {
+private fun MorningWarning() {
     val context = LocalContext.current
     var on by remember { mutableStateOf(SentinelMorning.enabled(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    val set = { value: Boolean ->
+    SwitchListRow(stringResource(R.string.sentinel_morning_title), stringResource(R.string.sentinel_morning_sub), on, margin = 0.dp) { value ->
         on = value
         SentinelMorning.setEnabled(context, value)
         if (value && Build.VERSION.SDK_INT >= 33 && !WristClock.allowed(context)) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
-    when {
-        live == NightSentinel.Live.READY || on ->
-            SwitchListRow(stringResource(R.string.sentinel_morning_title), stringResource(R.string.sentinel_morning_sub), on, margin = 0.dp, onChange = set)
-        live == NightSentinel.Live.TOO_FEW_NIGHTS -> BodyNote(stringResource(R.string.sentinel_morning_nights, checked, NightSentinel.LIVE_NIGHTS))
-        live == NightSentinel.Live.UNANSWERED -> BodyNote(stringResource(R.string.sentinel_morning_unanswered))
-        else -> BodyNote(stringResource(R.string.sentinel_morning_wrong))
     }
 }
 

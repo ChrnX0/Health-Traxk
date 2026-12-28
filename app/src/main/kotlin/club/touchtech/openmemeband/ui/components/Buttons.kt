@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 
@@ -32,10 +33,13 @@ fun TextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Bool
  * Text buttons where their words would stand if they were only text: in line with the texts over them, and as near to these as any other. What a small
  * [PillButton] or a [TextButton] keeps around its words goes into the margins. For one by itself, or for the row of several.
  */
-fun Modifier.inLine() = layout { button, constraints ->
-    val beside = BUTTON_SIDE.roundToPx()
-    val over = BUTTON_OVER.roundToPx()
-    val placed = button.measure(constraints.offset(2 * beside, 2 * over))
+fun Modifier.inLine() = intoGaps(BUTTON_SIDE, BUTTON_OVER)
+
+/** What a part to press keeps around its words for the finger, [side] beside them and [height] over and under them, goes into the margins. */
+internal fun Modifier.intoGaps(side: Dp, height: Dp) = layout { part, constraints ->
+    val beside = side.roundToPx()
+    val over = height.roundToPx()
+    val placed = part.measure(constraints.offset(2 * beside, 2 * over))
     layout(placed.width - 2 * beside, placed.height - 2 * over) { placed.place(-beside, -over) }
 }
 

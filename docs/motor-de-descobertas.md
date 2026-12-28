@@ -6,7 +6,7 @@ Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é
 | --- | --- | --- |
 | Constância: chance de estar no mesmo estado, dormindo ou acordado, 24 h depois | `SleepConstancy.of` | 7 pares de dias seguidos |
 | Faixa pessoal de repouso, VFC, SpO₂, respiração ou sono | `PersonalRange.before` | 7 noites da mesma fonte, nos 42 dias anteriores |
-| Sentinela: noites passadas em que teria avisado | `NightSentinel.replay` | 2 sinais, cada um com faixa pessoal |
+| Sentinela: noites passadas em que teria avisado | `NightSentinel.replay` | 2 sinais na mesma noite, cada um com 14 noites anteriores |
 | O dia em que o número mudou de patamar | `ChangeDay.find` | 42 noites |
 | Noites parecidas e as etiquetas que elas têm | `NightSignature.of` | 20 noites com 3 sinais; por etiqueta, 20 noites em que se sabe se houve ou não, 5 delas com ela |
 | Teste em mim: plano sorteado e resultado | `SelfTrial.plan` e `evaluate` | 6 blocos |
@@ -30,7 +30,7 @@ Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é
 - VFC e respiração só existem de arquivos da pulseira. Sono e SpO₂ levam a origem da noite; o repouso conta como importado quando nenhum arquivo da pulseira preencheu aquele dia.
 - Uma versão de firmware vira suspeita no último dia em que respondeu, menos a mais nova. A atualização pode ter sido alguns dias depois.
 - `DiscoveryStore` (`discoveries.json`, vai no backup) guarda só as respostas sobre os avisos e os testes. Apagar o diário de um período apaga também as respostas desse período.
-- Marcar um dia de um aviso responde por ele, porque diz que houve motivo (`NightSentinel.reasons`): vale no cartão, na porcentagem dos avisos com motivo e no que falta para ligar o aviso da manhã.
+- Marcar um dia de um aviso responde por ele, porque diz que houve motivo (`NightSentinel.reasons`): vale no cartão e na porcentagem dos avisos com motivo.
 - O resultado do teste só aparece no fim (`SelfTrial.isOver`): olhar antes faz sorte parecer efeito.
 
 ## Uma conta só do que é normal
@@ -83,7 +83,7 @@ A escolha saiu de anos inventados, em que o normal verdadeiro é conhecido: esta
 - **E saem da necessidade de sono e do jet lag social (`List<…>.ordinary`).** Medido em 600 pessoas inventadas por caso, com o acontecimento inteiro ou em parte nos últimos 28 dias. O jet lag erra mais de 30 minutos em 4,2% das vezes quando nada aconteceu. Com férias de 10, 14 ou 21 dias na conta, em 10,0%, 19,8% e 36,5%; sem elas, em 8,3%, 7,3% e 8,1%. Com uma troca de turno do mesmo tamanho, em 26,3%, 22,3% e 26,0%; sem ela, no mesmo que sem as férias. A necessidade erra mais de 15 minutos em 8,0% e 27,7% das vezes depois de 14 ou 21 dias doente; sem esses dias, em 0,3%. O preço: com 21 dias seguidos marcados, em 29,8% das vezes sobram noites de menos para o jet lag, e a tela diz quantas há. O sono em atraso conta todos os dias, porque o que faltou nos marcados faltou de verdade.
 - **As semanas de treino usam a mesma conta, com até 11 semanas anteriores (`TrainingWeeks.usual`).** Medido em 20.000 pessoas inventadas por caso, com 7, 9 e 11 semanas. Em cinco jeitos de treinar, uma semana comum sai da faixa em 5,8% a 11,6% das vezes (o ideal é 10%). Para quem tem dias marcados, treinar metade do que treinaria naquela semana é avisado como "abaixo" em 66,5% a 72,9% das vezes, e o dobro como "acima" em 88,3% a 89,3%. Para quem treina quando dá, em 2,5% a 3,8% e em 35,7% a 37,8%: em 86,3% a 88,4% dessas pessoas a faixa começa em zero, e a tela diz "de até". Quem aumenta 5% por semana lê "acima" em 19,8% a 30,3% das semanas. Não é erro: a faixa vem de trás e ainda não subiu.
 - **O que "Dias lado a lado" diz de um dia (`RibbonField.Column.apart`).** Contar as horas de cor clara não serve: em qualquer dia comum um sexto delas fica de cada lado, e a tela dizia "bem acima" ou "bem abaixo do seu normal" em 99,5% a 100% dos dias comuns inventados. Agora diz isso só do dia cuja cor média sai da faixa dos 42 dias anteriores, nas mesmas horas, ou que teve uma hora ou mais tão longe do normal quanto **Hoje** exige para avisar. Medido em 5 tipos de pessoa inventada, 150 de cada: 9,8% e 11,5% dos dias comuns, ou 40,5% a 50,9% em quem tem mesmo picos de 15 a 40 bpm; 89,3% a 99,3% dos dias com febre; e todos os dias com 1 h 30 a 60 bpm acima. Por causa das "mesmas horas", às 10h de um dia comum o aviso aparece em 8,0% a 20,7% das vezes, e não em 17,3% a 35,3%.
-- **A sentinela olha 60 dias, não 42:** um alarme depende das noites mais raras. Com 42 ela achava 74% a 77% das doenças fortes do teste; com 60, 79% a 81%.
+- **A sentinela olha 60 dias, não 42:** um alarme depende das noites mais raras. Em anos inventados, com 42 ela achava 74% a 77% das doenças fortes do teste; com 60, 79% a 81%. O resto da conta está em [O aviso de esforço](#o-aviso-de-esforço-conferido-em-noites-reais).
 - **O que os outros dizem que fazem.** Páginas de ajuda lidas em 24/12/2026: a [Oura](https://support.ouraring.com/hc/en-us/articles/360025588793-Resting-Heart-Rate) compara o pulso em repouso com a média de cerca de 2 meses, o [Google](https://support.google.com/fitbit/answer/14236917) faz a faixa com até 30 dias e a [Apple](https://support.apple.com/en-us/120142) pede 7 noites para começar. Nenhuma das três páginas fala em separar folga de dia de trabalho. Sobre os estágios do sono, em páginas lidas em 25/12/2026: o [Google](https://support.google.com/googlehealth/answer/14236712?hl=en) compara cada um com o de pessoas de idade, sexo e tempo de sono parecidos e com a sua média de 30 dias, e a [Oura](https://support.ouraring.com/hc/en-us/articles/360057792293) com recomendações gerais. Nenhuma das duas páginas fala numa faixa sua para noites do mesmo tamanho. Sobre as médias, no [manual do Forerunner 165](https://www8.garmin.com/manuals/webhelp/GUID-607F08F6-33FC-40BF-9727-84E54043D82D/EN-US/GUID-9282196F-D969-404D-B678-F48A13D8D0CB.html), lido em 25/12/2026, a Garmin compara a média de 7 dias da VFC com uma faixa sua, e pede três semanas de sono para começar.
 
 ## Noites com e sem, as últimas 4 semanas e um mês contra outro
@@ -184,16 +184,37 @@ Medido nas mesmas 3.081 noites reais, com os treinos, os cochilos, os passos e a
 - **O que apareceu nos dias da própria pessoa.** Quem foi dormir mais tarde dormiu menos (25 das 46 pessoas), ficou menos tempo acordado durante a noite (11) e teve a VFC menor (4). Depois de um dia com mais passos, apareceu repouso mais alto em 3 pessoas, VFC menor em 2, sono profundo maior em 2 e hora de dormir mais tarde em 2. Do treino tarde não apareceu nada: só 11 pessoas tinham noites para comparar.
 - **O que não foi medido.** O estresse e o CPAP não existem naqueles dados do jeito que a Band 10 e o myAir os dão. A luz ficou de fora do cartão: a pulseira só a mede com **Luz e movimento** ligado em **Controle > O que ela mede**, e até dezembro de 2026 nenhum valor dela tinha chegado.
 
+## O aviso de esforço, conferido em noites reais
+
+**Descobertas > Noites em que o corpo estava sob esforço** e a notificação **Avisar de manhã** usam a mesma conta, `NightSentinel`: repouso e respiração acima do seu normal, VFC e oxigênio abaixo dele, somados. A primeira versão foi escolhida só em noites inventadas. Em dezembro de 2026 as duas rodaram, com o código do app, nas noites reais de 33 pessoas ([LifeSnaps](https://doi.org/10.5281/zenodo.6832242)). Em cada noite que a conta julga começou uma doença inventada de três noites, uma de cada vez: fraca (repouso 3 bpm mais alto, VFC 15% menor e 0,7 respiração a mais por minuto), moderada (6 bpm, 30% e 1,5) ou forte (9 bpm, 45% e 2,2).
+
+| Sinais e conta | Acha das fracas | Das moderadas | Das fortes | Das fortes, já na primeira noite | Avisos por ano |
+| --- | --- | --- | --- | --- | --- |
+| Repouso e VFC, conta antiga | 9% | 23% | 45% | 34% | 3,4 |
+| Repouso e VFC, conta nova | 13% | 33% | 59% | 42% | 6,2 |
+| Com a respiração, conta antiga | 8% | 26% | 53% | 41% | 4,6 |
+| Com a respiração, conta nova | 18% | 47% | 76% | 56% | 7,6 |
+| Com a respiração e o oxigênio, conta antiga | 6% | 17% | 43% | 32% | 3,9 |
+| Com a respiração e o oxigênio, conta nova | 16% | 44% | 75% | 53% | 7,5 |
+
+- **Como a conta junta os sinais.** Cada um vira quantos desvios saiu do normal da pessoa, para o lado do esforço. A soma é dividida pelo quanto ela varia numa noite comum, e para isso a conta sabe quais andam juntos: nas noites reais, 0,69 entre repouso e VFC, 0,44 entre repouso e respiração, 0,26 entre VFC e respiração, e perto de zero com o oxigênio. Dois sinais que costumam mudar juntos provam menos que dois que mudam cada um por si.
+- **Avisa com 3 desvios, numa noite ou em duas seguidas juntas.** Com o mesmo número de avisos, somar duas noites acha 4 a 8 pontos a mais das doenças fortes. Um aviso dado continua enquanto a noite passar de 2 desvios, e não é dado de novo.
+- **Por que 3.** Aqueles relógios medem também a temperatura da pele, que a conta não usa. Nas noites avisadas ela ficou 1,1 a 1,2 desvio acima do normal da pessoa, e mais de 1 desvio acima em 52% delas, contra 16% das outras. As noites que um limite de 2,7 acrescentaria quase não eram mais quentes que as comuns.
+- **Por que 14 noites antes.** Com 7 a 13, uma noite passava do limite quase tantas vezes por ser boa demais quanto por ser ruim: 3 de 8, 5 de 7 e 4 de 6, conforme os sinais. Com 14 ou mais, 1 de 10, 1 de 12 e 0 de 12.
+- **O que foi dito numa manhã fica dito.** O limite antigo subia com o número de noites, e um aviso sumia da lista meses depois: 12 de 34, 6 de 36 e 3 de 28 sumiram. Com o limite fixo, nenhum.
+- **O preço: 6 a 8 avisos por ano, em vez de 3 a 5.** Quantos eram à toa não dá para saber, porque ninguém nesses dados disse quando ficou doente. O que dá para dizer: o lado contrário, o das noites boas demais, passa do mesmo limite 0,4 a 1,1 vez por ano. Com os sinais de cada pessoa em ordens diferentes, para que nunca mudem juntos por um motivo só, são 1,9 a 3,0 avisos por ano. Em noites comuns inventadas, são 0,7 a 1,0: nas reais, cada sinal passa de 3 desvios em 2% a 3% das noites, e nas inventadas, em 0,1%.
+- **As noites avisadas também foram as de dormir tarde e pouco.** Nelas a pessoa dormiu 1,2 a 1,4 desvio mais tarde e 0,5 a 0,8 desvio menos, e tinha andado mais no dia. Por isso o aviso lembra o tempo de sono quando ele também saiu do normal, sem contar com ele.
+- **A notificação diz o que mudou e quanto.** Antes dizia só quantos sinais tinham mudado, e só podia ser ligada com 60 noites conferidas e com todos os avisos passados respondidos. Agora pode ser ligada a qualquer hora, e não vem quando há doença marcada naquela manhã ou na véspera. Ela tem no máximo quatro linhas de números, porque com a letra no maior tamanho o Android corta o resto sem avisar: quando os quatro sinais e o sono saíram do normal, o sono fica e o sinal que mudou menos sai. A tela mostra todos.
+- **Nenhum aviso assim é um teste de doença.** Num estudo com 2.745 pessoas que tiveram COVID-19 ([Natarajan e outros, 2020](https://doi.org/10.1038/s41746-020-00363-7), no PubMed), uma conta treinada com os dados delas achou 43,7% dos dias de doença quando podia errar em 5% dos outros. No estudo do próprio Google, com 470 pessoas ([Esmaeilpour e outros, 2024](https://doi.org/10.2196/53716), no PubMed), 4% a 10% dos avisos eram mesmo de doença.
+
 ## O que foi medido em simulação
 
 Noites inventadas, sem nada para achar. A meta era ficar em silêncio em pelo menos 95% das vezes; os testes repetem essa conta.
 
-- Sentinela, histórico inteiro, dois sinais com correlação de 0,7: avisa à toa em 3,4% a 4,8% dos históricos de 14 a 365 noites (4.000 simulações cada). Com correlação de 0,8 sobe para até 6,1%.
 - Dia da mudança, três sinais: 0,3% a 2,3%, de 60 a 365 noites.
 
 O silêncio tem preço, e a tela deve dizer isso:
 
-- Sentinela com só repouso e VFC, três noites ruins: acha 80% quando o repouso sobe 9 bpm e a VFC cai 45%, mas só 11% com +6 bpm e −30%. Com respiração junto, melhora. `replay` aceita um `limit` menor para quem preferir mais avisos e mais alarme falso.
 - Mudança de repouso em 120 noites: acha 98% das de 4 bpm, 85% das de 3 e 42% das de 2.
 - Teste em mim com o sono variando 45 min por noite, 8 blocos de 2 + 2 noites (32 noites): acha 93% dos efeitos de 70 min e 32% dos de 30. Por isso "não sei" será comum.
 
@@ -205,5 +226,5 @@ O silêncio tem preço, e a tela deve dizer isso:
 
 ## Ainda não verificado
 
-- Nenhuma dessas contas foi conferida em noites reais da Band 10. As dos hábitos, das 4 semanas e do pulso de um dia rodaram em noites e dias reais de pessoas com outro aparelho (LifeSnaps), menos o estresse e o CPAP do cartão dos hábitos; as outras, só em pessoas inventadas. **Comparar com outro mês** usa a conta das 4 semanas, que nas noites reais foi medida com 28 noites contra 28; com meses, só em pessoas inventadas. **Acordou com disposição** rodou nas noites reais com respostas sorteadas, porque ninguém nesses dados disse como acordou. Quantas noites têm VFC e respiração aparece em `NightSentinel.Result.coverage`.
+- Nenhuma dessas contas foi conferida em noites reais da Band 10. As dos hábitos, das 4 semanas, do pulso de um dia e da sentinela rodaram em noites e dias reais de pessoas com outro aparelho (LifeSnaps), menos o estresse e o CPAP do cartão dos hábitos; as outras, só em pessoas inventadas. **Comparar com outro mês** usa a conta das 4 semanas, que nas noites reais foi medida com 28 noites contra 28; com meses, só em pessoas inventadas. **Acordou com disposição** rodou nas noites reais com respostas sorteadas, porque ninguém nesses dados disse como acordou. Quantas noites têm VFC e respiração aparece em `NightSentinel.Result.coverage`.
 - A respiração vem dos batimentos (pacotes de sono `0x01`, os mesmos da VFC; tabela `breathing`), também nas noites antigas cujo arquivo ainda está guardado. Eles vieram nas duas noites conferidas. Falta ver em quantas o número aparece.
