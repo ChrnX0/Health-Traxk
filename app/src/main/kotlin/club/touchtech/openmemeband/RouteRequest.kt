@@ -85,6 +85,7 @@ object RouteRequest {
             DISCOVERIES -> Route.Discoveries
             DRIVE_BACKUP -> Route.SettingsSub(SettingsPage.DRIVE_BACKUP)
             STRENGTH -> session(intent)?.let(Route::StrengthSession) ?: Route.StrengthLog
+            PRESSURE -> Route.OtherAppMetric("pressure")
             else -> null
         }
         if (tab == null && route == null) return

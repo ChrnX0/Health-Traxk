@@ -76,4 +76,19 @@
     <string name="bp_report_reading">%1$s\u00A0%2$s/%3$s</string>
     <string name="bp_report_before">What was measured before %1$s counts for the day before.</string>
     <string name="bp_report_limit">By the Brazilian guidelines of 2023 and 2025, the average at home is high from 130/80 on. The one of 2023 asks for at least 14\u00A0measurements in 4\u00A0days with morning and evening, 15 in 5\u00A0days or 18 in 6\u00A0days. What it means is for the doctor to say.</string>
+
+    <!-- The week of measurements: at the hour that was chosen the phone and the wrist ask for what is left to measure in the morning or in the evening -->
+    <string name="bp_week_remind_channel">Week of blood pressure measurements</string>
+    <string name="bp_week_remind_title">Blood pressure check</string>
+    <string name="bp_week_remind_morning">Day\u00A0%1$d\u00A0of\u00A0%2$d, morning: measure three times.</string>
+    <string name="bp_week_remind_evening">Day\u00A0%1$d\u00A0of\u00A0%2$d, evening: measure three times.</string>
+    <plurals name="bp_week_remind_morning_left">
+        <item quantity="one">Day\u00A0%2$d\u00A0of\u00A0%3$d, morning: %1$d\u00A0measurement to go.</item>
+        <item quantity="other">Day\u00A0%2$d\u00A0of\u00A0%3$d, morning: %1$d\u00A0measurements to go.</item>
+    </plurals>
+    <plurals name="bp_week_remind_evening_left">
+        <item quantity="one">Day\u00A0%2$d\u00A0of\u00A0%3$d, evening: %1$d\u00A0measurement to go.</item>
+        <item quantity="other">Day\u00A0%2$d\u00A0of\u00A0%3$d, evening: %1$d\u00A0measurements to go.</item>
+    </plurals>
+    <string name="bp_week_remind_how">First sit down and rest for 5\u00A0minutes. Wait 1 or 2\u00A0minutes between measurements.</string>
 </resources>

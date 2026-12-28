@@ -324,6 +324,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             SleepBriefing.schedule(context, DailyWork.Change.CLOCK)
             BandSyncPlan.schedule(context, DailyWork.Change.CLOCK)
         }.onFailure { LogBook.w("Not rescheduled after a clock change", it) }
+        pressureWeek.check()
         runCatching { calendar.onClockChanged() }.onFailure { LogBook.w("Calendar sync failed", it) }
     }
 
@@ -432,6 +433,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         contacts.start()
         automations.start()
         scope.launch(Dispatchers.IO) { runCatching { WristClock.check(context) }.onFailure { LogBook.w("Daily questions not scheduled", it) } }
+        pressureWeek.start()
         scope.launch {
             connection.ready.collect {
                 automations.on(Signal.Linked)

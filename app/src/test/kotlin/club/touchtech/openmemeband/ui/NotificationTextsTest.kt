@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.backup.DriveBackupNotice
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.AutomationNotifier
+import club.touchtech.openmemeband.features.PressureReminder
 import club.touchtech.openmemeband.features.RestAlert
 import club.touchtech.openmemeband.features.WristClock
 import club.touchtech.openmemeband.health.BedtimeReminder
@@ -19,6 +20,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.IrregularRhythmNotice
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.MorningNotification
+import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.PersonalAlertNotifier
 import club.touchtech.openmemeband.health.SentinelMorning
 import club.touchtech.openmemeband.health.SleepBriefing
@@ -28,6 +30,7 @@ import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.health.putBreaths
 import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putMinutes
+import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.BandAlert
@@ -37,10 +40,13 @@ import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
+import club.touchtech.openmemeband.protocol.activity.PressureWeek
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WristQuestions.Question
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
+import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.protocol.rules.Action
 import club.touchtech.openmemeband.protocol.rules.AutomationRule
 import club.touchtech.openmemeband.protocol.rules.Screen
@@ -49,6 +55,7 @@ import club.touchtech.openmemeband.says
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.runBlocking
@@ -130,6 +137,19 @@ class NotificationTextsTest : InTheMorning() {
         val since = Instant.now().epochSecond - 60
         app.putSession(since, app.resources.getStringArray(R.array.exercise_names).maxBy { it.length } to "w12x102.5")
         keep("rest") { runBlocking { app.features.rests.ring(RestAlert.Rest(since, since, 0)) } }
+        val week = app.features.pressureWeek
+        for (taken in 0..1) {
+            clockReads(9)
+            if (taken > 0) {
+                val reading = PressureReading(LocalDate.now().atTime(8, 10), 121, 78, 62, moved = false, irregular = false, cuffWell = true, wristWell = true)
+                store.putOmron(listOf(OmronRecord(0, byteArrayOf(0), reading)), OmronOwner("5f1c09aa", 0))
+            }
+            week.keep(PressureReminder.Week(PressureWeek.Plan(LocalDate.now().minusDays(5), 6, LocalTime.of(10, 0), LocalTime.of(20, 0)), reminds = true))
+            runBlocking { week.check().join() }
+            keep("blood pressure, $taken of three measured") { clockReads(10) }
+        }
+        week.keep(null)
+        clockReads(9)
         val evening = ZonedDateTime.now().withHour(21).withMinute(5)
         BedtimeReminder.set(app, true, 21 * 60, evening.minusHours(1))
         keep("bedtime") { BedtimeReminder.deliver(app, evening) }

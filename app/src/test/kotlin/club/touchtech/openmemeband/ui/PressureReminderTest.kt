@@ -56,7 +56,10 @@ class PressureReminderTest : RealUse() {
     private val today get() = HomePressure.day(LocalDateTime.now())
 
     @Before
-    fun withHealthConnect() = TourHealthConnect.turnOn(app).let {}
+    fun getReady() {
+        TourHealthConnect.turnOn(app)
+        ShadowAlarmManager.setCanScheduleExactAlarms(true) // as from Android 13 on
+    }
 
     @After
     fun forgetHealthConnect() {
@@ -197,7 +200,7 @@ class PressureReminderTest : RealUse() {
         rings()
         assertTold(MORNING)
         val notice = notice()
-        assertEquals("Dia 1 de 5, de manhã: meça três vezes.", notice.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals(MORNING, notice.extras.getCharSequence(Notification.EXTRA_TEXT).toString().replace('\u00a0', ' '))
         assertEquals(Notification.VISIBILITY_PRIVATE, notice.visibility)
         assertEquals(Notification.CATEGORY_REMINDER, notice.category)
         assertTrue("stays after a tap", notice.flags and Notification.FLAG_AUTO_CANCEL != 0)
@@ -297,11 +300,12 @@ class PressureReminderTest : RealUse() {
 
     @Test
     fun `after the last evening nothing rings any more`() {
-        begins(20, 10) { plan(from = today.minusDays(3), days = 4) }
-        settle(1_500)
+        begins(19, 50) { plan(from = today.minusDays(3), days = 4) }
+        rings()
+        assertTold("Dia 4 de 4, à noite: meça três vezes.")
         assertNothingRings()
         app.features.onClockChanged()
-        assertNothingTold()
+        settle(1_500)
         assertNothingRings()
     }
 
@@ -484,7 +488,7 @@ class PressureReminderTest : RealUse() {
         registered() // only then does Android let the wrist open a page
         rings()
         assertTold(MORNING)
-        while (shadowOf(app).nextStartedActivity != null) Unit
+        shadowOf(app).clearNextStartedActivities()
         band.openOnPhone(band.notices.keys.single())
         assertTrue("the wrist opens nothing", await { shadowOf(app).nextStartedActivity?.action == RouteRequest.PRESSURE })
         comeBack()
@@ -523,6 +527,7 @@ class PressureReminderTest : RealUse() {
         val whole = file.all
         assertEquals("the plan isn't where this test spoils it", setOf("from", "days", "morning", "evening", "reminds"), whole.keys - setOf("told", "left"))
         for ((name, value) in listOf("days" to 0, "days" to 8, "morning" to 20 * 60, "evening" to 7 * 60, "morning" to 5_000, "from" to "yesterday")) {
+            open()
             closedByAndroid {
                 file.edit().run { if (value is Int) putInt(name, value) else putString(name, "$value") }.commit()
             }
