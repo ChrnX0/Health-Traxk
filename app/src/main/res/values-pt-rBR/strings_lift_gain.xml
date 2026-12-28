@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quanto a mais se levanta em um exercício do que antes: na página dele e no alto da lista de exercícios. -->
+<resources>
+    <string name="gain_title">Comparado com antes</string>
+    <string name="gain_about">A melhor série de cada sessão, com a carga e as repetições juntas.</string>
+    <string name="gain_about_body">A série com mais repetições de cada sessão.</string>
+    <string name="gain_weeks">Nas últimas %1$d\u00A0semanas</string>
+    <string name="gain_since">Desde %1$s</string>
+    <string name="gain_more">%1$s a mais</string>
+    <string name="gain_less">%1$s a menos</string>
+    <string name="gain_fewer">%1$s a menos</string>
+    <string name="gain_as_much">o mesmo</string>
+    <string name="gain_none">Sem mudança clara</string>
+    <string name="gain_same">O mesmo que antes</string>
+    <string name="gain_between">Entre %1$s e %2$s. Pode ser só a diferença de um dia para o outro.</string>
+    <string name="gain_ends">As %1$d primeiras semanas contra as últimas %1$d</string>
+    <plurals name="gain_light">
+        <item quantity="one">%d\u00A0sessão bem mais leve ficou de fora.</item>
+        <item quantity="other">%d\u00A0sessões bem mais leves ficaram de fora.</item>
+    </plurals>
+    <plurals name="gain_missing">
+        <item quantity="one">Falta %d\u00A0sessão para comparar com o que você fazia antes.</item>
+        <item quantity="other">Faltam %d\u00A0sessões para comparar com o que você fazia antes.</item>
+    </plurals>
+    <string name="gain_span">O app compara com o que você fazia antes quando as sessões cobrirem %1$d\u00A0semanas.</string>
+    <string name="gain_list_about">A melhor série de cada sessão, nas últimas %1$d\u00A0semanas.</string>
+    <string name="gain_up">A mais</string>
+    <string name="gain_down">A menos</string>
+    <plurals name="gain_lacking">
+        <item quantity="one">Ainda faltam sessões em %d\u00A0exercício.</item>
+        <item quantity="other">Ainda faltam sessões em %d\u00A0exercícios.</item>
+    </plurals>
+    <string name="gain_list_how">A faixa diz quanto a mais, ou a menos, você levanta do que no começo dessas semanas. Como a conta é feita, e o que ela não garante, está na página de cada exercício.</string>
+    <string name="gain_list_chance">Entre muitos exercícios, um pode parecer mudado só por acaso. Com pessoas inventadas no computador que não mudaram, isso aconteceu com 3 em cada 100.</string>
+    <string name="gain_how_set">A carga e as repetições viram um número só, o quanto a série vale em uma repetição: 10\u00A0repetições com 60\u00A0kg valem o mesmo que 1 com 80\u00A0kg. Até 10 repetições a conta é a de Brzycki, e de 11\u00A0a\u00A030, a de Epley. O aquecimento fica de fora.</string>
+    <string name="gain_how_range" formatted="false">O resultado é uma faixa porque um dia nunca é igual ao outro. Em 32 estudos, a carga máxima da mesma pessoa, medida de novo, variou de 0,5%\u00A0a\u00A012,1%, e 4,2% no caso do meio. O app só diz que você levanta mais, ou menos, quando a faixa inteira fica do mesmo lado.</string>
+    <string name="gain_how_range_body">O resultado é uma faixa porque um dia nunca é igual ao outro. O app só diz que você faz mais repetições, ou menos, quando a faixa inteira fica do mesmo lado.</string>
+    <string name="gain_how_light" formatted="false">Uma sessão bem mais leve que as vizinhas, como as de uma semana de descanso, fica de fora: a que não chega a 88% da segunda melhor, contando de 14\u00A0dias antes a 14\u00A0dias depois. Esse limite é uma escolha do app.</string>
+    <string name="gain_how_year">Em um período longo, são as primeiras semanas contra as últimas, e não uma linha reta entre elas, porque ninguém melhora no mesmo ritmo o ano todo.</string>
+    <string name="gain_how_limits">Conta o que você levantou, não o que conseguiria levantar: se você passou a parar mais perto do limite, ou mais longe, o número muda sem que a força mude. Onde a carga ajuda em vez de pesar, como na barra fixa assistida, leia ao contrário. Com peso preso ao corpo, só entra o peso anotado.</string>
+    <string name="gain_how_limits_body">Conta as repetições que você fez, não as que conseguiria fazer: se você passou a parar mais perto do limite, ou mais longe, o número muda sem que a força mude. Seu peso também conta: quem fica mais leve faz mais repetições com a mesma força.</string>
+    <string name="gain_how_tested">A regra foi escolhida com pessoas inventadas no computador, que treinam de nove jeitos. Das que não mudaram em 12\u00A0semanas, 3 em cada 100 receberam uma mudança que não houve. No pior dos jeitos, foram 8 em cada 100.</string>
+    <string name="gain_how_tested_body">A regra foi testada com pessoas inventadas no computador. Das que não mudaram em 12\u00A0semanas, menos de 1 em cada 100 recebeu uma mudança que não houve.</string>
+</resources>
