@@ -68,6 +68,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.card
@@ -219,7 +220,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     }
     if (picking) {
         OmbSheet(onDismiss = { picking = false }) {
-            Text(stringResource(R.string.workouts_filter_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+            SheetHead(stringResource(R.string.workouts_filter_title))
             RowGroup {
                 row {
                     ChoiceRow(stringResource(R.string.workouts_filter_all), active == null) {

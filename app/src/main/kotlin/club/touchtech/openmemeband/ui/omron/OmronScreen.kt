@@ -45,12 +45,14 @@ import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
+import club.touchtech.openmemeband.ui.components.WayOut
+import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onPage
@@ -255,7 +257,7 @@ private fun Device(model: OmronModel, state: OmronReader.State, onPerson: () -> 
     }
     if (state.future > 0) Footnote(counted(R.plurals.omron_future, state.future))
     if (state.spoiled > 0) Footnote(counted(R.plurals.omron_spoiled, state.spoiled))
-    PillButton(stringResource(R.string.omron_forget), onForget, Modifier.fillMaxWidth(), PillStyle.TEXT)
+    Ways { WayOut(stringResource(R.string.omron_forget), onClick = onForget) }
     Footnote(stringResource(R.string.omron_forget_sub))
 }
 
@@ -296,9 +298,9 @@ private fun LazyListScope.measured(months: Map<YearMonth, List<OwnReading<OmronR
 /** One measurement, with what the device noticed while it was taken. */
 @Composable
 private fun ReadingSheet(own: OwnReading<OmronReading>, onDelete: () -> Unit, onDismiss: () -> Unit) = OmbSheet(onDismiss) {
-    Text(own.moment(), Modifier.semantics { heading() }, style = Omb.text.sheetTitle, color = Omb.colors.text)
+    SheetHead(own.moment())
     val figures = own.reading.figures()
     RowGroup { figures.forEach { (label, value) -> row { FigureRow(label, null, value) } } }
     (own.reading as? PressureReading)?.warnings?.forEach { StatusBanner(Tone.WARN, Indicator.DOT, stringResource(it), null, null, {}) }
-    PillButton(stringResource(R.string.omron_delete), onDelete, Modifier.fillMaxWidth(), PillStyle.TEXT, large = true, content = Omb.colors.onRoseContainer)
+    Ways { WayOut(stringResource(R.string.omron_delete), erases = true, onClick = onDelete) }
 }

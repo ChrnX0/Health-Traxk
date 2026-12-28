@@ -140,6 +140,16 @@ class OneStopEachTest : WholeTexts() {
         assertOneStop("Clube de compras")
         assertEquals(listOf("Mover Clube de compras para baixo"), actions("Clube de compras"))
         assertEquals(listOf("Mover Passe de ônibus para cima"), actions("Passe de ônibus"))
+        app.features.update { it.copy(todayClassic = true) }
+        go(Tab.TODAY)
+        tap("Escolher cartões do resumo")
+        assertEquals(listOf("Mover Minutos ativos para cima", "Mover Minutos ativos para baixo"), actions("Minutos ativos"))
+        assertTurns("Luz recebida")
+        find("Minutos ativos", ::inFront) { SemanticsActions.CustomActions in it.config }.config[SemanticsActions.CustomActions].first().action()
+        tap("Salvar")
+        val kept = app.features.state
+        assertTrue("${kept.value.todayCardOrder}", await { kept.value.todayCardOrder.takeLast(3) == listOf("active", "activity", "light") })
+        assertEquals(setOf("light"), kept.value.hiddenTodayCards)
     }
 
     /** Between its two buttons a number is of nothing, and there are up to three of them. */

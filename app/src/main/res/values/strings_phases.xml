@@ -275,7 +275,6 @@
     <string name="phase9_rest_timer">%1$d of 60\u00A0seconds</string>
     <string name="phase9_rest_updates">Seconds with a reading: %1$d</string>
     <string name="phase9_rest_start">Start</string>
-    <string name="phase9_rest_cancel">Cancel</string>
     <string name="phase9_rest_no_data">No readings arrived. Check that the band is connected and try again.</string>
     <string name="phase9_rest_result">At rest: %1$d\u00A0bpm\u00A0· from %2$d\u00A0to\u00A0%3$d\u00A0bpm</string>
     <string name="phase9_rest_span">From the first to the last reading: %1$d\u00A0seconds. There may have been gaps in between.</string>
@@ -283,14 +282,11 @@
     <string name="phase9_rest_retry">Start over</string>
     <string name="phase9_rest_last">Last measurement: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, from %5$d\u00A0to\u00A0%6$d\u00A0· %3$d\u00A0s with a reading</string>
     <string name="phase9_routine_title">Bedtime routine</string>
-    <string name="phase9_routine_explain">Choose when to be reminded. Android may delay or skip the reminder to save battery. Saving turns it on.</string>
+    <string name="phase9_routine_explain">A notification at the hour you choose. Android may delay or skip it to save battery.</string>
     <string name="phase9_routine_time">Reminder time</string>
     <string name="phase9_routine_channel">Bedtime reminder</string>
     <string name="phase9_routine_notification">Time to wind down</string>
     <string name="phase9_routine_notification_body">A quiet moment to prepare for sleep.</string>
-    <string name="phase9_routine_enable">Enable reminder</string>
-    <string name="phase9_routine_update">Save reminder time</string>
-    <string name="phase9_routine_disable">Turn off reminder</string>
     <string name="phase9_routine_caveat">Each night uses the time zone it was recorded in. A change doesn’t prove that the reminder caused it.</string>
     <string name="phase9_report_title">Health report PDF</string>
     <string name="phase9_report_intro">Choose a period and sections, then review the exact text before sharing.</string>
@@ -390,7 +386,6 @@
     <string name="vib_full">The band has no room for another vibration. Use or delete one it already has.</string>
     <string name="vib_not_saved">The band didn\'t confirm the change. Check the list and try again.</string>
     <string name="vib_default">Band\'s default</string>
-    <string name="vib_in_use">In use</string>
     <string name="vib_test">Test</string>
     <string name="vib_pattern_number">Vibration %1$d</string>
     <string name="vib_preset_short">Short</string>

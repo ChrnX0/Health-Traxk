@@ -276,7 +276,6 @@
     <string name="phase9_rest_timer">%1$d de 60\u00A0segundos</string>
     <string name="phase9_rest_updates">Segundos com leitura: %1$d</string>
     <string name="phase9_rest_start">Começar</string>
-    <string name="phase9_rest_cancel">Cancelar</string>
     <string name="phase9_rest_no_data">Nenhuma leitura chegou. Confira se a pulseira está conectada e tente de novo.</string>
     <string name="phase9_rest_result">Em repouso: %1$d\u00A0bpm\u00A0· de %2$d\u00A0a\u00A0%3$d\u00A0bpm</string>
     <string name="phase9_rest_span">Da primeira à última leitura: %1$d\u00A0segundos. Pode ter havido falhas no meio.</string>
@@ -284,14 +283,11 @@
     <string name="phase9_rest_retry">Recomeçar</string>
     <string name="phase9_rest_last">Última medição: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, de %5$d\u00A0a\u00A0%6$d\u00A0· %3$d\u00A0s com leitura</string>
     <string name="phase9_routine_title">Rotina para dormir</string>
-    <string name="phase9_routine_explain">Escolha a hora do lembrete. O Android pode atrasar ou pular o lembrete para economizar bateria. Ao salvar, ele já fica ligado.</string>
+    <string name="phase9_routine_explain">Uma notificação na hora que você escolher. O Android pode atrasar ou pular o lembrete para economizar bateria.</string>
     <string name="phase9_routine_time">Hora do lembrete</string>
     <string name="phase9_routine_channel">Lembrete para dormir</string>
     <string name="phase9_routine_notification">Hora de desacelerar</string>
     <string name="phase9_routine_notification_body">Um momento tranquilo para se preparar para dormir.</string>
-    <string name="phase9_routine_enable">Ativar lembrete</string>
-    <string name="phase9_routine_update">Salvar horário do lembrete</string>
-    <string name="phase9_routine_disable">Desativar lembrete</string>
     <string name="phase9_routine_caveat">Cada noite usa o fuso horário em que foi registrada. Uma mudança não prova que foi o lembrete.</string>
     <string name="phase9_report_title">Relatório de saúde em PDF</string>
     <string name="phase9_report_intro">Escolha o período e as seções e revise o texto antes de compartilhar.</string>
@@ -391,7 +387,6 @@
     <string name="vib_full">A pulseira não tem espaço para outra vibração. Use ou exclua uma das que ela já tem.</string>
     <string name="vib_not_saved">A pulseira não confirmou a mudança. Confira a lista e tente de novo.</string>
     <string name="vib_default">Padrão da pulseira</string>
-    <string name="vib_in_use">Em uso</string>
     <string name="vib_test">Testar</string>
     <string name="vib_pattern_number">Vibração %1$d</string>
     <string name="vib_preset_short">Curta</string>

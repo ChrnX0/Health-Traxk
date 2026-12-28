@@ -8,7 +8,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +21,6 @@ import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import club.touchtech.openmemeband.health.seconds
-import club.touchtech.openmemeband.ui.components.ticked
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -47,12 +45,16 @@ import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.SourceComparison
 import club.touchtech.openmemeband.protocol.fit.TrackActivity
 import club.touchtech.openmemeband.protocol.fit.TrackFileException
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.TickRow
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
@@ -174,16 +176,7 @@ internal fun ImportTracksPage(vm: TrackImportViewModel = viewModel()) {
                 }
                 if (report.found.size > SHOWN) item(key = "more") { Footnote(stringResource(R.string.traxk_tracks_more, report.found.size - SHOWN)) }
                 item(key = "save") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PillButton(
-                            stringResource(R.string.traxk_tracks_import, state.chosen.size),
-                            vm::save,
-                            Modifier.fillMaxWidth(),
-                            enabled = state.chosen.isNotEmpty(),
-                            large = true,
-                        )
-                        PillButton(stringResource(R.string.cancel), vm::cancel, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
-                    }
+                    SheetFoot(stringResource(R.string.traxk_tracks_import, state.chosen.size), { vm.save() }, enabled = state.chosen.isNotEmpty()) { Cancel { vm.cancel() } }
                 }
             }
         }
@@ -218,15 +211,7 @@ private fun FoundRow(found: TrackImport.Found, chosen: Boolean, onToggle: () -> 
             SessionOverlap.Match.OVERLAPS -> stringResource(R.string.traxk_tracks_overlaps)
         },
     )
-    val new = found.match == SessionOverlap.Match.NEW
-    ListRow(
-        stringResource(Sports.of(w).nameRes),
-        parts.joinToString("\u00A0· "),
-        Modifier.ticked(chosen),
-        enabled = new,
-        onClick = if (new) onToggle else null,
-        trailing = { Checkbox(checked = chosen, onCheckedChange = null, enabled = new) },
-    )
+    TickRow(stringResource(Sports.of(w).nameRes), chosen, parts.joinToString("\u00A0· "), enabled = found.match == SessionOverlap.Match.NEW) { onToggle() }
 }
 
 // ------------------------------------------------------------------ Comparing sources (017)

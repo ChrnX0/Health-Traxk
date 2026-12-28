@@ -261,6 +261,7 @@
     <string name="band_err_no_permission">Permissão de dispositivos próximos desativada</string>
     <string name="band_err_no_permission_sub">Permita o acesso a dispositivos próximos para conectar a pulseira. Se o pedido não aparecer, libere a permissão nas configurações do Android.</string>
     <string name="band_err_not_bound_sub">A pulseira foi restaurada ou desvinculada do Mi Fitness.</string>
+    <string name="band_err_title">Por que não está conectada</string>
     <string name="band_err_other">Outros motivos de falha</string>
     <string name="band_err_protocol">Resposta inesperada</string>
     <string name="band_err_protocol_sub">A pulseira enviou algo que o app não entende.</string>
@@ -796,8 +797,8 @@
     <string name="settings_perms_contacts_why">Nomes em vez de números</string>
     <string name="settings_perms_done">Concluir</string>
     <string name="settings_perms_eyebrow">Alertas de chamadas e mensagens</string>
-    <string name="settings_perms_in_app">Solicitada pelo app</string>
-    <string name="settings_perms_in_system">Ativada nas configurações do sistema</string>
+    <string name="settings_perms_in_app">Pedidas pelo app</string>
+    <string name="settings_perms_in_system">Ativadas nas configurações do sistema</string>
     <string name="settings_perms_needed">Necessária</string>
     <string name="settings_perms_notifications">Notificações</string>
     <string name="settings_perms_notifications_why">Estado da sincronização e encontrar o celular</string>

@@ -9,7 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,7 +35,6 @@ import club.touchtech.openmemeband.ui.alerts.rememberPermissionFlow
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
-import club.touchtech.openmemeband.ui.band.BandType
 import club.touchtech.openmemeband.ui.band.CapacityChip
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
@@ -44,6 +42,7 @@ import club.touchtech.openmemeband.ui.band.ListPhase
 import club.touchtech.openmemeband.ui.band.ListStateCard
 import club.touchtech.openmemeband.ui.band.rememberConnectAction
 import club.touchtech.openmemeband.ui.band.rememberListPhase
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -54,11 +53,11 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
-import club.touchtech.openmemeband.ui.components.SheetButtons
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
-import club.touchtech.openmemeband.ui.theme.Omb
 
 /**
  * Emergency SOS: the band's switch and up to three contacts it calls when the button is pressed
@@ -214,13 +213,10 @@ private fun TypeContactSheet(onAdd: (BandContact) -> Unit, onDismiss: () -> Unit
     var number by rememberSaveable { mutableStateOf("") }
     val clean = EmergencySos.cleanNumber(number)
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.sos_type_title), style = BandType.sheetTitle, color = Omb.colors.text)
+        SheetHead(stringResource(R.string.sos_type_title))
         OmbField(stringResource(R.string.sos_name), name, { name = it }, max = NAME_MAX, capitalization = KeyboardCapitalization.Words)
         OmbField(stringResource(R.string.sos_number), number, { number = it }, max = NUMBER_MAX, keyboardType = KeyboardType.Phone, capitalization = KeyboardCapitalization.None)
-        SheetButtons {
-            PillButton(stringResource(R.string.cancel), onDismiss, large = true, style = PillStyle.TEXT)
-            PillButton(stringResource(R.string.sos_add), { onAdd(BandContact(name.trim(), clean)) }, large = true, enabled = clean.count { it.isDigit() } >= 3)
-        }
+        SheetFoot(stringResource(R.string.sos_add), { onAdd(BandContact(name.trim(), clean)) }, enabled = clean.count { it.isDigit() } >= 3) { Cancel(onDismiss) }
     }
 }
 

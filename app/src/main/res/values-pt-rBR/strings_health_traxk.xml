@@ -123,8 +123,6 @@
     <string name="traxk_sleep_oxygen_day_below">No trecho do sono neste dia, abaixo de %3$d%%: %1$d de %2$s.</string>
     <string name="traxk_today_customize">Escolher cartões do resumo</string>
     <string name="traxk_today_customize_note">Escolha e ordene os cartões principais. Padrões, recuperação, medições externas e metas continuam visíveis. Ocultar não apaga dados.</string>
-    <string name="traxk_today_move_up">Mover %1$s para cima</string>
-    <string name="traxk_today_move_down">Mover %1$s para baixo</string>
     <string name="traxk_sleep_source_import">Origem: importação do Mi Fitness.</string>
     <string name="traxk_sleep_stage_gaps">Trechos em branco indicam períodos sem dados de estágio.</string>
     <string name="traxk_sleep_stage_missing">Sem dados de estágio</string>
@@ -150,7 +148,6 @@
     <string name="traxk_pattern_sleep_reference">Seu normal: %1$s\u00A0a\u00A0%2$s\u00A0· %3$s nas 6\u00A0semanas anteriores</string>
     <string name="traxk_pattern_rest_reference">Seu normal: %1$d\u00A0a\u00A0%2$d\u00A0bpm\u00A0· %3$s nas 6\u00A0semanas anteriores</string>
     <string name="traxk_pattern_hrv_reference">Seu normal: %1$d\u00A0a\u00A0%2$d\u00A0ms\u00A0· %3$s nas 6\u00A0semanas anteriores</string>
-    <string name="traxk_pattern_missing">Sem leitura aproveitável nesta data</string>
     <string name="traxk_pattern_no_reference">Ainda faltam noites para saber o seu normal</string>
     <string name="traxk_pattern_method">Seu normal é onde caem cerca de nove em cada dez noites suas das 6\u00A0semanas anteriores, sem as que você marcou como atípicas. A duração do sono usa os totais por estágio. A frequência em repouso vem do resumo. A VFC é calculada a partir dos intervalos entre batimentos. As comparações são atualizadas no celular após sincronizar.</string>
     <string name="traxk_sleep_window">Intervalo registrado</string>
@@ -198,7 +195,6 @@
     <string name="traxk_weight_typed">Do seu perfil</string>
     <string name="traxk_hc_disabled">Sincronização desativada</string>
     <string name="traxk_hc_permissions">Autorize o envio de dados de saúde.</string>
-    <string name="traxk_hc_settings">Configurar Conexão Saúde</string>
     <string name="traxk_band_connected">Pulseira conectada</string>
     <string name="traxk_sync_now">Sincronizar</string>
     <string name="traxk_sync_interrupted">Última sincronização incompleta</string>

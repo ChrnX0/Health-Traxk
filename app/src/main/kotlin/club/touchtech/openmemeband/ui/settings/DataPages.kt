@@ -43,6 +43,8 @@ import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.RecordCount
 import club.touchtech.openmemeband.health.RecordKind
 import club.touchtech.openmemeband.health.RecordTime
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.today.ago
@@ -52,6 +54,8 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -314,25 +318,21 @@ private fun GranularDeleteCard(health: HealthViewModel) {
 
     asked?.takeIf { it.count.all > 0 }?.let { picked ->
         OmbSheet(onDismiss = { asked = null }) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(counted(R.plurals.traxk_delete_question, picked.count.all), style = Omb.text.sheetTitle, color = Omb.colors.text)
-                val chosen = listOfNotNull(picked.kind.label, picked.time.label.takeIf { picked.kind != RecordKind.CONNECTIONS }).map { stringResource(it) }
-                Text(chosen.joinToString("\u00A0· "), style = Omb.text.cardTitle, color = Omb.colors.text)
-                BodyNote(stringResource(if (picked.kind == RecordKind.OMRON) R.string.omron_delete_warning else R.string.traxk_delete_confirm_warning))
-                if (picked.count.cpap > 0) BodyNote(stringResource(R.string.cpap_with_sleep_deleted))
-                PillButton(
-                    stringResource(R.string.traxk_delete_confirm_button),
-                    {
-                        asked = null
-                        health.deleteRecords(picked.kind, picked.time)
-                    },
-                    Modifier.fillMaxWidth(),
-                    large = true,
-                    container = Omb.colors.onRoseContainer,
-                    content = Omb.colors.roseContainer,
-                )
-                PillButton(stringResource(R.string.cancel), { asked = null }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
-            }
+            val chosen = listOfNotNull(picked.kind.label, picked.time.label.takeIf { picked.kind != RecordKind.CONNECTIONS }).map { stringResource(it) }
+            SheetHead(
+                counted(R.plurals.traxk_delete_question, picked.count.all),
+                stringResource(if (picked.kind == RecordKind.OMRON) R.string.omron_delete_warning else R.string.traxk_delete_confirm_warning),
+                if (picked.count.cpap > 0) stringResource(R.string.cpap_with_sleep_deleted) else null,
+                about = chosen.joinToString("\u00A0· "),
+            )
+            SheetFoot(
+                stringResource(R.string.traxk_delete_confirm_button),
+                {
+                    asked = null
+                    health.deleteRecords(picked.kind, picked.time)
+                },
+                erases = true,
+            ) { Cancel { asked = null } }
         }
     }
 }
@@ -489,19 +489,7 @@ private fun ImportAuditCard(
             report.tablesFound == 0 -> BodyNote(stringResource(R.string.traxk_import_no_tables))
             !report.hasPending -> BodyNote(stringResource(R.string.traxk_import_audit_nothing_pending))
         }
-        PillButton(
-            text = stringResource(R.string.traxk_import_audit_confirm),
-            onClick = onConfirm,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = report.hasPending,
-            large = true,
-        )
-        PillButton(
-            text = stringResource(R.string.cancel),
-            onClick = onCancel,
-            modifier = Modifier.fillMaxWidth(),
-            style = PillStyle.TEXT,
-        )
+        SheetFoot(stringResource(R.string.traxk_import_audit_confirm), onConfirm, enabled = report.hasPending) { Cancel(onCancel) }
     }
 }
 
@@ -521,19 +509,17 @@ private fun importCategoryLabel(category: club.touchtech.openmemeband.protocol.m
 private fun ImportPasswordSheet(onStart: (CharArray) -> Unit, onDismiss: () -> Unit) {
     // Turning the phone keeps it, and it never goes to the saved state on disk.
     val password = retain { TextFieldState() }
-    OmbSheet(onDismiss = { password.clearText(); onDismiss() }) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.h_import_password_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            Text(stringResource(R.string.h_import_password_body), style = Omb.text.body, color = Omb.colors.textSecondary)
-        }
+    val dismiss = {
+        password.clearText()
+        onDismiss()
+    }
+    OmbSheet(dismiss) {
+        SheetHead(stringResource(R.string.h_import_password_title), stringResource(R.string.h_import_password_body))
         SecretField(stringResource(R.string.h_import_password), password)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(R.string.traxk_import_audit_start), {
-                val chars = password.text.toString().toCharArray()
-                password.clearText()
-                onStart(chars)
-            }, Modifier.fillMaxWidth(), large = true)
-            PillButton(stringResource(R.string.cancel), { password.clearText(); onDismiss() }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
-        }
+        SheetFoot(stringResource(R.string.traxk_import_audit_start), {
+            val chars = password.text.toString().toCharArray()
+            password.clearText()
+            onStart(chars)
+        }) { Cancel(dismiss) }
     }
 }

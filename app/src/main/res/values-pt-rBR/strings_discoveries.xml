@@ -129,7 +129,8 @@
     <string name="disc_trial_safety">Não use para remédio, álcool nem nada que um médico mandou fazer ou evitar.</string>
     <string name="disc_trial_pick_metric">O que medir</string>
     <string name="disc_trial_pick_run">Noites seguidas de cada lado</string>
-    <string name="disc_trial_pick_blocks">Blocos (mais blocos, resposta mais segura)</string>
+    <string name="disc_trial_pick_blocks">Blocos</string>
+    <string name="disc_trial_pick_blocks_sub">Mais blocos dão uma resposta mais segura</string>
     <string name="disc_trial_length">Total: %1$d\u00A0noites, começando hoje. Efeitos pequenos precisam de mais noites para aparecer.</string>
     <string name="disc_trial_start">Sortear as noites</string>
 </resources>

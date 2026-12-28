@@ -51,6 +51,8 @@ import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WayOut
+import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.inLine
@@ -160,6 +162,19 @@ class RoomForWordsTest : RealApp() {
             lines.size
         }
         assertEquals(listOf(1, 2, 3), lines.distinct())
+    }
+
+    /** Beside "Excluir sessão", "Juntar com a sessão das 18:10" took two lines: two buttons of one line that looked like two kinds of button. */
+    @Test
+    fun `the ways out share a line only while the words of each fit in one`() {
+        val ways = listOf("Juntar com a sessão das 18:10", "Excluir sessão")
+        show { Ways { ways.forEach { WayOut(it) {} } } }
+        val shared = (480 downTo 240 step 10).map { room ->
+            within(room.dp)
+            ways.forEach { assertEquals("in $room dp", listOf(it), lines(it)) }
+            ways.map { at(it)!!.top }.distinct().size == 1
+        }
+        assertEquals(listOf(true, false), shared.distinct())
     }
 
     /** With large text the disc stood beside the middle of the texts, and "Detalhes" under them at the far end, where nothing else of the card is. */
