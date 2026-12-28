@@ -96,6 +96,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -415,7 +416,7 @@ fun PushedScreen(
     gap: Dp = CARD_GAP,
     content: LazyListScope.() -> Unit,
 ) {
-    PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+    PageColumn(title, Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         OmbTopBar(title, onBack, subtitle, actions = actions)
         PageCards(Modifier.page(), state, gap, content)
     }
@@ -430,9 +431,12 @@ private const val TOP_SHARE = 3
  *
  * With large letters in a window with little height, as half of the screen or the phone lying down, the top would leave the page no more than a strip.
  * So one that takes more than a third of the room goes up with the page, as if it were the first of its cards, and is back at the start of the page.
+ *
+ * A screen reader says the [title] as the page opens, as it does with that of a window: all the pages of the app are in one. A tab has none, because
+ * its name was heard on the way to it.
  */
 @Composable
-internal fun PageColumn(modifier: Modifier = Modifier, content: @Composable PageColumnScope.() -> Unit) {
+internal fun PageColumn(title: String?, modifier: Modifier = Modifier, content: @Composable PageColumnScope.() -> Unit) {
     // Known once the top is measured, for the next frame. In both frames the top is whole with the page right under it, so nothing jumps.
     var goes by rememberSaveable { mutableStateOf(false) }
     val up = rememberScrollState()
@@ -440,16 +444,21 @@ internal fun PageColumn(modifier: Modifier = Modifier, content: @Composable Page
     val moves = goes
     // Whole again when the room is short the next time.
     LaunchedEffect(moves) { if (!moves) up.scrollTo(0) }
-    Layout({ scope.content() }, modifier.fillMaxSize().then(if (moves) Modifier.nestedScroll(scope.topFirst).verticalScroll(up) else Modifier)) { parts, constraints ->
+    val named = if (title == null) modifier else modifier.semantics { paneTitle = title }
+    Layout({ scope.content() }, named.fillMaxSize().then(if (moves) Modifier.nestedScroll(scope.topFirst).verticalScroll(up) else Modifier)) { parts, constraints ->
         // With a scroll around it, only the least height tells how much is seen.
         val room = constraints.minHeight
         val (pages, tops) = parts.partition { it.layoutId == Page }
         val above = tops.map { it.measure(Constraints(maxWidth = constraints.maxWidth)) }
         val top = above.sumOf { it.height }
         val page = pages.map { it.measure(Constraints.fixed(constraints.maxWidth, if (moves) room else (room - top).coerceAtLeast(0))) }
-        goes = top * TOP_SHARE > room
+        // While a page reads what it shows it has no more than its title, which tells nothing of the room there will be. Until it is there the top
+        // stays as far up as it was, once Android had ended the app.
+        val awaited = pages.isEmpty()
+        if (!awaited) goes = top * TOP_SHARE > room
         val all = above + page
-        layout(constraints.maxWidth, if (moves) all.sumOf { it.height }.coerceAtLeast(room) else room) {
+        val height = if (awaited) room + up.value else all.sumOf { it.height }.coerceAtLeast(room)
+        layout(constraints.maxWidth, if (moves) height else room) {
             var y = 0
             all.forEach { part ->
                 part.placeRelative(0, y)

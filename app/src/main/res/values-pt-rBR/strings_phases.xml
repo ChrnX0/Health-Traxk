@@ -188,6 +188,7 @@
     <string name="traxk_exp_try">Para testar, use o Teste em mim, em Descobertas: o app sorteia as noites com e sem.</string>
     <string name="traxk_exp_try_open">Abrir Descobertas</string>
     <string name="traxk_exp_how_kind">Cada noite é comparada só com as do outro grupo que terminaram no mesmo tipo de dia (trabalho ou folga), até 6\u00A0semanas antes ou depois dela. Os dias que você marcou como atípicos ficam de fora.</string>
+    <string name="traxk_exp_how_diary">Uma noite conta como sem quando a opção aparecia no diário daquela manhã e você não a marcou. Uma manhã sem resposta fica de fora.</string>
     <string name="traxk_exp_how_stages">O sono profundo e o REM são comparados com o que é comum em noites do mesmo tamanho.</string>
     <string name="traxk_exp_how_sure">Uma diferença só aparece quando dá para notar e é difícil de explicar pelo acaso. Quanto mais coisas são comparadas, mais certa ela precisa ser. Mesmo assim, cerca de 1 em cada 20 das que aparecem pode ser acaso.</string>
 
@@ -1051,7 +1052,7 @@
     <string name="traxk_exp_amount_steps">Em média, %1$s passos nos dias com mais e %2$s nos dias com menos.</string>
     <string name="traxk_exp_amount_bed">Em média, %1$s nas que começaram mais tarde e %2$s nas que começaram mais cedo.</string>
     <string name="traxk_exp_late_workout_note">Conta o treino registrado que terminou menos de 4\u00A0horas antes do horário em que você costuma dormir, e o que você marcou no diário. Caminhada não conta.</string>
-    <string name="traxk_exp_nap_note">Conta o cochilo que a pulseira registrou e o que você marcou no diário. Um dia só entra como sem cochilo se você usou a pulseira por 10\u00A0horas ou mais, sem contar o sono, ou se preencheu o diário.</string>
+    <string name="traxk_exp_nap_note">Conta o cochilo que a pulseira registrou e o que você marcou no diário. Um dia só entra como sem cochilo se você usou a pulseira por 10\u00A0horas ou mais, sem contar o sono, ou se o cochilo aparecia no diário daquela manhã e você não o marcou.</string>
     <string name="traxk_exp_cpap_note">Vem do myAir. Uma noite com menos de 4\u00A0horas de uso conta como sem.</string>
     <string name="traxk_exp_how_thirds">As noites próximas e do mesmo tipo de dia (trabalho ou folga) são divididas em três partes iguais. A do meio fica de fora, porque se parece demais com as outras duas.</string>
     <string name="traxk_exp_how_steps">Só entram os dias em que você usou a pulseira por 10\u00A0horas ou mais, sem contar o sono.</string>
@@ -1084,6 +1085,7 @@
     <string name="traxk_report_diary">Diário: como foi a noite e os fatores</string>
     <string name="traxk_report_diary_none">Não há registros do diário neste período.</string>
     <string name="traxk_report_quality">qualidade\u00A0%1$d/5</string>
+    <string name="traxk_report_energy">energia\u00A0%1$d/5</string>
     <string name="traxk_report_minutes">%1$d\u00A0min</string>
     <string name="traxk_report_km">%1$s\u00A0km</string>
     <string name="traxk_report_avg_hr">média de %1$d\u00A0bpm</string>

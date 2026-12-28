@@ -9,8 +9,8 @@ import kotlin.math.sqrt
  * do. "Nights like this tend to have wine in the diary" is what it can say; that wine caused it, it can't.
  */
 public object NightSignature {
-    /** [tags] is the diary of that night, or null when it wasn't filled in: unknown, not "without". */
-    public data class Night(val day: Long, val values: Map<NightMetric, Double>, val tags: Set<String>?)
+    /** [tags] says of each thing somebody told of whether the night had it. What isn't there is unknown, not "without". */
+    public data class Night(val day: Long, val values: Map<NightMetric, Double>, val tags: Map<String, Boolean>)
 
     /** [distance] is in spreads of the user's own nights, averaged over the signals both nights have. */
     public data class Similar(val day: Long, val distance: Double)
@@ -19,7 +19,7 @@ public object NightSignature {
         val tag: String,
         /** Share of the most similar nights that have the tag, in percent. */
         val percent: Estimate,
-        /** Share of all nights with a diary that have it, and how many nights that is. */
+        /** Share of all the nights known to have it or not that have it, and how many nights that is. */
         val usualPercent: Double,
         val usualNights: Int,
         /** More often than luck would explain, counting how many tags were looked at. */
@@ -56,21 +56,22 @@ public object NightSignature {
         if (compared.size < MIN_NIGHTS) return null
         return Result(
             compared.take(NEIGHBOURS).map { (n, distance) -> Similar(n.day, distance) },
-            tags(compared.mapNotNull { it.first.tags }),
+            tags(compared.map { it.first.tags }),
             compared.size,
         )
     }
 
-    /** [nearestFirst] are the diaries of the nights that have one. */
-    private fun tags(nearestFirst: List<Set<String>>): List<Tag> {
-        if (nearestFirst.size < MIN_NIGHTS) return emptyList()
-        val near = nearestFirst.take(NEIGHBOURS)
-        val known = nearestFirst.flatten().groupingBy { it }.eachCount().filterValues { it >= MIN_TAG_NIGHTS }
-        return known.map { (tag, total) ->
-            val hits = near.count { tag in it }
+    /** [nearestFirst] is what somebody told of each night. A tag goes by the nights that it was told of. */
+    private fun tags(nearestFirst: List<Map<String, Boolean>>): List<Tag> {
+        val known = nearestFirst.flatMapTo(HashSet()) { it.keys }.associateWith { tag -> nearestFirst.mapNotNull { it[tag] } }
+            .filterValues { nights -> nights.size >= MIN_NIGHTS && nights.count { it } >= MIN_TAG_NIGHTS }
+        return known.map { (tag, nights) ->
+            val near = nights.take(NEIGHBOURS)
+            val hits = near.count { it }
+            val total = nights.count { it }
             Tag(
-                tag, share(hits, near.size), 100.0 * total / nearestFirst.size, nearestFirst.size,
-                standsOut = byLuck(hits, near.size, total, nearestFirst.size) * known.size <= CHANCE,
+                tag, share(hits, near.size), 100.0 * total / nights.size, nights.size,
+                standsOut = byLuck(hits, near.size, total, nights.size) * known.size <= CHANCE,
             )
         }.sortedWith(compareByDescending<Tag> { it.standsOut }.thenByDescending { it.percent.value - it.usualPercent }.thenBy { it.tag })
     }

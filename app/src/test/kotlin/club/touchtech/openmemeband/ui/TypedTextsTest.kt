@@ -17,12 +17,14 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
+import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
@@ -112,15 +114,20 @@ class TypedTextsTest : WholeTexts() {
     fun `the tag and the note of a night are whole where they are typed`() {
         aDay()
         atEach(sizes) { size ->
+            SleepDiaryStore.delete(app, today.toEpochDay())
             go(Route.Sleep())
             tap("Adicionar detalhes")
             tap("Adicionar etiqueta no diário")
             type("Nome da etiqueta", "Barulho da rua e calor no quarto e mais")
             assertSees("Barulho da rua e calor no quarto")
             assertWhole("the tag at $size")
-            tap("Agora não")
-            tap("Diário matinal")
+            tap("Salvar")
+            assertSees("Editar diário da manhã")
+            assertSees("Barulho da rua e calor no quarto")
+            assertWhole("the tag on the card at $size")
+            tap("Editar diário da manhã")
             type("Nota curta", "$NOTE. $NOTE")
+            assertTrue(inFront().any { words(it) == "Barulho da rua e calor no quarto" })
             assertWhole("the note at $size")
         }
     }
