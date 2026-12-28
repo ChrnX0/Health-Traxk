@@ -104,10 +104,10 @@ class WholeTextsTest : WholeTexts() {
         go(Tab.TODAY)
         // The first one is that of the goals.
         nodes().last { words(it) == "Editar" }.config[SemanticsActions.OnClick].action?.invoke()
-        assertSees("Mover Minutos ativos para cima")
+        assertSees("Só quando há dados")
         assertWhole("the chooser of cards at $fontScale")
-        // Beside the arrows it had a line for each of its words.
-        val note = lines("Só aparece quando a pulseira envia")
+        // Beside what moves and hides the card it had a line for each of its words.
+        val note = lines("Só quando há dados")
         assertTrue("the note of a card at $fontScale: $note", note.size <= 3)
     }
 

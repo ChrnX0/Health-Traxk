@@ -35,7 +35,7 @@ internal fun AnswerText(answer: String) {
 }
 
 @Composable
-private fun AnswerBlock(block: AssistantAnswerText.Block, modifier: Modifier) {
+internal fun AnswerBlock(block: AssistantAnswerText.Block, modifier: Modifier = Modifier) {
     val style = if (block.heading) Omb.text.cardTitle else Omb.text.body
     // Part of the text, so that copying takes it too. The other lines of an item start where its first word does.
     val mark = block.mark?.let { "$it\u00A0\u00A0" }.orEmpty()

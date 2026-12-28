@@ -202,7 +202,7 @@ private fun Head(title: String, about: String) = Column(Modifier.padding(horizon
 @Composable
 private fun LeftOut(w: HealthStore.Workout, onOpen: () -> Unit, onCount: () -> Unit) = ListRow(
     stringResource(Sports.of(w).nameRes), "${dayName(w.start)}\u00A0· ${hm(w.seconds() / 60)}", onClick = onOpen,
-    trailing = { PillButton(stringResource(R.string.records_count_again), onCount, style = PillStyle.TONAL) },
+    action = { PillButton(stringResource(R.string.records_count_again), onCount, style = PillStyle.TONAL) },
 )
 
 /** The [records] that the workout begun at [start] took, with the way to take it out of them, or that it was taken out. */

@@ -76,7 +76,6 @@
     <string name="light_how_reliable">Um estudo viu que são precisos mais de 7\u00A0dias para o número de dias parecidos ser confiável, e aconselha duas semanas.</string>
     <string name="light_how_routine">Eles descrevem a sua rotina e não são um diagnóstico. O app não sabe de um valor certo para uma pessoa.</string>
     <!-- Where it shows on other pages -->
-    <string name="light_card_note">Só aparece nos dias em que a pulseira mediu a luz</string>
     <string name="light_average_day">Média de %1$s de luz forte por dia</string>
     <string name="light_tile_first">de luz forte; a primeira às %1$s</string>
     <string name="light_tile_most">de luz forte; o máximo foi %1$s</string>

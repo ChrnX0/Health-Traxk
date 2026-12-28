@@ -42,6 +42,8 @@ import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.HolidayYear
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.Delete
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -56,8 +58,10 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
+import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.inLine
-import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -314,7 +318,7 @@ private fun AlarmEditorSheet(
     val valid = repeat != AlarmRepeat.CUSTOM || mask != 0
 
     OmbSheet(onDismiss) {
-        Text(stringResource(if (alarm.id == null) R.string.alarms_new else R.string.alarms_edit), style = BandType.sheetTitle, color = Omb.colors.text)
+        SheetHead(stringResource(if (alarm.id == null) R.string.alarms_new else R.string.alarms_edit))
         val clock = clockText(hour, minute, is24, loc)
         Row(
             Modifier
@@ -334,7 +338,7 @@ private fun AlarmEditorSheet(
             Icon(painterResource(R.drawable.ic_edit), null, Modifier.size(22.dp), tint = Omb.colors.primary)
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionTitle(stringResource(R.string.band_repeat), Modifier.padding(top = 0.dp))
+            SectionTitle(stringResource(R.string.band_repeat))
             Options {
                 OptionPill(stringResource(R.string.alarms_once), repeat == AlarmRepeat.ONCE) { pick(AlarmRepeat.ONCE) }
                 OptionPill(stringResource(R.string.band_every_day), repeat == AlarmRepeat.DAILY) { pick(AlarmRepeat.DAILY) }
@@ -361,29 +365,11 @@ private fun AlarmEditorSheet(
                 PillButton(stringResource(R.string.daysoff_see), onSeeDaysOff, Modifier.inLine(), style = PillStyle.TEXT)
             }
         }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(OmbShapes.group)
-                .background(Omb.colors.surfaceContainer)
-                .switched(smart)
-                .clickable { smart = !smart }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.alarms_smart), style = Omb.text.rowTitle, color = Omb.colors.text)
-                Text(stringResource(R.string.band_smart_sub), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            }
-            OmbSwitch(null, smart, { smart = it })
+        RowGroup { row { SwitchListRow(stringResource(R.string.alarms_smart), stringResource(R.string.band_smart_sub), checked = smart) { smart = it } } }
+        SheetFoot(stringResource(R.string.band_save_to_band), { onSave(draft) }, enabled = valid && changed) {
+            if (alarm.id != null) Delete { confirmDelete = true }
+            Cancel(onDismiss)
         }
-        SheetActions(
-            onDelete = if (alarm.id != null) ({ confirmDelete = true }) else null,
-            onCancel = onDismiss,
-            saveEnabled = valid && changed,
-            onSave = { onSave(draft) },
-        )
     }
 
     if (pickingTime) {

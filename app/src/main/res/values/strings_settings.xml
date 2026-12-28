@@ -215,6 +215,7 @@
     <string name="settings_setup_alerts_sub">Mirror notifications and incoming calls on your band</string>
     <string name="settings_setup_alerts_done">%1$d of %2$d permissions allowed</string>
     <string name="settings_setup_companion_done">Active\u00A0· reconnects when nearby</string>
+    <string name="settings_setup_done">Done</string>
     <string name="settings_setup_profile_sub">Height, weight and daily band goals</string>
     <string name="settings_setup_open_app">Open Health-Traxk</string>
 

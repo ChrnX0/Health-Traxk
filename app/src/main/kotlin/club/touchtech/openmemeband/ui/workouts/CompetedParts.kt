@@ -3,12 +3,9 @@ package club.touchtech.openmemeband.ui.workouts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.CompetedLifts
@@ -21,6 +18,7 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.settings.weightText
@@ -84,8 +82,7 @@ internal fun CompetedRow(competed: Competed, onOpen: () -> Unit) = NavRow(
 /** Asks which of the lifts the exercise called [name] is. What is tapped holds from then on. */
 @Composable
 internal fun CompetedSheet(name: String, competed: Competed?, onDismiss: () -> Unit, onSay: (Lift?) -> Unit) = OmbSheet(onDismiss) {
-    WholeText(name, style = Omb.text.sheetTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
-    Text(stringResource(R.string.comp_ask), style = Omb.text.body, color = Omb.colors.textSecondary)
+    SheetHead(name, stringResource(R.string.comp_ask))
     RowGroup {
         (Lift.entries + null).forEach { one ->
             row {

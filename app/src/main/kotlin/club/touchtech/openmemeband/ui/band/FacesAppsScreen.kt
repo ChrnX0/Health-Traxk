@@ -731,7 +731,7 @@ private fun SuggestedAppRow(name: String, desc: String, icon: Picture?, @Drawabl
         title = name,
         subtitle = desc,
         leading = { AppIcon(icon) { IconTile(fallback) } },
-        trailing = { PillButton(stringResource(R.string.band_install), onInstall, enabled = enabled, icon = R.drawable.ic_upload_file) },
+        action = { PillButton(stringResource(R.string.band_install), onInstall, enabled = enabled, icon = R.drawable.ic_upload_file) },
     )
 }
 

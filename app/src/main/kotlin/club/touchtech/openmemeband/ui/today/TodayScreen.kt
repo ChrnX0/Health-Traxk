@@ -70,7 +70,6 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.OmbSwitch
-import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.inLine
@@ -105,8 +104,18 @@ import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
+import club.touchtech.openmemeband.ui.bandsettings.DragHandle
+import club.touchtech.openmemeband.ui.bandsettings.ReorderColumn
+import club.touchtech.openmemeband.ui.bandsettings.moved
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TextWithAction
-import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
+import club.touchtech.openmemeband.ui.components.switched
+import club.touchtech.openmemeband.ui.settings.BodyNote
+import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
@@ -292,8 +301,7 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
         TodaySheet.ROUTINE -> BedtimeRoutineSheet(health, onDismiss = close)
         TodaySheet.REPORT -> HealthReportSheet(health, onDismiss = close)
         TodaySheet.TOOLS -> OmbSheet(onDismiss = close) {
-            Text(stringResource(R.string.phase9_tools_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            Text(stringResource(R.string.phase9_tools_intro), style = Omb.text.body, color = Omb.colors.textSecondary)
+            SheetHead(stringResource(R.string.phase9_tools_title), stringResource(R.string.phase9_tools_intro))
             fun go(route: Route) {
                 onSheet(null)
                 navigator.push(route)
@@ -319,12 +327,9 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
             OmbSheet(onDismiss = close) {
                 val extras = dayExtrasOf(vm, day)
                 val readiness = extras?.readiness?.takeIf { it.hasHrv }
-                Text(stringResource(R.string.readiness_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-                if (readiness != null) {
-                    ReadinessCard(readiness)
-                } else if (extras != null) {
-                    Text(stringResource(R.string.ux_recovery_none), style = Omb.text.body, color = Omb.colors.textSecondary)
-                }
+                // Only once the day is read can it be said that there is none.
+                SheetHead(stringResource(R.string.readiness_title), if (extras != null && readiness == null) stringResource(R.string.ux_recovery_none) else null)
+                if (readiness != null) ReadinessCard(readiness)
             }
         }
         TodaySheet.CARDS -> {
@@ -347,79 +352,46 @@ private fun SyncSheet(health: HealthViewModel, vm: TodayViewModel, setup: SetupV
     val sync by health.sync.collectAsStateWithLifecycle()
     val batteryAdaptive by health.batteryAdaptiveSync.collectAsStateWithLifecycle()
     val healthConnect by health.healthConnect.collectAsStateWithLifecycle()
-    val pendingHealth by health.pendingHealthFiles.collectAsStateWithLifecycle()
     val healthConnectEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val queue by produceState<HealthViewModel.SyncQueueSummary?>(null, sync.running, sync.lastSyncMillis, healthConnect.lastExportMillis) {
         value = health.syncQueueSummary()
     }
     OmbSheet(onDismiss = { onSheet(null) }) {
-        Text(stringResource(R.string.traxk_sync_panel), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        SheetHead(stringResource(R.string.traxk_sync_panel))
         if (connected) {
             TodaySyncCard(link, sync, health::syncNow, setup::retryNow)
         } else {
             ConnectionBanner(onLeave = { onSheet(null) }, vm = setup)
-            sync.lastSyncMillis?.let {
-                Text(syncLine(sync, false), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            }
+            if (sync.lastSyncMillis != null) BodyNote(syncLine(sync, false))
         }
-        if (sync.savedFiles > 0) {
-            Text(
-                pluralStringResource(R.plurals.traxk_band_saved_files, sync.savedFiles, sync.savedFiles),
-                style = Omb.text.rowSub, color = Omb.colors.textSecondary,
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.traxk_sync_queue_title), style = Omb.text.cardTitle, color = Omb.colors.text)
-            val bandQueueText = when {
-                sync.running && sync.total > 0 -> stringResource(R.string.traxk_sync_files_progress, sync.done, sync.total)
-                sync.running -> stringResource(R.string.trends_syncing)
-                sync.interrupted -> stringResource(R.string.traxk_sync_interrupted)
-                else -> stringResource(R.string.traxk_sync_queue_band_idle, counted(R.plurals.count_files, queue?.unparsedFiles ?: 0))
-            }
-            Text(bandQueueText, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            Text(
-                stringResource(R.string.traxk_sync_queue_local, queue?.rawFiles ?: 0),
-                style = Omb.text.rowSub,
-                color = Omb.colors.textSecondary,
-            )
-            if (healthConnectEnabled) {
-                Text(
-                    stringResource(R.string.traxk_sync_queue_hc, queue?.pendingHealthConnect ?: 0),
-                    style = Omb.text.rowSub,
-                    color = Omb.colors.textSecondary,
+        if (sync.savedFiles > 0) BodyNote(pluralStringResource(R.plurals.traxk_band_saved_files, sync.savedFiles, sync.savedFiles))
+        SettingsCard(stringResource(R.string.traxk_sync_queue_title)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                BodyNote(
+                    when {
+                        sync.running && sync.total > 0 -> stringResource(R.string.traxk_sync_files_progress, sync.done, sync.total)
+                        sync.running -> stringResource(R.string.trends_syncing)
+                        sync.interrupted -> stringResource(R.string.traxk_sync_interrupted)
+                        else -> stringResource(R.string.traxk_sync_queue_band_idle, counted(R.plurals.count_files, queue?.unparsedFiles ?: 0))
+                    },
                 )
-            }
-            if (sync.batterySavingActive || sync.deferredCount > 0) {
-                Text(
-                    stringResource(R.string.traxk_sync_battery_deferred, sync.deferredCount),
-                    style = Omb.text.rowSub,
-                    color = Omb.colors.primary,
-                )
-            }
-            if (batteryAdaptive) {
-                Text(
-                    stringResource(R.string.traxk_sync_battery_mode_on),
-                    style = Omb.text.meta,
-                    color = Omb.colors.textSecondary,
-                )
+                BodyNote(stringResource(R.string.traxk_sync_queue_local, queue?.rawFiles ?: 0))
+                if (healthConnectEnabled) BodyNote(stringResource(R.string.traxk_sync_queue_hc, queue?.pendingHealthConnect ?: 0))
+                if (sync.batterySavingActive || sync.deferredCount > 0) {
+                    WholeText(stringResource(R.string.traxk_sync_battery_deferred, sync.deferredCount), style = Omb.text.rowSub, color = Omb.colors.primary)
+                }
+                if (batteryAdaptive) BodyNote(stringResource(R.string.traxk_sync_battery_mode_on))
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.traxk_diag_title), style = Omb.text.cardTitle, color = Omb.colors.text)
-            Text(if (setupState.isReady) reconnectDiagnosticText(link) else stringResource(R.string.traxk_diag_no_band), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        SettingsCard(stringResource(R.string.traxk_diag_title)) {
+            BodyNote(if (setupState.isReady) reconnectDiagnosticText(link) else stringResource(R.string.traxk_diag_no_band))
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.h_hc_title), style = Omb.text.cardTitle, color = Omb.colors.text)
-            Text(healthConnectLine(healthConnectEnabled, healthConnect), style = Omb.text.body, color = Omb.colors.textSecondary)
-            pendingHealth?.takeIf { it > 0 && healthConnectEnabled }?.let {
-                Text(pluralStringResource(R.plurals.traxk_hc_pending_files, it, it),
-                    style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            }
-            TextButton(onClick = {
-                onSheet(null)
-                navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
-            }, Modifier.inLine()) {
-                Text(stringResource(R.string.traxk_hc_settings))
+        RowGroup {
+            row {
+                NavRow(stringResource(R.string.h_hc_title), healthConnectLine(healthConnectEnabled, healthConnect), R.drawable.ic_sync, Omb.colors.mintContainer, Omb.colors.onMintContainer) {
+                    onSheet(null)
+                    navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+                }
             }
         }
     }
@@ -469,31 +441,21 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
         "light" to R.string.light_got,
     )
     // These two aren't there every day.
-    val notes = mapOf("energy" to R.string.today_card_energy_note, "light" to R.string.light_card_note)
+    val sometimes = setOf("energy", "light")
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.traxk_today_customize), style = Omb.text.sheetTitle, color = Omb.colors.text)
-        Text(stringResource(R.string.traxk_today_customize_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-        draftOrder.forEachIndexed { index, id ->
-            val labelText = stringResource(labels.getValue(id))
-            val moveUp = stringResource(R.string.traxk_today_move_up, labelText)
-            val moveDown = stringResource(R.string.traxk_today_move_down, labelText)
-            // The arrows bring their own room beside the name.
-            TextWithSide(Modifier.fillMaxWidth(), gap = 0.dp, oneLine = largeText, side = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(enabled = index > 0, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, -1) },
-                        modifier = Modifier.semantics { contentDescription = moveUp }) { Text("↑", Modifier.forTheEye()) }
-                    TextButton(enabled = index < draftOrder.lastIndex, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, 1) },
-                        modifier = Modifier.semantics { contentDescription = moveDown }) { Text("↓", Modifier.forTheEye()) }
-                    OmbSwitch(labelText, id !in draft, { visible -> draft = if (visible) draft - id else draft + id })
-                }
-            }) {
-                Column {
-                    Text(labelText, Modifier.forTheEye(), style = Omb.text.body, color = Omb.colors.text)
-                    notes[id]?.let { Text(stringResource(it), style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
-                }
-            }
+        SheetHead(stringResource(R.string.traxk_today_customize), stringResource(R.string.traxk_today_customize_note))
+        ReorderColumn(
+            items = draftOrder, key = { it }, canDrag = { true }, move = { cards, from, to -> TodayCardOrder.move(cards, cards[from], to - from) },
+            onChange = { draftOrder = it }, scroll = null,
+        ) { id, r ->
+            val name = stringResource(labels.getValue(id))
+            val turn = { shown: Boolean -> draft = if (shown) draft - id else draft + id }
+            ListRow(
+                name, if (id in sometimes) stringResource(R.string.today_card_sometimes) else null, Modifier.switched(id !in draft, true, turn).moved(name, r),
+                leading = { DragHandle(r) }, trailing = { OmbSwitch(null, id !in draft, turn) },
+            )
         }
-        PillButton(stringResource(R.string.alarms_save), { onSave(draft, draftOrder) }, Modifier.fillMaxWidth(), large = true)
+        SheetFoot(stringResource(R.string.alarms_save), { onSave(draft, draftOrder) }) { Cancel(onDismiss) }
     }
 }
 

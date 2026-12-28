@@ -796,6 +796,8 @@ class SentToHealthConnectTest : RealApp() {
         assertSees("Fila de sincronização")
         assertSees("Sincronização desativada")
         assertGone("À espera de ir para a Conexão Saúde")
+        tap("Conexão Saúde")
+        assertSees("Dados de outros apps")
         band.disconnect()
     }
 

@@ -216,8 +216,8 @@ class ActiveScreenTest : RealApp() {
         // Only the older Hoje opens it, and both follow what it says.
         runBlocking { app.features.update { it.copy(todayClassic = true) } }
         tap("Escolher cartões do resumo")
-        assertSees("Mover Minutos ativos para cima")
-        assertSees("Só aparece quando a pulseira envia")
+        assertUnder("Energia do dia", "Só quando há dados")
+        assertTrue("not among them", inFront().any { words(it) == "Minutos ativos" })
         runBlocking { app.features.update { it.copy(todayClassic = false) } }
     }
 

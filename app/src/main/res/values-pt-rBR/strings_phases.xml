@@ -57,11 +57,9 @@
     <!-- Phase 3: Keystore vault (046), send audit log (054), verifiable morning summary (037, 045) -->
     <string name="traxk_ai_save_key">Salvar a chave neste celular</string>
     <string name="traxk_ai_saved_key">Chave guardada com criptografia neste celular. Ela não entra nos backups.</string>
-    <string name="traxk_ai_remove_key">Remover chave salva</string>
     <string name="traxk_ai_log_title">O que já foi enviado</string>
     <string name="traxk_ai_log_empty">Nenhum envio registrado.</string>
     <string name="traxk_ai_log_clear">Apagar esta lista</string>
-    <string name="traxk_ai_log_entry">%1$s\u00A0· %2$s (%3$s)\u00A0· %4$s</string>
     <string name="traxk_ai_log_dates_yes">com datas</string>
     <string name="traxk_ai_log_dates_no">sem datas</string>
     <string name="traxk_ai_log_cat_sleep">sono de uma noite</string>
@@ -112,7 +110,7 @@
     <string name="traxk_sleep_month_other">%1$s: %2$d%% das noites em %4$s, %3$d%% em %5$s</string>
     <string name="traxk_sleep_month_how_kind">Cada noite é comparada só com noites do outro mês que terminaram no mesmo tipo de dia (trabalho ou folga). Os dias que você marcou como atípicos ficam de fora.</string>
     <string name="traxk_sleep_rating">Nota que você deu ao sono</string>
-    <string name="traxk_ai_cost_estimate">Custo estimado: cerca de US\$%1$.4f (%2$d tokens de entrada e até %3$d de saída)</string>
+    <string name="traxk_ai_cost_estimate">Custo estimado: até US\$\u00A0%1$.2f (%2$,d\u00A0tokens de entrada e até %3$,d\u00A0de saída)</string>
     <string name="traxk_morning_notif_channel">Resumo matinal do sono</string>
     <string name="settings_conn_history_title">Histórico de conexão</string>
     <string name="settings_conn_history_row">Conexões recentes</string>
@@ -276,7 +274,6 @@
     <string name="phase9_rest_timer">%1$d de 60\u00A0segundos</string>
     <string name="phase9_rest_updates">Segundos com leitura: %1$d</string>
     <string name="phase9_rest_start">Começar</string>
-    <string name="phase9_rest_cancel">Cancelar</string>
     <string name="phase9_rest_no_data">Nenhuma leitura chegou. Confira se a pulseira está conectada e tente de novo.</string>
     <string name="phase9_rest_result">Em repouso: %1$d\u00A0bpm\u00A0· de %2$d\u00A0a\u00A0%3$d\u00A0bpm</string>
     <string name="phase9_rest_span">Da primeira à última leitura: %1$d\u00A0segundos. Pode ter havido falhas no meio.</string>
@@ -284,14 +281,11 @@
     <string name="phase9_rest_retry">Recomeçar</string>
     <string name="phase9_rest_last">Última medição: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, de %5$d\u00A0a\u00A0%6$d\u00A0· %3$d\u00A0s com leitura</string>
     <string name="phase9_routine_title">Rotina para dormir</string>
-    <string name="phase9_routine_explain">Escolha a hora do lembrete. O Android pode atrasar ou pular o lembrete para economizar bateria. Ao salvar, ele já fica ligado.</string>
+    <string name="phase9_routine_explain">Uma notificação na hora que você escolher. O Android pode atrasar ou pular o lembrete para economizar bateria.</string>
     <string name="phase9_routine_time">Hora do lembrete</string>
     <string name="phase9_routine_channel">Lembrete para dormir</string>
     <string name="phase9_routine_notification">Hora de desacelerar</string>
     <string name="phase9_routine_notification_body">Um momento tranquilo para se preparar para dormir.</string>
-    <string name="phase9_routine_enable">Ativar lembrete</string>
-    <string name="phase9_routine_update">Salvar horário do lembrete</string>
-    <string name="phase9_routine_disable">Desativar lembrete</string>
     <string name="phase9_routine_caveat">Cada noite usa o fuso horário em que foi registrada. Uma mudança não prova que foi o lembrete.</string>
     <string name="phase9_report_title">Relatório de saúde em PDF</string>
     <string name="phase9_report_intro">Escolha o período e as seções e revise o texto antes de compartilhar.</string>
@@ -348,8 +342,8 @@
     <string name="phase10_ai_model_for">Modelo do %1$s</string>
     <string name="phase10_ai_compare_toggle">Comparar com um segundo provedor</string>
     <string name="phase10_ai_compare_intro">Os dois provedores recebem a mesma pergunta e os mesmos dados revisados (referência %1$s). Cada envio pode gerar cobrança.</string>
-    <string name="phase10_ai_compare_consent">Autorizo enviar a pergunta e os dados revisados ao %1$s</string>
-    <string name="phase10_ai_compare_send">Enviar ao %1$s e ao %2$s</string>
+    <string name="phase10_ai_compare_consent">Autorizo enviar a pergunta e os dados revisados para %1$s</string>
+    <string name="phase10_ai_compare_send">Enviar para %1$s e %2$s</string>
     <string name="phase10_ai_compare_reference">As duas respostas usaram a referência de dados %1$s.</string>
     <string name="phase10_ai_compare_changed">A pergunta ou os dados mudaram depois do envio. Estas respostas se referem à versão anterior.</string>
     <string name="phase10_ai_compare_answer_title">%1$s (%2$s)</string>
@@ -391,7 +385,6 @@
     <string name="vib_full">A pulseira não tem espaço para outra vibração. Use ou exclua uma das que ela já tem.</string>
     <string name="vib_not_saved">A pulseira não confirmou a mudança. Confira a lista e tente de novo.</string>
     <string name="vib_default">Padrão da pulseira</string>
-    <string name="vib_in_use">Em uso</string>
     <string name="vib_test">Testar</string>
     <string name="vib_pattern_number">Vibração %1$d</string>
     <string name="vib_preset_short">Curta</string>
