@@ -695,19 +695,38 @@ fun ListRow(
     }
 }
 
-/** A [ListRow] with [figure] at its end; with large text at the end of the title's line or under it, or the words would be left with no room. */
+/**
+ * A [ListRow] with [figure] at its end; with large text at the end of the title's line or under it, or the words would be left with no room. A [mark]
+ * stands beside the title, and right before the figure where that is on the title's line too. Where there is no figure, [none] says so in words.
+ */
 @Composable
 fun FigureRow(
     title: String,
     subtitle: String?,
     figure: String?,
-    style: TextStyle = Omb.text.figureS,
     color: Color = Omb.colors.text,
+    none: String? = null,
     onClick: (() -> Unit)? = null,
+    mark: (@Composable () -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    val value = @Composable { FigureText(figure, style, color) }
-    ListRow(title, subtitle, onClick = onClick, leading = leading, mark = value.takeIf { largeText }, markAtEnd = true, trailing = if (largeText) null else ({ value() }))
+    val value = @Composable {
+        if (figure == null && none != null) {
+            Text(none, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        } else {
+            FigureText(figure, Omb.text.figureS, if (figure != null) color else Omb.colors.textSecondary)
+        }
+    }
+    if (largeText) {
+        ListRow(title, subtitle, onClick = onClick, leading = leading, markAtEnd = true, mark = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                mark?.invoke()
+                value()
+            }
+        })
+    } else {
+        ListRow(title, subtitle, onClick = onClick, leading = leading, mark = mark, trailing = { value() })
+    }
 }
 
 /** For a row that is ticked as a whole: a screen reader says it is a checkbox, and whether it is on. */

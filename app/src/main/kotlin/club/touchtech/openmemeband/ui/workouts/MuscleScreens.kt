@@ -171,7 +171,7 @@ private fun Unknown(exercises: List<MuscleSets.Part>, onOpen: (String) -> Unit) 
         exercises.forEach { e ->
             row {
                 FigureRow(
-                    e.exercise, stringResource(R.string.muscle_unknown_row), sets(2 * e.sets), style = Omb.text.figureS.copy(fontSize = 18.sp),
+                    e.exercise, stringResource(R.string.muscle_unknown_row), sets(2 * e.sets),
                     onClick = { onOpen(e.exercise) }, leading = { IconTile(R.drawable.ic_help_outline) },
                 )
             }
@@ -243,7 +243,7 @@ private fun MuscleSheet(muscle: Muscle, weeks: List<MuscleSets.Week>, first: Loc
 /** The sets of an exercise that went to a muscle. */
 @Composable
 private fun Gave(part: MuscleSets.Part, whole: Boolean, onOpen: (String) -> Unit) = FigureRow(
-    part.exercise, if (whole) null else stringResource(R.string.muscle_half), sets(2 * part.sets), style = Omb.text.figureS.copy(fontSize = 18.sp), onClick = { onOpen(part.exercise) },
+    part.exercise, if (whole) null else stringResource(R.string.muscle_half), sets(2 * part.sets), onClick = { onOpen(part.exercise) },
 )
 
 @Composable
