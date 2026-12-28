@@ -63,10 +63,11 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.WordsField
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -261,8 +262,7 @@ private fun AddSheet(templates: List<Pair<Trigger, Action>>, rules: List<Automat
     // The same rule twice would do nothing more.
     val left = templates.filter { (trigger, action) -> rules.none { it.trigger == trigger && it.action == action } }
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.rules_add), style = Omb.text.sheetTitle, color = Omb.colors.text)
-        BodyNote(stringResource(R.string.rules_add_sub))
+        SheetHead(stringResource(R.string.rules_add), stringResource(R.string.rules_add_sub))
         if (left.isEmpty()) Footnote(stringResource(R.string.rules_add_none)) else Templates(left, onPick)
     }
 }
@@ -351,12 +351,12 @@ private fun AudienceOptions(rule: AutomationRule, now: Audience, onChange: ((Aut
         placeholder = stringResource(R.string.rules_people_add),
     )
     Footnote(stringResource(R.string.rules_people_note))
-    PillButton(stringResource(R.string.ok), onDismiss, Modifier.fillMaxWidth(), style = PillStyle.TONAL, large = true)
+    SheetFoot(stringResource(R.string.ok), onDismiss)
 }
 
 @Composable
 private fun <T> Options(title: Int, options: List<T>, selected: T, label: @Composable (T) -> String, onPick: (T) -> Unit) {
-    Text(stringResource(title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+    SheetHead(stringResource(title))
     RowGroup {
         options.forEach { option -> row { ChoiceRow(label(option), option == selected) { onPick(option) } } }
     }

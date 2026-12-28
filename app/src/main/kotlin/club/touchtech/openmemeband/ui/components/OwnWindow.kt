@@ -54,5 +54,5 @@ internal fun OwnWindow(onDismiss: () -> Unit, window: @Composable () -> Unit) {
         SensitiveLock.locked.first { !it }
         unlocked = true
     }
-    if (unlocked && tab?.wait != true) CompositionLocalProvider(LocalNamesOfLine provides null, window)
+    if (unlocked && tab?.wait != true) CompositionLocalProvider(LocalNamesOfLine provides null, LocalOnSheet provides false, content = window)
 }

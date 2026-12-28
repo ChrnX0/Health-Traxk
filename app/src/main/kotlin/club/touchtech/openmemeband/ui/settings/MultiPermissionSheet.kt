@@ -10,14 +10,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -32,27 +28,30 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandNotificationListener
 import club.touchtech.openmemeband.features.NotificationForwarder
+import club.touchtech.openmemeband.ui.components.IconTile
+import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PrivacyNote
-import club.touchtech.openmemeband.ui.components.TextWithAction
-import club.touchtech.openmemeband.ui.components.WholeText
+import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
+import club.touchtech.openmemeband.ui.components.SheetLabel
+import club.touchtech.openmemeband.ui.components.TickRow
+import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** One line of a [MultiPermissionSheet]. */
@@ -112,11 +111,7 @@ fun MultiPermissionSheet(
     val toAsk = items.indices.filter { it in selected && !granted[it] && !blocked[it] && items[it].systemGranted == null }
 
     OmbSheet(onDone) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            WholeText(eyebrow.uppercase(), style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing), color = c.primary)
-            Text(title, style = Omb.text.sheetTitle, color = c.text)
-            Text(body, style = Omb.text.body, color = c.textSecondary)
-        }
+        SheetHead(title, body, eyebrow = eyebrow)
         // Progress: one segment per permission, filled when allowed.
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -129,102 +124,67 @@ fun MultiPermissionSheet(
         val runtime = items.indices.filter { items[it].systemGranted == null }
         val system = items.indices.filter { items[it].systemGranted != null }
         if (runtime.isNotEmpty()) {
-            GroupTitle(stringResource(R.string.settings_perms_in_app))
-            Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer)) {
-                runtime.forEachIndexed { n, i ->
-                    if (n > 0) Box(Modifier.fillMaxWidth().height(2.dp).background(c.surface))
-                    val item = items[i]
-                    when {
-                        granted[i] -> PermRow(item, c.mintContainer, c.onMintContainer, why = item.why) { AllowedChip() }
-                        blocked[i] -> PermRow(item, c.roseContainer, c.onRoseContainer, why = stringResource(R.string.settings_perms_blocked)) {
-                            SmallPill(stringResource(R.string.settings_perms_app_info), c.roseContainer, c.onRoseContainer) { context.openAppDetails() }
-                        }
-                        else -> PermRow(item, c.primaryContainer, c.onPrimaryContainer, why = item.why, chosen = i in selected, onClick = {
-                            selected = if (i in selected) selected - i else selected + i
-                        }) { CheckBox(i in selected) }
-                    }
+            Group(stringResource(R.string.settings_perms_in_app), runtime) { i ->
+                val item = items[i]
+                val mark: (@Composable () -> Unit)? = if (item.needed) ({ NeededTag() }) else null
+                when {
+                    granted[i] -> ListRow(
+                        item.title, item.why, leading = { IconTile(item.icon, c.mintContainer, c.onMintContainer) }, mark = mark,
+                        action = { DoneChip(stringResource(R.string.settings_perms_allowed)) },
+                    )
+                    blocked[i] -> ListRow(
+                        item.title, stringResource(R.string.settings_perms_blocked), leading = { IconTile(item.icon, c.roseContainer, c.onRoseContainer) }, mark = mark,
+                        action = { PillButton(stringResource(R.string.settings_perms_app_info), { context.openAppDetails() }, style = PillStyle.TONAL) },
+                    )
+                    else -> TickRow(item.title, i in selected, item.why, leading = { IconTile(item.icon) }, mark = mark) { on -> selected = if (on) selected + i else selected - i }
                 }
             }
         }
         if (system.isNotEmpty()) {
-            GroupTitle(stringResource(R.string.settings_perms_in_system))
-            system.forEach { i ->
+            Group(stringResource(R.string.settings_perms_in_system), system) { i ->
                 val item = items[i]
-                Box(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer)) {
-                    PermRow(item, if (granted[i]) c.mintContainer else c.sunContainer, if (granted[i]) c.onMintContainer else c.onSunContainer, why = item.why) {
+                ListRow(
+                    item.title, item.why, leading = { if (granted[i]) IconTile(item.icon, c.mintContainer, c.onMintContainer) else IconTile(item.icon, c.sunContainer, c.onSunContainer) },
+                    action = {
                         if (granted[i]) {
-                            AllowedChip()
+                            DoneChip(stringResource(R.string.settings_perms_allowed))
                         } else {
-                            SmallPill(stringResource(R.string.settings_perms_open), c.primaryContainer, c.onPrimaryContainer, R.drawable.ic_open_in_new) { item.openSystem?.invoke(context) }
+                            PillButton(stringResource(R.string.settings_perms_open), { item.openSystem?.invoke(context) }, style = PillStyle.TONAL, icon = R.drawable.ic_open_in_new)
                         }
-                    }
-                }
+                    },
+                )
             }
         }
         if (privacy != null) PrivacyNote(privacy)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (toAsk.isNotEmpty()) {
-                PillButton(
-                    stringResource(R.string.settings_perms_allow_n, toAsk.size),
-                    { launcher.launch(toAsk.flatMap { items[it].permissions }.distinct().toTypedArray()) },
-                    Modifier.fillMaxWidth(),
-                    large = true,
-                )
-                PillButton(stringResource(R.string.perm_not_now), onDone, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
-            } else {
-                PillButton(stringResource(R.string.settings_perms_done), onDone, Modifier.fillMaxWidth(), large = true)
-            }
+        if (toAsk.isNotEmpty()) {
+            SheetFoot(
+                stringResource(R.string.settings_perms_allow_n, toAsk.size),
+                { launcher.launch(toAsk.flatMap { items[it].permissions }.distinct().toTypedArray()) },
+            ) { WayOut(stringResource(R.string.perm_not_now), onClick = onDone) }
+        } else {
+            SheetFoot(stringResource(R.string.settings_perms_done), onDone)
         }
     }
 }
 
+/** The permissions [of] one kind, right under what they have in common. */
 @Composable
-private fun GroupTitle(text: String) {
-    WholeText(
-        text.uppercase(),
-        style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing),
-        color = Omb.colors.textSecondary,
-        modifier = Modifier.padding(horizontal = 4.dp),
-    )
+private fun Group(title: String, of: List<Int>, item: @Composable (Int) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    SheetLabel(title, Omb.colors.textSecondary)
+    RowGroup { of.forEach { i -> row { item(i) } } }
 }
 
 @Composable
-private fun PermRow(item: MultiPermissionItem, tile: Color, onTile: Color, why: String, chosen: Boolean = false, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit) {
-    val c = Omb.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.toggleable(chosen, role = Role.Checkbox) { onClick() } else Modifier)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(tile), contentAlignment = Alignment.Center) {
-            Icon(painterResource(item.icon), null, Modifier.size(20.dp), tint = onTile)
-        }
-        // A checkbox is small and stays at the side; a button or chip would squeeze the text.
-        TextWithAction(Modifier.weight(1f), action = { if (onClick == null) trailing() }) {
-            Column {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text(item.title, style = Omb.text.rowTitle, color = c.text)
-                    if (item.needed) {
-                        Text(
-                            stringResource(R.string.settings_perms_needed),
-                            style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight),
-                            color = c.onPrimaryContainer,
-                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(c.primaryContainer).padding(horizontal = 6.dp),
-                        )
-                    }
-                }
-                Text(why, style = Omb.text.rowSub, color = c.textSecondary)
-            }
-        }
-        if (onClick != null) trailing()
-    }
-}
+private fun NeededTag() = Text(
+    stringResource(R.string.settings_perms_needed),
+    style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight),
+    color = Omb.colors.onPrimaryContainer,
+    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Omb.colors.primaryContainer).padding(horizontal = 6.dp),
+)
 
+/** Says that something is allowed or done, at the end of its row. */
 @Composable
-internal fun AllowedChip() {
+internal fun DoneChip(text: String) {
     val c = Omb.colors
     Row(
         Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(c.mintContainer).padding(horizontal = 10.dp),
@@ -232,34 +192,7 @@ internal fun AllowedChip() {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(painterResource(R.drawable.ic_check), null, Modifier.size(14.dp), tint = c.onMintContainer)
-        Text(stringResource(R.string.settings_perms_allowed), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onMintContainer)
-    }
-}
-
-@Composable
-private fun SmallPill(text: String, bg: Color, fg: Color, @DrawableRes icon: Int? = null, onClick: () -> Unit) {
-    Row(
-        Modifier.heightIn(min = 32.dp).clip(OmbShapes.label).background(bg).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
-        if (icon != null) Icon(painterResource(icon), null, Modifier.size(14.dp), tint = fg)
-    }
-}
-
-@Composable
-private fun CheckBox(on: Boolean) {
-    val c = Omb.colors
-    Box(
-        Modifier
-            .size(24.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (on) c.primary else Color.Transparent)
-            .then(if (on) Modifier else Modifier.border(2.dp, c.textSecondary, RoundedCornerShape(6.dp))),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp), tint = c.onPrimary)
+        Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onMintContainer)
     }
 }
 

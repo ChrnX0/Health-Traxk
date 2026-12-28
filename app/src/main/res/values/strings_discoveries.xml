@@ -127,7 +127,8 @@
     <string name="disc_trial_safety">Don\'t use this for medicines, alcohol or anything a doctor told you to do or avoid.</string>
     <string name="disc_trial_pick_metric">What to measure</string>
     <string name="disc_trial_pick_run">Nights in a row on each side</string>
-    <string name="disc_trial_pick_blocks">Blocks (more blocks, surer answer)</string>
+    <string name="disc_trial_pick_blocks">Blocks</string>
+    <string name="disc_trial_pick_blocks_sub">More blocks give a surer answer</string>
     <string name="disc_trial_length">Total: %1$d\u00A0nights, starting tonight. Small effects need more nights than this to show.</string>
     <string name="disc_trial_start">Draw the nights</string>
 </resources>

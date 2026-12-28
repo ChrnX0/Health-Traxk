@@ -93,14 +93,15 @@ private fun MeasureScope.drawnSmaller(part: Measurable, constraints: Constraints
  * [cells] of the same width, up to [most] to a line, and fewer where a word of one of them would be split. If there are [always] to be as many, a word is
  * drawn smaller first, and only one that even so would be split makes them fewer. The words decide, so it is right for any text size and any window. The
  * cells of a line are as tall as the tallest, and what stands under each [nameOfCell] begins at one height. With [stretch], the last line has no empty
- * place: its cells share it.
+ * place: its cells share it. With [whole] it is not each word but all the words of a cell that have to fit in one line.
  */
 @Composable
 internal fun EvenColumns(
-    most: Int, gap: Dp, modifier: Modifier = Modifier, lineGap: Dp = gap, stretch: Boolean = false, always: Boolean = false, cells: @Composable () -> Unit,
+    most: Int, gap: Dp, modifier: Modifier = Modifier, lineGap: Dp = gap, stretch: Boolean = false, always: Boolean = false, whole: Boolean = false,
+    cells: @Composable () -> Unit,
 ) {
     val names = remember { NamesOfLine() }
-    Layout({ CompositionLocalProvider(LocalNamesOfLine provides names, cells) }, modifier.fillMaxWidth(), EvenPolicy(most, gap, lineGap, stretch, always, names))
+    Layout({ CompositionLocalProvider(LocalNamesOfLine provides names, cells) }, modifier.fillMaxWidth(), EvenPolicy(most, gap, lineGap, stretch, always, whole, names))
 }
 
 /** For what stands over the figure of a cell: the figures of a line stay on one line where one name takes two lines and another one. Elsewhere it changes nothing. */
@@ -142,12 +143,14 @@ internal class NamesOfLine {
     }
 }
 
-private data class EvenPolicy(val most: Int, val gap: Dp, val lineGap: Dp, val stretch: Boolean, val always: Boolean, val names: NamesOfLine) : MeasurePolicy {
+private data class EvenPolicy(
+    val most: Int, val gap: Dp, val lineGap: Dp, val stretch: Boolean, val always: Boolean, val whole: Boolean, val names: NamesOfLine,
+) : MeasurePolicy {
     private fun List<IntrinsicMeasurable>.longestWord() = maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
 
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val between = gap.roundToPx()
-        val longest = if (always) 0 else measurables.longestWord()
+        val longest = if (always) 0 else if (whole) measurables.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0 else measurables.longestWord()
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxIntrinsicWidth(measurables, Constraints.Infinity)
         fun share(columns: Int) = (width - between * (columns - 1)) / columns
         fun splits(columns: Int): Boolean {

@@ -182,6 +182,7 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.NightStages
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.position
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.largeText
@@ -787,7 +788,7 @@ private fun SleepDiaryCard(
             onDismiss = { editTag = false },
             title = { Text(stringResource(R.string.traxk_diary_add_tag), style = Omb.text.cardTitle) },
             confirmButton = { PillButton(stringResource(R.string.alarms_save), { vm.addTag(date, label); editTag = false }, enabled = label.isNotBlank()) },
-            dismissButton = { PillButton(stringResource(R.string.perm_not_now), { editTag = false }, style = PillStyle.TEXT) },
+            dismissButton = { PillButton(stringResource(R.string.cancel), { editTag = false }, style = PillStyle.TEXT) },
         ) { OmbField(stringResource(R.string.traxk_diary_tag_label), label, { label = it }, max = SleepDiaryStore.MAX_LETTERS) }
     }
 }

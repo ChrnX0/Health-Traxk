@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,13 +63,12 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.PermissionSheet
+import club.touchtech.openmemeband.ui.components.PermissionSheetContent
 import club.touchtech.openmemeband.ui.components.PermissionSpec
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
-import club.touchtech.openmemeband.ui.components.PrivacyNote
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithIcon
-import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.switchCalled
 import club.touchtech.openmemeband.ui.settings.MultiPermissionItem
 import club.touchtech.openmemeband.ui.settings.MultiPermissionSheet
@@ -428,41 +426,28 @@ fun CallPermissionSheet(purpose: CallPerms, onPhoneAllowed: () -> Unit, onDone: 
 @Composable
 private fun NotificationAccessSheet(onOpen: () -> Unit, onAppInfo: () -> Unit, onDismiss: () -> Unit) {
     val c = Omb.colors
+    val spec = PermissionSpec(
+        icon = R.drawable.ic_shield_check,
+        eyebrow = stringResource(R.string.alerts_perm_na_eyebrow),
+        title = stringResource(R.string.alerts_perm_na_title),
+        body = stringResource(R.string.alerts_perm_na_body),
+        reasons = listOf(stringResource(R.string.alerts_perm_na_why1), stringResource(R.string.alerts_perm_na_why3), stringResource(R.string.alerts_perm_na_why2)),
+        privacy = stringResource(R.string.alerts_perm_na_privacy),
+        allowLabel = stringResource(R.string.alerts_perm_open_settings),
+        laterLabel = stringResource(R.string.perm_not_now),
+    )
     OmbSheet(onDismiss) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(22.dp)).background(c.primaryContainer), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_shield_check), null, Modifier.size(30.dp), tint = c.onPrimaryContainer)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            WholeText(
-                stringResource(R.string.alerts_perm_na_eyebrow).uppercase(),
-                style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing),
-                color = c.primary,
-            )
-            Text(stringResource(R.string.alerts_perm_na_title), style = Omb.text.sheetTitle, color = c.text)
-            Text(stringResource(R.string.alerts_perm_na_body), style = Omb.text.body, color = c.textSecondary)
-        }
-        Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            listOf(R.string.alerts_perm_na_why1, R.string.alerts_perm_na_why3, R.string.alerts_perm_na_why2).forEach { reason ->
-                TextWithIcon(R.drawable.ic_check, c.primary, stringResource(reason), Omb.text.chip.copy(fontWeight = Omb.text.rowTitle.fontWeight), c.text)
+        PermissionSheetContent(spec, onAllow = onOpen, onLater = onDismiss) {
+            TextWithAction(
+                Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.sunContainer).padding(horizontal = 16.dp, vertical = 12.dp),
+                action = { PillButton(stringResource(R.string.alerts_perm_app_info), onAppInfo, container = c.onSunContainer, content = c.sunContainer) },
+            ) {
+                Text(
+                    stringResource(R.string.alerts_perm_na_restricted),
+                    style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight, lineHeight = 18.sp),
+                    color = c.onSunContainer,
+                )
             }
-        }
-        PrivacyNote(stringResource(R.string.alerts_perm_na_privacy))
-        TextWithAction(
-            Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.sunContainer).padding(horizontal = 16.dp, vertical = 12.dp),
-            action = { PillButton(stringResource(R.string.alerts_perm_app_info), onAppInfo, container = c.onSunContainer, content = c.sunContainer) },
-        ) {
-            Text(
-                stringResource(R.string.alerts_perm_na_restricted),
-                style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight, lineHeight = 18.sp),
-                color = c.onSunContainer,
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(R.string.alerts_perm_open_settings), onOpen, Modifier.fillMaxWidth(), large = true)
-            PillButton(stringResource(R.string.perm_not_now), onDismiss, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
         }
     }
 }
