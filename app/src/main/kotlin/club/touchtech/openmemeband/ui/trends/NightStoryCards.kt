@@ -21,6 +21,7 @@ import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.saidAsOne
+import club.touchtech.openmemeband.ui.discoveries.factorName
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -45,7 +46,7 @@ internal fun NightWhy(story: NightStory, stages: NightStages?, ink: Color) {
         }
         story.resembles?.let {
             Text(
-                stringResource(R.string.night_resembles, stringResource(diaryFactorLabel(it.factor)), it.hits, it.nights),
+                stringResource(R.string.night_resembles, factorName(it.tag), it.hits, it.nights),
                 style = Omb.text.rowTitle, color = ink,
             )
             Text(stringResource(R.string.night_resembles_note), style = Omb.text.rowSub, color = ink)

@@ -76,7 +76,8 @@ internal fun LightScreen(day: LocalDate?, vm: LightViewModel = viewModel()) {
     val navigator = nav
     val today = currentDate()
     val still = LocalReduceMotion.current
-    PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+    val title = stringResource(R.string.light_title)
+    PageColumn(title, Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         // A fresh pager, should the screen stay open past midnight.
         key(today) {
             val pager = rememberPagerState(initialPage = Period.DAY.pageOf(day ?: today, today)) { Period.DAY.pages }
@@ -85,7 +86,7 @@ internal fun LightScreen(day: LocalDate?, vm: LightViewModel = viewModel()) {
             val show: (LocalDate) -> Unit = { date -> scope.launch { pager.goTo(Period.DAY.pageOf(date, today), still) } }
             Shows(shown)
             OmbTopBar(
-                title = stringResource(R.string.light_title),
+                title = title,
                 onBack = { navigator.back() },
                 subtitle = dayName(shown),
                 actions = {
