@@ -414,7 +414,7 @@ System settings use type 2 with the body in `Command.4`. Monitoring settings use
 | 12/24-hour | — | 2/3 (clock set) | System.4 field 4 | `isNot24hour` bool, inside the Clock message ([transport.md](transport.md) §4) |
 | Units (metric/imperial) | — | — | | No command known. The temperature unit is weather pref 10/10. |
 | Display items (app list) | 2/29 | 2/30 | System.10 | `{1 repeated {1 code, 2 name, 3 disabled, 4 isSettings u32, 5 u32 = 1, 6 inMoreSection}}`. Send all items, enabled ones first in order. See [spec-display-layout.md](spec-display-layout.md). |
-| Password (screen lock) | 2/9 | 2/21 | System.19 | `{1 state, 2 password string, 3 u32}`. State: 1 = off, 2 = on. Field 3 is 0 when the band returns it. |
+| PIN (screen lock) | 2/9 | 2/21 | System.19 | `{1 state, 2 PIN string, 3 locked now}`. State: 1 = off, 2 = on, 3 = on and required. What a Band 10 makes of it: §4.3. |
 | Wearing mode | 2/42 (push) | 2/15 | System.35.3 | §4.1 |
 | Heart-rate monitoring | 8/10 | 8/11 | Health.8 | `{1 disabled bool, 2 interval u32 (0 = smart, 1/10/30 min), 3 highAlarm bool, 4 highThreshold bpm (100–150 in steps of 10), 5 {1 advanced bool}, 7 u32 = 1, 8 {1 lowAlarm bool, 2 lowThreshold 40/45/50}, 9 breathingScore, 10 irregularRhythm, 11 sleepRespRate}`. Fields 9–11: 0 = unsupported, 1 = on, 2 = off. |
 | SpO2 monitoring | 8/8 | 8/9 | Health.7 | `{1 allDayCapable u32, 2 mode (0 = off, 1 = sleep only, 2 = all day), 3 interval min (10/30; 0 on plain-switch models), 4 {1 lowAlarm bool, 2 threshold 90/85/80}}`. What a Band 10 makes of it: [spec-band-settings-extra.md](spec-band-settings-extra.md) §10. |
@@ -422,6 +422,29 @@ System settings use type 2 with the body in `Command.4`. Monitoring settings use
 | Standing reminder | 8/12 | 8/13 | Health.9 | `{1 enabled, 2 start HM, 3 end HM, 4 dnd, 6 dndStart, 7 dndEnd}` |
 
 An answer without a status doesn't mean the band took the value. A Band 10 (fw 3.2.7) answers a high heart-rate limit of 105, 115, 125, 135 or 145 without one and keeps the old one; 100, 110, 120, 130, 140 and 150 are kept. Mi Fitness offers only these six. By the band's program that answer is a no, told in its own way: [spec-band-settings-extra.md](spec-band-settings-extra.md) §10.
+
+### 4.3 The PIN of a Band 10
+
+Read in the program of firmware 3.2.7, **not yet seen on a wrist**.
+
+**There is no switch.** The band locks because it has a PIN, and never without one. It locks as it leaves the wrist, and again each time its screen goes off while it's off the wrist. Back on the wrist it stays locked until the PIN is typed.
+
+**2/9** answers `{1: 1}` when there is no PIN and `{1: 2, 3: 0 or 1}` when there is one. Field 3 says whether the band is locked now. State 3 and the PIN itself are never told.
+
+**2/21** does one of two things, and always answers with `Command.100`:
+
+| Message | What the band does | Status |
+|---|---|---|
+| State 1 | Deletes the PIN, opens if it was locked and forgets the wrong tries. The same yes when there was no PIN | 0 |
+| Any other state, with a text in field 2 | That text is the PIN from now on, whatever its length. The PIN it had isn't asked for | 0 |
+| Any other state, with field 2 empty or missing | Nothing | 3 |
+
+- So a message that carries only the state deletes the PIN when it says "off" and is turned down when it says "on".
+- **Only ever send six digits.** The keys on the wrist type exactly six, and a PIN of any other kind could never be typed.
+- A changed PIN is done with the band's yes: no answer tells which one it has.
+- Wrong tries on the wrist: from the fifth on it waits 1 min after each, 5 min at the tenth and 10 min after that.
+
+In the app: `BandPin` (`:protocol`) writes the two messages, and `features/BandPins.kt` sends them and follows how each ended. The PIN goes into the message and nowhere else: no state, history, log, diagnostic report or backup has it. `DeviceSettings.parse` drops field 2 of a reply, for other models may tell it. Those keep a switch, whose message carries only the state (`OffWristLock.withEnabled`).
 
 For every set, read back with the matching get. The band answers a set with the same type and subtype, and each command says yes and no in its own way: a `Command.100` status (0 = ok, 1 = unsupported, 3 = turned down) from only a few, and a body from most ([spec-message-formats.md](spec-message-formats.md) §3). When writing, keep the raw bytes the band sent and change only the fields the user touched, so fields that aren't modelled survive.
 
@@ -435,3 +458,4 @@ For every set, read back with the matching get. The band answers a set with the 
 4. What do Music field 3 and MediaKey key 2 mean?
 5. Does an alarm for working days stay quiet on a holiday that a 17/6 gave the band?
 6. Where are distance units set? No line of a Band 10's own menu has them ([spec-band-menu.md](spec-band-menu.md) §3).
+7. Does a Band 10 open with a PIN that the phone gave it, and does 2/21 with state 1 open one that is locked (§4.3)?

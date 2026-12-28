@@ -8,7 +8,7 @@
     <string name="only_band_where">Só na pulseira: %1$s</string>
     <string name="only_band_refused">A Band 10 não aceita isso pelo celular</string>
     <string name="only_band_unknown">O app só conhece o menu da Band 10. Procure nas configurações da sua pulseira.</string>
-    <string name="only_band_app">Deste mesmo menu, o app já muda o modo de uso, os widgets, a vibração de cada aviso e as notificações, e também apaga a pulseira.</string>
+    <string name="only_band_app">Deste mesmo menu, o app já muda o modo de uso, os widgets, a vibração de cada aviso, as notificações e o PIN, e também apaga a pulseira.</string>
     <string name="only_band_version">Os nomes e os caminhos foram lidos no programa 3.2.7 da pulseira, e ninguém ainda os conferiu numa Band 10. Em outra versão, eles podem mudar.</string>
 
     <!-- The names, as the band writes them -->

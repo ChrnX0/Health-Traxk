@@ -37,16 +37,30 @@ object BandPreferences {
         tell = { has -> again(1, has) + Fields().apply { listOf(1, 2, 3, 4).forEach { message(2, Fields().int(1, it)) } }.encode() },
     )
 
-    /** The lock for when it leaves the wrist, off, with the PIN that someone made up. */
-    val LOCK: ByteArray = Fields().int(1, 1).text(2, PIN).int(3, 0).encode()
-
-    /** The app is never to show it, nor to write it anywhere. */
+    /** A PIN that someone made up. The app is never to show it, nor to write it anywhere. */
     const val PIN = "482713"
 
-    /** Only whether it locks comes from the phone; the PIN is its own. What it does when told to lock without having one wasn't read. */
+    /** The lock of a Band 10 as it comes: with no PIN, and so it never locks. */
+    val LOCK: ByteArray = Fields().int(1, 1).encode()
+
+    /** The lock with [pin] in it. The band keeps it and never tells it. Once [locked] it asks for it. */
+    fun withPin(pin: String = PIN, locked: Boolean = false): ByteArray = Fields().int(1, 2).text(2, pin).bool(3, locked).encode()
+
+    /**
+     * Told 1 it throws the PIN away, and opens. Told anything else it takes the text that comes along for its PIN, without asking for the
+     * one it had, and doesn't open for that. It says no only when no text comes. What it tells is whether it has one, and whether it is locked.
+     */
     val lock = BandMonitors.Ways(
-        take = { has, asked -> BandMonitors.Kept(true, Fields().int(1, asked.int(1) ?: 1).text(2, has.text(2).orEmpty()).int(3, 0).encode()) },
-        tell = { Fields().int(1, it.int(1) ?: 1).text(2, it.text(2).orEmpty()).int(3, 0).encode() },
+        take = { has, asked ->
+            val locked = has.int(3) == 1
+            val pin = asked.text(2).orEmpty()
+            when {
+                asked.int(1) == 1 -> BandMonitors.Kept(true, LOCK)
+                pin.isEmpty() -> BandMonitors.Kept(false, has.text(2)?.let { withPin(it, locked) } ?: LOCK)
+                else -> BandMonitors.Kept(true, withPin(pin, locked))
+            }
+        },
+        tell = { has -> if (has.text(2) == null) LOCK else Fields().int(1, 2).bool(3, has.int(3) == 1).encode() },
     )
 
     private fun codes(menu: Message) = menu.all(1).map { Message(it).text(1) }

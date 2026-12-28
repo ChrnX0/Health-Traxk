@@ -23,7 +23,7 @@ python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills
 ## Como ler o que ele diz
 
 - `PAGE 12 Saúde <- Hoje > Saúde`: a página 12, e o caminho até ela.
-- `CLOSED …`: o app fechou depois do último toque do caminho. O motivo vem no fim, depois de `THE APP CLOSED`.
+- `CLOSED …`: o app fechou depois do último toque do caminho. O motivo vem no fim, depois de `THE APP CLOSED`, com os arquivos e linhas do código se ele receber o mapa daquele APK (`--mapping mapping.txt`): fica no artefato `mapping` da conferência, e em `mapping.txt.gz` na release do commit.
 - `KEPT … | 24 of 26 texts | not: …`: o Android fechou o app naquela página e ele voltou nela, com 24 dos 26 textos que estavam à vista. `CHANGED` diz que voltou com menos da metade: em outro dia, em outro lugar da página ou sem o que estava aberto. O que veio no lugar está depois de `but:`. Não faz falhar, porque uma lista pode ter andado.
 - `NOT KEPT … | is …`: o app voltou em outra página, ou sem o que foi escrito num campo. Faz a passagem diária falhar, menos no que é de propósito, que está em `FORGETS` no `walk.py`. Com um menu aberto o Android não fecha o app: o menu some sempre, e só a página de baixo volta.
 - `OUTSIDE …`: o toque abriu outro app. Ele volta sozinho.
@@ -38,3 +38,7 @@ O número de uma página, uma data ou um valor não a tornam outra: `kind()` em 
 - Botões que apagam, esquecem, restauram ou desemparelham são pulados, porque deixariam as páginas seguintes sem o que mostrar. Os campos de texto ficam vazios, menos o primeiro de cada página antes de o Android fechar o app.
 - Se o que aparece está certo ou bonito: para isso existem os testes e `tools/tour`.
 - Um celular da Samsung.
+
+## Quando só o APK publicado erra
+
+Ele leva só o código que o R8 vê alguém usar. Uma classe chamada pelo nome fica de fora, e o app fecha com `ClassNotFoundException`, `NoSuchMethodException` ou `InstantiationException` ao chegar nela. Para ter certeza, passe de novo com o `debug/app-debug.apk` do mesmo artefato, que leva tudo: se ele não fecha, falta uma regra em `app/src/published/keepRules/`.
