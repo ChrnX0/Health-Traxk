@@ -119,7 +119,8 @@ class PageMarginTest : WholeTexts() {
         val (out, inside) = listOf(-3, 5).map { getPixel((box.left + it * dp).toInt().coerceIn(0, width - 1), box.center.y.toInt().coerceIn(0, height - 1)) }
         if (box.height < 60 * dp || title.isCentred() || !near(out, getPixel(2, 2)) || near(out, inside)) return null
         val line = title.boundsInRoot.top + title.laid().run { getLineTop(0) + getLineBottom(0) } / 2
-        val middle = if (box.height < 120 * dp) box.center.y else line
+        // With large text a row is as much higher.
+        val middle = if (box.height < 120 * dp * title.laid().layoutInput.density.fontScale) box.center.y else line
         return title.takeIf { (minOf(line, middle).toInt()..maxOf(line, middle).toInt()).all { y -> plain(box.right - 44 * dp, box.right - 14 * dp, y.toFloat()) } }
     }
 
