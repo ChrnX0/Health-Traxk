@@ -269,6 +269,47 @@ A breathing slower than about 8 a minute can't be told, nor one faster than half
 - **VO₂ max of a workout.** Only the band's value (or an imported one) is shown as one. Apart from it, and never as one number, the page of the VO₂ max gives an estimate at rest (`RestingVo2`, §8.3).
 - **HR recovery** (detail-3 file). If the band ever sends one, it can be shown. The usual reference is the 1-minute HR drop after exercise (Cole et al. 1999).
 
+### 8.4 Signs of pauses in the breathing
+
+While the breathing stands still the heart slows down, and when the air comes back it speeds up at once (Guilleminault et al. 1984). Pauses one after the other make the time between the beats swing. OpenMemeBand looks for that swing in the RR intervals of §8.3 and says in which 5-minute stretches of a night it is there (`NightPauses`). It gives no number of pauses an hour, and it isn't a sleep study. The steps and their numbers are this app's own:
+
+1. **Beats.** Steps 1 to 4 of the nightly HRV (§8.3), from falling asleep to the last waking up.
+2. **A line.** The logarithm of each interval, joined by straight lines and read twice a second. Between beats more than 5 s apart there is no line.
+3. **How far it swings.** How far each point stands from the mean of the minute before and the minute after it, in steps of 5 % and 8 of them at most. It is held against the night's own swings: the distance within which 68 % of its points lie, plus one step.
+4. **The network.** A small neural network (`PauseNetwork`: 18 layers of weighted sums that move along the night, 44,450 weights of 16 bits, 89 KB) is shown those swings, where there is no line, and how large the swings of the night are. It says how many pauses it expects to end in each ten seconds.
+5. **The sign.** A stretch of five minutes, counted from falling asleep, has it when the pauses expected in the time slept there would make 30 or more an hour. A stretch with less than half of its line says nothing. One slept through for less than half of its time isn't read.
+6. **The night.** It is told from 6 clear stretches (half an hour) that make a fifth or more of those slept through.
+
+**How it learnt.** From 834 nights of the training set of the PhysioNet/CinC Challenge 2018 (Ghassemi et al. 2018), recorded in a sleep laboratory, where technologists noted every apnea and hypopnea. The beats come from the ECG. Each night was used three times: as recorded, with a random error of 10 ms (SD) and 2 % of the beats lost, and with 20 ms and 5 %, as a sensor on the wrist goes wrong; always in steps of 10 ms, as the band gives them. The programs, and how to do it all again, are in [tools/pauses](../../tools/pauses/README.md).
+
+**How it was tried.** The limits were written down before anybody looked, and each group of people was looked at once.
+
+- **First test:** 140 other people of the same set, kept apart from the start, with the sign from 20 pauses an hour. Of the 14 limits (seven, at each of the two sizes of error) 13 held. One failed by one night: 5 of the 45 people with fewer than 5 pauses an hour had signs in over a quarter of their sleep, and 4 were allowed. By the rule written before the test, that version went to no screen.
+- **What changed:** the sign begins at 30 an hour instead of 20. This was chosen on nights of the training only. The network stayed as it was, and so did the limits.
+- **Second test:** new people, from two other places: 109 of ISRUC-Sleep, recorded in Coimbra (Khalighi et al. 2016), and 25 healthy adults of DOD-H (Guillot et al. 2020). Nobody noted pauses in the second set, so its people were taken to have none, and count only where people almost without pauses are asked for. A third attempt was ruled out before the look.
+
+| Second test | Limit | Error of 10 ms, 2 % lost | Error of 20 ms, 5 % lost |
+|---|---|---|---|
+| Nights in which the ten minutes with 3 or more pauses read higher than those with none | 90 % or more | 92.6 % | 91.4 % |
+| How surely one tells the two apart, in the middle night (AUC) | 0.85 or more | 0.871 | 0.871 |
+| How surely the share of the sleep with signs tells people with 30 or more an hour from those with fewer than 5 (AUC) | 0.85 or more | 0.873 | 0.859 |
+| Of two halves of a night 20 or more an hour apart, the right one has more signs | 80 % or more | **75.0 %, fails** | **77.5 %, fails** |
+| People with fewer than 5 an hour who have signs in over a quarter of the sleep | 10 % or fewer | 0 of 60 | 0 of 60 |
+| The same people of both tests, with the sign from 30 | 10 % or fewer | 1 of 105 | 1 of 105 |
+| Stretches without a pause that have the sign | 12 % or fewer | 3.1 % | 3.1 % |
+| Stretches with the sign that hold a pause, in people with 15 or more an hour | 75 % or more | 92.4 % | 90.4 % |
+
+**What follows from it**, by the rule written before:
+
+- The strip of the night is shown, sealed as being tested.
+- One night, or one half of it, is never held against another: no usual range, no trend, nothing in Discoveries, the Explorer, the habits or the notices. That is the limit that failed.
+- No number of pauses an hour is shown. Of one person with 15 or more and one with fewer, it was higher for the first in 79 of 100 pairs of the training nights, each read by a network that had not met it, and in 84 of 100 in Coimbra. A coin has 50.
+- Few signs don't mean few pauses. In Coimbra 28 % of the stretches with three to five pauses had the sign, and 46 % of those with more. Of the 93 people of both tests with 15 or more an hour, 6 had no sign at all.
+- A sign in somebody with few pauses is often a mistake: in people with fewer than 5 an hour, 3 of 10 stretches with the sign held a pause.
+- Legs that move over and over in sleep make the heart swing too, and were most of the disagreement in a study of 862 people that counted these swings in the ECG (Hayano et al. 2011).
+
+All of this was measured on beats of an ECG with the errors of a wrist put in. It has **not been tried on the band's own beats beside noted pauses yet**. A night of a CPAP that tells the hour of each event, beside the band's own file of that night, is the test that is missing.
+
 ---
 
 ## 9. Open questions about the band
@@ -288,6 +329,12 @@ A breathing slower than about 8 a minute can't be told, nor one faster than half
 - Plews D. J., Laursen P. B., Stanley J., Kilding A. E., Buchheit M. (2013). Training adaptation and heart rate variability in elite endurance athletes: opening the door to effective monitoring. *Sports Medicine* 43(9):773–781.
 - Schäfer A., Vagedes J. (2013). How accurate is pulse rate variability as an estimate of heart rate variability? *International Journal of Cardiology* 166(1):15–29.
 - Natarajan A., Su H.-W., Heneghan C., Blunt L., O'Connor C., Niehaus L. (2021). Measurement of respiratory rate using wearable devices and applications to COVID-19 detection. *npj Digital Medicine* 4:136. [doi:10.1038/s41746-021-00493-6](https://doi.org/10.1038/s41746-021-00493-6)
+- Guilleminault C., Connolly S., Winkle R., Melvin K., Tilkian A. (1984). Cyclical variation of the heart rate in sleep apnoea syndrome. Mechanisms, and usefulness of 24 h electrocardiography as a screening technique. *Lancet* 323(8369):126–131. [doi:10.1016/S0140-6736(84)90062-X](https://doi.org/10.1016/S0140-6736%2884%2990062-X)
+- Hayano J., Watanabe E., Saito Y., Sasaki F., Fujimoto K., Nomiyama T., Kawai K., Kodama I., Sakakibara H. (2011). Screening for obstructive sleep apnea by cyclic variation of heart rate. *Circulation: Arrhythmia and Electrophysiology* 4(1):64–72. [doi:10.1161/CIRCEP.110.958009](https://doi.org/10.1161/CIRCEP.110.958009)
+- Ghassemi M. M., Moody B. E., Lehman L. W., Song C., Li Q., Sun H., Mark R. G., Westover M. B., Clifford G. D. (2018). You snooze, you win: the PhysioNet/Computing in Cardiology Challenge 2018. *Computing in Cardiology* 45:1–4. [doi:10.22489/CinC.2018.049](https://doi.org/10.22489/CinC.2018.049). The nights: [doi:10.13026/6phb-r450](https://doi.org/10.13026/6phb-r450), under the Open Data Commons Attribution License 1.0.
+- Pollard T., Moody B. E., Lehman L., Gow B., Fernandes C., Xie C., Johnson A., Mark R. G., Heldt T. (2026). PhysioNet as a global platform for biomedical research. *Nature Health*. [doi:10.1038/s44360-026-00096-z](https://doi.org/10.1038/s44360-026-00096-z)
+- Khalighi S., Sousa T., Santos J. M., Nunes U. (2016). ISRUC-Sleep: a comprehensive public dataset for sleep researchers. *Computer Methods and Programs in Biomedicine* 124:180–192. [doi:10.1016/j.cmpb.2015.10.013](https://doi.org/10.1016/j.cmpb.2015.10.013)
+- Guillot A., Sauvet F., During E. H., Thorey V. (2020). Dreem Open Datasets: multi-scored sleep datasets to compare human and automated sleep staging. *IEEE Transactions on Neural Systems and Rehabilitation Engineering* 28(9):1955–1965. [doi:10.1109/TNSRE.2020.3011181](https://doi.org/10.1109/TNSRE.2020.3011181)
 - Banister E. W., Calvert T. W., Savage M. V., Bach T. (1975). A systems model of training for athletic performance. *Australian Journal of Sports Medicine* 7(3):57–61.
 - Morton R. H., Fitz-Clarke J. R., Banister E. W. (1990). Modeling human performance in running. *Journal of Applied Physiology* 69(3):1171–1177.
 - American College of Sports Medicine. *ACSM's Guidelines for Exercise Testing and Prescription* (cardiorespiratory fitness norms from the Cooper Institute).
