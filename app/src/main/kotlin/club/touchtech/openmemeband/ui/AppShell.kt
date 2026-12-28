@@ -169,6 +169,9 @@ import club.touchtech.openmemeband.ui.today.WristQuestionsScreen
 import club.touchtech.openmemeband.ui.trends.SleepScreen
 import club.touchtech.openmemeband.ui.trends.TrendsTab
 import club.touchtech.openmemeband.ui.update.UpdateHost
+import club.touchtech.openmemeband.ui.weight.BODY_FAT
+import club.touchtech.openmemeband.ui.weight.ScaleScreen
+import club.touchtech.openmemeband.ui.weight.WEIGHT
 import club.touchtech.openmemeband.ui.workouts.SportZonesScreen
 import club.touchtech.openmemeband.ui.workouts.ExerciseScreen
 import club.touchtech.openmemeband.ui.workouts.ExercisesScreen
@@ -584,7 +587,11 @@ private fun RouteScreen(route: Route) {
         is Route.ActiveMinutes -> ActiveScreen(route.day)
         is Route.LightMovement -> LightScreen(route.day)
         is Route.Workout -> WorkoutDetailScreen(route.start)
-        is Route.OtherAppMetric -> if (route.kind == PRESSURE) PressureScreen() else OtherAppMetricScreen(route.kind)
+        is Route.OtherAppMetric -> when (route.kind) {
+            PRESSURE -> PressureScreen()
+            WEIGHT, BODY_FAT -> ScaleScreen(route.kind)
+            else -> OtherAppMetricScreen(route.kind)
+        }
         Route.SportZones -> SportZonesScreen()
         Route.TrainingCalendar -> TrainingCalendarScreen()
         Route.StrengthLog -> StrengthLogScreen()
