@@ -146,7 +146,7 @@ class NotificationForwarder(
     private val lastSentByApp = HashMap<String, Long>()
 
     /** Buzzes still to come for one notification. */
-    private class Repeat(val every: Long, val times: Int, var next: Long, var round: Int = 1)
+    private class Repeat(val of: StatusBarNotification, val every: Long, val times: Int, var next: Long, var round: Int = 1)
 
     /** By notification key. */
     private val repeats = HashMap<String, Repeat>()
@@ -207,14 +207,19 @@ class NotificationForwarder(
         val s = settings()
         val content = extract(sbn) ?: return
         if (content.fromMe) {
-            ownSkipped++ // your own reply added to the chat: nothing to tell you
+            ownSkipped++ // your own reply added to the chat: nothing to tell you, neither late nor again
+            missed.remove(sbn.key)
+            stopRepeats(sbn.key)
             return
         }
         // The text of one that came without it takes its place: it isn't one more to space out.
         if (content.hidden == null && hidden.remove(sbn.key) == sbn.cameAt) lastSentByApp -= pkg
         val hash = content.mark
         val previous = byKey[sbn.key]
-        if (previous != null && previous.hash == hash && !content.isAfter(previous.written)) return // same content re-posted (progress, "updating"…)
+        if (previous != null && previous.hash == hash && !content.isAfter(previous.written)) {
+            missed.remove(sbn.key) // it said something else for a while, out of reach
+            return // same content re-posted (progress, "updating"…)
+        }
         content.hidden?.let { cameWithoutText(sbn, it) }
 
         val rule = s.ruleFor(pkg)
@@ -252,7 +257,7 @@ class NotificationForwarder(
         forwarded++
         lastForwardAt = Instant.now()
         lastSentByApp[pkg] = System.currentTimeMillis()
-        scheduleRepeats(sbn.key, rule)
+        scheduleRepeats(sbn, rule)
     }
 
     /** Whether "Open on phone" on the wrist would do it. An app that isn't on the screen opens another one's page only with a band registered. */
@@ -348,10 +353,10 @@ class NotificationForwarder(
     }
 
     /** Buzzes again every few minutes while the notification is still on the phone, if the app's rule says so. */
-    private fun scheduleRepeats(key: String, rule: AppRule) {
+    private fun scheduleRepeats(sbn: StatusBarNotification, rule: AppRule) {
         val every = rule.repeatEveryMinutes * 60_000L
-        if (every <= 0 || rule.repeatTimes <= 0) return stopRepeats(key)
-        repeats[key] = Repeat(every, rule.repeatTimes, clock() + every)
+        if (every <= 0 || rule.repeatTimes <= 0) return stopRepeats(sbn.key)
+        repeats[sbn.key] = Repeat(sbn, every, rule.repeatTimes, clock() + every)
         wakeForNext()
     }
 
@@ -364,7 +369,7 @@ class NotificationForwarder(
     fun repeatDue() {
         val now = clock()
         repeats.filterValues { it.next <= now }.forEach { (key, r) ->
-            if (realert(key, r.round) && r.round < r.times) {
+            if (realert(key, r) && r.round < r.times) {
                 r.round++
                 r.next = now + r.every
             } else {
@@ -378,7 +383,7 @@ class NotificationForwarder(
 
     /** Sends the notification again under a new id so the band buzzes. False once it's gone. */
     @Synchronized
-    private fun realert(key: String, round: Int): Boolean {
+    private fun realert(key: String, repeat: Repeat): Boolean {
         val sent = byKey[key] ?: return false
         val said = sent.said ?: return false
         val s = settings()
@@ -389,9 +394,14 @@ class NotificationForwarder(
         val id = nextId.getAndIncrement()
         val note = (sent.note ?: return false).copy(id = id)
         clearOnBand(listOf(sent.ref), "dismiss ${sent.id} before repeat", quiet = true)
-        if (!connection.send(Alerts.notify(note), "repeat $round of notification from ${sent.packageName} as $id")) return true
         byId.remove(sent.id)
-        remember(sent.copy(id = id, note = note))
+        val again = sent.copy(id = id, note = note)
+        remember(again)
+        val late = Missed(repeat.of, clock())
+        if (!connection.send(Alerts.notify(note), "repeat ${repeat.round} of notification from ${sent.packageName} as $id", onLost = { neverArrived(again, late) })) {
+            neverArrived(again, late)
+            return false
+        }
         repeated++
         keep()
         return true
