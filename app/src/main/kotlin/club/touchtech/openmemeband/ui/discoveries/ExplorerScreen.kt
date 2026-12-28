@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,11 +42,11 @@ import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.protocol.discovery.TwoMeasures
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.LabelsAlong
-import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -223,12 +222,7 @@ private fun MeasureSheet(selected: Measure, hasLight: Boolean, onDismiss: () -> 
         RowGroup {
             some.forEach { m ->
                 row {
-                    ListRow(
-                        title = measureName(m),
-                        modifier = Modifier.selectable(selected = m == selected, role = Role.RadioButton) { onPick(m) },
-                        leading = { Icon(painterResource(measureIcon(m)), null, Modifier.size(22.dp), tint = measureInk(m)) },
-                        trailing = { if (m == selected) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = Omb.colors.primary) },
-                    )
+                    ChoiceRow(measureName(m), m == selected, leading = { Icon(painterResource(measureIcon(m)), null, Modifier.size(22.dp), tint = measureInk(m)) }) { onPick(m) }
                 }
             }
         }

@@ -37,7 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.Counted
@@ -54,7 +53,6 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.discoveries.amount
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.OmbType
 import java.time.LocalDate
 import kotlin.math.min
 
@@ -506,15 +504,11 @@ private fun LazyListScope.dayList(x: PeriodContext, line: @Composable (PeriodDay
     if (days.isEmpty()) return
     item(key = "list-title") { SectionTitle(stringResource(R.string.today_day_by_day)) }
     item(key = "list") {
-        val c = Omb.colors
         RowGroup {
             days.forEach { d ->
                 row {
                     val l = line(d)
-                    FigureRow(
-                        dayName(d.date), l.sub, l.figure, OmbType.figureM.copy(fontSize = 18.sp), if (l.figure != null) c.text else c.textSecondary,
-                        onClick = { x.openDay(d.date) },
-                    )
+                    FigureRow(dayName(d.date), l.sub, l.figure, onClick = { x.openDay(d.date) })
                 }
             }
         }

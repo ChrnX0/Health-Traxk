@@ -1,7 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
+import androidx.compose.foundation.layout.requiredSize
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
+import club.touchtech.openmemeband.ui.trends.TileTitle
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -127,11 +128,11 @@ internal fun HealthTiles(rows: List<List<String>>, day: TileData) {
     }
 }
 
-/** The round mark of what opens: right after the title of a tile, or beside the name of a month on the page itself. */
+/** The round mark of what opens: at the end of the title of a tile, though it is taller than its line, or beside the name of a month on the page itself. */
 @Composable
-fun TileChevron(tint: Color, size: Dp = 24.dp, icon: Dp = 18.dp) {
+fun TileChevron(tint: Color, size: Dp = 24.dp, icon: Dp = 18.dp, ground: Color = Omb.colors.tonal) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(Omb.colors.tonal),
+        Modifier.requiredSize(size).clip(CircleShape).background(ground),
         contentAlignment = Alignment.Center,
     ) {
         Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(icon), tint = tint)
@@ -145,12 +146,6 @@ private fun Tile(color: Color, shape: Shape, modifier: Modifier, onClick: () -> 
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )
-}
-
-@Composable
-private fun TileTitle(@DrawableRes icon: Int, label: String, tint: Color, labelColor: Color = tint) {
-    Icon(painterResource(icon), null, Modifier.size(18.dp), tint = tint)
-    Text(label, style = Omb.text.tileLabel, color = labelColor)
 }
 
 @Composable
@@ -169,12 +164,7 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.h_steps), c.water, c.text)
-            }
-            TileChevron(c.textSecondary)
-        }
+        TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.h_steps), c.water, c.text, opens = true)
         FigureWithNotes(figure = { FigureText(steps?.let(::formatInt), OmbType.figureXL, c.text) }) {
             d.distanceM?.let { InfoChip(kmText(it, d.activity.distanceIsPartial), R.drawable.ic_straighten, content = c.text) }
             standing?.let {
@@ -209,12 +199,12 @@ private fun HeartTile(d: DayData, liveHr: Int?, last: Pair<Int, Int>?, modifier:
     val clock = rememberClock()
     val value = liveHr ?: last?.second
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.HEART_RATE)) }) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TileTitle(R.drawable.ic_favorite, stringResource(R.string.today_heart), c.heart, c.text)
-            Spacer(Modifier.weight(1f))
-            if (liveHr != null) Text(stringResource(R.string.today_live), style = Omb.text.meta, color = c.primary)
-            TileChevron(c.textSecondary)
-        }
+        TextWithIcon(R.drawable.ic_favorite, c.heart, stringResource(R.string.today_heart), Omb.text.tileLabel, c.text, end = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (liveHr != null) Text(stringResource(R.string.today_live), style = Omb.text.meta, color = c.primary)
+                TileChevron(c.textSecondary)
+            }
+        })
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             FigureText(value?.toString(), OmbType.figureL, c.text, told = true)
             if (value != null) Text(stringResource(R.string.today_bpm), style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text, modifier = Modifier.padding(bottom = 3.dp))
@@ -251,11 +241,7 @@ private fun StressTile(d: DayData, modifier: Modifier) {
     val last = d.stress.lastOrNull()?.second
     val value = avg ?: last
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.STRESS)) }) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TileTitle(R.drawable.ic_bolt, stringResource(R.string.h_stress), c.energy, c.text)
-            Spacer(Modifier.weight(1f))
-            TileChevron(c.textSecondary)
-        }
+        TileTitle(R.drawable.ic_bolt, stringResource(R.string.h_stress), c.energy, c.text, opens = true)
         FigureText(value?.toString(), OmbType.figureL, c.text, told = true)
         Sparkline(d.stress, c.energy)
         Spacer(Modifier.weight(1f))
@@ -278,11 +264,7 @@ private fun EnergyTile(d: DayData, energy: BodyEnergy, modifier: Modifier) {
     val navigator = nav
     val clock = rememberClock()
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.ENERGY)) }) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TileTitle(R.drawable.ic_battery_charging, stringResource(R.string.truth_energy), c.move, c.text)
-            Spacer(Modifier.weight(1f))
-            TileChevron(c.textSecondary)
-        }
+        TileTitle(R.drawable.ic_battery_charging, stringResource(R.string.truth_energy), c.move, c.text, opens = true)
         Text(energy.last.toString(), style = OmbType.figureL, color = c.text)
         Sparkline(d.energy, c.move)
         Text(
@@ -302,11 +284,7 @@ private fun ActiveTile(date: LocalDate, modifier: Modifier, active: ActiveViewMo
     val week by remember(first) { active.week(first) }.collectAsStateWithLifecycle(remember(first) { active.cachedWeek(first) })
     val day = week?.days?.firstOrNull { it.date == date }?.minutes
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.ActiveMinutes(date)) }) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TileTitle(R.drawable.ic_directions_run, stringResource(R.string.active_title), c.move, c.text)
-            Spacer(Modifier.weight(1f))
-            TileChevron(c.textSecondary)
-        }
+        TileTitle(R.drawable.ic_directions_run, stringResource(R.string.active_title), c.move, c.text, opens = true)
         val counts = week?.takeIf { it.quality.usable }
         FigureText(day?.let { minutesText(it.points) }, OmbType.figureL, c.text, told = counts == null)
         Track((counts?.points ?: 0) / ActiveWeek.MINIMUM.toFloat(), c.move.copy(alpha = 0.18f), c.move, 8.dp)
@@ -326,11 +304,7 @@ private fun LightTile(day: LightDay, modifier: Modifier) {
     val clock = rememberClock()
     val light = day.light?.takeIf { it.quality.usable }
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.LightMovement(day.date)) }) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TileTitle(R.drawable.ic_light_mode, stringResource(R.string.light_got), c.energy, c.text)
-            Spacer(Modifier.weight(1f))
-            TileChevron(c.textSecondary)
-        }
+        TileTitle(R.drawable.ic_light_mode, stringResource(R.string.light_got), c.energy, c.text, opens = true)
         FigureText(light?.let { formatMinutes(it.brightMinutes) }, OmbType.figureL, c.text, told = true)
         // The same scale on every day: one all in the dark has a line at the bottom, not one stretched over the whole height.
         val points = remember(day) { day.lux.map { (second, lux) -> second to lightOnChart(lux) } }
@@ -357,7 +331,7 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score:
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         TextWithIcon(R.drawable.ic_bedtime, c.onSleepContainer, stringResource(R.string.h_sleep), Omb.text.cardTitle, c.onSleepContainer, Modifier.fillMaxWidth()) {
-            Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp), tint = c.onSleepContainer)
+            TileChevron(c.onSleepContainer, ground = c.onSleepContainer.copy(alpha = 0.1f))
         }
         if (night == null) {
             Text(stringResource(R.string.today_no_sleep), style = Omb.text.rowSub, color = c.onSleepContainer)
@@ -399,11 +373,7 @@ private fun Spo2Tile(d: DayData, modifier: Modifier) {
     val clock = rememberClock()
     val value = d.avgSpo2
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.SPO2)) }) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TileTitle(R.drawable.ic_water_drop, stringResource(R.string.today_spo2), c.water, c.text)
-            Spacer(Modifier.weight(1f))
-            TileChevron(c.textSecondary)
-        }
+        TileTitle(R.drawable.ic_water_drop, stringResource(R.string.today_spo2), c.water, c.text, opens = true)
         FigureText(value?.let { stringResource(R.string.today_percent, it) }, OmbType.figureL, c.text, told = true)
         // The last ten hours with readings, as dots scaled 85–100 %.
         val hours = d.spo2.groupBy { it.first / 3600 }.toSortedMap().values.map { v -> v.map { it.second }.average() }.takeLast(10)

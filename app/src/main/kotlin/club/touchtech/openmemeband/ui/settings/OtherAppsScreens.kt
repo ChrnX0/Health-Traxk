@@ -266,7 +266,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
                         val vigorous = p.second?.takeIf { key == "intensity" && it >= 1 }
                         FigureRow(
                             daysText(p), vigorous?.let { stringResource(R.string.hcx_vigorous, hm(it.roundToInt())) },
-                            externalText(key, p.value, p.second), Omb.text.rowTitle,
+                            externalText(key, p.value, p.second),
                         )
                     }
                 }
@@ -276,7 +276,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
                         val who = if (app == TOGETHER) otherAppName(r.app) else null
                         FigureRow(
                             name ?: dateText(r, zone), listOfNotNull(if (name != null) dateText(r, zone) else null, who, rowNote(key, r)).joinToString("\u00A0· ").ifEmpty { null },
-                            externalText(key, r.value, r.value2), Omb.text.rowTitle,
+                            externalText(key, r.value, r.value2),
                         )
                     }
                 }

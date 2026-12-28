@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
@@ -27,6 +25,7 @@ import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.UsualCalories
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.ui.band.locale
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TextWithSide
@@ -167,7 +166,7 @@ internal fun WorkoutLifts(lifts: List<LiftedExercise>, onOpen: (String) -> Unit)
         lifts.forEach { lift ->
             TextWithSide(
                 Modifier.fillMaxWidth().clickable { onOpen(lift.name) }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 6.dp),
-                side = { Icon(painterResource(R.drawable.ic_chevron_right), null, tint = c.textSecondary) },
+                side = { Chevron() },
             ) {
                 val (warmUps, sets) = lift.sets.partition { it.warmUp }
                 Column {

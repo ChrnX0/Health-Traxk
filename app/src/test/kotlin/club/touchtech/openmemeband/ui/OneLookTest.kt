@@ -46,6 +46,34 @@ class OneLookTest {
         assertEquals("take TextWithIcon", "", loose.joinToString("\n"))
     }
 
+    /** The one that was on had a check of three sizes, or was a filled button among the others, and two lists told a screen reader nothing of it. */
+    @Test
+    fun `a list to pick one from is made of choice rows`() {
+        val files = code.walk().filter { it.extension == "kt" && it.name != "Choices.kt" }.associate { it.name to it.readText() }
+        assertEquals("take ChoiceRow, or OptionPill", OWN_CHOICES, files.filterValues { "Role.RadioButton" in it }.keys.sorted())
+        assertEquals("take ChoiceRow", emptyList<String>(), files.filterValues { CHECKED.containsMatchIn(it) }.keys.sorted())
+        assertEquals("a button is no option", listOf("SourcePages.kt"), files.filterValues { FILLED_WHEN.containsMatchIn(it) }.keys.sorted())
+    }
+
+    /** The nights, the symptoms, the days of an exercise and the workouts of the calendar opened a page and looked like lines to read. The arrow had two sizes. */
+    @Test
+    fun `a row to press ends with an arrow or begins with the picture of what it does`() {
+        val files = code.walk().filter { it.extension == "kt" }.associate { it.name to it.readText() }
+        val mute = files.flatMap { (file, text) ->
+            text.split(" ListRow(").drop(1).map { it.call() }.filter { "onClick = " in it && "trailing = " !in it && "markAtEnd" !in it && !AT_ONCE.containsMatchIn(it) }
+                .map { "$file: ListRow(${it.replace(Regex("\\s+"), " ").trim()})" }
+        }
+        assertEquals("take trailing = { Chevron() }", "", mute.joinToString("\n"))
+        assertEquals("take Chevron", listOf("Components.kt", "TodayTiles.kt"), files.filterValues { ARROW.containsMatchIn(it) }.keys.sorted())
+    }
+
+    /** With large text it stood in the middle of three lines, and left them half the row. [FigureRow] puts it on the title's line, or under it. */
+    @Test
+    fun `a figure at the end of a row is drawn by the row itself`() {
+        val byHand = code.walk().filter { it.extension == "kt" && it.name != "Components.kt" && FIGURE_AT_END.containsMatchIn(it.readText()) }.map { it.name }.toList()
+        assertEquals("take FigureRow", emptyList<String>(), byHand)
+    }
+
     /** Up to the bracket that closes the one before. */
     private fun String.call(): String {
         var depth = 1
@@ -57,6 +85,22 @@ class OneLookTest {
     }
 
     private companion object {
+        /** What one picks here is a picture, a colour, an hour of the clock or a card of its own look, and not a line of a list. */
+        val OWN_CHOICES = listOf("AppSettingRows.kt", "Dialogs.kt", "FacesAppsScreen.kt", "FeltEffortCard.kt", "PhotoFaceEditor.kt", "QrCodeTypes.kt")
+
+        /** A row that ends in a check only when it is on. */
+        val CHECKED = Regex("""trailing = (?:if|\{ (?:Box\([^{]*\{ )?if) \([^\n]*(?:\n[^\n]*)?ic_check\)""")
+        val FILLED_WHEN = Regex("""if \([^\n]*\) PillStyle\.\w+ else PillStyle\.\w+""")
+
+        /** What a row does at once, and opens nothing. */
+        val AT_ONCE = Regex("""ic_(?:add|delete_outline|download|navigation)\b""")
+
+        /** An arrow that has no name of its own, as the ones between two periods have. */
+        val ARROW = Regex("""Icon\(\s*painterResource\([^\n]*ic_chevron_right\),\s*null""")
+
+        /** A text and nothing else at the end of a row that has more than one. */
+        val FIGURE_AT_END = Regex("""trailing = \(?\{\s*(?:Whole|Figure)?Text\(""")
+
         val ICON = Regex("""^\) \{\s*(?:if \(.*?\) )?Icon\(""")
         val TEXT = Regex("""^(?:Whole)?Text\(""")
         val INK = Regex("""content = (?:fg|c\.on\w+)""")
@@ -65,7 +109,7 @@ class OneLookTest {
         /** Material's part, and the only file that may draw it: around it stands the app's own. */
         val OWN = mapOf(
             "FilterChip" to null, "ElevatedFilterChip" to null, "InputChip" to null, "AssistChip" to null, "SuggestionChip" to null,
-            "Switch" to "Components.kt",
+            "Switch" to "Components.kt", "RadioButton" to null, "ElevatedButton" to null, "FilledTonalButton" to null, "OutlinedButton" to null,
             "TextField" to null, "OutlinedTextField" to null, "SecureTextField" to null, "OutlinedSecureTextField" to null,
             "BasicTextField" to "Fields.kt", "BasicSecureTextField" to "Fields.kt",
         )

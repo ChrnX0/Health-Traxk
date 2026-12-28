@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.health.napMinutes
 import club.touchtech.openmemeband.health.naps
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.Shares
+import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.OnFirstLine
 import club.touchtech.openmemeband.ui.components.counted
@@ -56,7 +57,6 @@ import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.Explain
-import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -64,7 +64,6 @@ import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.ui.today.AveragePlace
 import club.touchtech.openmemeband.ui.today.CardHeader
 import club.touchtech.openmemeband.ui.today.DetailCard
@@ -249,16 +248,9 @@ internal fun LazyListScope.sleepPeriod(
                                 val naps = d.night?.naps.orEmpty().count { it !== main }
                                 if (naps > 0) add(pluralStringResource(R.plurals.sleep_row_naps, naps, naps))
                             }.joinToString("\u00A0· ").ifEmpty { null }
-                            ListRow(
-                                title = dayName(d.date),
-                                subtitle = sub,
-                                onClick = if (d.main != null) ({ onOpenDay(d.date) }) else null,
-                                trailing = {
-                                    FigureText(
-                                        (d.asleepMin ?: d.night?.asOne?.let { it.recordedSleepMinutes ?: it.inBedMinutes })?.let { hm(it) },
-                                        OmbType.figureM.copy(fontSize = 18.sp), if (d.asleepMin != null) c.text else c.textSecondary,
-                                    )
-                                },
+                            FigureRow(
+                                dayName(d.date), sub, (d.asleepMin ?: d.night?.asOne?.let { it.recordedSleepMinutes ?: it.inBedMinutes })?.let { hm(it) },
+                                if (d.asleepMin != null) c.text else c.textSecondary, onClick = if (d.main != null) ({ onOpenDay(d.date) }) else null,
                             )
                         }
                     }
