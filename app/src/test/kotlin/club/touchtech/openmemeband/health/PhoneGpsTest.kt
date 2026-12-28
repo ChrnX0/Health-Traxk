@@ -1474,6 +1474,17 @@ class PhoneGpsTest {
         assertTrue(gps.state.value.running)
     }
 
+    @Test
+    fun `one begun from a page that the phone's own answered has its time, however often the page asked`() = runTest {
+        val gps = gps()
+        repeat(4) {
+            gps.overheard(WorkoutMessage.Open(INDOOR, listOf(1, 2), null))
+            pass(1, gps)
+        }
+        gps.onBand(status(0, INDOOR))
+        assertTrue(gps.state.value.startedAt != null)
+    }
+
     /** The band's file of a workout that began [ago] seconds before now and lasted [seconds]. The clock on the wall stands still in these tests. */
     private fun wrote(seconds: Long, kcal: Int, ago: Long = 0) {
         val start = System.currentTimeMillis() / 1000 - ago
