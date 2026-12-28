@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.trends
 
 import android.content.res.Resources
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
 import club.touchtech.openmemeband.health.inBedMinutes
 import club.touchtech.openmemeband.health.lengthMinutes
 import club.touchtech.openmemeband.health.napMinutes
@@ -43,7 +42,6 @@ import androidx.compose.animation.core.snap
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.discoveries.factorName
-import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.goTo
 import androidx.compose.animation.animateContentSize
@@ -146,7 +144,6 @@ import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.MotionStretch
 import club.touchtech.openmemeband.protocol.activity.NightPauses
 import club.touchtech.openmemeband.protocol.activity.PauseNight
-import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
 import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
@@ -211,6 +208,7 @@ import club.touchtech.openmemeband.ui.today.rememberClock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -521,7 +519,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     if (!mainNight.session.nap) item(key = "quickDiary") {
                         val mode = remember(context, day.date, modesVersion) { LifeModes.active(LifeModeStore.periods(context), day.date.toEpochDay())?.mode }
                         val bandAsks = support[BandSupport.setting(SettingKind.SLEEP_DIARY_REMINDER)] == true
-                        SleepDiaryCard(sleepVm, day.date, previous, diaryEntry, diaryFactors, mode, bandAsks, { navigator.turnTo(it) }) { diaryDay = day.date.toEpochDay() }
+                        SleepDiaryCard(sleepVm, day.date, diaryEntry, diaryFactors, mode, bandAsks, { navigator.turnTo(it) }) { diaryDay = day.date.toEpochDay() }
                     }
                     if (!mainNight.session.nap) item(key = "compare") {
                         FoldGroup(
@@ -613,6 +611,11 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     val initial = remember(period, start) { sleepVm.cachedPeriod(period, start) }
                     val pd by flow.collectAsStateWithLifecycle(initial)
                     val usual by remember(period, start) { sleepVm.usualAverages(period, start) }.collectAsStateWithLifecycle(UsualAverages())
+                    val unusual by sleepVm.unusual.collectAsStateWithLifecycle()
+                    // Of one week against another luck tells nearly all.
+                    val others = remember(allDays, period, start, unusual) {
+                        if (period == Period.MONTH) unusual?.let { monthsBefore(YearMonth.from(start), allDays, it) }.orEmpty() else emptyList()
+                    }
                     PageCards {
                         val p = pd ?: return@PageCards
                         sleepPeriod(p, usual, goalHours, today, selectedDate) { picked ->
@@ -620,7 +623,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                             period = Period.DAY
                         }
                         if (p.past.any { it.main != null }) {
-                            if (page > 0) item(key = "period-comparison") { SleepComparisonCard(sleepVm, p, minOf(4, page)) }
+                            if (others.isNotEmpty()) item(key = "other-month") { MonthComparison(sleepVm, health.store, YearMonth.from(start), others) }
                             item(key = "report") {
                                 val guardExport = rememberSensitiveExport()
                                 PillButton(
@@ -675,59 +678,25 @@ internal fun Resources.sessionText(s: HealthStore.Sleep, clock: DateTimeFormatte
     return "$day, ${clock.format(from)}\u00A0→ ${dayName(to.toLocalDate(), inside = true, today, locale)}, ${clock.format(to)}"
 }
 
+/** The [month] against one of the [others] before it. */
 @Composable
-private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, maximum: Int) {
-    val c = Omb.colors
-    var offset by rememberSaveable(current.start) { mutableStateOf(1) }
-    val otherStart = current.period.shift(current.start, -offset.toLong())
-    val flow = remember(current.period, otherStart) { vm.period(current.period, otherStart) }
-    val other by flow.collectAsStateWithLifecycle(vm.cachedPeriod(current.period, otherStart))
-    val revision by vm.diaryRevision.collectAsStateWithLifecycle()
-    val comparison by produceState<Pair<SleepComparison, SleepComparison>?>(null, current, other, revision, otherStart) {
-        value = null
-        value = other?.takeIf { it.start == otherStart }?.let { window ->
-            vm.comparison(current.past) to vm.comparison(window.past.take(current.past.size))
-        }
+private fun MonthComparison(vm: SleepViewModel, store: HealthStore, month: YearMonth, others: List<YearMonth>) {
+    val context = LocalContext.current
+    val here = currentZone()
+    val version by vm.version.collectAsStateWithLifecycle()
+    val saidVersion by UsualChanges.flow.collectAsStateWithLifecycle(UsualChanges.now)
+    var chosen by rememberSaveable { mutableStateOf<YearMonth?>(null) }
+    val other = chosen?.takeIf { it in others } ?: others.first()
+    val found by produceState<Pair<YearMonth, Habits.Found>?>(null, month, other, here, version, saidVersion) {
+        value = other to withContext(Dispatchers.IO) { NightHabits.months(context, store, month, other, here) }
     }
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(stringResource(R.string.traxk_sleep_compare_periods), style = Omb.text.cardTitle, color = c.text)
-        val before = if (current.period == Period.MONTH) R.plurals.sleep_compare_months_before else R.plurals.sleep_compare_weeks_before
-        ChoicePills((1..maximum).map { it to pluralStringResource(before, it, it) }, offset) { offset = it }
-        comparison?.let { (latest, prior) ->
-            listOf(current.start to latest, otherStart to prior).forEach { (date, stats) ->
-                Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.traxk_sleep_compare_since, dayName(date, inside = true)), style = Omb.text.rowTitle, color = c.text)
-                    val duration = stats.duration
-                    Text(
-                        if (duration == null) stringResource(R.string.traxk_sleep_compare_missing)
-                        else stringResource(R.string.traxk_sleep_pattern_history, hm(duration.medianMinutes), counted(R.plurals.count_nights_earlier, duration.nights)),
-                        style = Omb.text.rowSub, color = c.textSecondary,
-                    )
-                    stats.bedtime?.let { timing ->
-                        Text(stringResource(R.string.traxk_sleep_compare_regularity, timing.usualDeviationMinutes, counted(R.plurals.count_nights, timing.nights)),
-                            style = Omb.text.rowSub, color = c.textSecondary)
-                    }
-                    if (stats.rated > 0) {
-                        Text(pluralStringResource(R.plurals.traxk_sleep_compare_rested, stats.rated, stats.rested, stats.rated),
-                            style = Omb.text.rowSub, color = c.textSecondary)
-                    }
-                }
-            }
-            Text(stringResource(R.string.traxk_sleep_compare_same_days, counted(R.plurals.count_days, current.past.size)),
-                style = Omb.text.meta, color = c.textSecondary)
-        }
-    }
+    OtherMonthCard(month, others, other, found) { chosen = it }
 }
 
 @Composable
 private fun SleepDiaryCard(
     vm: SleepViewModel,
     date: LocalDate,
-    /** The nights before that say what is usual. */
-    usual: List<SleepDays.Day<HealthStore.Sleep>>,
     /** What was said of this morning, here or in the longer diary. */
     entry: SleepDiaryStore.Entry?,
     /** What is asked beyond how one woke up. */
@@ -739,8 +708,6 @@ private fun SleepDiaryCard(
     onOpen: (Route) -> Unit,
     onFull: () -> Unit,
 ) {
-    val revision by vm.diaryRevision.collectAsStateWithLifecycle()
-    val slept by produceState(emptyMap<Waking, SleepBaseline>(), usual, revision) { value = vm.sleptByWaking(usual) }
     val c = Omb.colors
     val waking = Waking.of(entry?.energy)
     // An energy that no quick answer gives comes from the longer diary.
@@ -812,18 +779,6 @@ private fun SleepDiaryCard(
             if (mode != null) TextButton(onClick = { onOpen(Route.LifeModes) }, Modifier.inLine()) { Text(stringResource(R.string.mode_title)) }
             else if (said) TextButton(onClick = { onOpen(Route.MarkDays(date, date, LifeModeStore.modeOf(factors))) }, Modifier.inLine()) { Text(stringResource(R.string.mode_from_diary)) }
             if (bandAsks) TextButton(onClick = { onOpen(Route.SettingsSub(SettingsPage.DIARY_REMINDER)) }, Modifier.inLine()) { Text(stringResource(R.string.diary_ask_link)) }
-        }
-        val rested = slept[Waking.RESTED]
-        val tired = slept[Waking.TIRED]
-        if (rested != null && tired != null) {
-            Text(
-                stringResource(R.string.traxk_sleep_diary_comparison, hm(rested.medianMinutes), counted(R.plurals.count_nights, rested.nights),
-                    hm(tired.medianMinutes), counted(R.plurals.count_nights, tired.nights)),
-                style = Omb.text.rowSub,
-                color = c.textSecondary,
-            )
-        } else if (open) {
-            Text(stringResource(R.string.traxk_sleep_diary_building), style = Omb.text.rowSub, color = c.textSecondary)
         }
     }
     if (editTag) {
