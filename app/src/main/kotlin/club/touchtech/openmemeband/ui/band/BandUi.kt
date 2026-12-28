@@ -54,6 +54,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.PairedDevices
+import club.touchtech.openmemeband.data.isOnTheWay
 import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.AtTheFoot
 import club.touchtech.openmemeband.ui.components.BandCard
@@ -100,11 +101,11 @@ internal fun CollectBandMessages(messages: Flow<BandMessage>) {
 // ------------------------------------------------------------------ Connection
 
 /** What the band-backed list screens show while their data isn't there. */
-internal enum class ListPhase { NOT_SET_UP, CONNECT_FIRST, LOADING, DIDNT_ANSWER, REFUSED, READY }
+internal enum class ListPhase { NOT_SET_UP, CONNECT_FIRST, CONNECTING, LOADING, DIDNT_ANSWER, REFUSED, READY }
 
 /**
- * The phase of a list read from the band: connect first, reading (for up to [timeoutMs]), the
- * band didn't answer or [refused] to send it, or ready. [retry] asks again and restarts the wait.
+ * The phase of a list read from the band: connect first, connecting, reading (for up to [timeoutMs]),
+ * the band didn't answer or [refused] to send it, or ready. [retry] asks again and restarts the wait.
  */
 @Composable
 internal fun rememberListPhase(
@@ -126,6 +127,7 @@ internal fun rememberListPhase(
     }
     val phase = when {
         !ready -> ListPhase.NOT_SET_UP
+        link.isOnTheWay -> ListPhase.CONNECTING
         !connected -> ListPhase.CONNECT_FIRST
         loaded -> ListPhase.READY
         refused -> ListPhase.REFUSED
@@ -162,28 +164,34 @@ internal fun rememberConnectAction(setup: SetupViewModel = viewModel()): () -> U
     }
 }
 
+/** The row a screen shows while the app connects by itself. */
+@Composable
+internal fun ConnectingStateRow() = BandStateRow(
+    BandState.LOADING, stringResource(R.string.bn_connecting), stringResource(R.string.settings_state_connecting_sub), null, {},
+)
+
 /**
  * The row a screen shows while the band is out of reach: set the band up when there's none yet,
- * otherwise connect. [subtitle] says why this screen needs the band.
+ * otherwise connect, unless the app is at it already. [subtitle] says why this screen needs the band.
  */
 @Composable
 internal fun ConnectFirstStateRow(subtitle: String, setup: SetupViewModel = viewModel()) {
     val state by setup.state.collectAsStateWithLifecycle()
     val connect = rememberConnectAction(setup)
-    if (state.isReady) {
-        BandStateRow(
-            BandState.CONNECT_FIRST, stringResource(R.string.alerts_state_connect), subtitle,
-            stringResource(R.string.conn_connect), connect,
-        )
-    } else {
-        BandStateRow(
+    when {
+        !state.isReady -> BandStateRow(
             BandState.CONNECT_FIRST, stringResource(R.string.bn_not_set_up), stringResource(R.string.bn_not_set_up_sub),
             stringResource(R.string.bn_set_up), connect,
+        )
+        state.link.isOnTheWay -> ConnectingStateRow()
+        else -> BandStateRow(
+            BandState.CONNECT_FIRST, stringResource(R.string.alerts_state_connect), subtitle,
+            stringResource(R.string.conn_connect), connect,
         )
     }
 }
 
-/** The card a band list shows instead of its content: connect first, reading, or didn't answer. */
+/** The card a band list shows instead of its content: connect first, connecting, reading, or didn't answer. */
 @Composable
 internal fun ListStateCard(title: String, phase: ListPhase, onConnect: () -> Unit, onRetry: () -> Unit) {
     BandCard(title) {
@@ -196,6 +204,7 @@ internal fun ListStateCard(title: String, phase: ListPhase, onConnect: () -> Uni
                 BandState.CONNECT_FIRST, stringResource(R.string.band_state_connect), stringResource(R.string.band_state_connect_sub),
                 stringResource(R.string.conn_connect), onConnect,
             )
+            ListPhase.CONNECTING -> ConnectingStateRow()
             ListPhase.LOADING -> BandStateRow(
                 BandState.LOADING, stringResource(R.string.band_state_loading), stringResource(R.string.band_state_loading_sub), null, {},
             )

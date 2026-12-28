@@ -188,7 +188,7 @@ fun ControlTab(
     val results = remember(query, searchable, resources) {
         ControlSearch.find(query, searchable) { SearchText(resources.getString(it.title), resources.getString(it.words) + " " + resources.getString(it.group.title)) }
     }
-    val banner = mode == CardMode.NotSetUp || mode == CardMode.Busy
+    val banner = mode == CardMode.NotSetUp || mode is CardMode.Busy
 
     TabScreen(state = list) {
         if (ringing) {

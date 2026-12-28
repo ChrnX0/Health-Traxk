@@ -117,6 +117,7 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
 
         override suspend fun getChanges(changesToken: String, pageSize: Int): ChangesResponse {
             reads()
+            if (changesToken !in asked) throw IllegalArgumentException("Unknown token")
             val answer = fake.getChanges(changesToken, minOf(pageSize, fake.pageSizeGetChanges))
             asked[changesToken]?.let { request ->
                 asked[answer.nextChangesToken] = request
@@ -124,7 +125,13 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
                 // it gives the same, in its place.
                 if (!answer.hasMore && !answer.changesTokenExpired) check(fake.getChangesToken(request) == answer.nextChangesToken)
             }
-            return answered(answer).also { note(it.changes.mapNotNull { change -> (change as? UpsertionChange)?.record }) }
+            return answered(asAndroid(answer)).also { note(it.changes.mapNotNull { change -> (change as? UpsertionChange)?.record }) }
+        }
+
+        /** As Android tells it: first what is there now of all that was written, then all that was deleted, also of what was written again since. */
+        private fun asAndroid(answer: ChangesResponse): ChangesResponse {
+            val (written, deleted) = answer.changes.partition { it is UpsertionChange }
+            return ChangesResponse(written + deleted, answer.nextChangesToken, answer.hasMore, answer.changesTokenExpired)
         }
     }
 
@@ -150,8 +157,16 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
         from(app) { deleteRecords(T::class, ids, emptyList()) }
     }
 
-    suspend inline fun <reified T : Record> there(app: String = RuntimeEnvironment.getApplication().packageName): List<T> =
-        fake.readRecords(ReadRecordsRequest(T::class, TimeRangeFilter.after(Instant.EPOCH))).records.filter { it.metadata.dataOrigin.packageName == app }
+    suspend inline fun <reified T : Record> there(app: String = RuntimeEnvironment.getApplication().packageName): List<T> = there(T::class, app)
+
+    suspend fun <T : Record> there(type: KClass<T>, app: String): List<T> =
+        fake.readRecords(ReadRecordsRequest(type, TimeRangeFilter.after(Instant.EPOCH))).records.filter { it.metadata.dataOrigin.packageName == app }
+
+    /** Its data was cleared in Android's settings: nothing is left, and it knows no token any more. */
+    suspend fun clear(vararg types: KClass<out Record>) {
+        types.forEach { fake.deleteRecords(it, TimeRangeFilter.after(Instant.EPOCH)) }
+        asked.clear()
+    }
 }
 
 /** The whole history, sent as the app does it: what is new first, and then piece by piece. Returns what the app says of it. */
