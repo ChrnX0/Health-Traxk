@@ -28,9 +28,12 @@ internal fun nightFile(
 ): ActivityFile =
     BandFiles.sleep(listOf(BandSleep(start, listOf(1 to minutes))), motion = BandMotion(moves.map { start + it..start + it + 1 }), pauses = pauses, breaths = breaths)
 
-/** Keeps [sleeps] as the night that the [band] sent, its file too, with the hours of the phone: a file only knows time zones by the quarter of an hour, and a test moves the phone's by the minute. */
-internal fun HealthStore.putNight(band: Int, vararg sleeps: BandSleep) {
-    val sent = BandFiles.sleep(sleeps.toList())
+/**
+ * Keeps [sleeps] as the night that the [band] sent, its file too, with the beats of a breathing that stops each so many seconds, [pauses], if any, and with
+ * the hours of the phone: a file only knows time zones by the quarter of an hour, and a test moves the phone's by the minute.
+ */
+internal fun HealthStore.putNight(band: Int, vararg sleeps: BandSleep, pauses: ((Long) -> Double)? = null) {
+    val sent = BandFiles.sleep(sleeps.toList(), pauses = pauses)
     val file = ActivityFile(sent.id, sent.raw, band)
     putRaw(file)
     HealthIngest(this).ingest(file)
