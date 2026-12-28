@@ -1,15 +1,11 @@
 package club.touchtech.openmemeband.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -24,13 +20,14 @@ data class TableRow(val label: String, val value: String)
 @Composable
 fun DataTableSheet(title: String, rows: List<TableRow>, onDismiss: () -> Unit) {
     OmbSheet(onDismiss) {
-        Text(title, style = Omb.text.sheetTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            rows.forEachIndexed { i, row ->
-                if (i > 0) HorizontalDivider(color = Omb.colors.textSecondary.copy(alpha = 0.2f))
-                Column(Modifier.fillMaxWidth().saidAsOne()) {
-                    Text(row.label, style = Omb.text.rowTitle, color = Omb.colors.text)
-                    WholeText(row.value, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        SheetHead(title)
+        RowGroup {
+            rows.forEach { line ->
+                row {
+                    Column(Modifier.fillMaxWidth().saidAsOne().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        WholeText(line.label, style = Omb.text.rowTitle, color = Omb.colors.text)
+                        WholeText(line.value, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                    }
                 }
             }
         }

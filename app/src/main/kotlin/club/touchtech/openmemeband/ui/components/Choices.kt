@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,13 +72,44 @@ fun OptionPill(label: String, on: Boolean, pick: Pick = Pick.ONE, enabled: Boole
     }
 }
 
-/** One of a list to pick one from, as a row of a [RowGroup]. The check has its room on each of them, so that no name takes other lines when it is picked. */
+/** One of a few [options]. */
 @Composable
-fun ChoiceRow(title: String, on: Boolean, subtitle: String? = null, enabled: Boolean = true, leading: (@Composable () -> Unit)? = null, onPick: () -> Unit) = ListRow(
+fun <T> ChoicePills(options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, onSelect: (T) -> Unit) =
+    Options { options.forEach { (value, label) -> OptionPill(label, value == selected, enabled = enabled) { onSelect(value) } } }
+
+/** What there is to choose from right under its [label], as one thing: closer to it than to what stands around. */
+@Composable
+fun Labelled(label: String, modifier: Modifier = Modifier, choices: @Composable () -> Unit) = Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    WholeText(label, style = Omb.text.chip, color = Omb.colors.text)
+    choices()
+}
+
+/**
+ * One of a list to pick one from, as a row of a [RowGroup]. The check has its room on each of them, so that no name takes other lines when it is picked. What
+ * can be done to one without picking it stands [beside] the check.
+ */
+@Composable
+fun ChoiceRow(
+    title: String, on: Boolean, subtitle: String? = null, enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null, beside: (@Composable () -> Unit)? = null, onPick: () -> Unit,
+) = ListRow(
     title,
     subtitle,
     Modifier.selectable(on, enabled, Role.RadioButton, onClick = onPick),
     enabled,
     leading = leading,
-    trailing = { Box(Modifier.size(20.dp)) { if (on) Icon(painterResource(R.drawable.ic_check), null, tint = Omb.colors.primary) } },
+    trailing = {
+        beside?.invoke()
+        Box(Modifier.size(20.dp)) { if (on) Icon(painterResource(R.drawable.ic_check), null, tint = Omb.colors.primary) }
+    },
+)
+
+/** One of a list to pick any number from, as a row of a [RowGroup]. What acts at once, by itself, has a switch instead. */
+@Composable
+fun TickRow(
+    title: String, on: Boolean, subtitle: String? = null, enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null, mark: (@Composable () -> Unit)? = null, onChange: (Boolean) -> Unit,
+) = ListRow(
+    title, subtitle, Modifier.toggleable(on, enabled, Role.Checkbox, onValueChange = onChange), enabled,
+    leading = leading, mark = mark, trailing = { Checkbox(on, null, enabled = enabled) },
 )

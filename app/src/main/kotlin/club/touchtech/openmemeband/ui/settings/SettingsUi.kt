@@ -57,8 +57,6 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
-import club.touchtech.openmemeband.ui.components.OptionPill
-import club.touchtech.openmemeband.ui.components.Options
 import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -233,17 +231,6 @@ internal fun InnerRows.InnerSwitch(title: String, subtitle: String?, checked: Bo
         }
     }
 }
-
-/** A label above a chip choice, inside a card. */
-@Composable
-internal fun ChoiceLabel(text: String) {
-    Text(text, style = Omb.text.chip, color = Omb.colors.text)
-}
-
-/** One of a few [options]. */
-@Composable
-internal fun <T> ChoicePills(options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, onSelect: (T) -> Unit) =
-    Options { options.forEach { (value, label) -> OptionPill(label, value == selected, enabled = enabled) { onSelect(value) } } }
 
 /** A "From 09:00" row that opens the time picker. */
 @Composable

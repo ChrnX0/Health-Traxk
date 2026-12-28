@@ -56,11 +56,9 @@
     <!-- Phase 3: Keystore vault (046), send audit log (054), verifiable morning summary (037, 045) -->
     <string name="traxk_ai_save_key">Save the key on this phone</string>
     <string name="traxk_ai_saved_key">The key is kept encrypted on this phone. It isn’t included in backups.</string>
-    <string name="traxk_ai_remove_key">Remove saved key</string>
     <string name="traxk_ai_log_title">What was already sent</string>
     <string name="traxk_ai_log_empty">No requests logged yet.</string>
     <string name="traxk_ai_log_clear">Clear this list</string>
-    <string name="traxk_ai_log_entry">%1$s\u00A0· %2$s (%3$s)\u00A0· %4$s</string>
     <string name="traxk_ai_log_dates_yes">with dates</string>
     <string name="traxk_ai_log_dates_no">without dates</string>
     <string name="traxk_ai_log_cat_sleep">one night’s sleep</string>
@@ -111,7 +109,7 @@
     <string name="traxk_sleep_month_other">%1$s: %2$d%% of the nights in %4$s, %3$d%% in %5$s</string>
     <string name="traxk_sleep_month_how_kind">Each night is held only against nights of the other month that ended on the same kind of day (work or off). The days you marked as unusual are left out.</string>
     <string name="traxk_sleep_rating">Your rating of your sleep</string>
-    <string name="traxk_ai_cost_estimate">Estimated cost: about US\$%1$.4f (%2$d input tokens and up to %3$d output)</string>
+    <string name="traxk_ai_cost_estimate">Estimated cost: up to US\$%1$.2f (%2$,d\u00A0input tokens and up to %3$,d\u00A0output)</string>
     <string name="traxk_morning_notif_channel">Morning sleep summary</string>
     <string name="settings_conn_history_title">Connection history</string>
     <string name="settings_conn_history_row">Recent connections</string>
@@ -275,7 +273,6 @@
     <string name="phase9_rest_timer">%1$d of 60\u00A0seconds</string>
     <string name="phase9_rest_updates">Seconds with a reading: %1$d</string>
     <string name="phase9_rest_start">Start</string>
-    <string name="phase9_rest_cancel">Cancel</string>
     <string name="phase9_rest_no_data">No readings arrived. Check that the band is connected and try again.</string>
     <string name="phase9_rest_result">At rest: %1$d\u00A0bpm\u00A0· from %2$d\u00A0to\u00A0%3$d\u00A0bpm</string>
     <string name="phase9_rest_span">From the first to the last reading: %1$d\u00A0seconds. There may have been gaps in between.</string>
@@ -283,14 +280,11 @@
     <string name="phase9_rest_retry">Start over</string>
     <string name="phase9_rest_last">Last measurement: %1$s\u00A0· %2$s\u00A0· %4$d\u00A0bpm, from %5$d\u00A0to\u00A0%6$d\u00A0· %3$d\u00A0s with a reading</string>
     <string name="phase9_routine_title">Bedtime routine</string>
-    <string name="phase9_routine_explain">Choose when to be reminded. Android may delay or skip the reminder to save battery. Saving turns it on.</string>
+    <string name="phase9_routine_explain">A notification at the hour you choose. Android may delay or skip it to save battery.</string>
     <string name="phase9_routine_time">Reminder time</string>
     <string name="phase9_routine_channel">Bedtime reminder</string>
     <string name="phase9_routine_notification">Time to wind down</string>
     <string name="phase9_routine_notification_body">A quiet moment to prepare for sleep.</string>
-    <string name="phase9_routine_enable">Enable reminder</string>
-    <string name="phase9_routine_update">Save reminder time</string>
-    <string name="phase9_routine_disable">Turn off reminder</string>
     <string name="phase9_routine_caveat">Each night uses the time zone it was recorded in. A change doesn’t prove that the reminder caused it.</string>
     <string name="phase9_report_title">Health report PDF</string>
     <string name="phase9_report_intro">Choose a period and sections, then review the exact text before sharing.</string>
@@ -390,7 +384,6 @@
     <string name="vib_full">The band has no room for another vibration. Use or delete one it already has.</string>
     <string name="vib_not_saved">The band didn\'t confirm the change. Check the list and try again.</string>
     <string name="vib_default">Band\'s default</string>
-    <string name="vib_in_use">In use</string>
     <string name="vib_test">Test</string>
     <string name="vib_pattern_number">Vibration %1$d</string>
     <string name="vib_preset_short">Short</string>

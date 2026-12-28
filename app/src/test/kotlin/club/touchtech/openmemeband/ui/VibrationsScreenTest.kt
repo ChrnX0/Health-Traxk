@@ -172,7 +172,7 @@ class VibrationsScreenTest : RealApp() {
         assertSees("Alarme Corrida")
         assertEquals(1, band.vibrations.uses[3])
         tap("Alarme Corrida")
-        assertSees("Corrida Em uso")
+        assertEquals("the one in use is ticked", listOf("Corrida"), nodes().filter { it.config.getOrNull(SemanticsProperties.Selected) == true }.map(::words))
         tap("Padrão da pulseira")
         assertSees("Alarme Padrão da pulseira")
         assertEquals(0, band.vibrations.uses[3])

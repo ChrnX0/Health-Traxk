@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,6 +40,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -224,9 +224,8 @@ internal fun freeNames(free: Set<DayOfWeek>): String {
 internal fun FreeDaysSheet(free: Set<DayOfWeek>, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val locale = uiLocale()
-    OmbSheet(onDismiss = onDismiss) {
-        Text(stringResource(R.string.jetlag_free_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-        Text(stringResource(R.string.jetlag_free_body), style = Omb.text.body, color = Omb.colors.textSecondary)
+    OmbSheet(onDismiss) {
+        SheetHead(stringResource(R.string.jetlag_free_title), stringResource(R.string.jetlag_free_body))
         RowGroup {
             DayOfWeek.entries.forEach { day ->
                 row {

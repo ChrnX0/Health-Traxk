@@ -12,8 +12,6 @@ import club.touchtech.openmemeband.ui.bandsettings.moved
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -49,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -73,16 +70,21 @@ import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.AppMessages
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.Labelled
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
+import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
+import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.anyDigits
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
-import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.components.wordWidth
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
@@ -97,7 +99,6 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DailyGoalsSheet(vm: TodayViewModel, onDismiss: () -> Unit) {
-    val c = Omb.colors
     val settings by vm.settings.collectAsStateWithLifecycle()
     val values by vm.bandSettings.collectAsStateWithLifecycle()
     val unsupported by vm.unsupportedSettings.collectAsStateWithLifecycle()
@@ -118,38 +119,29 @@ fun DailyGoalsSheet(vm: TodayViewModel, onDismiss: () -> Unit) {
     )
 
     OmbSheet(onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.today_goals_title), style = Omb.text.sheetTitle, color = c.text)
-            Text(stringResource(R.string.today_goals_sub), style = Omb.text.chip.copy(fontWeight = Omb.text.body.fontWeight, lineHeight = 20.sp), color = c.textSecondary)
-        }
-        GoalRows(goals, Modifier.bleed(8.dp))
-        Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                (if (goals.size < DailyGoal.MAX) stringResource(R.string.today_goals_add) else stringResource(R.string.today_goals_swap, stringResource(goals.last().kind.label))).uppercase(),
-                style = Omb.text.eyebrow.copy(letterSpacing = 1.3.sp),
-                color = c.textSecondary,
-            )
+        SheetHead(stringResource(R.string.today_goals_title), stringResource(R.string.today_goals_sub))
+        GoalRows(goals)
+        Labelled(if (goals.size < DailyGoal.MAX) stringResource(R.string.today_goals_add) else stringResource(R.string.today_goals_swap, stringResource(goals.last().kind.label))) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GoalKind.entries.filter { k -> goals.none { it.kind == k } }.forEach { kind ->
-                    GoalChip(kind) {
+                    PillButton(stringResource(kind.label), {
                         val goal = DailyGoal(kind, DailyGoal.defaultTarget(kind))
                         if (goals.size < DailyGoal.MAX) goals += goal else goals[goals.lastIndex] = goal
-                    }
+                    }, style = PillStyle.TONAL, icon = kind.icon)
                 }
             }
         }
-        Column(Modifier.bleed(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val hasProfile = settings.profile != null
-            ToggleRow(
-                R.drawable.ic_nav_band,
-                stringResource(R.string.today_goals_send),
-                stringResource(if (hasProfile) R.string.today_goals_send_sub else R.string.today_goals_send_no_profile),
-                checked = send && hasProfile,
-                enabled = hasProfile,
-            ) { send = it }
-            if (SettingKind.GOAL_ALERT !in unsupported) {
-                ToggleRow(
-                    R.drawable.ic_vibration,
+        val hasProfile = settings.profile != null
+        RowGroup {
+            row {
+                SwitchListRow(
+                    stringResource(R.string.today_goals_send),
+                    stringResource(if (hasProfile) R.string.today_goals_send_sub else R.string.today_goals_send_no_profile),
+                    checked = send && hasProfile, enabled = hasProfile, icon = R.drawable.ic_nav_band,
+                ) { send = it }
+            }
+            if (SettingKind.GOAL_ALERT !in unsupported) row {
+                SwitchListRow(
                     stringResource(R.string.today_goals_buzz),
                     stringResource(
                         when {
@@ -158,30 +150,16 @@ fun DailyGoalsSheet(vm: TodayViewModel, onDismiss: () -> Unit) {
                             else -> R.string.today_goals_buzz_sub
                         },
                     ),
-                    checked = buzz == true,
-                    enabled = connected && buzz != null,
+                    checked = buzz == true, enabled = connected && buzz != null, icon = R.drawable.ic_vibration,
                 ) { buzz = it }
             }
-            PillButton(
-                stringResource(R.string.today_goals_save),
-                onClick = {
-                    val result = vm.saveGoals(goals.toList(), send, buzz.takeIf { connected })
-                    messages.show(texts.getValue(result))
-                    onDismiss()
-                },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(56.dp),
-                large = true,
-                enabled = goals.isNotEmpty(),
-            )
         }
+        SheetFoot(stringResource(R.string.today_goals_save), {
+            val result = vm.saveGoals(goals.toList(), send, buzz.takeIf { connected })
+            messages.show(texts.getValue(result))
+            onDismiss()
+        }, enabled = goals.isNotEmpty()) { Cancel(onDismiss) }
     }
-}
-
-/** Lets a child run wider than the sheet's 24 dp side padding (the designs' 16 dp rows). */
-private fun Modifier.bleed(each: Dp) = layout { measurable, constraints ->
-    val extra = (each * 2).roundToPx()
-    val placeable = measurable.measure(constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra))
-    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
 }
 
 /**
@@ -199,7 +177,7 @@ private fun stepperBeside(width: Dp): Boolean {
 }
 
 @Composable
-private fun GoalRows(goals: MutableList<DailyGoal>, modifier: Modifier) = BoxWithConstraints(modifier) {
+private fun GoalRows(goals: MutableList<DailyGoal>) = BoxWithConstraints {
     val beside = stepperBeside(maxWidth)
     val gap = with(LocalDensity.current) { 8.dp.toPx() }
     // Each row is as tall as its texts, so the one that is dragged goes past each of the others by a height of its own.
@@ -367,41 +345,5 @@ private fun StepButton(icon: Int, description: String, enabled: Boolean = true, 
         contentAlignment = Alignment.Center,
     ) {
         Icon(painterResource(icon), null, Modifier.size(20.dp), tint = c.primary.copy(alpha = if (enabled) 1f else 0.35f))
-    }
-}
-
-@Composable
-private fun GoalChip(kind: GoalKind, onClick: () -> Unit) {
-    val c = Omb.colors
-    Row(
-        Modifier
-            .height(36.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, c.textSecondary.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 10.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(painterResource(kind.icon), null, Modifier.size(16.dp), tint = c.primary)
-        Text(stringResource(kind.label), style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text)
-    }
-}
-
-@Composable
-private fun ToggleRow(icon: Int, title: String, subtitle: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    val c = Omb.colors
-    val alpha = if (enabled) 1f else 0.5f
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).switched(checked).clickable(enabled = enabled) { onChange(!checked) }.padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(painterResource(icon), null, Modifier.size(22.dp), tint = c.textSecondary.copy(alpha = alpha))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Omb.text.rowTitle.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text.copy(alpha = alpha))
-            Text(subtitle, style = Omb.text.rowSub, color = c.textSecondary.copy(alpha = alpha))
-        }
-        OmbSwitch(null, checked, onChange, enabled)
     }
 }

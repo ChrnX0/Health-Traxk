@@ -7,13 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,19 +17,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.backup.DriveBackup
 import club.touchtech.openmemeband.backup.DriveBackupApi
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SecretField
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.fileSize
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.nav.nav
@@ -203,18 +199,19 @@ internal fun DriveBackupPage() {
     }
     if (copies.isNotEmpty()) {
         OmbSheet(onDismiss = { copies = emptyList() }) {
-            Text(stringResource(R.string.traxk_drive_choose), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            BodyNote(stringResource(R.string.traxk_drive_choose_help))
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            SheetHead(stringResource(R.string.traxk_drive_choose), stringResource(R.string.traxk_drive_choose_help))
+            RowGroup {
                 copies.forEach { copy ->
-                    val made = dateTimeText(
-                        context, copy.modifiedAt,
-                        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
-                    )
-                    SettingsNavRow(made, context.fileSize(copy.size)) {
-                        chosen = copy
-                        copies = emptyList()
-                        passwordAction = PasswordAction.RESTORE
+                    row {
+                        val made = dateTimeText(
+                            context, copy.modifiedAt,
+                            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
+                        )
+                        SettingsNavRow(made, context.fileSize(copy.size)) {
+                            chosen = copy
+                            copies = emptyList()
+                            passwordAction = PasswordAction.RESTORE
+                        }
                     }
                 }
             }
@@ -265,31 +262,26 @@ private fun DrivePasswordSheet(action: PasswordAction, onDismiss: () -> Unit, on
         repeated.clearText()
         onDismiss()
     }
-    OmbSheet(onDismiss = dismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                stringResource(if (creating) R.string.traxk_drive_turn_on else R.string.traxk_drive_restore),
-                style = Omb.text.sheetTitle, color = Omb.colors.text,
-            )
-            if (creating) BodyNote(stringResource(R.string.traxk_drive_password_help, DriveBackup.MIN_PASSWORD))
-            SecretField(stringResource(R.string.traxk_drive_password), password)
-            if (creating) {
-                // Said once as much as the first was typed, or it would be there from the first letter on.
-                val differ = repText.length >= pwText.length && repText != pwText
-                SecretField(stringResource(R.string.traxk_drive_password_repeat), repeated, error = if (differ) stringResource(R.string.drive_passwords_differ) else null)
-            }
-            PillButton(
-                stringResource(if (creating) R.string.traxk_drive_turn_on else R.string.traxk_drive_check_copy),
-                {
-                    val chosen = password.text.toString()
-                    password.clearText()
-                    repeated.clearText()
-                    onConfirm(chosen)
-                },
-                Modifier.fillMaxWidth(),
-                enabled = valid,
-                large = true,
-            )
+    OmbSheet(dismiss) {
+        SheetHead(
+            stringResource(if (creating) R.string.traxk_drive_turn_on else R.string.traxk_drive_restore),
+            if (creating) stringResource(R.string.traxk_drive_password_help, DriveBackup.MIN_PASSWORD) else null,
+        )
+        SecretField(stringResource(R.string.traxk_drive_password), password)
+        if (creating) {
+            // Said once as much as the first was typed, or it would be there from the first letter on.
+            val differ = repText.length >= pwText.length && repText != pwText
+            SecretField(stringResource(R.string.traxk_drive_password_repeat), repeated, error = if (differ) stringResource(R.string.drive_passwords_differ) else null)
         }
+        SheetFoot(
+            stringResource(if (creating) R.string.traxk_drive_turn_on else R.string.traxk_drive_check_copy),
+            {
+                val chosen = password.text.toString()
+                password.clearText()
+                repeated.clearText()
+                onConfirm(chosen)
+            },
+            enabled = valid,
+        ) { Cancel(dismiss) }
     }
 }

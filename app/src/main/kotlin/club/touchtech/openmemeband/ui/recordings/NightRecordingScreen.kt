@@ -33,12 +33,12 @@ import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
+import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -86,13 +86,10 @@ internal fun NightRecordingScreen(key: String, vm: NightRecordingsViewModel = vi
             }
         }
         item(key = "actions") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(
-                    stringResource(if (exporting) R.string.settings_hc_status_exporting else R.string.rec_export_one), { protect { vm.export(listOf(night.kept)) } },
-                    Modifier.fillMaxWidth(), large = true, enabled = !exporting, icon = R.drawable.ic_ios_share,
-                )
-                PillButton(stringResource(R.string.rec_delete), { asking = true }, Modifier.fillMaxWidth(), PillStyle.TEXT, large = true, content = Omb.colors.onRoseContainer)
-            }
+            SheetFoot(
+                stringResource(if (exporting) R.string.settings_hc_status_exporting else R.string.rec_export_one), { protect { vm.export(listOf(night.kept)) } },
+                enabled = !exporting, icon = R.drawable.ic_ios_share,
+            ) { WayOut(stringResource(R.string.rec_delete), erases = true) { asking = true } }
         }
         item(key = "notes") {
             Explain(stringResource(R.string.rec_note_lights), stringResource(R.string.rec_note_file), stringResource(R.string.rec_note_doctor), modifier = Modifier.onPage())

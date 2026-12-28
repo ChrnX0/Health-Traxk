@@ -1,11 +1,7 @@
 package club.touchtech.openmemeband.ui.alerts
 
 import android.icu.text.ListFormatter
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,7 +40,10 @@ import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.band.ExtendedFab
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Chevron
+import club.touchtech.openmemeband.ui.components.ChoiceRow
+import club.touchtech.openmemeband.ui.components.Delete
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -56,6 +55,9 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
+import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.control.OnlyOnBand
 import club.touchtech.openmemeband.ui.control.OnlyOnBandRow
@@ -220,19 +222,17 @@ private fun ChoiceSheet(alert: VibrationAssignment, settings: VibrationSettings,
     @Composable
     fun Choice(name: String, id: Int?, note: String? = null, onTest: (() -> Unit)? = null, onChoose: () -> Unit) {
         val testName = stringResource(R.string.vib_test_named, name)
-        ListRow(
-            title = name,
-            subtitle = listOfNotNull(if (id == alert.patternId) stringResource(R.string.vib_in_use) else null, note).joinToString("\u00A0· ").ifEmpty { null },
-            onClick = {
-                onClose()
-                onChoose()
-            },
-            trailing = onTest?.let { { PillButton(stringResource(R.string.vib_test), it, Modifier.semantics { contentDescription = testName }, style = PillStyle.TONAL) } },
-        )
+        ChoiceRow(
+            name, id == alert.patternId, note,
+            beside = onTest?.let { { PillButton(stringResource(R.string.vib_test), it, Modifier.semantics { contentDescription = testName }, style = PillStyle.TONAL) } },
+        ) {
+            onClose()
+            onChoose()
+        }
     }
 
     OmbSheet(onClose) {
-        Text(eventName(event), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        SheetHead(eventName(event))
         RowGroup { row { Choice(stringResource(R.string.vib_default), 0) { vm.chooseStored(event, 0) } } }
         if (alert.builtIns.isNotEmpty()) {
             SectionTitle(stringResource(R.string.vib_group_band))
@@ -280,46 +280,40 @@ private fun ChoiceSheet(alert: VibrationAssignment, settings: VibrationSettings,
 }
 
 /** One vibration: how it feels, where it is used, and what can be done to it. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun VibrationSheet(v: Listed, vm: VibrationsViewModel, onClose: () -> Unit) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
 
     OmbSheet(onClose) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(v.title, style = Omb.text.sheetTitle, color = Omb.colors.text)
-            Text(whereUsed(v), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-        }
+        SheetHead(v.title, whereUsed(v), if (v.rhythm == null) stringResource(R.string.vib_unknown) else null)
         if (v.rhythm != null) {
             val words = rhythmWords(v.rhythm)
             RhythmBar(v.rhythm, Modifier.fillMaxWidth().height(48.dp).semantics { contentDescription = words })
-        } else {
-            Footnote(stringResource(R.string.vib_unknown))
         }
-        if (v.id == null && v.rhythm != null) {
-            PillButton(
-                stringResource(R.string.band_save_to_band),
-                {
-                    onClose()
-                    vm.create(v.name, v.rhythm, null)
-                },
-                Modifier.fillMaxWidth(),
-                large = true,
-            )
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(
-                stringResource(R.string.vib_test),
-                { if (v.rhythm != null) vm.play(v.rhythm) else if (v.id != null) vm.playStored(v.events.firstOrNull() ?: APP_NOTIFICATION, v.id) },
-                style = PillStyle.TONAL,
-                icon = R.drawable.ic_play_arrow,
-            )
+        RowGroup {
+            row {
+                ListRow(
+                    stringResource(R.string.vib_test),
+                    onClick = { if (v.rhythm != null) vm.play(v.rhythm) else if (v.id != null) vm.playStored(v.events.firstOrNull() ?: APP_NOTIFICATION, v.id) },
+                    leading = { IconTile(R.drawable.ic_play_arrow) },
+                )
+            }
             // The app finds its own ready-made ones by their names.
-            if (v.id != null && v.preset == null) PillButton(stringResource(R.string.vib_rename), { renaming = true }, style = PillStyle.TONAL, icon = R.drawable.ic_edit)
-            PillButton(stringResource(R.string.alarms_delete), { deleting = true }, style = PillStyle.TONAL, icon = R.drawable.ic_delete_outline, content = Omb.colors.onRoseContainer)
+            if (v.id != null && v.preset == null) row { ListRow(stringResource(R.string.vib_rename), onClick = { renaming = true }, leading = { IconTile(R.drawable.ic_edit) }) }
         }
         if (v.rhythm == null) Footnote(stringResource(R.string.vib_test_stored))
+        if (v.id == null && v.rhythm != null) {
+            SheetFoot(stringResource(R.string.band_save_to_band), {
+                onClose()
+                vm.create(v.name, v.rhythm, null)
+            }) {
+                Delete { deleting = true }
+                Cancel(onClose)
+            }
+        } else {
+            Ways { Delete { deleting = true } }
+        }
     }
 
     if (renaming && v.id != null) {

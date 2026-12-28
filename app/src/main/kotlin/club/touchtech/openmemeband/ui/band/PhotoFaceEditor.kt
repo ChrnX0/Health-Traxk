@@ -69,8 +69,10 @@ import club.touchtech.openmemeband.protocol.features.FacePlace
 import club.touchtech.openmemeband.protocol.features.PhotoCrop
 import club.touchtech.openmemeband.protocol.features.PhotoFace
 import club.touchtech.openmemeband.protocol.features.PhotoTurns
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.Labelled
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
@@ -81,8 +83,6 @@ import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.switched
-import club.touchtech.openmemeband.ui.settings.ChoiceLabel
-import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlin.math.abs
 
@@ -351,10 +351,7 @@ private fun ClockPart(look: PhotoFace, vm: PhotoFaceViewModel) = Column(vertical
 private fun <T> List<Pair<T, Int>>.named(): List<Pair<T, String>> = map { (value, name) -> value to stringResource(name) }
 
 @Composable
-private fun Choice(@StringRes name: Int, options: @Composable () -> Unit) = Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    ChoiceLabel(stringResource(name))
-    options()
-}
+private fun Choice(@StringRes name: Int, options: @Composable () -> Unit) = Labelled(stringResource(name), Modifier.padding(horizontal = 16.dp), options)
 
 private val COLOURS = listOf(
     0xFFFFFFFF.toInt() to R.string.photo_face_white, 0xFFFFE082.toInt() to R.string.photo_face_yellow, 0xFFFFB74D.toInt() to R.string.photo_face_orange,

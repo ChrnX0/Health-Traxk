@@ -61,6 +61,7 @@ import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.BreathPattern
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.features.Vibration
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OwnWindow
@@ -69,13 +70,14 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.RowIconButton
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.workouts.clock
@@ -245,11 +247,10 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
                 val done = Wellbeing.Breathing(startedAt, seconds, pattern.name, before, after, medianOf(beats.filter { it.first < 30 }), medianOf(beats.filter { it.first >= seconds - 30 }))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Tension(stringResource(R.string.traxk_breath_after), after) { after = it }
-                    PillButton(stringResource(R.string.traxk_save), {
+                    SheetFoot(stringResource(R.string.traxk_save), {
                         WellbeingStore.save(context, done)
                         reset()
-                    }, Modifier.fillMaxWidth(), large = true)
-                    PillButton(stringResource(R.string.traxk_breath_discard), { reset() }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+                    }) { WayOut(stringResource(R.string.traxk_breath_discard)) { reset() } }
                 }
             }
         }

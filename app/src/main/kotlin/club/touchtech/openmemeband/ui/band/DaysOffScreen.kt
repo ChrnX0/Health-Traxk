@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -26,7 +25,10 @@ import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.MarkedDays
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Chevron
+import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.Delete
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -38,13 +40,13 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.settings.ChoicePills
-import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
@@ -242,7 +244,7 @@ private fun OwnDaysSheet(own: DaysOffStore.Own?, today: LocalDate, onSave: (Days
     val draft = DaysOffStore.Own(id, name.trim(), MarkedDays(from, to, works, everyYear))
 
     OmbSheet(onDismiss) {
-        Text(stringResource(if (own == null) R.string.daysoff_new else R.string.daysoff_edit), style = BandType.sheetTitle, color = Omb.colors.text)
+        SheetHead(stringResource(if (own == null) R.string.daysoff_new else R.string.daysoff_edit))
         ChoicePills(listOf(false, true).map { it to kindOf(works = it) }, works) { works = it }
         OmbField(stringResource(R.string.daysoff_name), name, { name = it }, max = NAME_MAX)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -250,13 +252,10 @@ private fun OwnDaysSheet(own: DaysOffStore.Own?, today: LocalDate, onSave: (Days
             PickerField(stringResource(R.string.daysoff_to), dayName(to), R.drawable.ic_calendar_today, { pickingTo = true }, Modifier.fillMaxWidth())
         }
         RowGroup { row { SwitchListRow(stringResource(R.string.daysoff_repeat), checked = everyYear) { everyYear = it } } }
-        SheetActions(
-            onDelete = if (own != null) ({ confirmDelete = true }) else null,
-            onCancel = onDismiss,
-            saveEnabled = draft != own,
-            save = stringResource(R.string.alarms_save),
-            onSave = { onSave(draft) },
-        )
+        SheetFoot(stringResource(R.string.alarms_save), { onSave(draft) }, enabled = draft != own) {
+            if (own != null) Delete { confirmDelete = true }
+            Cancel(onDismiss)
+        }
     }
 
     if (pickingFrom) {
