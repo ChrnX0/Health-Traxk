@@ -3,15 +3,6 @@
         <item quantity="one">%1$,d\u00A0location point in the export</item>
         <item quantity="other">%1$,d\u00A0location points in the export</item>
     </plurals>
-    <string name="traxk_sleep_compare_periods">Compare sleep periods</string>
-    <string name="traxk_sleep_compare_since">Starting %1$s</string>
-    <string name="traxk_sleep_compare_missing">Not enough nights: 3 with a measured length are needed, unusual ones not counted.</string>
-    <string name="traxk_sleep_compare_regularity">Your bedtime usually varies by %1$d\u00A0min (%2$s)</string>
-    <plurals name="traxk_sleep_compare_rested">
-        <item quantity="one">Rested on %1$d of %2$d rated morning</item>
-        <item quantity="other">Rested on %1$d of %2$d rated mornings</item>
-    </plurals>
-    <string name="traxk_sleep_compare_same_days">Uses up to %1$s per period and leaves unusual nights out.</string>
     <string name="traxk_band_morning_sync">Sync near wake-up time</string>
     <string name="traxk_band_morning_off">Schedule one extra sync for a connected band.</string>
     <string name="traxk_band_morning_time">Around\u00A0%1$s\u00A0· tap to change the time</string>
@@ -75,8 +66,6 @@
     <string name="traxk_sleep_diary_tired">Tired</string>
     <string name="traxk_sleep_diary_okay">Okay</string>
     <string name="traxk_sleep_diary_rested">Rested</string>
-    <string name="traxk_sleep_diary_building">Your answers stay in the diary. A comparison appears after three rested nights and three tired ones.</string>
-    <string name="traxk_sleep_diary_comparison">In the last 14\u00A0days you slept about %1$s when you woke up rested (%2$s) and %3$s when you woke up tired (%4$s).</string>
     <string name="traxk_sleep_briefing_section">On this phone</string>
     <string name="traxk_sleep_briefing_title">Morning sleep summary</string>
     <string name="traxk_sleep_briefing_subtitle">One notification from 7\u00A0AM to 2\u00A0PM when nighttime sleep has synced.</string>
@@ -144,7 +133,6 @@
     <string name="traxk_ai_told_data">Sleep session (JSON):</string>
     <string name="traxk_ai_sources">Sources:</string>
     <string name="traxk_sleep_pattern">Your sleep pattern</string>
-    <string name="traxk_sleep_pattern_history">Reference: %1$s over %2$s with recorded stages.</string>
     <string name="traxk_sleep_pattern_building">At least %1$d earlier nights with recorded stages are needed to compare your pattern.</string>
     <string name="traxk_sleep_pattern_unknown">This night is missing stage totals. Check the band’s sleep monitoring settings and review the next sync.</string>
     <string name="traxk_sleep_pattern_short">This night was %1$s shorter than usual. If short nights repeat, review your bedtime routine and allow more time for sleep.</string>

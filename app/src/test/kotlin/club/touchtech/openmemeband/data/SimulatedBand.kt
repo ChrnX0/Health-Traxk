@@ -286,6 +286,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     val fromPhone = BandFromPhone()
     val weather = BandWeather { code, name -> send(10, 3) { it.message(12, Fields().message(5, Fields().text(1, code).text(2, name))) } }
 
+    val music = BandMusic { subtype, body -> send(18, subtype, body = body) }
+
     /** Those of [apps] that are ours, once opened. */
     val miniApps = BandMiniApps(this)
 
@@ -746,6 +748,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         if (model == BAND_10 && "$type/$subtype" in setOf("8/0", "2/6", "12/1", "8/52")) return fromPhone.take("$type/$subtype", r)!!.invoke()
         (fromPhone.take("$type/$subtype", r) ?: weather.take("$type/$subtype", r))?.let { return write(type, subtype, change = it) }
         when ("$type/$subtype") {
+            "18/1" -> music.take(r)
             "2/1" -> send(type, subtype) { it.message(4, Fields().message(2, Fields().message(1, Fields().int(1, battery.levelPercent).int(2, if (battery.charging == true) 1 else 2)))) }
             "2/2" -> send(type, subtype) { it.message(4, Fields().message(3, Fields().text(1, serial).text(2, firmware).text(3, "").text(4, model))) }
             // A Band 10 never answers this one.

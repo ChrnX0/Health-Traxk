@@ -3,14 +3,17 @@
     python3 walk.py emulator-5554 days older.apk [--days 120]
     python3 walk.py emulator-5554 band [--out walk]
     python3 walk.py emulator-5554 walk newer.apk [--seconds 900] [--kills] [--look largest] [--mapping mapping.txt] [--out walk]
+    python3 walk.py emulator-5554 walk newer.apk --see 'Histórico > Sono · média por noite > Dia'
 
 The first installs a version and gives it made-up days. The second, once band.sh has put a band on the air, pairs the phone with it and goes
-through the app's setup. The third installs another version over the one that is there, as an update does, and goes through it.
+through the app's setup. The third installs another version over the one that is there, as an update does, and goes through it. The last goes
+straight to one page instead, and keeps pictures of it.
 """
 import argparse
 import datetime
 import os
 import re
+import shlex
 import shutil
 import socket
 import sqlite3
@@ -169,7 +172,7 @@ def hand(phone, does, out, **asked):
         # Each one has a key of its own, and Android doesn't put one over another.
         phone.adb("uninstall", WALK)
         print(phone.adb("install", "-t", "-g", build(Path(folder))).strip().splitlines()[-1], flush=True)
-    asked = " ".join(f"-e {name} '{what}'" for name, what in {"app": APP, **asked}.items())
+    asked = " ".join(f"-e {name} {shlex.quote(str(what))}" for name, what in {"app": APP, **asked}.items())
     said = []
     with subprocess.Popen([os.environ.get("ADB", "adb"), "-s", phone.serial, "shell", f"am instrument -w {asked} {WALK}/.{does}"],
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as doing:
@@ -215,8 +218,9 @@ def walked(phone, given, look):
         before = nights(stored(phone, folder))
         print("installed", update(phone, given.apk), flush=True)
         print("opens:", phone.open(), flush=True)
-        said = hand(phone, "Walk", given.out, tabs=",".join(TABS), seconds=given.seconds, kills=str(given.kills).lower())
-        broke = works(phone, given.out)
+        see = {"see": given.see} if given.see else {}
+        said = hand(phone, "Walk", given.out, tabs=",".join(TABS), seconds=given.seconds, kills=str(given.kills).lower(), **see)
+        broke = [] if given.see else works(phone, given.out)
         after = nights(stored(phone, folder))
         print(f"nights: {before} before, {after} after", flush=True)
     forgot = [*filter(None, map(forgotten, said))]
@@ -231,7 +235,8 @@ def walked(phone, given, look):
     stood = end and look == "turned" and int(end["lying"]) < 0.9 * int(end["pages"])
     if stood:
         print(f"\nTHE PHONE DID NOT STAY ON ITS SIDE: {end['lying']} of {end['pages']} pages were seen so", flush=True)
-    return end and after >= before and not forgot and not elsewhere and not broke and not stood
+    unseen = [line for line in said if line.startswith("NOT SEEN")]
+    return end and after >= before and not forgot and not elsewhere and not broke and not stood and not unseen
 
 
 def main():
@@ -242,6 +247,7 @@ def main():
     parser.add_argument("--days", type=int, default=120)
     parser.add_argument("--seconds", type=int, default=900)
     parser.add_argument("--kills", action="store_true", help="on each page Android closes the app, and it has to open there again")
+    parser.add_argument("--see", metavar="WAY", help="goes straight to this page instead, and keeps a picture of each part of it; more than one with ; between them")
     parser.add_argument("--look", choices=[*LOOKS, "day"], default="usual", help="how the phone is set; day: each day another one")
     parser.add_argument("--mapping", type=Path, help="what R8 wrote beside this APK, to say where in the code it closed")
     parser.add_argument("--out", type=Path, default=Path("walk"))

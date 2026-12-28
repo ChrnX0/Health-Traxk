@@ -20,6 +20,15 @@ on:
         type: choice
         options: [day, usual, largest, turned, tablet]
         default: day
+      older:
+        description: Which version the update goes over. Its own scripts make up the days, so "now" is for a page that needs what those of today make.
+        type: choice
+        options: [3 days ago, now]
+        default: 3 days ago
+      see:
+        description: 'Goes straight to this page and keeps pictures of it, instead of pressing everything: "Histórico > Sono · média por noite > Dia". More than one with ; between them.'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -61,7 +70,7 @@ jobs:
             git rev-list --first-parent HEAD^1 | tools/phone/published.sh older.apk
           else
             git rev-list --first-parent HEAD | tools/phone/published.sh newer.apk mapping.txt
-            git rev-list --first-parent --before='3 days ago' HEAD | tools/phone/published.sh older.apk
+            git rev-list --first-parent --before='${{ inputs.older || '3 days ago' }}' HEAD | tools/phone/published.sh older.apk
           fi
       - name: Start Android
         run: |
@@ -92,9 +101,11 @@ jobs:
         with:
           name: mapping
       - name: Walk through the app
+        env:
+          SEE: ${{ inputs.see }}
         run: |
           [ ! -d check ] || mv check/published/app-published.apk newer.apk
-          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --mapping mapping.txt --out walk ${{ inputs.check && '--seconds 150' || format('--seconds 1500 --kills --look {0}', inputs.look || 'day') }}
+          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --mapping mapping.txt --out walk ${SEE:+--see "$SEE"} ${{ inputs.check && '--seconds 150' || format('--seconds 1500 --kills --look {0}', inputs.look || 'day') }}
       - if: always()
         run: tail -20 emulator.log
       # What it saw: a picture and the texts of each page, what it pressed, and the log of Android.

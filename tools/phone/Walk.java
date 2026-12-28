@@ -27,7 +27,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Goes through the app as a person would who presses everything once, and says each page it opens and each time the app closes by itself.
+ * Goes through the app as a person would who presses everything once, and says each page it opens and each time the app closes by itself. Or
+ * goes straight to some pages, to show them.
  * walk.py installs both, starts it and judges what it says.
  */
 public class Walk extends Hand {
@@ -53,6 +54,8 @@ public class Walk extends Hand {
     private static final int LOST = -1;
 
     private List<String> tabs;
+    /** The ways to the pages that were asked for, when it isn't to press everything. */
+    private List<String> ways;
     private long until;
     private boolean kills;
     private PrintWriter trees;
@@ -73,11 +76,14 @@ public class Walk extends Hand {
     @Override
     String work() throws Exception {
         tabs = List.of(given.getString("tabs").split(","));
+        String see = given.getString("see", "").trim();
+        ways = see.isEmpty() ? List.of() : List.of(see.split("\\s*;\\s*"));
         until = SystemClock.elapsedRealtime() + Integer.parseInt(given.getString("seconds", "240")) * 1000L;
         kills = "true".equals(given.getString("kills"));
         long began = SystemClock.elapsedRealtime();
         trees = new PrintWriter(new File(out, "trees.txt"), "UTF-8");
-        walk();
+        if (ways.isEmpty()) walk();
+        else see();
         trees.close();
         try (PrintWriter all = new PrintWriter(new File(out, "pressed.txt"), "UTF-8")) {
             for (String one : pressed) all.println(one);
@@ -100,11 +106,37 @@ public class Walk extends Hand {
         }
     }
 
-    /** Opens the app anew, and in it the page at the end of the path. */
+    /** Goes straight to each page that was asked for, and keeps how it is from what was pressed last to its end. */
+    private void see() throws Exception {
+        for (String way : ways) {
+            List<String> path = List.of(way.split("\\s*>\\s*"));
+            if (!reach(path)) {
+                lost++;
+                say("NOT SEEN: " + way);
+                continue;
+            }
+            String here = name();
+            int part = 0;
+            do {
+                // What the page works out by itself, as what the beats of a night say, comes some moments after it.
+                still(4, 600);
+                pages.add(way + " " + ++part);
+                say("PAGE " + pages.size() + " " + here + ", part " + part + " <- " + way);
+                keep(here, path);
+            } while (part < 40 && down());
+        }
+    }
+
+    /** Presses everything on the page at the end of the path, once the app has opened anew. */
     private void go(List<String> path) throws Exception {
+        if (reach(path)) page(path, open.size());
+    }
+
+    /** Opens the app anew, and in it the page at the end of the path. Gives back whether it is there. */
+    private boolean reach(List<String> path) throws Exception {
         if (!open(path.get(0))) {
             say("TAB not found: " + path.get(0));
-            return;
+            return false;
         }
         open.clear();
         open.add(name());
@@ -113,13 +145,13 @@ public class Walk extends Hand {
             if (node == null) {
                 say("NOT found again: " + step + " <- " + String.join(" > ", path));
                 unfinished.values().remove(path);
-                return;
+                return false;
             }
             click(node);
-            if (gone(path) || !inApp()) return;
+            if (gone(path) || !inApp()) return false;
             if (where() == 0) open.add(name());
         }
-        page(path, open.size());
+        return true;
     }
 
     private AccessibilityNodeInfo find(String what) throws Exception {
@@ -183,10 +215,7 @@ public class Walk extends Hand {
         open.add(here);
         if (pages.add(here)) {
             say("PAGE " + pages.size() + " " + here + " <- " + String.join(" > ", path));
-            Bitmap picture = ui.takeScreenshot();
-            if (picture != null && picture.getWidth() > picture.getHeight()) lying++;
-            write(picture, String.format(Locale.ROOT, "%03d", pages.size()));
-            tree(here, path);
+            keep(here, path);
             unfinished.put(here, path);
         }
         if (depth > DEEPEST) return depth;
@@ -259,7 +288,8 @@ public class Walk extends Hand {
     /** Android closes the app while it isn't in front, as it does for want of memory, and the person comes back to it. */
     private int killed(String here, int depth, List<String> path) throws Exception {
         if (where() != depth || menu()) return depth;
-        still();
+        // What the last press asked for may still be on its way.
+        still(1, 0);
         boolean typed = type();
         // What the last press asked for may come only now, such as the phone's own page where a file is chosen.
         if (where() != depth) return back(depth);
@@ -300,14 +330,16 @@ public class Walk extends Hand {
         return at > 0 ? at : LOST;
     }
 
-    /** What the last press asked for may still be on its way: waits until two looks in a row find the same. */
-    private void still() {
-        List<String> before;
-        int looks = 0;
-        do {
-            before = seen();
+    /** Waits until so many looks in a row, with so many ms between them, find the page as it was. */
+    private void still(int looks, long apart) {
+        List<String> before = seen();
+        for (int look = 0, same = 0; look < 12 && same < looks; look++) {
+            SystemClock.sleep(apart);
             calm();
-        } while (!seen().equals(before) && ++looks < 8);
+            List<String> now = seen();
+            same = now.equals(before) ? same + 1 : 0;
+            before = now;
+        }
     }
 
     /** Keeps how a page was that came back other than it was, and how it is now. */
@@ -501,6 +533,14 @@ public class Walk extends Hand {
 
     private long left() {
         return until - SystemClock.elapsedRealtime();
+    }
+
+    /** Keeps how the page in front is, under the number of the last one opened: a picture, and its texts and buttons. */
+    private void keep(String here, List<String> path) throws Exception {
+        Bitmap picture = ui.takeScreenshot();
+        if (picture != null && picture.getWidth() > picture.getHeight()) lying++;
+        write(picture, String.format(Locale.ROOT, "%03d", pages.size()));
+        tree(here, path);
     }
 
     private void tree(String name, List<String> path) {
