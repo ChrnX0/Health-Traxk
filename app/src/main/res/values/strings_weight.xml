@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pages of the weight and of the body fat: the trend, how much it changed, what the weight is made of and how to weigh oneself. Where the numbers come from is in ScaleTrend. -->
+<resources>
+    <!-- The trend and how much it changed -->
+    <string name="wt_trend">Trend</string>
+    <string name="wt_down">Down</string>
+    <string name="wt_up">Up</string>
+    <string name="wt_same">No clear change</string>
+    <string name="wt_only_one">There’s no trend yet: that takes a weighing on another day.</string>
+    <string name="wt_a_week">about %1$s a week</string>
+    <string name="wt_a_month">about %1$s a month</string>
+    <string name="wt_no_difference">No difference since %1$s</string>
+    <string name="wt_from_to">From %1$s\u00A0to\u00A0%2$s since %3$s</string>
+    <string name="wt_may_be_water">A difference of up to %1$s can be just body water.</string>
+    <string name="wt_more_than_water">That’s more than %1$s, which is what body water can change by itself.</string>
+    <string name="wt_may_be_error">A difference of up to %1$s can be just the scale’s error.</string>
+    <string name="wt_more_than_error">That’s more than %1$s, which is how far off a home scale can be.</string>
+    <plurals name="wt_points">
+        <item quantity="one">%1$s\u00A0percentage point</item>
+        <item quantity="other">%1$s\u00A0percentage points</item>
+    </plurals>
+    <string name="wt_no_change_yet">The first weighing in this period was %1$s, and the change shows up once there is another at least two weeks later.</string>
+    <plurals name="wt_left_out">
+        <item quantity="one">%1$,d\u00A0weighing was left out: it’s far from the others and is likely somebody else’s.</item>
+        <item quantity="other">%1$,d\u00A0weighings were left out: they’re far from the others and are likely somebody else’s.</item>
+    </plurals>
+
+    <!-- The chart and the list -->
+    <string name="wt_each_day">Each day</string>
+    <string name="wt_each_week">Each week</string>
+    <string name="wt_tip_trend">trend\u00A0%1$s</string>
+    <string name="wt_with_fat">fat\u00A0%1$s</string>
+    <string name="wt_out">not in the trend</string>
+
+    <!-- What the weight is made of -->
+    <string name="wt_parts">Fat and lean mass</string>
+    <string name="wt_fat">Fat</string>
+    <string name="wt_share">%1$s of the weight</string>
+    <string name="wt_same_since">no clear change since %1$s</string>
+    <string name="wt_lean_is">Lean mass is all the rest: muscle, bone, organs and water.</string>
+    <string name="wt_parts_margin">The scale alone can be off by up to %1$s of fat and %2$s of lean mass.</string>
+
+    <!-- How to weigh oneself -->
+    <string name="wt_how">How to weigh yourself</string>
+    <string name="wt_how_same">Always do it at the same time and in the same way. The easiest is in the morning, after using the bathroom and before eating.</string>
+    <string name="wt_how_wait">After eating, wait 2\u00A0hours. Don’t weigh yourself right after a bath, a sauna, hard exercise, alcohol or a lot of water: the water in your body changes, and the fat worked out from it is further off.</string>
+    <string name="wt_how_often">One day alone says little. For the trend, once a week is enough.</string>
+    <string name="wt_how_implant">With a pacemaker or another implanted device, don’t use a scale that measures fat: it passes a weak electric current through the body.</string>
+
+    <!-- How the trend is worked out -->
+    <string name="wt_calc_first">The first weighing of each day counts and, if you repeat it within 10\u00A0minutes, the middle one. Before %1$s it’s still the day before.</string>
+    <string name="wt_calc_trend" formatted="false">The trend is an average in which each day weighs 10% less than the day after it. When you weigh yourself every day, the last week makes half of it.</string>
+    <string name="wt_calc_water" formatted="false">Body water alone can change the weight by about 1\u00A0kg from one day to the next. So a change is only told as a real one when it’s more than 2% of the weight, or 3% with fewer than three days with a weighing in four weeks. Even so, with a steady weight, up to 5 in 100\u00A0days show a change that didn’t happen.</string>
+    <string name="wt_calc_fat">A home scale doesn’t measure fat: it works it out from a weak current that passes through the feet, and can be several points away from a laboratory. What counts is the change over months, when it’s more than 2.6\u00A0percentage points, or 4 with few weighings.</string>
+    <string name="wt_calc_out" formatted="false">A weighing more than 5% away from the others of the two weeks around it is left out: it’s likely somebody else’s.</string>
+    <string name="wt_calc_scales">Two scales may not show the same. If you use more than one, choose just one at the top of the page to see its trend.</string>
+</resources>

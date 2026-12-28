@@ -1,10 +1,12 @@
 package club.touchtech.openmemeband.ui
 
+import androidx.health.connect.client.records.BasalMetabolicRateRecord
 import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Mass
+import androidx.health.connect.client.units.Power
 import androidx.health.connect.client.units.Pressure
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.FakeHealthConnect
@@ -45,6 +47,8 @@ class OwnMeasurementsTest : RealOmron() {
     )
 
     private fun weight(at: Long, kg: Double) = WeightRecord(Instant.ofEpochSecond(at), null, Mass.kilograms(kg), Metadata.manualEntry("w$at", 1))
+
+    private fun burn(at: Long, kcal: Double) = BasalMetabolicRateRecord(Instant.ofEpochSecond(at), null, Power.kilocaloriesPerDay(kcal), Metadata.manualEntry("b$at", 1))
 
     /** What other apps wrote comes in, as when the app is opened again. */
     private fun fetch() = runBlocking { app.features.health.readOthers(background = false, minGapSeconds = 0L) }
@@ -215,7 +219,8 @@ class OwnMeasurementsTest : RealOmron() {
             assertSees(weight)
             assertEquals("the weight at the top of its page", weight, written().first { it.endsWith(" kg") })
             assertEquals("and in the list", weight, records().first { it.endsWith(" kg") })
-            assertEquals("and the last in the chart", weight, tips("Peso").last().substringAfter(" · "))
+            // The first weighing of a day is the one that counts, and two in the morning is still the day before.
+            assertEquals("and the last in the chart", "79,9 kg", tips("Peso").last().split(" · ")[1])
             back()
         }
     }
@@ -259,7 +264,7 @@ class OwnMeasurementsTest : RealOmron() {
         fetch()
         go(Route.OtherAppMetric("weight"))
         assertSees("Todos juntos")
-        fun list(vararg said: String) = records().let { all -> all.filter { it.endsWith(" kg") } to said.map { name -> all.count { it == name } } }
+        fun list(vararg said: String) = records().let { all -> all.filter { it.endsWith(" kg") } to said.map { name -> all.count { it.startsWith(name) } } }
         fun kilos(back: IntRange) = back.map { "8$it,0 kg" }
         assertEquals("each says who measured it", kilos(1..6) to listOf(3, 3), list("Balança Omron", OFFICIAL_NAME))
         tap("Como é calculado")
@@ -308,13 +313,13 @@ class OwnMeasurementsTest : RealOmron() {
         paired(scale)
         open(height = 6_000)
         fetch()
-        go(Route.OtherAppMetric("weight"))
+        go(Route.OtherAppMetric("bmr"))
         assertSees("Nada gravado neste período.")
         assertGone("O registro mais recente é de")
-        wrote("com.scale", weight(at("00:01", back = 60), 81.6))
+        wrote("com.scale", burn(at("00:01", back = 60), 1_700.0))
         fetch()
         assertSees(newest(back = 60))
-        scale.weigh(0, today("00:01").minusDays(40), 81.0)
+        scale.weigh(0, today("00:01").minusDays(40), 81.0, bmr = 1_712)
         reads(scale)
         assertSees(newest(back = 40))
     }
