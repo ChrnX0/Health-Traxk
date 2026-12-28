@@ -58,6 +58,8 @@ class CallAlerts(
     private val lets: (String?, Boolean) -> Boolean = { _, _ -> true },
     /** Whether a band is registered with Android, which otherwise opens no page of another app for this one. */
     private val registered: () -> Boolean = { CompanionLink.any(context) },
+    /** Has the phone look for a band that is out of reach: it may be back by now. */
+    private val seek: () -> Unit = {},
 ) {
     /** All that ring now, on the phone's own line and in other apps. */
     private val ringing = RingingCalls<AppCall>()
@@ -331,7 +333,10 @@ class CallAlerts(
             // The sound was taken for the one before. The phone that rings without a number may turn out to be an app's call: the same one.
             val same = before?.ofAnApp == true
             if (before != null && !same) soundAgain()
-            if (next != null && !same) calls++
+            if (next != null && !same) {
+                calls++
+                seek()
+            }
         }
         if (next == null) closeScreen() else if (!muted) show(next)
         main.removeCallbacks(lookAgain)

@@ -106,8 +106,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         combine(context.lastSeen.value, manager.settings.settings) { seen, saved -> seen.model ?: BandSupport.modelFromName(saved.band?.name, saved.band == null) },
         onAnswer = ::rememberAnswer,
     )
-    val notifications = NotificationForwarder(context, connection, current, ::ruleLets, yes = { question, day -> WristClock.record(context, question, day, yes = true) })
-    val calls = CallAlerts(context, connection, current, ::ruleLetsCall)
+    val notifications = NotificationForwarder(
+        context, connection, current, ::ruleLets, yes = { question, day -> WristClock.record(context, question, day, yes = true) }, seek = manager::lookSoon,
+    )
+    val calls = CallAlerts(context, connection, current, ::ruleLetsCall, seek = manager::lookNow)
     internal val rests = RestAlert(context, scope, notifications)
     val find = FindAndSilent(context, connection, scope, current)
     val settingMemory = SettingMemory(context, scope, manager.settings.settings.map { it.band?.address })

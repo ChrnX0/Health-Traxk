@@ -29,7 +29,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class BandManager(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val nudges = Channel<Unit>(Channel.CONFLATED)
+
+    /** Each asks for one more try, so many milliseconds after the last one began. */
+    private val nudges = Channel<Long>(Channel.CONFLATED)
 
     /** Someone has the app open. */
     @Volatile
@@ -70,7 +72,7 @@ class BandManager(private val context: Context) {
     fun onAppOpened() {
         looking = true
         resumeIfEnabled()
-        onPhoneInHand()
+        lookNow()
     }
 
     fun onAppLeft() {
@@ -78,11 +80,16 @@ class BandManager(private val context: Context) {
     }
 
     /**
-     * The phone's screen went on. After a while apart the tries are minutes away from each other, and the band may be back
-     * on the wrist since the last one. This is one more try: if it fails, the wait goes on growing as before.
+     * The phone's screen went on, or a call rings, which it does for half a minute. After a while apart the tries are minutes away from
+     * each other, and the band may be back in reach since the last one. This is one more, and those to come stay where they were.
      */
-    fun onPhoneInHand() {
+    fun lookNow() {
         if (link.value is LinkState.Waiting) nudge()
+    }
+
+    /** A message waits for the band. The same, but once a minute at most: a chat goes on and on, and each try takes five seconds of radio. */
+    fun lookSoon() {
+        if (link.value is LinkState.Waiting) nudges.trySend(MESSAGE_MS)
     }
 
     /**
@@ -111,9 +118,9 @@ class BandManager(private val context: Context) {
         reporters += reporter
     }
 
-    /** Skip the current backoff wait and try now, e.g. when the band or Bluetooth comes back. */
+    /** Try now, e.g. when the band or Bluetooth comes back, without waiting for the time of the next try. */
     fun nudge() {
-        nudges.trySend(Unit)
+        nudges.trySend(0)
     }
 
     /** Runs until the background connection is turned off or the band/key are removed. */
@@ -139,6 +146,8 @@ class BandManager(private val context: Context) {
     @SuppressLint("MissingPermission") // checked at the top of each attempt
     private suspend fun connectLoop(target: Target) {
         var failures = 0
+        /** The time of the next try, on the clock that goes on while the phone sleeps. One made before it, for a nudge, doesn't change it. */
+        var due = 0L
         connection.showWaiting(lastError = null, retryAtMillis = null)
         while (true) {
             if (!PairedDevices.hasPermission(context)) return stopWith(LinkError.NO_PERMISSION)
@@ -159,20 +168,25 @@ class BandManager(private val context: Context) {
             history.record(outcome, SystemClock.elapsedRealtime() - started)
             if (outcome.error.isFatal) return stopWith(outcome.error)
 
-            failures = if (outcome.reachedReady) 0 else failures + 1
-            val wait = BACKOFF_MS[minOf(failures, BACKOFF_MS.lastIndex)].coerceAtMost(if (looking) LOOKING_MS else Long.MAX_VALUE)
-            connection.note("Retrying in ${wait / 1000} s")
-            connection.showWaiting(outcome.error, System.currentTimeMillis() + wait)
-            waitOrNudge(wait)
+            val now = SystemClock.elapsedRealtime()
+            if (outcome.reachedReady || now >= due) {
+                failures = if (outcome.reachedReady) 0 else failures + 1
+                due = now + BACKOFF_MS[minOf(failures, BACKOFF_MS.lastIndex)]
+            }
+            if (looking) due = minOf(due, now + LOOKING_MS)
+            connection.note("Retrying in ${(due - now) / 1000} s")
+            connection.showWaiting(outcome.error, System.currentTimeMillis() + due - now)
+            waitOrNudge(due, started)
         }
     }
 
-    /** Counts the time the phone sleeps as well, like [delayWithSleep], and ends early when someone wants to go on now. */
-    private suspend fun waitOrNudge(millis: Long) {
-        val until = SystemClock.elapsedRealtime() + millis
+    /** Counts the time the phone sleeps as well, like [delayWithSleep], and ends early when a nudge wants it: the last try [began] then. */
+    private suspend fun waitOrNudge(due: Long, began: Long) {
+        var until = due
         while (true) {
             val left = until - SystemClock.elapsedRealtime()
-            if (left <= 0 || withTimeoutOrNull(minOf(left, LOOK_MS)) { nudges.receive() } != null) return
+            if (left <= 0) return
+            withTimeoutOrNull(minOf(left, LOOK_MS)) { nudges.receive() }?.let { until = minOf(until, began + it) }
         }
     }
 
@@ -191,6 +205,9 @@ class BandManager(private val context: Context) {
         /** After a drop from a working link, retry fast; after repeated failures, back off to 5 min. */
         val BACKOFF_MS = longArrayOf(3_000, 10_000, 30_000, 60_000, 120_000, 300_000)
         const val BLUETOOTH_POLL_MS = 30_000L
+
+        /** From one try to the next while messages come. */
+        const val MESSAGE_MS = 60_000L
 
         /** The longest wait while the app is open: the band may be on its way back, and its values stand still until then. */
         const val LOOKING_MS = 30_000L
