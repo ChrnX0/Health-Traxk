@@ -2,6 +2,8 @@ package club.touchtech.openmemeband.features
 
 import android.app.Application
 import android.app.Notification
+import android.app.Notification.Metric
+import android.app.Notification.Metric.TimeDifference
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -12,13 +14,19 @@ import android.content.pm.PackageInfo
 import android.media.session.MediaSession
 import android.os.Bundle
 import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.NotificationListenerService.Ranking
 import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat
 import club.touchtech.openmemeband.data.HiddenNotices
 import club.touchtech.openmemeband.protocol.features.LiveWords
 import club.touchtech.openmemeband.service.Android17Runner
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -173,6 +181,35 @@ class LiveReadingTest : PhoneNotices() {
         assertNull(read(notice { setCategory(Notification.CATEGORY_NAVIGATION) }))
     }
 
+    private fun figures(vararg each: Metric, stays: Boolean = true, change: Notification.Builder.() -> Unit = {}) =
+        notice("Corrida", null) { setOngoing(stays).setStyle(Notification.MetricStyle().setMetrics(each.toList())).change() }
+
+    @Test
+    fun `the figures of Android 17`() {
+        val distance = Metric(Metric.FixedFloat(3.25f, "km", 1, 2), "Distância")
+        val run = figures(distance, Metric(Metric.FixedInt(1979), "Passos"), Metric(Metric.FixedText("5:12", "/km"), "Ritmo"), Metric(Metric.FixedInt(142), "bpm"))
+        assertEquals("three, as many as Android shows", LiveWords("Corrida", "", listOf("Distância: 3,25\u00A0km", "Passos: 1.979", "Ritmo: 5:12\u00A0/km")), wordsOf(run))
+        assertNull("a report, which doesn't stay", read(figures(distance, stays = false)))
+        val chip = figures(Metric(Metric.FixedInt(142), "bpm")) { setShortCriticalText("142") }
+        assertEquals("the figure says more than the status bar", "Bpm: 142", wordsOf(chip)?.lines?.text)
+    }
+
+    @Test
+    fun `figures that are a time`() {
+        fun told(value: Metric.MetricValue) = read(figures(Metric(value, "Tempo")))!!.words.extras.singleOrNull()
+        assertEquals("Tempo: até 10:12", told(TimeDifference.forTimer(Instant.ofEpochMilli(at(10, 12)), TimeDifference.FORMAT_CHRONOMETER)))
+        assertEquals("Tempo: desde 09:40", told(TimeDifference.forStopwatch(Instant.ofEpochMilli(at(9, 40)), TimeDifference.FORMAT_ADAPTIVE)))
+        val sinceStart = SystemClock.elapsedRealtime()
+        assertEquals("Tempo: até 10:12", told(TimeDifference.forTimer(sinceStart + 12 * 60_000, TimeDifference.FORMAT_CHRONOMETER)))
+        assertEquals("Tempo: desde 09:40", told(TimeDifference.forStopwatch(sinceStart - 20 * 60_000, TimeDifference.FORMAT_CHRONOMETER)))
+        assertEquals("it stands still", "Tempo: 12:05", told(TimeDifference.forPausedTimer(Duration.ofSeconds(725), TimeDifference.FORMAT_CHRONOMETER)))
+        assertEquals("Tempo: 1:12:05", told(TimeDifference.forPausedStopwatch(Duration.ofSeconds(4325), TimeDifference.FORMAT_ADAPTIVE)))
+        assertEquals("Tempo: 16:30", told(Metric.FixedTime(LocalTime.of(16, 30))))
+        assertEquals("Tempo: 25\u00A0dez.", told(Metric.FixedDate(LocalDate.of(2026, 12, 25))))
+        assertEquals("Tempo: 2\u00A0jan. 2027", told(Metric.FixedDate(LocalDate.of(2027, 1, 2))))
+        assertNull("a timer that ended", told(TimeDifference.forTimer(Instant.ofEpochMilli(at(9, 59)), TimeDifference.FORMAT_CHRONOMETER)))
+    }
+
     @Test
     fun `one that stays on the phone and makes it sound`() {
         assertNotNull(read(notice { setOngoing(true) }, sounds = true))
@@ -284,5 +321,12 @@ class LiveReadingOnOlderAndroidTest : PhoneNotices() {
         val clock = notice { setOngoing(true).setUsesChronometer(true).setChronometerCountDown(true).setWhen(at(10, 12)) }
         assertEquals(LiveWords("Pedido a caminho", "Chega em 12 min", listOf("até 10:12")), wordsOf(clock))
         assertNull(read(notice()))
+    }
+
+    @Test
+    fun `the figures of Android 17 come from newer apps`() {
+        val style = NotificationCompat.MetricStyle().addMetric(NotificationCompat.Metric(NotificationCompat.Metric.FixedInt(142), "bpm"))
+        val run = NotificationCompat.Builder(context, "c").setSmallIcon(1).setContentTitle("Corrida").setOngoing(true).setStyle(style).build()
+        assertEquals(LiveWords("Corrida", "", listOf("bpm: 142")), wordsOf(run))
     }
 }
