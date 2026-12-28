@@ -174,7 +174,7 @@ private fun ReadinessTrendCard(t: Trends, r: ReadinessSnapshot, onInfo: () -> Un
             Text(score.value.toString(), style = tileFigure, color = c.text)
         }
         val colors = Readiness.Level.entries.associateWith { readinessColor(it) }
-        if (r.days.count { it != null } > 1) TrendBars(t, t.bars(r.days), title, c.primary, { it / 100f }, color = { colors.getValue(Readiness.level(it)) })
+        if (r.days.any { it != null }) TrendBars(t, t.bars(r.days), title, c.primary, { it / 100f }, color = { colors.getValue(Readiness.level(it)) })
         Meta(dayWord(r.latest.date, locale) + (r.weekAvg?.let { "\u00A0· " + stringResource(R.string.trends_readiness_week, it) } ?: ""), c.textSecondary)
         Meta(readinessReason(score.reason), c.text)
         Meta(stringResource(R.string.trends_readiness_note), c.textSecondary)
@@ -226,7 +226,7 @@ private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
             TileTitle(R.drawable.ic_nav_trends, title, iconTint = c.primary, labelColor = c.text)
             Text(if (f.form > 0) "+${f.form}" else f.form.toString(), style = tileFigure, color = c.text)
         }
-        if (f.fitnessDays.count { it != null } > 1) {
+        if (f.fitnessDays.any { it != null }) {
             val n = f.fitnessDays.size
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ChartScrub(
@@ -348,7 +348,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
                 FigureUnit(stringResource(R.string.trends_hrv_unit), Modifier.alignByBaseline())
             }
         }
-        if (h.days.count { it != null } > 1) TrendBars(t, bars, title, c.heart, { it / max }) { "$it\u00A0" + stringResource(R.string.trends_hrv_unit) }
+        if (h.days.any { it != null }) TrendBars(t, bars, title, c.heart, { it / max }) { "$it\u00A0" + stringResource(R.string.trends_hrv_unit) }
         val night = if (h.date == currentDate()) {
             stringResource(R.string.sleep_last_night)
         } else {
@@ -376,7 +376,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
 /**
  * A card with a [figure] and no chart, which has its line for itself or [shared] with another. For itself it begins as the other cards do; beside
  * another the "?" stands on the figure's line, because on the title's it takes the room that its longest word needs. All of it but the "?" [opens]
- * the page of the metric, if there is one.
+ * the page of the metric, if there is one: then the end of the title's line is for the arrow.
  */
 @Composable
 private fun FigureCard(
@@ -384,9 +384,9 @@ private fun FigureCard(
     notes: @Composable () -> Unit,
 ) {
     val c = Omb.colors
-    if (!shared) {
-        Card(c.surfaceContainer, modifier, opens) {
-            TopWithLevel(title, onInfo, withCard = opens != null) {
+    if (!shared && opens == null) {
+        Card(c.surfaceContainer, modifier) {
+            TopWithLevel(title, onInfo) {
                 TileTitle(icon, title, iconTint, c.text)
                 figure()
             }
@@ -398,7 +398,7 @@ private fun FigureCard(
                 .then(if (opens != null) Modifier.clickable(onClick = opens) else Modifier.saidAsOne()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TileTitle(icon, title, iconTint, c.text)
+            TileTitle(icon, title, iconTint, c.text, opens = opens != null)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { figure() }
                 InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)

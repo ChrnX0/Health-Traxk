@@ -409,6 +409,17 @@ class RestAlertTest : RealUse() {
         assertNoRest()
     }
 
+    /** A phone that was switched off has forgotten what was to wake it up. */
+    @Test
+    fun `after the phone restarted it still tells that the rest is over`() {
+        session()
+        set("Supino reto")
+        assertRests(90)
+        closedByAndroid { app.getSystemService(AlarmManager::class.java).cancel(alarm()!!.operation!!) }
+        connected()
+        assertRests(90)
+    }
+
     @Test
     fun `a workout that ended while the app was closed takes its rest along`() {
         band.counters = SimulatedBand.Counters(4_000, 210, 112, 5)

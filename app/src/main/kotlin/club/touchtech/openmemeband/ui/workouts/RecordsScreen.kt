@@ -154,7 +154,7 @@ private fun Latest(at: Long, what: String, cells: @Composable () -> Unit, onOpen
     Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).clickable(onClick = onOpen).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
 ) {
-    CardHead(stringResource(R.string.records_latest), dayName(at), R.drawable.ic_trophy, Omb.colors.energy)
+    CardHead(stringResource(R.string.records_latest), dayName(at), R.drawable.ic_trophy, Omb.colors.energy, opens = true)
     Text(what, style = Omb.text.body, color = Omb.colors.textSecondary)
     cells()
 }

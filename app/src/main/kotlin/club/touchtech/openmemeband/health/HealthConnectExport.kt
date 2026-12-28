@@ -607,9 +607,10 @@ class HealthConnectExport internal constructor(
     private suspend fun writeMeasured(kind: ExternalKind, device: Device, version: Long, force: Boolean, since: Long, sure: Boolean): Int {
         val rows = store.ownRows(kind.key, 0, Long.MAX_VALUE).associateBy(HealthConnectExtras::id)
         val made = HealthConnectExtras.measured(rows.values.toList(), version / 1000) { Metadata.activelyRecorded(device, "health-traxk-$it", version) }
-        val (sent, onlyHere) = listOf(kind.key, kind.key + ASKED).map { list ->
-            store.sent(list, 0, Long.MAX_VALUE).filter { it.install == access.installation && it.uid != THEIRS }.mapTo(HashSet()) { it.id }
-        }
+        fun noted(list: String, which: (SentRecord) -> Boolean) =
+            store.sent(list, 0, Long.MAX_VALUE).filter { it.install == access.installation && which(it) }.mapTo(HashSet()) { it.id }
+        val sent = noted(kind.key) { it.uid != null }
+        val onlyHere = noted(kind.key + ASKED) { it.uid != THEIRS }
         val held = held(kind.key, kind.type, made.filterNot { it.id in sent && it.id in onlyHere }, since) { from, to ->
             others(kind.type, from, to, sure, kind::row)?.let { Measurements(kind.key, it) }?.let { theirs -> { made -> rows.getValue(made.id) in theirs } }
         }
@@ -664,8 +665,8 @@ class HealthConnectExport internal constructor(
         if (gone.isNotEmpty()) {
             val taken = withdraw(client, type, gone.map { "health-traxk-$it" }).mapTo(HashSet()) { it.removePrefix("health-traxk-") }
             store.putSent(kind, emptyList(), gone.filter { it in taken })
-            // What is looked at whole is looked at again anyway.
-            if (to < Long.MAX_VALUE) (gone - taken).forEach { store.queueDayExport(sent.getValue(it).start) }
+            // Without a word of it, nothing would be sent until something else changes.
+            (gone - taken).forEach { store.queueDayExport(sent.getValue(it).start) }
         }
         val due = wanted.values.filter { m -> force || sent[m.id]?.let { it.hash == m.hash && it.install == access.installation } != true }
         var went = 0
@@ -681,6 +682,8 @@ class HealthConnectExport internal constructor(
                 }
             }
             if (going.isEmpty()) continue
+            // Written down before they go, as what still has to: the app closed right after, nobody would know of them once they are deleted here.
+            store.putSent(kind, going.map { (m, _) -> SentRecord(m.id, m.start, m.hash.inv(), sent[m.id]?.uid, access.installation) })
             val uids = client.insertRecords(going.map { it.second }).recordIdsList
             store.putSent(kind, going.mapIndexed { i, (m, _) -> SentRecord(m.id, m.start, m.hash, uids.getOrNull(i), access.installation) })
             went += going.size

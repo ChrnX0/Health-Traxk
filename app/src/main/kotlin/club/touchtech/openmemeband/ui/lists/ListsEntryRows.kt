@@ -10,7 +10,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.protocol.features.EmergencySos
-import club.touchtech.openmemeband.ui.alerts.Chevron
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.nav.Route

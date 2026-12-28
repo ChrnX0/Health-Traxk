@@ -283,7 +283,7 @@
         <item quantity="other">%d\u00A0estilos</item>
     </plurals>
     <string name="band_find_phone_silent">Tocando mesmo com o celular no silencioso</string>
-    <string name="band_find_stop">Parar de vibrar</string>
+    <string name="band_find_stop">Parar</string>
     <string name="band_full">A pulseira está cheia: cabem até %1$d.</string>
     <string name="band_here">Aqui\u00A0· %1$s</string>
     <string name="band_how_to">Como fazer</string>
@@ -461,7 +461,6 @@
     <string name="bandsettings_perm_loc_title">Permitir localização aproximada</string>
     <string name="bandsettings_perm_loc_why1">Sem precisar buscar sua cidade</string>
     <string name="bandsettings_perm_loc_why2">Pode acompanhar você em viagens</string>
-    <string name="bandsettings_place_active">Em uso</string>
     <string name="bandsettings_place_blocked">O app não tem acesso à localização. Permita em Informações do app ou busque uma cidade.</string>
     <string name="bandsettings_place_current_fallback">Localização atual</string>
     <string name="bandsettings_place_fixed_sub">Local fixo</string>
@@ -558,7 +557,7 @@
     <string name="fa_remove_app_q">Remover “%1$s” da pulseira?</string>
     <string name="fa_use">Usar</string>
     <string name="feat_choose_apps">Escolher apps</string>
-    <string name="feat_find_band">Encontrar pulseira</string>
+    <string name="feat_find_band">Encontrar</string>
     <string name="feat_wearing_clip">Clipe</string>
     <string name="feat_wearing_necklace">Colar</string>
     <string name="feat_wearing_wrist">Pulseira</string>

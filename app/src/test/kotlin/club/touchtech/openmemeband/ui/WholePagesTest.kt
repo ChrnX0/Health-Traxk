@@ -43,7 +43,8 @@ class WholePagesTest : WholeTexts() {
         show()
         go(Tab.TRENDS)
         assertEquals(listOf("Tempo de", "recuperação"), lines("Tempo de recuperação"))
-        assertEquals(listOf("VO₂ máximo"), lines("VO₂ máximo"))
+        // Beside the arrow it lacks a hair for one line, and its neighbour has two as well.
+        assertEquals(listOf("VO₂", "máximo"), lines("VO₂ máximo"))
         another()
         show("en-rUS")
         go(Tab.TRENDS)

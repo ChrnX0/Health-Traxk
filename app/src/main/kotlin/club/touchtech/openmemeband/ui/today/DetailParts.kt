@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.OnFirstLine
 import club.touchtech.openmemeband.ui.components.TextWithIcon
@@ -135,7 +136,7 @@ fun SettingsLink(@DrawableRes icon: Int, title: String, subtitle: String, onClic
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Icon(painterResource(icon), null, Modifier.size(22.dp), tint = c.primary)
-        TextWithSide(Modifier.weight(1f), gap = 14.dp, side = { Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp), tint = c.text) }) {
+        TextWithSide(Modifier.weight(1f), gap = 14.dp, side = { Chevron() }) {
             Column {
                 WholeText(title, style = Omb.text.rowTitle, color = c.text)
                 WholeText(subtitle, style = Omb.text.rowSub, color = c.textSecondary)

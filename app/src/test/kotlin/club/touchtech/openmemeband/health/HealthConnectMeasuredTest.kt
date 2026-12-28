@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronReading
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -28,6 +29,10 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import kotlin.reflect.KClass
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -243,6 +248,59 @@ class HealthConnectMeasuredTest {
         assertEquals("Health Connect counts each time it is asked", 0, asked)
     }
 
+    /** Android closes the app as Health Connect is asked to take a weighing. It does so all the same, if it was [heard], and nobody here knows. */
+    private suspend fun closedAsItGoes(heard: Boolean) = coroutineScope {
+        val job = launch(start = CoroutineStart.LAZY) { export.export() }
+        connect.onCall = { call ->
+            if (call.sends.any { "weight" in it }) {
+                job.cancel()
+                if (!heard) throw CancellationException()
+            }
+        }
+        job.join()
+        connect.onCall = {}
+        export = HealthConnectExport(app, store, connect).apply { enabled = true }
+    }
+
+    private fun deleteWeighing() = store.deleteOmron(OmronModel.SCALE, store.bodyReadings(0, Long.MAX_VALUE).single().id)
+
+    @Test
+    fun `one deleted after the app was closed as it went is taken back too`() = runBlocking {
+        put(weighing(ago(1)))
+        closedAsItGoes(heard = true)
+        assertEquals(listOf(ago(1).moment), times<WeightRecord>())
+        deleteWeighing()
+        export.export()
+        assertEquals(emptyList<Instant>(), times<WeightRecord>())
+    }
+
+    @Test
+    fun `one that never got there for the app was closed goes the next time, unless another app has it by then`() = runBlocking {
+        put(weighing(ago(1)))
+        closedAsItGoes(heard = false)
+        assertEquals(emptyList<Instant>(), times<WeightRecord>())
+        othersHave(theirWeight(ago(1), 80.05))
+        export.export()
+        assertEquals(emptyList<Instant>(), times<WeightRecord>())
+        put(weighing(ago(3), 8))
+        closedAsItGoes(heard = false)
+        export.export()
+        assertEquals(listOf(ago(3).moment), times<WeightRecord>())
+    }
+
+    @Test
+    fun `what Health Connect would not let go is taken back the next time, with nothing new to send`() = runBlocking {
+        put(weighing(ago(90)))
+        export.export()
+        deleteWeighing()
+        connect.onCall = { if (it.takesBack.isNotEmpty()) throw IOException() }
+        export.exportAutomatically(hasPending = true)
+        assertEquals(listOf(ago(90).moment), times<WeightRecord>())
+        connect.onCall = {}
+        export.exportAutomatically(hasPending = false)
+        assertEquals(emptyList<Instant>(), times<WeightRecord>())
+    }
+
     // --- what another app already has ---
 
     /** The made-up client keeps one record under each name of an app, whatever its kind. */
@@ -346,6 +404,17 @@ class HealthConnectMeasuredTest {
         assertEquals(1 to 1, times<WeightRecord>().size to times<BloodPressureRecord>().size)
         export.export(full = true)
         assertEquals(1 to 1, times<WeightRecord>().size to times<BloodPressureRecord>().size)
+    }
+
+    @Test
+    fun `once there it stays, though the app was closed as it was corrected and another app has the same by then`() = runBlocking {
+        put(weighing(ago(1)))
+        export.export()
+        store.writableDatabase.execSQL("UPDATE body_readings SET kg = 80.55")
+        closedAsItGoes(heard = false)
+        othersHave(theirWeight(ago(1), 80.55))
+        export.export()
+        assertEquals(listOf(80.55), connect.there<WeightRecord>().map { it.weight.inKilograms })
     }
 
     @Test

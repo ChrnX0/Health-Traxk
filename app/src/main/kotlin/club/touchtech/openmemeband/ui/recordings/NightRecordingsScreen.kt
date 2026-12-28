@@ -23,6 +23,7 @@ import club.touchtech.openmemeband.protocol.features.SleepTrackingSettings
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.components.CARD_GAP
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Indicator
@@ -156,7 +157,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
 private fun NightRow(night: KeptRecording, onClick: () -> Unit) {
     val facts = nightFacts(night)
     val open = night.head?.finished != true
-    ListRow(nightName(night), if (open) stringResource(R.string.today_sub, facts, stringResource(R.string.rec_row_open)) else facts, onClick = onClick)
+    ListRow(nightName(night), if (open) stringResource(R.string.today_sub, facts, stringResource(R.string.rec_row_open)) else facts, onClick = onClick, trailing = { Chevron() })
 }
 
 /** When the switch was turned on from this phone, Unix milliseconds; null when what was last asked of the band is to be off. */

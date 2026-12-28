@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +36,7 @@ import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.AdaptiveFields
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -132,12 +131,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                     RowGroup {
                         LifeMode.entries.forEach { m ->
                             row {
-                                ListRow(
-                                    stringResource(LifeModeSwitch.name(m)), stringResource(m.about()),
-                                    Modifier.selectable(selected = m == mode, role = Role.RadioButton) { mode = m },
-                                    leading = { IconTile(m.icon()) },
-                                    trailing = { if (m == mode) Icon(painterResource(R.drawable.ic_check_circle), null, tint = Omb.colors.primary) },
-                                )
+                                ChoiceRow(stringResource(LifeModeSwitch.name(m)), m == mode, stringResource(m.about()), leading = { IconTile(m.icon()) }) { mode = m }
                             }
                         }
                     }

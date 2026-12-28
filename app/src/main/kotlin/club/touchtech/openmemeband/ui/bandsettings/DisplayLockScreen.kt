@@ -143,6 +143,7 @@ fun DisplayLockScreen() {
                         enabled = connected,
                         onClick = viewModel::matchPhoneLanguage,
                         leading = { RowIcon(R.drawable.ic_translate) },
+                        trailing = { Icon(painterResource(R.drawable.ic_send), null, Modifier.size(20.dp), tint = Omb.colors.textSecondary) },
                     )
                 }
             }
@@ -194,6 +195,7 @@ fun DisplayLockScreen() {
                     },
                     enabled = connected,
                     onClick = viewModel::fetchScreenshots,
+                    leading = { RowIcon(R.drawable.ic_download) },
                 )
             }
         }

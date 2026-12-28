@@ -66,8 +66,8 @@ class DayNamesTest : WholeTexts() {
         var days = 0
         fun look(page: String): List<String> {
             days += texts().count { Regex("\\d (?:${months.joinToString("|")})") in it }
-            // A range from another year to this one says both.
-            return texts().filter { long in it && "${today.year - 1}" !in it }.distinct().map { "$page: $it" }
+            // A range that goes from one year into the next says both.
+            return texts().filter { long in it && "${today.year - 1}" !in it && "${today.year + 1}" !in it }.distinct().map { "$page: $it" }
         }
         val found = listOf(Route.Discoveries, Route.RibbonField, Route.Sleep(today, Period.WEEK), Route.Sleep(today)).flatMap {
             go(it)

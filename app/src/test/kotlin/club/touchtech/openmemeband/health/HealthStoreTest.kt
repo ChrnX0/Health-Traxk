@@ -199,14 +199,21 @@ class HealthStoreTest {
             assertEquals(listOf(100), store.samples(workoutStart).map { it.hr })
             assertEquals("nothing is left of the other", 0, store.samples(workoutStart + 5).size + store.route(workoutStart + 5).size)
         }
-        phone(workoutStart + 5)
-        sync(workoutSummary)
-        check()
-        store.deleteWorkoutsRange(workoutStart, workoutStart)
-        store.writableDatabase.delete("deleted_records", null, null)
-        sync(workoutSummary)
-        phone(workoutStart + 5)
-        check()
+        // Begun by the phone's clock a little later than by the band's, and in the very same second.
+        for (start in listOf(workoutStart + 5, workoutStart)) {
+            fun forget() {
+                store.deleteWorkoutsRange(workoutStart, workoutStart)
+                store.writableDatabase.delete("deleted_records", null, null)
+            }
+            phone(start)
+            sync(workoutSummary)
+            check()
+            forget()
+            sync(workoutSummary)
+            phone(start)
+            check()
+            forget()
+        }
     }
 
     @Test

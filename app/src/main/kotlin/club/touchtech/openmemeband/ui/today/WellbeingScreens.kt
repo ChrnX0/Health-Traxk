@@ -29,6 +29,7 @@ import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbField
@@ -154,6 +155,7 @@ internal fun SymptomsScreen(health: HealthViewModel = viewModel()) {
                                     s.note.ifBlank { null },
                                 ).joinToString("\u00A0· "),
                                 onClick = { editing = s },
+                                trailing = { Chevron() },
                             )
                         }
                     }
