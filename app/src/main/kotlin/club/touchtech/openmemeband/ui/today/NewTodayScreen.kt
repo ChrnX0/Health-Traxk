@@ -142,10 +142,12 @@ internal fun NewTodayTab(
     // The cards of the detail wait for the story. Theirs also changes with each count of the band.
     val data = if (page == null) null else dayDataState(health, day)
     val empty by remember(data, extras, isToday) { derivedStateOf { data?.value?.hasData == false && extras?.night == null && dayLive() == null } }
-    val light = if (page == null) null else lightDayOf(day)?.takeIf { it.light != null }
+    val lit = if (page == null) null else lightDayOf(day)
+    val light = lit?.takeIf { it.light != null }
+    val read = page != null && extras != null && lit != null
+    val filled by remember(data, read) { derivedStateOf { read && data?.value != null } }
     // A page over this one, or one that was asked for from outside, is shown at once.
-    FirstFrame.Awaits(ready = page != null && extras != null || navigator.top != null)
-    val filled by rememberUpdatedState(page != null && extras != null && data?.value != null)
+    FirstFrame.Awaits(ready = filled || navigator.top != null)
     ReportDrawnWhen { filled }
     val tiles by remember(data, settings, light != null) {
         derivedStateOf {

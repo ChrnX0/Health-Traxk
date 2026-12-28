@@ -6,9 +6,10 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.today.LightViewModel
 import club.touchtech.openmemeband.ui.today.NewTodayViewModel
 import club.touchtech.openmemeband.ui.today.TodayViewModel
-import java.time.LocalDate
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -18,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What is on the screen in the first frame that Android draws of the app, and how long that takes. */
-class OpensOnTheDayTest : RealApp() {
+class OpensOnTheDayTest : LitDays() {
     private class Frame(val at: Long, val texts: List<String>)
 
     private val frames = mutableListOf<Frame>()
@@ -42,6 +43,19 @@ class OpensOnTheDayTest : RealApp() {
         assertEquals(emptyList<String>(), frames.first().texts.filter { READING in it })
         assertTrue("the first frame has no day: ${frames.first().texts}", DAY in frames.first().texts)
         assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at < 100)
+    }
+
+    /** What takes a month of days to tell comes later, out of sight. */
+    @Test
+    fun `nothing on the screen moves after the first frame`() {
+        atHour(15)
+        worn(at(7, date = today), at(14, date = today), light = { 300 })
+        open(height = 832, meanwhile = {
+            watch()
+            untilRead()
+        })
+        assertEquals(inSight(), frames.first().texts)
+        assertTrue("the day isn't in sight: ${inSight()}", "Seu dia" in inSight())
     }
 
     @Test
@@ -78,18 +92,29 @@ class OpensOnTheDayTest : RealApp() {
     }
 
     @Test
+    fun `nor does a tab that a widget asks for`() {
+        busyDatabase()
+        open(by = RouteRequest.intent(app, RouteRequest.BAND), meanwhile = ::watch)
+        assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at < 100)
+    }
+
+    @Test
     fun `nor does the page that asks for the band`() {
         busyDatabase()
         open(setup = true, meanwhile = ::watch)
         assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at < 100)
     }
 
+    private fun inSight() = nodes().filter { it.layoutInfo.isPlaced }.map(::words).filter { it.isNotEmpty() }
+
     /** Keeps the screen still until the day is there, whoever asked for it. */
     private fun untilRead() {
-        val today = LocalDate.now()
         val models = ViewModelProvider(activity)
         val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        fun there() = models[NewTodayViewModel::class].cached(today) != null && models[TodayViewModel::class].cachedExtras(today) != null
+        fun there() = listOf(
+            models[NewTodayViewModel::class].cached(today), models[TodayViewModel::class].cachedExtras(today),
+            models[HealthViewModel::class].cachedDay(today), models[LightViewModel::class].cachedDay(today),
+        ).all { it != null }
         while (!there() && System.nanoTime() < limit) Thread.sleep(5)
         assertTrue("nobody reads the day", there())
     }
@@ -109,7 +134,7 @@ class OpensOnTheDayTest : RealApp() {
                 asking = false
                 if (!putOff) {
                     window.draw(Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)))
-                    frames += Frame(SystemClock.uptimeMillis() - begun, texts())
+                    frames += Frame(SystemClock.uptimeMillis() - begun, inSight())
                 }
             }
             true

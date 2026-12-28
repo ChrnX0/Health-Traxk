@@ -57,13 +57,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Optional lock of sensitive data (085): a cold start with it on opens locked.
         SensitiveLock.onCreate(this)
-        readTodayAhead(this)
         // "Add to band QR codes" from another app's share sheet, or what a notification or widget asks for. Only once: not again after
         // rotation, nor days later, when Android's list of recent apps opens the app with the same intent.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             SharedToApp.take(intent)
             RouteRequest.take(intent)
         }
+        readTodayAhead(this)
         // First run (no band or key yet) opens on Setup; afterwards on Today.
         // A small local read, done once before the first frame so the wrong tab never flashes.
         val needsSetup = runCatching {

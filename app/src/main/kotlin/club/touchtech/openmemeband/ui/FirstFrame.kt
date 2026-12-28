@@ -4,7 +4,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
@@ -32,11 +32,14 @@ internal class FirstFrame {
         /** A reading that takes longer than this is one to be told of. */
         const val LONGEST_MS = 300L
 
-        /** To be told on every composition of the page that opens: the frame waits as long as it isn't [ready]. A page that says nothing is drawn at once. */
+        /** The frame waits as long as the page that says this is there and isn't [ready]. A page that says nothing is drawn at once. */
         @Composable
         fun Awaits(ready: Boolean) {
-            val frame = LocalFirstFrame.current
-            SideEffect { frame?.waits = !ready }
+            val frame = LocalFirstFrame.current ?: return
+            DisposableEffect(frame, ready) {
+                frame.waits = !ready
+                onDispose { frame.waits = false }
+            }
         }
     }
 }
