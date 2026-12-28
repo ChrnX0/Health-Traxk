@@ -103,6 +103,6 @@ class KeptWindowsTest {
         val WINDOW = Regex("\\b\\w*(?:Sheet|Dialog|Picker)\\(")
         val SAVED = Regex("rememberSaveable(?:\\([^\\n]*?\\))? \\{ mutableStateOf<([^(\\n]+)>\\(")
         val NAME = Regex("[A-Z][\\w.]*")
-        val PLAIN = setOf("Boolean", "Int", "Long", "Float", "Double", "String", "List", "Set", "Map", "Pair", "LocalDate", "LocalTime")
+        val PLAIN = setOf("Boolean", "Int", "Long", "Float", "Double", "String", "List", "Set", "Map", "Pair", "LocalDate", "LocalTime", "YearMonth")
     }
 }

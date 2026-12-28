@@ -241,10 +241,11 @@ internal fun Resources.dateRange(first: LocalDate, last: LocalDate, today: Local
     }
 }
 
-/** A month with its year, as the language writes it: "dezembro de 2026", "December 2026", or [short], "dez. de 2026", "Dec 2026". */
-fun monthFormat(locale: Locale, short: Boolean = false): DateTimeFormatter = DateTimeFormatter.ofPattern(datePattern(locale, if (short) "yMMM" else "yMMMM"), locale)
+/** A month with its [year], as the language writes it: "dezembro de 2026", "December 2026", or [short], "dez. de 2026", "Dec 2026". */
+fun monthFormat(locale: Locale, short: Boolean = false, year: Boolean = true): DateTimeFormatter =
+    DateTimeFormatter.ofPattern(datePattern(locale, (if (year) "y" else "") + if (short) "MMM" else "MMMM"), locale)
 
-/** The month that a page, or a part of one, is about: "Dezembro de 2026", and "dezembro de 2026" when it stands [inside] a sentence. */
+/** The month that a page, or a part of one, is about: "Dezembro de 2026", and "dezembro de 2026" when it stands [inside] a sentence. Beside others of this year, without the [year]. */
 @Composable
-fun monthName(first: LocalDate, inside: Boolean = false): String =
-    monthFormat(LocalConfiguration.current.locales[0]).format(first).let { if (inside) it else it.firstInText() }
+fun monthName(first: LocalDate, inside: Boolean = false, year: Boolean = true): String =
+    monthFormat(LocalConfiguration.current.locales[0], year = year).format(first).let { if (inside) it else it.firstInText() }
