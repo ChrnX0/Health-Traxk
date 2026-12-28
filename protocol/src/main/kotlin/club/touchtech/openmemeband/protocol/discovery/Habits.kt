@@ -23,7 +23,8 @@ import kotlin.math.sqrt
  *
  * It can't tell what made the difference: who drinks also goes to bed later ([Found.others]). That takes a draw, see [SelfTrial].
  *
- * Some weeks are held against those before them in the same way ([lately]).
+ * Some weeks, or a month, are held against earlier ones in the same way ([lately], [between]), and so are the nights that turned out well against the
+ * others ([byOutcome]).
  *
  * How it was chosen, on made-up lives: docs/motor-de-descobertas.md.
  */
@@ -47,7 +48,7 @@ public object Habits {
         /** The minute of the day one fell asleep. Later is higher, past midnight too. */
         BEDTIME(10.0, 15.0, 0.3),
 
-        /** Minutes between that and the middle one of its weeks and kind of day. Only [lately] has it: some weeks are more even than others, and one night can't be. */
+        /** Minutes between that and the middle one of its weeks and kind of day. Only [between] has it: some weeks are more even than others, and one night can't be. */
         BEDTIME_OFF(5.0, 10.0, 0.2),
         RESTING_HR(NightMetric.RESTING_HR, 0.45),
         HRV(NightMetric.HRV, 0.45),
@@ -199,10 +200,12 @@ public object Habits {
      *
      * The middle third is left out because its days are too alike to tell apart: with them, more nights would say less.
      */
-    public fun thirds(days: List<Amount>, unusual: Set<Long> = emptySet()): Map<Long, Boolean?> = buildMap {
+    public fun thirds(days: List<Amount>, unusual: Set<Long> = emptySet()): Map<Long, Boolean?> = thirds(days, unusual, REACH_DAYS)
+
+    private fun thirds(days: List<Amount>, unusual: Set<Long>, reach: Int): Map<Long, Boolean?> = buildMap {
         val usual = days.filter { it.day !in unusual }
         for (day in days) {
-            val near = usual.filter { it.off == day.off && abs(it.day - day.day) <= REACH_DAYS }.map { it.value }.toDoubleArray().apply { sort() }
+            val near = usual.filter { it.off == day.off && abs(it.day - day.day) <= reach }.map { it.value }.toDoubleArray().apply { sort() }
             if (near.size < MIN_OF_THIRDS) continue
             val low = quantile(near, 1 / 3.0)
             val high = quantile(near, 2 / 3.0)
@@ -220,13 +223,33 @@ public object Habits {
         return read.mapValues { (_, hours) -> hours.map { (hour, much) -> much - common.getValue(hour) }.average() }
     }
 
-    /** The nights of the [PERIOD_DAYS] up to [last] as those with it, and all of as many days before as those without. The [unusual] days count in neither. */
-    public fun lately(nights: List<Night>, last: Long, unusual: Set<Long> = emptySet()): Found {
-        val ordinary = nights.filter { it.day !in unusual }.sortedBy { it.day }
-        fun period(ago: Int) = withOffs(ordinary.filter { last - it.day in ago until ago + PERIOD_DAYS })
-        val before = period(PERIOD_DAYS)
-        val found = judged(listOf(Sides(period(0), before, least = MIN_OF_PERIOD, leastWithout = MIN_OF_PERIOD, reach = 2 * PERIOD_DAYS))).single()
-        return found.copy(without = before.map { it.day }.asReversed())
+    /** The nights of the [PERIOD_DAYS] up to [last] against those of as many days before. */
+    public fun lately(nights: List<Night>, last: Long, unusual: Set<Long> = emptySet()): Found =
+        between(nights, last - PERIOD_DAYS + 1..last, last - 2 * PERIOD_DAYS + 1..last - PERIOD_DAYS, unusual)
+
+    /**
+     * The nights of the days of [now] as those with it, and all of those of [before], some earlier ones, as those without. The [unusual] days count in neither.
+     *
+     * However far apart: what changed over the months between is what is asked for here.
+     */
+    public fun between(nights: List<Night>, now: LongRange, before: LongRange, unusual: Set<Long> = emptySet()): Found {
+        val reach = (now.last - before.first).toInt()
+        val ordinary = withThirds(nights.filter { it.day !in unusual && (it.day in now || it.day in before) }.sortedBy { it.day }, reach)
+        fun period(days: LongRange) = withOffs(ordinary.filter { it.day in days })
+        val earlier = period(before)
+        val found = judged(listOf(Sides(period(now), earlier, least = MIN_OF_PERIOD, leastWithout = MIN_OF_PERIOD, reach = reach))).single()
+        return found.copy(without = earlier.map { it.day }.asReversed())
+    }
+
+    /**
+     * The nights that turned out one way as those with it, and those that turned out the other way as those without, by what [outcome] says of each: true,
+     * false, or null for one that counts in neither, as the [unusual] days don't either. What of a night is part of how it turned out goes in [same].
+     *
+     * It isn't one more of the habits of [of], for it comes after the night and goes along with much of it: among them it would let others tell what isn't there.
+     */
+    public fun byOutcome(nights: List<Night>, unusual: Set<Long> = emptySet(), same: Set<Measure> = emptySet(), outcome: (Night) -> Boolean?): Found {
+        val turned = nights.filter { it.day !in unusual }.sortedBy { it.day }.groupBy(outcome)
+        return judged(listOf(Sides(turned[true].orEmpty(), turned[false].orEmpty(), same = same))).single()
     }
 
     /** What each of the [sides] tells, when all that is compared on one card is looked at together. */
@@ -257,6 +280,20 @@ public object Habits {
     private fun limit(byLuck: List<Double>, share: Double): Double {
         val sorted = byLuck.sorted()
         return sorted.filterIndexed { i, p -> p <= share * (i + 1) / sorted.size }.lastOrNull() ?: 0.0
+    }
+
+    /**
+     * The [nights] with what was much or little ([thirds]) told by all of them together. Beside the weeks around each, a month of twice the steps has as many
+     * days with few of them as any other.
+     */
+    private fun withThirds(nights: List<Night>, reach: Int): List<Night> {
+        val much = nights.flatMapTo(HashSet()) { it.amounts.keys }.associateWith { habit ->
+            thirds(nights.mapNotNull { night -> night.amounts[habit]?.let { Amount(night.day, night.off, it) } }, emptySet(), reach)
+        }
+        // Neither much nor little isn't much.
+        return nights.map { night ->
+            night.copy(habits = night.habits - much.keys + much.filterValues { night.day in it }.mapValues { it.value[night.day] == true }, between = emptySet())
+        }
     }
 
     /** The [nights] with [Measure.BEDTIME_OFF], where there are enough of a kind. */

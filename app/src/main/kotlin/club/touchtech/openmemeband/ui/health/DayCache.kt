@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -25,6 +27,9 @@ internal class DayCache<T : Any>(private val versions: StateFlow<Long>, private 
     private val cache = object : LinkedHashMap<LocalDate, Entry<T>>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<LocalDate, Entry<T>>?) = size > KEPT
     }
+
+    /** Who asks for a day that is being read waits for it, instead of reading it once more. The days beside it don't wait. */
+    private val turns = List(8) { Mutex() }
 
     /** What's cached for [date], possibly from before the last sync; null if never loaded. */
     fun cached(date: LocalDate): T? = synchronized(cache) { cache[date]?.value }
@@ -46,9 +51,14 @@ internal class DayCache<T : Any>(private val versions: StateFlow<Long>, private 
         withContext(Dispatchers.IO) { at(date, versions.value) }
     }
 
-    private fun at(date: LocalDate, version: Long): T {
+    private suspend fun at(date: LocalDate, version: Long): T =
+        fresh(date, version) ?: turns[Math.floorMod(date.toEpochDay(), turns.size)].withLock { fresh(date, version) ?: read(date, version) }
+
+    private fun fresh(date: LocalDate, version: Long): T? =
+        synchronized(cache) { cache[date] }?.takeIf { it.version >= version && SystemClock.elapsedRealtime() - it.loadedAt < FRESH_MS }?.value
+
+    private fun read(date: LocalDate, version: Long): T {
         val now = SystemClock.elapsedRealtime()
-        synchronized(cache) { cache[date] }?.takeIf { it.version == version && now - it.loadedAt < FRESH_MS }?.let { return it.value }
         val loaded = load(date)
         synchronized(cache) {
             // A slower load from before a sync must not replace what was read after it.

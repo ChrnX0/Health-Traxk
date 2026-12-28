@@ -86,7 +86,8 @@ class CoveredByThePhoneTest : RealApp() {
     /** What the keyboard covers of the fields of [route] while they are written in, each from where it first comes into view. */
     private fun coveredFields(route: Route): List<String> {
         go(route)
-        await { fields().isNotEmpty() }
+        // Those further down a list come into being as it moves.
+        await { fields().isNotEmpty() || moves().any { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() > 0 } }
         val written = mutableSetOf<String>()
         val covered = mutableListOf<String>()
         while (true) {

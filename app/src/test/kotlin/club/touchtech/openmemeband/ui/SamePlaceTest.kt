@@ -2,7 +2,9 @@ package club.touchtech.openmemeband.ui
 
 import android.content.Intent
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +26,7 @@ import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.rememberKeptScroll
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
@@ -158,6 +161,63 @@ class SamePlaceTest : RealApp() {
         above = true
         settle(300)
         assertEquals(before, shown())
+    }
+
+    /** As those of the band do while the phone connects to it again: what it had, "Lendo…", what it has. */
+    @Test
+    fun `cards shrink for a moment, with the page at its end`() {
+        page(named = true)
+        scroll(2_000)
+        val before = shown()
+        assertTrue("$before", before.any { it.startsWith("Cartão 19") })
+        leave {}
+        assertEquals(before, shown())
+        tall = 100
+        settle(300)
+        assertNotEquals(before, shown())
+        tall = 120
+        settle(300)
+        assertEquals(before, shown())
+    }
+
+    @Test
+    fun `what a window shows shrinks for a moment, with the window at its end`() {
+        low()
+        activity.setContent {
+            OpenMemeBandTheme(reduceMotion = true) {
+                val kept = rememberSaveableStateHolder()
+                if (!over) kept.SaveableStateProvider("window") {
+                    Column(Modifier.verticalScroll(rememberKeptScroll())) { repeat(cards) { Text("Linha $it", Modifier.height(tall.dp)) } }
+                }
+            }
+        }
+        assertSees("Linha 0")
+        scroll(2_000)
+        val before = shown()
+        leave {}
+        for (short in listOf(100, 20)) {
+            tall = short
+            settle(300)
+            assertNotEquals(before, shown())
+            tall = 120
+            settle(300)
+            assertEquals("from $short dp", before, shown())
+        }
+    }
+
+    @Test
+    fun `whoever goes to the top of a page just seen again stays there`() {
+        page(named = true)
+        leave {}
+        val before = shown()
+        scroll(-2_000)
+        val top = shown()
+        assertNotEquals(before, top)
+        tall = 100
+        settle(300)
+        tall = 120
+        settle(300)
+        assertEquals(top, shown())
     }
 
     @Test
