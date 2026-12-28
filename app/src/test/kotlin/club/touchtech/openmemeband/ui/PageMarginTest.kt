@@ -10,13 +10,19 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.RepGoalsStore
+import club.touchtech.openmemeband.health.putOmron
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
+import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.theme.LightOmbColors
 import club.touchtech.openmemeband.ui.today.Period
+import club.touchtech.openmemeband.ui.today.monthFormat
 import java.time.LocalDate
+import java.util.Locale
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -349,10 +355,11 @@ class PageMarginTest : WholeTexts() {
         show()
         go(Tab.WORKOUTS)
         val page = screen()
-        listOf("Esta semana" to 16, "Dezembro de 2026" to 4).forEach { (title, inside) ->
+        val month = monthFormat(Locale.forLanguageTag("pt-BR")).format(today).replace('\u00a0', ' ').replaceFirstChar(Char::titlecase)
+        listOf("Esta semana" to 16, month to 4).forEach { (title, inside) ->
             val box = inFront().first { SemanticsActions.OnClick in it.config && words(it).startsWith(title) }
-            // A disc of 24 dp at the end of the first line, or beside the two.
-            val (right, y) = box.boundsInRoot.right - (inside + 12) * box.dp to (if (inside == 4) box.boundsInRoot.center.y else box.boundsInRoot.top + (inside + 12) * box.dp)
+            // A disc of 24 dp in the middle of the title's line, or of the title and the line under it.
+            val (right, y) = box.boundsInRoot.right - (inside + 12) * box.dp to (if (inside == 4) box else parts().first { words(it) == title && SemanticsActions.GetTextLayoutResult in it.config }).boundsInRoot.center.y
             assertFalse("the arrow of '$title' has no disc", near(page.getPixel(right.toInt(), (y - 10.5f * box.dp).toInt()), page.getPixel(right.toInt(), (y - 13.5f * box.dp).toInt())))
         }
     }
