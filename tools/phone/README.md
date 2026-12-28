@@ -7,10 +7,6 @@ O GitHub faz isso em dois momentos (`.github/workflows/phone.yml`):
 - **Em cada pull request**, por 150 segundos, com o APK daquela conferência por cima da versão publicada. O tempo é dividido entre as quatro abas. O emulador é preparado enquanto o APK é compilado, para a conferência não ficar mais longa.
 - **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela no mesmo dia, na mesma altura e com o que estava aberto e escrito. Cada dia o celular está de um jeito (`LOOKS` no `walk.py`): como vem; com a letra e o tamanho da tela no máximo e em negrito; deitado e escuro, do começo ao fim; ou um tablet. `workflow_dispatch` escolhe um deles. Ao mesmo tempo, outra máquina faz isso com uma pulseira de mentira conectada.
 
-Os dias são inventados pelas ferramentas da versão de antes. Por isso uma página que depende de algo que elas passaram a inventar hoje só apareceria na passagem de daqui a três dias. Para vê-la logo depois de publicada, rode à mão com `older: now`: a versão mais nova entra por cima dela mesma, com os dias de hoje.
-
-Para ver uma página só, rode à mão com `see` e o caminho até ela, como nas linhas `PAGE`: `Histórico > Sono · média por noite > Dia > Leituras da noite`. Ele não aperta mais nada: abre cada parte do caminho, espera a página terminar suas contas e guarda uma foto e os textos de cada altura dela, até o fim. É o jeito de provar no APK publicado um cartão que só aparece depois de abrir uma parte da página, porque a passagem comum fotografa cada página só ao chegar nela. Um caminho que não existe faz falhar, com `NOT SEEN`. Vários vão separados por `;`.
-
 O que ele viu fica 14 dias no artefato `phone`: `001.webp` em diante são as fotos das páginas, `changed-01-before.webp` e `changed-01-after.webp` mostram uma que não voltou como estava, `trees.txt` os textos e botões de cada uma, `pressed.txt` tudo o que foi apertado, `works.txt` como terminou cada trabalho em segundo plano e `log.txt` o registro do Android.
 
 ## No seu emulador

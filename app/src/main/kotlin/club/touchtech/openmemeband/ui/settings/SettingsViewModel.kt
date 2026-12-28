@@ -4,7 +4,6 @@ import android.app.Application
 import android.app.NotificationManager
 import android.companion.CompanionDeviceManager
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,6 +11,7 @@ import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSettings
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.auth.AuthKey
 import club.touchtech.openmemeband.service.BandService
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,16 +31,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     /** The saved band and key; null until the first read finishes. */
     val saved: StateFlow<BandSettings?> = manager.settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val appVersion: String = runCatching {
-        val pm = application.packageManager
-        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.getPackageInfo(application.packageName, PackageManager.PackageInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION") // the flags overload is API 33+
-            pm.getPackageInfo(application.packageName, 0)
-        }
-        info.versionName
-    }.getOrNull().orEmpty()
+    val appVersion: String = application.installed.versionName.orEmpty()
 
     /**
      * Saves the key typed in Setup, then (when [connect]) turns the background connection on.

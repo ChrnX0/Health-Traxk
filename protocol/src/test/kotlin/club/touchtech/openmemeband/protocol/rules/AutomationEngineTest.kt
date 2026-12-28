@@ -90,10 +90,11 @@ class AutomationEngineTest {
     @Test
     fun `a sleep that never ends is let go once, and only a new sleep starts it again`() {
         val run = Run(sleepRule, everything).at(0, Signal.Linked).at(100, Signal.Band(asleep = true, worn = true))
-        val late = 100 + 14 * 3600L + 1
+        val over = 100 + 14 * 3600L
+        val late = over + 1
         run.at(late, Signal.Tick).at(late + 60, Signal.Tick).at(late + 120, Signal.Band(asleep = true, worn = null))
         assertTrue(run.filters.isEmpty())
-        assertEquals(listOf(100L to Event.ACTED, late to Event.LOST), run.events)
+        assertEquals(listOf(100L to Event.ACTED, over to Event.LOST), run.events)
         run.at(late + 200, Signal.Band(asleep = false, worn = null)).at(late + 300, Signal.Band(asleep = true, worn = null))
         assertEquals(1, run.filters.size)
     }
@@ -211,9 +212,90 @@ class AutomationEngineTest {
     @Test
     fun `the last time survives an app restart`() {
         val run = Run(heartRule, everything)
-        run.state = AutomationEngine.resume(listOf(AutomationLog.Entry("heart", 100, Event.ACTED)))
-        run.at(200, Signal.Linked).beat(230, 900, 115)
+        run.log += listOf(AutomationLog.Entry("heart", 100, Event.ACTED), AutomationLog.Entry("heart", 160, Event.ENDED))
+        run.restart(200).at(200, Signal.Linked).beat(230, 900, 115)
         assertTrue(run.opened.isEmpty())
+    }
+
+    // --- the app closed and open again ---
+
+    /** Android closes the app and it starts again [at] some time later: all it has is its log. */
+    private fun Run.restart(at: Long) = apply {
+        state = AutomationEngine.resume(log, rules, state.spent)
+        at(at, Signal.Tick)
+    }
+
+    @Test
+    fun `a rule that was on when the app was closed still is, until the band says otherwise`() {
+        val run = Run(mutableListOf(sleepRule, workoutRule), everything).at(0, Signal.Linked).at(100, Signal.Band(asleep = true, worn = true)).restart(9_000)
+        assertEquals(listOf(sleepRule), run.filters)
+        run.at(9_010, Signal.Linked).at(9_200, Signal.Tick)
+        assertEquals(listOf(sleepRule), run.filters)
+        run.at(9_210, Signal.Band(asleep = true, worn = null)).at(20_000, Signal.Tick).at(30_000, Signal.Band(asleep = false, worn = null))
+        assertEquals(listOf(100L to Event.ACTED, 30_000L to Event.ENDED), run.events)
+    }
+
+    @Test
+    fun `what ended while the app was closed ends as soon as that is known`() {
+        val run = Run(sleepRule, everything).at(0, Signal.Linked).at(100, Signal.Band(asleep = true, worn = true)).restart(9_000)
+        run.at(9_010, Signal.Linked).at(9_190, Signal.Band(asleep = false, worn = null))
+        assertTrue(run.filters.isEmpty())
+        assertEquals(listOf(100L to Event.ACTED, 9_190L to Event.ENDED), run.events)
+        assertEquals(1, run.restart(9_300).state.lastStart.size)
+        assertTrue(run.state.active.isEmpty(), "over is over")
+    }
+
+    @Test
+    fun `a band that says nothing after the app was closed lets notifications go`() {
+        val run = Run(sleepRule, everything).at(0, Signal.Linked).at(100, Signal.Band(asleep = true, worn = true)).restart(9_000).at(9_010, Signal.Linked)
+        run.at(9_310, Signal.Tick)
+        assertEquals(1, run.filters.size)
+        run.at(9_311, Signal.Tick)
+        assertEquals(listOf(100L to Event.ACTED, 9_311L to Event.LOST), run.events)
+    }
+
+    @Test
+    fun `closed for days, it lasted no longer than it may`() {
+        val run = Run(sleepRule, everything).at(0, Signal.Linked).at(100, Signal.Band(asleep = true, worn = true)).restart(3 * 86_400)
+        assertTrue(run.filters.isEmpty())
+        assertEquals(listOf(100L to Event.ACTED, 100L + 14 * 3_600 to Event.LOST), run.events)
+    }
+
+    @Test
+    fun `in the middle of a meeting nothing begins again`() {
+        val opens = meetingRule.copy(action = Action.Open(Screen.NOTICE))
+        val now = listOf(Meeting(1_000, 5_000))
+        val run = Run(opens, everything).at(900, Signal.Meetings(now)).restart(2_000)
+        assertEquals(1, run.state.active.size)
+        run.at(2_001, Signal.Meetings(now)).at(4_999, Signal.Tick).at(5_000, Signal.Tick)
+        assertEquals(listOf(900L to Event.ACTED, 5_000L to Event.ENDED), run.events)
+        assertEquals(listOf(Screen.NOTICE), run.opened)
+    }
+
+    @Test
+    fun `a rule changed or gone since doesn't come back`() {
+        val run = Run(mutableListOf(sleepRule), everything).at(0, Signal.Linked).at(100, Signal.Band(asleep = true, worn = true))
+        run.rules.clear()
+        assertTrue(run.restart(200).state.active.isEmpty())
+        run.rules += sleepRule.copy(enabled = false)
+        run.restart(300)
+        assertEquals(300L to Event.ENDED, run.events.last())
+    }
+
+    @Test
+    fun `written down only, it is still written down only`() {
+        val run = Run(sleepRule, emptySet()).at(0, Signal.Linked).at(100, Signal.Band(asleep = true, worn = true))
+        run.trusted = everything
+        run.restart(200).at(210, Signal.Linked).at(220, Signal.Band(asleep = true, worn = true))
+        assertTrue(run.filters.isEmpty())
+        assertEquals(listOf(100L to Event.WATCHED), run.events)
+    }
+
+    @Test
+    fun `a screen that couldn't be shown doesn't end the rule`() {
+        val run = Run(sleepRule, everything).at(0, Signal.Linked).at(100, Signal.Band(asleep = true, worn = true))
+        run.log += AutomationLog.Entry("sleep", 101, Event.FAILED)
+        assertEquals(1, run.restart(200).filters.size)
     }
 
     // --- who gets through ---
