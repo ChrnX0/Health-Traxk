@@ -12,8 +12,8 @@ import java.time.ZoneId
 public data class NightHistory(
     val readings: Map<NightMetric, List<Reading>>,
     val sleeps: List<SleepConstancy.Sleep>,
-    /** Diary tags by waking day. A day without an entry is missing here: unknown, not "without". */
-    val tags: Map<Long, Set<String>>,
+    /** What somebody told of each waking day: whether it had each thing the diary or a life mode has a name for. What is missing here is unknown, not "without". */
+    val tags: Map<Long, Map<String, Boolean>>,
     val markers: List<ChangeDay.Marker>,
     /** Days the user said weren't ordinary (ill, away, on another shift). They say nothing of what is usual. */
     val unusual: Set<Long> = emptySet(),
@@ -76,7 +76,7 @@ public data class NightHistory(
         like.mapNotNull { (metric, source) ->
             readings[metric]?.firstOrNull { it.day == day && it.source == source }?.let { metric to it.value }
         }.toMap(),
-        tags[day],
+        tags[day].orEmpty(),
     )
 
     /** A sleep as it was stored. [awake] are the stretches inside it spent awake. */
@@ -107,7 +107,7 @@ public data class NightHistory(
             hrv: List<Measured>,
             breathing: List<Measured>,
             resting: List<Reading>,
-            tags: Map<Long, Set<String>>,
+            tags: Map<Long, Map<String, Boolean>>,
             versionsLastSeen: List<Long>,
             zone: ZoneId,
         ): NightHistory {

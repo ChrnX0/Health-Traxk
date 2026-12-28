@@ -93,7 +93,7 @@
     <string name="disc_alike_title">Nights like the last one</string>
     <string name="disc_alike_intro">%1$s: the most alike among %2$d\u00A0nights</string>
     <string name="disc_alike_missing">It takes %1$d signals on the last night and %2$d\u00A0nights to compare. Now: %3$s and %4$s.</string>
-    <string name="disc_alike_no_tags">No diary tag has %1$d\u00A0nights yet. Fill in the sleep diary to find out what they share.</string>
+    <string name="disc_alike_no_tags">It takes %1$d\u00A0nights with a morning check-in, and the same tag on at least %2$d of them.</string>
     <string name="disc_alike_nothing">No diary tag shows up more in these nights than it usually does.</string>
     <string name="disc_alike_tag">In %1$d%% of the %2$d most alike nights, against %3$d%% of %4$d\u00A0nights usually</string>
     <string name="disc_alike_not_cause">They go together. That doesn\'t show that one caused the other; a test on yourself gets closer to that.</string>

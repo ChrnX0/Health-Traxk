@@ -69,6 +69,7 @@ class HabitsWithoutDiaryTest : InTheMorning() {
         assertSees("são divididas em três partes iguais")
         assertSees("Só entram os dias em que você usou a pulseira por 10 horas ou mais, sem contar o sono.")
         assertGone("O estresse de cada hora")
+        assertGone("no diário daquela manhã")
     }
 
     @Test

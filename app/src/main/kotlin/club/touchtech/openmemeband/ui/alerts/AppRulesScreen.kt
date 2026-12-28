@@ -102,9 +102,11 @@ fun AppRulesScreen(packageName: String) {
     val c = Omb.colors
     fun edit(change: (AppRule) -> AppRule) = viewModel.editRule(packageName, change)
 
-    PageColumn(Modifier.screenSurface(c.surface)) {
+    val title = stringResource(R.string.alerts_rules_title, label)
+
+    PageColumn(title, Modifier.screenSurface(c.surface)) {
         OmbTopBar(
-            stringResource(R.string.alerts_rules_title, label),
+            title,
             onBack = { navigator.back() },
             icon = { AppIcon(packageName, 32.dp, RoundedCornerShape(10.dp)) },
         )
