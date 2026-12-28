@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How much more is lifted in an exercise than before: on its page, and on top of the list of exercises. -->
+<resources>
+    <string name="gain_title">Compared with before</string>
+    <string name="gain_about">The best set of each session, its load and its reps together.</string>
+    <string name="gain_about_body">The set with the most reps of each session.</string>
+    <string name="gain_weeks">In the last %1$d\u00A0weeks</string>
+    <string name="gain_since">Since %1$s</string>
+    <string name="gain_more">%1$s more</string>
+    <string name="gain_less">%1$s less</string>
+    <string name="gain_fewer">%1$s fewer</string>
+    <string name="gain_as_much">the same</string>
+    <string name="gain_none">No clear change</string>
+    <string name="gain_same">The same as before</string>
+    <string name="gain_between">Between %1$s and %2$s. That may just be one day differing from another.</string>
+    <string name="gain_ends">The first %1$d\u00A0weeks against the last %1$d</string>
+    <plurals name="gain_light">
+        <item quantity="one">%d\u00A0session, much lighter, was left out.</item>
+        <item quantity="other">%d\u00A0sessions, much lighter, were left out.</item>
+    </plurals>
+    <plurals name="gain_missing">
+        <item quantity="one">%d\u00A0more session, and the app can compare with what you did before.</item>
+        <item quantity="other">%d\u00A0more sessions, and the app can compare with what you did before.</item>
+    </plurals>
+    <string name="gain_span">The app compares with what you did before once the sessions cover %1$d\u00A0weeks.</string>
+    <string name="gain_list_about">The best set of each session, over the last %1$d\u00A0weeks.</string>
+    <string name="gain_up">More</string>
+    <string name="gain_down">Less</string>
+    <plurals name="gain_lacking">
+        <item quantity="one">%d\u00A0exercise still lacks sessions.</item>
+        <item quantity="other">%d\u00A0exercises still lack sessions.</item>
+    </plurals>
+    <string name="gain_list_how">The range says how much more, or less, you lift than at the beginning of those weeks. How it is worked out, and what it doesn\'t promise, is on the page of each exercise.</string>
+    <string name="gain_list_chance">Among many exercises, one may look changed by chance alone. With people made up on a computer who hadn\'t changed, that was so for 3 in 100.</string>
+    <string name="gain_how_set">The load and the reps become one number, what the set is worth in a single rep: 10\u00A0reps with 60\u00A0kg are worth the same as 1 with 80\u00A0kg. Up to 10 reps it uses Brzycki\'s equation, and from 11\u00A0to\u00A030, Epley\'s. Warm-ups stay out.</string>
+    <string name="gain_how_range" formatted="false">The result is a range because no two days are alike. In 32 studies, the heaviest load of the same person, measured again, varied by 0.5%\u00A0to\u00A012.1%, and by 4.2% in the middle case. The app only says that you lift more, or less, when the whole range is on the same side.</string>
+    <string name="gain_how_range_body">The result is a range because no two days are alike. The app only says that you do more reps, or fewer, when the whole range is on the same side.</string>
+    <string name="gain_how_light" formatted="false">A session much lighter than those near it, as in a week of rest, stays out: one that doesn\'t reach 88% of the second best, from 14\u00A0days before to 14\u00A0days after. That limit is the app\'s choice.</string>
+    <string name="gain_how_year">Over a long time, it is the first weeks against the last, and not a straight line between them, because nobody improves at the same pace all year.</string>
+    <string name="gain_how_limits">It counts what you lifted, not what you could have lifted: if you now stop closer to your limit, or further from it, the number changes without your strength changing. Where the load helps instead of weighing, as in an assisted pull-up, read it the other way round. With weight strapped to the body, only the weight written down counts.</string>
+    <string name="gain_how_limits_body">It counts the reps that you did, not those you could have done: if you now stop closer to your limit, or further from it, the number changes without your strength changing. Your weight matters too: with less of it, the same strength does more reps.</string>
+    <string name="gain_how_tested">The rule was chosen with people made up on a computer, who train in nine ways. Of those who didn\'t change in 12\u00A0weeks, 3 in 100 were told of a change that wasn\'t there. In the worst of the ways, it was 8 in 100.</string>
+    <string name="gain_how_tested_body">The rule was tested with people made up on a computer. Of those who didn\'t change in 12\u00A0weeks, fewer than 1 in 100 were told of a change that wasn\'t there.</string>
+</resources>

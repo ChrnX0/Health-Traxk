@@ -1,23 +1,16 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.pm.PackageInfo
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.os.Looper
-import android.view.View
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.WristRing
 import club.touchtech.openmemeband.health.WristRingStore
 import club.touchtech.openmemeband.ui.band.tried
-import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -53,25 +46,6 @@ class PhoneAlarmScreenTest : InTheMorning() {
             settle(1500)
         }
         go(Route.PhoneAlarm)
-    }
-
-    /** All that was on the screen while the page opened, looked at twice in each frame. */
-    private fun seenOpening(): Set<String> {
-        val looper = shadowOf(Looper.getMainLooper())
-        val page = activity.window.decorView
-        val canvas = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
-        val seen = mutableSetOf<String>()
-        ViewModelProvider(activity)[Navigator::class.java].push(Route.PhoneAlarm)
-        repeat(60) {
-            looper.idleFor(Duration.ofMillis(8))
-            if (page.isLayoutRequested) {
-                page.measure(View.MeasureSpec.makeMeasureSpec(page.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(page.height, View.MeasureSpec.EXACTLY))
-                page.layout(page.left, page.top, page.right, page.bottom)
-            }
-            page.draw(canvas)
-            seen += texts()
-        }
-        return seen
     }
 
     private fun button(label: String) = find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }
@@ -211,7 +185,7 @@ class PhoneAlarmScreenTest : InTheMorning() {
         assertGone("em teste")
         dropScreen()
         open()
-        assertFalse("it was there for a moment", seenOpening().any { "em teste" in it })
+        assertFalse("it was there for a moment", seenOpening(Route.PhoneAlarm).any { "em teste" in it })
     }
 
     @Test
@@ -244,12 +218,12 @@ class PhoneAlarmScreenTest : InTheMorning() {
         rotate()
         assertSees("Funcionou")
         back()
-        assertFalse("it is old by now", seenOpening().any { "Funcionou" in it })
+        assertFalse("it is old by now", seenOpening(Route.PhoneAlarm).any { "Funcionou" in it })
         assertSees("A pulseira toca por até")
         tap("Testar na pulseira")
         assertTrue("the wrist doesn't ring", await { wrist.page != null })
         back()
-        assertFalse("it rings, and it wasn't known at once", seenOpening().any { "A pulseira toca por até" in it })
+        assertFalse("it rings, and it wasn't known at once", seenOpening(Route.PhoneAlarm).any { "A pulseira toca por até" in it })
         assertSees("A pulseira deve estar tocando")
         wrist.turnOff()
         assertSees("Funcionou")

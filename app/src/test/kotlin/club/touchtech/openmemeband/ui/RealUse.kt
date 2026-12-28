@@ -235,10 +235,11 @@ abstract class RealUse : RealApp() {
     @After
     fun turnOff() {
         runBlocking { app.bandManager.settings.setKeepConnected(false) }
-        await { app.bandManager.link.value is LinkState.Idle || service == null }
+        val ended = await { app.bandManager.link.value is LinkState.Idle || service == null }
         ShadowBandSocket.inReach = null
         service?.destroy()
         TimeZone.setDefault(home)
         band.failure?.let { throw AssertionError("the simulated band broke", it) }
+        assertTrue("still ${app.bandManager.link.value}: a test that connects a band by hand also ends that connection", ended)
     }
 }

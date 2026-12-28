@@ -14,7 +14,9 @@ import club.touchtech.openmemeband.protocol.discovery.Habits.Measure
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -473,6 +475,61 @@ class NightHabitsTest {
         assertEquals("as of three days ago", days(3L..30), NightHabits.lately(context, store, today.minusDays(3), zone, everyNight = false).with)
     }
 
+    /** Over, whatever the date is: the month under way may have a single night. */
+    private val lastMonth = YearMonth.from(today).minusMonths(1)
+
+    private fun back(date: LocalDate) = ChronoUnit.DAYS.between(date, today)
+
+    /** All the days of [month], newest first. */
+    private fun days(month: YearMonth) = (month.atDay(1).toEpochDay()..month.atEndOfMonth().toEpochDay()).reversed().toList()
+
+    private fun months(now: YearMonth, before: YearMonth) = NightHabits.months(context, store, now, before, zone).let { it.with to it.without }
+
+    @Test
+    fun `a month is held against an earlier one by the days their nights ended on, whatever lies between`() {
+        val ago = lastMonth.minusMonths(2)
+        for (back in 0L..back(ago.minusMonths(1).atDay(1))) night(back, light = when (YearMonth.from(today.minusDays(back))) { lastMonth -> 290; ago -> 230; else -> 130 })
+        store.notifyChanged()
+        assertEquals(days(lastMonth) to days(ago), months(lastMonth, ago))
+        val slept = NightHabits.months(context, store, lastMonth, ago, zone).differences.single { it.measure == Measure.SLEEP_MINUTES }
+        assertEquals(470 to 410, slept.with.roundToInt() to slept.without.roundToInt())
+        val soFar = days(YearMonth.from(today)).filter { it <= today.toEpochDay() }
+        assertEquals("the one under way as far as it went, and all of the other", soFar to days(ago), months(YearMonth.from(today), ago))
+        val (ill, trip) = lastMonth.atDay(7) to ago.atDay(20)
+        say(back(ill), 4, 4, ILLNESS)
+        say(back(trip), 4, 4, TRAVEL)
+        assertEquals("marked days are in neither", days(lastMonth) - ill.toEpochDay() to days(ago) - trip.toEpochDay(), months(lastMonth, ago))
+    }
+
+    /** Each month by itself would have as much of it as is common in it. */
+    @Test
+    fun `the stress of a month is held against that of both`() {
+        val ago = lastMonth.minusMonths(1)
+        for (back in back(lastMonth.atEndOfMonth())..back(ago.atDay(1))) {
+            night(back)
+            worn(back) { it + if (YearMonth.from(today.minusDays(back)) == lastMonth) 40 else 20 }
+        }
+        store.notifyChanged()
+        val stress = NightHabits.months(context, store, lastMonth, ago, zone).others.single { it.habit == NightHabits.STRESS }
+        assertEquals(1.0 to 0.0, stress.with to stress.without)
+    }
+
+    @Test
+    fun `two months are read once, until something new is stored or said`() {
+        val (ago, longAgo) = lastMonth.minusMonths(1) to lastMonth.minusMonths(2)
+        for (back in back(lastMonth.atEndOfMonth())..back(longAgo.atDay(1))) night(back)
+        store.notifyChanged()
+        assertEquals(days(lastMonth) to days(ago), months(lastMonth, ago))
+        assertEquals("another pair has its own", days(lastMonth) to days(longAgo), months(lastMonth, longAgo))
+        assertEquals("another pair has its own", days(ago) to days(longAgo), months(ago, longAgo))
+        val asked = store.operations()
+        assertEquals(days(lastMonth) to days(ago), months(lastMonth, ago))
+        assertEquals("the second time from what was read", asked, store.operations())
+        val trip = lastMonth.atDay(3)
+        say(back(trip), 4, 4, TRAVEL)
+        assertEquals(days(lastMonth) - trip.toEpochDay(), months(lastMonth, ago).first)
+    }
+
     @Test
     fun `what was read is kept until something new is stored or said`() {
         for (back in 0L..29) {
@@ -517,5 +574,25 @@ class NightHabitsTest {
         val NAP = SleepDiaryStore.Factor.NAP
         val NOISE = SleepDiaryStore.Factor.NOISE
         const val INDOOR_WALKING = 333
+    }
+
+    @Test
+    fun `the nights one woke up rested from are held against those one woke up tired from`() {
+        for (back in 0L..29) {
+            night(back, light = 290 - 30 * (back % 3).toInt())
+            SleepDiaryStore.update(context, day(back)) { it.copy(quality = 4, energy = listOf(4, 3, 2, 5, 3, 1)[(back % 6).toInt()]) }
+        }
+        fun sides(vararg out: Long) = listOf(0L, 2L).map { third -> days((0L..29).filter { it % 3 == third && it !in out }) }.let { (rested, tired) -> rested to tired }
+        val rested = habits().getValue(NightHabits.RESTED)
+        assertEquals(sides(), rested.with to rested.without)
+        assertEquals(470 to 410, rested.differences.single { it.measure == Measure.SLEEP_MINUTES }.let { it.with.roundToInt() to it.without.roundToInt() })
+        assertTrue("that is what they were told apart by", rested.differences.none { it.measure == Measure.ENERGY || it.measure == Measure.RATING })
+        // A morning with no answer is in neither, and nor is one marked as unusual.
+        for (back in listOf(3L, 5L)) SleepDiaryStore.update(context, day(back)) { it.copy(energy = null) }
+        for (back in listOf(6L, 8L)) SleepDiaryStore.update(context, day(back)) { it.copy(factors = setOf(ILLNESS.key)) }
+        assertEquals(sides(3, 5, 6, 8), habits().getValue(NightHabits.RESTED).let { it.with to it.without })
+        // Without a rested morning there is none to hold against the others.
+        for (back in 0L..29) SleepDiaryStore.update(context, day(back)) { it.copy(energy = 2) }
+        assertTrue(NightHabits.RESTED !in habits())
     }
 }

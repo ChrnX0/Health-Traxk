@@ -278,7 +278,7 @@ internal fun SharedAccessPage() {
     var making by rememberSaveable { mutableStateOf(false) }
     // Shown once: turning the phone keeps it, and it never goes to the saved state on disk.
     var key by retain { mutableStateOf<String?>(null) }
-    var open by retain { mutableStateOf<AccessGrant?>(null) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
     var revoking by retain { mutableStateOf<AccessGrant?>(null) }
     val now = System.currentTimeMillis() / 1000
 
@@ -294,7 +294,7 @@ internal fun SharedAccessPage() {
                             AccessGrant.State.EXPIRED -> stringResource(R.string.traxk_share_expired)
                             AccessGrant.State.REVOKED -> stringResource(R.string.traxk_share_revoked)
                         }
-                        ListRow(g.label, "$state\u00A0· ${scopeNames(g.scopes)}", onClick = { open = g }, trailing = { Chevron() })
+                        ListRow(g.label, "$state\u00A0· ${scopeNames(g.scopes)}", onClick = { open = g.id }, trailing = { Chevron() })
                     }
                 }
             }
@@ -327,7 +327,7 @@ internal fun SharedAccessPage() {
         }
     }
     key?.let { k -> KeySheet(k) { key = null } }
-    open?.let { g ->
+    shown?.first?.firstOrNull { it.id == open }?.let { g ->
         val active = g.state(now) == AccessGrant.State.ACTIVE
         OmbSheet(onDismiss = { open = null }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

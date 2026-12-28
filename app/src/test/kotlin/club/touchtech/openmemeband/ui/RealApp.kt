@@ -160,7 +160,8 @@ abstract class RealApp {
 
     /**
      * [bold] is Android's own choice of heavier letters, which are also wider. A [width] above the [height] is a phone lying down. [by] is
-     * what was tapped to open the app: its icon, if nothing else is said.
+     * what was tapped to open the app: its icon, if nothing else is said. [meanwhile] goes on once the app has begun to open, before its
+     * window is there.
      */
     protected fun open(
         language: String = "pt-rBR",
@@ -170,6 +171,7 @@ abstract class RealApp {
         width: Int = 411,
         bold: Boolean = false,
         by: Intent? = app.packageManager.getLaunchIntentForPackage(app.packageName),
+        meanwhile: () -> Unit = {},
     ) {
         endScreen()
         app.resources.configuration.fontWeightAdjustment = if (bold) 300 else 0
@@ -189,8 +191,10 @@ abstract class RealApp {
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         // A loading circle that never stops would keep the clock of the test busy.
         Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        controller = Robolectric.buildActivity(MainActivity::class.java, by).setup()
+        controller = Robolectric.buildActivity(MainActivity::class.java, by).create()
         activity = controller.get()
+        meanwhile()
+        controller.start().postCreate(null).resume().visible().topActivityResumed(true)
         settle(1200)
     }
 
@@ -381,15 +385,20 @@ abstract class RealApp {
         settle(600)
     }
 
-    /** As [openFrom], after Android ended the app in the background: its screen is made again from what was kept of it, and then told. */
-    protected fun openAgainFrom(intent: Intent) {
+    /**
+     * As [openFrom], after Android ended the app in the background: its screen is made again from what was kept of it, and then told. What
+     * happened [away] came between the two; [meanwhile] is as for [open].
+     */
+    protected fun openAgainFrom(intent: Intent, away: () -> Unit = {}, meanwhile: () -> Unit = {}) {
         controller.pause().stop()
         val kept = Bundle().also(controller::saveInstanceState)
         val first = activity.intent
         dropScreen()
+        away()
         controller = Robolectric.buildActivity(MainActivity::class.java, first).create(kept).start().restoreInstanceState(kept).postCreate(kept)
-        controller.newIntent(intent).resume().visible().topActivityResumed(true)
-        activity = controller.get()
+        activity = controller.newIntent(intent).get()
+        meanwhile()
+        controller.resume().visible().topActivityResumed(true)
         settle(1200)
     }
 
@@ -428,6 +437,25 @@ abstract class RealApp {
     protected fun go(tab: Tab) {
         ViewModelProvider(activity)[Navigator::class.java].select(tab)
         settle(1500)
+    }
+
+    /** All that is on the screen while the page of [route] opens, looked at twice in each frame. */
+    protected fun seenOpening(route: Route): Set<String> {
+        val looper = shadowOf(Looper.getMainLooper())
+        val page = activity.window.decorView
+        val canvas = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+        val seen = mutableSetOf<String>()
+        ViewModelProvider(activity)[Navigator::class.java].push(route)
+        repeat(60) {
+            looper.idleFor(Duration.ofMillis(8))
+            if (page.isLayoutRequested) {
+                page.measure(View.MeasureSpec.makeMeasureSpec(page.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(page.height, View.MeasureSpec.EXACTLY))
+                page.layout(page.left, page.top, page.right, page.bottom)
+            }
+            page.draw(canvas)
+            seen += texts()
+        }
+        return seen
     }
 
     /** Whether the app waits as long as it says. Only for what tells the time by the clock on the wall while it waits: nobody can move that one ahead. */
@@ -495,7 +523,7 @@ abstract class RealApp {
         n.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty(),
         n.config.getOrNull(SemanticsProperties.HintText).orEmpty(),
         n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" "),
-    ).filter { it.isNotEmpty() }.joinToString(" ").replace('\u00a0', ' ').replace("\uFEFF", "")
+    ).filter { it.isNotEmpty() }.joinToString(" ").replace('\u00a0', ' ').replace(Regex("[\uFEFF\u200B]"), "")
 
     /** A chart being read has its bubble among its [words] too. */
     private fun called(n: SemanticsNode, name: String) = n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.replace('\u00a0', ' ') == name }

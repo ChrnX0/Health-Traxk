@@ -665,6 +665,75 @@ class HabitsTest {
     }
 
     @Test
+    fun `a month is held against another, however long ago it was, and no other night counts`() {
+        val before = first..first + 30
+        val now = first + 92..first + 121
+        val nights = (before.first - 1..now.last + 1).map { day ->
+            val i = (day - first).toInt()
+            night(day, Measure.SLEEP_MINUTES to when (day) { in now -> 400 + wobble(i, 20); in before -> 430 + wobble(i, 20); else -> 100 })
+        }
+        val found = Habits.between(nights, now, before)
+        assertEquals(now.reversed().toList() to before.reversed().toList(), found.with to found.without, "each from its first day to its last, newest first")
+        val sleep = assertNotNull(found[Measure.SLEEP_MINUTES])
+        assertEquals(Answer.LOWER, sleep.answer)
+        assertEquals(-30.0, sleep.by.value, 4.0)
+        assertEquals(30, sleep.by.nights, "the last night of one is as near to the first of the other as any")
+    }
+
+    /** Held against the weeks around it, each month would have as many days with many steps as any other. */
+    @Test
+    fun `what a month had much of goes by the days of both months together`() {
+        val before = first..first + 30
+        val now = first + 240..first + 269
+        // Eight fewer every day: little beside how the days of any month differ, and more than that after eight of them. A day off has many more in any month.
+        fun steps(day: Long) = (day - first).toInt().let { i -> 9_000.0 - 8 * i + 50 * wobble(i, 20) + if (off(day)) 10_000 else 0 }
+        val days = before.first..now.last
+        val much = Habits.thirds(days.map { Habits.Amount(it, off(it), steps(it)) })
+        val nights = days.map { day ->
+            night(day, Measure.SLEEP_MINUTES to 430 + wobble((day - first).toInt(), 20), with = much[day])
+                .copy(between = if (much[day] == null) setOf(coffee) else emptySet(), amounts = mapOf(coffee to steps(day)))
+        }
+        val by = nights.filter { it.day in now }.let { month -> month.count { it.habits[coffee] == true }.toDouble() / month.size }
+        assertTrue(by > 0.2, "beside its own weeks the month has $by of them, as any has")
+        val steps = Habits.between(nights, now, before).others.single()
+        assertEquals(coffee to 0.0, steps.habit to steps.with)
+        assertEquals(2 / 3.0, steps.without, 0.08, "the third with the most is all of it in the month before")
+        // Eight days off can't say what is much on one, whatever the weeks around each of them say.
+        val known = before.filter(::off).take(6) + now.filter(::off).take(2)
+        val few = nights.map { night ->
+            val of = known.indexOf(night.day)
+            if (!off(night.day)) night
+            else night.copy(
+                habits = if (of >= 0 && of % 2 == 0) mapOf(coffee to true) else emptyMap(), between = if (of % 2 == 1) setOf(coffee) else emptySet(),
+                amounts = if (of >= 0) night.amounts else emptyMap(),
+            )
+        }
+        assertEquals(Habits.between(nights.filter { !off(it.day) }, now, before).others, Habits.between(few, now, before).others, "only the workdays tell it")
+    }
+
+    /** How one woke up comes after the night, so it is no habit: it tells the nights apart, and they keep what was before them. */
+    @Test
+    fun `nights are held against each other by how they turned out, and some turned out neither way`() {
+        // Rested after the longest nights, tired after the shortest and a coffee, and neither after the others.
+        val nights = List(60) { i -> night(first + i, Measure.SLEEP_MINUTES to 430 + wobble(i, 17) - 30 * (i % 3), Measure.ENERGY to 4 - i % 3, with = i % 3 == 2) }
+        val ill = setOf(first + 30, first + 32)
+        val found = Habits.byOutcome(nights.reversed(), ill, setOf(Measure.ENERGY)) { night ->
+            when (night.values[Measure.ENERGY]) {
+                4.0 -> true
+                2.0 -> false
+                else -> null
+            }
+        }
+        assertEquals((59 downTo 0).filter { it % 3 == 0 && it != 30 }.map { first + it }, found.with)
+        assertEquals((59 downTo 0).filter { it % 3 == 2 && it != 32 }.map { first + it }, found.without)
+        val sleep = assertNotNull(found[Measure.SLEEP_MINUTES])
+        assertEquals(Answer.HIGHER, sleep.answer)
+        assertEquals(60.0, sleep.by.value, 4.0)
+        assertEquals(null, found[Measure.ENERGY], "that is how they were told apart")
+        assertEquals(listOf(coffee to (0.0 to 1.0)), found.others.map { it.habit to (it.with to it.without) })
+    }
+
+    @Test
     fun `without any night there are none to hold against each other`() {
         assertEquals(Habits.Found(emptyList(), emptyList(), emptyList(), emptyList()), Habits.lately(emptyList(), last))
     }
@@ -754,6 +823,15 @@ class HabitsTest {
     fun `four weeks like the four before them say nothing in about nineteen of twenty lives`() {
         val runs = 400
         val wrong = (0 until runs).count { seed -> Habits.lately(life(Random(3000 + seed), 56, wanders = 0.0), last).told.isNotEmpty() }
+        assertTrue(wrong <= runs * 0.08, "something told in $wrong of $runs lives in which nothing changed")
+    }
+
+    @Test
+    fun `a month like the one three months before it says nothing in about nineteen of twenty lives`() {
+        val runs = 400
+        val wrong = (0 until runs).count { seed ->
+            Habits.between(life(Random(9000 + seed), 122, wanders = 0.0), first + 92..first + 121, first..first + 30).told.isNotEmpty()
+        }
         assertTrue(wrong <= runs * 0.08, "something told in $wrong of $runs lives in which nothing changed")
     }
 

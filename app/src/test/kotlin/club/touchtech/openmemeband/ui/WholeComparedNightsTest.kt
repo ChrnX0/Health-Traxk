@@ -8,49 +8,97 @@ import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
 import club.touchtech.openmemeband.health.putCpap
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSleep
-import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.MarkedDays
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.today.Period
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import kotlin.random.Random
 
-/** The two cards of Sono that hold nights against others are read whole at any text size: with all they can have to say, and when the nights can't tell. */
+/** The cards of Sono that hold nights against others are read whole at any text size: with all they can have to say, and when the nights can't tell. */
 class WholeComparedNightsTest : WholeTexts() {
     @Test
     fun `all that differs, with the nights behind it`() {
         worst()
         atEverySize {
-            val page = compared(today)
-            val told = written().filter { told(R.string.traxk_exp_margin).substringBefore("%") in it }
-            // How much the bedtime varies is told of the four weeks alone.
-            assertEquals("each measure in both cards: $told", 2 * Habits.Measure.entries.size - 1, told.size)
-            val others = written().filter { "% das noites" in it || "% of the nights" in it }
-            assertEquals("what else sets them apart, in both: $others", 8, others.size)
-            page
+            // How much the bedtime varies is told of the four weeks alone, and how one woke up can't be told by how one woke up, nor the mark of that night.
+            listOf(R.string.traxk_diary_factor_screen to 1, R.string.traxk_exp_rested to 3).flatMap { (habit, left) ->
+                val page = compared(today, told(habit))
+                assertEquals("each measure in both cards: ${margins()}", 2 * Habits.Measure.entries.size - left, margins().size)
+                val others = written().filter { "% das noites" in it || "% of the nights" in it }
+                assertEquals("what else sets them apart, in both: $others", 8, others.size)
+                back()
+                page
+            }
+        }
+    }
+
+    /** Where the reminder to go to bed is set, with why the difference doesn't have to be its doing. */
+    @Test
+    fun `when one went to bed and how much that varies`() {
+        worst()
+        atEverySize {
+            tap(activity.getString(R.string.ux_tool_all))
+            tap(told(R.string.phase9_routine_title))
+            assertSees(told(R.string.phase9_routine_caveat))
+            assertEquals("${margins()}", 2, margins().size)
+            still()
         }
     }
 
     @Test
     fun `what the nights can't tell`() {
-        for (back in 0L..55L) {
-            val random = Random(back * 7 + 1)
-            night(
-                back, hour = random.nextInt(-180, 180), deep = random.nextInt(20, 150), rem = random.nextInt(20, 150), light = random.nextInt(150, 420), awake = random.nextInt(0, 120),
-                heart = random.nextInt(45, 76), hrv = random.nextInt(20, 91), oxygen = random.nextInt(88, 100), mark = random.nextInt(1, 6), Factor.CAFFEINE.takeIf { back % 2 == 0L },
-            )
-        }
+        for (back in 0L..55L) any(back)
         atEverySize {
             val page = compared(today)
             for (unknown in listOf(R.string.traxk_sleep_cmp_unknown, R.string.traxk_exp_unknown)) assertSees(told(unknown).substringBefore(":"))
             page
+        }
+    }
+
+    /** Months of a year gone by, so that each of their names has its year. */
+    @Test
+    fun `all that differs between two months, and the months there are to choose from`() {
+        val now = YearMonth.of(today.year - 1, 9)
+        worst(now.atEndOfMonth(), now.lengthOfMonth())
+        for (months in listOf(2L, 3, 12)) nights(now.minusMonths(months)) { if (it.dayOfMonth <= 10) night(ago(it), mark = 3) }
+        atEverySize {
+            val page = compared(now)
+            assertEquals("each measure: ${margins()}", Habits.Measure.entries.size, margins().size)
+            val others = written().filter { "% das noites" in it || "% of the nights" in it }
+            assertEquals("what else sets them apart: $others", 4, others.size)
+            page
+        }
+    }
+
+    /** One that can tell nothing for sure, one with few nights, and one all of days off with a month of working days before it. */
+    @Test
+    fun `what two months can't tell, and why they are not compared`() {
+        noHolidays()
+        val unsure = YearMonth.of(today.year - 1, 9)
+        for (month in listOf(unsure, unsure.minusMonths(1))) nights(month) { any(ago(it)) }
+        val few = unsure.plusMonths(1)
+        nights(few) { if (it.dayOfMonth <= 9) night(ago(it), mark = 3) }
+        val leave = unsure.minusMonths(4)
+        DaysOffStore.save(app, DaysOffStore.Own("leave", "Férias", MarkedDays(leave.atDay(1), leave.atEndOfMonth(), works = false, everyYear = false)))
+        nights(leave) { night(ago(it), mark = 3) }
+        nights(leave.minusMonths(1)) { if (it.dayOfWeek !in listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)) night(ago(it), mark = 3) }
+        atEverySize {
+            listOf(unsure to R.string.traxk_sleep_cmp_unknown, few to R.string.traxk_sleep_cmp_need_more, leave to R.string.traxk_sleep_cmp_other_days).flatMap { (month, said) ->
+                val page = compared(month)
+                assertSees(told(said).substringBefore("%"))
+                back()
+                page
+            }
         }
     }
 
@@ -61,7 +109,7 @@ class WholeComparedNightsTest : WholeTexts() {
         for (back in 0L..55L) known(back, listOf(0, 0, 1, 2, 2)[(back % 5).toInt()])
         val habits = listOf(
             R.string.traxk_exp_steps, R.string.traxk_exp_stress, R.string.traxk_exp_late_bed, R.string.traxk_exp_cpap,
-            R.string.traxk_diary_factor_nap, R.string.traxk_diary_factor_workout, R.string.traxk_exp_trained,
+            R.string.traxk_diary_factor_nap, R.string.traxk_diary_factor_workout, R.string.traxk_exp_trained, R.string.traxk_exp_rested,
         )
         atEverySize {
             compared(today) + habits.flatMap { habit ->
@@ -96,7 +144,7 @@ class WholeComparedNightsTest : WholeTexts() {
     /** Too few nights, and enough of them with none to hold against another: the last four weeks are days off, and the four before them working days. */
     @Test
     fun `why nights are not compared`() {
-        BrazilHoliday.entries.forEach { DaysOffStore.setHoliday(app, it, false) }
+        noHolidays()
         for (back in listOf(0L, 5L, 9L, 30L, 33L, 38L, 41L)) night(back, mark = 3, factors = arrayOf(Factor.ALCOHOL.takeIf { back < 9 }))
         val leave = today.minusDays(200)
         DaysOffStore.save(app, DaysOffStore.Own("leave", "Férias", MarkedDays(leave.minusDays(27), leave, works = false, everyYear = false)))
@@ -112,12 +160,19 @@ class WholeComparedNightsTest : WholeTexts() {
         }
     }
 
-    /** What is wrong on the page of the night that ended on [day] with both cards open, with why and the nights they went by, where they have them. */
-    private fun compared(day: LocalDate): List<String> {
+    /** Each line that says between what a difference should be. */
+    private fun margins() = written().filter { told(R.string.traxk_exp_margin).substringBefore("%") in it }
+
+    /**
+     * What is wrong on the page of the night that ended on [day] with both cards open, with why and the nights they went by, where they have them. Of the
+     * habits it shows the one that comes first, or [habit].
+     */
+    private fun compared(day: LocalDate, habit: String? = null): List<String> {
         go(Route.Sleep(day))
         tap(activity.getString(R.string.ux_sleep_compare))
         val cards = listOf(R.string.traxk_sleep_cmp_title, R.string.traxk_exp_title).map { told(it) }
         assertTrue("one of $cards isn't there", await { cards.all { title -> written().any { it == title } } })
+        if (habit != null) explain(cards.last(), habit)
         // Where no habit was marked there are no nights behind it, and nothing to explain.
         val nights = sees(activity.getString(R.string.traxk_evidence_show_nights))
         val open = if (nights) cards else cards.take(1)
@@ -127,23 +182,44 @@ class WholeComparedNightsTest : WholeTexts() {
         return still().map { "$day: $it" }
     }
 
+    /** The same on the page of a [month], which holds it against the one before. */
+    private fun compared(month: YearMonth): List<String> {
+        go(Route.Sleep(month.atDay(10), Period.MONTH))
+        explain(told(R.string.traxk_sleep_month_title), activity.getString(R.string.ux_explain))
+        assertTrue("what $month is held against isn't told", await { texts().any { told(R.string.traxk_sleep_month_how_kind) in it } })
+        return still().map { "$month: $it" }
+    }
+
+    private fun ago(day: LocalDate) = ChronoUnit.DAYS.between(day, today)
+    private fun nights(month: YearMonth, night: (LocalDate) -> Unit) = (1..month.lengthOfMonth()).forEach { night(month.atDay(it)) }
+
+    /** One that has nothing in common with the others. */
+    private fun any(back: Long) {
+        val random = Random(back * 7 + 1)
+        night(
+            back, hour = random.nextInt(-180, 180), deep = random.nextInt(20, 150), rem = random.nextInt(20, 150), light = random.nextInt(150, 420), awake = random.nextInt(0, 120),
+            heart = random.nextInt(45, 76), hrv = random.nextInt(20, 91), oxygen = random.nextInt(88, 100), mark = random.nextInt(1, 6), Factor.CAFFEINE.takeIf { back % 2 == 0L },
+        )
+    }
+
     /**
-     * Every number of the last four weeks is far from what it was in the four before them, and so is every habit, but for the workouts. The shorter nights are the
-     * ones with more deep sleep and REM: less of them would be no more than what a shorter night has.
+     * Every number of the [days] up to [last] is far from what it was in as many before them, and so is every habit, but for the workouts. The shorter nights are
+     * the ones with more deep sleep and REM: less of them would be no more than what a shorter night has.
      */
-    private fun worst() {
-        BrazilHoliday.entries.forEach { DaysOffStore.setHoliday(app, it, false) }
-        for (back in 0L..55L) {
-            val now = back < 28
-            val some = (back * 5 % 7).toInt()
+    private fun worst(last: LocalDate = today, days: Int = Habits.PERIOD_DAYS) {
+        noHolidays()
+        for (i in 0L until 2 * days) {
+            val back = ago(last) + i
+            val now = i < days
+            val some = (i * 5 % 7).toInt()
             night(
-                back, hour = if (now) 75 + (back * 11 % 13).toInt() * 14 else -70 + some, deep = (if (now) 118 else 32) + some, rem = (if (now) 126 else 38) + some,
+                back, hour = if (now) 75 + (i * 11 % 13).toInt() * 14 else -70 + some, deep = (if (now) 118 else 32) + some, rem = (if (now) 126 else 38) + some,
                 light = (if (now) 84 else 516) + some * 3, awake = (if (now) 104 else 18) + some, heart = (if (now) 71 else 52) + some % 3, hrv = (if (now) 22 else 58) + some,
                 oxygen = (if (now) 91 else 97) + some % 2, mark = if (now) 1 + some % 2 else 4 + some % 2,
                 *(if (now) arrayOf(Factor.CAFFEINE, Factor.LATE_WORKOUT, Factor.SCREEN, Factor.STRESS) else arrayOf(Factor.NAP, Factor.NOISE)),
-                Factor.SHIFT_WORK.takeIf { back == 9L || back == 40L },
+                Factor.SHIFT_WORK.takeIf { i == 9L || i == 40L },
             )
-            if (back % 3 == 1L) put("workouts", "start" to at(17, day = today.minusDays(back)), "end_ts" to at(18, day = today.minusDays(back)), "sport" to STRENGTH, "duration_s" to 3_600)
+            if (i % 3 == 1L) put("workouts", "start" to at(17, day = today.minusDays(back)), "end_ts" to at(18, day = today.minusDays(back)), "sport" to STRENGTH, "duration_s" to 3_600)
         }
     }
 
