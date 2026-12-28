@@ -39,6 +39,7 @@ import androidx.core.view.WindowInsetsCompat.Type
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
@@ -348,6 +349,8 @@ abstract class RealApp {
 
     /** Turns the screen off, or goes to another app. */
     protected fun leave() {
+        // Once more would bring its page back for a moment: "paused" is a step up from "stopped".
+        if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         controller.pause().stop()
         settle(300)
     }

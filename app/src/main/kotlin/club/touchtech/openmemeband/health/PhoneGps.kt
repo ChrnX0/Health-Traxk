@@ -150,6 +150,12 @@ class PhoneGps(
 
     /** The same moment on the clock that nobody can set. */
     private var startedOnClock = 0L
+
+    /** Whether the link was lost after that, and the band came back with one going. Its end and the start of another one may have been missed. */
+    private var wasCut = false
+
+    /** The start of a file that reached up to the moment it came. If the band lists files that still grow, it is of the workout that goes on. */
+    private var growing: Long? = null
     private var counts = Counts()
 
     /** When it was last written down, see [KeptWorkout]. */
@@ -277,6 +283,7 @@ class PhoneGps(
         val s = _state.value
         when {
             file != null && s.running && goesOnDespite(file) -> Unit
+            file != null && s.running && goingAfter(file) -> anotherGoesOn()
             file != null -> {
                 if (s.running || s.lostAt != null) {
                     LogBook.i("Workout: its file is here, so it is over")
@@ -295,15 +302,43 @@ class PhoneGps(
     }
 
     /**
-     * Numbers that still come say more than a file. Nor does a file that reaches up to now end it: the band lists the night's
-     * while it grows, and nobody has checked that it never does so with a workout's.
+     * Numbers that still come say more than a file, unless it came whole after a lost link: then they are of another workout, begun out of
+     * reach. A file that reaches up to now ends nothing: the band lists the night's while it grows, and nobody has checked that it never does
+     * so with a workout's.
      */
-    private fun goesOnDespite(file: HealthStore.Workout) =
-        (heardStats && SystemClock.elapsedRealtime() - lastStats <= STATS_TIMEOUT_MS) ||
-            file.end - (startedOn ?: 0) > (SystemClock.elapsedRealtime() - startedOnClock) / 1000 - GROWING_S
+    private fun goesOnDespite(file: HealthStore.Workout): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (endOf(file) > now - GROWING_S * 1000) {
+            growing = file.start
+            return true
+        }
+        // The workout before ended as this one began: a moment later even, by the band's clock.
+        val since = startedOn ?: 0
+        val before = file.start < since - CLOCKS_APART_S && file.end < since + CLOCKS_APART_S
+        val missed = wasCut && !before && file.start != growing
+        return !missed && heardStats && now - lastStats <= STATS_TIMEOUT_MS
+    }
+
+    /** Whether the band was heard to have one going after a lost link and after the end of [file]. */
+    private fun goingAfter(file: HealthStore.Workout) = wasCut && (if (heardStats) maxOf(lastStats, saidAt) else saidAt) > endOf(file)
+
+    /** The end of [file] on the clock that nobody can set. */
+    private fun endOf(file: HealthStore.Workout) = startedOnClock + (file.end - (startedOn ?: 0)) * 1000
+
+    /** The one known ended out of reach and another one began there. Since when that one runs isn't known, and what the other had counted isn't its own. */
+    private fun anotherGoesOn() {
+        LogBook.i("Workout: its file is here, so what goes on is another one")
+        newSession(_state.value.sport, whole = false)
+        if (_state.value.pausedAt != null) session.pause()
+        markStart()
+        goOn { it.copy(startedAt = null, session = null) }
+        // Only its numbers may have told of it, and they don't say which sport it is.
+        ask()
+    }
 
     /** The band shows that the workout cut by the lost link still runs. */
     private fun goOn(change: (State) -> State) {
+        if (cutAt != null) wasCut = true
         cutAt = null
         lostTimer?.cancel()
         lastStats = SystemClock.elapsedRealtime()
@@ -342,11 +377,14 @@ class PhoneGps(
                 // It began while the link or the app was down, and the band won't say so again.
                 val unheard = cutAt == null && !_state.value.running
                 if (unheard) _state.update { State(active = it.active, sport = question?.sport, fixes = it.fixes, note = it.note) }
-                val sure = if (unheard) false else cutAt?.let { at -> now - at < SAME_WORKOUT_MS }
+                // What is counted up never goes down: fewer calories are those of another one, begun out of reach. None may be a number not there yet.
+                val fewer = m.calories in 1..<(_state.value.kcal ?: 0)
+                val sure = if (unheard) false else cutAt?.let { at -> now - at < SAME_WORKOUT_MS && !fewer }
                 if (sure == false) {
                     newSession(_state.value.sport, whole = false)
                     begun = false
                     markStart()
+                    _state.update { it.copy(kcal = null, distanceM = null) }
                 }
                 // A pause may have ended unheard while the band was out of reach.
                 if (sure == true) session.resume()
@@ -383,6 +421,13 @@ class PhoneGps(
         if (_state.value.running || cutAt != null) missedEnd(why) else if (_state.value.active) stop(why)
     }
 
+    /** A page on the wrist asked and [PhoneWorkout] answered: one of the phone's own is just over. The next one may begin from that page. */
+    @Synchronized
+    fun overheard(m: WorkoutMessage.Open) {
+        val now = SystemClock.elapsedRealtime()
+        question = Question(question?.first ?: now, now, m.sport)
+    }
+
     private fun canLocate() = location.allowed()
 
     /** Whether there is one that runs, or that may still do so out of reach or without a word. */
@@ -394,6 +439,9 @@ class PhoneGps(
     private fun markStart() {
         startedOn = System.currentTimeMillis() / 1000
         startedOnClock = SystemClock.elapsedRealtime()
+        // A link lost before that cut another one.
+        cutAt = null
+        wasCut = false
     }
 
     private fun newSession(sport: Int?, from: LiveSession.Saved? = null, whole: Boolean = true) {
@@ -428,9 +476,11 @@ class PhoneGps(
 
     /** Of a workout that began away from the phone the band tells no start and, but for one that uses GPS, no pause and no end: it has to be asked. */
     private fun askAgain() {
-        val now = SystemClock.elapsedRealtime()
-        if (now - checkedAt < CHECK_EVERY_MS) return
-        checkedAt = now
+        if (SystemClock.elapsedRealtime() - checkedAt >= CHECK_EVERY_MS) ask()
+    }
+
+    private fun ask() {
+        checkedAt = SystemClock.elapsedRealtime()
         counts.asked++
         connection.send(LiveWorkout.ask(), "is the workout still going on?", quiet = true)
     }
@@ -461,12 +511,13 @@ class PhoneGps(
         }
     }
 
-    /** No word of it for so long that it is taken as over. Should there be one again, it goes on, with its GPS. */
+    /** No word of it for so long that it is taken as over, with its files ready. Should there be one again, it goes on, with its GPS. */
     private fun wentQuiet() {
         if (_state.value.active) loan.cut(answered = replied)
         stop("nothing heard of the workout for too long")
         ended()
         cutAt = SystemClock.elapsedRealtime()
+        onFinished()
     }
 
     /** A page on the wrist wants the phone's location. It hears back each time, and only that: see the head of this class. */
@@ -693,10 +744,7 @@ class PhoneGps(
             // The same goes for a workout that never sent any numbers: its silence says nothing.
             val limit = if (_state.value.pausedAt != null || !heardStats) PAUSE_TIMEOUT_MS else STATS_TIMEOUT_MS
             val quiet = connection.lastHeard() - maxOf(lastStats, saidAt) > limit
-            if (quiet) {
-                wentQuiet()
-                onFinished()
-            }
+            if (quiet) wentQuiet()
             !quiet
         }
     }
@@ -772,6 +820,9 @@ class PhoneGps(
 
         private const val PULSE_CHECK_MS = 5_000L
         private const val CLOCK_SLACK_S = 60L
+
+        /** How far the clocks of the band and the phone may be apart: the phone sets the band's each time they connect. */
+        private const val CLOCKS_APART_S = 10L
         private const val GROWING_S = 120L
     }
 }
