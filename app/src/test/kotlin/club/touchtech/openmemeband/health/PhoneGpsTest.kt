@@ -50,7 +50,13 @@ class PhoneGpsTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     private val link = FakeBandLink()
     private lateinit var store: HealthStore
-    private var finished = 0
+
+    /** What was told of each workout that ended, or was given up as lost, and how often it was said that one goes on. */
+    private val ends = mutableListOf<PhoneGps.Ended>()
+    private var goings = 0
+
+    /** How often the files of one that ended were to be fetched. */
+    private val finished get() = ends.count { it.lostAt == null }
 
     @Before
     fun prepare() {
@@ -79,7 +85,7 @@ class PhoneGpsTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         val life = Job(backgroundScope.coroutineContext[Job]).also { process = it }
-        return PhoneGps(context, link, backgroundScope + life, store, dispatcher, zones, { general += it }) { finished++ }
+        return PhoneGps(context, link, backgroundScope + life, store, dispatcher, zones, { general += it }, onGoesOn = { goings++ }) { ends += it }
     }
 
     /** Android closes the app, without a word to it, and it opens again [away] seconds later. */
@@ -241,8 +247,6 @@ class PhoneGpsTest {
         runCurrent()
         assertFalse(gps.state.value.active)
         assertFalse(sharing)
-        assertEquals(0, finished)
-        pass(5, gps)
         assertEquals(1, finished)
         gps.onBand(stats)
         assertFalse("late stats don't start it again", gps.state.value.active)
@@ -347,7 +351,7 @@ class PhoneGpsTest {
     fun `one that says everything but how the workout goes has ended it`() = runTest {
         for (sport in listOf(INDOOR, OUTDOOR_RUN)) {
             val gps = gps()
-            finished = 0
+            ends.clear()
             gps.onBand(open(sport))
             gps.onBand(status(0))
             pass(20, gps, talking = true)
@@ -588,9 +592,6 @@ class PhoneGpsTest {
         gps.onBand(going(null))
         assertFalse(gps.state.value.running)
         assertEquals(null, gps.state.value.lostAt)
-        pass(4, gps)
-        assertEquals(0, finished)
-        pass(1, gps)
         assertEquals(1, finished)
         assertEquals("nothing to bring back", PhoneGps.State(), closedAndOpened(away = 5).state.value)
         assertEquals(1, finished)
@@ -1747,6 +1748,147 @@ class PhoneGpsTest {
         train()
         Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, 7)
         assertEquals(PhoneGps.State(), closedAndOpened(away = 60).state.value)
+    }
+
+    private fun wall() = System.currentTimeMillis() / 1000
+
+    /** What was told of the one end there was, but for the moment it began, which is that of [began]. */
+    private fun told(began: Long): PhoneGps.Ended = ends.single().also { assertTrue("${it.since} for $began", it.since - began in 0..20) }.copy(since = 0)
+
+    @Test
+    fun `an end that is heard tells until when, and how long it ran without its pauses`() = runTest {
+        val gps = gps()
+        val began = wall()
+        begins(gps, INDOOR)
+        pass(60, gps)
+        gps.onBand(status(1, INDOOR))
+        pass(90, gps)
+        gps.onBand(status(2, INDOOR))
+        pass(30, gps)
+        // On the wrist one is ended from its pause.
+        gps.onBand(status(1, INDOOR))
+        pass(7, gps)
+        gps.onBand(status(3, INDOOR))
+        val at = told(began).at!!
+        assertTrue("$at for ${wall()}", wall() - at in 0..20)
+        assertEquals(PhoneGps.Ended(INDOOR, 0, fromStart = true, at = at, seconds = 90), told(began))
+        gps.onBand(status(3, INDOOR))
+        assertEquals("said again, it is the same", 1, ends.size)
+        begins(gps, INDOOR)
+        gps.onBand(status(3, INDOOR))
+        assertEquals("the next one is another", 2, ends.size)
+    }
+
+    @Test
+    fun `an end still on its way when the link dropped was when the band was last heard`() = runTest {
+        val gps = gps()
+        begins(gps, INDOOR)
+        pass(60, gps)
+        link.heardAt = SystemClock.elapsedRealtime()
+        pass(40, gps)
+        link.isReady = false
+        gps.onBand(status(3, INDOOR))
+        with(ends.single()) {
+            assertEquals(60, seconds)
+            assertTrue("$at for ${wall()}", wall() - at!! in 40..60)
+        }
+    }
+
+    @Test
+    fun `of an end that was missed nobody knows when it was`() = runTest {
+        val gps = gps()
+        val began = wall()
+        begins(gps, INDOOR)
+        gps.onBand(going(INDOOR))
+        pass(60, gps)
+        gps.onBand(going(null))
+        assertEquals(PhoneGps.Ended(INDOOR, 0, fromStart = true), told(began))
+        ends.clear()
+        begins(gps, INDOOR)
+        begins(gps, INDOOR_CYCLING)
+        assertEquals("the next one began before a word of its end", PhoneGps.Ended(INDOOR, 0, fromStart = true), told(began))
+    }
+
+    @Test
+    fun `one that went quiet is only taken for over, and it is said when it goes on`() = runTest {
+        val gps = gps()
+        val began = wall()
+        begins(gps, INDOOR)
+        pass(5, gps, talking = true)
+        assertEquals(0, goings)
+        pass(75, gps)
+        assertEquals(PhoneGps.Ended(INDOOR, 0, fromStart = true, sure = false), told(began))
+        gps.onBand(going(INDOOR))
+        assertEquals(1, goings)
+    }
+
+    @Test
+    fun `one out of reach for ten minutes is told too, with the last word there was of it`() = runTest {
+        val gps = gps()
+        val began = wall()
+        begins(gps, INDOOR)
+        gps.onBand(going(INDOOR))
+        pass(60, gps)
+        link.heardAt = SystemClock.elapsedRealtime() - 50_000
+        gps.onDisconnected()
+        pass(500, gps)
+        assertEquals("it may still come back", emptyList<PhoneGps.Ended>(), ends)
+        pass(100, gps)
+        val lost = told(began).lostAt!!
+        // Here the clock on the wall stands still while the phone's own goes on.
+        assertTrue("$lost for ${wall()}", wall() - lost in 610..680)
+        assertEquals(PhoneGps.Ended(INDOOR, 0, fromStart = true, lostAt = lost, sure = false), told(began))
+        gps.onBand(going(null))
+        assertEquals("the band has none going, so it is over", ends.first().copy(lostAt = null, sure = true), ends.last())
+        assertEquals(2, ends.size)
+        gps.onBand(going(INDOOR))
+        assertEquals("another one", 1, goings)
+    }
+
+    /** Nobody is told of a record that is here already. */
+    @Test
+    fun `one that was given up, and whose file came, isn't told once more`() = runTest {
+        fun file() = wall().let { now ->
+            store.putWorkout(HealthStore.Workout(now, now + 5, 0, INDOOR, 0, 5, null, 3, null, null, null, null, null, null, null, null, null, null), "f")
+        }
+        for (lost in listOf(true, false)) {
+            val gps = gps()
+            ends.clear()
+            begins(gps, INDOOR)
+            gps.onBand(going(INDOOR))
+            if (lost) {
+                gps.onDisconnected()
+                pass(620, gps)
+            } else {
+                pass(5, gps, talking = true)
+                pass(75, gps)
+            }
+            assertEquals("lost $lost", 1, ends.size)
+            file()
+            gps.onSynced()
+            gps.onBand(going(null))
+            gps.giveWay()
+            assertEquals("lost $lost", 1, ends.size)
+        }
+    }
+
+    @Test
+    fun `the end of one that nobody knew of says so`() = runTest {
+        val gps = gps()
+        gps.onBand(status(3, INDOOR))
+        with(ends.single()) {
+            assertEquals(INDOOR, sport)
+            assertFalse("its record is found by its end", fromStart)
+            assertTrue("$since for ${wall()}", wall() - since in 60..80)
+            assertEquals(null, seconds)
+            assertTrue(sure)
+        }
+        ends.clear()
+        val heard = wall()
+        gps.onBand(going(INDOOR))
+        pass(200, gps)
+        gps.onBand(status(3, INDOOR))
+        assertEquals("it was heard of, but not since when it ran", PhoneGps.Ended(INDOOR, 0, fromStart = false, at = ends.single().at), told(heard))
     }
 
     @Test

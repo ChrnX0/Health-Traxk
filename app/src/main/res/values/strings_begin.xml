@@ -32,6 +32,16 @@
     <string name="begin_cut_sub">Kept until %1$s, when it was last heard of.</string>
     <string name="begin_cut_open">View</string>
 
+    <!-- One that ended on the band, until its record is here. %1$s: the sport; or a time of day, with the date if it isn't today. -->
+    <string name="awaited_title">%1$s on its way</string>
+    <string name="awaited_until">It went on until %1$s.</string>
+    <string name="awaited_lost">Out of touch with the band since %1$s.</string>
+    <string name="awaited_soon">It shows up here by itself as soon as the band hands over the record.</string>
+    <string name="awaited_away">The record comes once the band connects again.</string>
+    <string name="awaited_late">The band hasn’t handed over the record yet. The app looks for it again at each sync.</string>
+    <string name="awaited_least">The band keeps no workout under %1$d\u00A0metres.</string>
+    <string name="awaited_fetch">Fetch now</string>
+
     <!-- On the card of the running workout. -->
     <string name="begin_live_lost">Out of touch with the band since %1$s. The workout goes on here.</string>
     <string name="begin_live_wrist">Started on the band: pause and end it there.</string>

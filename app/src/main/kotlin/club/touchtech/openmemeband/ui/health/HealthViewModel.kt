@@ -177,6 +177,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     /** The workouts begun from here. */
     val phone = hub.phone
 
+    /** The last one that ended on the wrist, until it is in the list. */
+    val awaited = hub.awaited
+
     private val zone: ZoneId get() = ZoneId.systemDefault()
     private val _day = MutableStateFlow(LocalDate.now())
     val day: StateFlow<LocalDate> = _day.asStateFlow()

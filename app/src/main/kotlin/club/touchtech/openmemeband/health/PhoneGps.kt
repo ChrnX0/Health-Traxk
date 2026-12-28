@@ -29,8 +29,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Follows a workout begun on the wrist, and lends it the phone's GPS outdoors (the Band 10 has none): answer the band's 8/30,
- * stream a fix a second with 8/48 until the band reports the end, then sync the workout files. Points are also kept on the
- * phone as a fallback route.
+ * stream a fix a second with 8/48 until the band reports the end, then have its record fetched ([AwaitedWorkout]). Points are also
+ * kept on the phone as a fallback route.
  *
  * The question itself (8/30) says nothing about a workout: the page one begins from asks it too, and then the workout's own page
  * every five seconds for as long as it can be seen. What goes on is told by the start (8/26), by the numbers (8/50) and by the
@@ -48,8 +48,27 @@ class PhoneGps(
     onNeedsPulse: (Boolean) -> Unit = {},
     /** The band says that the workout ended this moment, see [AfterWorkout]. Not told of an end that comes out later. */
     private val onOver: () -> Unit = {},
-    private val onFinished: () -> Unit,
+    /** The band has one going after all. If the last one told as over wasn't [Ended.sure], it may be that one. */
+    private val onGoesOn: () -> Unit = {},
+    private val onFinished: (Ended) -> Unit,
 ) {
+    /** One that is over, or taken for over, whose record the band has yet to hand over. Its moments are in seconds since 1970. */
+    data class Ended(
+        val sport: Int?,
+        /** When the app first heard of it. */
+        val since: Long,
+        /** Whether that was its start. Otherwise it may have begun long before. */
+        val fromStart: Boolean,
+        /** When it ended; null if nobody heard that. */
+        val at: Long? = null,
+        /** How long it ran, without its pauses; null if not known. */
+        val seconds: Int? = null,
+        /** When the band was last heard, if it has been out of reach for so long that nobody waits for the workout itself any more. */
+        val lostAt: Long? = null,
+        /** False while it is only taken for over: the band may still say that it goes on. */
+        val sure: Boolean = true,
+    )
+
     data class State(
         /** Lending the phone's location, to a workout or to the page that one may begin from. */
         val active: Boolean = false,
@@ -220,8 +239,10 @@ class PhoneGps(
         lostTimer = watch(LOST_CHECK_MS) {
             val waiting = SystemClock.elapsedRealtime() - since < SAME_WORKOUT_MS
             if (!waiting) {
+                val end = told(lostAt = since, sure = false)
                 _state.update { it.copy(lostAt = null) }
                 KeptWorkout.forget(context)
+                onFinished(end)
             }
             waiting
         }
@@ -289,9 +310,10 @@ class PhoneGps(
                     LogBook.i("Workout: its file is here, so it is over")
                     loan.clear()
                     stop("workout finished")
-                    cutAt = null
                     ended()
                 }
+                // Also of one that was given up before its file came: its end is told no more.
+                cutAt = null
                 val rise = lastWorkout.getInt("rise", 0)
                 val kcal = file.kcal ?: 0
                 if (rise > 0 && kcal > 0) lastWorkout.edit().putInt("ratio", rise * 100 / kcal).apply()
@@ -340,6 +362,7 @@ class PhoneGps(
     private fun goOn(change: (State) -> State) {
         if (cutAt != null) wasCut = true
         cutAt = null
+        onGoesOn()
         lostTimer?.cancel()
         lastStats = SystemClock.elapsedRealtime()
         checkedAt = lastStats
@@ -511,13 +534,14 @@ class PhoneGps(
         }
     }
 
-    /** No word of it for so long that it is taken as over, with its files ready. Should there be one again, it goes on, with its GPS. */
+    /** No word of it for so long that it is taken as over. Should there be one again, it goes on, with its GPS. */
     private fun wentQuiet() {
+        val end = told(sure = false)
         if (_state.value.active) loan.cut(answered = replied)
         stop("nothing heard of the workout for too long")
         ended()
         cutAt = SystemClock.elapsedRealtime()
-        onFinished()
+        onFinished(end)
     }
 
     /** A page on the wrist wants the phone's location. It hears back each time, and only that: see the head of this class. */
@@ -624,29 +648,43 @@ class PhoneGps(
                 question = null
                 // Still in the queue when the link dropped: that was not now. Told before the pulse is let go of, so that it goes on without a break.
                 if (connection.isReady) onOver()
-                finished()
+                // Said twice, it is the same end.
+                val again = overAt != null && !_state.value.running && cutAt == null
+                finished(told(m.sport, at = connection.lastHeard()).takeUnless { again })
                 LogBook.i(liveFields())
             }
         }
     }
 
-    /** The band says that it is over, and has its files ready in a moment. */
-    private fun finished() {
+    /** It is over, and [end] is what there is to tell of that. */
+    private fun finished(end: Ended?) {
         loan.clear()
         stop("workout finished")
         cutAt = null
         overAt = SystemClock.elapsedRealtime()
         ended()
-        scope.launch {
-            delay(FILES_READY_DELAY_MS)
-            onFinished()
-        }
+        end?.let(onFinished)
     }
 
     private fun missedEnd(why: String) {
         LogBook.i("Workout: its end was missed, $why")
-        finished()
+        finished(told())
     }
+
+    /** What is known of the one that is over, or given up, for whoever waits for its record. [at] and [lostAt] are on the clock that nobody can set. */
+    private fun told(sport: Int? = null, at: Long? = null, lostAt: Long? = null, sure: Boolean = true): Ended {
+        val s = _state.value
+        // The band can also end one that the app never heard of.
+        val since = startedOn.takeIf { s.running || cutAt != null }
+        val ran = if (at == null || since == null || s.startedAt == null) null else (s.pausedAt ?: at) - s.startedAt
+        return Ended(
+            sport ?: s.sport, since ?: (System.currentTimeMillis() / 1000 - UNHEARD_S), fromStart = since != null && counts.whole,
+            at?.let(::dated), ran?.let { (it / 1000).toInt() }, lostAt?.let(::dated), sure,
+        )
+    }
+
+    /** The date of [moment], which is on the clock that nobody can set. */
+    private fun dated(moment: Long) = (System.currentTimeMillis() - (SystemClock.elapsedRealtime() - moment)) / 1000
 
     /** It begins this moment. One still taken as going on has ended without a word. */
     private fun begins(sport: Int) {
@@ -813,7 +851,9 @@ class PhoneGps(
         private const val LOST_CHECK_MS = 30_000L
         private const val KEEP_MS = 30_000L
         private const val CHECK_EVERY_MS = 60_000L
-        private const val FILES_READY_DELAY_MS = 5_000L
+
+        /** How long ago one that nobody knew of may have ended. */
+        private const val UNHEARD_S = 60L
 
         /** Set once the band has answered 8/29 with a workout begun on the wrist. */
         private const val NAMES_THEM = "names_wrist_workouts"

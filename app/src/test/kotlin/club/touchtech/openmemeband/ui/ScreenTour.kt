@@ -219,6 +219,11 @@ class ScreenTour {
                 }
                 step == "found" -> app.found()
                 step.startsWith("wrist:") -> begun(band!!, step.drop(6).toInt())
+                step == "over" -> band!!.run {
+                    // Its record stays away for as long as pictures are taken.
+                    training.filesAfterMs = Duration.ofDays(1).toMillis()
+                    finishWorkout()
+                }
                 step == "away" -> band!!.disconnect()
                 step.startsWith("cities:") -> cities(app, step.drop(7))
                 step.startsWith("room:") -> band!!.weather.room = step.drop(5).toInt()
