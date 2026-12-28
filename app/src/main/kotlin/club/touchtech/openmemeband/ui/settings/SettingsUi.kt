@@ -42,10 +42,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.isOnTheWay
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
+import club.touchtech.openmemeband.ui.band.ConnectingStateRow
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
@@ -285,10 +287,7 @@ internal fun rememberBandSetting(kind: SettingKind, features: FeaturesViewModel)
     ReadWhileOpen(link is LinkState.Connected, READ_SETTING_MS) { features.readAgain(kind) }
     val raw = values[kind]
     val state = when {
-        link !is LinkState.Connected -> when (link) {
-            LinkState.Connecting, is LinkState.LoggingIn -> BandValueState.CONNECTING
-            else -> BandValueState.NOT_CONNECTED
-        }
+        link !is LinkState.Connected -> if (link.isOnTheWay) BandValueState.CONNECTING else BandValueState.NOT_CONNECTED
         raw == null && kind in saidNo -> BandValueState.REFUSED
         raw == null && (kind in unsupported || kind in noAnswer) -> BandValueState.NO_ANSWER
         raw == null -> BandValueState.READING
@@ -331,7 +330,7 @@ internal fun BandSettingCard(
     BandCard(title) {
         when (state) {
             BandValueState.NOT_CONNECTED -> ConnectFirstRow()
-            BandValueState.CONNECTING -> BandStateRow(BandState.LOADING, stringResource(R.string.bn_connecting), stringResource(R.string.settings_state_connecting_sub), null) {}
+            BandValueState.CONNECTING -> ConnectingStateRow()
             BandValueState.NO_ANSWER -> BandStateRow(
                 BandState.DIDNT_ANSWER,
                 stringResource(R.string.settings_state_no_answer),
