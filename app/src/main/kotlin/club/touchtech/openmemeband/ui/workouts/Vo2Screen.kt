@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,12 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,6 +34,7 @@ import club.touchtech.openmemeband.protocol.activity.RestingVo2.Exercise
 import club.touchtech.openmemeband.protocol.activity.Training.Vo2Rating
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.alerts.HintRow
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FoldGroup
@@ -282,17 +278,7 @@ private fun ExerciseSheet(said: Exercise?, onDismiss: () -> Unit, onSay: (Exerci
     WholeText(stringResource(R.string.vo2_ask), style = Omb.text.sheetTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
     RowGroup {
         Exercise.entries.forEach { one ->
-            row {
-                ListRow(
-                    stringResource(one.word()), stringResource(one.about()),
-                    Modifier.semantics {
-                        role = Role.RadioButton
-                        selected = one == said
-                    },
-                    onClick = { onSay(one) },
-                    trailing = if (one == said) ({ Icon(painterResource(R.drawable.ic_check), null, tint = Omb.colors.primary) }) else null,
-                )
-            }
+            row { ChoiceRow(stringResource(one.word()), one == said, stringResource(one.about())) { onSay(one) } }
         }
     }
 }

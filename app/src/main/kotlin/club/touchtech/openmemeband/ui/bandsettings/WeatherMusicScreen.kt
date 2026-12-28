@@ -55,7 +55,6 @@ import club.touchtech.openmemeband.features.weatherFailed
 import club.touchtech.openmemeband.features.weatherNow
 import club.touchtech.openmemeband.protocol.features.Weather
 import club.touchtech.openmemeband.ui.alerts.CardSwitch
-import club.touchtech.openmemeband.ui.alerts.Chevron
 import club.touchtech.openmemeband.ui.alerts.HintRow
 import club.touchtech.openmemeband.ui.alerts.Perm
 import club.touchtech.openmemeband.ui.alerts.PermissionSheets
@@ -64,6 +63,8 @@ import club.touchtech.openmemeband.ui.alerts.rememberPermissionFlow
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.rememberNow
+import club.touchtech.openmemeband.ui.components.Chevron
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -547,17 +548,16 @@ private fun PlaceSheet(
         Text(stringResource(if (s.weatherCities.isEmpty()) R.string.bandsettings_place_sheet_title else R.string.weather_cities_main), style = Omb.text.sheetTitle, color = c.text)
         RowGroup {
             row {
-                ListRow(
-                    title = stringResource(R.string.bandsettings_place_follow),
-                    subtitle = stringResource(
+                ChoiceRow(
+                    stringResource(R.string.bandsettings_place_follow),
+                    s.weatherFollow,
+                    stringResource(
                         if (s.weatherFollow && !PhoneLocation.allowedInBackground(LocalContext.current)) R.string.bandsettings_place_follow_open_only
                         else R.string.bandsettings_place_follow_sub,
                     ),
                     enabled = !busy,
-                    onClick = { onLocate(true) },
                     leading = { IconTile(R.drawable.ic_gps_fixed) },
-                    trailing = if (s.weatherFollow) ({ InUse() }) else null,
-                )
+                ) { onLocate(true) }
             }
             row {
                 ListRow(
@@ -571,23 +571,12 @@ private fun PlaceSheet(
             val fixed = s.weatherPlace
             if (!s.weatherFollow && fixed != null) {
                 row {
-                    ListRow(
-                        title = fixed.name,
-                        subtitle = stringResource(R.string.bandsettings_place_fixed_sub),
-                        leading = { IconTile(R.drawable.ic_public) },
-                        trailing = { InUse() },
-                    )
+                    ChoiceRow(fixed.name, true, stringResource(R.string.bandsettings_place_fixed_sub), leading = { IconTile(R.drawable.ic_public) }) {}
                 }
             }
             s.weatherCities.forEach { city ->
                 row {
-                    ListRow(
-                        title = city.name,
-                        subtitle = stringResource(R.string.weather_cities_yours),
-                        enabled = !busy,
-                        onClick = { pick(city) },
-                        leading = { IconTile(R.drawable.ic_public) },
-                    )
+                    ChoiceRow(city.name, false, stringResource(R.string.weather_cities_yours), enabled = !busy, leading = { IconTile(R.drawable.ic_public) }) { pick(city) }
                 }
             }
         }
@@ -606,12 +595,6 @@ private fun PlaceSheet(
         SectionTitle(stringResource(R.string.bandsettings_place_or_search))
         CitySearch(viewModel, onPick = pick)
     }
-}
-
-/** The tick on the place in use. */
-@Composable
-private fun InUse() {
-    Icon(painterResource(R.drawable.ic_check_circle), stringResource(R.string.bandsettings_place_active), Modifier.size(22.dp), tint = Omb.colors.primary)
 }
 
 /** The air quality bands of the US index, as [Weather.aqiLabel] cuts them, in the app's language. */

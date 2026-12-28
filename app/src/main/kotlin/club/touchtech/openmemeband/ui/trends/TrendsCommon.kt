@@ -58,6 +58,7 @@ import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.lineHeight
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.TileChevron
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.shortDay
@@ -102,10 +103,10 @@ internal fun syncText(status: ActivitySyncer.Status, lower: Boolean): String {
     }
 }
 
-/** A tile's title: 18 dp icon and a 15/800 label, the icon on the label's first line. */
+/** A tile's title: 18 dp icon and a 15/800 label, the icon on the label's first line. At its end a tile that [opens] a page has an arrow. */
 @Composable
-internal fun TileTitle(@DrawableRes icon: Int, label: String, iconTint: Color, labelColor: Color = iconTint) =
-    TextWithIcon(icon, iconTint, label, Omb.text.tileLabel, labelColor, Modifier.nameOfCell())
+internal fun TileTitle(@DrawableRes icon: Int, label: String, iconTint: Color, labelColor: Color = iconTint, opens: Boolean = false) =
+    TextWithIcon(icon, iconTint, label, Omb.text.tileLabel, labelColor, Modifier.nameOfCell(), end = if (opens) ({ TileChevron(Omb.colors.textSecondary) }) else null)
 
 /** A card's [TileTitle] with its [quality]. */
 @Composable
@@ -118,11 +119,10 @@ internal fun SealedTitle(quality: MetricQuality?, title: @Composable () -> Unit)
 
 /**
  * The top of a card: [texts], which are its title and its figure, the [level] that says the figure in a word, and the button that explains
- * what [about] is, all three on the title's line. Where that has no room for the level, it goes under the texts. In a card that opens something the
- * texts are said [withCard], as all of it is one thing to tap.
+ * what [about] is, all three on the title's line. Where that has no room for the level, it goes under the texts.
  */
 @Composable
-internal fun TopWithLevel(about: String, onInfo: () -> Unit, level: @Composable () -> Unit = {}, withCard: Boolean = false, texts: @Composable ColumnScope.() -> Unit) {
+internal fun TopWithLevel(about: String, onInfo: () -> Unit, level: @Composable () -> Unit = {}, texts: @Composable ColumnScope.() -> Unit) {
     val line = lineHeight(Omb.text.tileLabel)
     // The level is taller than the title. It rises over it, into the card's margin, and the title stands where those of the other cards do.
     val over = ((LEVEL_HEIGHT - line) / 2).coerceAtLeast(0.dp)
@@ -132,7 +132,7 @@ internal fun TopWithLevel(about: String, onInfo: () -> Unit, level: @Composable 
     }
     Row(raised.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         TextWithSide(Modifier.weight(1f), gap = 6.dp, oneLine = true, beside = Alignment.Top, under = Alignment.Start, side = level) {
-            Column((if (withCard) Modifier else Modifier.saidAsOne()).padding(top = over), verticalArrangement = Arrangement.spacedBy(8.dp), content = texts)
+            Column(Modifier.saidAsOne().padding(top = over), verticalArrangement = Arrangement.spacedBy(8.dp), content = texts)
         }
         Box(Modifier.padding(top = over).height(line), contentAlignment = Alignment.Center) {
             InfoButton(stringResource(R.string.info_about, about), Omb.colors.textSecondary, onInfo)

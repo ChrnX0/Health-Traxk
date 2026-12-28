@@ -103,6 +103,7 @@ import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.code
+import club.touchtech.openmemeband.ui.today.TileChevron
 import kotlinx.coroutines.launch
 
 /** What happens after the key is saved. */
@@ -630,35 +631,22 @@ private const val KEY_LINES = 6
 @Composable
 private fun HelpCard(title: String, body: String, actionHint: String? = null, onClick: (() -> Unit)? = null) {
     val c = Omb.colors
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
             .clip(OmbShapes.group)
             .background(c.sunContainer)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(painterResource(R.drawable.ic_help_outline), null, Modifier.padding(top = 2.dp).size(20.dp), tint = c.onSunContainer)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Omb.text.rowTitle, color = c.onSunContainer)
-            Text(body, style = Omb.text.rowSub.copy(lineHeight = 19.sp), color = c.onSunContainer)
-            if (onClick != null && actionHint != null) {
-                Text(
-                    actionHint,
-                    style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight),
-                    color = c.onSunContainer,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-        }
-        if (onClick != null) {
-            Icon(
-                painterResource(R.drawable.ic_chevron_right),
-                null,
-                Modifier.align(Alignment.CenterVertically).size(20.dp),
-                tint = c.onSunContainer,
-            )
+        TextWithIcon(
+            R.drawable.ic_help_outline, c.onSunContainer, title, Omb.text.rowTitle, c.onSunContainer, size = 20.dp,
+            end = if (onClick != null) ({ TileChevron(c.onSunContainer, ground = c.onSunContainer.copy(alpha = 0.1f)) }) else null,
+        )
+        Text(body, style = Omb.text.rowSub.copy(lineHeight = 19.sp), color = c.onSunContainer)
+        if (onClick != null && actionHint != null) {
+            Text(actionHint, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onSunContainer, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }

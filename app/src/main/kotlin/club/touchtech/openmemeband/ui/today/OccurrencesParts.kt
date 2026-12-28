@@ -15,10 +15,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.AlertEpisode
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FoldGroup
@@ -29,7 +29,6 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.theme.OmbType
 
 /** What the band noticed by itself, as each metric's pages tell it; [how] is what it takes for the band to keep one. */
 internal enum class Occurrences(val kinds: Set<BandAlertKind>, @StringRes val title: Int, @DrawableRes val icon: Int, vararg val how: Int) {
@@ -124,9 +123,9 @@ private fun OccurrenceList(what: Occurrences, lines: List<OccurrenceLine>, count
                 row {
                     val mark: (@Composable () -> Unit)? = if (marked) ({ Disc(what.icon, c.roseContainer, c.onRoseContainer) }) else null
                     if (line.figure == null) {
-                        ListRow(line.title, line.sub, onClick = line.onClick, leading = mark)
+                        ListRow(line.title, line.sub, onClick = line.onClick, leading = mark, trailing = { if (line.onClick != null) Chevron() })
                     } else {
-                        FigureRow(line.title, line.sub, line.figure, OmbType.figureM.copy(fontSize = 18.sp), onClick = line.onClick, leading = mark)
+                        FigureRow(line.title, line.sub, line.figure, onClick = line.onClick, leading = mark)
                     }
                 }
             }

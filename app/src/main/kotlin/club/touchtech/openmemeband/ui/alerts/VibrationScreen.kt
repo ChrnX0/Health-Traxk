@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.band.ExtendedFab
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -138,7 +139,10 @@ fun VibrationScreen() {
                                         subtitle = whereUsed(v),
                                         enabled = !saving,
                                         onClick = { opened = v.key },
-                                        trailing = { if (v.rhythm != null && !largeText) RhythmBar(v.rhythm, Modifier.size(72.dp, 24.dp)) },
+                                        trailing = {
+                                            if (v.rhythm != null && !largeText) RhythmBar(v.rhythm, Modifier.size(72.dp, 24.dp))
+                                            Chevron()
+                                        },
                                     )
                                 }
                             }

@@ -13,7 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -156,7 +155,6 @@ private fun SportRow(sport: Sports.Sport, total: WorkoutLog.Totals, onOpen: () -
         stringResource(sport.nameRes),
         listOfNotNull(worth(total, Told.COUNT), worth(total, Told.TIME).takeIf { far != null }).joinToString("\u00A0· "),
         far ?: hm(total.seconds / 60),
-        style = Omb.text.figureS.copy(fontSize = 18.sp),
         onClick = onOpen,
         leading = { IconTile(sportIcon(sport)) },
     )

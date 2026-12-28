@@ -515,7 +515,7 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, usual: Personal
         Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TileTitle(R.drawable.ic_bedtime, stringResource(R.string.trends_sleep_avg), c.sleep, c.text)
+        TileTitle(R.drawable.ic_bedtime, stringResource(R.string.trends_sleep_avg), c.sleep, c.text, opens = true)
         val average = t.average { it.sleepMin }
         FigureText(average?.let { hm(it) }, Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.025).em), c.text)
         AveragePlace(usual, average?.toDouble())
@@ -611,7 +611,7 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
     val bars = t.dailyBars(t.days.map { it.steps })
     val max = maxOf(goal, bars.filterNotNull().maxOrNull() ?: 0).toFloat()
     Tile(modifier, onClick) {
-        TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.trends_steps), c.water, c.text)
+        TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.trends_steps), c.water, c.text, opens = true)
         FigureText(t.dailyAverage { it.steps }?.let { numbers.format(it) }, tileFigure, c.text, told = true)
         TileMeta(stringResource(averageLabel(t) { it.steps }))
         TrendBars(
@@ -637,7 +637,7 @@ private fun RestingTile(t: Trends, usual: PersonalRange?, modifier: Modifier, on
     val on = c.heart
     val avg = t.average { it.restingHr }
     Tile(modifier, onClick) {
-        TileTitle(R.drawable.ic_favorite, stringResource(R.string.trends_resting_hr), c.heart, c.text)
+        TileTitle(R.drawable.ic_favorite, stringResource(R.string.trends_resting_hr), c.heart, c.text, opens = true)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             FigureText(avg?.toString(), tileFigure, c.text, Modifier.alignByBaseline(), told = true)
             if (avg != null) FigureUnit(stringResource(R.string.trends_bpm), Modifier.alignByBaseline())
@@ -693,7 +693,7 @@ private fun StressTile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
     val bars = t.bars(t.days.map { it.avgStress })
     val max = maxOf(1, bars.filterNotNull().maxOrNull() ?: 0).toFloat()
     Tile(modifier, onClick) {
-        TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_stress), c.energy, c.text)
+        TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_stress), c.energy, c.text, opens = true)
         FigureText(t.average { it.avgStress }?.toString(), tileFigure, c.text, told = true)
         TileMeta(stringResource(R.string.truth_daily_average))
         TrendBars(t, bars, stringResource(R.string.trends_stress), c.energy, { it / max }, height = 40.dp, tile = true)
@@ -709,7 +709,7 @@ private fun Spo2Tile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
     val present = t.days.mapNotNull { it.avgSpo2 }
     val lo = minOf(90, present.minOrNull() ?: 90)
     Tile(modifier, onClick) {
-        TileTitle(R.drawable.ic_water_drop, stringResource(R.string.trends_spo2), c.water, c.text)
+        TileTitle(R.drawable.ic_water_drop, stringResource(R.string.trends_spo2), c.water, c.text, opens = true)
         FigureText(t.average { it.avgSpo2 }?.let { stringResource(R.string.trends_percent, it) }, tileFigure, c.text, told = true)
         TileMeta(stringResource(R.string.truth_daily_average))
         TrendBars(t, values, stringResource(R.string.trends_spo2), c.water, { 0.2f + 0.8f * (it - lo) / (100f - lo).coerceAtLeast(1f) }, height = 40.dp, tile = true) {
