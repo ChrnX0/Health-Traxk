@@ -166,7 +166,9 @@ def works(phone, out):
 def hand(phone, does, out, **asked):
     """Has the app that walks do one of the things it does (the classes of this folder). Gives back what it said, line by line."""
     with tempfile.TemporaryDirectory() as folder:
-        print(phone.adb("install", "-r", "-t", "-g", build(Path(folder))).strip().splitlines()[-1], flush=True)
+        # Each one has a key of its own, and Android doesn't put one over another.
+        phone.adb("uninstall", WALK)
+        print(phone.adb("install", "-t", "-g", build(Path(folder))).strip().splitlines()[-1], flush=True)
     asked = " ".join(f"-e {name} '{what}'" for name, what in {"app": APP, **asked}.items())
     said = []
     with subprocess.Popen([os.environ.get("ADB", "adb"), "-s", phone.serial, "shell", f"am instrument -w {asked} {WALK}/.{does}"],
@@ -251,7 +253,9 @@ def main():
     phone = Emulator(given.serial)
     phone.prepare()
     if given.what == "days":
+        # Without the last one, Android's own notice covers the first page that fills the screen, as it does on a new phone.
         phone.sh("cmd alarm set-timezone America/Sao_Paulo; settings put global hide_error_dialogs 1; "
+                 "settings put secure immersive_mode_confirmations confirmed; "
                  "for scale in window_animation_scale transition_animation_scale animator_duration_scale; do settings put global $scale 0; done")
         return days(phone, given.apk, given.days)
     given.out.mkdir(parents=True, exist_ok=True)
