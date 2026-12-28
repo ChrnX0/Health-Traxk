@@ -461,7 +461,6 @@
     <string name="bandsettings_perm_loc_title">Permitir localização aproximada</string>
     <string name="bandsettings_perm_loc_why1">Sem precisar buscar sua cidade</string>
     <string name="bandsettings_perm_loc_why2">Pode acompanhar você em viagens</string>
-    <string name="bandsettings_place_active">Em uso</string>
     <string name="bandsettings_place_blocked">O app não tem acesso à localização. Permita em Informações do app ou busque uma cidade.</string>
     <string name="bandsettings_place_current_fallback">Localização atual</string>
     <string name="bandsettings_place_fixed_sub">Local fixo</string>

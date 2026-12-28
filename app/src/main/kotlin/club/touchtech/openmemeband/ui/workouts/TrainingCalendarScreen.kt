@@ -32,6 +32,8 @@ import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.Chevron
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -295,16 +297,9 @@ private fun SessionSheet(
                 RowGroup {
                     nearby.sortedBy { it.start }.forEach { w ->
                         row {
-                            ListRow(
-                                title = sportName(w.sport),
-                                subtitle = listOfNotNull(whenText(w.start), amount(w.seconds / 60, w.distanceM)).joinToString("\u00A0· "),
-                                onClick = { s = s.copy(workout = w.start, status = TrainingPlan.Status.DONE) },
-                                trailing = if (w.start == current) {
-                                    { IconTile(R.drawable.ic_check, size = 32.dp) }
-                                } else {
-                                    null
-                                },
-                            )
+                            ChoiceRow(sportName(w.sport), w.start == current, listOfNotNull(whenText(w.start), amount(w.seconds / 60, w.distanceM)).joinToString("\u00A0· ")) {
+                                s = s.copy(workout = w.start, status = TrainingPlan.Status.DONE)
+                            }
                         }
                     }
                 }
