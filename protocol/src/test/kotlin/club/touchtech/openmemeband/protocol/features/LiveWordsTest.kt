@@ -1,0 +1,69 @@
+package club.touchtech.openmemeband.protocol.features
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class LiveWordsTest {
+    private fun lines(words: LiveWords) = listOf(words.lines.title, words.lines.text, words.lines.note)
+
+    @Test
+    fun `with a bar, what the phone shows apart goes over it, after how far it is`() {
+        assertEquals(
+            listOf("Pedido a caminho", "Rua das Flores, 12", "45%\u00A0· 12 min\u00A0· até 19:25"),
+            lines(LiveWords("Pedido a caminho", "Rua das Flores, 12", listOf("12 min", "até 19:25"), 45)),
+        )
+    }
+
+    @Test
+    fun `without a bar, it goes after the text`() {
+        assertEquals(
+            listOf("Cronômetro", "Volta 3\u00A0· desde 13:20", ""),
+            lines(LiveWords("Cronômetro", "Volta 3", listOf("desde 13:20"))),
+        )
+    }
+
+    @Test
+    fun `nothing is said twice`() {
+        assertEquals(
+            listOf("Baixando", "45% concluído, faltam 12 min", "até 19:25"),
+            lines(LiveWords("Baixando", "45% concluído, faltam 12 min", listOf("12 min", "até 19:25", "até 19:25"), 45)),
+        )
+        assertEquals(listOf("45 % de mapa.zip", "Chrome", "3 min"), lines(LiveWords("45 % de mapa.zip", "Chrome", listOf("3 min"), 45)))
+        assertEquals(
+            listOf("Chega às 19:25", "Carro a 3 MIN", ""),
+            lines(LiveWords("Chega às 19:25", "Carro a 3 MIN", listOf("3\u00A0min", "19:25"))),
+            "with other spaces and capitals it is the same",
+        )
+    }
+
+    @Test
+    fun `a part of another word or number isn't the same thing said`() {
+        assertEquals(
+            listOf("Linha 145", "Faltam 13 minutos", "45%\u00A0· 3 min\u00A0· 1"),
+            lines(LiveWords("Linha 145", "Faltam 13 minutos", listOf("3 min", "1"), 45)),
+        )
+        assertEquals(listOf("Lote 145%", "x", "45%"), lines(LiveWords("Lote 145%", "x", percent = 45)))
+    }
+
+    @Test
+    fun `the line over the bar is never empty, or the band would work with nothing`() {
+        assertEquals(listOf("Baixando", "45% de mapa.zip", "45%"), lines(LiveWords("Baixando", "45% de mapa.zip", percent = 45)))
+        assertEquals(listOf("Baixando", "mapa.zip", "0%"), lines(LiveWords("Baixando", "mapa.zip", percent = 0)))
+    }
+
+    @Test
+    fun `where the title or the text is missing, what comes next takes its place`() {
+        assertEquals(listOf("Timer", "até 14:05", ""), lines(LiveWords("Timer", "", listOf("até 14:05"))))
+        assertEquals(listOf("Timer", "até 14:05", "45%\u00A0· 2 min"), lines(LiveWords("Timer", " ", listOf("até 14:05", "2 min"), 45)))
+        assertEquals(listOf("Motorista a caminho", "3 min", ""), lines(LiveWords("", "Motorista a caminho", listOf("3 min"))))
+        assertEquals(listOf("Motorista a caminho", "", "45%"), lines(LiveWords("", "Motorista a caminho", percent = 45)))
+        assertEquals(listOf("até 14:05", "", ""), lines(LiveWords("", "", listOf("até 14:05"))))
+        assertEquals(listOf("", "", ""), lines(LiveWords("", "")))
+    }
+
+    @Test
+    fun `the title said again in the text is still a title`() {
+        assertEquals(listOf("Timer", "Timer", ""), lines(LiveWords("Timer", "Timer")), "the text of the app stays as it is")
+        assertEquals(listOf("Timer", "", "45%"), lines(LiveWords("Timer", "", listOf("Timer"), 45)))
+    }
+}
