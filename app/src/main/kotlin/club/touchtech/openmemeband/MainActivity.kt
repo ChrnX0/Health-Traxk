@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
@@ -14,9 +15,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.settings.SetupSkip
 import club.touchtech.openmemeband.ui.AppShell
+import club.touchtech.openmemeband.ui.FirstFrame
+import club.touchtech.openmemeband.ui.LocalFirstFrame
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.theme.isAppDark
+import club.touchtech.openmemeband.ui.today.readTodayAhead
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.data.PermissionHistory
 import club.touchtech.openmemeband.data.SharedAccess
@@ -59,11 +63,13 @@ class MainActivity : ComponentActivity() {
             SharedToApp.take(intent)
             RouteRequest.take(intent)
         }
+        readTodayAhead(this)
         // First run (no band or key yet) opens on Setup; afterwards on Today.
         // A small local read, done once before the first frame so the wrong tab never flashes.
         val needsSetup = runCatching {
             runBlocking { bandManager.settings.settings.first().let { it.band == null || it.authKey == null } }
         }.getOrDefault(true) && !SetupSkip.skipped(this)
+        val firstFrame = FirstFrame()
         setContent {
             val features: FeaturesViewModel = viewModel()
             val settings by features.settings.collectAsStateWithLifecycle()
@@ -76,9 +82,13 @@ class MainActivity : ComponentActivity() {
                 )
             }
             OpenMemeBandTheme(dark, settings.highContrast, settings.reduceMotion) {
-                SensitiveLockGate { AppShell(startOnSetup = needsSetup) }
+                CompositionLocalProvider(LocalFirstFrame provides firstFrame) {
+                    SensitiveLockGate { AppShell(startOnSetup = needsSetup) }
+                }
             }
         }
+        // Behind the lock there is nothing worth the wait.
+        if (!SensitiveLock.locked.value) firstFrame.hold(window.decorView)
     }
 
     override fun onNewIntent(intent: Intent) {

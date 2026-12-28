@@ -3,10 +3,10 @@ package club.touchtech.openmemeband.backup
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import club.touchtech.openmemeband.BuildConfig
 import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
+import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -63,7 +63,7 @@ internal object PreferencesTransfer {
                 JSONObject()
                     .put("app", "Health Traxk")
                     .put("format", FORMAT)
-                    .put("versionName", BuildConfig.VERSION_NAME)
+                    .put("versionName", context.installed.versionName)
                     .put("createdAt", System.currentTimeMillis())
                     .put("sha256", checksums)
                     .toString(2).toByteArray(),

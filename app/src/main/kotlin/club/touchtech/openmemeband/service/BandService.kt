@@ -45,7 +45,7 @@ class BandService : Service() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> manager.connection.syncClock()
-                Intent.ACTION_SCREEN_ON -> manager.onPhoneInHand()
+                Intent.ACTION_SCREEN_ON -> manager.lookNow()
             }
         }
     }

@@ -9,7 +9,7 @@ public sealed interface WorkoutMessage {
     /** 8/30: the band wants the phone's location for an outdoor workout. */
     public data class Open(val sport: Int, val versions: List<Int>, val mainSport: Int?) : WorkoutMessage
 
-    /** 8/26: 0 started, 1 paused, 2 resumed, 3 finished. [fileIds] come with "finished". */
+    /** 8/26: 0 started, 1 paused, 2 resumed, 3 finished. [fileIds] are meant for "finished", and firmware 3.2.7 leaves them out there too. */
     public data class Status(val time: Long?, val sport: Int?, val status: Int?, val fileIds: List<ActivityFileId>) : WorkoutMessage {
         val started: Boolean get() = status == 0
         val finished: Boolean get() = status == 3

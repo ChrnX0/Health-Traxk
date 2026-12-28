@@ -87,6 +87,53 @@ class AutomationsTest {
     }
 
     @Test
+    fun `what was on when the app was closed goes on`() = runTest {
+        automations(sleep).on(Signal.Band(asleep = true, worn = true))
+        runCurrent()
+        val again = automations()
+        assertFalse("Android closed the app in the middle of the night", again.lets(call = false, name = "Ana"))
+        again.on(Signal.Linked)
+        advanceTimeBy(200_000)
+        assertFalse("the band has some minutes to say how things are", again.lets(call = false, name = "Ana"))
+        again.on(Signal.Band(asleep = true, worn = null))
+        advanceTimeBy(3_600_000)
+        assertFalse(again.lets(call = false, name = "Ana"))
+        again.on(Signal.Band(asleep = false, worn = null))
+        runCurrent()
+        assertTrue(again.lets(call = false, name = "Ana"))
+        assertEquals(listOf(Event.ACTED, Event.ENDED), again.events())
+    }
+
+    /** What a band says of a sleep of fourteen hours can't be so. The rule waits until its wearer is up. */
+    @Test
+    fun `what ran too long still waits when the app was closed`() = runTest {
+        val first = automations(sleep)
+        first.on(Signal.Band(asleep = true, worn = true))
+        advanceTimeBy(15 * 3_600_000L)
+        assertEquals(listOf(Event.ACTED, Event.LOST), first.events())
+        val again = automations()
+        again.on(Signal.Band(asleep = true, worn = true))
+        assertTrue("it began again", again.lets(call = false, name = "Ana"))
+        again.on(Signal.Band(asleep = false, worn = null))
+        runCurrent()
+        val nextNight = automations()
+        nextNight.on(Signal.Band(asleep = true, worn = true))
+        assertFalse("it still waits", nextNight.lets(call = false, name = "Ana"))
+    }
+
+    @Test
+    fun `a meeting that goes on when the app was closed doesn't begin again`() = runTest {
+        meetings = listOf(Meeting(START - 600, START + 3_600))
+        automations(meeting)
+        runCurrent()
+        val again = automations()
+        assertFalse(again.lets(call = false, name = "Ana"))
+        advanceTimeBy(3_700_000)
+        assertTrue(again.lets(call = false, name = "Ana"))
+        assertEquals(listOf(Event.ACTED, Event.ENDED), again.events())
+    }
+
+    @Test
     fun `what arrives before the rules are read still counts`() = runTest {
         automations(workout)
         val again = Automations(context, backgroundScope, { trials }, { meetings }, { _, _ -> true }, StandardTestDispatcher(testScheduler), { START })

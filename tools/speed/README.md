@@ -34,7 +34,7 @@ As consultas são exatas e servem de meta para um teste (`LongPeriodsTest`, `Lon
 
 ## No emulador
 
-`emulator.py` instala cada versão várias vezes, uma de cada vez e em ordem alternada, e mede a instalação, a primeira abertura, as seguintes, a rolagem de três abas, para baixo e para cima, e a memória. O primeiro APK deve ser o mais antigo: os dois partem dos dados que ele deixa depois de terminar o que faz uma vez só com dados novos, o que leva uns minutos. Compare APKs `published`: o Android nunca compila um app depurável.
+`emulator.py` instala cada versão várias vezes, uma de cada vez e em ordem alternada, e mede a instalação, a primeira abertura, as seguintes, a rolagem de três abas, para baixo e para cima, e a memória. De cada abertura ele diz quando veio o primeiro quadro, quando o dia estava na página (o `Fully drawn` do Android, que só as versões a partir de 28/12/2026 anotam), quando o app sossegou e quanto processador usou até ali. O primeiro APK deve ser o mais antigo: os dois partem dos dados que ele deixa depois de terminar o que faz uma vez só com dados novos, o que leva uns minutos. Compare APKs `published`: o Android nunca compila um app depurável.
 
 ```bash
 python3 tools/speed/emulator.py emulator-5554 /tmp/anos/health.db antes.apk depois.apk
@@ -57,6 +57,19 @@ Com 1, 3 e 5 anos de dados. Só vale a pena voltar a isto se mudar o que está e
 - **Apagar todas as noites de 5 anos:** 3,5 s.
 - **Acertos de uma vez só**, depois de atualizar de uma versão antiga: não foram acelerados.
 - **Deixados de lado:** WAL, juntar as gravações da sincronização numa só, índices por `end_ts` e totais do dia guardados: complicam o banco e o ganho não aparece.
+
+## Abrir já com o dia (28/12/2026)
+
+O mesmo APK, com e sem ler o dia antes da primeira tela, no Android 17 do GitHub: medianas de 15 aberturas de cada jeito, uma de cada vez e alternadas, com 1 ano de dados.
+
+| | antes | agora |
+|---|---|---|
+| Primeira tela | 1,09 s | 1,59 s |
+| O dia na página | 1,93 s | 1,59 s |
+| O app sossegado | 2,14 s | 1,71 s |
+| Processador até ali | 1,77 s | 1,53 s |
+
+O primeiro quadro espera o dia por até 0,3 s, e enquanto isso o Android segue mostrando o desenho de abertura dele. Antes, o app aparecia com "Lendo seu dia…" e montava a página duas vezes: vem daí o processador a menos. Também foi medido ler antes sem segurar o quadro, e o dia vinha só 4% mais cedo. A placa de vídeo do emulador é imitada pelo processador, e no celular os tempos são outros.
 
 ## O que o R8 mudou (25/12/2026)
 

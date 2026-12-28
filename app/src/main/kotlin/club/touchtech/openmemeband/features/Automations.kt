@@ -78,10 +78,12 @@ class Automations(
     fun start() {
         scope.launch(io) {
             val rules = AutomationRule.decode(rulesFile.read(context).toString())
-            val log = logFile.read(context).objects("log") { o ->
+            val kept = logFile.read(context)
+            val log = kept.objects("log") { o ->
                 AutomationLog.Event.entries.firstOrNull { it.name == o.optString("event") }?.let { AutomationLog.Entry(o.getString("rule"), o.getLong("at"), it) }
             }
-            loaded(View(rules, log, state, readTrials()))
+            val spent = kept.optJSONArray("spent")?.let { list -> (0 until list.length()).mapTo(HashSet()) { list.optString(it) } }.orEmpty()
+            loaded(View(rules, log, state, readTrials()), spent)
             checkMeetings()
         }
         scope.launch {
@@ -97,8 +99,9 @@ class Automations(
     }
 
     @Synchronized
-    private fun loaded(view: View) {
-        state = state.copy(lastStart = AutomationEngine.resume(view.log).lastStart)
+    private fun loaded(view: View, spent: Set<String>) {
+        val left = AutomationEngine.resume(view.log, view.rules, spent)
+        state = state.copy(active = left.active, spent = left.spent, lastStart = left.lastStart)
         _view.value = view.copy(state = state)
         on(Signal.Tick)
     }
@@ -112,11 +115,12 @@ class Automations(
         if (signal is Signal.Heart && rules.none { it.enabled && it.trigger is Trigger.HeartHigh }) return
         val now = clock()
         val step = AutomationEngine.step(state, rules, trusted(before?.trials), signal, now)
+        val spent = state.spent
         state = step.state
         if (before == null) return
         _view.value = before.copy(state = state)
         step.log.forEach { entry -> LogBook.i("Rule ${rules.firstOrNull { it.id == entry.ruleId }?.trigger?.kind ?: "changed"}: ${entry.event}") }
-        note(step.log)
+        if (step.log.isNotEmpty() || state.spent != spent) note(step.log)
         step.open.forEach { opening ->
             val rule = rules.first { it.id == opening.ruleId }
             scope.launch(io) {
@@ -186,13 +190,14 @@ class Automations(
     @Synchronized
     private fun note(entries: List<AutomationLog.Entry>) {
         val before = _view.value ?: return
-        if (entries.isEmpty()) return
         val log = AutomationLog.trim(before.log + entries, clock())
+        val spent = state.spent
         _view.value = before.copy(log = log)
         scope.launch(io) {
             runCatching {
                 logFile.edit(context) { root ->
                     root.put("log", JSONArray(log.map { JSONObject().put("rule", it.ruleId).put("at", it.at).put("event", it.event.name) }))
+                    root.put("spent", JSONArray(spent))
                 }
             }.onFailure { LogBook.w("Rule log not saved (${it.javaClass.simpleName})") }
         }
@@ -204,7 +209,7 @@ class Automations(
             .ifEmpty { "nothing" } + ", false alarms ${r.falseAlarms}, median delay ${r.medianDelaySeconds ?: "-"} s, trusted ${r.trusted}"
         return listOf(
             "Rules: ${v.rules.joinToString { "${it.trigger.kind}${if (it.enabled) "" else " (off)"}" }.ifEmpty { "none" }}; running: ${v.state.active.size}; " +
-                "held since start: notifications $heldNotifications, calls $heldCalls (Android may tell of one twice); meetings known: ${v.state.meetings.size}",
+                "held since start: notifications $heldNotifications, calls $heldCalls (Android may tell of one twice); meetings known: ${v.state.meetings?.size ?: "not read"}",
             "Asleep signal: ${v.trials?.asleep?.let(::trial) ?: "not checked"}",
             "Off-wrist signal: ${v.trials?.takenOff?.let(::trial) ?: "not checked"}",
         )

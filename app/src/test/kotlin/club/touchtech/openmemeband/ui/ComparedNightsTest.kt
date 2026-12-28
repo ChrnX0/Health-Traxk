@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui
 
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.health.DaysOffStore
@@ -10,7 +9,6 @@ import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.operations
 import club.touchtech.openmemeband.protocol.activity.MarkedDays
 import club.touchtech.openmemeband.ui.nav.Route
-import club.touchtech.openmemeband.ui.today.Period
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -137,31 +135,6 @@ class ComparedNightsTest : InTheMorning() {
         said("Tempo de sono: 40 min a menos", "6h 50m agora e 7h 30m antes.")
         assertSees("Isto também mudou entre os dois períodos e pode explicar a diferença:")
         assertSees("Cafeína tarde: 50% das noites agora, 0% antes")
-    }
-
-    /** With seven nights in the week, "fewer than three nights with a length" read as if five of them hadn't been measured. */
-    @Test
-    fun `a week that lacks nights says which ones it leaves out`() {
-        for (back in 0L..6) night(back, "23:00" to "06:30")
-        for (back in 0..6) rate(back, 2, SleepDiaryStore.Factor.ATYPICAL)
-        open(height = 8000)
-        go(Route.Sleep(period = Period.WEEK))
-        assertSees("Comparar períodos de sono")
-        assertSees("Faltam noites: são precisas 3 com a duração medida, sem contar as atípicas.")
-        assertSees("de cada período, sem as noites atípicas.")
-    }
-
-    /** The second "A partir de" stood as near to the lines of the first week as they do to each other. */
-    @Test
-    fun `each of the two weeks stands apart from the other`() {
-        for (back in 0L..13) night(back, "23:00" to "06:30")
-        open(height = 8000)
-        go(Route.Sleep(period = Period.WEEK))
-        assertSees("Comparar períodos de sono")
-        val lines = parts().filter { SemanticsActions.GetTextLayoutResult in it.config }
-        val gaps = lines.zipWithNext { over, under -> words(under) to under.boundsInRoot.top - over.boundsInRoot.bottom }
-        val (first, second) = gaps.indices.filter { gaps[it].first.startsWith("A partir de ") }
-        assertTrue("$gaps", gaps[second].second > 3 * gaps[first + 1].second)
     }
 
     /** Six weeks. After a late coffee, every third day, the night is 40 minutes shorter and worth a point less. */
@@ -295,6 +268,43 @@ class ComparedNightsTest : InTheMorning() {
         }
         choose("Registrou caminhada no dia")
         assertSees("7 noites com · 35 noites sem")
+    }
+
+    /** The page said how long one slept before each kind of morning, two averages with no word of how much nights differ anyway. */
+    @Test
+    fun `the nights one woke up rested from are told from those one woke up tired from`() {
+        daysOff(5, 6)
+        for (back in 0..41) {
+            val waking = back % 3
+            night(back.toLong(), "23:00" to listOf("07:10", "06:50", "06:30")[waking])
+            val screen = setOfNotNull(SCREEN.key.takeIf { waking == 2 })
+            SleepDiaryStore.save(app, today - back, SleepDiaryStore.Entry(quality = 4, energy = listOf(4, 3, 2)[waking], factors = screen))
+        }
+        look()
+        choose("Acordou com disposição")
+        assertSees("14 noites com disposição ao acordar · 14 noites com cansaço")
+        assertMargin(said("Tempo de sono: 40 min a mais", "8h 10m com disposição e 7h 30m com cansaço."))
+        assertSees("Tela à noite: 0% das noites com disposição, 100% das noites com cansaço")
+        assertSees("Vem da sua resposta de como acordou. “Mais ou menos” fica de fora.")
+        assertGone("Abrir Descobertas")
+        tap("Ver as noites usadas")
+        assertSees("Noites com disposição ao acordar (14)")
+        assertSees("Noites com cansaço ao acordar (14)")
+    }
+
+    /** What one can write down is still asked for: how one woke up is no habit. */
+    @Test
+    fun `a morning that was answered with nothing else still says what to mark`() {
+        daysOff()
+        for (back in 0..5) {
+            night(back.toLong(), "23:00" to "06:30")
+            SleepDiaryStore.update(app, today - back) { it.copy(energy = if (back < 4) 4 else 2) }
+        }
+        look()
+        assertSees("Acordou com disposição")
+        assertSees("4 noites com disposição ao acordar · 2 noites com cansaço")
+        assertSees("Para comparar, são precisas pelo menos 5 noites de um grupo e 4 noites do outro")
+        assertSees("O que só você sabe, como café tarde ou álcool, marque no diário matinal desta página para comparar também.")
     }
 
     @Test
