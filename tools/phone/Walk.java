@@ -1,26 +1,18 @@
 package com.healthtraxk.walk;
 
 import android.accessibilityservice.AccessibilityService;
-import android.accessibilityservice.AccessibilityServiceInfo;
-import android.app.Activity;
-import android.app.Instrumentation;
-import android.app.UiAutomation;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.Bundle;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,7 +30,7 @@ import java.util.regex.Pattern;
  * Goes through the app as a person would who presses everything once, and says each page it opens and each time the app closes by itself.
  * walk.py installs both, starts it and judges what it says.
  */
-public class Walk extends Instrumentation {
+public class Walk extends Hand {
     /** What leads out of a page instead of further in. */
     private static final String OUT = "(?i)(voltar|back|fechar.*|close.*|alça do painel|drag handle)";
     /** What would leave the pages after it with nothing to show. */
@@ -55,13 +47,10 @@ public class Walk extends Instrumentation {
     /** Of a page: nobody knows where the app is, or it closed. */
     private static final int LOST = -1;
 
-    private String app;
     private List<String> tabs;
     private long until;
     private boolean kills;
-    private UiAutomation ui;
     private PrintWriter trees;
-    private File out;
 
     /** The page in front and those under it, the tab first. */
     private final List<String> open = new ArrayList<>();
@@ -75,43 +64,21 @@ public class Walk extends Instrumentation {
     private final Map<Integer, String> windows = new HashMap<>();
     private int presses, lost, closed, kept, changed, moved, notKept, lying, pairs;
     private String process = "";
-    /** What the screen shows, as of the last look at it. */
-    private List<AccessibilityNodeInfo> shown = new ArrayList<>();
 
     @Override
-    public void onCreate(Bundle given) {
-        super.onCreate(given);
-        app = given.getString("app");
+    String work() throws Exception {
         tabs = List.of(given.getString("tabs").split(","));
         until = SystemClock.elapsedRealtime() + Integer.parseInt(given.getString("seconds", "240")) * 1000L;
         kills = "true".equals(given.getString("kills"));
-        start();
-    }
-
-    @Override
-    public void onStart() {
-        Bundle end = new Bundle();
-        try {
-            ui = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
-            AccessibilityServiceInfo info = ui.getServiceInfo();
-            info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
-            ui.setServiceInfo(info);
-            out = new File(getContext().getExternalFilesDir(null), "walk");
-            out.mkdirs();
-            trees = new PrintWriter(new File(out, "trees.txt"), "UTF-8");
-            long began = SystemClock.elapsedRealtime();
-            walk();
-            trees.close();
-            try (PrintWriter all = new PrintWriter(new File(out, "pressed.txt"), "UTF-8")) {
-                for (String one : pressed) all.println(one);
-            }
-            end.putString(REPORT_KEY_STREAMRESULT, String.format(Locale.ROOT, "END pages=%d lying=%d presses=%d lost=%d closed=%d kept=%d changed=%d moved=%d notkept=%d unfinished=%d seconds=%d%n",
-                    pages.size(), lying, presses, lost, closed, kept, changed, moved, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000));
-            finish(Activity.RESULT_OK, end);
-        } catch (Throwable error) {
-            end.putString(REPORT_KEY_STREAMRESULT, "FAILED " + Log.getStackTraceString(error));
-            finish(Activity.RESULT_CANCELED, end);
+        long began = SystemClock.elapsedRealtime();
+        trees = new PrintWriter(new File(out, "trees.txt"), "UTF-8");
+        walk();
+        trees.close();
+        try (PrintWriter all = new PrintWriter(new File(out, "pressed.txt"), "UTF-8")) {
+            for (String one : pressed) all.println(one);
         }
+        return String.format(Locale.ROOT, "END pages=%d lying=%d presses=%d lost=%d closed=%d kept=%d changed=%d moved=%d notkept=%d unfinished=%d seconds=%d",
+                pages.size(), lying, presses, lost, closed, kept, changed, moved, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000);
     }
 
     private void walk() throws Exception {
@@ -183,10 +150,7 @@ public class Walk extends Instrumentation {
     /** Opens the app anew on a tab. */
     private boolean open(String tab) throws Exception {
         for (int i = 0; i < 3; i++) {
-            // One of the things to press is the language.
-            sh("cmd locale set-app-locales " + app + " --user 0 --locales pt-BR");
-            sh("am start -W --activity-clear-task -n " + app + "/club.touchtech.openmemeband.MainActivity");
-            calm();
+            anew();
             process = pid();
             for (int wait = 0; wait < 10; wait++) {
                 for (AccessibilityNodeInfo node : shown) {
@@ -445,11 +409,6 @@ public class Walk extends Instrumentation {
         return sh("pidof " + app).trim();
     }
 
-    private void click(AccessibilityNodeInfo node) {
-        node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-        calm();
-    }
-
     /** Says yes to the home screen that asks whether to put a widget on it. */
     private void accept() {
         for (AccessibilityNodeInfo node : pressable()) {
@@ -458,26 +417,6 @@ public class Walk extends Instrumentation {
                 return;
             }
         }
-    }
-
-    // What is in front
-
-    private void look() {
-        List<AccessibilityNodeInfo> all = new ArrayList<>();
-        for (int i = 0; i < 20 && all.isEmpty(); i++) {
-            AccessibilityNodeInfo root = ui.getRootInActiveWindow();
-            if (root != null) gather(root, all);
-            else SystemClock.sleep(100);
-        }
-        shown = all;
-    }
-
-    private String front() {
-        return shown.isEmpty() ? "nothing" : String.valueOf(shown.get(0).getPackageName());
-    }
-
-    private boolean inApp() {
-        return front().equals(app);
     }
 
     /** An open menu hangs over its page. It closes with the app, and only the page is there again. */
@@ -538,41 +477,6 @@ public class Walk extends Instrumentation {
         return shown.isEmpty() ? -1 : shown.get(0).getWindowId();
     }
 
-    private List<AccessibilityNodeInfo> pressable() {
-        List<AccessibilityNodeInfo> found = new ArrayList<>();
-        for (AccessibilityNodeInfo node : shown) if (node.isClickable() && node.isEnabled() && node.isVisibleToUser() && !node.isEditable()) found.add(node);
-        return found;
-    }
-
-    private static void gather(AccessibilityNodeInfo node, List<AccessibilityNodeInfo> into) {
-        into.add(node);
-        for (int i = 0; i < node.getChildCount(); i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child != null) gather(child, into);
-        }
-    }
-
-    private static String words(AccessibilityNodeInfo node) {
-        return clean(node.getContentDescription() != null ? node.getContentDescription() : node.getText());
-    }
-
-    private static String clean(CharSequence said) {
-        return said == null ? "" : said.toString().replace('\u00A0', ' ').trim();
-    }
-
-    /** Its words, or those of what is inside it. */
-    private static String label(AccessibilityNodeInfo node) {
-        String own = words(node);
-        if (!own.isEmpty()) return own;
-        StringBuilder all = new StringBuilder();
-        for (int i = 0; i < node.getChildCount() && all.length() < 80; i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            String said = child == null ? "" : label(child);
-            if (!said.isEmpty()) all.append(all.length() == 0 ? "" : " | ").append(said);
-        }
-        return all.toString();
-    }
-
     /** The same for two rows of one list that differ in the day and in the figures. */
     private static String kind(String words) {
         return words.replaceAll("(?i)\\b(seg|ter|qua|qui|sex|sáb|dom|mon|tue|wed|thu|fri|sat|sun)[a-zç]*\\b\\.?(-feira)?", "@")
@@ -581,74 +485,8 @@ public class Walk extends Instrumentation {
                 .replaceAll("[0-9]+([.,:][0-9]+)*", "#").replaceAll("[@#][ ,/·a-z]{0,4}(?=[@#])", "");
     }
 
-    private Rect screen() {
-        Rect at = new Rect();
-        if (!shown.isEmpty()) shown.get(0).getBoundsInScreen(at);
-        return at;
-    }
-
-    private static int top(AccessibilityNodeInfo node) {
-        Rect at = new Rect();
-        node.getBoundsInScreen(at);
-        return at.top;
-    }
-
-    /** Shows what is further down the page. */
-    private boolean down() throws Exception {
-        AccessibilityNodeInfo best = null;
-        int largest = 0;
-        for (AccessibilityNodeInfo node : shown) {
-            if (!node.isVisibleToUser() || !node.getActionList().contains(AccessibilityAction.ACTION_SCROLL_DOWN)) continue;
-            Rect at = new Rect();
-            node.getBoundsInScreen(at);
-            if (at.width() * at.height() > largest) {
-                largest = at.width() * at.height();
-                best = node;
-            }
-        }
-        if (best == null || !best.performAction(AccessibilityAction.ACTION_SCROLL_DOWN.getId())) return false;
-        calm();
-        return true;
-    }
-
-    // The rest
-
     private long left() {
         return until - SystemClock.elapsedRealtime();
-    }
-
-    private void calm() {
-        SystemClock.sleep(80);
-        try {
-            ui.waitForIdle(150, 1500);
-        } catch (java.util.concurrent.TimeoutException moving) {
-            // Something on the page is moving, and goes on.
-        }
-        ui.clearCache();
-        look();
-    }
-
-    private String sh(String line) throws Exception {
-        ByteArrayOutputStream said = new ByteArrayOutputStream();
-        try (InputStream from = new ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(line))) {
-            from.transferTo(said);
-        }
-        return said.toString("UTF-8");
-    }
-
-    private void say(String line) {
-        Log.i("walk", line);
-        Bundle said = new Bundle();
-        said.putString(REPORT_KEY_STREAMRESULT, line.replace('\n', ' ') + "\n");
-        sendStatus(0, said);
-    }
-
-    private void write(Bitmap picture, String name) throws Exception {
-        if (picture == null) return;
-        try (FileOutputStream to = new FileOutputStream(new File(out, name + ".webp"))) {
-            picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 60, to);
-        }
-        picture.recycle();
     }
 
     private void tree(String name, List<String> path) {
