@@ -115,7 +115,7 @@ class TraxkPlanTest {
             }
         }
         case.after?.let { after ->
-            val plan = StrengthPlan.of(case.log + here, case.rests, here.end + StrengthPlan.OVER_S)
+            val plan = StrengthPlan.of(case.log + here, case.rests, here.end + StrengthLog.OVER_S)
             val turns = plan.routines.map { runs -> runs.map { "${StrengthLog.key(plan.exercises[it.exercise].name)} ${it.sets}" } }
             val expected = after.getJSONArray("turns").let { all -> (0 until all.length()).map { i -> all.getJSONArray(i).strings().map(StrengthLog::key) } }
             assertEquals("${case.name}, after", expected, turns)

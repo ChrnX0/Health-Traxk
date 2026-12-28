@@ -351,6 +351,20 @@ class WholeTextsTest : WholeTexts() {
         }
     }
 
+    /** Its sets have a button beside those that pause and end it. */
+    @Test
+    fun `a strength workout has its buttons whole, going on and in a pause`() {
+        atEverySize {
+            app.features.health.phone.begin(STRENGTH)
+            assertTrue("the band never began it", await { band.exercise != null })
+            go(Tab.WORKOUTS)
+            listOf(R.string.live_workout_pause, R.string.live_workout_resume).flatMap { button ->
+                assertSees(told(button))
+                still().map { "$button $it" }.also { if (button == R.string.live_workout_pause) tap(told(button)) }
+            }.also { band.finishWorkout() }
+        }
+    }
+
     /** The page of a walk is open on the wrist, and asks for the phone's location. */
     @Test
     fun `what is told of the location before a workout begins on the wrist is whole`() {

@@ -431,6 +431,26 @@ class HealthConnectWriteTest {
 
     private suspend fun lifts() = ids(connect.there<ExerciseSessionRecord>())
 
+    /** A set that the wrist sends late takes the start of its session back, and one session can be made of two. */
+    @Test
+    fun `a strength session that begins earlier than thought, or was joined with another, is there once`() = runBlocking {
+        lift(hour)
+        lift(hour + 3_600)
+        export.export()
+        assertEquals(setOf("strength-$hour", "strength-${hour + 3_600}"), lifts())
+        StrengthLogStore.change(app, { StrengthLog.ofWrist(it, hour - 900, hour - 600) }) {
+            StrengthLog.add(it, "Remada", StrengthLog.Entry(12, 40.0, hour - 600, wrist = true))
+        }
+        export.export()
+        assertEquals(setOf("strength-${hour - 900}", "strength-${hour + 3_600}"), lifts())
+        StrengthLogStore.join(app, hour + 3_600, hour)
+        export.export()
+        assertEquals(setOf("strength-${hour - 900}"), lifts())
+        val one = connect.there<ExerciseSessionRecord>().single()
+        assertEquals(listOf(12, 10, 8, 10, 8), one.segments.map { it.repetitions })
+        assertEquals(hour - 900 to hour + 4_200, one.startTime.epochSecond to one.endTime.epochSecond)
+    }
+
     @Test
     fun `an old strength session another app has stays out until everything is sent again`() = runBlocking {
         val shared = hour - 200 * 86_400L
