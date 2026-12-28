@@ -48,6 +48,9 @@ public data class LiftTrend(
         public const val MIN_SESSIONS: Int = 6
         public const val MIN_DAYS: Int = 28
 
+        /** So many weeks at the beginning of a year are held against as many at its end. */
+        public const val END_WEEKS: Int = 8
+
         /** What the [days] of an exercise tell on the day of [today]. Null when it wasn't done in the last [WEEKS] weeks. */
         public fun of(days: List<Day>, today: LocalDate, zone: ZoneId): LiftTrend? {
             val now = today.toEpochDay()
@@ -154,7 +157,7 @@ public data class LiftTrend(
         private const val FADES_DAYS = 14.0
         private const val YEAR_DAYS = 365L
         private const val HALF_YEAR_DAYS = 26 * 7L
-        private const val END_DAYS = 8 * 7L
+        private const val END_DAYS = END_WEEKS * 7L
         private const val MIN_AT_END = 4
     }
 }
