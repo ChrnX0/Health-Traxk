@@ -5,12 +5,9 @@ import club.touchtech.openmemeband.ui.components.FitText
 import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.heightIn
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,13 +30,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -54,6 +49,8 @@ import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.NO_FIGURE
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -189,19 +186,13 @@ internal fun DeviceCard(
         when (mode) {
             CardMode.Connected -> EvenColumns(most = 2, gap = 8.dp) {
                 // Find band buzzes it until this is tapped again.
-                DeviceButton(
-                    stringResource(if (finding) R.string.band_find_stop else R.string.feat_find_band), R.drawable.ic_vibration, onFind,
-                    container = c.primary, content = c.onPrimary,
-                )
-                DeviceButton(stringResource(R.string.conn_disconnect), R.drawable.ic_link_off, onDisconnect, outlined = true)
+                PillButton(stringResource(if (finding) R.string.band_find_stop else R.string.feat_find_band), onFind, large = true, icon = R.drawable.ic_vibration)
+                PillButton(stringResource(R.string.conn_disconnect), onDisconnect, style = PillStyle.OUTLINED, large = true, icon = R.drawable.ic_link_off, content = c.onPrimaryContainer)
             }
-            CardMode.Stopped -> DeviceButton(
-                stringResource(R.string.conn_connect), R.drawable.ic_refresh, onConnect, Modifier.fillMaxWidth(),
-                container = c.primary, content = c.onPrimary,
-            )
+            CardMode.Stopped -> PillButton(stringResource(R.string.conn_connect), onConnect, Modifier.fillMaxWidth(), large = true, icon = R.drawable.ic_refresh)
             is CardMode.Error -> EvenColumns(most = 2, gap = 8.dp) {
-                DeviceButton(stringResource(fixLabel(mode.error)), fixIcon(mode.error), { onFix(mode.error) }, container = c.primary, content = c.onPrimary)
-                DeviceButton(stringResource(R.string.band_why), R.drawable.ic_help_outline, onWhy, outlined = true)
+                PillButton(stringResource(fixLabel(mode.error)), { onFix(mode.error) }, large = true, icon = fixIcon(mode.error))
+                PillButton(stringResource(R.string.band_why), onWhy, style = PillStyle.OUTLINED, large = true, icon = R.drawable.ic_help_outline, content = c.onPrimaryContainer)
             }
             CardMode.NotSetUp, CardMode.Busy -> Unit
         }
@@ -233,7 +224,8 @@ private fun BandRender(time: String) {
 private fun StatusChip(mode: CardMode) {
     val c = Omb.colors
     val (bg, fg) = when (mode) {
-        CardMode.Connected -> c.mintContainer to c.onMintContainer
+        // The mint of the other labels is the colour of this card.
+        CardMode.Connected -> c.surface to c.onPrimaryContainer
         CardMode.NotSetUp, CardMode.Stopped -> c.sunContainer to c.onSunContainer
         is CardMode.Error -> c.roseContainer to c.onRoseContainer
         // The connection banner right under the card says how it is going.
@@ -248,37 +240,6 @@ private fun StatusChip(mode: CardMode) {
     }
     Box(Modifier.heightIn(min = 24.dp).clip(OmbShapes.label).background(bg).padding(horizontal = 10.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
         Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
-    }
-}
-
-/**
- * The device card's buttons: filled, or outlined in the on-primary-container colour. Always tall enough for two
- * lines, because the height a label asks for beforehand can be a line short of what it takes once laid out.
- */
-@Composable
-private fun DeviceButton(
-    text: String,
-    @DrawableRes icon: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    outlined: Boolean = false,
-    container: Color = Color.Transparent,
-    content: Color = Omb.colors.onPrimaryContainer,
-) {
-    val style = Omb.text.chip.copy(lineHeight = 19.sp)
-    val twoLines = with(LocalDensity.current) { (style.lineHeight * 2).toDp() }
-    Row(
-        modifier
-            .heightIn(min = twoLines + 12.dp)
-            .clip(OmbShapes.button)
-            .then(if (outlined) Modifier.border(BorderStroke(1.5.dp, content), OmbShapes.button) else Modifier.background(container))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-    ) {
-        Icon(painterResource(icon), null, Modifier.size(18.dp), tint = content)
-        Text(text, style = style, color = content, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
     }
 }
 

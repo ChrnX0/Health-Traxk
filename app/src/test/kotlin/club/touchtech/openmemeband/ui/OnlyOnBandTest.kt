@@ -261,7 +261,7 @@ class OnlyOnBandTest : RealUse() {
         tap("Limpar")
         // It takes this one from the phone.
         search("girar o pulso")
-        assertRow("Levantar para ativar", "Na pulseira")
+        assertRow("Levantar para ativar", "Lido da pulseira")
         assertFalse(sees("Só na pulseira"))
         // Left open while the phone went from one band to the other.
         go(Route.OnlyOnBand())
