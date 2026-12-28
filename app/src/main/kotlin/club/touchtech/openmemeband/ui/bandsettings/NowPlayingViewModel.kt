@@ -11,9 +11,9 @@ import androidx.lifecycle.AndroidViewModel
 import club.touchtech.openmemeband.features.PhonePlayer
 import club.touchtech.openmemeband.features.VOLUME_CHANGED
 import club.touchtech.openmemeband.features.artist
-import club.touchtech.openmemeband.features.musicVolume
 import club.touchtech.openmemeband.features.plays
 import club.touchtech.openmemeband.features.title
+import club.touchtech.openmemeband.features.volume
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,7 +77,7 @@ class NowPlayingViewModel(application: Application) : AndroidViewModel(applicati
             title = meta.title,
             artist = meta.artist,
             playing = playing,
-            volumePercent = audio.musicVolume(),
+            volumePercent = c.volume(audio),
         )
     }
 

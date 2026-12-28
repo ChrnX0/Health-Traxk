@@ -17,7 +17,6 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.Music
 import club.touchtech.openmemeband.protocol.features.NowPlaying
 import club.touchtech.openmemeband.protocol.features.PlayState
-import kotlin.math.roundToInt
 
 /**
  * Now playing on the band and its media buttons, through Android media sessions. Needs
@@ -62,6 +61,11 @@ class MusicControl(
         }
     }
 
+    /** Switched off, the song leaves the band, which would go on showing it for good. Switched on, it comes back. */
+    fun onSwitched() {
+        main.post(pushNow)
+    }
+
     private fun press(event: Incoming.MediaButton) {
         if (!settings().musicOn) return
         buttons++
@@ -73,15 +77,11 @@ class MusicControl(
             Music.KEY_TOGGLE -> if (player.current?.playbackState.plays()) controls?.pause() else controls?.play()
             Music.KEY_PREVIOUS -> controls?.skipToPrevious()
             Music.KEY_NEXT -> controls?.skipToNext()
-            Music.KEY_VOLUME -> event.volume?.let(::setVolume)
+            Music.KEY_VOLUME -> event.volume?.let { player.current.turnTo(it, audio) }
         }
+        // The next press asks for 10 more or less than what the band was last told, so this one is told at once.
+        if (event.key == Music.KEY_VOLUME) push(force = false)
         schedulePush()
-    }
-
-    private fun setVolume(percent: Int) {
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        val target = (percent.coerceIn(0, 100) * max / 100.0).roundToInt()
-        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0) }
     }
 
     /** Counted from the first change: a player that says where it is several times a second would put it off for good. */
@@ -90,8 +90,11 @@ class MusicControl(
     }
 
     private fun push(force: Boolean) {
-        if (!settings().musicOn || !connection.isReady) return
-        val np = nowPlaying()
+        if (!connection.isReady) return
+        val on = settings().musicOn
+        // Told once is enough, unless the band asks.
+        if (!on && !force && lastSent?.state == PlayState.NOTHING) return
+        val np = if (on) nowPlaying() else NowPlaying(PlayState.NOTHING, player.current.volume(audio))
         // Position changes on every state callback; only resend for a real change, or when asked.
         val at = SystemClock.elapsedRealtime()
         if (!force && np.copy(positionSeconds = 0) == lastSent?.copy(positionSeconds = 0) && !jumped(lastSent!!, np, at - lastSentAt)) return
@@ -102,7 +105,7 @@ class MusicControl(
     }
 
     private fun nowPlaying(): NowPlaying {
-        val volume = audio.musicVolume()
+        val volume = player.current.volume(audio)
         val c = player.current ?: return NowPlaying(PlayState.NOTHING, volume)
         val state = when (c.playbackState?.state) {
             PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING -> PlayState.PLAYING
@@ -112,13 +115,15 @@ class MusicControl(
         if (state == PlayState.NOTHING) return NowPlaying(PlayState.NOTHING, volume)
         val meta = c.metadata
         val wrist = context.wristText
+        // The band moves its arc by itself, a second for each second: at twice the speed, a track is told as one of half the length.
+        val speed = c.playbackState?.takeIf { it.state == PlaybackState.STATE_PLAYING }?.playbackSpeed?.takeIf { it > 0 } ?: 1f
         return NowPlaying(
             state = state,
             volumePercent = volume,
             title = wrist.name(meta.title),
             artist = wrist.name(meta.artist),
-            positionSeconds = seconds(c.playbackState?.let { positionAt(it, SystemClock.elapsedRealtime()) }),
-            durationSeconds = seconds(meta?.getLong(MediaMetadata.METADATA_KEY_DURATION)),
+            positionSeconds = seconds(c.playbackState?.let { positionAt(it, SystemClock.elapsedRealtime()) }, speed),
+            durationSeconds = seconds(meta?.getLong(MediaMetadata.METADATA_KEY_DURATION), speed),
         )
     }
 
@@ -131,7 +136,7 @@ class MusicControl(
         private const val JUMP_SECONDS = 3
 
         /** A player that doesn't know how long the track is writes 0, -1, or the lowest number there is. */
-        private fun seconds(ms: Long?): Int = ((ms ?: 0) / 1000).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+        private fun seconds(ms: Long?, speed: Float): Int = ((ms ?: 0) / 1000 / speed.toDouble()).coerceIn(0.0, Int.MAX_VALUE.toDouble()).toInt()
 
         /** Whether [now] is somewhere the track would not have reached by itself in [elapsedMs]: someone moved it. */
         fun jumped(before: NowPlaying, now: NowPlaying, elapsedMs: Long): Boolean {

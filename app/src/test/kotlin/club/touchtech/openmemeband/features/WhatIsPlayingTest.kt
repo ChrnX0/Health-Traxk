@@ -1,8 +1,10 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Intent
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaMetadata
+import android.media.VolumeProvider
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
@@ -139,6 +141,69 @@ class WhatIsPlayingTest {
         }
     }
 
+    /** The band never asks again: it moves its arc by a second for each second, to the length that it was told. */
+    @Test
+    fun `a podcast played faster is over on the band when it is over on the phone`() {
+        val length = 3_600_000L
+        val track = MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Episode 12").putLong(MediaMetadata.METADATA_KEY_DURATION, length).build()
+        val podcasts = Player("podcasts").apply { opens() }
+        fun left() = band().let { it.length!! - it.at!! }
+        podcasts.says(PlaybackState.STATE_PLAYING, track, at = 600_000, speed = 2f)
+        podcasts.sounds()
+        pass(1_000)
+        assertEquals("a sixth of it is over", 6 * band().at!!, band().length!!)
+        assertEquals("50 min of it in 25", 25 * 60, left())
+
+        podcasts.says(PlaybackState.STATE_PLAYING, track, at = 1_200_000, speed = 1f)
+        pass(1_000)
+        assertEquals("from here on as it was recorded", 40 * 60, left())
+
+        podcasts.says(PlaybackState.STATE_PLAYING, track, at = 1_500_000, speed = 0f)
+        pass(1_000)
+        assertEquals("a player that doesn't tell its speed", 1_500 to 3_600, band().let { it.at to it.length })
+
+        // Some players say that they go at no speed at all while they stand still.
+        podcasts.says(PlaybackState.STATE_PAUSED, track, at = 1_800_000, speed = 0f)
+        pass(1_000)
+        assertEquals("half of it", 1_800 to 3_600, band().let { it.at to it.length })
+    }
+
+    @Test
+    fun `what plays on a television goes by the television's volume`() {
+        turnTo(6)
+        val films = Player("films").apply { opens(); says(PlaybackState.STATE_PLAYING, "Film"); sounds() }
+        pass(1_000)
+        films.playsOutside(VolumeProvider.VOLUME_CONTROL_ABSOLUTE, max = 20, now = 10)
+        pass(1_000)
+        assertEquals("on the band and on the screen", 50 to 50, band().volume to screen.now.value?.volumePercent)
+
+        music.onBand(Incoming.MediaButton(Music.KEY_VOLUME, 60))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("the television's, and not the phone's", listOf("volume 12") to 6, films.pressed to audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+
+        // One that only takes louder and quieter.
+        films.playsOutside(VolumeProvider.VOLUME_CONTROL_RELATIVE, max = 20, now = 12)
+        pass(1_000)
+        music.onBand(Incoming.MediaButton(Music.KEY_VOLUME, 70))
+        music.onBand(Incoming.MediaButton(Music.KEY_VOLUME, 50))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("volume 12", "louder", "quieter"), films.pressed)
+
+        // Of its five steps, 10% are half a one.
+        films.playsOutside(VolumeProvider.VOLUME_CONTROL_ABSOLUTE, max = 5, now = 3)
+        pass(1_000)
+        music.onBand(Incoming.MediaButton(Music.KEY_VOLUME, 50))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("volume 2", films.pressed.last())
+
+        // One that is only turned by its own remote control.
+        films.playsOutside(VolumeProvider.VOLUME_CONTROL_FIXED, max = 20, now = 12)
+        pass(1_000)
+        music.onBand(Incoming.MediaButton(Music.KEY_VOLUME, 70))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("nothing more was asked", 4 to 6, films.pressed.size to audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+    }
+
     @Test
     fun `the volume, changed on the phone or on the band`() {
         Player("radio").apply { opens(); says(PlaybackState.STATE_PLAYING, "News"); sounds() }
@@ -150,6 +215,18 @@ class WhatIsPlayingTest {
         shadowOf(Looper.getMainLooper()).idle()
         turnTo(audio.getStreamVolume(AudioManager.STREAM_MUSIC))
         assertEquals("80% on the band and on the screen", 80 to 80, band().volume to screen.now.value?.volumePercent)
+    }
+
+    /** The band asks for 10 more than what it was last told. */
+    @Test
+    fun `the volume, pressed twice in a row on the band`() {
+        Player("radio").apply { opens(); says(PlaybackState.STATE_PLAYING, "News"); sounds() }
+        turnTo(6)
+        repeat(2) {
+            music.onBand(Incoming.MediaButton(Music.KEY_VOLUME, band().volume!! + 10))
+            pass(150)
+        }
+        assertEquals("from 40% to 53% and then to 60%", 9, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
     }
 
     private fun turnTo(step: Int) {
@@ -198,19 +275,26 @@ class WhatIsPlayingTest {
         fun says(now: Int, title: String, at: Long = 0, artist: String? = null) =
             says(now, MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, artist).build(), at)
 
-        fun says(now: Int, track: MediaMetadata, at: Long = 0) {
+        fun says(now: Int, track: MediaMetadata, at: Long = 0, speed: Float = 1f) {
             if (now in STARTING && state !in STARTING) {
                 list.remove(controller)
                 list.add(0, controller)
             }
             state = now
-            val said = PlaybackState.Builder().setState(now, at, 1f).build()
+            val said = PlaybackState.Builder().setState(now, at, speed).build()
             val shadow = shadowOf(controller)
             val newTrack = shadow.callbacks.isNotEmpty() && controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) != track.getString(MediaMetadata.METADATA_KEY_TITLE)
             shadow.setMetadata(track)
             shadow.setPlaybackState(said)
             if (newTrack) shadow.executeOnMetadataChanged(track)
             shadow.executeOnPlaybackStateChanged(said)
+        }
+
+        /** On a television or a speaker of the house, as loud as [now] of [max], which [control] says how to change. */
+        fun playsOutside(control: Int, max: Int, now: Int) {
+            val info = playbackInfo(outside = true, control, max, now, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+            shadowOf(controller).setPlaybackInfo(info)
+            shadowOf(controller).callbacks.toList().forEach { it.onAudioInfoChanged(info) }
         }
 
         private fun tell() = watchers.toList().forEach { it.onActiveSessionsChanged(list.toList()) }
