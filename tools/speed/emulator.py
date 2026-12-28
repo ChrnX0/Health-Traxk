@@ -93,11 +93,14 @@ class Emulator:
         """In ms, since the app was opened."""
         return sum(map(int, self.sh(f"cut -d' ' -f14,15 /proc/$(pidof {APP})/stat").split())) * 10
 
-    def open(self, watch=7):
-        """From nothing: ms until the first frame, ms until it is calm and ms of processor until then."""
-        self.sh(f"am force-stop {APP}; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 1")
+    def open(self, watch=7, asks=""):
+        """
+        From nothing: ms until the first frame, until the day is on the page (where the version tells it), until it is calm, and ms of processor
+        until then. The intent may ask for more.
+        """
+        self.sh(f"am force-stop {APP}; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; logcat -c; sleep 1")
         said = self.sh(
-            f"echo from $(cut -d' ' -f1 /proc/uptime); am start -W -n {SCREEN}; p=$(pidof {APP}); i=0; "
+            f"echo from $(cut -d' ' -f1 /proc/uptime); am start -W -n {SCREEN} {asks}; p=$(pidof {APP}); i=0; "
             f"while [ $i -lt {watch * 5} ]; do echo at $(cut -d' ' -f1 /proc/uptime) $(cut -d' ' -f14,15 /proc/$p/stat); sleep 0.2; i=$((i+1)); done"
         )
         frame, begun = re.search(r"TotalTime: (\d+)", said), float(re.search(r"from (\S+)", said)[1])
@@ -113,7 +116,8 @@ class Emulator:
                 calm = i + 1
         if looks[-1][0] - looks[calm][0] < 1000:
             print(f"the app was still working {looks[-1][0] / 1000:.0f} s after this opening: it settles later than the figures say", flush=True)
-        return dict(frame=int(frame[1]), settled=round(looks[calm][0]), processor=looks[calm][1])
+        full = re.search(rf"Fully drawn {APP}/\S+ \+(?:(\d+)s)?(\d+)ms", self.sh("logcat -d -s ActivityTaskManager"))
+        return dict(frame=int(frame[1]), full=full and int(full[1] or 0) * 1000 + int(full[2]), settled=round(looks[calm][0]), processor=looks[calm][1])
 
     def tabs(self):
         """Where to touch each tab. Android can't describe a screen that is moving, so it is asked a few times."""
@@ -153,9 +157,10 @@ class Emulator:
         first = self.open()
         self.settle()
         openings = [self.open() for _ in range(4)]
-        for what, name in (("frame", "first frame ms"), ("settled", "settled after ms"), ("processor", "processor ms")):
-            figures[f"first opening, {name}"] = first[what]
-            figures[f"opening, {name}"] = statistics.median(opening[what] for opening in openings)
+        for what, name in (("frame", "first frame ms"), ("full", "day on the page ms"), ("settled", "settled after ms"), ("processor", "processor ms")):
+            if None not in [opening[what] for opening in [first, *openings]]:
+                figures[f"first opening, {name}"] = first[what]
+                figures[f"opening, {name}"] = statistics.median(opening[what] for opening in openings)
         figures["memory opened MB"] = self.memory()
         places = self.tabs()
         for tab in TABS[:3]:

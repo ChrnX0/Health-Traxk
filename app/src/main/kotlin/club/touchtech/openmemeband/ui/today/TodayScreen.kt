@@ -316,11 +316,12 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
         TodaySheet.RECOVERY -> {
             val day by health.day.collectAsStateWithLifecycle()
             OmbSheet(onDismiss = close) {
-                val readiness = dayExtrasOf(vm, day)?.readiness?.takeIf { it.hasHrv }
+                val extras = dayExtrasOf(vm, day)
+                val readiness = extras?.readiness?.takeIf { it.hasHrv }
                 Text(stringResource(R.string.readiness_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
                 if (readiness != null) {
                     ReadinessCard(readiness)
-                } else {
+                } else if (extras != null) {
                     Text(stringResource(R.string.ux_recovery_none), style = Omb.text.body, color = Omb.colors.textSecondary)
                 }
             }

@@ -160,7 +160,8 @@ abstract class RealApp {
 
     /**
      * [bold] is Android's own choice of heavier letters, which are also wider. A [width] above the [height] is a phone lying down. [by] is
-     * what was tapped to open the app: its icon, if nothing else is said.
+     * what was tapped to open the app: its icon, if nothing else is said. [meanwhile] goes on once the app has begun to open, before its
+     * window is there.
      */
     protected fun open(
         language: String = "pt-rBR",
@@ -170,6 +171,7 @@ abstract class RealApp {
         width: Int = 411,
         bold: Boolean = false,
         by: Intent? = app.packageManager.getLaunchIntentForPackage(app.packageName),
+        meanwhile: () -> Unit = {},
     ) {
         endScreen()
         app.resources.configuration.fontWeightAdjustment = if (bold) 300 else 0
@@ -189,8 +191,10 @@ abstract class RealApp {
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         // A loading circle that never stops would keep the clock of the test busy.
         Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        controller = Robolectric.buildActivity(MainActivity::class.java, by).setup()
+        controller = Robolectric.buildActivity(MainActivity::class.java, by).create()
         activity = controller.get()
+        meanwhile()
+        controller.start().postCreate(null).resume().visible().topActivityResumed(true)
         settle(1200)
     }
 

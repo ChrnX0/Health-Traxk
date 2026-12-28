@@ -73,6 +73,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -546,6 +547,28 @@ private fun KeepPlace(state: LazyListState, content: LazyListScope.() -> Unit) {
         }
         goal = null
     }
+}
+
+/**
+ * How far down a window is, for one whose content is a single piece. Android ends the app and the window opens again where it was, but what it
+ * shows is read again and is short until then. So it goes back down once there is enough of it, as [KeepPlace] does for a list.
+ */
+@Composable
+internal fun rememberKeptScroll(): ScrollState {
+    val scroll = rememberScrollState()
+    // Where it was when it was last seen, until it is there again.
+    var goal by rememberSaveable(stateSaver = Saver<Int?, Int>({ it ?: scroll.value }, { place -> place.takeIf { it > 0 } })) { mutableStateOf(null) }
+    LaunchedEffect(scroll) {
+        val place = goal ?: return@LaunchedEffect
+        withTimeoutOrNull(PLACE_MS) {
+            snapshotFlow { Triple(scroll.isScrollInProgress, scroll.maxValue, scroll.value) }
+                // Before it is laid out it stands where it was, and has no end.
+                .takeWhile { (moving, end, now) -> !moving && (now != place || end == Int.MAX_VALUE) }
+                .collect { scroll.dispatchRawDelta((place - scroll.value).toFloat()) }
+        }
+        goal = null
+    }
+    return scroll
 }
 
 /**
