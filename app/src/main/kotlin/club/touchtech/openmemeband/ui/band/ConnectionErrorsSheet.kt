@@ -50,7 +50,7 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
-import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
@@ -169,9 +169,10 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
     val share = rememberLogSharing()
     val shareLogs: () -> Unit = { share(null) }
     var expanded by rememberSaveable { mutableStateOf<LinkError?>(null) }
-    var showOthers by rememberSaveable { mutableStateOf(current == null) }
+    var showOthers by rememberSaveable { mutableStateOf(false) }
 
     OmbSheet(onDismiss) {
+        SheetHead(stringResource(if (current != null) R.string.band_err_title else R.string.band_err_all))
         if (current != null) {
             Column(
                 Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.roseContainer).padding(16.dp),
@@ -201,8 +202,7 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
                 }
             }
         }
-        // With a known reason, the others are only there for whoever asks.
-        FoldGroup(stringResource(if (current != null) R.string.band_err_other else R.string.band_err_all), null, R.drawable.ic_help_outline, showOthers, { showOthers = !showOthers }) {
+        val others = @Composable {
             RowGroup {
                 ALL_ERRORS.filter { it != current }.forEach { e ->
                     row {
@@ -219,6 +219,12 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
                     }
                 }
             }
+        }
+        // With a known reason, the others are only there for whoever asks.
+        if (current != null) {
+            FoldGroup(stringResource(R.string.band_err_other), null, R.drawable.ic_help_outline, showOthers, { showOthers = !showOthers }) { others() }
+        } else {
+            others()
         }
     }
 }

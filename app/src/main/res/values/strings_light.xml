@@ -76,7 +76,6 @@
     <string name="light_how_reliable">One study found that it takes more than 7\u00A0days for the number of days alike to be reliable, and advises two weeks.</string>
     <string name="light_how_routine">They describe your routine and are not a diagnosis. The app knows of no right value for one person.</string>
     <!-- Where it shows on other pages -->
-    <string name="light_card_note">Only shows on days when the band measured the light</string>
     <string name="light_average_day">%1$s of bright light a day on average</string>
     <string name="light_tile_first">of bright light; the first at %1$s</string>
     <string name="light_tile_most">of bright light; the most was %1$s</string>

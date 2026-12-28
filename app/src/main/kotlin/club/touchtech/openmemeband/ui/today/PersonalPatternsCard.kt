@@ -17,14 +17,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Position
+import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TextButton
-import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.onDays
-import club.touchtech.openmemeband.ui.components.saidAsOne
+import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlin.math.roundToInt
 
@@ -60,42 +62,42 @@ internal fun PersonalPatternsCard(day: DayExtras) {
     }
     if (expanded) {
         OmbSheet(onDismiss = { expanded = false }) {
-            Text(title, style = Omb.text.sheetTitle, color = Omb.colors.text)
-            PatternEvidence(
-                label = stringResource(R.string.h_sleep),
-                observed = sleep?.let { formatMinutes(it) },
-                reference = usualSleep?.let {
-                    stringResource(
-                        R.string.traxk_pattern_sleep_reference, formatMinutes(it.low.roundToInt()), onDays(formatMinutes(it.high.roundToInt()), it.of),
-                        counted(R.plurals.count_nights, it.typical.nights),
+            SheetHead(title)
+            val unknown = stringResource(R.string.traxk_pattern_no_reference)
+            RowGroup {
+                row {
+                    FigureRow(
+                        stringResource(R.string.h_sleep),
+                        usualSleep?.let {
+                            stringResource(
+                                R.string.traxk_pattern_sleep_reference, formatMinutes(it.low.roundToInt()), onDays(formatMinutes(it.high.roundToInt()), it.of),
+                                counted(R.plurals.count_nights, it.typical.nights),
+                            )
+                        } ?: unknown,
+                        sleep?.let { formatMinutes(it) },
                     )
-                },
-            )
-            PatternEvidence(
-                label = stringResource(R.string.trends_resting_hr),
-                observed = rest?.let { stringResource(R.string.today_bpm_value, it) },
-                reference = usualRest?.let {
-                    stringResource(R.string.traxk_pattern_rest_reference, it.low.roundToInt(), it.high.roundToInt(), counted(R.plurals.count_days, it.typical.nights))
-                },
-            )
-            PatternEvidence(
-                label = stringResource(R.string.sleep_hrv),
-                observed = hrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) },
-                reference = usualHrv?.let {
-                    stringResource(R.string.traxk_pattern_hrv_reference, it.low.roundToInt(), it.high.roundToInt(), counted(R.plurals.count_nights, it.typical.nights))
-                },
-            )
-            Text(stringResource(R.string.traxk_pattern_method), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            if (usualSleep?.of != null) Text(stringResource(R.string.day_usual_kinds), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                }
+                row {
+                    FigureRow(
+                        stringResource(R.string.trends_resting_hr),
+                        usualRest?.let {
+                            stringResource(R.string.traxk_pattern_rest_reference, it.low.roundToInt(), it.high.roundToInt(), counted(R.plurals.count_days, it.typical.nights))
+                        } ?: unknown,
+                        rest?.let { stringResource(R.string.today_bpm_value, it) },
+                    )
+                }
+                row {
+                    FigureRow(
+                        stringResource(R.string.sleep_hrv),
+                        usualHrv?.let {
+                            stringResource(R.string.traxk_pattern_hrv_reference, it.low.roundToInt(), it.high.roundToInt(), counted(R.plurals.count_nights, it.typical.nights))
+                        } ?: unknown,
+                        hrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) },
+                    )
+                }
+            }
+            BodyNote(stringResource(R.string.traxk_pattern_method))
+            if (usualSleep?.of != null) BodyNote(stringResource(R.string.day_usual_kinds))
         }
-    }
-}
-
-@Composable
-private fun PatternEvidence(label: String, observed: String?, reference: String?) {
-    Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, style = Omb.text.cardTitle, color = Omb.colors.text)
-        Text(observed ?: stringResource(R.string.traxk_pattern_missing), style = Omb.text.body, color = Omb.colors.text)
-        WholeText(reference ?: stringResource(R.string.traxk_pattern_no_reference), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
     }
 }

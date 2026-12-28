@@ -221,7 +221,7 @@ private fun AppGroup(app: BandApp, bundled: BundledApp?, enabled: Boolean, onUpd
                     enabled = enabled,
                     onClick = onUpdate,
                     leading = { IconTile(R.drawable.ic_sync) },
-                    trailing = { PillButton(stringResource(R.string.band_update), onUpdate, enabled = enabled) },
+                    action = { PillButton(stringResource(R.string.band_update), onUpdate, enabled = enabled) },
                 )
             }
         }

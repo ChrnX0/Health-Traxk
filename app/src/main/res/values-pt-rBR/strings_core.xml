@@ -176,6 +176,7 @@
     <string name="settings_setup_alerts_sub">Receba notificações e chamadas no pulso.</string>
     <string name="settings_setup_alerts_done">%1$d de %2$d permissões concedidas</string>
     <string name="settings_setup_companion_done">Ativo\u00A0· reconecta quando a pulseira está por perto</string>
+    <string name="settings_setup_done">Pronto</string>
     <string name="settings_setup_profile_sub">Altura, peso e metas diárias</string>
     <string name="settings_setup_open_app">Abrir Health-Traxk</string>
     <string name="settings_hr_alerts">Alertas cardíacos</string>

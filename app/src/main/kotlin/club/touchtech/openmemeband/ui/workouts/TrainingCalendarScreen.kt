@@ -1,11 +1,8 @@
 package club.touchtech.openmemeband.ui.workouts
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -20,7 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -32,7 +28,9 @@ import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Chevron
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -45,6 +43,9 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
+import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -55,7 +56,6 @@ import club.touchtech.openmemeband.ui.lists.RowIconButton
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.currentDate
@@ -247,7 +247,7 @@ private fun SessionSheet(
     val minutes = s.minutes ?: 0
     val metres = s.distanceM ?: 0
     OmbSheet(onDismiss) {
-        Text(stringResource(if (isNew) R.string.traxk_plan_add else R.string.traxk_plan_edit), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        SheetHead(stringResource(if (isNew) R.string.traxk_plan_add else R.string.traxk_plan_edit))
         PickerField(stringResource(R.string.traxk_plan_sport), sportName(s.sport), SportCodes.byCode(s.sport)?.let { sportIcon(it) } ?: R.drawable.ic_nav_workouts, { pickSport = true }, Modifier.fillMaxWidth())
         AdaptiveCards(
             { PickerField(stringResource(R.string.traxk_plan_date), dayName(startOf(s.day)), R.drawable.ic_calendar_today, { pickDate = true }, it) },
@@ -307,14 +307,9 @@ private fun SessionSheet(
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(
-                stringResource(R.string.traxk_save),
-                { onSave(if (isNew) TrainingPlan.repeated(s, weeks) { UUID.randomUUID().toString() } else listOf(s)) },
-                Modifier.fillMaxWidth(),
-                large = true,
-            )
-            if (!isNew) PillButton(stringResource(R.string.traxk_plan_delete), onDelete, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+        SheetFoot(stringResource(R.string.traxk_save), { onSave(if (isNew) TrainingPlan.repeated(s, weeks) { UUID.randomUUID().toString() } else listOf(s)) }) {
+            if (!isNew) WayOut(stringResource(R.string.traxk_plan_delete), erases = true, onClick = onDelete)
+            Cancel(onDismiss)
         }
     }
     if (pickSport) {
@@ -341,7 +336,7 @@ private fun GoalsSheet(goals: TrainingPlan.Goals, onSave: (TrainingPlan.Goals) -
     var rest by rememberSaveable { mutableIntStateOf(goals.restDays?.plus(1) ?: 0) }
     val none = stringResource(R.string.traxk_plan_none)
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.traxk_plan_goals), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        SheetHead(stringResource(R.string.traxk_plan_goals))
         RowGroup {
             row {
                 ListRow(stringResource(R.string.traxk_plan_goal_week), trailing = {
@@ -354,11 +349,6 @@ private fun GoalsSheet(goals: TrainingPlan.Goals, onSave: (TrainingPlan.Goals) -
                 })
             }
         }
-        PillButton(
-            stringResource(R.string.traxk_save),
-            { onSave(TrainingPlan.Goals(minutes.takeIf { it > 0 }, if (rest == 0) null else rest - 1)) },
-            Modifier.fillMaxWidth(),
-            large = true,
-        )
+        SheetFoot(stringResource(R.string.traxk_save), { onSave(TrainingPlan.Goals(minutes.takeIf { it > 0 }, if (rest == 0) null else rest - 1)) }) { Cancel(onDismiss) }
     }
 }

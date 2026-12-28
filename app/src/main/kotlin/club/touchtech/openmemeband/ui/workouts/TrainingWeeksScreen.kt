@@ -37,6 +37,7 @@ import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.HARD_
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Measure.MINUTES
 import club.touchtech.openmemeband.protocol.activity.TrainingWeeks.Position
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -58,7 +59,6 @@ import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.CardHeader
 import club.touchtech.openmemeband.ui.today.DetailCard

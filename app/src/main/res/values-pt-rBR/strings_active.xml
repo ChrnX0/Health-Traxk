@@ -76,5 +76,5 @@
     <string name="active_how_who">A Organização Mundial da Saúde recomenda a adultos de 150\u00A0a\u00A0300\u00A0minutos moderados por semana, ou de 75\u00A0a\u00A0150 intensos, ou uma mistura dos dois, e treino de força em 2\u00A0dias ou mais (diretrizes de 2020). Qualquer minuto conta, mesmo solto.</string>
     <string name="active_how_strength">No treino de força o coração acelera mais do que o corpo gasta de oxigênio. Por isso esses minutos valem menos como exercício aeróbico do que os de corrida ou bicicleta (Collins e outros, 1991). O dia de força conta com o treino gravado na pulseira ou com as séries anotadas no app.</string>
     <string name="active_how_gaps">Sem a pulseira no pulso nada é contado. O selo mostra quanto dos dias foi medido. Quando falta a intensidade de um minuto, o app a estima pelos passos e pelo batimento e avisa quantos foram.</string>
-    <string name="today_card_energy_note">Só aparece quando a pulseira envia</string>
+    <string name="today_card_sometimes">Só quando há dados</string>
 </resources>

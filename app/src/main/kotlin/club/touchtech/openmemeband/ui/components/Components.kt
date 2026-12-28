@@ -304,35 +304,6 @@ private data class SidePolicy(
     }
 }
 
-/** Closing buttons of a sheet, with [leading] (delete) on the other side. When a line has no room for the words of all, [leading] goes under the others, and then each to a line. */
-@Composable
-fun SheetButtons(leading: (@Composable () -> Unit)? = null, buttons: @Composable () -> Unit) {
-    val other: @Composable () -> Unit = leading ?: {}
-    Layout(listOf(other, buttons), Modifier.fillMaxWidth()) { (first, rest), constraints ->
-        val gap = 8.dp.roundToPx()
-        fun wide(line: List<Measurable>) = line.sumOf { it.maxIntrinsicWidth(Constraints.Infinity) } + gap * (line.size - 1)
-        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else wide(first + rest)
-        val lines = when {
-            wide(first + rest) <= width -> listOf(first + rest)
-            wide(rest) <= width -> listOf(rest, first)
-            else -> (rest + first).map { listOf(it) }
-        }.map { line -> line.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) } }
-        val heights = lines.map { line -> line.maxOfOrNull { it.height } ?: 0 }
-        layout(width, heights.sum() + gap * (lines.size - 1)) {
-            var y = 0
-            lines.forEachIndexed { i, line ->
-                var x = width - line.sumOf { it.width } - gap * (line.size - 1)
-                line.forEachIndexed { n, button ->
-                    val aside = if (lines.size == 1) n < first.size else i >= lines.size - first.size
-                    button.placeRelative(if (aside) 0 else x, y + (heights[i] - button.height) / 2)
-                    x += button.width + gap
-                }
-                y += heights[i] + gap
-            }
-        }
-    }
-}
-
 /** The header of a tab root: big title, optional sync line, optional trailing control. */
 @Composable
 fun TabHeader(title: String, subtitle: String? = null, subtitleIcon: Int? = R.drawable.ic_sync, trailing: @Composable RowScope.() -> Unit = {}) {
@@ -635,8 +606,9 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, beside: (@Composab
     if (beside == null) title(line) else BothEnds(line, start = { title(Modifier) }, end = beside)
 }
 
-/** What stands on the page itself, and not on a card, begins and ends with the titles of the sections: a little inside the edge of the cards. */
-fun Modifier.onPage() = padding(horizontal = 4.dp)
+/** What stands on the page itself, and not on a card, begins and ends with the titles of the sections: a little inside the edge of the cards. On a sheet, right at it. */
+@Composable
+fun Modifier.onPage(): Modifier = if (LocalOnSheet.current) this else padding(horizontal = 4.dp)
 
 class RowGroupScope internal constructor() {
     internal val rows = mutableListOf<@Composable () -> Unit>()
@@ -701,6 +673,8 @@ fun ListRow(
     markAtEnd: Boolean = false,
     // The subtitle says what went wrong.
     problem: Boolean = false,
+    // A button, or a chip with words. With large text it goes under the texts, or it would leave them a narrow column.
+    action: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier
@@ -712,10 +686,7 @@ fun ListRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         leading?.invoke()
-        TextWithSide(
-            Modifier.weight(1f),
-            side = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { trailing?.invoke(this) } },
-        ) {
+        val texts = @Composable {
             Column {
                 val alpha = if (enabled) 1f else 0.5f
                 val name = @Composable { WholeText(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha)) }
@@ -729,6 +700,15 @@ fun ListRow(
                 }
                 if (!subtitle.isNullOrEmpty()) WholeLines(subtitle, style = Omb.text.rowSub, color = (if (problem) Omb.colors.error else Omb.colors.textSecondary).copy(alpha = alpha))
             }
+        }
+        if (action != null) {
+            TextWithAction(Modifier.weight(1f), action, texts)
+        } else {
+            TextWithSide(
+                Modifier.weight(1f),
+                side = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { trailing?.invoke(this) } },
+                texts = texts,
+            )
         }
     }
 }

@@ -1,24 +1,10 @@
 package club.touchtech.openmemeband.ui.settings
 
 import club.touchtech.openmemeband.health.BandSyncPlan
-import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.LocalTime
 import androidx.compose.material3.Text
-import androidx.compose.material3.Checkbox
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalConfiguration
-import java.time.DayOfWeek
-import java.time.format.TextStyle
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.runtime.Composable
@@ -36,6 +22,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.service.BandService
+import club.touchtech.openmemeband.ui.band.DayCircles
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbDialog
@@ -224,20 +211,10 @@ internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (In
                     editing = false
                 }, enabled = draft != 0)
             },
-            dismissButton = { PillButton(stringResource(R.string.perm_not_now), { editing = false }, style = PillStyle.TEXT) },
+            dismissButton = { PillButton(stringResource(R.string.cancel), { editing = false }, style = PillStyle.TEXT) },
         ) {
             BodyNote(hint)
-            Column {
-                DayOfWeek.values().forEach { day ->
-                    val bit = 1 shl (day.value - 1)
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = draft and bit != 0, role = Role.Checkbox, onValueChange = { selected ->
-                            draft = if (selected) draft or bit else draft and bit.inv()
-                        }), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = draft and bit != 0, onCheckedChange = null)
-                        Text(day.getDisplayName(TextStyle.FULL_STANDALONE, locale).firstInText(), Modifier.padding(start = 4.dp))
-                    }
-                }
-            }
+            DayCircles(draft, locale) { bit -> draft = draft xor bit }
         }
     }
 }

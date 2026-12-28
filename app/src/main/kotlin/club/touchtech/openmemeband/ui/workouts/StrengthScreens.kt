@@ -49,6 +49,8 @@ import club.touchtech.openmemeband.protocol.activity.StrengthRecords.Kind
 import club.touchtech.openmemeband.ui.alerts.HintRow
 import club.touchtech.openmemeband.ui.alerts.rememberNoticeAccess
 import club.touchtech.openmemeband.ui.components.CARD_GAP
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -62,7 +64,11 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.WayOut
+import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
@@ -74,7 +80,6 @@ import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
-import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
@@ -361,12 +366,12 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
         }
         if (stored != null) {
             item(key = "note") { NoteField(session.note, hurry = joining != null) { StrengthLogStore.note(context, session.id, it) } }
-            if (beside != null) {
-                item(key = "join") {
-                    PillButton(stringResource(R.string.join_with, timeOfDay(beside.start)), { joining = beside.start }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+            item(key = "ways") {
+                Ways {
+                    if (beside != null) WayOut(stringResource(R.string.join_with, timeOfDay(beside.start))) { joining = beside.start }
+                    WayOut(stringResource(R.string.traxk_strength_delete), erases = true) { deleting = true }
                 }
             }
-            item(key = "delete") { PillButton(stringResource(R.string.traxk_strength_delete), { deleting = true }, Modifier.fillMaxWidth(), style = PillStyle.TEXT) }
         }
         if (session.setCount > 0) item(key = "about") { Footnote(stringResource(R.string.traxk_strength_heart_note)) }
     }
@@ -445,14 +450,11 @@ private fun SetSheet(title: String, set: StrengthLog.Entry, onSave: (StrengthLog
     var warmUp by rememberSaveable { mutableStateOf(set.warmUp) }
     var load by rememberSaveable { mutableStateOf(set.kg?.let { asTyped(it) }.orEmpty()) }
     OmbSheet(onDismiss) {
-        WholeText(title, Omb.text.sheetTitle, Omb.colors.text)
+        SheetHead(title)
         SetFields(reps, { reps = it }, warmUp, { warmUp = it }, load) { load = it }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(
-                stringResource(R.string.traxk_save), { onSave(set.copy(reps = reps, kg = StrengthLog.parseKg(load), warmUp = warmUp)) }, Modifier.fillMaxWidth(),
-                large = true, enabled = isLoad(load),
-            )
-            PillButton(stringResource(R.string.traxk_strength_remove_set), onRemove, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+        SheetFoot(stringResource(R.string.traxk_save), { onSave(set.copy(reps = reps, kg = StrengthLog.parseKg(load), warmUp = warmUp)) }, enabled = isLoad(load)) {
+            WayOut(stringResource(R.string.traxk_strength_remove_set), erases = true, onClick = onRemove)
+            Cancel(onDismiss)
         }
     }
 }

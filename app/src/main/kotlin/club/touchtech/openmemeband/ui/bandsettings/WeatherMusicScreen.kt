@@ -78,6 +78,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.TextWithIcon
 import club.touchtech.openmemeband.ui.components.WholeText
@@ -545,7 +546,7 @@ private fun PlaceSheet(
     }
     OmbSheet(onDismiss) {
         // As the row that opens it.
-        Text(stringResource(if (s.weatherCities.isEmpty()) R.string.bandsettings_place_sheet_title else R.string.weather_cities_main), style = Omb.text.sheetTitle, color = c.text)
+        SheetHead(stringResource(if (s.weatherCities.isEmpty()) R.string.bandsettings_place_sheet_title else R.string.weather_cities_main))
         RowGroup {
             row {
                 ChoiceRow(
