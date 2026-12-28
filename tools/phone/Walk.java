@@ -42,14 +42,17 @@ public class Walk extends Hand {
     private static final String ANY_WINDOW = "(?i)(painel|sheet|bottom sheet|caixa de diálogo|dialog|escolha o ano|pick the year)";
     /** What it calls a message that stays for some seconds over whatever is open. */
     private static final String MESSAGE = "(?i)(alerta|alert)";
+    /** The longest that one stays, and a little more. */
+    private static final long MESSAGE_MS = 12_000;
     /** A day or a month, by name. */
     private static final String DATE = "(?iu)\\b(?:(?:segunda|terça|quarta|quinta|sexta)-feira|sábado|domingo|(?:mon|tues|wednes|thurs|fri|satur|sun)day"
             + "|janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro"
             + "|january|february|march|april|june|july|august|september|october|november|december|hoje|ontem|amanhã|today|yesterday|tomorrow"
             + "|(?:seg|ter|qua|qui|sex|sáb|dom|mon|tue|wed|thu|fri|sat|sun|jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)\\b\\.?)";
     /** What the app says while it is at something that ends by itself, such as reading what the band has or putting an app on it. */
-    private static final String BUSY = "(?iu)(abrindo|aguardando|buscando|calculando|conectando|consultando|enviando|esperando|gravando|importando|instalando|lendo"
-            + "|preparando|procurando|salvando|sincronizando|verificando)\\b.*";
+    private static final String BUSY = "(?iu)(abrindo|aguardando|autenticando|avisando|baixando|buscando|calculando|carregando|conectando|conferindo|confirmando"
+            + "|consultando|continuando|entrando|enviando|esperando|excluindo|exportando|falando|gravando|importando|iniciando|instalando|lendo|montando|pedindo"
+            + "|preparando|processando|procurando|recebendo|reconectando|relendo|removendo|restaurando|salvando|sincronizando|trazendo|trocando|verificando)\\b.*";
     /** How long the walk waits for it. */
     private static final long BUSY_MS = 20_000;
     /** What it writes in a field: right where a number is asked for too. */
@@ -293,9 +296,9 @@ public class Walk extends Hand {
     /** Android closes the app while it isn't in front, as it does for want of memory, and the person comes back to it. */
     private int killed(String here, int depth, List<String> path) throws Exception {
         if (where() != depth || menu()) return depth;
-        // What the last press asked for may still be on its way, and what the app is at ends with it: an app only half on the band.
+        // What the last press asked for may still be on its way, and what the app is at ends with it: an app only half on the band. A message covers the page.
         still(1, 0);
-        for (long late = SystemClock.elapsedRealtime() + BUSY_MS; busy() && SystemClock.elapsedRealtime() < late; calm()) SystemClock.sleep(500);
+        for (long late = SystemClock.elapsedRealtime() + BUSY_MS; (busy() || message()) && SystemClock.elapsedRealtime() < late; calm()) SystemClock.sleep(500);
         boolean typed = type();
         // What the last press asked for may come only now, such as the phone's own page where a file is chosen.
         if (where() != depth) return back(depth);
@@ -507,18 +510,25 @@ public class Walk extends Hand {
         return home != null && front().equals(home.activityInfo.packageName);
     }
 
-    /** What tells one page from another. What is still being drawn has no words yet, or some of the page before it: they count once they are there twice. */
+    /**
+     * What tells one page from another. What is still being drawn has no words yet, or some of the page before it: they count once they are there twice.
+     * A message covers the title of the window that it is over, which gets its name once the message is gone.
+     */
     private String name() {
         String before = "";
-        for (int wait = 0; wait < 12; wait++) {
+        long late = SystemClock.elapsedRealtime() + MESSAGE_MS;
+        for (int looks = 0; looks < 12; ) {
             String title = title();
             if (!title.isEmpty()) return title;
-            String words = first();
-            if (!words.isEmpty() && words.equals(before)) {
-                if (over()) windows.put(window(), words);
-                return words;
+            if (!over() || !message() || SystemClock.elapsedRealtime() > late) {
+                String words = first();
+                if (!words.isEmpty() && words.equals(before)) {
+                    if (over()) windows.put(window(), words);
+                    return words;
+                }
+                before = words;
+                looks++;
             }
-            before = words;
             SystemClock.sleep(150);
             ui.clearCache();
             look();
@@ -547,6 +557,12 @@ public class Walk extends Hand {
     /** Whether what is in front is a window over a page, and not a page. */
     private boolean over() {
         for (AccessibilityNodeInfo node : shown) if (clean(node.getPaneTitle()).matches(ANY_WINDOW)) return true;
+        return false;
+    }
+
+    /** Whether a message covers some of what is open. */
+    private boolean message() {
+        for (AccessibilityNodeInfo node : shown) if (clean(node.getPaneTitle()).matches(MESSAGE)) return true;
         return false;
     }
 

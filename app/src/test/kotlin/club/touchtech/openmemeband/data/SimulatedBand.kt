@@ -278,9 +278,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     @Volatile var tellsVersions = true
     val looks = BandFaces(this)
 
-    class QuickApp(val id: String, val name: String, val removable: Boolean = true)
+    class QuickApp(val id: String, val name: String, val removable: Boolean = true, val version: Int = 1)
 
-    val apps = mutableListOf<QuickApp>()
+    val apps: MutableList<QuickApp> = CopyOnWriteArrayList()
 
     /** What only the phone knows. */
     val fromPhone = BandFromPhone()
@@ -856,9 +856,10 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             // Erase everything and unpair: a real band answers by going away.
             "2/0" -> Unit
             "20/0" -> read(type, subtype) { out ->
-                val list = Fields().apply { apps.forEach { message(1, Fields().text(1, it.id).bytes(2, byteArrayOf(1, 2)).int(3, 1).bool(4, it.removable).text(5, it.name)) } }
+                val list = Fields().apply { apps.forEach { message(1, Fields().text(1, it.id).bytes(2, byteArrayOf(1, 2)).int(3, it.version).bool(4, it.removable).text(5, it.name)) } }
                 out.message(22, Fields().message(1, list))
             }
+            "20/1" -> send(type, subtype) { it.message(22, Fields().message(3, Fields().int(1, miniApps.prepare(r.message(22)?.message(2))))) }
             // Whether it went is only seen in the list.
             "20/3" -> if (writes == Answers.YES && "20/3" !in refuses) apps.removeAll { it.id == r.message(22)?.message(5)?.text(1) }
             "20/4" -> r.message(22)?.message(6)?.message(1)?.text(1)?.let(miniApps::open)

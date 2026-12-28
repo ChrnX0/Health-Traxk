@@ -7,6 +7,7 @@ import androidx.annotation.StringRes
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandConnection
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.protocol.features.AppFile
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.BandFilesFormat
 import club.touchtech.openmemeband.protocol.features.BandList
@@ -300,20 +301,50 @@ class BandFiles(
         LogBook.i("App file: ${data.size} bytes, version code ${app.versionCode}")
 
         _job.value = FileJob.Working(text(R.string.traxk_file_asking))
+        val was = refreshApps()?.firstOrNull { it.packageName == app.packageName }?.versionCode
         val prep = request(QuickApps.prepare(app.packageName, app.versionCode, data.size), "band app install request", SHORT_MS) { it as? Incoming.AppPrepared }
             ?: throw Stop(text(R.string.traxk_file_no_answer))
         LogBook.i("Band answered the app install request: status ${prep.status}")
         if (prep.status != 0) throw Stop(text(R.string.traxk_file_app_refused, prep.status))
 
-        val done = replies.firstDuring(RESULT_MS, { (it as? Incoming.AppChanged)?.takeIf { c -> c.subtype != QuickApps.SUB_UNINSTALL } }) {
-            upload(DataUpload.TYPE_APP, data, "band app")
-            _job.value = FileJob.Working(text(R.string.traxk_file_installing), 0.99f)
-        }
-        LogBook.i("App install result: ${if (done != null) "installed notice" else "none within ${RESULT_MS / 1000} s"}")
+        val told = send(app, data, was)
+        LogBook.i("App install result: ${told ?: "none within ${RESULT_MS / 1000} s"}")
         val apps = refreshApps()
-        if (apps != null && apps.none { it.packageName == app.packageName }) throw Stop(text(R.string.traxk_file_app_not_kept))
+        if (apps == null && told == null) throw Stop(text(R.string.traxk_file_no_answer))
+        if (apps?.have(app, was) == false) throw Stop(text(R.string.traxk_file_app_not_kept))
         withContext(Dispatchers.IO) { previews.saveAppIcon(app.packageName, data) }
         text(R.string.traxk_file_app_installed, app.name)
+    }
+
+    /** Whether the band has [app] by now, and not still the version that it had before, [was]. One that lists no versions is taken at its word. */
+    private fun List<BandApp>.have(app: AppFile, was: Int?) =
+        any { it.packageName == app.packageName && (it.versionCode == null || it.versionCode == app.versionCode || it.versionCode != was) }
+
+    /**
+     * Sends [app], which is in [data], and waits for the band to have it. How that was told, or null when it wasn't. Nobody has seen a band say
+     * that it is done with an app, so its list is asked for meanwhile. [was] is the version that it had before.
+     */
+    private suspend fun send(app: AppFile, data: ByteArray, was: Int?): String? = coroutineScope {
+        var asking: Job? = null
+        replies.firstDuring(
+            RESULT_MS,
+            {
+                when {
+                    it is Incoming.AppChanged && it.subtype != QuickApps.SUB_UNINSTALL -> "installed notice"
+                    it is Incoming.AppList && it.apps.have(app, was) -> "in the band's list"
+                    else -> null
+                }
+            },
+        ) {
+            upload(DataUpload.TYPE_APP, data, "band app")
+            _job.value = FileJob.Working(text(R.string.traxk_file_installing), 0.99f)
+            asking = launch {
+                while (true) {
+                    delay(LOOK_MS)
+                    connection.send(QuickApps.listRequest(), "band app list request", quiet = true)
+                }
+            }
+        }.also { asking?.cancel() }
     }
 
     fun clearResult() {
@@ -443,6 +474,9 @@ class BandFiles(
     private companion object {
         const val SHORT_MS = 8_000L
         const val RESULT_MS = 80_000L
+
+        /** How often the band is asked whether it has the app by now. */
+        const val LOOK_MS = 3_000L
     }
 }
 
