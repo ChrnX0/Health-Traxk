@@ -209,7 +209,7 @@ class WeightTrendTest : RealWeight() {
         kept((20L..29L).map { weighed(it, 74.1) } + (0L..9L).map { weighed(it, 84.1) })
         page()
         // The chart goes from 73.1 to 85.1.
-        assertEquals(listOf("80", "75", day(29)), trend().drop(1 + said().size).take(3))
+        assertEquals(listOf("80", "75") + dates(29), trend().drop(1 + said().size).take(3))
     }
 
     /** Nobody knows what was there, and a line would say that it was something between. */
