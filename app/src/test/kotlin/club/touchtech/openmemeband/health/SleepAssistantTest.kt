@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import club.touchtech.openmemeband.protocol.activity.AssistantCostEstimate
 import org.json.JSONObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -45,6 +46,13 @@ class SleepAssistantTest {
         val gone = SleepAssistantProvider.entries.flatMap { it.retired }
         assertTrue(gone.containsAll(listOf("claude-sonnet-4-6", "gemini-2.5-flash", "grok-4", "gpt-4.1-mini", "sonar")), "$gone")
         SleepAssistantProvider.entries.forEach { assertFalse(it.defaultModel in gone, it.defaultModel) }
+    }
+
+    /** One that searches the web as often as it likes has none: what that costs is known only afterwards. */
+    @Test
+    fun `what is offered first says what it may cost`() {
+        val silent = SleepAssistantProvider.entries.filter { AssistantCostEstimate.estimate(it.defaultModel, 4_000, SleepAssistant.MAX_TOKENS) == null }
+        assertEquals(listOf(SleepAssistantProvider.PERPLEXITY), silent)
     }
 
     @Test

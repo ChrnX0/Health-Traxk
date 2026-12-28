@@ -110,7 +110,7 @@
     <string name="traxk_sleep_month_other">%1$s: %2$d%% das noites em %4$s, %3$d%% em %5$s</string>
     <string name="traxk_sleep_month_how_kind">Cada noite é comparada só com noites do outro mês que terminaram no mesmo tipo de dia (trabalho ou folga). Os dias que você marcou como atípicos ficam de fora.</string>
     <string name="traxk_sleep_rating">Nota que você deu ao sono</string>
-    <string name="traxk_ai_cost_estimate">Custo estimado: cerca de US\$%1$.4f (%2$d tokens de entrada e até %3$d de saída)</string>
+    <string name="traxk_ai_cost_estimate">Custo estimado: até US\$\u00A0%1$.2f (%2$,d\u00A0tokens de entrada e até %3$,d\u00A0de saída)</string>
     <string name="traxk_morning_notif_channel">Resumo matinal do sono</string>
     <string name="settings_conn_history_title">Histórico de conexão</string>
     <string name="settings_conn_history_row">Conexões recentes</string>

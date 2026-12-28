@@ -109,7 +109,7 @@
     <string name="traxk_sleep_month_other">%1$s: %2$d%% of the nights in %4$s, %3$d%% in %5$s</string>
     <string name="traxk_sleep_month_how_kind">Each night is held only against nights of the other month that ended on the same kind of day (work or off). The days you marked as unusual are left out.</string>
     <string name="traxk_sleep_rating">Your rating of your sleep</string>
-    <string name="traxk_ai_cost_estimate">Estimated cost: about US\$%1$.4f (%2$d input tokens and up to %3$d output)</string>
+    <string name="traxk_ai_cost_estimate">Estimated cost: up to US\$%1$.2f (%2$,d\u00A0input tokens and up to %3$,d\u00A0output)</string>
     <string name="traxk_morning_notif_channel">Morning sleep summary</string>
     <string name="settings_conn_history_title">Connection history</string>
     <string name="settings_conn_history_row">Recent connections</string>
