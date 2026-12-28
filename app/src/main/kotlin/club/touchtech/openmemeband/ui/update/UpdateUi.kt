@@ -27,8 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import club.touchtech.openmemeband.BuildConfig
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NudgeCard
@@ -265,7 +265,7 @@ fun UpdateStatusRow() {
         (state is UpdateState.UpToDate || state is UpdateState.NoRelease)
     val info = state.info
     ListRow(
-        title = stringResource(R.string.upd_row_title, BuildConfig.VERSION_NAME),
+        title = stringResource(R.string.upd_row_title, LocalContext.current.installed.versionName.orEmpty()),
         subtitle = if (waitingForStable) stringResource(R.string.upd_waiting_for_stable) else statusLine(state),
         onClick = if (info != null) ({ showDialog = true }) else null,
         trailing = {

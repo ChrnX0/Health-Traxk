@@ -2,13 +2,16 @@ package club.touchtech.openmemeband.ui
 
 import android.app.Notification
 import android.os.Process
+import android.os.SystemClock
 import android.service.notification.StatusBarNotification
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.shadows.ShadowSystemClock
 
 /** The phone's notifications on the wrist, while the two are apart and once they meet again. */
 class NotificationsOutOfReachTest : RealUse() {
@@ -98,6 +101,53 @@ class NotificationsOutOfReachTest : RealUse() {
         assertTrue("never reached the wrist: ${band.commands}", await { heard("7/0") == 2 })
         settle(1_500)
         assertEquals("the first arrived long ago and the second was read", 2, heard("7/0"))
+    }
+
+    /** How many times the phone has looked for the band until now. */
+    private fun tries() = app.bandManager.history.attempts.value.size
+
+    /** The phone lies on a table with its screen off: nothing else tells the app that its owner may be back. */
+    @Test
+    fun `a message has the phone look for a band that was away for long`() {
+        together()
+        leaveBehind()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(1))
+        band.turnOn()
+        connectedSoonAfter { app.features.notifications.onPosted(posted()) }
+        assertTrue("never reached the wrist: ${band.commands}", await { heard("7/0") == 1 })
+    }
+
+    /** Each time takes the phone five seconds of radio, and the band may be in a drawer for the day. */
+    @Test
+    fun `a chat that goes on and on has it look once a minute`() {
+        together()
+        leaveBehind()
+        val before = tries()
+        repeat(5) { app.features.notifications.onPosted(posted(id = it)) }
+        aMoment()
+        assertEquals("it had just looked", before, tries())
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(45))
+        aMoment()
+        assertEquals("a minute after the last time", before + 1, tries())
+        repeat(5) { app.features.notifications.onPosted(posted(id = it + 5)) }
+        aMoment()
+        assertEquals("it had just looked again", before + 1, tries())
+    }
+
+    /** The app looks at the clock every five seconds of its own. Fifteen go by on that clock meanwhile. */
+    private fun aMoment() = pass(Duration.ofSeconds(5))
+
+    /** Otherwise a chat in the first minutes would have it look every five minutes at once, for a band that is about to come back. */
+    @Test
+    fun `and the times it looks by itself stay where they were`() {
+        together()
+        leaveBehind()
+        fun left() = nextTry!! - System.currentTimeMillis()
+        val (left, at) = left() to SystemClock.elapsedRealtime()
+        val before = tries()
+        app.features.notifications.onPosted(posted())
+        assertTrue("it never looked", await { tries() == before + 1 && nextTry != null })
+        assertEquals(left - (SystemClock.elapsedRealtime() - at).toDouble(), left().toDouble(), 5_000.0)
     }
 
     private companion object {

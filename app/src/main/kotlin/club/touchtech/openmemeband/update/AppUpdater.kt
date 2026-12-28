@@ -9,6 +9,7 @@ import android.content.pm.Signature
 import android.os.Build
 import club.touchtech.openmemeband.BuildConfig
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.rules.Elapsed
 import java.io.File
 import java.io.FileNotFoundException
@@ -162,7 +163,7 @@ class AppUpdater(private val context: Context) {
                     prefs.edit().putLong(K_LAST_CHECK, System.currentTimeMillis()).apply()
                     when {
                         info == null -> UpdateState.NoRelease
-                        info.versionCode > BuildConfig.VERSION_CODE -> UpdateState.Available(info)
+                        info.versionCode > context.installed.longVersionCode -> UpdateState.Available(info)
                         else -> UpdateState.UpToDate(System.currentTimeMillis())
                     }
                 },
@@ -171,7 +172,7 @@ class AppUpdater(private val context: Context) {
                     UpdateState.Failed(UpdateError.CHECK_FAILED, null)
                 },
             )
-            (_state.value as? UpdateState.Available)?.let { LogBook.i("Update available: ${it.info.versionCode} (installed ${BuildConfig.VERSION_CODE})") }
+            (_state.value as? UpdateState.Available)?.let { LogBook.i("Update available: ${it.info.versionCode} (installed ${context.installed.longVersionCode})") }
         }
     }
 
@@ -345,7 +346,7 @@ class AppUpdater(private val context: Context) {
     /** A build downloaded before the app was closed (e.g. while granting the permission) is offered again. */
     private fun restoreDownload() {
         val info = runCatching { parse(File(dir, "update.json").readText()) }.getOrNull()
-        if (info == null || info.versionCode <= BuildConfig.VERSION_CODE || !apkFile(info).isFile) {
+        if (info == null || info.versionCode <= context.installed.longVersionCode || !apkFile(info).isFile) {
             dir.listFiles()?.forEach { it.delete() }
             return
         }
