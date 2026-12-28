@@ -631,6 +631,11 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
 
     private fun sendFile(file: ActivityFile) = sendFile(file.raw, DataPayload.CHANNEL_ACTIVITY)
 
+    /** Sends the night that nobody asked for. */
+    internal fun handOverNight() {
+        memory.night()?.let(::sendFile)
+    }
+
     /** Sends a file in pieces, as the band does on a channel of their own. */
     private fun sendFile(raw: ByteArray, channel: Int) {
         val open = line ?: return

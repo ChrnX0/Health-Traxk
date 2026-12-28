@@ -211,7 +211,7 @@ OpenMemeBand uses **one at a time** (**Confirmed on a Band 10**). It keeps exact
 
 Chunks of two files never interleave.
 
-**Unrequested files.** Right after the phone acknowledges a file, a test Band 10 has sent a fresh copy of the daily details file that the phone had not asked for (**Confirmed on a Band 10**). Keep any complete file that arrives, store it under the ID inside the file, and keep waiting for the one you asked for.
+**Unrequested files.** Right after the phone acknowledges a file, a test Band 10 has sent a fresh copy of the daily details file that the phone had not asked for (**Confirmed on a Band 10**). Keep any complete file that arrives, store it under the ID inside the file, and keep waiting for the one you asked for. The night comes like that too, at any time (§7.2).
 
 ### 4.5 How file data arrives (channel 5)
 
@@ -228,7 +228,7 @@ Reassembly rules:
 - `index == 1` starts a new file and discards any partial one.
 - Drop the chunk and reset the assembler if `index > total`, if `total` differs from the file's first chunk, or if `index` is not the previous index + 1.
 - When `index == total`, the file is complete: concatenate the `data` parts in order.
-- Chunk size is set by the band. It is bounded by the v2 maximum packet size from the session config (OpenMemeBand offers 0xFC00). Typical sizes are **Not yet confirmed on hardware**.
+- Chunk size is set by the band. It is bounded by the v2 maximum packet size from the session config (OpenMemeBand offers 0xFC00). In a log of the official app with a Band 10 (firmware 3.2.7) no packet of a file was larger than 4,096 bytes.
 
 A complete file is `fileId (7) | reserved (1) | header bitmap | payload | crc32 (4)` (§5). The smallest valid file is 13 bytes (empty bitmap and payload). Treat anything shorter as an error.
 
@@ -257,7 +257,7 @@ That is total 1 and index 1; the file ID (manual measurement, v2); the reserved 
 ### 4.8 Ordering, concurrency and timeouts
 
 - Run one sync at a time per band. The lists are read at the start, so a workout that ends during a sync isn't in them: a trigger that knows of something new (the end of a workout, a pull to refresh) is remembered and one more pass follows. The timed triggers are ignored while a sync is running.
-- Keep at most one file in flight in one-at-a-time mode.
+- Keep at most one file in flight in one-at-a-time mode. The band can still send one by itself meanwhile (§7.2). If that one was listed and not yet asked for, don't ask for it any more: once it is acknowledged the band may have nothing to send.
 - Request oldest first, and for one workout: summary, then details, then GPS (§2.5).
 - **Per-file timeout:** 10 s with no chunk, counted from the request and from each chunk. This matches the 10 s send timeout in the v2 session config. Then give up on that file, leave it unacked, and move on.
 - Channel-1 traffic (notifications, weather requests, settings) can arrive while channel 5 is streaming. The two do not interfere.
@@ -444,7 +444,7 @@ Whether the band replies to 45 or 46 is **Not yet confirmed on hardware**. OpenM
 
 ## 7. When to sync
 
-- **The band does not announce new daily data.** No band-initiated "new data" message is known, so the phone has to poll. (**Not yet confirmed on hardware** that nothing of the kind exists.)
+- **The band does not announce new daily data.** No band-initiated "new data" message is known, so the phone has to poll. The night is the exception: the band hands it over by itself (§7.2).
 - The end of a workout is announced: the band sends 8/26 with status 3, but before the workout's files can be fetched, and without their IDs ([spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md) §7.4).
 - OpenMemeBand syncs:
   1. 8 s after login, so the connect-time burst (weather, music, alarms, settings) finishes first, and after a minute or more out of reach again 20 s, 90 s and 6 min 30 s later, for a workout that ended just before the band was back;
@@ -452,7 +452,7 @@ Whether the band replies to 45 or 46 is **Not yet confirmed on hardware**. OpenM
   3. every hour in the background while connected;
   4. after the band reports a finished workout (8/26 status 3): from 5 s on, again and again until its record is there, for up to 10 minutes in reach;
   5. every 5 minutes while a screen watches the live stream (8/45), because the stream's calories don't match the band's own figure and the screens show the daily summary's instead;
-  6. 10 s after the band says that its wearer woke up: 23/18 on firmware 3.2.7 ([spec-phone-use.md](spec-phone-use.md)), 2/79 on one that sends it ([spec-band-settings-extra.md](spec-band-settings-extra.md) §8). If they woke up with the phone out of reach, 3 minutes after it is back.
+  6. 10 s after the band says that its wearer woke up: 23/18 on firmware 3.2.7 ([spec-phone-use.md](spec-phone-use.md)), 2/79 on one that sends it ([spec-band-settings-extra.md](spec-band-settings-extra.md) §8). If they woke up with the phone out of reach, 3 minutes after it is back. The night has often come by itself before that (§7.2); this one is for when it got lost, and for the rest of the day.
 - Only the second kind goes with reason 0 in 8/1, and not in the middle of the night (§7.1).
 - Avoid syncing while a file upload (watch face, icons) is using the link.
 
@@ -462,6 +462,24 @@ Static reading of firmware 3.2.7; **not yet confirmed on hardware**. With either
 
 So opening the app at 3 in the morning would cut the night in two. In the middle of the night the app always asks with reason 1, also when the user pressed the button: from the usual bedtime until an hour before the usual waking up (`MiddleOfTheNight` and `inTheMiddleOfTheNight`). Those hours come from the nights of the last two weeks, first from those before a day of the same kind, off or not. Until there are three of them it is from 23:00 to 05:00. From then on reason 0 is welcome: the whole night is there as soon as the app is opened.
 
+### 7.2 The night that the band hands over
+
+Seen in a log of the official app (Mi Fitness) with a Band 10 on firmware 3.2.7 and a phone that isn't Xiaomi's:
+
+- Right after 23/18, which says that its wearer is up ([spec-phone-use.md](spec-phone-use.md)), the band sends a file on channel 5 that nobody asked for: no 8/1, 8/2 or 8/3 comes before it. The first chunk follows some milliseconds after that message; once it took some seconds.
+- When they have been up for about an hour it sends one more. If they fall asleep again within that hour, it waits until they are up again.
+- The official app acknowledges each with 8/5, like any other file.
+- A 23/18 after a short time without moving, in the daytime, brought no file.
+
+That log doesn't name the files. They grow with the time asleep as the all-day sleep file does, and they come when a night ends and when it is closed, so they are taken here for that file. To be sure, OpenMemeBand logs the kind of each one: `Activity: the band handed over …`. Whether the band hands over anything else, such as a workout, isn't known.
+
+What OpenMemeBand does:
+
+- It takes in every complete file, asked for or not and at any time: it stores the raw bytes, sends 8/5, parses it and tells the screens. The profile (daily subtype 5) is left alone.
+- One file at a time, in the order in which they come: of a night the last one is the longest.
+- What comes during a sync is told of once, at its end.
+- The syncs of §7 stay. What the band sends out of reach is lost, and as nobody acknowledged it, it is listed again.
+
 ---
 
 ## 8. Open questions about the band
@@ -469,10 +487,10 @@ So opening the app at 3 in the morning would cut the night in two. In the middle
 1. Does the Band 10 ever answer 8/1 or 8/2 with `Health.3` (a single ID) instead of `Health.2`?
 2. Does the band reply to 8/3, 8/5, 8/45 or 8/46 at all (for example with a `Command.100` status)? Does it send anything when a requested ID no longer exists?
 3. With a multi-ID 8/3, in what order are the files sent, and is there any gap or marker between them?
-4. Typical chunk size on channel 5, and whether the band ever sends channel 5 with opcode 1 (plaintext).
+4. Whether the band ever sends channel 5 with opcode 1 (plaintext).
 5. Does today's growing daily-details file keep the same ID all day?
 6. Does the band delete acked files at once? A finished night is no longer listed (§4.7), which doesn't tell whether it was deleted. Is there a cap on unacked files, and does it drop the oldest when full?
-7. Does the band push anything when new daily data exists that could replace polling?
+7. Does the band hand over anything else than the night by itself (§7.2)? And what does it do when nobody acknowledges it?
 8. The RealTimeStats update rate, and the meaning of fields 3 and 5.
 9. Whether 8/1 with reason 0 ends the night on a real band as its program says (§7.1), and how long the band then takes to write that night down.
 
