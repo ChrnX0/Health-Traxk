@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.protocol.activity.PressureWeek
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
+import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -279,6 +280,17 @@ class PressureReminderTest : RealUse() {
         theirs("07:00")
         waitFor { app.features.health.readOthers(minGapSeconds = 0) }
         assertTakenBack()
+    }
+
+    @Test
+    fun `what another app writes while the page is open counts there too`() {
+        begins()
+        comeBack()
+        go(Route.OtherAppMetric("pressure"))
+        assertSees("Hoje, 07:00")
+        theirs("06:40")
+        waitFor { app.features.health.readOthers(minGapSeconds = 0) }
+        assertSees("Agora: faltam 2 medidas.")
     }
 
     @Test

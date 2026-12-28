@@ -4,9 +4,11 @@ import android.Manifest
 import android.app.NotificationManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.PressureReminder.Week
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
+import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.nav.Route
@@ -36,6 +38,15 @@ class PressureWeekScreenTest : RealPressure() {
         ScreenClock.millis = System::currentTimeMillis
     }
 
+    /** Whether Android shows the notifications of the app. */
+    private fun notices(on: Boolean) {
+        shadowOf(app).run { if (on) grantPermissions(Manifest.permission.POST_NOTIFICATIONS) else denyPermissions(Manifest.permission.POST_NOTIFICATIONS) }
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(on)
+    }
+
+    /** What Android was asked to allow. */
+    private fun asked() = shadowOf(activity).lastRequestedPermission?.requestedPermissions?.toList()
+
     /** It began that many days ago, at seven in the morning and eight in the evening. */
     private fun begun(ago: Long, days: Int = 5, reminds: Boolean = false) =
         app.features.pressureWeek.keep(Week(Plan(LocalDate.now().minusDays(ago), days, LocalTime.of(7, 0), LocalTime.of(20, 0)), reminds))
@@ -60,6 +71,8 @@ class PressureWeekScreenTest : RealPressure() {
     private fun onSheet() = inFront().map(::words)
 
     private fun lengths() = onSheet().filter { it.matches(Regex("\\d dias")) }
+
+    private fun picked() = inFront().filter { it.config.getOrNull(SemanticsProperties.Selected) == true }.map(::words)
 
     // --- the offer ---
 
@@ -92,10 +105,14 @@ class PressureWeekScreenTest : RealPressure() {
         page()
         begin()
         assertOnSheet("Começa hoje de manhã.")
+        assertEquals(listOf("5 dias"), picked())
+        assertTrue("there is none to end, and Android shows the notifications", onSheet().none { it == "Encerrar a semana" || it == bandOnly })
         begin()
         assertClosed()
         assertEquals(Week(Plan(LocalDate.now(), 5, LocalTime.of(7, 0), LocalTime.of(20, 0)), reminds = true), week)
         assertEquals(listOf(title, "Dia 1 de 5", "Agora: meça três vezes.", before, "Parear o medidor"), card())
+        assertGone("Nenhuma medida ainda")
+        assertNull(asked())
     }
 
     @Test
@@ -150,17 +167,36 @@ class PressureWeekScreenTest : RealPressure() {
     }
 
     @Test
+    fun `each hour opens as it is, and stays so until another is picked`() {
+        page()
+        begin()
+        tap("Noite")
+        tap("OK")
+        assertOnSheet("20:00")
+        tap("Noite")
+        tap("22 horas")
+        tap("Cancelar")
+        assertOnSheet("20:00")
+        tap("Manhã")
+        tap("OK")
+        begin()
+        assertEquals(LocalTime.of(7, 0) to LocalTime.of(20, 0), week?.plan?.let { it.morning to it.evening })
+    }
+
+    @Test
     fun `turning the phone keeps what was picked`() {
         page()
         begin()
         tap("6 dias")
+        tap("Manhã")
+        pick(6, 30)
         tap("Noite")
         pick(21, 0)
         flip(0)
         rotate()
         assertOnSheet("21:00")
         begin()
-        assertEquals(Week(Plan(LocalDate.now(), 6, LocalTime.of(7, 0), LocalTime.of(21, 0)), reminds = false), week)
+        assertEquals(Week(Plan(LocalDate.now(), 6, LocalTime.of(6, 30), LocalTime.of(21, 0)), reminds = false), week)
     }
 
     /** The offer may be at the end of a page of many readings, and the week goes on at its top. */
@@ -195,17 +231,28 @@ class PressureWeekScreenTest : RealPressure() {
         assertEquals(listOf(title, "Dia 1 de 5", "Próximas medidas", "Hoje, 20:00", "Parear o medidor"), card())
     }
 
+    /** Whoever measures as soon as the day begins has begun, whatever hour was chosen. */
+    @Test
+    fun `until its hour comes the card tells it, unless the first measurement is there`() {
+        app.features.pressureWeek.keep(Week(Plan(LocalDate.now(), 5, LocalTime.of(10, 0), LocalTime.of(20, 0)), reminds = false))
+        page()
+        assertEquals(listOf(title, "Dia 1 de 5", "Próximas medidas", "Hoje, 10:00", "Parear o medidor"), card())
+        kept(taken(0, "08:50", 126, 78))
+        assertSees("Agora: faltam 2 medidas.")
+    }
+
     @Test
     fun `each day tells how much was measured of its morning and of its evening`() {
-        begun(1)
-        kept(measured(1, morning = 4, evening = 2) + measured(0, morning = 1, evening = 0))
+        begun(2)
+        kept(measured(2, morning = 2, evening = 4) + measured(1, morning = 4, evening = 2) + measured(0, morning = 1, evening = 0))
         page()
         val today = LocalDate.now()
+        assertSees("${onStrip(today.minusDays(2))}: manhã, 2 de 3; noite, 3 de 3")
         assertSees("${onStrip(today.minusDays(1))}: manhã, 3 de 3; noite, 2 de 3")
         assertSees("${onStrip(today)}: manhã, 1 de 3; noite, 0 de 3")
-        assertSees("${onStrip(today.plusDays(3))}: manhã, 0 de 3; noite, 0 de 3")
+        assertSees("${onStrip(today.plusDays(2))}: manhã, 0 de 3; noite, 0 de 3")
         assertEquals("one stop for each of the five days", 5, texts().count { "; noite, " in it })
-        assertSees("Dia 2 de 5")
+        assertSees("Dia 3 de 5")
     }
 
     @Test
@@ -287,6 +334,18 @@ class PressureWeekScreenTest : RealPressure() {
         assertEquals(Route.OtherAppMetric("pressure"), pages().last())
     }
 
+    @Test
+    fun `the page of the scale promises no week`() {
+        page()
+        dropScreen()
+        paired(scale)
+        kept(BodyReading(moment(0, "07:00"), 82.4, null, null, null, null, null, 1))
+        open()
+        go(Route.Omron(OmronModel.SCALE))
+        assertSees("Peso")
+        assertGone("semana de medidas")
+    }
+
     // --- changing it ---
 
     @Test
@@ -344,6 +403,7 @@ class PressureWeekScreenTest : RealPressure() {
         page()
         assertEquals(listOf(title, span(5, 1), "As medidas bastam para a média, que está mais abaixo."), card("Concluir"))
         assertEquals("Normal", between("Média em casa", "30 dias")[3])
+        assertGone("Encerrar")
         tap("Concluir")
         assertGone("Concluir")
         assertNull(week)
@@ -409,9 +469,7 @@ class PressureWeekScreenTest : RealPressure() {
     /** With the notifications of the app off only the wrist would remind, if there is one: the page says so and asks. */
     @Test
     fun `without notifications it says that only the band reminds, and asks for them`() {
-        val android = shadowOf(app.getSystemService(NotificationManager::class.java))
-        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        android.setNotificationsEnabled(false)
+        notices(on = false)
         page()
         begin()
         assertOnSheet(bandOnly)
@@ -421,13 +479,40 @@ class PressureWeekScreenTest : RealPressure() {
         assertOnSheet(bandOnly)
         begin()
         assertClosed()
-        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), shadowOf(activity).lastRequestedPermission?.requestedPermissions?.toList())
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), asked())
         assertEquals("said on the card too", bandOnly, card().single { it == bandOnly })
-        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        android.setNotificationsEnabled(true)
+        notices(on = true)
         leave()
         comeBack()
         assertGone(bandOnly)
         assertTrue(week!!.reminds)
+    }
+
+    @Test
+    fun `beside that there is a button that asks, on the sheet as on the card`() {
+        notices(on = false)
+        page()
+        begin()
+        tap("Permitir")
+        assertEquals("on the sheet", listOf(Manifest.permission.POST_NOTIFICATIONS), asked())
+        dropScreen()
+        begun(0, reminds = true)
+        page()
+        assertNull(asked())
+        tap("Permitir")
+        assertEquals("on the card", listOf(Manifest.permission.POST_NOTIFICATIONS), asked())
+    }
+
+    @Test
+    fun `a week without reminders asks for no notifications`() {
+        notices(on = false)
+        page()
+        begin()
+        flip(0)
+        begin()
+        assertClosed()
+        assertSees("Dia 1 de 5")
+        assertNull(asked())
+        assertGone(bandOnly)
     }
 }
