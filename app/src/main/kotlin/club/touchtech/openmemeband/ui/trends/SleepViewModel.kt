@@ -46,10 +46,12 @@ import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.health.UsualChanges
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.first
+import club.touchtech.openmemeband.health.pauses
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.recordingsOf
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
+import club.touchtech.openmemeband.health.stretches
 import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.usualAverages
 import club.touchtech.openmemeband.health.whole
@@ -58,6 +60,7 @@ import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.protocol.activity.MissingReadings
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
+import club.touchtech.openmemeband.protocol.activity.PauseNight
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
@@ -251,6 +254,9 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
 
     /** What the band recorded for the apnea study while [day] was slept, the first one first. */
     suspend fun recordings(day: SleepDays.Day<HealthStore.Sleep>): List<KeptRecording> = withContext(Dispatchers.IO) { store.recordingsOf(day, getApplication()) }
+
+    /** Where in the night of [day] the beats carry the sign of pauses in the breathing. It takes a moment, so only a page that shows it asks. */
+    suspend fun pauses(day: SleepDays.Day<HealthStore.Sleep>): PauseNight = withContext(Dispatchers.IO) { store.pauses(day.stretches) }
 
     /** Whether the nights of the CPAP are known to be read right; until then their card is in testing. */
     val cpapProven: StateFlow<Boolean> = application.features.settingMemory.records.map { MyAirSyncer.PROOF in it.proven }
