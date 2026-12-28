@@ -76,24 +76,15 @@ internal const val SLEEP_FOR_OVERLAP = "s.start, s.end_ts, s.source, COALESCE(s.
     "(SELECT r.band FROM raw_files r WHERE r.key = s.file), s.avg_hr IS NOT NULL"
 
 internal fun Cursor.overlapSession() =
-    SleepOverlap.Session(getLong(0), getLong(1), rank(getInt(2)), staged = getInt(3) > 0, band = int(4), pulse = getInt(5) == 1)
+    SleepOverlap.Session(getLong(0), getLong(1), rank(getInt(2)), staged = getInt(3) > 0, band = int(4), pulse = getInt(5) == 1, imported = isImport(getInt(2)))
 
-/**
- * Which of the [stored] sleeps [new] takes the place of ([SleepOverlap]), or null when one of them keeps it out. Unless it is
- * [newer], one that is only as good as what is there stays out.
- */
-private fun replacedBy(new: SleepOverlap.Session, stored: List<SleepOverlap.Session>, newer: Boolean): List<SleepOverlap.Session>? {
-    val clashing = stored.filter { it.start == new.start || SleepOverlap.clash(it, new) }
-    return clashing.takeIf { all -> all.all { if (newer) SleepOverlap.replaces(new, it) else !SleepOverlap.replaces(it, new) } }
-}
-
-/** Makes room for the sleep [new] among the stored ones: takes out those it replaces, and returns whether it may go in; see [replacedBy]. */
+/** Makes room for the sleep [new] among the stored ones: takes out those it replaces, and returns whether it may go in. */
 internal fun settleSleep(db: SQLiteDatabase, new: SleepOverlap.Session, newer: Boolean = true): Boolean {
     val stored = db.rawQuery(
         "SELECT $SLEEP_FOR_OVERLAP FROM sleep s WHERE s.start < ? AND s.end_ts > ?",
         arrayOf(new.end.toString(), new.start.toString()),
     ).use { c -> c.map { it.overlapSession() } }
-    val replaced = replacedBy(new, stored, newer) ?: return false
+    val replaced = SleepOverlap.replacedBy(new, stored, newer) ?: return false
     replaced.forEach {
         db.delete("sleep", "start = ?", arrayOf(it.start.toString()))
         db.delete("sleep_stages", "session = ?", arrayOf(it.start.toString()))
@@ -102,19 +93,25 @@ internal fun settleSleep(db: SQLiteDatabase, new: SleepOverlap.Session, newer: B
 }
 
 private fun Sleep.forOverlap(band: Int?) =
-    SleepOverlap.Session(start, end, rank(source), staged = (deepMin ?: 0) + (lightMin ?: 0) + (remMin ?: 0) > 0, band, pulse = avgHr != null)
+    SleepOverlap.Session(start, end, rank(source), staged = (deepMin ?: 0) + (lightMin ?: 0) + (remMin ?: 0) > 0, band, pulse = avgHr != null, isImport(source))
 
 /**
  * Stores a sleep unless a better record already covers that time; replaces weaker ones of the same stretch.
- * One the user deleted stays deleted when the band's file is read again; only an import brings it back.
+ * One the user deleted stays deleted, whether the band's file is read again or an export has it. Returns whether it went in.
  */
-fun HealthStore.putSleep(s: Sleep, stages: List<Stage>, file: String) = tx { db ->
-    if (file != IMPORT_FILE && deletedSleeps(db).any { it.overlaps(s.start, s.end) }) return@tx
+fun HealthStore.putSleep(s: Sleep, stages: List<Stage>, file: String): Boolean {
+    var stored = false
+    tx { db -> stored = putSleep(db, s, stages, file) }
+    return stored
+}
+
+private fun putSleep(db: SQLiteDatabase, s: Sleep, stages: List<Stage>, file: String): Boolean {
+    if (deletedSleeps(db).any { it.overlaps(s.start, s.end) }) return false
     // The band doesn't score every night; an import may have, and the band sending the night again keeps that.
     // Nor does every file of a night say when it began in bed.
     val (oldScore, oldInBed) = db.rawQuery("SELECT score, in_bed FROM sleep WHERE start = ?", arrayOf(s.start.toString()))
         .use { c -> if (c.moveToFirst()) c.int(0) to c.long(1) else null to null }
-    if (!settleSleep(db, s.forOverlap(bandOf(db, file)))) return@tx
+    if (!settleSleep(db, s.forOverlap(bandOf(db, file)))) return false
     db.insert(
         "sleep",
         null,
@@ -148,6 +145,7 @@ fun HealthStore.putSleep(s: Sleep, stages: List<Stage>, file: String) = tx { db 
             SQLiteDatabase.CONFLICT_REPLACE,
         )
     }
+    return true
 }
 
 /** Takes out the figures of a night that [file] turned out to hold as a nap. */
@@ -299,7 +297,7 @@ private fun HealthStore.putOfNight(
         )
         val before = db.rawQuery("SELECT start, end_ts, file FROM $table WHERE start < ? AND end_ts > ?", arrayOf(end.toString(), start.toString()))
             .use { c -> c.map { session(it.getLong(0), it.getLong(1), it.getString(2)) } }
-        val replaced = replacedBy(session(start, end, file), before, newer) ?: return@tx
+        val replaced = SleepOverlap.replacedBy(session(start, end, file), before, newer) ?: return@tx
         replaced.forEach { db.delete(table, "start = ?", arrayOf(it.start.toString())) }
         db.insertOrThrow(
             table,
@@ -402,6 +400,8 @@ private fun HealthStore.beats(sleep: Sleep): RrIntervals {
     val file = if (sleep.imported) null else hrvRawFile(sleep.start, sleep.end) ?: sleepRawFile(sleep.recordedStart)
     return file?.let { runCatching { SleepParsers.rrIntervals(it) }.getOrNull() } ?: RrIntervals(LongArray(0), IntArray(0))
 }
+
+private fun isImport(source: Int) = source == MiFitnessExport.SLEEP_SOURCE
 
 internal fun rank(source: Int) = when (source) {
     3 -> 3

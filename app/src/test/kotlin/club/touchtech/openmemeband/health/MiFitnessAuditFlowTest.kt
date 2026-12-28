@@ -1,7 +1,9 @@
 package club.touchtech.openmemeband.health
 
+import club.touchtech.openmemeband.protocol.activity.SleepOverlap
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.DayField
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -22,8 +24,9 @@ class MiFitnessAuditFlowTest {
         override fun hasVo2Max(time: Long): Boolean = false
         override fun hasOverlappingWorkout(start: Long, end: Long): Boolean =
             workouts.any { it.first < end && it.second > start }
-        override fun hasCoveredSleep(start: Long, end: Long): Boolean = false
-        override fun sleepScoreState(bedtime: Long): Boolean? = null
+        override fun sleeps() = emptyMap<SleepOverlap.Session, Boolean>()
+        override fun isDeletedWorkout(start: Long, end: Long): Boolean = false
+        override fun isDeletedSleep(start: Long, end: Long): Boolean = false
     }
 
     @Test
@@ -51,7 +54,7 @@ class MiFitnessAuditFlowTest {
 
         val existing = MemoryLookup(
             minutes = mapOf(1767254400L to MiFitnessImportAudit.MINUTE_HR),
-            summaries = mapOf(1767222000L to (MiFitnessImportAudit.SUMMARY_STEPS or MiFitnessImportAudit.SUMMARY_KCAL)),
+            summaries = mapOf(1767222000L to (DayField.STEPS.bit or DayField.KCAL.bit)),
             workouts = listOf(1767276000L to 1767278100L),
         )
         val stats = MiFitnessExport.Stats()
