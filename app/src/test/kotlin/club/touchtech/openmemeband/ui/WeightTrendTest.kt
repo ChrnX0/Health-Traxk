@@ -281,6 +281,18 @@ class WeightTrendTest : RealWeight() {
     }
 
     @Test
+    fun `a weighing of more than a year ago is still the last one, with its fat`() {
+        kept(losing(400L..445L) { 27.0 })
+        page()
+        assertEquals(listOf("120,0 kg", "Balança Omron · ${day(400, inside = true)}, 07:10 · gordura 27,0%"), between("120,0 kg", "30 dias"))
+        for (reach in listOf("30 dias", "90 dias", "1 ano")) {
+            tap(reach)
+            assertSees("Nada gravado neste período.")
+        }
+        listOf("Tendência", "Registros").forEach { assertGone(it) }
+    }
+
+    @Test
     fun `before the first weighing the page says how to do it`() {
         page()
         assertEquals(listOf("Nenhuma medida ainda", "Como se pesar"), between("Nenhuma medida ainda", "Peso"))

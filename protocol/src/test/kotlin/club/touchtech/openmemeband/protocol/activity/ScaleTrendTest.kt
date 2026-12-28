@@ -119,11 +119,14 @@ class ScaleTrendTest {
     fun `only those of two weeks before and after are asked`() {
         assertEquals(setOf(2), ScaleTrend.odd(listOf(reading(0, 80.0), reading(1, 80.0), reading(14, 90.0))))
         assertEquals(emptySet(), ScaleTrend.odd(listOf(reading(0, 80.0), reading(1, 80.0), reading(16, 90.0))), "after a long time a weight may be another")
+        assertEquals(setOf(0), ScaleTrend.odd(listOf(reading(0, 90.0), reading(13, 80.0), reading(14, 80.0))), "the same of those after it")
     }
 
     @Test
     fun `losing a kilo a week makes no weighing odd`() {
-        assertEquals(emptySet(), ScaleTrend.odd((0..180).map { reading(it, 100 - it / 7.0) }))
+        val losing = (0..180).map { reading(it, 100 - it / 7.0) }
+        assertEquals(emptySet(), ScaleTrend.odd(losing))
+        assertEquals(emptySet(), ScaleTrend.odd(losing.reversed()), "nor with the newest first")
     }
 
     @Test
@@ -249,6 +252,10 @@ class ScaleTrendTest {
         assertTrue(ScaleTrend.weightChanged(change(80.0, 78.3)))
         assertFalse(ScaleTrend.weightChanged(change(80.0, 81.6)))
         assertTrue(ScaleTrend.weightChanged(change(80.0, 81.7)))
+        // Of 83 kg it is 1.66, which the page tells as 1.7: who lost 1.7 lost no more than what is said to be water.
+        assertEquals(1.7, ScaleTrend.weightMargin(change(83.0, 81.3)))
+        assertFalse(ScaleTrend.weightChanged(change(83.0, 81.3)))
+        assertTrue(ScaleTrend.weightChanged(change(83.0, 81.2)))
     }
 
     @Test
@@ -363,6 +370,7 @@ class ScaleTrendTest {
         assertEquals(2.8, parts(from, from).leanMargin, "and 2 in a hundred of water, as two errors that know nothing of each other")
         assertEquals(3.4, parts(from, from, few = true).fatMargin)
         assertEquals(4.3, parts(from, from, few = true).leanMargin)
+        assertEquals(2.2 to 2.8, parts(from, ScaleTrend.Parts(70.0, 27.0)).let { it.fatMargin to it.leanMargin }, "of the weight that it began with")
     }
 
     @Test
@@ -381,12 +389,13 @@ class ScaleTrendTest {
 
     @Test
     fun `few weighings at either end of either trend ask for more`() {
-        fun few(weights: List<Day>, fats: List<Day>) = ScaleTrend.partsChange(weights, fats, day(90), 90)!!.let { it.fatMargin > 3 }
-        val firm = ScaleTrend.days(same(0..90))
-        val rare = ScaleTrend.days(same(0..90 step 15))
-        assertFalse(few(firm, firm))
-        assertTrue(few(firm, rare))
-        assertTrue(few(rare, firm))
+        fun few(weights: Iterable<Int>, fats: Iterable<Int>) =
+            ScaleTrend.partsChange(ScaleTrend.days(same(weights)), ScaleTrend.days(same(fats)), day(90), 90)!!.let { it.fatMargin > 3 }
+        val daily = -10..90
+        assertFalse(few(daily, daily))
+        assertTrue(few(daily, 0..90 step 15), "of the fat")
+        assertTrue(few(listOf(0) + (60..90), daily), "of the weight at the start")
+        assertTrue(few((-10..60) + 90, daily), "of the weight now")
     }
 
     @Test
