@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.DrawableRes
@@ -93,6 +94,8 @@ import club.touchtech.openmemeband.SharedToApp
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.ui.alerts.AlertsScreen
 import club.touchtech.openmemeband.ui.alerts.AppPickerScreen
 import club.touchtech.openmemeband.ui.alerts.AppRulesListScreen
@@ -181,7 +184,9 @@ import club.touchtech.openmemeband.ui.workouts.WorkoutDetailScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutsTab
 import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** The sheets that are open, the one in front last: it is the one to show the messages. Behind it their time would run out unseen. */
 internal val LocalOpenSheets = staticCompositionLocalOf<SnapshotStateList<Any>> { error("No list of sheets") }
@@ -196,6 +201,13 @@ private data class PushedEntry(val depth: Int, val route: Route) {
 }
 
 private val Tab.place get() = "tab:$name"
+
+/** Whether this is the page of a strength session that [route] asks for. Each of them may know that session by another start, so only the log can tell. */
+private suspend fun Route?.shows(context: Context, route: Route): Boolean {
+    if (this !is Route.StrengthSession || route !is Route.StrengthSession) return false
+    val sessions = withContext(Dispatchers.IO) { StrengthLogStore.sessions(context) }
+    return StrengthLog.ofPage(sessions, start, System.currentTimeMillis() / 1000, alone)?.isOf(route.start) == true
+}
 
 /** What each tab and page goes on from: its scroll position, its day, its open cards. [starts] is how often each of them began again. */
 private class Places(private val saved: SaveableStateHolder, starts: MutableState<Map<String, Int>>) {
@@ -359,11 +371,14 @@ fun AppShell(startOnSetup: Boolean) {
         }
     }
     // Asked for by a notification or a widget: it opens as new, however the app was left.
+    val context = LocalContext.current
     val requested by RouteRequest.pending.collectAsState()
     LaunchedEffect(requested, navigator.setupRoot) {
         if (!navigator.setupRoot) requested?.let {
+            val isThere = navigator.top.shows(context, it)
             RouteRequest.consume()
             windows.giveWay()
+            if (isThere) return@let
             PushedEntry(navigator.stack.size, it).let { top -> if (navigator.top == it && top.beginsAgain) places.startOver(top.place) }
             navigator.open(it)
         }
@@ -573,7 +588,7 @@ private fun RouteScreen(route: Route) {
         Route.SportZones -> SportZonesScreen()
         Route.TrainingCalendar -> TrainingCalendarScreen()
         Route.StrengthLog -> StrengthLogScreen()
-        is Route.StrengthSession -> StrengthSessionScreen(route.start)
+        is Route.StrengthSession -> StrengthSessionScreen(route.start, route.alone)
         Route.StrengthExercises -> ExercisesScreen()
         is Route.StrengthExercise -> ExerciseScreen(route.name)
         Route.MuscleSets -> MuscleSetsScreen()

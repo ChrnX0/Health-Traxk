@@ -89,4 +89,11 @@ class RestTimesTest {
         assertNull(next(), "nothing is written down")
         assertNull(RestTimes.next(listOf(before), start, start + 60), "the session is gone")
     }
+
+    @Test
+    fun `the session may be known by another start than the one it has by now`() {
+        val page = start + 30
+        val session = session(3, "Supino" to listOf(Entry(8, 60.0, start + 60))).copy(starts = listOf(page))
+        assertEquals("Supino", RestTimes.next(listOf(before, session), page, start + 60)?.exercise)
+    }
 }

@@ -80,6 +80,27 @@ class WholeExercisesTest : WholeTexts() {
     }
 
     @Test
+    fun `the session under way, and another that it can be joined with`() {
+        val now = System.currentTimeMillis() / 1000
+        app.putSession(now - 5_400, LONG to "w200x997.75 10x998.75")
+        app.putSession(now - 1_800, ALONE to "180 200", LONG to "w200x997.75 12x997.5")
+        atEverySize {
+            go(Route.StrengthLog)
+            assertSees(told(R.string.going_title))
+            val going = still().map { "going on: $it" }
+            go(Route.StrengthSession(now - 1_800))
+            val join = told(R.string.join_with).substringBefore("%")
+            assertSees(join)
+            val session = still().map { "session: $it" }
+            tap(join)
+            assertSees(told(R.string.join_q))
+            val asked = still().map { "asked: $it" }
+            tap(told(R.string.cancel))
+            going + session + asked
+        }
+    }
+
+    @Test
     fun `a rest that goes on, its time and what is said of it`() {
         shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
         val start = System.currentTimeMillis() / 1000 - 30
