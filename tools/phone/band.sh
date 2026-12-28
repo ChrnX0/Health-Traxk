@@ -6,7 +6,8 @@ here="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$1"; to="$(cd "$1" && pwd)"
 cd "$here/../.."
 [ -x "$to/python/bin/python" ] || { python3 -m venv "$to/python"; "$to/python/bin/pip" install -q --disable-pip-version-check 'bumble[android]==0.0.236'; }
 ./gradlew -q -I tools/phone/band.gradle :app:bandOutside
-nohup java -Xmx400m @app/build/band.args club.touchtech.openmemeband.data.BandOutside 9544 9545 > "$to/band.txt" 2>&1 & band=$!
+# In the time zone that walk.py gives the phone: the band dates by it what it writes down.
+nohup java -Xmx400m -Duser.timezone=America/Sao_Paulo @app/build/band.args club.touchtech.openmemeband.data.BandOutside 9544 9545 > "$to/band.txt" 2>&1 & band=$!
 nohup "$to/python/bin/python" -u tools/phone/radio.py "$to/keys.json" > "$to/radio.txt" 2>&1 & radio=$!
 while kill -0 $band && kill -0 $radio; do
   grep -q ready "$to/band.txt" && grep -q 'on the air' "$to/radio.txt" && exit 0

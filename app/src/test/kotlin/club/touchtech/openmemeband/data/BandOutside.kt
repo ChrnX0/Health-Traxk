@@ -63,6 +63,8 @@ object BandOutside {
         fun ago(i: Int) = System.currentTimeMillis() / 1000 - 60L * number(i)
         when (words[0]) {
             "state" -> return state().toString()
+            // since N: what the phone sent after the first N commands
+            "since" -> return JSONArray(band.commands.drop(number(1))).toString()
             // counts STEPS KCAL PULSE HOURS_STANDING
             "counts" -> band.counters = SimulatedBand.Counters(number(1), number(2), number(3), number(4))
             // minutes BEGUN_MINUTES_AGO HOW_MANY STEPS KCAL METERS PULSE, all of them alike

@@ -31,6 +31,8 @@ class Radio:
         self.device = device
         self.phones = []
         self.lines = 0
+        # The pieces that went each way: each of them wakes both ends.
+        self.heard = self.said = 0
 
     def found(self, phone):
         say("the phone is here", phone.peer_address)
@@ -50,9 +52,15 @@ class Radio:
         self.lines += 1
         try:
             reader, writer = await asyncio.open_connection("127.0.0.1", BAND)
-            serial.sink = writer.write
+
+            def heard(piece):
+                self.heard += 1
+                writer.write(piece)
+
+            serial.sink = heard
             serial.on(serial.EVENT_CLOSE, writer.close)
             while said := await reader.read(4096):
+                self.said += 1
                 serial.write(said)
                 await serial.drain()
         except OSError as error:
@@ -68,7 +76,7 @@ class Radio:
                 await phone.disconnect()
         elif what != "state":
             return f"no such order: {what}"
-        return f"{len(self.phones)} phones, {self.lines} lines"
+        return f"{len(self.phones)} phones, {self.lines} lines, {self.heard} heard, {self.said} said"
 
     async def obey(self, reader, writer):
         while asked := await reader.readline():
