@@ -32,7 +32,8 @@ FORGETS = {"Entrar no myAir", "Parear a balança", "Parear o medidor", "Como o H
 LOOKS = {
     "usual": "true",
     "largest": "settings put system font_scale 2.0; settings put secure font_weight_adjustment 300; wm density 540",
-    "turned": "cmd uimode night yes; settings put system accelerometer_rotation 0; settings put system user_rotation 1",
+    # Also where an app asks to stand, as the home screen does: Android would take that for the end of the lying down.
+    "turned": "cmd uimode night yes; cmd window fixed-to-user-rotation enabled; cmd window user-rotation lock 1",
     "tablet": "wm size 1600x2560; wm density 320",
 }
 
@@ -140,7 +141,7 @@ def works(phone, out):
     return ["\n".join(lines[i:i + 30]) for i, line in enumerate(lines) if line in mine and re.search("failed because|Could not (create|instantiate)", line)]
 
 
-def walked(phone, given):
+def walked(phone, given, look):
     """Installs the app over the one that is there and goes through it. Says whether it came to the end with nothing lost."""
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
@@ -166,7 +167,11 @@ def walked(phone, given):
         print("\nTHE APP FORGOT, once Android had closed it:", line.removeprefix("NOT KEPT "), flush=True)
     for one in broke:
         print("\nA WORK IN THE BACKGROUND BROKE:\n" + one, flush=True)
-    return after >= before and not forgot and not broke and any(line.startswith("END") for line in said)
+    end = next((dict(re.findall(r"(\w+)=(\d+)", line)) for line in said if line.startswith("END")), None)
+    stood = end and look == "turned" and int(end["lying"]) < 0.9 * int(end["pages"])
+    if stood:
+        print(f"\nTHE PHONE DID NOT STAY ON ITS SIDE: {end['lying']} of {end['pages']} pages were seen so", flush=True)
+    return end and after >= before and not forgot and not broke and not stood
 
 
 def main():
@@ -194,7 +199,7 @@ def main():
     phone.sh("logcat -G 16M; logcat -b all -c")
     done = False
     try:
-        done = walked(phone, given)
+        done = walked(phone, given, look)
     finally:
         # Also when it did not get that far: an app that closes as it opens says so only here.
         closed = closings(phone, given.out)

@@ -59,6 +59,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -183,8 +186,17 @@ fun SetupFlowScreen(
         }
     }
 
+    val title = stringResource(
+        when (step) {
+            1 -> R.string.settings_setup_choose_title
+            2 -> R.string.settings_setup_key_title
+            else -> R.string.settings_setup_finish_title
+        },
+    )
     Column(
         Modifier
+            // A screen reader says each step as it comes.
+            .semantics { paneTitle = title }
             .fillMaxSize()
             .background(Omb.colors.surface)
             .windowInsetsPadding(WindowInsets.statusBars)
@@ -248,7 +260,7 @@ internal fun SetupIntro(stepLabel: String, title: String, body: String) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stepLabel, style = Omb.text.meta, color = Omb.colors.primary)
-        Text(title, style = Omb.text.screenTitle, color = Omb.colors.text)
+        Text(title, style = Omb.text.screenTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
         Text(body, style = Omb.text.body, color = Omb.colors.textSecondary)
     }
 }

@@ -5,6 +5,7 @@ import androidx.health.connect.client.testing.FakeHealthConnectClient
 import androidx.health.connect.client.testing.FakePermissionController
 import club.touchtech.openmemeband.health.ExternalRead
 import club.touchtech.openmemeband.health.ExternalRow
+import club.touchtech.openmemeband.health.FakeHealthConnect
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.externalCounts
@@ -13,6 +14,9 @@ import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
@@ -103,6 +107,51 @@ class OtherAppsCopiesOnANewPhoneTest : RealUse() {
         @JvmStatic
         fun nothingAllowed() {
             HealthConnectAccess.replacement = { NothingAllowed(it) }
+        }
+    }
+}
+
+/** The first reading of what other apps wrote takes a while. Until it ends nobody knows whether there is anything. */
+class OtherAppsFirstReadingTest : RealUse() {
+    private val end = CountDownLatch(1)
+
+    @After
+    fun letGo() {
+        end.countDown()
+        connect = null
+    }
+
+    private fun page(answers: () -> Unit) {
+        TourHealthConnect.turnOn(app)
+        connect = FakeHealthConnect().apply { onCall = { answers() } }
+        open(width = 384)
+        go(PAGE)
+    }
+
+    @Test
+    fun `while it reads the page says so, and only then that there is nothing`() {
+        page { end.await() }
+        assertSees("Lendo a Conexão Saúde…")
+        assertGone("Nenhum outro app gravou nada ainda")
+        end.countDown()
+        assertSees("Nenhum outro app gravou nada ainda")
+        assertGone("Lendo a Conexão Saúde…")
+    }
+
+    @Test
+    fun `when nothing could be read the page doesn't say that there is nothing`() {
+        page { throw IOException("made up") }
+        assertSees("A última troca não terminou")
+        assertGone("Nenhum outro app gravou nada ainda")
+    }
+
+    companion object {
+        private var connect: FakeHealthConnect? = null
+
+        @BeforeClass
+        @JvmStatic
+        fun ownHealthConnect() {
+            HealthConnectAccess.replacement = { connect!! }
         }
     }
 }
