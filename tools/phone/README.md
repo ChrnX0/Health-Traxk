@@ -18,7 +18,7 @@ python3 tools/phone/walk.py emulator-5554 days antes.apk --days 120             
 python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills --look largest --out /tmp/passeio
 ```
 
-`git rev-list --first-parent -n 50 origin/main | tools/phone/published.sh antes.apk` baixa a versão publicada mais nova. No artefato `health-traxk-debug` de qualquer conferência, o APK certo é `published/app-published.apk`: o de `debug` não é o que as pessoas instalam.
+`git rev-list --first-parent -n 50 origin/main | tools/phone/published.sh antes.apk` baixa a versão publicada mais nova e, em `antes.tools`, as ferramentas daquele commit: os dias são inventados por elas, porque as de hoje podem preencher uma coluna que aquela versão ainda não tinha. No artefato `health-traxk-debug` de qualquer conferência, o APK certo é `published/app-published.apk`: o de `debug` não é o que as pessoas instalam.
 
 ## Como ler o que ele diz
 

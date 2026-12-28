@@ -123,7 +123,7 @@ class OtherAppsFirstReadingTest : RealUse() {
 
     private fun page(answers: () -> Unit) {
         TourHealthConnect.turnOn(app)
-        connect = FakeHealthConnect().apply { onCall = { answers() } }
+        connect!!.onCall = { answers() }
         open(width = 384)
         go(PAGE)
     }
@@ -151,7 +151,7 @@ class OtherAppsFirstReadingTest : RealUse() {
         @BeforeClass
         @JvmStatic
         fun ownHealthConnect() {
-            HealthConnectAccess.replacement = { connect!! }
+            HealthConnectAccess.replacement = { connect ?: FakeHealthConnect().also { connect = it } }
         }
     }
 }

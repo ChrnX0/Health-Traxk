@@ -77,14 +77,18 @@ def nights(database):
 
 
 def days(phone, apk, count, every=5):
-    """Installs this version, and in the database that it makes puts made-up days, with a pulse every so many minutes."""
+    """
+    Installs this version, and in the database that it makes puts made-up days, with a pulse every so many minutes. They are made by the scripts
+    of its own commit if published.sh left them beside it: later ones may fill a column that its tables don't have.
+    """
+    own = apk.with_suffix(".tools")
     print("installed:", phone.install(apk), flush=True)
     phone.open()
     phone.settle()
     with tempfile.TemporaryDirectory() as folder:
         database = stored(phone, Path(folder))
         for script in (["tour/seed.py", database, count, every], ["tour/seed_extra.py", database, count], ["speed/raw_days.py", database]):
-            tool(sys.executable, TOOLS / script[0], *script[1:])
+            tool(sys.executable, (own if own.exists() else TOOLS) / script[0], *script[1:])
         phone.fill(database)
         print("made-up nights:", nights(database), flush=True)
 
