@@ -46,7 +46,8 @@ public object AutomationEngine {
         val training: Boolean? = null,
         val beat: Pair<Long, Int>? = null,
         val runs: Map<String, HeartRun> = emptyMap(),
-        val meetings: List<Meeting> = emptyList(),
+        /** Null until the calendar is read. */
+        val meetings: List<Meeting>? = null,
         val active: Map<String, Active> = emptyMap(),
         /** Rules let go because they ran too long; they wait for their trigger to stop being true. */
         val spent: Set<String> = emptySet(),
@@ -57,10 +58,21 @@ public object AutomationEngine {
     public data class Opening(val ruleId: String, val screen: Screen)
     public data class Step(val state: State, val log: List<AutomationLog.Entry>, val open: List<Opening>)
 
-    /** The state to start from after the app restarts. */
-    public fun resume(log: List<AutomationLog.Entry>): State = State(
-        lastStart = log.filter { it.event.starts }.groupBy { it.ruleId }.mapValues { (_, list) -> list.maxOf { it.at } },
-    )
+    /**
+     * The state to start from after the app restarts, as its [log] and the rules then [spent] left it. A rule that was on still is:
+     * Android closes the app in the middle of a night, and what it was waiting for goes on. As out of reach, nobody knows until the
+     * band is heard again.
+     */
+    public fun resume(log: List<AutomationLog.Entry>, rules: List<AutomationRule>, spent: Set<String>): State {
+        val triggers = rules.associate { it.id to it.trigger }
+        val active = LinkedHashMap<String, Active>()
+        log.forEach { entry ->
+            if (entry.event.ends) active -= entry.ruleId
+            if (entry.event.starts) triggers[entry.ruleId]?.let { active[entry.ruleId] = Active(it, entry.at, acting = entry.event == AutomationLog.Event.ACTED) }
+        }
+        val lastStart = log.filter { it.event.starts }.groupBy { it.ruleId }.mapValues { (_, list) -> list.maxOf { it.at } }
+        return State(active = active, spent = spent, lastStart = lastStart)
+    }
 
     public fun step(before: State, rules: List<AutomationRule>, trusted: Set<Trigger.Kind>, signal: Signal, now: Long): Step {
         val on = rules.filter { it.enabled }
@@ -96,16 +108,17 @@ public object AutomationEngine {
             // Out of reach, nothing goes to the band anyway: wait for its next reading before deciding.
             val unknownSince = if (holds == null && seen.linked) running.unknownSince ?: now else null
             val end = when {
-                holds == false -> AutomationLog.Event.ENDED
-                unknownSince != null && now - unknownSince > UNKNOWN_SECONDS -> AutomationLog.Event.LOST
-                now - running.since > longest(rule.trigger) -> AutomationLog.Event.LOST.also { spent += id }
+                holds == false -> AutomationLog.Entry(id, now, AutomationLog.Event.ENDED)
+                unknownSince != null && now - unknownSince > UNKNOWN_SECONDS -> AutomationLog.Entry(id, now, AutomationLog.Event.LOST)
+                // Dated when its time was up: with the app closed or the phone asleep, nobody looked then.
+                now - running.since > longest(rule.trigger) -> AutomationLog.Entry(id, running.since + longest(rule.trigger), AutomationLog.Event.LOST).also { spent += id }
                 else -> null
             }
             if (end == null) {
                 active[id] = running.copy(unknownSince = unknownSince)
             } else {
                 active -= id
-                log += AutomationLog.Entry(id, now, end)
+                log += end
             }
         }
         return Step(seen.copy(active = active, spent = spent, lastStart = lastStart), log, open)
@@ -163,7 +176,7 @@ public object AutomationEngine {
         Trigger.FellAsleep -> if (s.worn == false) false else s.asleep
         Trigger.TookOff -> s.worn?.not()
         Trigger.WorkoutStarted -> s.training
-        is Trigger.BeforeMeeting -> stretchEnd(s, t) != null
+        is Trigger.BeforeMeeting -> s.meetings?.let { stretchEnd(s, t) != null }
         is Trigger.HeartHigh -> {
             val bpm = s.beat?.takeIf { s.now - it.first in 0..HEART_GAP_SECONDS }?.second
             when {
@@ -179,7 +192,7 @@ public object AutomationEngine {
     /** The end of the meetings now on (with their lead time), joined when one runs into the next. */
     private fun stretchEnd(s: State, trigger: Trigger.BeforeMeeting): Long? {
         var end: Long? = null
-        s.meetings.filter { it.end > s.now }.sortedBy { it.start }.forEach { m ->
+        s.meetings.orEmpty().filter { it.end > s.now }.sortedBy { it.start }.forEach { m ->
             if (m.start - trigger.minutes * 60L <= (end ?: s.now)) end = maxOf(end ?: m.end, m.end)
         }
         return end

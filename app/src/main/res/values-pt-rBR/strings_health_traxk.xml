@@ -4,16 +4,6 @@
         <item quantity="many">%1$,d\u00A0pontos de localização no arquivo</item>
         <item quantity="other">%1$,d\u00A0pontos de localização no arquivo</item>
     </plurals>
-    <string name="traxk_sleep_compare_periods">Comparar períodos de sono</string>
-    <string name="traxk_sleep_compare_since">A partir de %1$s</string>
-    <string name="traxk_sleep_compare_missing">Faltam noites: são precisas 3 com a duração medida, sem contar as atípicas.</string>
-    <string name="traxk_sleep_compare_regularity">Seu horário de dormir costuma variar %1$d\u00A0min (%2$s)</string>
-    <plurals name="traxk_sleep_compare_rested">
-        <item quantity="one">Com disposição em %1$d de %2$d manhã avaliada</item>
-        <item quantity="many">Com disposição em %1$d de %2$d manhãs avaliadas</item>
-        <item quantity="other">Com disposição em %1$d de %2$d manhãs avaliadas</item>
-    </plurals>
-    <string name="traxk_sleep_compare_same_days">Compara até %1$s de cada período, sem as noites atípicas.</string>
     <string name="traxk_band_morning_sync">Sincronizar perto do horário de acordar</string>
     <string name="traxk_band_morning_off">Agenda uma sincronização extra com a pulseira conectada.</string>
     <string name="traxk_band_morning_time">Por volta de %1$s\u00A0· toque para alterar o horário</string>
@@ -77,8 +67,6 @@
     <string name="traxk_sleep_diary_tired">Com cansaço</string>
     <string name="traxk_sleep_diary_okay">Mais ou menos</string>
     <string name="traxk_sleep_diary_rested">Com disposição</string>
-    <string name="traxk_sleep_diary_building">Suas respostas ficam no diário. A comparação aparece depois de três noites com disposição e três com cansaço.</string>
-    <string name="traxk_sleep_diary_comparison">Nos últimos 14\u00A0dias, você dormiu cerca de %1$s quando acordou com disposição (%2$s) e %3$s quando acordou com cansaço (%4$s).</string>
     <string name="traxk_sleep_briefing_section">Neste celular</string>
     <string name="traxk_sleep_briefing_title">Resumo matinal do sono</string>
     <string name="traxk_sleep_briefing_subtitle">Receba uma notificação entre 7h e 14h quando o sono da noite estiver sincronizado.</string>
@@ -191,7 +179,6 @@
     <string name="traxk_ai_told_data">Sessão de sono (JSON):</string>
     <string name="traxk_ai_sources">Fontes:</string>
     <string name="traxk_sleep_pattern">Seu padrão de sono</string>
-    <string name="traxk_sleep_pattern_history">Referência de %1$s em %2$s com estágios registrados.</string>
     <string name="traxk_sleep_pattern_building">São necessárias pelo menos %1$d\u00A0noites anteriores com estágios registrados para comparar seu padrão.</string>
     <string name="traxk_sleep_pattern_unknown">Faltam totais por estágio nesta noite. Confira o monitoramento de sono na pulseira e veja se aparecem após a próxima sincronização.</string>
     <string name="traxk_sleep_pattern_short">Você registrou %1$s a menos que o seu normal. Se isso se repetir, reveja o horário de dormir e reserve mais tempo para o sono.</string>

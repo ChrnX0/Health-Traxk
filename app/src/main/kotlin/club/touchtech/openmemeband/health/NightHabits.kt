@@ -1,10 +1,12 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.health.SleepDiaryStore.Waking
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 
 /** What goes along with each habit that the diary or the app itself knows of, and what the last weeks changed. Call off the main thread. */
@@ -19,22 +21,42 @@ internal object NightHabits {
     const val LATE_BED = "auto_late_bed"
     const val CPAP = "auto_cpap"
 
+    /** The nights one woke up rested from, against those one woke up tired from. No habit: it comes after the night. */
+    const val RESTED = "rested"
+
     /** What is known of a day with no diary ([DaysBefore]). The late workout and the nap can be written down as well. */
     val AUTOMATIC = listOf(TRAINED, WALKED, SleepDiaryStore.Factor.LATE_WORKOUT.key, SleepDiaryStore.Factor.NAP.key, STEPS, STRESS, LATE_BED, CPAP)
 
     private val KINDS = SleepDiaryStore.ATYPICAL_KEYS.associateWith { Habits.Kind(marks = true) } +
         AUTOMATIC.associateWith { Habits.Kind(automatic = true, same = if (it == LATE_BED) setOf(Habits.Measure.BEDTIME) else emptySet()) }
 
-    /** By the habit, going by the nights up to the one that ended on [date]. */
+    /** By the habit, going by the nights up to the one that ended on [date], and [RESTED] beside them once there was such a morning. */
     fun upTo(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId): Map<String, Habits.Found> =
         store.kept(listOf("habits", date, saysMore(context, zone))) {
-            Habits.of(read(context, store, date, Habits.WINDOW_DAYS, zone), unusualDays(context), KINDS)
+            val nights = read(context, store, date, Habits.WINDOW_DAYS, zone)
+            val unusual = unusualDays(context)
+            val rested = Habits.byOutcome(nights, unusual, same = setOf(Habits.Measure.ENERGY, Habits.Measure.RATING)) { night ->
+                when (Waking.of(night.values[Habits.Measure.ENERGY]?.toInt())) {
+                    Waking.RESTED -> true
+                    Waking.TIRED -> false
+                    Waking.OKAY, null -> null
+                }
+            }
+            Habits.of(nights, unusual, KINDS) + if (rested.with.isEmpty()) emptyMap() else mapOf(RESTED to rested)
         }
 
     /** The four weeks up to the night that ended on [date] against the four before them, without the nights marked as unusual unless [everyNight] counts. */
     fun lately(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId, everyNight: Boolean): Habits.Found =
         store.kept(listOf("lately", date, everyNight, saysMore(context, zone))) {
             Habits.lately(read(context, store, date, 2 * Habits.PERIOD_DAYS, zone), date.toEpochDay(), if (everyNight) emptySet() else unusualDays(context))
+        }
+
+    /** The month [now], as far as it went, against [before], one of those before it, both without the nights marked as unusual. */
+    fun months(context: Context, store: HealthStore, now: YearMonth, before: YearMonth, zone: ZoneId): Habits.Found =
+        store.kept(listOf("months", now, before, saysMore(context, zone))) {
+            fun days(month: YearMonth) = month.atDay(1).toEpochDay()..month.atEndOfMonth().toEpochDay()
+            val nights = read(context, store, now.atEndOfMonth(), (days(now).last - days(before).first + 1).toInt(), zone)
+            Habits.between(nights, days(now), days(before), unusualDays(context))
         }
 
     /** What can change the answer with nothing new in the store. A mode that is on reaches as far as today. */

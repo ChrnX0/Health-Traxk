@@ -73,6 +73,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -514,7 +515,8 @@ private const val PLACE_MS = 10_000L
  * be out of sight. So a list that is at its top stays there. Further down, what is being read stays where it is.
  *
  * A page seen again, after another one or with the phone turned, reads its data again. With its cards still to come, the list is too short for the
- * place where it was, and forgets it. So it goes back to the same card once that one is there, unless a finger moves the list before.
+ * place where it was, and forgets it. So it goes back to the same card once that one is there, unless a finger moves the list before. In those first
+ * seconds it may be too short again for a moment, as a card says "Lendo…" while the band is asked.
  */
 @Composable
 private fun KeepPlace(state: LazyListState, content: LazyListScope.() -> Unit) {
@@ -538,14 +540,50 @@ private fun KeepPlace(state: LazyListState, content: LazyListScope.() -> Unit) {
     }
     LaunchedEffect(state) {
         val place = goal ?: return@LaunchedEffect
+        val back = WayBack()
         withTimeoutOrNull(PLACE_MS) {
             // The card may be there with the list still too short, as each card grows with what it reads.
             snapshotFlow { state.isScrollInProgress to state.layoutInfo.visibleItemsInfo.map { Triple(it.index, it.offset, it.size) } }
-                .takeWhile { (moving, _) -> !moving && !place.isTopOf(state.layoutInfo) }
-                .collect { place.askFor(state, keys) }
+                .takeWhile { (moving, _) -> back.goesOn(moving, there = place.isTopOf(state.layoutInfo), atEnd = !state.canScrollForward) }
+                .collect { if (!back.there) place.askFor(state, keys) }
         }
         goal = null
     }
+}
+
+/** What a page seen again does to be where it was: over once a finger or anything else moves it away, but not when it was only too short to stay. */
+private class WayBack {
+    var there = false
+        private set
+
+    fun goesOn(moving: Boolean, there: Boolean, atEnd: Boolean): Boolean {
+        val moved = moving || this.there && !there && !atEnd
+        this.there = there
+        return !moved
+    }
+}
+
+/**
+ * How far down a window is, for one whose content is a single piece. Android ends the app and the window opens again where it was, but what it
+ * shows is read again and is short until then. So it goes back down once there is enough of it, as [KeepPlace] does for a list.
+ */
+@Composable
+internal fun rememberKeptScroll(): ScrollState {
+    val scroll = rememberScrollState()
+    // Where it was when it was last seen, until it is there again.
+    var goal by rememberSaveable(stateSaver = Saver<Int?, Int>({ it ?: scroll.value }, { place -> place.takeIf { it > 0 } })) { mutableStateOf(null) }
+    LaunchedEffect(scroll) {
+        val place = goal ?: return@LaunchedEffect
+        val back = WayBack()
+        withTimeoutOrNull(PLACE_MS) {
+            snapshotFlow { Triple(scroll.isScrollInProgress, scroll.maxValue, scroll.value) }
+                // Before it is laid out it stands where it was, and has no end.
+                .takeWhile { (moving, end, now) -> back.goesOn(moving, there = now == place && end != Int.MAX_VALUE, atEnd = now == end) }
+                .collect { if (!back.there) scroll.dispatchRawDelta((place - scroll.value).toFloat()) }
+        }
+        goal = null
+    }
+    return scroll
 }
 
 /**

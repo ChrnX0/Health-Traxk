@@ -13,6 +13,8 @@ Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é
 | O que vem junto com um hábito: as noites com ele contra as noites sem | `Habits.of` | 5 noites com e 4 sem, do mesmo tipo de dia e a no máximo 42 dias umas das outras |
 | O que é muito e o que é pouco de algo que sempre existe, como os passos | `Habits.thirds` | 9 dias do mesmo tipo, a no máximo 42 dias |
 | O que mudou nas últimas 4 semanas, contra as 4 anteriores | `Habits.lately` | 10 noites em cada período |
+| O que mudou de um mês para outro | `Habits.between` | 10 noites em cada mês |
+| O que vem junto com acordar com disposição, contra acordar com cansaço | `Habits.byOutcome` | 5 noites com disposição e 4 com cansaço, do mesmo tipo de dia e a no máximo 42 dias umas das outras |
 
 ## Como alimentar
 
@@ -84,7 +86,7 @@ A escolha saiu de anos inventados, em que o normal verdadeiro é conhecido: esta
 - **A sentinela olha 60 dias, não 42:** um alarme depende das noites mais raras. Com 42 ela achava 74% a 77% das doenças fortes do teste; com 60, 79% a 81%.
 - **O que os outros dizem que fazem.** Páginas de ajuda lidas em 24/12/2026: a [Oura](https://support.ouraring.com/hc/en-us/articles/360025588793-Resting-Heart-Rate) compara o pulso em repouso com a média de cerca de 2 meses, o [Google](https://support.google.com/fitbit/answer/14236917) faz a faixa com até 30 dias e a [Apple](https://support.apple.com/en-us/120142) pede 7 noites para começar. Nenhuma das três páginas fala em separar folga de dia de trabalho. Sobre os estágios do sono, em páginas lidas em 25/12/2026: o [Google](https://support.google.com/googlehealth/answer/14236712?hl=en) compara cada um com o de pessoas de idade, sexo e tempo de sono parecidos e com a sua média de 30 dias, e a [Oura](https://support.ouraring.com/hc/en-us/articles/360057792293) com recomendações gerais. Nenhuma das duas páginas fala numa faixa sua para noites do mesmo tamanho. Sobre as médias, no [manual do Forerunner 165](https://www8.garmin.com/manuals/webhelp/GUID-607F08F6-33FC-40BF-9727-84E54043D82D/EN-US/GUID-9282196F-D969-404D-B678-F48A13D8D0CB.html), lido em 25/12/2026, a Garmin compara a média de 7 dias da VFC com uma faixa sua, e pede três semanas de sono para começar.
 
-## Noites com e sem, e as últimas 4 semanas
+## Noites com e sem, as últimas 4 semanas e um mês contra outro
 
 **Sono > Comparar com outras noites** tem dois cartões que põem um grupo de noites contra outro: **Comparar noites com e sem** (o que [o app sabe do dia](#o-que-o-app-sabe-do-dia-sem-o-diário), mais [o que você diz no diário](#o-que-se-diz-de-uma-manhã), com as suas próprias palavras também) e **Comparação de 4 semanas**. Os dois subtraíam a duração do meio de cada grupo e mostravam o resultado. Duas médias nunca são iguais, então quase sempre havia o que mostrar. Agora os dois usam `Habits`, e o app monta as noites em `NightHabits`.
 
@@ -118,6 +120,26 @@ Medido com o código do app em 1.000 pessoas inventadas por caso, em que hábito
 - **Nenhum dos dois diz a causa.** Quem bebe também dorme mais tarde. O que anda junto com o hábito aparece embaixo (`Found.others`), e para o que dá para sortear o cartão leva ao **Teste em mim**.
 - **O que os outros dizem que fazem,** em páginas lidas em 25/12/2026: a [WHOOP](https://www.whoop.com/us/en/thelocker/a-guide-to-self-experimentation-optimizing-your-habits-for-performance/) mostra o efeito de um hábito depois de 5 respostas "sim" e 5 "não" em 90 dias. A [Garmin](https://support.garmin.com/en-US/?faq=QKPwHY88Ug0tadEACs9Ul9) pede 5 registros e olha três números: estresse e VFC da noite e nota do sono. A [Oura](https://support.ouraring.com/hc/en-us/articles/360038676993-Using-Tags) põe as etiquetas embaixo do gráfico, para a pessoa comparar. Nenhuma das três páginas diz como separa uma diferença do acaso. A WHOOP compara também o que vê sozinha, como as horas de dormir e de acordar e os treinos, segundo o [Gadgets & Wearables](https://gadgetsandwearables.com/2023/09/12/whoop-automated-impacts/), que também não diz como.
 
+### Um mês contra outro
+
+As páginas de uma semana e de um mês do Sono tinham o cartão **Comparar períodos de sono**, que também subtraía a duração do meio de dois períodos. No lugar dele, a página de um mês tem **Comparar com outro mês**, com a mesma conta das 4 semanas (`Habits.between`, `NightHabits.months`).
+
+Medido com o código do app em 600 pessoas inventadas por caso, com noites que se puxam como as reais. O cartão antigo mostrava qualquer diferença entre os dois meios.
+
+| Um período contra outro | Antes, quando nada muda: 15 minutos ou mais | Agora, quando nada muda: aponta algo | 45 minutos a menos por noite são ditos | 4 bpm a mais são ditos | Margem do tempo de sono |
+| --- | --- | --- | --- | --- | --- |
+| 7 noites contra 7 | 60,2% | 0,3% | 1,0% | 1,2% | 86 minutos |
+| 7 contra 28 | 62,0% | 4,2% | 9,0% | 8,3% | 55 minutos |
+| 15 contra 30 | 55,0% | 2,8% | 28,7% | 34,3% | 37 minutos |
+| 30 contra 30 | 34,8% | 3,5% | 58,0% | 64,8% | 29 minutos |
+
+- **Uma semana não tem esse cartão.** Contra outra semana, 90 minutos a menos por noite só são ditos em 10,5% das vezes: ele quase sempre diria que não sabe. A média da semana já é comparada com o seu normal, em **Médias por estágio**.
+- **Um mês em curso é comparado com o outro mês inteiro.** Cortar o outro no mesmo dia jogaria fora noites que ajudam a saber.
+- **Os meses que se pode escolher (`monthsBefore`)** são os três anteriores mais próximos com 10 noites ou mais, fora os cochilos e as noites atípicas, e o mesmo mês do ano anterior. Com 60 dias entre os dois meses, a conta aponta algo falso em 4,3% das vezes.
+- **"Muito" e "pouco" são contados com os dias dos dois meses juntos.** Pelos dias em volta de cada noite, como em **Comparar noites com e sem**, os passos de um mês mais ativo seriam comuns nele mesmo, e o cartão não diria que eles também mudaram.
+
+A folha **Rotina para dormir**, que abre em **Hoje**, comparava do mesmo jeito a hora de dormir dos últimos 7 dias com a dos 7 anteriores. Agora ela traz o que a **Comparação de 4 semanas** diz da hora de dormir e do quanto essa hora varia.
+
 ## O que se diz de uma manhã
 
 Tudo fica num lugar só, o `SleepDiaryStore` (`sleep_diary.json`, vai no backup): como a pessoa acordou, a nota da noite, a energia, os fatores, as etiquetas com as palavras dela e a nota curta. O cartão **Como você se sentiu ao acordar?** do Sono e o **Diário matinal** são duas portas para a mesma coisa. Até dezembro de 2026, a resposta rápida e as palavras próprias ficavam em outro arquivo: não entravam em comparação nenhuma, e continuavam lá quando o diário de um período era apagado.
@@ -127,6 +149,9 @@ Tudo fica num lugar só, o `SleepDiaryStore` (`sleep_diary.json`, vai no backup)
 - **As respostas das versões anteriores não guardaram o que estava à vista.** Uma que tem energia, nota curta ou um fator que o cartão rápido não mostrava veio do diário completo, e vale pelos 11. As outras valem pelos 5.
 - **As palavras da pessoa são etiquetas como as outras** (`own:` antes da palavra): entram em **Comparar noites com e sem**, em **Noites parecidas com a última** e no relatório. São até 8 por manhã, de até 32 letras. "Chá" e "chá" são a mesma, e a que o diário já tem com nome, como "viagem", vira aquele fator. Uma palavra desmarcada na única manhã em que estava some da lista, e não vira "sem".
 - **Como a pessoa acordou é a energia da manhã (`Waking`):** com cansaço é 2, mais ou menos é 3, com disposição é 4. Do diário completo, 1 conta como cansaço e 5, como disposição.
+- **Acordou com disposição** é uma das opções de **Comparar noites com e sem** (`Habits.byOutcome`): põe as noites de que a pessoa acordou com disposição contra as de que acordou com cansaço. "Mais ou menos" fica de fora. A nota da noite e a energia não são comparadas, porque são a própria resposta. Antes, uma frase no fim do cartão do diário subtraía a duração do meio dos dois grupos.
+- **Ela é julgada sozinha, fora da lista dos hábitos.** Em quem acorda melhor quando dorme mais, essa diferença é certa, e na lista facilitaria as falsas dos hábitos, como a hora de dormir fazia (6,5% dos cartões, contra 4,3%).
+- **Em noites reais, com as respostas sorteadas, ela aponta algo falso em 2,2% a 4,3% dos cartões.** São as mesmas 3.081 noites de 46 pessoas, em 15 casos: de 10% a 60% das manhãs com disposição, de 10% a 60% com cansaço, e a resposta repetida do dia anterior em nenhuma, em 30% ou em 60% delas (493 a 920 cartões por caso). Com 45 minutos a mais de sono nas noites com disposição, ela diz que foram mais longas em 25,8% das vezes (40% das manhãs com disposição e 30% com cansaço) ou em 13,4% (60% e 10%); com 30 minutos, em 9,8% e 6,5%. Ninguém nesses dados disse como acordou.
 
 ## O que o app sabe do dia sem o diário
 
@@ -180,5 +205,5 @@ O silêncio tem preço, e a tela deve dizer isso:
 
 ## Ainda não verificado
 
-- Nenhuma dessas contas foi conferida em noites reais da Band 10. As dos hábitos, das 4 semanas e do pulso de um dia rodaram em noites e dias reais de pessoas com outro aparelho (LifeSnaps), menos o estresse e o CPAP do cartão dos hábitos; as outras, só em pessoas inventadas. Quantas noites têm VFC e respiração aparece em `NightSentinel.Result.coverage`.
+- Nenhuma dessas contas foi conferida em noites reais da Band 10. As dos hábitos, das 4 semanas e do pulso de um dia rodaram em noites e dias reais de pessoas com outro aparelho (LifeSnaps), menos o estresse e o CPAP do cartão dos hábitos; as outras, só em pessoas inventadas. **Comparar com outro mês** usa a conta das 4 semanas, que nas noites reais foi medida com 28 noites contra 28; com meses, só em pessoas inventadas. **Acordou com disposição** rodou nas noites reais com respostas sorteadas, porque ninguém nesses dados disse como acordou. Quantas noites têm VFC e respiração aparece em `NightSentinel.Result.coverage`.
 - A respiração vem dos batimentos (pacotes de sono `0x01`, os mesmos da VFC; tabela `breathing`), também nas noites antigas cujo arquivo ainda está guardado. Eles vieram nas duas noites conferidas. Falta ver em quantas o número aparece.

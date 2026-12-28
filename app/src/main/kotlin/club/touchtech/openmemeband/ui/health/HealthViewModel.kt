@@ -1,7 +1,9 @@
 package club.touchtech.openmemeband.ui.health
 
 import android.app.Application
+import android.os.Bundle
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.LogBook
@@ -150,7 +152,8 @@ data class DayData(
 /** [hrv] is the night's overnight RMSSD in ms, when one could be worked out (never for naps). */
 data class SleepNight(val session: HealthStore.Sleep, val stages: List<HealthStore.Stage>, val hrv: Double? = null)
 
-class HealthViewModel(application: Application) : AndroidViewModel(application) {
+/** The day shown is written to [saved], so that the app comes back to it after Android ended it in the background. */
+class HealthViewModel(application: Application, saved: SavedStateHandle) : AndroidViewModel(application) {
     private val hub = application.features.health
     val store = hub.store
 
@@ -181,13 +184,17 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val awaited = hub.awaited
 
     private val zone: ZoneId get() = ZoneId.systemDefault()
-    private val _day = MutableStateFlow(LocalDate.now())
-    val day: StateFlow<LocalDate> = _day.asStateFlow()
-
-    private val _today = MutableStateFlow(_day.value)
+    private val _today = MutableStateFlow(LocalDate.now())
 
     /** The current date. Screens read it from here, so they move on when midnight passes. */
     val today: StateFlow<LocalDate> = _today.asStateFlow()
+
+    private val _day = MutableStateFlow(saved.get<Bundle>(SHOWN)?.let(::shownBefore) ?: _today.value)
+    val day: StateFlow<LocalDate> = _day.asStateFlow()
+
+    /** The day in [before], unless it was the date itself: that moves on with the calendar. */
+    private fun shownBefore(before: Bundle): LocalDate =
+        ShownDay.afterDateChange(LocalDate.ofEpochDay(before.getLong(SHOWN)), LocalDate.ofEpochDay(before.getLong(DATE)), _today.value)
 
     /** What the band had counted today when it last said so; null until it does. */
     val counted: StateFlow<Counted?> = combine(hub.counters.state, _today) { days, today -> days[today] }
@@ -217,6 +224,12 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val toast: Flow<String> = _toast.receiveAsFlow()
 
     init {
+        saved.setSavedStateProvider(SHOWN) {
+            Bundle().apply {
+                putLong(SHOWN, _day.value.toEpochDay())
+                putLong(DATE, _today.value.toEpochDay())
+            }
+        }
         viewModelScope.launch {
             val app = getApplication<Application>()
             hub.healthConnect.historySent.collect { history ->
@@ -239,6 +252,11 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     /** One day's data for a pager page, reloaded when the store changes. */
     fun dayData(date: LocalDate): Flow<DayData> = combine(days.flow(date), counted) { day, counted -> day.heard(counted) }.distinctUntilChanged()
+
+    /** Begins to read [date] before a page asks for it. */
+    fun warm(date: LocalDate) {
+        viewModelScope.launch { days.warm(date) }
+    }
 
     /** Reads the days next to [date] ahead of time, so stepping to one shows it without a wait. */
     fun warmAround(date: LocalDate) {
@@ -566,5 +584,11 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             alerts = store.alerts(start, end),
             missing = store.missing(start, end),
         )
+    }
+
+    private companion object {
+        /** The day shown, and what the date was then. */
+        const val SHOWN = "day_shown"
+        const val DATE = "date"
     }
 }

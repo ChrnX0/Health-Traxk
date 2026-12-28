@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.protocol.features
 
+import club.touchtech.openmemeband.protocol.activity.WearLog
+import club.touchtech.openmemeband.protocol.activity.WearLog.Entry
 import club.touchtech.openmemeband.protocol.features.PhoneUse.Ask
 import club.touchtech.openmemeband.protocol.features.SleepWatch.Change
 import kotlin.test.Test
@@ -193,6 +195,72 @@ class SleepWatchTest {
         assertSaid()
         watch.look(back + quarter)
         assertSaid(asleep(back + quarter))
+    }
+
+    /** The app is closed and open again, on a phone whose clock may have started from 0 meanwhile, and knows what it wrote down. */
+    private fun restarted(log: List<Entry>, clock: Long = 0) = SleepWatch { said += it }.also { watch ->
+        SleepWatch.asleepSince(log)?.let { watch.resume(it - clock) }
+    }
+
+    private val slept = listOf(Entry(hour + quarter, WearLog.Event.ON), Entry(hour + quarter + 1, WearLog.Event.UNKNOWN))
+
+    @Test
+    fun `asleep before the app was closed and still so when it is open again`() {
+        val again = restarted(slept)
+        again.linked(5 * hour)
+        again.asked(Ask.WATCH, 5 * hour + 2)
+        assertSaid(asleep(5 * hour + 2))
+    }
+
+    @Test
+    fun `the phone itself was off meanwhile`() {
+        val again = restarted(slept, clock = 5 * hour)
+        again.linked(20)
+        again.asked(Ask.WATCH, 22)
+        assertSaid(asleep(22))
+    }
+
+    @Test
+    fun `woken up while the app was closed`() {
+        val again = restarted(slept)
+        again.linked(5 * hour)
+        again.look(5 * hour + 3 * minute)
+        assertSaid(awake(5 * hour + 3 * minute))
+        again.asked(Ask.WATCH, 6 * hour)
+        again.look(6 * hour + 14 * minute)
+        assertSaid()
+    }
+
+    @Test
+    fun `open again in the evening, it is another sleep`() {
+        val again = restarted(slept)
+        again.linked(23 * hour)
+        again.asked(Ask.WATCH, 23 * hour + 2)
+        assertSaid(awake(23 * hour + 2))
+    }
+
+    @Test
+    fun `up when the app was closed`() {
+        val again = restarted(slept + Entry(8 * hour, WearLog.Event.OFF) + Entry(8 * hour + 1, WearLog.Event.UNKNOWN))
+        again.linked(9 * hour)
+        again.asked(Ask.WATCH, 9 * hour + 2)
+        assertSaid(awake(9 * hour + 2))
+        assertNull(SleepWatch.asleepSince(emptyList()))
+    }
+
+    @Test
+    fun `a sleep heard in two pieces began with the first`() {
+        assertEquals(hour, SleepWatch.asleepSince(slept + Entry(4 * hour, WearLog.Event.ON) + Entry(6 * hour, WearLog.Event.UNKNOWN)))
+    }
+
+    @Test
+    fun `what the band said meanwhile counts more than what was written down`() {
+        val again = SleepWatch { said += it }
+        again.linked(5 * hour)
+        again.look(5 * hour + 3 * minute)
+        again.resume(hour)
+        again.asked(Ask.WATCH, 6 * hour)
+        assertSaid(awake(5 * hour + 3 * minute))
     }
 
     @Test
