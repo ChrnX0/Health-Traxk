@@ -848,7 +848,9 @@ class PhoneGps(
         private const val PAUSE_TIMEOUT_MS = 2 * 3_600_000L
         private const val SAME_WORKOUT_MS = 10 * 60_000L
         private const val QUIET_CHECK_MS = 10_000L
-        private const val LOST_CHECK_MS = 30_000L
+
+        /** The screens stop showing it by the clock, and nothing of it is there until this has looked as well. */
+        private const val LOST_CHECK_MS = 5_000L
         private const val KEEP_MS = 30_000L
         private const val CHECK_EVERY_MS = 60_000L
 

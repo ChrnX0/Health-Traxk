@@ -245,7 +245,13 @@ class ScreenTour {
         }
         shot(name)
         println("TOUR OK $name")
+        // A workout left going would go on in the next pictures, and what is said of one that is over would stay in them.
+        if (band?.exercise?.counts == true) {
+            band.finishWorkout()
+            settle(900)
+        }
         band?.disconnect()
+        app.features.health.awaited.close()
         devices.forget()
         controller.pause().stop().destroy()
     }

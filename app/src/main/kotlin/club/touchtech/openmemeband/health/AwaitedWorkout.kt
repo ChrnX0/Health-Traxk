@@ -48,6 +48,9 @@ class AwaitedWorkout(
         private val began = SystemClock.elapsedRealtime()
         var asked = 0
 
+        /** For how long it has been looked for with the band in reach. */
+        @Volatile var looked = 0L
+
         override fun toString() = "${(SystemClock.elapsedRealtime() - began) / 1000} s, asked for $asked times"
     }
 
@@ -67,6 +70,8 @@ class AwaitedWorkout(
         awaited = one
         _state.value = atFirst(ended)
         search(one)
+        // The band has no record yet as it says the end. Of one whose end came out later it may be here already.
+        if (ended.at == null) scope.launch { onSynced() }
     }
 
     /** The band has one going. If the one awaited was only taken for over, it is that one. */
@@ -78,9 +83,7 @@ class AwaitedWorkout(
     /** The band is back, and its files are being asked for. */
     @Synchronized
     fun onConnected() {
-        val one = awaited ?: return
-        _state.update { it?.let { atFirst(one.workout) } }
-        search(one)
+        awaited?.let(::search)
     }
 
     @Synchronized
@@ -133,18 +136,24 @@ class AwaitedWorkout(
         }
     }
 
-    /** The longer it takes the less often the band is asked, and in the end no more. */
+    /**
+     * The longer it takes the less often the band is asked, and in the end no more, however often it comes and goes: it may have thrown
+     * the workout away, and the hub syncs after each login anyway.
+     */
     private fun search(one: Awaited) {
         search?.cancel()
         // Out of reach there is nobody to ask, see [onConnected].
         if (!connection.isReady) return
-        val began = SystemClock.elapsedRealtime()
         search = scope.launch {
-            var passed = 0L
-            while (passed < LATE_MS) {
-                delayWithSleep((passed / 3).coerceIn(SOON_MS, SELDOM_MS), lookMillis = SOON_MS)
+            while (one.looked < LATE_MS) {
+                val from = SystemClock.elapsedRealtime()
+                try {
+                    delayWithSleep((one.looked / 3).coerceIn(SOON_MS, SELDOM_MS), lookMillis = SOON_MS)
+                } finally {
+                    // Cut short by a lost link it counts as well, or a band that never stays for long would be waited for without end.
+                    one.looked += SystemClock.elapsedRealtime() - from
+                }
                 ask(one)
-                passed = SystemClock.elapsedRealtime() - began
             }
             late(one)
         }
@@ -161,7 +170,7 @@ class AwaitedWorkout(
     /** One that was too short from the start isn't coming. Of any other in a sport by distance, only now does that seem likely. */
     @Synchronized
     private fun late(one: Awaited) {
-        if (awaited !== one) return
+        if (awaited !== one || _state.value?.late == true) return
         _state.update { s -> s?.takeIf { it.leastMetres == null }?.copy(late = true, leastMetres = one.workout.sport?.let(Sports::leastMetres)) }
     }
 

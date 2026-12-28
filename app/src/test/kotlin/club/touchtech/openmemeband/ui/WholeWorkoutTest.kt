@@ -278,6 +278,27 @@ class WholeWorkoutTest : RealUse() {
         assertSees("Treino de força")
     }
 
+    /** The phone stays at home and the run ends at its door. Nobody told the app of it, and at the login the band has no file of it yet. */
+    @Test
+    fun `one of which the phone knew nothing comes by itself too`() {
+        use()
+        synced()
+        tap("Treinos")
+        walkAway()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(2))
+        settle(300)
+        band.counters = Counters(4_000, 210, 112, 5)
+        band.startWorkout(STRENGTH, Telling.NUMBERS)
+        assertTrue("the wrist never began it", await { band.exercise?.counts == true })
+        goesOn()
+        band.training.filesAfterMs = 20_000
+        val done = band.finishWorkout()
+        walkBack()
+        assertTrue("its record never came", await { records().isNotEmpty() })
+        assertEquals(listOf(done.kcal), records().map { it.kcal })
+        assertSees("Treino de força")
+    }
+
     /** The band asks whether to end it all the same, and says that it is over as of any other. */
     @Test
     fun `one that the band throws away is promised to nobody`() {

@@ -8,6 +8,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.data.LinkError
+import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.protocol.activity.LiveRaw
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
@@ -1836,13 +1838,30 @@ class PhoneGpsTest {
         pass(100, gps)
         val lost = told(began).lostAt!!
         // Here the clock on the wall stands still while the phone's own goes on.
-        assertTrue("$lost for ${wall()}", wall() - lost in 610..680)
+        assertTrue("$lost for ${wall()}", wall() - lost in 600..605)
         assertEquals(PhoneGps.Ended(INDOOR, 0, fromStart = true, lostAt = lost, sure = false), told(began))
         gps.onBand(going(null))
         assertEquals("the band has none going, so it is over", ends.first().copy(lostAt = null, sure = true), ends.last())
         assertEquals(2, ends.size)
         gps.onBand(going(INDOOR))
         assertEquals("another one", 1, goings)
+    }
+
+    /** Those stop at ten minutes by the clock. What comes in its place there begins with what is told here. */
+    @Test
+    fun `one out of reach is given up as soon as the screens stop showing it`() = runTest {
+        val gps = gps()
+        begins(gps, INDOOR)
+        gps.onBand(going(INDOOR))
+        pass(60, gps)
+        link.heardAt = SystemClock.elapsedRealtime() - 23_000
+        gps.onDisconnected()
+        val away = LinkState.Waiting(LinkError.DISCONNECTED, 0)
+        val nothing = (1..700).count {
+            pass(1, gps)
+            gps.state.value.lostSince(SystemClock.elapsedRealtime(), away) == null && ends.isEmpty()
+        }
+        assertTrue("for $nothing s neither", nothing <= 5)
     }
 
     /** Nobody is told of a record that is here already. */

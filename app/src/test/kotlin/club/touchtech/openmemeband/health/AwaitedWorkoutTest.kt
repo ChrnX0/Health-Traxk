@@ -106,7 +106,7 @@ class AwaitedWorkoutTest {
     }
 
     @Test
-    fun `out of reach nobody asks, and once the band is back it begins anew`() = runTest {
+    fun `out of reach nobody asks, and once the band is back it goes on`() = runTest {
         val awaited = awaited()
         awaited.begin(ended())
         pass(12)
@@ -121,7 +121,8 @@ class AwaitedWorkoutTest {
         assertEquals("the login has its own work first", listOf(5, 10), asked)
         awaited.onConnected()
         pass(11)
-        assertEquals(listOf(5, 10, 1_237, 1_242), asked)
+        // The two seconds before the link was lost count too: it had looked for 17 s by the first of these.
+        assertEquals(listOf(5, 10, 1_237, 1_243), asked)
     }
 
     @Test
@@ -138,20 +139,61 @@ class AwaitedWorkoutTest {
         assertEquals(listOf(705), asked)
     }
 
+    /** Each login has a sync of its own, which is enough for one that may never come. */
     @Test
-    fun `one that was late is looked for anew after a login`() = runTest {
+    fun `one that was late isn't looked for anew after each login`() = runTest {
+        val awaited = awaited()
+        for (workout in listOf(ended(), ended(seconds = 45), ended(RUNNING, seconds = 1_500))) {
+            awaited.begin(workout)
+            pass(700)
+            val state = awaited.state.value
+            val times = asked.size
+            repeat(3) {
+                link.lose()
+                awaited.onDisconnected()
+                link.isReady = true
+                awaited.onConnected()
+                pass(700)
+            }
+            assertEquals("$workout", state, awaited.state.value)
+            assertEquals("$workout", times, asked.size)
+        }
+    }
+
+    @Test
+    fun `a band that comes and goes is asked no more often than one that stays`() = runTest {
         val awaited = awaited()
         awaited.begin(ended())
         pass(700)
+        val stayed = asked.size
+        awaited.begin(ended())
+        asked.clear()
+        repeat(40) {
+            pass(70)
+            link.lose()
+            awaited.onDisconnected()
+            pass(30)
+            link.isReady = true
+            awaited.onConnected()
+        }
+        assertTrue("${asked.size} times, not $stayed", asked.size <= stayed)
         assertTrue(awaited.state.value!!.late)
-        val times = asked.size
-        link.lose()
-        awaited.onDisconnected()
-        link.isReady = true
-        awaited.onConnected()
-        assertFalse(awaited.state.value!!.late)
-        pass(6)
-        assertEquals(times + 1, asked.size)
+    }
+
+    /** Each time for less than the search waits by then: what it waited counts all the same, or the card would promise the record for ever. */
+    @Test
+    fun `a band that never stays for long isn't waited for without end`() = runTest {
+        val awaited = awaited()
+        awaited.begin(ended())
+        repeat(30) {
+            pass(35)
+            link.lose()
+            awaited.onDisconnected()
+            pass(5)
+            link.isReady = true
+            awaited.onConnected()
+        }
+        assertTrue("$asked", awaited.state.value!!.late)
     }
 
     @Test
@@ -207,6 +249,29 @@ class AwaitedWorkoutTest {
         record(SINCE - 40, SINCE + 5_822)
         awaited.onSynced()
         assertNull(awaited.state.value)
+    }
+
+    /** The end of one that was over out of reach may come out only after the first sync of the login has brought its record. */
+    @Test
+    fun `one whose record is here before its end is known isn't awaited`() = runTest {
+        val awaited = awaited()
+        record(SINCE, SINCE + 5_822)
+        awaited.begin(ended(seconds = null).copy(at = null))
+        pass(1)
+        assertNull(awaited.state.value)
+        pass(700)
+        assertEquals(emptyList<Int>(), asked)
+    }
+
+    /** The band has written nothing down yet as it says the end: what is here by then is of another one, whatever the clocks make of it. */
+    @Test
+    fun `a record that was here as the end was heard isn't its own`() = runTest {
+        val awaited = awaited()
+        record(SINCE + 100, SINCE + 400)
+        awaited.begin(ended())
+        pass(6)
+        assertEquals(AwaitedWorkout.State(ended()), awaited.state.value)
+        assertEquals(listOf(5), asked)
     }
 
     @Test

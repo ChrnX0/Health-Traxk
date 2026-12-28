@@ -447,10 +447,10 @@ Whether the band replies to 45 or 46 is **Not yet confirmed on hardware**. OpenM
 - **The band does not announce new daily data.** No band-initiated "new data" message is known, so the phone has to poll. (**Not yet confirmed on hardware** that nothing of the kind exists.)
 - The end of a workout is announced: the band sends 8/26 with status 3, but before the workout's files can be fetched, and without their IDs ([spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md) §7.4).
 - OpenMemeBand syncs:
-  1. 8 s after login, so the connect-time burst (weather, music, alarms, settings) finishes first;
+  1. 8 s after login, so the connect-time burst (weather, music, alarms, settings) finishes first, and after a minute or more out of reach again 20 s, 90 s and 6 min 30 s later, for a workout that ended just before the band was back;
   2. when the user presses the button, and when they open the app or a health screen, at most every 5 minutes;
   3. every hour in the background while connected;
-  4. after the band reports a finished workout (8/26 status 3): from 5 s on, again and again until its record is there, for up to 10 minutes;
+  4. after the band reports a finished workout (8/26 status 3): from 5 s on, again and again until its record is there, for up to 10 minutes in reach;
   5. every 5 minutes while a screen watches the live stream (8/45), because the stream's calories don't match the band's own figure and the screens show the daily summary's instead;
   6. 10 s after the band says that its wearer woke up: 23/18 on firmware 3.2.7 ([spec-phone-use.md](spec-phone-use.md)), 2/79 on one that sends it ([spec-band-settings-extra.md](spec-band-settings-extra.md) §8). If they woke up with the phone out of reach, 3 minutes after it is back.
 - Only the second kind goes with reason 0 in 8/1, and not in the middle of the night (§7.1).

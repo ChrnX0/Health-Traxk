@@ -107,6 +107,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Set while a connection is in the history, so an attempt that never got through isn't logged as a drop. */
     @Volatile private var wasReady = false
 
+    /** When that connection ended, by the clock that doesn't stop while the phone sleeps; null if there was none since the app began. */
+    @Volatile private var lostAt: Long? = null
+
     /** Whether the sync that follows a login, a few seconds later, has begun on this connection. No other comes before it: the link has enough to carry then. */
     @Volatile private var loginRead = false
 
@@ -206,6 +209,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             if (login == null) return@collectLatest
             // Lost and back before this looked: what was going on with the band before ends first.
             if (wasReady) onDisconnected()
+            val goneMs = lostAt?.let { SystemClock.elapsedRealtime() - it } ?: Long.MAX_VALUE
             club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
             wasReady = true
             phone.onConnected()
@@ -221,6 +225,11 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 gps.onSynced(reconnected = true)
             }
             loginSynced = true
+            // Whoever left the phone at home may have ended a workout at the door. Nothing tells of that one, and its record takes a while.
+            if (goneMs >= LONG_GONE_MS) LOOK_AGAIN_MS.forEach { wait ->
+                delayWithSleep(wait)
+                syncAutomatically(minGapMillis = LOOK_AGAIN_MS.first() / 2)
+            }
         }
     }
 
@@ -293,6 +302,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     fun onDisconnected() {
         if (wasReady) {
             wasReady = false
+            lostAt = SystemClock.elapsedRealtime()
             club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = false, note = "disconnected")
         }
         syncer.onDisconnected()
@@ -452,6 +462,12 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         const val PHONE = "phone"
         const val AFTER = "after"
         const val SYNC_AFTER_LOGIN_MS = 8_000L
+
+        /** Out of reach for this long the band may have begun and ended a workout that it keeps. */
+        const val LONG_GONE_MS = 60_000L
+
+        /** After the sync of a login. The only real record that was timed was there after 6 minutes, and not yet after 5 seconds. */
+        val LOOK_AGAIN_MS = listOf(20_000L, 70_000L, 5 * 60_000L)
         const val BACKGROUND_SYNC_MS = 60 * 60_000L
         const val SCREEN_SYNC_GAP_MS = 5 * 60_000L
 
