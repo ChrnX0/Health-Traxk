@@ -37,6 +37,10 @@ treino-ao-vivo-big|tall,big,band|tab:WORKOUTS>live>wait:1500
 sono-night|tall,night|route:Sleep
 treino-big|tall,big|route:Workout:1797887400
 sono-big|tall,big|route:Sleep
+sono-pausas|tall|route:Sleep>scroll:9000>Leituras da noite>wait:1500>scroll:9000
+sono-pausas-nenhuma|tall|route:Sleep>Dia anterior>scroll:9000>Leituras da noite>wait:1500>scroll:9000
+sono-pausas-muitas|tall,night|route:Sleep>Dia anterior>wait:1500>Dia anterior>scroll:9000>Leituras da noite>wait:1500>scroll:9000
+sono-pausas-big|tall,big|route:Sleep>scroll:9000>Leituras da noite>wait:1500>scroll:9000
 descobertas-big|tall,big|route:Discoveries
 explorador-big|tall,big|route:Explorer
 controle-night|tall,night|tab:BAND
@@ -90,6 +94,7 @@ cpap-noite-grande|tall big|cpap>route:CpapNight:1>wait:3000
 sono-cpap|tall|cpap>route:Sleep>wait:3000>scroll:3000
 sono-cpap-escuro|tall night|cpap>route:Sleep>wait:3000>scroll:3000
 sono-cpap-grande|tall big|cpap>route:Sleep>wait:3000>scroll:3000
+sono-cpap-pausas|tall|cpap>route:Sleep>wait:3000>scroll:9000>Leituras da noite>wait:1500>scroll:9000
 omron-fora|tall|route:Omron:SCALE>Como funciona
 omron-parear|tall|route:Omron:SCALE>Parear com este celular>wait:1500
 omron-procurar|tall night|route:Omron:PRESSURE>Parear com este celular>Procurar>wait:1500

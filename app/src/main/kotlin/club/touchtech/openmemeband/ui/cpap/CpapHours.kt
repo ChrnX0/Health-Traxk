@@ -23,13 +23,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.CpapWithSleep
-import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.OnFirstLine
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.labelWidth
@@ -101,13 +102,7 @@ private fun CpapChart(both: CpapWithSleep, zone: ZoneId) {
     fun at(time: Long) = (time - hours.start) / span
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Column(Modifier.width(names)) {
-                lanes.forEach {
-                    Box(Modifier.height(lane), contentAlignment = Alignment.CenterStart) {
-                        Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 1, softWrap = false)
-                    }
-                }
-            }
+            LaneNames(lanes, lane, names)
             ChartScrub(
                 slots = if (events.isEmpty()) mask.size else events.size,
                 name = stringResource(R.string.cpap_chart),
@@ -151,38 +146,47 @@ private fun CpapChart(both: CpapWithSleep, zone: ZoneId) {
     }
 }
 
+/** The name of each lane beside it, [lane] tall, in a column [wide] enough for the longest. */
+@Composable
+internal fun LaneNames(names: List<String>, lane: Dp, wide: Dp) = Column(Modifier.width(wide)) {
+    names.forEach {
+        Box(Modifier.height(lane), contentAlignment = Alignment.CenterStart) {
+            Text(it, style = Omb.text.meta, color = Omb.colors.textSecondary, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
 /** How many events began in each stage and for how long the mask was on in it, and those that belong to none. */
 @Composable
 private fun ByStage(both: CpapWithSleep, looks: List<StageLook>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val hourless = both.night.counted.count { it.time == null }
     Text(stringResource(R.string.cpap_by_stage), Modifier.semantics { heading() }, style = Omb.text.tileLabel, color = Omb.colors.text)
-    looks.forEach { StageRow(stringResource(it.label), it.color, inStage(both, it.stage)) }
-    both.counted[null]?.let { StageRow(stringResource(R.string.cpap_outside), null, counted(R.plurals.cpap_events, it)) }
-    if (hourless > 0) StageRow(stringResource(R.string.cpap_hourless), null, counted(R.plurals.cpap_events, hourless))
+    // A mask that never came off was on for nobody knows how long, and the events of that time have none to go with.
+    val timed = both.mask.isNotEmpty() && both.mask.all { it.end != null }
+    looks.forEach { EventsRow(stringResource(it.label), it.color, eventsIn(both.counted[it.stage] ?: 0, if (timed) both.worn[it.stage] ?: 0 else null)) }
+    both.counted[null]?.let { EventsRow(stringResource(R.string.cpap_outside), null, eventsIn(it, null)) }
+    if (hourless > 0) EventsRow(stringResource(R.string.cpap_hourless), null, eventsIn(hourless, null))
 }
 
+/** What the CPAP counted in one part of a night. [color] is the one that part has in the chart above, where it may be a [line]. */
 @Composable
-private fun StageRow(name: String, color: Color?, value: String) = BothEnds(
+internal fun EventsRow(name: String, color: Color?, value: String, line: Boolean = false) = BothEnds(
     Modifier.saidAsOne(),
     start = {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (color != null) Swatch(color)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (color != null) OnFirstLine(Omb.text.rowTitle) { Swatch(color, line = line) }
             Text(name, style = Omb.text.rowTitle, color = Omb.colors.text)
         }
     },
     end = { Text(value, style = noteStyle(), color = Omb.colors.textSecondary) },
 )
 
-/** "2 events in 1h 30m" */
+/** "2 events in 1h 30m": [count] of them, and for how many [seconds] the mask was on there, null when nobody knows. */
 @Composable
-private fun inStage(both: CpapWithSleep, stage: SleepStage): String {
-    val count = both.counted[stage] ?: 0
-    // A mask that never came off was on for nobody knows how long, and the events of that time have none to go with.
-    val timed = both.mask.isNotEmpty() && both.mask.all { it.end != null }
-    val worn = both.worn[stage]?.takeIf { timed }?.let { lengthOf((it / 60.0).roundToInt()) }
-    return when {
-        worn != null -> if (count > 0) counted(R.plurals.cpap_events_in, count, worn) else stringResource(R.string.cpap_none_in, worn)
-        count > 0 -> counted(R.plurals.cpap_events, count)
-        else -> stringResource(if (timed) R.string.cpap_mask_off else R.string.cpap_no_events)
+internal fun eventsIn(count: Int, seconds: Long?): String = when {
+    seconds != null && seconds > 0 -> lengthOf((seconds / 60.0).roundToInt()).let { worn ->
+        if (count > 0) counted(R.plurals.cpap_events_in, count, worn) else stringResource(R.string.cpap_none_in, worn)
     }
+    count > 0 -> counted(R.plurals.cpap_events, count)
+    else -> stringResource(if (seconds == null) R.string.cpap_no_events else R.string.cpap_mask_off)
 }
