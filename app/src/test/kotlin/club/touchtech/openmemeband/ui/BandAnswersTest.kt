@@ -105,6 +105,20 @@ class BandAnswersTest : RealApp() {
         }
     }
 
+    /** Without a profile they stay on the phone: all that went to the band is whether it buzzes. */
+    @Test
+    fun `goals that the band didn't get aren't said to be on it`() {
+        openConnected()
+        app.features.update { it.copy(profile = null) }
+        tap("Editar")
+        assertSees("Configure o perfil primeiro.")
+        val before = band.goalAlert.value
+        tap("Vibrar ao atingir uma meta")
+        tap("Salvar metas")
+        assertEquals(listOf("Metas salvas"), texts().filter { it.startsWith("Metas salvas") })
+        assertTrue("the buzz", await { !before.contentEquals(band.goalAlert.value) })
+    }
+
     @Test
     fun `apps and workouts changed together both reach the band`() {
         openConnected(model = SimulatedBand.ANOTHER) // a Band 10 always lists the same workouts
