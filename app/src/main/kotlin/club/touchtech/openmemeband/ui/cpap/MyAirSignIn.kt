@@ -2,11 +2,9 @@ package club.touchtech.openmemeband.ui.cpap
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -26,16 +23,17 @@ import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.MyAirEntry
 import club.touchtech.openmemeband.health.MyAirTrouble
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.NoSpaces
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SecretField
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
-import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.components.WayOut
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -167,7 +165,7 @@ internal fun MyAirSheet(signIn: MyAirSignIn) = OmbSheet(onDismiss = { signIn.clo
 private fun AccountStep(signIn: MyAirSignIn) {
     val busy = signIn.asking != null
     val ready = !busy && signIn.email.text.isNotBlank() && signIn.password.text.isNotEmpty()
-    Head(stringResource(R.string.cpap_enter), stringResource(R.string.cpap_enter_sub))
+    SheetHead(stringResource(R.string.cpap_enter), stringResource(R.string.cpap_enter_sub))
     OmbField(
         stringResource(R.string.qrc_type_email), signIn.email, enabled = !busy, change = NoSpaces,
         keyboard = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
@@ -179,7 +177,7 @@ private fun AccountStep(signIn: MyAirSignIn) {
         onKeyboardAction = { if (ready) signIn.enter() }, filled = ContentType.Password,
     )
     Outcome(signIn.no) {
-        PillButton(stringResource(if (busy) R.string.cpap_entering else R.string.cpap_enter_do), { signIn.enter() }, Modifier.fillMaxWidth(), large = true, enabled = ready)
+        SheetFoot(stringResource(if (busy) R.string.cpap_entering else R.string.cpap_enter_do), { signIn.enter() }, enabled = ready) { Cancel { signIn.close() } }
     }
 }
 
@@ -188,38 +186,32 @@ private fun CodeStep(signIn: MyAirSignIn) {
     val busy = signIn.asking != null
     if (signIn.mailed == null) {
         // Nothing to type yet: it is being asked for, or didn't go out.
-        Head(stringResource(R.string.cpap_wants_code), stringResource(R.string.cpap_wants_code_sub))
+        SheetHead(stringResource(R.string.cpap_wants_code), stringResource(R.string.cpap_wants_code_sub))
         Outcome(signIn.no) {
-            PillButton(stringResource(if (busy) R.string.cpap_code_coming else R.string.band_retry), { signIn.mail() }, Modifier.fillMaxWidth(), large = true, enabled = !busy)
+            SheetFoot(stringResource(if (busy) R.string.cpap_code_coming else R.string.band_retry), { signIn.mail() }, enabled = !busy) { Cancel { signIn.close() } }
         }
         return
     }
     val ready = !busy && signIn.code.text.isNotBlank()
-    Head(stringResource(R.string.cpap_code), stringResource(R.string.cpap_code_sub))
+    SheetHead(stringResource(R.string.cpap_code), stringResource(R.string.cpap_code_sub))
     OmbField(
         stringResource(R.string.traxk_move_code), signIn.code, enabled = !busy, change = NoSpaces,
         keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number, imeAction = ImeAction.Go), onKeyboardAction = { if (ready) signIn.confirm() },
     )
     Outcome(signIn.no) {
         val confirming = signIn.asking == MyAirSignIn.Asking.CONFIRMATION
-        PillButton(stringResource(if (confirming) R.string.cpap_confirming else R.string.cpap_confirm), { signIn.confirm() }, Modifier.fillMaxWidth(), large = true, enabled = ready)
-        val mailing = signIn.asking == MyAirSignIn.Asking.CODE
-        PillButton(
-            stringResource(if (mailing) R.string.cpap_code_coming else R.string.cpap_code_another), { signIn.mail() }, Modifier.fillMaxWidth(), PillStyle.TEXT, large = true, enabled = !busy,
-        )
+        SheetFoot(stringResource(if (confirming) R.string.cpap_confirming else R.string.cpap_confirm), { signIn.confirm() }, enabled = ready) {
+            val mailing = signIn.asking == MyAirSignIn.Asking.CODE
+            WayOut(stringResource(if (mailing) R.string.cpap_code_coming else R.string.cpap_code_another), enabled = !busy) { signIn.mail() }
+            Cancel { signIn.close() }
+        }
     }
-}
-
-@Composable
-private fun Head(title: String, note: String) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    Text(title, Modifier.semantics { heading() }, style = Omb.text.sheetTitle, color = Omb.colors.text)
-    Text(note, style = Omb.text.body, color = Omb.colors.textSecondary)
 }
 
 /** What stood in the way, right above the [buttons] that try again. A screen reader says it when it comes, as it does what the buttons are waiting for. */
 @Composable
 private fun Outcome(no: MyAirEntry.No?, buttons: @Composable () -> Unit) =
-    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (no != null) StatusBanner(Tone.WARN, Indicator.DOT, stringResource(no.trouble.title), no.trouble.why(no.until), null, {})
         buttons()
     }

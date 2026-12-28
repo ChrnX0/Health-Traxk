@@ -193,7 +193,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                         last = yesterday
                         marking = true
                     },
-                    Modifier.fillMaxWidth(), style = PillStyle.TONAL, large = true,
+                    Modifier.fillMaxWidth(), style = PillStyle.TONAL,
                 )
             }
         }
@@ -214,7 +214,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                     BodyNote(changedOnBand(owed))
                     val elsewhere = connected && changedAnother(owed)
                     PillButton(
-                        stringResource(R.string.mode_put_back), { features.changeMode { putBack(owed) } }, Modifier.fillMaxWidth(), enabled = connected && !elsewhere && !busy,
+                        stringResource(R.string.mode_put_back), { features.changeMode { putBack(owed) } }, enabled = connected && !elsewhere && !busy,
                     )
                     if (!connected) BodyNote(stringResource(R.string.band_not_connected))
                     if (elsewhere) BodyNote(stringResource(R.string.mode_other_band))
@@ -233,7 +233,7 @@ internal fun LifeModesScreen(asked: Route.MarkDays? = null, features: FeaturesVi
                     if (active.owed && !busy) BodyNote(changedOnBand(active))
                     PillButton(
                         stringResource(R.string.mode_end), { features.changeMode { end(active, putBack = connected && !changedAnother(active)) } },
-                        Modifier.fillMaxWidth(), style = PillStyle.TONAL, enabled = !busy,
+                        style = PillStyle.TONAL, enabled = !busy,
                     )
                 }
             }

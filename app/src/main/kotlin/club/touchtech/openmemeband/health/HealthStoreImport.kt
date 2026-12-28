@@ -4,12 +4,13 @@ import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.health.HealthStore.Companion.IMPORT_FILE
 import club.touchtech.openmemeband.health.HealthStore.Companion.ORIGIN_IMPORT
 import club.touchtech.openmemeband.health.HealthStore.Sleep
+import club.touchtech.openmemeband.health.HealthStore.Span
 import club.touchtech.openmemeband.health.HealthStore.Stage
 import club.touchtech.openmemeband.health.HealthStore.Workout
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepOverlap
-import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.DayField
 
 // Writing imported history, and looking at what is stored before an import.
 // One subject of [HealthStore], which holds the database itself.
@@ -91,6 +92,7 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
     /** [ts] is local midnight, like the band's own daily summaries. Returns whether the day gained anything. */
     fun day(ts: Long, tz: Int, values: List<Int?>): Boolean {
         require(values.size == 13)
+        if (values.all { it == null }) return false
         dayUpdate.bindLong(1, dayRow(ts, tz))
         values.forEachIndexed { i, v -> dayUpdate.bind(i + 2, v) }
         return dayUpdate.executeUpdateDelete() > 0
@@ -133,14 +135,11 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
         return !taken
     }
 
-    /** Returns whether the session is new here, not one already stored or covered by a better record. */
-    fun sleep(s: Sleep, stages: List<Stage>): Boolean {
-        fun stored() = db.rawQuery("SELECT 1 FROM sleep WHERE start = ? AND end_ts = ?", arrayOf(s.start.toString(), s.end.toString()))
-            .use { it.moveToFirst() }
-        val before = stored()
-        store.putSleep(s, stages, IMPORT_FILE)
-        return !before && stored()
-    }
+    /** Whether one that is here covers the time of [w]; one that the user deleted doesn't count. */
+    fun hasWorkout(w: Workout): Boolean = spans(db, "SELECT start, end_ts FROM workouts").any { it.overlaps(w.start, w.end) }
+
+    /** Returns whether the session went in, and was not left out for one stored or deleted. */
+    fun sleep(s: Sleep, stages: List<Stage>): Boolean = store.putSleep(s, stages, IMPORT_FILE)
 
     private val scoreUpdate = db.compileStatement("UPDATE sleep SET score = ?1 WHERE start = ?2 AND score IS NULL")
 
@@ -155,8 +154,6 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
 /** Times an imported workout can't take: those of the workouts here, and of the ones the user deleted. */
 private const val WORKOUT_TIMES = "SELECT start, end_ts FROM workouts UNION SELECT start, end_ts FROM deleted_records WHERE kind = $DELETED_WORKOUT"
 
-data class ExistingSleep(val start: Long, val end: Long, val rank: Int, val hasScore: Boolean, val staged: Boolean)
-
 /** What a stored minute or day holds: its field mask and the counts an import can still raise. */
 data class StoredFields(val mask: Int, val counts: MiFitnessImportAudit.Counts) {
     companion object {
@@ -164,13 +161,15 @@ data class StoredFields(val mask: Int, val counts: MiFitnessImportAudit.Counts) 
     }
 }
 
-class ImportAuditSnapshot(
+class ImportAuditSnapshot internal constructor(
     val summaries: Map<Long, StoredFields>,
     val manualKeys: Set<Pair<Long, Int>>,
     val vo2Times: Set<Long>,
     val workoutIntervals: List<Pair<Long, Long>>,
-    val sleepSessions: List<ExistingSleep>,
-    val deletedSleeps: List<Pair<Long, Long>> = emptyList(),
+    /** The sleeps, and whether each has a score. */
+    val sleeps: Map<SleepOverlap.Session, Boolean>,
+    private val deletedWorkouts: List<Span>,
+    private val deletedSleeps: List<Span>,
 ) {
     /** [dayRow] is where the day that starts at a time is stored, when that is not the time itself. */
     fun toLookup(dayRow: (Long) -> Long? = { null }, minuteOf: (Long) -> StoredFields): MiFitnessImportAudit.ExistingLookup =
@@ -184,49 +183,47 @@ class ImportAuditSnapshot(
             override fun hasVo2Max(time: Long): Boolean = time in vo2Times
             override fun hasOverlappingWorkout(start: Long, end: Long): Boolean =
                 workoutIntervals.any { it.first < end && it.second > start }
-            override fun hasCoveredSleep(start: Long, end: Long): Boolean =
-                deletedSleeps.any { start < it.second && end > it.first } || sleepSessions.any { s ->
-                    // The same rules the import itself goes by, see putSleep.
-                    val stored = SleepOverlap.Session(s.start, s.end, s.rank, s.staged)
-                    val imported = SleepOverlap.Session(start, end, rank(MiFitnessExport.SLEEP_SOURCE), staged = true)
-                    (s.start == start && s.end == end) || (SleepOverlap.clash(stored, imported) && !SleepOverlap.replaces(imported, stored))
-                }
-            override fun sleepScoreState(bedtime: Long): Boolean? =
-                sleepSessions.firstOrNull { it.start == bedtime }?.hasScore
+            override fun sleeps(): Map<SleepOverlap.Session, Boolean> = sleeps
+            override fun isDeletedWorkout(start: Long, end: Long): Boolean = deletedWorkouts.any { it.overlaps(start, end) }
+            override fun isDeletedSleep(start: Long, end: Long): Boolean = deletedSleeps.any { it.overlaps(start, end) }
         }
+}
+
+private fun column(field: DayField) = when (field) {
+    DayField.STEPS -> "steps"
+    DayField.KCAL -> "active_kcal"
+    DayField.RESTING_HR -> "resting_hr"
+    DayField.AVG_HR -> "avg_hr"
+    DayField.MIN_HR -> "min_hr"
+    DayField.MAX_HR -> "max_hr"
+    DayField.AVG_STRESS -> "avg_stress"
+    DayField.MIN_STRESS -> "min_stress"
+    DayField.MAX_STRESS -> "max_stress"
+    DayField.AVG_SPO2 -> "avg_spo2"
+    DayField.MIN_SPO2 -> "min_spo2"
+    DayField.MAX_SPO2 -> "max_spo2"
+    DayField.STANDING -> "standing_mask"
+    DayField.LOAD_DAY -> "load_day"
+    DayField.LOAD_WEEK -> "load_week"
+    DayField.LOAD_LEVEL -> "load_level"
+    DayField.VITALITY_TOTAL -> "vitality_total"
+    DayField.VITALITY_LOW -> "vitality_low"
+    DayField.VITALITY_MEDIUM -> "vitality_medium"
+    DayField.VITALITY_HIGH -> "vitality_high"
+    DayField.VITALITY_TODAY -> "vitality_today"
+    DayField.VITALITY_SUGGESTED_TYPE -> "vitality_suggest_type"
+    DayField.VITALITY_SUGGESTED_MIN -> "vitality_suggest_min"
 }
 
 /** Reads existing keys and field bitmasks without mutating the database, for dry-run import audit (item 018). */
 fun HealthStore.readImportAuditSnapshot(): ImportAuditSnapshot {
     val db = readableDatabase
     val summaries = HashMap<Long, StoredFields>()
-    db.rawQuery(
-        "SELECT ts, steps, active_kcal, resting_hr, avg_hr, min_hr, max_hr, avg_stress, min_stress, max_stress, " +
-            "avg_spo2, min_spo2, max_spo2, standing_mask, load_day, load_week, load_level, " +
-            "vitality_total, vitality_low, vitality_medium, vitality_high, vitality_suggest_type, vitality_suggest_min FROM summaries",
-        null,
-    ).use { c ->
+    db.rawQuery("SELECT ts, ${DayField.entries.joinToString(transform = ::column)} FROM summaries", null).use { c ->
         while (c.moveToNext()) {
-            var mask = 0
-            if (!c.isNull(1)) mask = mask or MiFitnessImportAudit.SUMMARY_STEPS
-            if (!c.isNull(2)) mask = mask or MiFitnessImportAudit.SUMMARY_KCAL
-            if (!c.isNull(3) || !c.isNull(4) || !c.isNull(5) || !c.isNull(6)) {
-                mask = mask or MiFitnessImportAudit.SUMMARY_HR
-            }
-            if (!c.isNull(7) || !c.isNull(8) || !c.isNull(9)) {
-                mask = mask or MiFitnessImportAudit.SUMMARY_STRESS
-            }
-            if (!c.isNull(10) || !c.isNull(11) || !c.isNull(12)) {
-                mask = mask or MiFitnessImportAudit.SUMMARY_SPO2
-            }
-            if (!c.isNull(13)) mask = mask or MiFitnessImportAudit.SUMMARY_STAND
-            if (!c.isNull(14) || !c.isNull(15) || !c.isNull(16)) {
-                mask = mask or MiFitnessImportAudit.SUMMARY_LOAD
-            }
-            if (!c.isNull(17) || !c.isNull(18) || !c.isNull(19) || !c.isNull(20) || !c.isNull(21) || !c.isNull(22)) {
-                mask = mask or MiFitnessImportAudit.SUMMARY_VITALITY
-            }
-            summaries[c.getLong(0)] = StoredFields(mask, MiFitnessImportAudit.Counts(steps = c.int(1), kcal = c.int(2)))
+            val mask = DayField.entries.fold(0) { mask, field -> if (c.isNull(1 + field.ordinal)) mask else mask or field.bit }
+            val counts = MiFitnessImportAudit.Counts(steps = c.int(1 + DayField.STEPS.ordinal), kcal = c.int(1 + DayField.KCAL.ordinal))
+            summaries[c.getLong(0)] = StoredFields(mask, counts)
         }
     }
     val manualKeys = HashSet<Pair<Long, Int>>()
@@ -237,11 +234,9 @@ fun HealthStore.readImportAuditSnapshot(): ImportAuditSnapshot {
     db.rawQuery("SELECT ts FROM vo2max", null).use { c ->
         while (c.moveToNext()) vo2Times += c.getLong(0)
     }
-    val workoutIntervals = spans(db, WORKOUT_TIMES).map { it.start to it.end }
-    val sleepSessions = db.rawQuery("SELECT start, end_ts, source, score, COALESCE(deep_min, 0) + COALESCE(light_min, 0) + COALESCE(rem_min, 0) FROM sleep", null).use { c ->
-        c.map { ExistingSleep(it.getLong(0), it.getLong(1), rank(it.getInt(2)), !c.isNull(3), it.getInt(4) > 0) }
-    }
-    return ImportAuditSnapshot(summaries, manualKeys, vo2Times, workoutIntervals, sleepSessions, deletedSleeps(db).map { it.start to it.end })
+    val workoutIntervals = spans(db, "SELECT start, end_ts FROM workouts").map { it.start to it.end }
+    val sleeps = db.rawQuery("SELECT $SLEEP_FOR_OVERLAP, s.score FROM sleep s", null).use { c -> c.map { it.overlapSession() to !it.isNull(6) } }.toMap()
+    return ImportAuditSnapshot(summaries, manualKeys, vo2Times, workoutIntervals, sleeps, deletedWorkouts(db), deletedSleeps(db))
 }
 
 /** Looks up what existing minutes hold in chunks <= 500 to stay safely within SQLite parameter limits on API 29+. */

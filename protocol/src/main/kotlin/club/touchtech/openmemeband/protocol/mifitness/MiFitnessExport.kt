@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.mifitness
 
 import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.SleepOverlap
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepSession
@@ -95,6 +96,12 @@ public sealed interface ExportRecord {
 public object MiFitnessExport {
     /** Sleep source code for imported sessions: ranks below anything synced from the band. */
     public const val SLEEP_SOURCE: Int = 100
+
+    /** How a sleep of an export stands against the other records of its time. */
+    public fun overlapOf(sleep: SleepSession): SleepOverlap.Session {
+        val stages = listOf(sleep.deepMin to SleepStage.DEEP, sleep.lightMin to SleepStage.LIGHT, sleep.remMin to SleepStage.REM)
+        return SleepOverlap.Session(sleep.start, sleep.end, rank = 0, staged = stages.any { (told, stage) -> (told ?: sleep.minutes(stage)) > 0 }, imported = true)
+    }
 
     public enum class Table(public val suffix: String) {
         FITNESS_DATA("hlth_center_fitness_data"),

@@ -10,7 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -43,14 +41,16 @@ import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronReading
 import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
+import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.settings.NOBODY_ANSWERS_MS
@@ -223,10 +223,7 @@ private fun VisitStep(pairing: OmronPairing) {
     val model = pairing.model
     val search = rememberOmronWay { pairing.search() }
     ScreenStaysOn(pairing.step != null)
-    Text(
-        stringResource(if (pairing.pairs) model.pick(R.string.omron_pair_scale, R.string.omron_pair_monitor) else R.string.omron_person),
-        Modifier.semantics { heading() }, style = Omb.text.sheetTitle, color = Omb.colors.text,
-    )
+    SheetHead(stringResource(if (pairing.pairs) model.pick(R.string.omron_pair_scale, R.string.omron_pair_monitor) else R.string.omron_person))
     Steps(
         listOfNotNull(
             stringResource(R.string.omron_step_near),
@@ -237,20 +234,20 @@ private fun VisitStep(pairing: OmronPairing) {
             stringResource(R.string.omron_step_accept).takeIf { pairing.pairs },
         ),
     )
-    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         pairing.no?.let { no -> OmronTroubleBanner(no.trouble, no.trouble.why(model, no.name, pairing.pairs)) }
         val step = pairing.step
         if (step != null) OmronVisit(step, model, pairing.pairs, onLeave = { pairing.leave() }) else {
-            PillButton(stringResource(if (pairing.no == null) R.string.omron_search else R.string.band_retry), search, Modifier.fillMaxWidth(), large = true)
+            SheetFoot(stringResource(if (pairing.no == null) R.string.omron_search else R.string.band_retry), search) { Cancel { pairing.close() } }
         }
     }
 }
 
 /** How far a visit to the device is and what the person has to do meanwhile, with the way out of it. */
 @Composable
-internal fun OmronVisit(step: OmronStep, model: OmronModel, pairing: Boolean, onLeave: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+internal fun OmronVisit(step: OmronStep, model: OmronModel, pairing: Boolean, onLeave: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     StatusBanner(Tone.INFO, Indicator.SPINNER, step.title(model), step.todo(model, pairing), null, {})
-    PillButton(stringResource(R.string.cancel), onLeave, Modifier.fillMaxWidth(), PillStyle.TEXT, large = true)
+    Ways { Cancel(onLeave) }
 }
 
 /** The [steps] in the order that they are done. */
@@ -279,10 +276,7 @@ internal fun OmronTroubleBanner(trouble: OmronTrouble, why: String) {
 /** Everybody that the device knows by a number alone, told apart by what they measured last. */
 @Composable
 private fun WhoStep(pairing: OmronPairing, who: OmronEntry.Who) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.omron_who), Modifier.semantics { heading() }, style = Omb.text.sheetTitle, color = Omb.colors.text)
-        Text(stringResource(R.string.omron_who_sub), style = Omb.text.body, color = Omb.colors.textSecondary)
-    }
+    SheetHead(stringResource(R.string.omron_who), stringResource(R.string.omron_who_sub))
     RowGroup {
         who.people.forEach { (person, found) ->
             row { PersonRow(person, found.records.lastOrNull()?.reading, person == pairing.me) { pairing.pick(person) } }

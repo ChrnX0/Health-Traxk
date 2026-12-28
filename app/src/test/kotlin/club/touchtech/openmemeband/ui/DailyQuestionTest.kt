@@ -86,6 +86,39 @@ class DailyQuestionTest : RealUse() {
     }
 
     @Test
+    fun `its card says whether it is asked and when, and changes both`() {
+        start()
+        WristQuestionStore.save(app, Question("q", TEXT, 22 * 60))
+        go(Route.WristQuestions)
+        assertRow("Todo dia às", "22:00")
+        tap("Fazer esta pergunta")
+        assertTrue(await { !WristQuestionStore.questions(app).single().on })
+        // Its hour can be put right before it is asked again.
+        tap("Todo dia às")
+        tap("23 horas")
+        tap("OK")
+        assertTrue(await { WristQuestionStore.questions(app).single().minute == 23 * 60 })
+        tap("Fazer esta pergunta")
+        assertTrue(await { WristQuestionStore.questions(app).single().on })
+    }
+
+    /** The example stood there as the name of the field, and went up over what was typed. */
+    @Test
+    fun `the field of a new question has a name, and an example until something is typed`() {
+        start()
+        go(Route.WristQuestions)
+        assertSees("Por exemplo: tomou a creatina?")
+        type("Pergunta", TEXT)
+        assertGone("Por exemplo: tomou a creatina?")
+        tap("Todo dia às")
+        tap("21 horas")
+        tap("OK")
+        tap("Adicionar a pergunta")
+        assertTrue("${WristQuestionStore.questions(app)}", await { WristQuestionStore.questions(app).map { it.text to it.minute } == listOf(TEXT to 21 * 60) })
+        assertEquals("", typed("Pergunta"))
+    }
+
+    @Test
     fun `asked with the band away, the wrist asks once it is back`() {
         start()
         band.carryAway()

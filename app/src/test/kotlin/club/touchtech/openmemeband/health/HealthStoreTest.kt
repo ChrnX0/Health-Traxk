@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.NightHeart
+import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepReading
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -401,6 +402,24 @@ class HealthStoreTest {
         assertEquals(1, store.stages(sleeps().single { it.start == old + 40_000 }).size)
     }
 
+    /** The file is one that this version can't read, or that was lost. */
+    @Test
+    fun `reading again keeps a night that no file accounts for, with its pulse, breathing and movement`() {
+        val bed = nightStart - 3 * 86_400
+        val up = bed + 8 * 3_600
+        store.putSleep(importedSleep(bed, up).copy(source = 3), listOf(HealthStore.Stage(bed, up, SleepStage.LIGHT)), "lost")
+        store.putHrv(HealthStore.Hrv(bed, up, -10_800, 48.0, 90, 90), "lost")
+        store.putBreathing(HealthStore.Breathing(bed, up, -10_800, 14.5, 13.0, 16.0, 96, 90), "lost")
+        store.putMotion(HealthStore.Motion(bed, up, -10_800, NightMotion(27_600, 300, 92, 3_000)), "lost")
+        sync(night)
+        val before = derived.associateWith(::rows)
+        for (table in listOf("sleep", "sleep_stages", "hrv", "breathing", "sleep_motion")) assertTrue(table, before.getValue(table).isNotEmpty())
+
+        assertEquals(1, reread())
+
+        derived.forEach { assertEquals(it, before[it], rows(it)) }
+    }
+
     @Test
     fun `only exported minute files expire and their readings stay`() {
         sync(night, workoutSummary, details)
@@ -655,12 +674,14 @@ class HealthStoreTest {
     }
 
     @Test
-    fun `an import can bring a deleted night back and reading again keeps it`() {
+    fun `an import doesn't bring a deleted night back`() {
         sync(night)
         store.deleteSleepRange(nightStart, nightStart)
-        store.importBatch { it.sleep(importedSleep(nightStart), emptyList()) }
+        var added = true
+        store.importBatch { added = it.sleep(importedSleep(nightStart), emptyList()) }
+        assertFalse(added)
         reread()
-        assertTrue(sleeps().single().imported)
+        assertEquals(emptyList<HealthStore.Sleep>(), sleeps())
     }
 
     @Test

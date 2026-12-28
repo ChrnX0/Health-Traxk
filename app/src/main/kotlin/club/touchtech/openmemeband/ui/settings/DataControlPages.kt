@@ -8,8 +8,6 @@ import android.os.Build
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
@@ -28,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -54,7 +51,6 @@ import club.touchtech.openmemeband.health.SleepAssistantProvider
 import club.touchtech.openmemeband.health.SleepReferences
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.UsualChanges
-import club.touchtech.openmemeband.health.countSpentRawFiles
 import club.touchtech.openmemeband.protocol.activity.Guidance
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
 import club.touchtech.openmemeband.protocol.activity.Readiness
@@ -65,12 +61,17 @@ import club.touchtech.openmemeband.protocol.data.Retention
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.ui.AppMessages
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.Labelled
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.inLine
@@ -199,13 +200,9 @@ internal fun dateTime(context: Context, millis: Long): String =
 /** Asks before something that can't be taken back. */
 @Composable
 private fun ConfirmSheet(title: String, body: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    OmbSheet(onDismiss = onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = Omb.text.sheetTitle, color = Omb.colors.text)
-            BodyNote(body)
-            PillButton(action, { onDismiss(); onConfirm() }, Modifier.fillMaxWidth(), large = true)
-            PillButton(stringResource(R.string.cancel), onDismiss, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
-        }
+    OmbSheet(onDismiss) {
+        SheetHead(title, body)
+        SheetFoot(action, { onDismiss(); onConfirm() }, erases = true) { Cancel(onDismiss) }
     }
 }
 
@@ -410,36 +407,38 @@ internal fun GuidancePage() {
         item {
             SettingsCard(stringResource(R.string.traxk_guide_morning)) {
                 BodyNote(stringResource(R.string.traxk_guide_morning_sub))
-                ChoiceLabel(stringResource(R.string.traxk_guide_topics))
-                InnerGroup {
-                    Guidance.Topic.entries.forEachIndexed { i, topic ->
-                        val on = topic in morning.topics
-                        if (i > 0) InnerDivider()
-                        InnerSwitch(
-                            stringResource(
-                                when (topic) {
-                                    Guidance.Topic.DURATION -> R.string.traxk_guide_duration
-                                    Guidance.Topic.BEDTIME -> R.string.traxk_guide_bedtime
-                                    Guidance.Topic.COVERAGE -> R.string.traxk_guide_coverage
-                                },
-                            ),
-                            null,
-                            checked = on,
-                            // One topic always stays: with none, the switch for the whole notification is the way.
-                            enabled = !on || morning.topics.size > 1,
-                        ) { wanted -> GuidancePrefs.changeMorning(context) { it.copy(topics = if (wanted) it.topics + topic else it.topics - topic) } }
+                Labelled(stringResource(R.string.traxk_guide_topics)) {
+                    InnerGroup {
+                        Guidance.Topic.entries.forEachIndexed { i, topic ->
+                            val on = topic in morning.topics
+                            if (i > 0) InnerDivider()
+                            InnerSwitch(
+                                stringResource(
+                                    when (topic) {
+                                        Guidance.Topic.DURATION -> R.string.traxk_guide_duration
+                                        Guidance.Topic.BEDTIME -> R.string.traxk_guide_bedtime
+                                        Guidance.Topic.COVERAGE -> R.string.traxk_guide_coverage
+                                    },
+                                ),
+                                null,
+                                checked = on,
+                                // One topic always stays: with none, the switch for the whole notification is the way.
+                                enabled = !on || morning.topics.size > 1,
+                            ) { wanted -> GuidancePrefs.changeMorning(context) { it.copy(topics = if (wanted) it.topics + topic else it.topics - topic) } }
+                        }
                     }
+                    if (morning.topics.size == 1) BodyNote(stringResource(R.string.traxk_guide_one_topic))
                 }
-                if (morning.topics.size == 1) BodyNote(stringResource(R.string.traxk_guide_one_topic))
-                ChoiceLabel(stringResource(R.string.traxk_guide_frequency))
-                ChoicePills(
-                    listOf(
-                        Guidance.Frequency.DAILY to stringResource(R.string.traxk_guide_daily),
-                        Guidance.Frequency.WEEKDAYS to stringResource(R.string.traxk_guide_weekdays),
-                        Guidance.Frequency.CHANGES to stringResource(R.string.traxk_guide_changes),
-                    ),
-                    morning.frequency,
-                ) { frequency -> GuidancePrefs.changeMorning(context) { it.copy(frequency = frequency) } }
+                Labelled(stringResource(R.string.traxk_guide_frequency)) {
+                    ChoicePills(
+                        listOf(
+                            Guidance.Frequency.DAILY to stringResource(R.string.traxk_guide_daily),
+                            Guidance.Frequency.WEEKDAYS to stringResource(R.string.traxk_guide_weekdays),
+                            Guidance.Frequency.CHANGES to stringResource(R.string.traxk_guide_changes),
+                        ),
+                        morning.frequency,
+                    ) { frequency -> GuidancePrefs.changeMorning(context) { it.copy(frequency = frequency) } }
+                }
                 InnerGroup {
                     InnerSwitch(stringResource(R.string.traxk_guide_short), null, morning.short) { short ->
                         GuidancePrefs.changeMorning(context) { it.copy(short = short) }
@@ -459,18 +458,19 @@ internal fun GuidancePage() {
                     ),
                     tone,
                 ) { GuidancePrefs.setTone(context, it) }
-                ChoiceLabel(stringResource(R.string.traxk_guide_providers))
-                if (choices.isEmpty()) BodyNote(stringResource(R.string.traxk_guide_providers_none))
-                choices.forEach { (task, choice) ->
-                    BodyNote(
-                        stringResource(
-                            if (task == GuidancePrefs.Task.SLEEP) R.string.traxk_guide_task_sleep else R.string.traxk_guide_task_second,
-                            choice.provider.label, choice.model,
-                        ),
-                    )
-                }
-                if (choices.isNotEmpty()) {
-                    PillButton(stringResource(R.string.traxk_guide_forget), { GuidancePrefs.forgetChoices(context) }, Modifier.inLine(), style = PillStyle.TEXT)
+                Labelled(stringResource(R.string.traxk_guide_providers)) {
+                    if (choices.isEmpty()) BodyNote(stringResource(R.string.traxk_guide_providers_none))
+                    choices.forEach { (task, choice) ->
+                        BodyNote(
+                            stringResource(
+                                if (task == GuidancePrefs.Task.SLEEP) R.string.traxk_guide_task_sleep else R.string.traxk_guide_task_second,
+                                choice.provider.label, choice.model,
+                            ),
+                        )
+                    }
+                    if (choices.isNotEmpty()) {
+                        PillButton(stringResource(R.string.traxk_guide_forget), { GuidancePrefs.forgetChoices(context) }, Modifier.inLine(), style = PillStyle.TEXT)
+                    }
                 }
             }
         }
@@ -597,18 +597,20 @@ private fun PersonalAlertsCard() {
         }
         if (choices.kinds.isNotEmpty()) {
             if (!allowed) BodyNote(stringResource(R.string.traxk_alert_need_perm))
-            ChoiceLabel(stringResource(R.string.traxk_alert_days))
-            ChoicePills(PersonalAlerts.DAY_CHOICES.map { it to stringResource(R.string.traxk_alert_days_n, it) }, choices.days) { days ->
-                save { it.copy(days = days) }
-            }
-            ChoiceLabel(stringResource(R.string.traxk_alert_quiet))
-            InnerGroup {
-                TimePickRow(stringResource(R.string.traxk_alert_quiet_from), DayTime(choices.quietFrom / 60, choices.quietFrom % 60)) { time ->
-                    save { it.copy(quietFrom = time.hour * 60 + time.minute) }
+            Labelled(stringResource(R.string.traxk_alert_days)) {
+                ChoicePills(PersonalAlerts.DAY_CHOICES.map { it to stringResource(R.string.traxk_alert_days_n, it) }, choices.days) { days ->
+                    save { it.copy(days = days) }
                 }
-                InnerDivider()
-                TimePickRow(stringResource(R.string.traxk_alert_quiet_until), DayTime(choices.quietUntil / 60, choices.quietUntil % 60)) { time ->
-                    save { it.copy(quietUntil = time.hour * 60 + time.minute) }
+            }
+            Labelled(stringResource(R.string.traxk_alert_quiet)) {
+                InnerGroup {
+                    TimePickRow(stringResource(R.string.traxk_alert_quiet_from), DayTime(choices.quietFrom / 60, choices.quietFrom % 60)) { time ->
+                        save { it.copy(quietFrom = time.hour * 60 + time.minute) }
+                    }
+                    InnerDivider()
+                    TimePickRow(stringResource(R.string.traxk_alert_quiet_until), DayTime(choices.quietUntil / 60, choices.quietUntil % 60)) { time ->
+                        save { it.copy(quietUntil = time.hour * 60 + time.minute) }
+                    }
                 }
             }
         }
@@ -667,13 +669,12 @@ internal fun PreferencesImportRow() {
             PreferencesTransfer.cancel(context)
         }
         OmbSheet(onDismiss = cancel) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.traxk_prefs_import), style = Omb.text.sheetTitle, color = Omb.colors.text)
-                BodyNote(stringResource(R.string.restore_confirm_from, dateTime(context, summary.createdAt), summary.versionName))
-                BodyNote(stringResource(R.string.traxk_prefs_confirm))
-                PillButton(stringResource(R.string.restore_confirm_button), { PreferencesTransfer.confirmAndRestart(context) }, Modifier.fillMaxWidth(), large = true)
-                PillButton(stringResource(R.string.cancel), cancel, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
-            }
+            SheetHead(
+                stringResource(R.string.traxk_prefs_import),
+                stringResource(R.string.restore_confirm_from, dateTime(context, summary.createdAt), summary.versionName),
+                stringResource(R.string.traxk_prefs_confirm),
+            )
+            SheetFoot(stringResource(R.string.restore_confirm_button), { PreferencesTransfer.confirmAndRestart(context) }) { Cancel(cancel) }
         }
     }
 }

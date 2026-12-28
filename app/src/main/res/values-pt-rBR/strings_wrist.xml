@@ -9,8 +9,10 @@
     <string name="wrist_title">Perguntas no pulso</string>
     <string name="wrist_row_sub">Uma pergunta por dia, respondida com um toque</string>
     <string name="wrist_new">Nova pergunta</string>
-    <string name="wrist_text">Por exemplo: tomou a creatina?</string>
-    <string name="wrist_every_day">Todo dia às %1$s</string>
+    <string name="wrist_text">Pergunta</string>
+    <string name="wrist_example">Por exemplo: tomou a creatina?</string>
+    <string name="wrist_ask">Fazer esta pergunta</string>
+    <string name="wrist_every_day">Todo dia às</string>
     <string name="wrist_add">Adicionar a pergunta</string>
     <string name="wrist_already">Você já tem esta pergunta.</string>
     <string name="wrist_yes">Sim</string>

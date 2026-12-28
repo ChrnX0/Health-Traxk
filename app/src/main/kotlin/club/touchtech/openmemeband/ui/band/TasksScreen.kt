@@ -51,7 +51,9 @@ import club.touchtech.openmemeband.protocol.features.TaskDraft
 import club.touchtech.openmemeband.protocol.features.TaskRepeat
 import club.touchtech.openmemeband.protocol.features.Tasks
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Chevron
+import club.touchtech.openmemeband.ui.components.Delete
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.OmbDialog
@@ -64,6 +66,8 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
@@ -387,8 +391,28 @@ private fun TaskEditorSheet(
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
+    fun draft(): TaskDraft {
+        if (!remind) return TaskDraft(title.trim(), null, TaskRepeat.NO_TIME, 0)
+        var day = date
+        // Weekly: start on the first chosen weekday, so the band doesn't also ring on a day not picked.
+        if (repeat == TaskRepeat.WEEKLY) {
+            while (days and day.dayOfWeek.bit() == 0) day = day.plusDays(1)
+        }
+        val mode = if (repeat == TaskRepeat.WEEKLY && days and ALL_DAYS == ALL_DAYS) TaskRepeat.DAILY else repeat
+        return TaskDraft(
+            title = title.trim(),
+            start = day.atTime(LocalTime.of(time.hour, time.minute)).atZone(zone).toInstant(),
+            repeat = mode,
+            days = when (mode) {
+                TaskRepeat.WEEKLY -> days and ALL_DAYS
+                TaskRepeat.OTHER -> task?.days ?: 0
+                else -> 0
+            },
+        )
+    }
+
     OmbSheet(onDismiss) {
-        Text(stringResource(if (task == null) R.string.band_task_new else R.string.band_task_edit), style = BandType.sheetTitle, color = c.text)
+        SheetHead(stringResource(if (task == null) R.string.band_task_new else R.string.band_task_edit))
         OmbField(
             stringResource(R.string.band_task_field), title, { title = it }, max = titleMax,
             hint = if (nameless) stringResource(R.string.band_task_needs_title) else "${title.length}\u00A0/ $titleMax",
@@ -404,7 +428,7 @@ private fun TaskEditorSheet(
                 },
             )
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionTitle(stringResource(R.string.band_repeat), Modifier.padding(top = 0.dp))
+                SectionTitle(stringResource(R.string.band_repeat))
                 WideSegmented(
                     listOf(
                         TaskRepeat.ONCE to stringResource(R.string.alarms_once),
@@ -420,36 +444,13 @@ private fun TaskEditorSheet(
             }
         }
         if (task != null && task.checklistItems > 0) Footnote(stringResource(R.string.band_task_checklist_note))
-        SheetActions(
-            onDelete = if (task != null) ({ confirmDelete = true }) else null,
-            onCancel = onDismiss,
-            saveEnabled = !nameless && (!remind || repeat != TaskRepeat.WEEKLY || days and ALL_DAYS != 0),
-            onSave = {
-                if (!remind) {
-                    onSave(TaskDraft(title.trim(), null, TaskRepeat.NO_TIME, 0))
-                    return@SheetActions
-                }
-                var day = date
-                // Weekly: start on the first chosen weekday, so the band doesn't also ring on a day not picked.
-                if (repeat == TaskRepeat.WEEKLY) {
-                    while (days and day.dayOfWeek.bit() == 0) day = day.plusDays(1)
-                }
-                val weeklyAll = repeat == TaskRepeat.WEEKLY && days and ALL_DAYS == ALL_DAYS
-                val mode = if (weeklyAll) TaskRepeat.DAILY else repeat
-                onSave(
-                    TaskDraft(
-                        title = title.trim(),
-                        start = day.atTime(LocalTime.of(time.hour, time.minute)).atZone(zone).toInstant(),
-                        repeat = mode,
-                        days = when (mode) {
-                            TaskRepeat.WEEKLY -> days and ALL_DAYS
-                            TaskRepeat.OTHER -> task?.days ?: 0
-                            else -> 0
-                        },
-                    ),
-                )
-            },
-        )
+        SheetFoot(
+            stringResource(R.string.band_save_to_band), { onSave(draft()) },
+            enabled = !nameless && (!remind || repeat != TaskRepeat.WEEKLY || days and ALL_DAYS != 0),
+        ) {
+            if (task != null) Delete { confirmDelete = true }
+            Cancel(onDismiss)
+        }
     }
 
     if (pickingDate) PickDateDialog(date, { date = it }, { pickingDate = false })

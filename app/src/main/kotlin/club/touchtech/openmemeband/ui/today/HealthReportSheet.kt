@@ -46,18 +46,25 @@ import club.touchtech.openmemeband.health.alerts
 import club.touchtech.openmemeband.protocol.activity.AlertEpisode
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.ChoicePills
+import club.touchtech.openmemeband.ui.components.Labelled
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
-import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.pressure.PressureAsked
 import club.touchtech.openmemeband.ui.pressure.PressureReport
 import club.touchtech.openmemeband.ui.pressure.pressures
+import club.touchtech.openmemeband.ui.settings.BodyNote
+import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
 import java.text.NumberFormat
@@ -244,11 +251,11 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
     }
 
     OmbSheet(onDismiss) {
-        Text(stringResource(if (pressure == null) R.string.phase9_report_title else R.string.bp_report_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
         val reviewed = preview
+        val intro = stringResource(if (pressure == null) R.string.phase9_report_intro else R.string.bp_report_intro)
+        SheetHead(stringResource(if (pressure == null) R.string.phase9_report_title else R.string.bp_report_title), intro.takeIf { reviewed == null })
         if (reviewed == null) {
-            Text(stringResource(if (pressure == null) R.string.phase9_report_intro else R.string.bp_report_intro), style = Omb.text.body, color = Omb.colors.textSecondary)
-            if ((includeSleep && nights == null) || (includeWorkouts && workouts == null)) Text(stringResource(R.string.phase9_report_loading), style = Omb.text.body, color = Omb.colors.textSecondary)
+            if ((includeSleep && nights == null) || (includeWorkouts && workouts == null)) BodyNote(stringResource(R.string.phase9_report_loading))
             ChoicePills((if (pressure == null) listOf(7, 30) else listOf(7, 30, 90)).map { it to stringResource(R.string.phase9_report_days, it) }, days) {
                 days = it
                 excludedNights = emptySet()
@@ -274,7 +281,7 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
                     val dates = nights.orEmpty().map { it.session }.byDay(currentZone()).filter { !it.main.nap }.map { it.date }
                         .filter { it in first..today }.sortedDescending()
                     if (dates.isEmpty()) {
-                        Text(stringResource(R.string.phase9_report_no_nights), style = Omb.text.body, color = Omb.colors.textSecondary)
+                        BodyNote(stringResource(R.string.phase9_report_no_nights))
                     } else {
                         RowGroup {
                             dates.forEach { date ->
@@ -293,8 +300,8 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
             if (includeNoticed) FieldChips(stringResource(R.string.occ_report), BandAlertKind.entries, noticedKinds, { it.label }) { noticedKinds = it }
             val medicine = stringResource(R.string.bp_report_medicine).takeIf { includePressure }
             OmbField(stringResource(R.string.phase9_report_context), note, { note = it }, hint = medicine, max = 500, breaks = true)
-            Text(stringResource(R.string.phase9_report_privacy), style = Omb.text.body, color = Omb.colors.textSecondary)
-            PillButton(
+            BodyNote(stringResource(R.string.phase9_report_privacy))
+            SheetFoot(
                 stringResource(R.string.phase9_report_review),
                 {
                     preparing = true
@@ -303,16 +310,15 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
                         preparing = false
                     }
                 },
-                Modifier.fillMaxWidth(), large = true,
                 enabled = !preparing && (includeSleep || includeWorkouts || includePressure || withReadings || withNoticed || includeDiary) &&
                     (!includeSleep || nights != null) && (!includeWorkouts || workouts != null),
-            )
+            ) { Cancel(onDismiss) }
         } else {
             Text(stringResource(R.string.phase9_report_preview), style = Omb.text.cardTitle, color = Omb.colors.text)
-            ReportText(reviewed)
-            if (error) Text(stringResource(R.string.phase9_report_error), style = Omb.text.body, color = Omb.colors.textSecondary)
+            SettingsCard(null) { ReportText(reviewed) }
+            if (error) BodyNote(stringResource(R.string.phase9_report_error), error = true)
             val guardExport = rememberSensitiveExport()
-            PillButton(stringResource(R.string.phase9_report_share), {
+            SheetFoot(stringResource(R.string.phase9_report_share), {
                 guardExport {
                     sharing = true
                     error = false
@@ -321,8 +327,12 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
                         finally { sharing = false }
                     }
                 }
-            }, Modifier.fillMaxWidth(), large = true, enabled = !sharing)
-            PillButton(stringResource(R.string.phase9_report_edit), { preview = null; error = false }, Modifier.fillMaxWidth(), style = PillStyle.TONAL, enabled = !sharing)
+            }, enabled = !sharing) {
+                WayOut(stringResource(R.string.phase9_report_edit), enabled = !sharing) {
+                    preview = null
+                    error = false
+                }
+            }
         }
     }
 }
@@ -385,14 +395,11 @@ private fun HealthStore.Workout.localDate(): LocalDate {
 
 /** What goes into a section's lines: any of [options], or none. */
 @Composable
-private fun <T> FieldChips(title: String, options: List<T>, chosen: Set<T>, label: (T) -> Int, onChange: (Set<T>) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = Omb.text.rowTitle, color = Omb.colors.text)
-        Options {
-            options.forEach { option ->
-                val on = option in chosen
-                OptionPill(stringResource(label(option)).firstInText(), on, Pick.ANY) { onChange(if (on) chosen - option else chosen + option) }
-            }
+private fun <T> FieldChips(title: String, options: List<T>, chosen: Set<T>, label: (T) -> Int, onChange: (Set<T>) -> Unit) = Labelled(title) {
+    Options {
+        options.forEach { option ->
+            val on = option in chosen
+            OptionPill(stringResource(label(option)).firstInText(), on, Pick.ANY) { onChange(if (on) chosen - option else chosen + option) }
         }
     }
 }

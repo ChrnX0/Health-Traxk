@@ -1,7 +1,11 @@
 package club.touchtech.openmemeband.protocol.mifitness
 
 import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.SleepOverlap
 import club.touchtech.openmemeband.protocol.activity.SleepSession
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.Category
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.CategoryCount
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.DayField
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -14,10 +18,10 @@ class MiFitnessImportAuditTest {
         private val manual: Set<Pair<Long, Int>> = emptySet(),
         private val vo2: Set<Long> = emptySet(),
         private val workouts: List<Pair<Long, Long>> = emptyList(),
-        private val coveredSleeps: List<Pair<Long, Long>> = emptyList(),
-        private val sleepScores: Map<Long, Boolean> = emptyMap(),
+        private val sleeps: Map<SleepOverlap.Session, Boolean> = emptyMap(),
         private val minuteCounts: Map<Long, MiFitnessImportAudit.Counts> = emptyMap(),
         private val summaryCounts: Map<Long, MiFitnessImportAudit.Counts> = emptyMap(),
+        private val deleted: List<Pair<Long, Long>> = emptyList(),
     ) : MiFitnessImportAudit.ExistingLookup {
         override fun minuteFieldMask(time: Long): Int = minutes[time] ?: 0
         override fun summaryFieldMask(dayStart: Long): Int = summaries[dayStart] ?: 0
@@ -27,17 +31,20 @@ class MiFitnessImportAuditTest {
         override fun hasVo2Max(time: Long): Boolean = time in vo2
         override fun hasOverlappingWorkout(start: Long, end: Long): Boolean =
             workouts.any { it.first < end && it.second > start }
-        override fun hasCoveredSleep(start: Long, end: Long): Boolean =
-            coveredSleeps.any { it.first < end && it.second > start }
-        override fun sleepScoreState(bedtime: Long): Boolean? = sleepScores[bedtime]
+        override fun sleeps() = sleeps
+        override fun isDeletedWorkout(start: Long, end: Long): Boolean = deleted.any { it.first < end && it.second > start }
+        override fun isDeletedSleep(start: Long, end: Long): Boolean = isDeletedWorkout(start, end)
     }
+
+    /** A night that the band sent. */
+    private fun band(start: Long, end: Long) = SleepOverlap.Session(start, end, rank = 1, staged = true)
 
     @Test
     fun `a larger count than the stored one is worth importing`() {
         val steps = MiFitnessImportAudit.MINUTE_STEPS
         val existing = FakeLookup(
             minutes = mapOf(60L to steps, 120L to steps),
-            summaries = mapOf(0L to MiFitnessImportAudit.SUMMARY_STEPS),
+            summaries = mapOf(0L to DayField.STEPS.bit),
             minuteCounts = mapOf(60L to MiFitnessImportAudit.Counts(steps = 40), 120L to MiFitnessImportAudit.Counts(steps = 90)),
             summaryCounts = mapOf(0L to MiFitnessImportAudit.Counts(steps = 1_200)),
         )
@@ -47,10 +54,11 @@ class MiFitnessImportAuditTest {
         acc.inspect(ExportRecord.Minute(time = 120L, steps = 90))
         acc.inspect(ExportRecord.Daily(dayAnchor = 0L, steps = 8_412))
         acc.inspect(ExportRecord.Daily(dayAnchor = 0L, steps = 900))
+        acc.inspect(ExportRecord.Daily(dayAnchor = 0L, steps = 8_412)) // the same again
 
         val counts = acc.build(MiFitnessExport.Stats()).categories.associate { it.category to (it.pending to it.duplicate) }
         assertEquals(
-            mapOf(MiFitnessImportAudit.Category.MINUTES to (1 to 2), MiFitnessImportAudit.Category.DAILY_SUMMARIES to (1 to 1)),
+            mapOf(MiFitnessImportAudit.Category.MINUTES to (1 to 2), MiFitnessImportAudit.Category.DAILY_SUMMARIES to (1 to 2)),
             counts,
         )
     }
@@ -73,12 +81,11 @@ class MiFitnessImportAuditTest {
     fun `classifies pending, duplicates, order-independent sleep scores, and incompatible rows`() {
         val existing = FakeLookup(
             minutes = mapOf(1_000L to MiFitnessImportAudit.MINUTE_STEPS),
-            summaries = mapOf(0L to MiFitnessImportAudit.SUMMARY_STEPS),
+            summaries = mapOf(0L to DayField.STEPS.bit),
             manual = setOf(2_000L to ManualKind.SPO2.ordinal),
             vo2 = setOf(3_000L),
             workouts = listOf(5_000L to 5_600L),
-            coveredSleeps = listOf(10_000L to 20_000L),
-            sleepScores = mapOf(10_000L to true, 30_000L to false),
+            sleeps = mapOf(band(10_000L, 20_000L) to true, band(30_000L, 35_000L) to false),
         )
         val acc = MiFitnessImportAudit.Accumulator(existing) { anchor -> (anchor / 86_400L) * 86_400L }
         acc.recordTableFound()
@@ -165,6 +172,74 @@ class MiFitnessImportAuditTest {
         assertEquals(2 * year + year / 2, minutes.pending)
         assertEquals(year + year / 2, minutes.duplicate)
         assertTrue(kept < 20, "a year of minutes kept $kept MB")
+    }
+
+    /** Neither new nor in the app: it was, until somebody took it out. */
+    @Test
+    fun `what was deleted here is left out`() {
+        val acc = MiFitnessImportAudit.Accumulator(FakeLookup(sleeps = mapOf(band(50_000L, 60_000L) to false), deleted = listOf(6_000L to 6_600L, 40_000L to 65_000L))) { it }
+        acc.inspect(ExportRecord.Workout(6_000L, 6_600L, -10_800, 1, 1, 600, 1000, 100, 140, 160, 120, 1000, 360, 160, 10, 10, 20, 2.1))
+        acc.inspect(sleep(41_000L, 49_000L))
+        acc.inspect(sleep(50_000L, 60_000L)) // another one of the same hours is here
+        acc.inspect(sleep(70_000L, 80_000L))
+
+        val report = acc.build(MiFitnessExport.Stats().apply { rows = 4 })
+        assertEquals(listOf(1, 1, 2), listOf(report.pendingRecords, report.duplicateRecords, report.incompatibleRecords))
+        assertEquals(listOf(MiFitnessImportAudit.CategoryCount(MiFitnessImportAudit.Category.SLEEP, pending = 1, duplicate = 1)), report.categories)
+    }
+
+    @Test
+    fun `a day is offered each figure it lacks, whatever others it has`() {
+        val rows = listOf(
+            ExportRecord.Daily(0, steps = 1), ExportRecord.Daily(0, kcal = 1),
+            ExportRecord.Daily(0, restingHr = 1), ExportRecord.Daily(0, avgHr = 1), ExportRecord.Daily(0, minHr = 1), ExportRecord.Daily(0, maxHr = 1),
+            ExportRecord.Daily(0, avgStress = 1), ExportRecord.Daily(0, minStress = 1), ExportRecord.Daily(0, maxStress = 1),
+            ExportRecord.Daily(0, avgSpo2 = 1), ExportRecord.Daily(0, minSpo2 = 1), ExportRecord.Daily(0, maxSpo2 = 1), ExportRecord.Daily(0, standHours = 1),
+            ExportRecord.Daily(0, loadDay = 1), ExportRecord.Daily(0, loadWeek = 1), ExportRecord.Daily(0, loadLevel = 1),
+            ExportRecord.Daily(0, vitalityTotal = 1), ExportRecord.Daily(0, vitalityLow = 1), ExportRecord.Daily(0, vitalityMedium = 1),
+            ExportRecord.Daily(0, vitalityHigh = 1), ExportRecord.Daily(0, vitalitySuggestedType = 1), ExportRecord.Daily(0, vitalitySuggestedMin = 1),
+        )
+        fun pending(row: ExportRecord.Daily, stored: Int): Boolean {
+            val existing = FakeLookup(summaries = mapOf(0L to stored), summaryCounts = mapOf(0L to MiFitnessImportAudit.Counts(steps = 1, kcal = 1)))
+            return MiFitnessImportAudit.Accumulator(existing) { 0L }.also { it.inspect(row) }.build(MiFitnessExport.Stats()).hasPending
+        }
+        val all = DayField.entries.fold(0) { mask, field -> mask or field.bit }
+        assertEquals(all, rows.fold(0) { mask, row -> mask or MiFitnessImportAudit.summaryFieldMask(row) }, "a row for each figure")
+        for (row in rows) {
+            assertFalse(pending(row, all), "$row")
+            for (other in rows - row) assertTrue(pending(row, MiFitnessImportAudit.summaryFieldMask(other)), "$row, and the day has $other")
+        }
+    }
+
+    private fun counts(existing: FakeLookup, vararg records: ExportRecord) =
+        MiFitnessImportAudit.Accumulator(existing) { it }.also { records.forEach(it::inspect) }.build(MiFitnessExport.Stats()).categories
+
+    @Test
+    fun `of several records of one night one is offered, whatever their order, and none once it is there`() {
+        val records = listOf(sleep(2_000, 30_000), sleep(1_000, 30_000), sleep(1_000, 29_000))
+        for (order in listOf(records, records.reversed(), records.drop(1) + records.take(1))) {
+            assertEquals(listOf(CategoryCount(Category.SLEEP, pending = 1, duplicate = 2)), counts(FakeLookup(), *order.toTypedArray()))
+            val best = mapOf(MiFitnessExport.overlapOf(sleep(1_000, 30_000).session) to false)
+            assertEquals(listOf(CategoryCount(Category.SLEEP, pending = 0, duplicate = 3)), counts(FakeLookup(sleeps = best), *order.toTypedArray()))
+        }
+    }
+
+    @Test
+    fun `a night that is here without a score gains the one of its record, once`() {
+        val here = FakeLookup(sleeps = mapOf(band(1_000, 30_000) to false, band(50_000, 80_000) to true))
+        val again = arrayOf(sleep(1_000, 30_000, score = 80), sleep(1_000, 29_000, score = 81), sleep(50_000, 80_000, score = 82))
+        assertEquals(listOf(CategoryCount(Category.SLEEP, pending = 1, duplicate = 2)), counts(here, *again))
+        val row = ExportRecord.SleepScore(bedtime = 1_000, score = 83)
+        assertEquals(listOf(CategoryCount(Category.SLEEP, pending = 1, duplicate = 2), CategoryCount(Category.SLEEP_SCORES, pending = 0, duplicate = 1)), counts(here, row, *again))
+    }
+
+    @Test
+    fun `a longer record of a night takes over the score of the one in its place`() {
+        val here = FakeLookup(sleeps = mapOf(MiFitnessExport.overlapOf(sleep(1_000, 29_000).session) to true))
+        assertEquals(
+            listOf(CategoryCount(Category.SLEEP, pending = 1, duplicate = 0), CategoryCount(Category.SLEEP_SCORES, pending = 0, duplicate = 1)),
+            counts(here, sleep(1_000, 30_000), ExportRecord.SleepScore(bedtime = 1_000, score = 83)),
+        )
     }
 
     @Test

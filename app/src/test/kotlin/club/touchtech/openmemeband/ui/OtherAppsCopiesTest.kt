@@ -64,6 +64,18 @@ class OtherAppsCopiesTest : WholeTexts() {
         await { store.externalCounts() == copies }
     }
 
+    /** Once Android had closed the app, it no longer said how old they are. */
+    @Test
+    fun `with Health Connect off the page still says when they were read`() {
+        val read = System.currentTimeMillis() / 1000 - 3 * 86_400
+        store.putExternal(listOf(ExternalRow("p", "pressure", read, read, null, 121.0, 78.0, app = "com.cuff")), 1)
+        store.finishExternal("pressure", 0, 1, ExternalRead("token", HealthConnectAccess(app).installation, history = false, at = read))
+        open(width = 384)
+        go(PAGE)
+        assertSees("Apagar estas cópias")
+        assertSees("Última leitura: há 3 dias")
+    }
+
     @Test
     fun `the row and its question are whole at every letter size`() {
         val t = at(7, 10, today.minusDays(1))

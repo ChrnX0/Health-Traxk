@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.DelayClock
@@ -176,6 +177,33 @@ class LiveStreamTest : RealUse() {
         band.carryAway()
         assertTrue("still there: ${texts()}", await { !sees("88 bpm") })
         assertSees("Parar")
+    }
+
+    /** Up to a minute with the eyes on one number. What was pressed stays under the finger, and only what was asked for is kept. */
+    @Test
+    fun `a minute at rest can be stopped, begun again, kept and deleted`() {
+        loggedIn()
+        tap("Medir em repouso")
+        tap("Deitado(a)")
+        val begin = find("Começar", ::inFront) { SemanticsActions.OnClick in it.config }.boundsInRoot
+        tap("Começar")
+        assertTrue("${texts()}", await { sees("Segundos com leitura: 3") })
+        assertEquals("what was pressed went away", listOf(begin), inFront().filter { words(it) == "Começar" }.map { it.boundsInRoot })
+        tap("Cancelar")
+        assertSees("Segundos com leitura: 0")
+        tap("Começar")
+        pass(Duration.ofSeconds(62))
+        assertSees("Em repouso: 88 bpm · de 88 a 88 bpm")
+        tap("Recomeçar")
+        assertSees("0 de 60 segundos")
+        tap("Começar")
+        pass(Duration.ofSeconds(62))
+        tap("Salvar a medição")
+        assertSees("Deitado(a) · 88 bpm, de 88 a 88")
+        tap("Excluir a medição salva")
+        assertGone("Última medição")
+        tap("Cancelar")
+        assertGone("Postura")
     }
 
     @Test

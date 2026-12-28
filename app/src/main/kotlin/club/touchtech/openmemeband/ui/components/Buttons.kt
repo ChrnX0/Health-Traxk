@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.ui.components
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.Button as MaterialButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.TextButton as MaterialTextButton
 import androidx.compose.runtime.Composable
@@ -42,8 +41,3 @@ internal fun Modifier.intoGaps(side: Dp, height: Dp) = layout { part, constraint
     val placed = part.measure(constraints.offset(2 * beside, 2 * over))
     layout(placed.width - 2 * beside, placed.height - 2 * over) { placed.place(-beside, -over) }
 }
-
-/** Material's filled button, with the same ends as [TextButton]. */
-@Composable
-fun Button(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) =
-    MaterialButton(onClick, modifier, enabled, shape = OmbShapes.button, content = content)

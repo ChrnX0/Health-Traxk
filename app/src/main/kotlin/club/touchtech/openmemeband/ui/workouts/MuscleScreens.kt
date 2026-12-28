@@ -58,11 +58,12 @@ import club.touchtech.openmemeband.ui.components.OptionPill
 import club.touchtech.openmemeband.ui.components.Options
 import club.touchtech.openmemeband.ui.components.PageCards
 import club.touchtech.openmemeband.ui.components.Pick
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WayOut
+import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
@@ -228,11 +229,8 @@ private fun MuscleSheet(muscle: Muscle, weeks: List<MuscleSets.Week>, first: Loc
     val charted = List(CHARTED_WEEKS) { i -> first.minusWeeks(CHARTED_WEEKS - 1L - i) }.map { day -> weeks.firstOrNull { it.window.start == day } }
     val got = charted.last()?.of(muscle)
     val none = if (first == weeks.last().window.start) R.string.muscle_none_this else R.string.muscle_none_that
-    Column(Modifier.saidAsOne(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        WholeText(stringResource(name(muscle)), style = Omb.text.sheetTitle, color = c.text, modifier = Modifier.semantics { heading() })
-        Text(dateRange(first, Period.WEEK.endOf(first)), style = Omb.text.rowSub, color = c.textSecondary)
-        Text(got?.let { sets(it.halves) } ?: stringResource(none), Modifier.padding(top = 12.dp), style = Omb.text.figureL, color = c.text)
-    }
+    SheetHead(stringResource(name(muscle)), dateRange(first, Period.WEEK.endOf(first)))
+    WholeText(got?.let { sets(it.halves) } ?: stringResource(none), Omb.text.figureL, c.text)
     if (charted.count { it?.of(muscle) != null } > 1) MuscleWeeks(muscle, charted, first)
     if (got != null) RowGroup {
         got.main.forEach { row { Gave(it, whole = true, onExercise) } }
@@ -317,24 +315,25 @@ internal fun ExerciseMusclesSheet(name: String, onDismiss: () -> Unit) {
         val none = listOfNotNull(stringResource(R.string.muscle_counts_none), wouldBe).joinToString(" ")
         // What was said stays true once the person has said more.
         val untouched = stringResource(if (fromName != null) R.string.muscle_from_name else R.string.muscle_not_known)
-        WholeText(name, style = Omb.text.sheetTitle, color = c.text, modifier = Modifier.semantics { heading() })
         val says = when {
             taken.said && taken.trained == NOTHING -> none
             taken.said && wouldBe != null -> wouldBe
             else -> untouched
         }
-        // Room for the longest of them, or the chips would move under the finger as one takes the place of another.
-        Box {
-            listOfNotNull(none, wouldBe, untouched).forEach { Text(it, Modifier.alpha(0f).clearAndSetSemantics {}, style = Omb.text.body) }
-            Text(says, style = Omb.text.body, color = c.textSecondary)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SheetHead(name)
+            // Room for the longest of them, or the chips would move under the finger as one takes the place of another.
+            Box {
+                listOfNotNull(none, wouldBe, untouched).forEach { Text(it, Modifier.alpha(0f).clearAndSetSemantics {}, style = Omb.text.body) }
+                Text(says, style = Omb.text.body, color = c.textSecondary)
+            }
         }
         val trained = taken.trained ?: NOTHING
         Choice(R.string.muscle_main, R.string.muscle_main_note, trained.main) { m -> ExerciseMusclesStore.change(context, name) { it.toggled(m, helps = false) } }
         Choice(R.string.muscle_help, R.string.muscle_help_note, trained.help) { m -> ExerciseMusclesStore.change(context, name) { it.toggled(m, helps = true) } }
-        if (taken.said) {
-            PillButton(stringResource(R.string.muscle_undo), { ExerciseMusclesStore.undo(context, name) }, style = PillStyle.TEXT)
-        } else {
-            PillButton(stringResource(R.string.muscle_none_of_them), { ExerciseMusclesStore.change(context, name) { NOTHING } }, style = PillStyle.TEXT)
+        Ways {
+            if (taken.said) WayOut(stringResource(R.string.muscle_undo)) { ExerciseMusclesStore.undo(context, name) }
+            else WayOut(stringResource(R.string.muscle_none_of_them)) { ExerciseMusclesStore.change(context, name) { NOTHING } }
         }
     }
 }

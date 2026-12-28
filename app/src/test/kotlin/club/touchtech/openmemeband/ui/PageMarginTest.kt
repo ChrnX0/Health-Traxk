@@ -12,7 +12,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.RepGoalsStore
+import club.touchtech.openmemeband.health.WristQuestionStore
 import club.touchtech.openmemeband.health.putOmron
+import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.ui.nav.Metric
@@ -355,6 +357,7 @@ class PageMarginTest : WholeTexts() {
     @Test
     fun `so do those of Controle and of the settings`() {
         used()
+        WristQuestionStore.save(app, WristQuestions.Question("q", "Tomou café depois das 14:00?", 22 * 60))
         lookAt(CONTROL_PAGES, "on the page" to 70, "text buttons" to 12, "in several lines" to 140, "wide buttons" to 12, "fields" to 3)
     }
 
