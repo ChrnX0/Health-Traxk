@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A strength workout is one session: going on with the one under way, and joining two that were one. -->
+<resources>
+    <string name="going_title">Session in progress</string>
+    <string name="going_since">Since %1$s</string>
+    <string name="going_last">last set at %1$s</string>
+    <string name="going_continue">Continue</string>
+    <string name="going_sets">Add sets</string>
+    <string name="join_with">Join with the session from %1$s</string>
+    <string name="join_q">Join the two sessions?</string>
+    <string name="join_body">The sets of the session from %1$s move into this one, each at its own time. This can’t be undone.</string>
+    <string name="join_do">Join</string>
+</resources>

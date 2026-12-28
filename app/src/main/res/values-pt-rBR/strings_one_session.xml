@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Um treino de força é uma sessão só: continuar a que está em andamento, e juntar duas que eram uma. -->
+<resources>
+    <string name="going_title">Sessão em andamento</string>
+    <string name="going_since">Desde %1$s</string>
+    <string name="going_last">última série às %1$s</string>
+    <string name="going_continue">Continuar</string>
+    <string name="going_sets">Anotar séries</string>
+    <string name="join_with">Juntar com a sessão das %1$s</string>
+    <string name="join_q">Juntar as duas sessões?</string>
+    <string name="join_body">As séries da sessão das %1$s passam para esta, cada uma no seu horário. Não dá para desfazer.</string>
+    <string name="join_do">Juntar</string>
+</resources>
