@@ -10,6 +10,7 @@ import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Mass
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.TreeMap
 import kotlin.random.Random
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CancellationException
@@ -53,6 +54,9 @@ class RandomMirrorTest {
         private var earlier = emptyMap<KClass<out Record>, Long>()
         private val blind = HashMap<KClass<out Record>, Long>()
         private val dead = HashSet<KClass<out Record>>()
+
+        /** How many changes there had been by each moment. */
+        private val log = TreeMap<Long, Int>()
 
         init {
             RuntimeEnvironment.getApplication().deleteDatabase("health.db")
@@ -104,6 +108,7 @@ class RandomMirrorTest {
 
         suspend fun take(step: Step): String? {
             version++
+            log[now] = connect.changes()
             when (step.act) {
                 Act.WRITES -> write(step)
                 Act.DELETES -> delete(step)
@@ -129,6 +134,7 @@ class RandomMirrorTest {
                 Act.HISTORY -> history = !history
                 Act.NEW_PHONE -> {
                     phone++
+                    log.clear()
                     connect = connect(phone)
                     mirror = mirror()
                     dead += KINDS
@@ -158,8 +164,9 @@ class RandomMirrorTest {
 
         /** Whatever became of a read, the pages must hear of what it changed. */
         private suspend fun reads(failure: Exception?, call: Int, meanwhile: suspend () -> Unit = {}): String? {
-            // Health Connect remembers changes for a month.
-            for (type in KINDS) if (now - (begun[type] ?: now) > 30 * DAY) expire(type)
+            // Android's log of changes goes back 32 days, and it says nothing to who asks for more. After a month without a read all is read again.
+            connect.forgetChanges(log.floorEntry(now - 32 * DAY)?.value ?: 0)
+            dead += KINDS.filter { now - (store.externalRead(kind(it).key)?.at ?: now) > 30 * DAY }
             earlier = begun.toMap()
             for (type in KINDS) if (type in allowed) begun[type] = now
             // What was read then is seen again, though a month or more has gone by.
@@ -258,7 +265,7 @@ class RandomMirrorTest {
     // empty and that stays, old rows that go without a screen being told, a dead token that is followed further, and one asked for only after the read.
     @Test
     fun `the copy is what is there after every read that went through`() =
-        live(6, 10, 12, 36, 54, 55, 58, 66, 83, 96, 108, 147, 153, 156, 182, 183, 204, 225, 238, 267, 322, 335, 393, 440, 487, 576)
+        live(6, 9, 10, 12, 36, 54, 55, 58, 66, 83, 96, 108, 147, 153, 156, 174, 182, 183, 204, 225, 238, 267, 322, 333, 335, 393, 440, 487, 576)
 
     private companion object {
         const val DAY = 86_400L
