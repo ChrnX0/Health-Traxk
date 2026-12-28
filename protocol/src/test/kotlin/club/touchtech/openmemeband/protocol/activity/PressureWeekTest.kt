@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.protocol.activity.HomePressure.Part
 import club.touchtech.openmemeband.protocol.activity.HomePressure.Reading
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Day
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Due
+import club.touchtech.openmemeband.protocol.activity.PressureWeek.More
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Turn
 import java.time.LocalDate
@@ -211,20 +212,42 @@ class PressureWeekTest {
         assertTrue(progress(at(6, 8), whole(0, 1, 2), whole(5)).gone, "four")
     }
 
-    // ------------------------------------------------------------------ One day more
+    // ------------------------------------------------------------------ More days
 
     @Test
-    fun `one day more is this one while its morning lasts, and else the next`() {
-        assertEquals(6, PressureWeek.oneMore(plan, at(4, 21))?.days)
-        assertEquals(6, PressureWeek.oneMore(plan, at(5, 9))?.days)
-        assertEquals(plan.copy(days = 7), PressureWeek.oneMore(plan, at(5, 13)))
+    fun `over without enough it says how many more days would do`() {
+        assertEquals(More(plan.copy(days = 6), 1), progress(at(5, 4), whole(0, 1, 2), readings(3, 7), readings(4, 20)).more)
+        assertEquals(More(plan.copy(days = 7), 2), progress(at(5, 4), whole(0, 1)).more)
+        val fewEach = (0..4).flatMap { readings(it, 7, 1) + readings(it, 20, 1) }
+        assertEquals(More(plan.copy(days = 7), 2), progress(at(5, 4), fewEach).more, "the days are enough and the readings aren't: one more day has 16 of 18")
     }
 
     @Test
-    fun `more than seven days are no week`() {
-        assertEquals(7, PressureWeek.oneMore(plan, at(6, 9))?.days)
-        assertNull(PressureWeek.oneMore(plan, at(6, 13)))
-        assertNull(PressureWeek.oneMore(plan.copy(days = 7), at(6, 21)))
+    fun `the first of them is this one while its morning lasts, and else the next`() {
+        val measured = whole(0, 1, 2)
+        assertEquals(6, progress(at(4, 22), measured, readings(4, 20)).more?.plan?.days, "over since its last evening was measured")
+        assertEquals(More(plan.copy(days = 6), 1), progress(at(5, 11, 59), measured).more)
+        assertEquals(More(plan.copy(days = 7), 1), progress(at(5, 12), measured).more, "the day between them is lost")
+        assertEquals(More(plan.copy(days = 7), 1), progress(at(6, 9), measured).more)
+    }
+
+    @Test
+    fun `there are none where more than seven days would have to hold them`() {
+        assertNull(progress(at(5, 4), whole(0)).more, "three")
+        assertNull(progress(at(6, 13), whole(0, 1, 2)).more, "the next is the eighth")
+        assertNull(progress(at(7, 21), whole(0, 1, 2), plan = plan.copy(days = 7)).more)
+    }
+
+    @Test
+    fun `what was measured just before a short plan counts for them as well`() {
+        assertEquals(More(plan.copy(days = 5), 1), progress(at(4, 4), whole(-1), whole(0, 1), plan = plan.copy(days = 4)).more)
+        assertEquals(More(plan.copy(days = 6), 2), progress(at(4, 4), whole(-3), whole(0, 1), plan = plan.copy(days = 4)).more, "the week would leave it behind")
+    }
+
+    @Test
+    fun `there are none while it goes on, or with enough`() {
+        assertNull(progress(at(2, 21), whole(0, 1)).more)
+        assertNull(progress(at(5, 4), whole(0, 1, 2, 3)).more)
     }
 
     // ------------------------------------------------------------------ Being reminded

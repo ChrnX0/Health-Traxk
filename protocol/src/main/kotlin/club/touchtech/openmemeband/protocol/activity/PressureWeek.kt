@@ -42,6 +42,9 @@ public object PressureWeek {
     /** How many readings that count [day] has. */
     public data class Day(val day: LocalDate, val morning: Int, val evening: Int)
 
+    /** The [days] more days of measuring that would be enough, and the [plan] with them. */
+    public data class More(val plan: Plan, val days: Int)
+
     /** How far a plan has come. */
     public data class Progress(
         val days: List<Day>,
@@ -55,6 +58,8 @@ public object PressureWeek {
         val enough: Boolean,
         /** It has been [over] for so long, or so much was measured since, that it says nothing of the average that is told now. */
         val gone: Boolean,
+        /** What would make it [enough], once it is [over]. Null where that is more than the [HomePressure.WEEK] an average looks at. */
+        val more: More?,
     )
 
     /** The first day of a plan made at [now]: whole mornings and evenings only. */
@@ -82,12 +87,19 @@ public object PressureWeek {
             next = turns.firstOrNull { it.starts > now }?.takeIf { !over },
             over, enough,
             gone = over && (today > plan.to.plusDays(HomePressure.WEEK.toLong()) || later != null && (enough || enough(later))),
+            more = if (over && !enough) more(plan, readings, now) else null,
         )
     }
 
-    /** [plan] with the next day that can still be measured whole. Null where that is more than an average looks at. */
-    public fun oneMore(plan: Plan, now: LocalDateTime): Plan? =
-        plan.copy(days = (firstDay(now).toEpochDay() - plan.from.toEpochDay()).toInt() + 1).takeIf { it.days <= HomePressure.WEEK }
+    /** The fewest whole days that do it, if all of them are measured, the first of them the next that can still be. */
+    private fun more(plan: Plan, readings: List<Reading>, now: LocalDateTime): More? {
+        val next = firstDay(now)
+        val before = (next.toEpochDay() - plan.from.toEpochDay()).toInt()
+        return (1..HomePressure.WEEK - before).map { More(plan.copy(days = before + it), it) }.firstOrNull { (longer, _) ->
+            val made = longer.turns.filter { it.day >= next }.flatMap { turn -> List(EACH) { Reading(turn.at, 120.0, 80.0) } }
+            HomePressure.period(readings + made, longer.to).enough
+        }
+    }
 
     /** What there is to be reminded of at [now]: its hour has come and it isn't over. */
     public fun called(plan: Plan, now: LocalDateTime): Turn? = under(plan, now)?.takeIf { it.at <= now }
