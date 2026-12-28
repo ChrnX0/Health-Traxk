@@ -433,6 +433,20 @@ class NotificationForwarderTest {
     }
 
     @Test
+    fun `nor does one that the link is lost right before`() = runTest {
+        state = state.copy(appRules = mapOf(CHAT to AppRule(repeatEveryMinutes = 5, repeatTimes = 1)))
+        val forwarder = forwarder()
+        forwarder.onPosted(posted("hi"))
+        link.onSend = { link.isReady = false }
+        advanceTimeBy(5 * 60_000L + 1)
+        assertEquals("the old one had left", listOf("7/0", "7/1"), link.commands)
+        link.onSend = {}
+        out()
+        back(forwarder)
+        assertEquals("hi", textOf(link.sent.last()))
+    }
+
+    @Test
     fun `it buzzes again until the rule's count is used up`() = runTest {
         state = state.copy(appRules = mapOf(CHAT to AppRule(repeatEveryMinutes = 5, repeatTimes = 2)))
         forwarder().onPosted(posted("hi"))
