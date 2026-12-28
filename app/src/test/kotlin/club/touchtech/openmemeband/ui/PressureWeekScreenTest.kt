@@ -350,6 +350,16 @@ class PressureWeekScreenTest : RealPressure() {
         assertEquals(offer, between(title, "Como medir em casa"))
     }
 
+    /** The average is of the seven days up to the last reading, wherever the week began. */
+    @Test
+    fun `what was measured in the days before the week counts as it does in the average`() {
+        begun(4, days = 4)
+        kept(measured(7) + measured(6) + measured(4) + measured(3) + measured(1, evening = 0))
+        page()
+        assertEquals("Normal", between("Média em casa", "30 dias")[3])
+        assertEquals("As medidas bastam para a média, que está mais abaixo.", card("Concluir").last())
+    }
+
     @Test
     fun `where too little was measured it offers as many more days as are missing`() {
         begun(4, days = 4, reminds = true)

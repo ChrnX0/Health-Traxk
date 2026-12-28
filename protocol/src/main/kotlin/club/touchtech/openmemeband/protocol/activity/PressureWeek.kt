@@ -54,7 +54,7 @@ public object PressureWeek {
         /** The first one that is yet to begin. */
         val next: Turn?,
         val over: Boolean,
-        /** Whether the seven days up to its last reading have what an average takes. */
+        /** Whether the seven days up to its last reading, which may begin before it, have what an average takes. */
         val enough: Boolean,
         /** It has been [over] for so long, or so much was measured since, that it says nothing of the average that is told now. */
         val gone: Boolean,
@@ -77,7 +77,7 @@ public object PressureWeek {
         val over = now >= last.ends || taken(last.day, last.part) >= EACH
         val measured = readings.map { HomePressure.day(it.at) }
         fun enough(until: LocalDate?) = until != null && HomePressure.period(readings, until).enough
-        val enough = enough(measured.filter { it <= plan.to }.maxOrNull())
+        val enough = enough(measured.filter { it in plan.from..plan.to }.maxOrNull())
         val later = measured.maxOrNull()?.takeIf { it > plan.to }
         val today = HomePressure.day(now)
         return Progress(

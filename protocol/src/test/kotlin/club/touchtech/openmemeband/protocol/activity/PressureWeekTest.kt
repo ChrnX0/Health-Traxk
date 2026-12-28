@@ -213,6 +213,14 @@ class PressureWeekTest {
         assertFalse(progress(at(5, 4), whole(-4), whole(0, 1, 2), readings(4, 20, 1, badly = true)).enough, "it ends with the last one also where that doesn't count")
     }
 
+    /** There may be an average of the days before it, and that one says nothing of the week. */
+    @Test
+    fun `a week in which nothing was measured hasn't enough, whatever there was before`() {
+        val before = whole(-4, -3, -2, -1)
+        assertFalse(progress(at(5, 4), before).enough)
+        assertTrue(progress(at(5, 4), before, readings(0, 7, 1)).enough, "a single one is of the week, and the seven days up to it have what it takes")
+    }
+
     @Test
     fun `what comes after it doesn't make it enough`() {
         assertFalse(progress(at(5, 22), whole(0, 1, 2), whole(5)).enough)

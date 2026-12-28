@@ -223,6 +223,9 @@ class PressureReminderTest : RealUse() {
         measures("06:40")
         rings()
         assertTold("Dia 1 de 5, de manhã: faltam 2 medidas.")
+        app.features.onClockChanged()
+        settle(1_500)
+        assertTold("Dia 1 de 5, de manhã: faltam 2 medidas.")
         reminder.keep(Week(plan(morning = "07:30"), true))
         assertTakenBack()
         measures("07:00")
@@ -246,6 +249,15 @@ class PressureReminderTest : RealUse() {
         settle(1_500)
         assertEquals(emptyList<String>(), onPhone() + onWrist())
         assertEquals("buzzes on the wrist", 1, buzzes())
+    }
+
+    @Test
+    fun `one from a monitor whose clock is fast takes it back as well`() {
+        begins()
+        rings()
+        assertTold(MORNING)
+        measures("07:20")
+        assertTakenBack()
     }
 
     @Test
@@ -286,6 +298,19 @@ class PressureReminderTest : RealUse() {
         closedByAndroid()
         connected()
         assertNothingTold()
+    }
+
+    @Test
+    fun `another hour for the evening changes nothing of what was told for the morning`() {
+        begins()
+        rings()
+        assertTold(MORNING)
+        reminder.keep(Week(plan(evening = "21:00"), true))
+        assertWakesAt(today.atTime(21, 0))
+        assertTold(MORNING)
+        assertEquals("buzzes on the wrist", 1, buzzes())
+        measures("07:00")
+        assertTakenBack()
     }
 
     @Test
@@ -336,6 +361,10 @@ class PressureReminderTest : RealUse() {
         assertNothingTold()
         reminder.keep(reminder.week.value!!.copy(reminds = false))
         assertNothingRings()
+        closedByAndroid()
+        connected()
+        assertEquals("it reminds since Android closed the app", false, reminder.week.value?.reminds)
+        assertNothingRings()
     }
 
     @Test
@@ -377,6 +406,18 @@ class PressureReminderTest : RealUse() {
         assertEquals("buzzes on the wrist", 1, buzzes())
         measures("07:00")
         assertTakenBack()
+    }
+
+    /** The phone was off since then. */
+    @Test
+    fun `that yesterday's morning was told says nothing of today's`() {
+        begins { plan(from = today.minusDays(1)) }
+        closedByAndroid {
+            app.getSharedPreferences("pressure_week", Context.MODE_PRIVATE).edit().putString("told", "${today.minusDays(1)}/MORNING").putInt("left", 3).commit()
+            later(11)
+        }
+        connected()
+        assertTold("Dia 2 de 5, de manhã: meça três vezes.")
     }
 
     @Test

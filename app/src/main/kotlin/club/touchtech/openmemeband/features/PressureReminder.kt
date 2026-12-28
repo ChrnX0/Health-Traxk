@@ -123,7 +123,8 @@ internal class PressureReminder(
     /** How far [plan] has come by [now], with what every app measured. */
     fun progress(plan: Plan, now: LocalDateTime): PressureWeek.Progress {
         val zone = ZoneId.systemDefault()
-        val since = plan.from.minusDays(1).atStartOfDay(zone).toEpochSecond()
+        // The average looks at seven days, and those before the plan count in it too.
+        val since = plan.from.minusDays(HomePressure.WEEK.toLong()).atStartOfDay(zone).toEpochSecond()
         return PressureWeek.progress(plan, health.store.measured("pressure", since, measuredUntil()).map { it.pressure(zone) }, now)
     }
 
