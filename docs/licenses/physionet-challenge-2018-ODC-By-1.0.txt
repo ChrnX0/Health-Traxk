@@ -1,0 +1,20 @@
+The app looks for signs of pauses in the breathing with a small neural network. Its weights, in
+protocol/src/main/resources/club/touchtech/openmemeband/protocol/activity/pauses.bin, were worked
+out by this project from 834 nights of public recordings.
+
+Contains information from "You Snooze You Win: The PhysioNet/Computing in Cardiology Challenge
+2018", version 1.0.0 (https://doi.org/10.13026/6phb-r450), which is made available under the
+ODC Attribution License (https://opendatacommons.org/licenses/by/1-0/).
+
+Changes: of each night only the moment of each heartbeat, the sleep stages and the pauses in the
+breathing were used (see tools/pauses/README.md). No recording is in the repository or in the app.
+
+Its authors ask for these to be cited:
+
+Ghassemi MM, Moody BE, Lehman LW, Song C, Li Q, Sun H, Mark RG, Westover MB, Clifford GD. You
+snooze, you win: the PhysioNet/Computing in Cardiology Challenge 2018. Computing in Cardiology
+2018;45:1-4. https://doi.org/10.22489/CinC.2018.049
+
+Pollard T, Moody BE, Lehman L, Gow B, Fernandes C, Xie C, Johnson A, Mark RG, Heldt T. PhysioNet
+as a global platform for biomedical research. Nature Health 2026.
+https://doi.org/10.1038/s44360-026-00096-z

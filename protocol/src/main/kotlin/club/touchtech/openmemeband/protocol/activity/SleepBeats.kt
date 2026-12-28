@@ -2,7 +2,7 @@ package club.touchtech.openmemeband.protocol.activity
 
 import kotlin.math.abs
 
-/** Which beats of a night can be counted on, by their place in [rr]. The one account of it for [NightlyHrv], which tells the rules, and [NightBreathing]. */
+/** Which beats of a night can be counted on, by their place in [rr]. The one account of it for [NightlyHrv], which tells the rules, [NightBreathing] and [NightPauses]. */
 internal class SleepBeats(private val rr: RrIntervals, start: Long, end: Long, segments: List<SleepSegment>) {
     private val session = start * 1000 until end * 1000
     private val staged = segments.isNotEmpty()
@@ -21,9 +21,9 @@ internal class SleepBeats(private val rr: RrIntervals, start: Long, end: Long, s
 
     private fun inRange(i: Int) = rr.intervalsMs[i] in NightlyHrv.MIN_RR_MS..NightlyHrv.MAX_RR_MS
 
-    private companion object {
+    companion object {
         /** Beats this far off their interval from the beat before are not "directly after" it. */
-        const val ADJACENT_SLACK_MS = 100
+        private const val ADJACENT_SLACK_MS = 100
 
         val ASLEEP = setOf(SleepStage.LIGHT, SleepStage.DEEP, SleepStage.REM, SleepStage.SLEEPING)
     }
