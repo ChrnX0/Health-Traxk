@@ -67,10 +67,14 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Shows on the wrist a notice that is on the phone under this id, on a band that says nothing by itself. Given by the feature hub. */
     var rhythmOnWrist: (id: Int, notice: Notification) -> Unit = { _, _ -> }
 
+    /** Waits for the record of one that ended on the wrist. */
+    val awaited = AwaitedWorkout(context, connection, scope, store) { if (loginRead) syncer.sync(background = true) }
+
     /** Follows a workout begun on the wrist. */
-    val gps = PhoneGps(context, connection, scope, store, zones = ::zones, onNeedsPulse = { workoutPulse(WRIST, it) }, onOver = ::followPulse) {
-        syncer.sync(background = true)
-    }
+    val gps = PhoneGps(
+        context, connection, scope, store, zones = ::zones, onNeedsPulse = { workoutPulse(WRIST, it) }, onOver = ::followPulse,
+        onGoesOn = awaited::goesOn, onFinished = awaited::begin,
+    )
 
     /** Runs one begun here, on the phone. */
     val phone = PhoneWorkout(
@@ -103,7 +107,13 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Set while a connection is in the history, so an attempt that never got through isn't logged as a drop. */
     @Volatile private var wasReady = false
 
-    /** Whether the sync that follows a login, a few seconds later, has had its turn on this connection. */
+    /** When that connection ended, by the clock that doesn't stop while the phone sleeps; null if there was none since the app began. */
+    @Volatile private var lostAt: Long? = null
+
+    /** Whether the sync that follows a login, a few seconds later, has begun on this connection. No other comes before it: the link has enough to carry then. */
+    @Volatile private var loginRead = false
+
+    /** Whether it has had its turn, with all that it brings. */
     @Volatile private var loginSynced = false
 
     /** What the band last said of its wearer. It may have been out of reach since. */
@@ -180,6 +190,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         gps.start()
         phone.takeUp()
         scope.launch { syncer.completedWithData.collect { gps.onSynced() } }
+        scope.launch { store.changes.collect { awaited.onSynced() } }
         scope.launch { followLogins() }
         scope.launch {
             while (true) {
@@ -193,10 +204,12 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Notes each login of the band and, a few seconds later, reads what it has. */
     internal suspend fun followLogins() {
         connection.state.map { (it as? LinkState.Connected)?.login }.distinctUntilChanged().collectLatest { login ->
+            loginRead = false
             loginSynced = false
             if (login == null) return@collectLatest
             // Lost and back before this looked: what was going on with the band before ends first.
             if (wasReady) onDisconnected()
+            val goneMs = lostAt?.let { SystemClock.elapsedRealtime() - it } ?: Long.MAX_VALUE
             club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
             wasReady = true
             phone.onConnected()
@@ -204,11 +217,19 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             syncer.awaitInterruptedSync()
             if (connection.isReady) {
                 syncAutomatically()
+                loginRead = true
                 if (liveWatchers > 0 || pulseFor.isNotEmpty()) askLive("live stats on")
+                // Not after the rest: the recording of a night takes minutes, and gives way to who waits for a workout.
+                awaited.onConnected()
                 syncer.awaitSync()
                 gps.onSynced(reconnected = true)
             }
             loginSynced = true
+            // Whoever left the phone at home may have ended a workout at the door. Nothing tells of that one, and its record takes a while.
+            if (goneMs >= LONG_GONE_MS) LOOK_AGAIN_MS.forEach { wait ->
+                delayWithSleep(wait)
+                syncAutomatically()
+            }
         }
     }
 
@@ -281,11 +302,13 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     fun onDisconnected() {
         if (wasReady) {
             wasReady = false
+            lostAt = SystemClock.elapsedRealtime()
             club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = false, note = "disconnected")
         }
         syncer.onDisconnected()
         gps.onDisconnected()
         phone.onDisconnected()
+        awaited.onDisconnected()
         _live.value = null
     }
 
@@ -400,7 +423,8 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     /** Someone opened the app and wants to see what the band has measured since. Right after a login its own sync is about to do that. */
     fun onAppOpened() {
-        if (loginSynced) syncIfStale()
+        // A workout just ended doesn't wait for the five minutes.
+        if (loginSynced && !syncIfStale()) awaited.look()
         cpap.readIfDue(opened = true)
         // With the app closed Android may not have let it see what other apps have.
         if (healthConnect.enabled && healthConnect.history.value?.failed == true) goOnWithHistory()
@@ -426,7 +450,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private fun syncAutomatically(minGapMillis: Long = 0L): Boolean =
         syncer.sync(background = true, minGapMillis = minGapMillis)
 
-    fun report(): List<String> = syncer.report() + recordings.report() + cpap.report() + omron.values.flatMap { it.report() } + gps.report() + phone.report() + after.report() +
+    fun report(): List<String> = syncer.report() + recordings.report() + cpap.report() + omron.values.flatMap { it.report() } + gps.report() + awaited.report() + phone.report() + after.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}") +
         listOfNotNull(healthConnect.history.value?.let { "Health Connect, ${it.only ?: "whole"} history: ${(it.done * 100).toInt()}% sent${if (it.failed) ", the last try failed" else ""}" }) +
         others.state.value.let { listOf("Health Connect, other apps: ${if (it.lastReadMillis == null) "never read" else "read"}, failed: ${it.failed.ifEmpty { "none" }}") }
@@ -438,6 +462,12 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         const val PHONE = "phone"
         const val AFTER = "after"
         const val SYNC_AFTER_LOGIN_MS = 8_000L
+
+        /** Out of reach for this long the band may have begun and ended a workout that it keeps. */
+        const val LONG_GONE_MS = 60_000L
+
+        /** After the sync of a login. The only real record that was timed was there after 6 minutes, and not yet after 5 seconds. */
+        val LOOK_AGAIN_MS = listOf(20_000L, 70_000L, 5 * 60_000L)
         const val BACKGROUND_SYNC_MS = 60 * 60_000L
         const val SCREEN_SYNC_GAP_MS = 5 * 60_000L
 

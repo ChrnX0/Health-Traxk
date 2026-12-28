@@ -93,7 +93,7 @@ class StringsTest {
     /** "131" at the end of a line and "bpm" on the next, "6:10" and "PM", or "6" and "weeks": the space between them is one that doesn't break. */
     @Test
     fun `a number keeps its unit`() {
-        val loose = Regex("(%(\\d\\\$)?[\\d.,]*[dsf]|\\d)\\+? (${RealApp.UNITS}|${RealApp.TIMES})(?![\\p{L}\\d/])")
+        val loose = Regex("(%(\\d\\\$)?[\\d.,]*[dsf]|\\d)\\+? (${RealApp.UNITS}|${RealApp.TIMES}|metros|metres)(?![\\p{L}\\d/])")
         val found = listOf("values", "values-pt-rBR").flatMap { folder ->
             File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
                 file.readLines().filter { ("<string " in it || "<item " in it) && loose.containsMatchIn(it) }.map { "$folder/${file.name}: ${it.trim()}" }

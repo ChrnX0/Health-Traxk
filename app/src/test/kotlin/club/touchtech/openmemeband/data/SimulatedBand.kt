@@ -474,7 +474,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
 
     fun resumeWorkout() = training.resume()
 
-    fun finishWorkout(): BandWorkout = training.finish()
+    /** Someone ends it on the wrist. With one [tooShort] the band asks whether to end it all the same, and then keeps nothing of it. */
+    fun finishWorkout(tooShort: Boolean = false): BandWorkout = training.finish(tooShort)
 
     fun alarmOn(id: Int): Boolean = Message(alarms.first { it.first == id }.second).int(5) == 1
 

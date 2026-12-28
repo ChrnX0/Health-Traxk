@@ -32,6 +32,16 @@
     <string name="begin_cut_sub">Guardado até %1$s, quando veio o último sinal dele.</string>
     <string name="begin_cut_open">Ver</string>
 
+    <!-- One that ended on the band, until its record is here. %1$s: the sport; or a time of day, with the date if it isn't today. -->
+    <string name="awaited_title">%1$s a caminho</string>
+    <string name="awaited_until">Foi até %1$s.</string>
+    <string name="awaited_lost">Sem contato com a pulseira desde %1$s.</string>
+    <string name="awaited_soon">Entra aqui sozinho assim que a pulseira entregar o registro.</string>
+    <string name="awaited_away">O registro vem quando ela se conectar de novo.</string>
+    <string name="awaited_late">A pulseira ainda não entregou o registro. O app procura de novo a cada sincronização.</string>
+    <string name="awaited_least">Com menos de %1$d\u00A0metros, a pulseira não guarda o treino.</string>
+    <string name="awaited_fetch">Buscar agora</string>
+
     <!-- On the card of the running workout. -->
     <string name="begin_live_lost">Sem contato com a pulseira desde %1$s. O treino segue no celular.</string>
     <string name="begin_live_wrist">Começou na pulseira: pause e encerre por ela.</string>

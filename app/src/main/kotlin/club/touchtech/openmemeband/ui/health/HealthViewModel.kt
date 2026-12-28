@@ -180,6 +180,9 @@ class HealthViewModel(application: Application, saved: SavedStateHandle) : Andro
     /** The workouts begun from here. */
     val phone = hub.phone
 
+    /** The last one that ended on the wrist, until it is in the list. */
+    val awaited = hub.awaited
+
     private val zone: ZoneId get() = ZoneId.systemDefault()
     private val _today = MutableStateFlow(LocalDate.now())
 

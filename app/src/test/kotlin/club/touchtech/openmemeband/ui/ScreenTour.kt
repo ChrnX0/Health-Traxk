@@ -221,6 +221,11 @@ class ScreenTour {
                 }
                 step == "found" -> app.found()
                 step.startsWith("wrist:") -> begun(band!!, step.drop(6).toInt())
+                step == "over" -> band!!.run {
+                    // Its record stays away for as long as pictures are taken.
+                    training.filesAfterMs = Duration.ofDays(1).toMillis()
+                    finishWorkout()
+                }
                 step == "away" -> band!!.disconnect()
                 step.startsWith("cities:") -> cities(app, step.drop(7))
                 step.startsWith("room:") -> band!!.weather.room = step.drop(5).toInt()
@@ -242,7 +247,13 @@ class ScreenTour {
         }
         shot(name)
         println("TOUR OK $name")
+        // A workout left going would go on in the next pictures, and what is said of one that is over would stay in them.
+        if (band?.exercise?.counts == true) {
+            band.finishWorkout()
+            settle(900)
+        }
         band?.disconnect()
+        app.features.health.awaited.close()
         devices.forget()
         controller.pause().stop().destroy()
     }
