@@ -85,6 +85,9 @@ jobs:
               raise SystemExit(1)
           PY
       - name: Assemble the APKs, and test the protocol
+        env:
+          # The publication puts its own in the place of this one, which is as long (tools/ci/renumber.py), instead of building the app again.
+          OMB_VERSION_NAME: build.000000+0000000
         run: ./gradlew :app:assemblePublished :app:assembleDebug :protocol:test --continue
       - name: Ask for the libraries of the tests too, for they are kept here
         if: github.event_name == 'push'

@@ -34,22 +34,25 @@ jobs:
     name: apk
     needs: tested
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version-code: ${{ steps.identity.outputs.version-code }}
       version-name: ${{ steps.identity.outputs.version-name }}
     steps:
       - uses: actions/checkout@v4
+      - name: Set Android build identity
+        id: identity
+        run: |
+          # Keep published version codes above historical local builds. Reruns retain their code.
+          VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))
+          echo "version-code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version-name=build.$VERSION_CODE+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          # The job "apk" of android.yml keeps the libraries.
-          cache-read-only: true
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: platform-tools
@@ -65,21 +68,67 @@ jobs:
           fi
           umask 077
           printf '%s' "$OMB_DEBUG_KEYSTORE_BASE64" | base64 -d > app/debug.keystore
-      - name: Bundle navigation and QR apps
-        run: bash tools/build-band-apps.sh
-      - name: Set Android build identity
-        id: identity
+      # The check that passed with these files has built them, and an Android of its own has opened that app. So it is that one that people get,
+      # with the number of this publication: seconds instead of seven minutes.
+      - name: Take the APKs of the check that passed
+        id: apks
+        if: needs.tested.outputs.run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: health-traxk-debug
+          path: checked
+          run-id: ${{ needs.tested.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Take what reads the stack traces of its app
+        id: mapping
+        if: steps.apks.outcome == 'success'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: mapping
+          path: app/build/outputs/mapping/published
+          run-id: ${{ needs.tested.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Give them this version, where Gradle would put them
+        id: taken
+        if: steps.mapping.outcome == 'success'
+        continue-on-error: true
+        env:
+          OMB_VERSION_CODE: ${{ steps.identity.outputs.version-code }}
+          OMB_VERSION_NAME: ${{ steps.identity.outputs.version-name }}
         run: |
-          # Keep published version codes above historical local builds. Reruns retain their code.
-          VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))
-          echo "version-code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "version-name=build.$VERSION_CODE+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          for type in published debug; do
+            mkdir -p "app/build/outputs/apk/$type"
+            python3 tools/ci/renumber.py "checked/$type/app-$type.apk" "app/build/outputs/apk/$type/app-$type.apk" \
+              "$OMB_VERSION_CODE" "$OMB_VERSION_NAME" "$GITHUB_SHA" --key app/debug.keystore
+          done
+          mkdir -p app/build/generated/bandapps/bandapps
+          unzip -q -j -o app/build/outputs/apk/published/app-published.apk 'assets/bandapps/omb-*.rpk' -d app/build/generated/bandapps/bandapps
+      # From here to the next comment: only when no check has passed with these files, or its app can't be had any more.
+      - name: Say that they are built again
+        if: needs.tested.outputs.run != '' && steps.taken.outcome != 'success'
+        run: echo "::warning::The APKs of the check couldn't be taken. This publication builds them again, which takes seven minutes more."
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.taken.outcome != 'success'
+        with:
+          # The job "apk" of android.yml keeps the libraries.
+          cache-read-only: true
+      - uses: actions/setup-node@v4
+        if: steps.taken.outcome != 'success'
+        with:
+          node-version: '22'
+      - name: Bundle navigation and QR apps
+        if: steps.taken.outcome != 'success'
+        run: bash tools/build-band-apps.sh
       - name: Assemble the APKs, and unless a check did, test the protocol
+        if: steps.taken.outcome != 'success'
         env:
           OMB_VERSION_CODE: ${{ steps.identity.outputs.version-code }}
           OMB_VERSION_NAME: ${{ steps.identity.outputs.version-name }}
           UNTESTED: ${{ needs.tested.outputs.run == '' && ':protocol:test' || '' }}
         run: ./gradlew :app:assemblePublished :app:assembleDebug $UNTESTED
+      # Whoever made them.
       - name: Verify APK signing certificates
         run: |
           expected="a930e33bca6ea3ce3fade68780b88aca6195c050b9ee675511e7f9cc66fc66d7"
@@ -90,11 +139,28 @@ jobs:
               exit 1
             fi
           done
+      - name: Verify that both say this version, and can be installed
+        env:
+          OMB_VERSION_CODE: ${{ steps.identity.outputs.version-code }}
+          OMB_VERSION_NAME: ${{ steps.identity.outputs.version-name }}
+        run: |
+          for type in published debug; do
+            apk="app/build/outputs/apk/$type/app-$type.apk"
+            said="$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging "$apk" | grep "^package:")"
+            if [[ "$said" != "package: name='com.healthtraxk.app.debug' versionCode='$OMB_VERSION_CODE' versionName='$OMB_VERSION_NAME"* ]]; then
+              echo "::error::The $type APK says it is $said"
+              exit 1
+            fi
+            # Android refuses an app whose files don't begin where it wants them.
+            if ! "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 4 "$apk"; then
+              echo "::error::The files of the $type APK are out of place."
+              exit 1
+            fi
+          done
       - name: Verify that Android can compile the published APK
         run: |
           # An app that can be debugged is never compiled: it opens later and takes twice the processor.
           badging="$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging app/build/outputs/apk/published/app-published.apk)"
-          grep "^package: name='com.healthtraxk.app.debug'" <<< "$badging"
           if grep "^application-debuggable" <<< "$badging"; then
             echo "::error::The published APK can be debugged."
             exit 1
