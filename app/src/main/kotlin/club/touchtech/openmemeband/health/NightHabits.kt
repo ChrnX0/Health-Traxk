@@ -55,19 +55,14 @@ internal object NightHabits {
         return sleeps.filter { !it.main.nap && it.date >= first }.map { night ->
             val day = night.date.toEpochDay()
             val entry = diary[day]
-            val said = history.tags[day].orEmpty()
             val known = before.filterValues { day in it.had }.mapValues { it.value.had[day] }
             val stages = night.stageMinutes
             val measured = readings.mapNotNull { (measure, byDay) -> byDay[day]?.let { measure to it } }.toMap()
             Habits.Night(
                 day,
                 off = !calendar.works(night.date),
-                habits = buildMap {
-                    // A morning without a diary doesn't say that there was no coffee. A mode that was on tells of itself alone.
-                    SleepDiaryStore.Factor.entries.forEach { if (entry != null || it.key in said) put(it.key, it.key in said) }
-                    // The day that ended with this night.
-                    known.forEach { (habit, had) -> had?.let { put(habit, it) } }
-                },
+                // What was told of the morning, and what is known of the day that ended with the night.
+                habits = history.tags[day].orEmpty() + known.mapNotNull { (habit, had) -> had?.let { habit to it } },
                 values = buildMap {
                     fun put(measure: Habits.Measure, value: Int?) { value?.let { put(measure, it.toDouble()) } }
                     measured.forEach { (measure, reading) -> put(measure, reading.value) }

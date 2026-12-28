@@ -187,6 +187,7 @@
     <string name="traxk_exp_try">To test it, use Test on yourself, in Discoveries: the app draws which nights are with and which are without.</string>
     <string name="traxk_exp_try_open">Open Discoveries</string>
     <string name="traxk_exp_how_kind">Each night is held only against those of the other group that ended on the same kind of day (work or off), up to 6\u00A0weeks before or after it. The days you marked as unusual are left out.</string>
+    <string name="traxk_exp_how_diary">A night counts as one without it when that morning\'s check-in showed the option and you left it unmarked. A morning with no answer is left out.</string>
     <string name="traxk_exp_how_stages">Deep and REM sleep are held against what is usual in nights as long.</string>
     <string name="traxk_exp_how_sure">A difference is only shown when it can be noticed and is hard to put down to chance. The more things are compared, the surer it has to be. Even so, about 1 in 20 of those shown may be chance.</string>
 
@@ -1046,7 +1047,7 @@
     <string name="traxk_exp_amount_steps">On average, %1$s steps on the days with more and %2$s on the days with fewer.</string>
     <string name="traxk_exp_amount_bed">On average, %1$s for those begun later and %2$s for those begun earlier.</string>
     <string name="traxk_exp_late_workout_note">Counts a recorded workout that ended less than 4\u00A0hours before the time you usually fall asleep, and what you marked in the check-in. A walk doesn\'t count.</string>
-    <string name="traxk_exp_nap_note">Counts a nap the band recorded and what you marked in the check-in. A day only counts as one without a nap if you wore the band for 10\u00A0hours or more, sleep aside, or filled in the check-in.</string>
+    <string name="traxk_exp_nap_note">Counts a nap the band recorded and what you marked in the check-in. A day only counts as one without a nap if you wore the band for 10\u00A0hours or more, sleep aside, or if that morning\'s check-in showed the nap and you left it unmarked.</string>
     <string name="traxk_exp_cpap_note">Taken from myAir. A night with less than 4\u00A0hours of use counts as one without it.</string>
     <string name="traxk_exp_how_thirds">Nights close to each other that ended on the same kind of day (work or off) are split into three equal parts. The middle one is left out, because it is too much like the other two.</string>
     <string name="traxk_exp_how_steps">Only the days on which you wore the band for 10\u00A0hours or more, sleep aside, are included.</string>
@@ -1079,6 +1080,7 @@
     <string name="traxk_report_diary">Diary: how the night felt and its factors</string>
     <string name="traxk_report_diary_none">No diary entries in this period.</string>
     <string name="traxk_report_quality">quality\u00A0%1$d/5</string>
+    <string name="traxk_report_energy">energy\u00A0%1$d/5</string>
     <string name="traxk_report_minutes">%1$d\u00A0min</string>
     <string name="traxk_report_km">%1$s\u00A0km</string>
     <string name="traxk_report_avg_hr">average %1$d\u00A0bpm</string>

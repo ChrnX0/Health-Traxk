@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.content.Intent
 import androidx.activity.compose.setContent
 import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.SemanticsActions
@@ -173,6 +174,26 @@ class LowWindowsTest : WholeTexts() {
         rotate()
         await { shown() == before }
         assertEquals("with the phone turned", before, shown())
+    }
+
+    /** The page is there again before anything of what it shows is read, with less of a top and no card under it. */
+    @Test
+    fun `a page is where it was once Android had ended the app`() {
+        aDay()
+        half()
+        val wrong = pages.mapNotNull { page ->
+            show(page)
+            read()
+            val before = shown()
+            assertTrue("$page: the title is still at ${top()}", top() < 0)
+            openAgainFrom(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app.packageName))
+            // What it reads comes within a moment. Longer than that, it stays wherever it is.
+            repeat(20) { if (shown() != before) settle(200) }
+            val after = shown()
+            if (page !is Tab) back()
+            if (after == before) null else "$page: it was at ${before.take(4)} and is at ${after.take(4)}"
+        }
+        assertEquals("", wrong.joinToString("\n"))
     }
 
     private val longTitle = "Remover 6 tarefas repetidas da pulseira?"

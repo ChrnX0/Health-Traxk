@@ -50,10 +50,11 @@ internal object DiscoveryHistory {
             resting = store.restingHrs(first, last)
                 .map { Reading(it.day.toEpochDay(), it.bpm.toDouble(), source(it.imported)) }
                 .distinctBy { it.day },
-            tags = buildMap<Long, Set<String>> {
-                SleepDiaryStore.all(context).forEach { (day, entry) -> put(day, entry.factors) }
-                LifeModeStore.factors(context).forEach { (day, factors) -> put(day, get(day).orEmpty() + factors) }
-            }.filterKeys { it in first.toEpochDay()..last.toEpochDay() },
+            tags = buildMap<Long, Map<String, Boolean>> {
+                SleepDiaryStore.all(context).forEach { (day, entry) -> put(day, entry.told) }
+                // A mode tells of itself alone.
+                LifeModeStore.factors(context).forEach { (day, factors) -> put(day, get(day).orEmpty() + factors.associateWith { true }) }
+            }.filter { (day, told) -> day in first.toEpochDay()..last.toEpochDay() && told.isNotEmpty() },
             versionsLastSeen = FirmwareAnswersStore.list(context).mapNotNull { f -> f.answers.maxOfOrNull { it.at }?.let { dayOf(it / 1000) } },
             zone = zone,
         ).copy(unusual = unusualDays(context), calendar = DaysOffStore.calendar(context), stages = sleeps.byDay(zone).stages())

@@ -39,6 +39,7 @@ import androidx.core.view.WindowInsetsCompat.Type
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
@@ -352,6 +353,8 @@ abstract class RealApp {
 
     /** Turns the screen off, or goes to another app. */
     protected fun leave() {
+        // Once more would bring its page back for a moment: "paused" is a step up from "stopped".
+        if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         controller.pause().stop()
         settle(300)
     }
@@ -577,7 +580,7 @@ abstract class RealApp {
         slips().map { "has a slip in '$it'" }
 
     /** What is wrong with this page for who reads it, but for what lies over it, as a message or the keyboard does for a while, and for who hears it. */
-    private fun faults(): List<String> = badTexts() + unnamed().map { "has no name for $it" } + scraps()
+    private fun faults(): List<String> = badTexts() + unnamed().map { "has no name for $it" } + scraps() + untitled()
 
     /** Texts that can't be read whole where they are drawn, also those inside a chart: covered, cut by a round corner, or two in one place. */
     protected fun unreadTexts(): List<String> = windows().flatMap(DrawnTexts::unread)
@@ -702,6 +705,13 @@ abstract class RealApp {
         (c.contains(SemanticsActions.OnClick) || c.contains(SemanticsProperties.ToggleableState)) && !c.contains(SemanticsProperties.LinkTestMarker) &&
             all(it).all { n -> words(n).isBlank() } && it.size.width > 0
     }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" } + silentCharts() + silentFields()
+
+    /** A page over a tab, or a step of the setup, whose name a screen reader doesn't say as it opens. */
+    private fun untitled(): List<String> {
+        val page = ViewModelProvider(activity)[Navigator::class].top
+        val titles = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.PaneTitle) }
+        return if (page == null || titles.any { it.isNotBlank() }) emptyList() else listOf("doesn't say as it opens that it is $page")
+    }
 
     /** Fields that don't say what they are for, or not what was typed in them: a contentDescription is said in the place of it. */
     private fun silentFields(): List<String> = parts().filter { SemanticsActions.SetText in it.config }.mapNotNull { field ->

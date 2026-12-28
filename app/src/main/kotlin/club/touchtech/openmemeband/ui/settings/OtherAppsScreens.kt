@@ -94,9 +94,15 @@ internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
     val others by health.others.collectAsStateWithLifecycle()
     val enabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val newest by produceState<Map<String, ExternalRow>?>(null, others.version) { value = health.otherAppsNewest() }
-    LaunchedEffect(enabled) { if (enabled) health.readOthers() }
     val tick = rememberSettingsResumeTick()
     val reading by produceState<Boolean?>(null, enabled, tick) { value = health.readsOthers() }
+    // Whether this page has had them read. The first time takes a while, and until it ends nobody knows whether there is anything.
+    val looked by produceState(false, reading) {
+        if (reading == true) {
+            health.readOthers().join()
+            value = true
+        }
+    }
     var erasing by rememberSaveable { mutableStateOf(false) }
     PushedScreen(
         stringResource(R.string.hcx_others_title), onBack = { navigator.back() },
@@ -106,8 +112,15 @@ internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
         val reads = reading ?: return@PushedScreen
         if (others.running) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surfaceContainer) }
         if (rows.isEmpty()) {
+            val title = when {
+                !reads -> R.string.hcx_empty_off_title
+                others.lastReadMillis != null -> R.string.hcx_empty_title
+                looked -> R.string.hcx_failed
+                else -> null
+            }
             item {
-                SettingsCard(stringResource(if (reads) R.string.hcx_empty_title else R.string.hcx_empty_off_title)) {
+                if (title == null) Footnote(stringResource(R.string.traxk_sources_reading))
+                else SettingsCard(stringResource(title)) {
                     BodyNote(stringResource(R.string.hcx_empty_body))
                     PillButton(stringResource(R.string.hcx_open_page), { navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT)) })
                 }

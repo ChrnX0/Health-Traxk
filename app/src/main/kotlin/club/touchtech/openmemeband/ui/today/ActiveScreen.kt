@@ -91,7 +91,8 @@ internal fun ActiveScreen(day: LocalDate?, vm: ActiveViewModel = viewModel()) {
     val today = currentDate()
     val firstDay = remember { Period.firstDayOfWeek() }
     val still = LocalReduceMotion.current
-    PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+    val title = stringResource(R.string.active_title)
+    PageColumn(title, Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         // A fresh pager, should the screen stay open past midnight.
         key(today) {
             val pager = rememberPagerState(initialPage = Period.WEEK.pageOf(day ?: today, today, firstDay)) { Period.WEEK.pages }
@@ -102,7 +103,7 @@ internal fun ActiveScreen(day: LocalDate?, vm: ActiveViewModel = viewModel()) {
             val show: (LocalDate) -> Unit = { first -> scope.launch { pager.goTo(Period.WEEK.pageOf(first, today, firstDay), still) } }
             Shows(shown)
             OmbTopBar(
-                title = stringResource(R.string.active_title),
+                title = title,
                 onBack = { navigator.back() },
                 subtitle = if (newest) stringResource(R.string.today_sub, stringResource(R.string.today_this_week), dates) else dates,
                 actions = {
