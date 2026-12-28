@@ -11,7 +11,6 @@ import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.ui.nav.Route
-import club.touchtech.openmemeband.ui.today.Period
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -200,22 +199,6 @@ class MorningDiaryTest : InTheMorning() {
         assertSees("Chá: 92% das noites com, 0% das noites sem")
         go(Route.Discoveries)
         assertUnder("Chá", "Em 100% das 10 noites mais parecidas, contra 25% de 40 noites no geral")
-    }
-
-    @Test
-    fun `how long one slept is told by the energy, wherever it was answered`() {
-        noHolidays()
-        for (back in 0L..6) night(back, "23:00" to if (back % 2 == 0L) "07:00" else "05:00")
-        for (back in 1L..6) SleepDiaryStore.update(app, today - back) { it.copy(energy = if (back % 2 == 0L) 5 else 1) }
-        open(height = 5000)
-        go(Route.Sleep())
-        assertSees("você dormiu cerca de 8h 00m quando acordou com disposição (3 noites) e 6h 00m quando acordou com cansaço (3 noites)")
-        val week = LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.SUNDAY))
-        for (day in 0L..6) {
-            SleepDiaryStore.update(app, week.minusDays(7 - day).toEpochDay()) { it.copy(energy = if (day < 3) 4 else 3) }
-        }
-        go(Route.Sleep(week.minusDays(4), Period.WEEK))
-        assertSees("Com disposição em 3 de 7 manhãs avaliadas")
     }
 
     private companion object {

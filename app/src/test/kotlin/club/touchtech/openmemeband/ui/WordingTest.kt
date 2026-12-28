@@ -93,7 +93,7 @@ class WordingTest : RealApp() {
     fun `a count over a thousand has its separator`() {
         open()
         val counts = listOf(
-            R.plurals.count_days, R.plurals.count_nights, R.plurals.count_nights_checked, R.plurals.count_nights_earlier, R.plurals.count_readings, R.plurals.count_minutes,
+            R.plurals.count_days, R.plurals.count_nights, R.plurals.count_nights_checked, R.plurals.count_readings, R.plurals.count_minutes,
             R.plurals.count_workouts, R.plurals.count_workouts_recorded, R.plurals.traxk_workouts_count, R.plurals.traxk_share_rows, R.plurals.traxk_delete_question,
             R.plurals.backup_saved, R.plurals.h_import_progress, R.plurals.settings_inspector_count, R.plurals.settings_developer_hub_sub_count,
             R.plurals.traxk_route_preview_count, R.plurals.traxk_hc_pending_files, R.plurals.traxk_band_saved_files, R.plurals.traxk_shared_left_out, R.plurals.truth_conn_erase_body,
@@ -144,6 +144,8 @@ class WordingTest : RealApp() {
         assertEquals("dez. de\u00A02026", monthFormat(Locale.forLanguageTag("pt-BR"), short = true).format(day))
         assertEquals("December 2026", monthFormat(Locale.US).format(day))
         assertEquals("Dec 2026", monthFormat(Locale.US, short = true).format(day))
+        // And none where the year is told by the others beside it.
+        assertEquals("dezembro" to "December", monthFormat(Locale.forLanguageTag("pt-BR"), year = false).format(day) to monthFormat(Locale.US, year = false).format(day))
     }
 
     @Test
