@@ -364,23 +364,8 @@ internal fun ImportMiFitnessPage(health: HealthViewModel = viewModel()) {
     }
     PushedScreen(stringResource(R.string.h_import_title), onBack = { navigator.back() }) {
         item {
-            SettingsCard(null) {
-                Text(stringResource(R.string.settings_import_lead), style = Omb.text.cardTitle, color = Omb.colors.text)
+            SettingsCard(stringResource(R.string.settings_import_lead)) {
                 BodyNote(stringResource(R.string.h_import_body))
-            }
-        }
-        val report = state.audit
-        if (report != null && !state.running) {
-            item {
-                ImportAuditCard(
-                    report = report,
-                    onConfirm = health::confirmMiFitnessImport,
-                    onCancel = health::cancelMiFitnessAudit,
-                )
-            }
-        }
-        item {
-            SettingsCard(null) {
                 if (state.running) {
                     Text(state.step ?: stringResource(R.string.settings_import_running), style = Omb.text.rowTitle, color = Omb.colors.text)
                     LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
@@ -399,10 +384,18 @@ internal fun ImportMiFitnessPage(health: HealthViewModel = viewModel()) {
                         {
                             launcher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "text/csv", "text/comma-separated-values"))
                         },
-                        large = true,
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
+            }
+        }
+        val report = state.audit
+        if (report != null && !state.running) {
+            item {
+                ImportAuditCard(
+                    report = report,
+                    onConfirm = health::confirmMiFitnessImport,
+                    onCancel = health::cancelMiFitnessAudit,
+                )
             }
         }
         item { Footnote(stringResource(R.string.settings_import_privacy)) }
@@ -432,7 +425,7 @@ private fun SendImportedRow(health: HealthViewModel) {
         return
     }
     BodyNote(stringResource(R.string.h_import_hc))
-    PillButton(stringResource(R.string.h_hc_export_all), { health.sendHistory() }, Modifier.fillMaxWidth(), style = PillStyle.TONAL, enabled = !status.running)
+    PillButton(stringResource(R.string.h_hc_export_all), { health.sendHistory() }, style = PillStyle.TONAL, enabled = !status.running)
 }
 
 @Composable

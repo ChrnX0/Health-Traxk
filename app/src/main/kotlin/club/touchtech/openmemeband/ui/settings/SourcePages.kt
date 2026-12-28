@@ -156,9 +156,7 @@ internal fun ImportTracksPage(vm: TrackImportViewModel = viewModel()) {
                     PillButton(
                         stringResource(R.string.traxk_tracks_choose),
                         { launcher.launch(arrayOf("*/*")) },
-                        Modifier.fillMaxWidth(),
                         style = if (report == null) PillStyle.FILLED else PillStyle.TONAL,
-                        large = true,
                     )
                 }
             }
@@ -272,7 +270,7 @@ internal fun CompareSourcesPage(health: HealthViewModel = viewModel()) {
             item {
                 SettingsCard(null) {
                     BodyNote(stringResource(R.string.traxk_sources_permission))
-                    PillButton(stringResource(R.string.settings_perm_hc_allow), { launcher.launch(setOf(measure.permission)) }, Modifier.fillMaxWidth())
+                    PillButton(stringResource(R.string.settings_perm_hc_allow), { launcher.launch(setOf(measure.permission)) })
                 }
             }
             return@PushedScreen
@@ -430,7 +428,8 @@ internal fun CycleImportButton(onFound: (List<Period>?) -> Unit) {
         PillButton(
             stringResource(R.string.traxk_cycle_import),
             { scope.launch { if (HealthConnectSources.CYCLE_PERMISSION in hc.granted()) read() else launcher.launch(HealthConnectSources.CYCLE_PERMISSIONS) } },
-            style = PillStyle.TONAL,
+            Modifier.fillMaxWidth(),
+            PillStyle.TONAL,
             enabled = !busy,
         )
         Footnote(stringResource(R.string.traxk_cycle_import_note))

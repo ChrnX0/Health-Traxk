@@ -155,7 +155,7 @@ fun SosContactsScreen(vm: SosViewModel = viewModel(), setup: SetupViewModel = vi
                                 large = true,
                                 icon = R.drawable.ic_contacts,
                             )
-                            PillButton(stringResource(R.string.sos_type), { typing = true }, Modifier.fillMaxWidth(), style = PillStyle.TONAL, large = true, icon = R.drawable.ic_add)
+                            PillButton(stringResource(R.string.sos_type), { typing = true }, Modifier.fillMaxWidth(), style = PillStyle.TONAL, icon = R.drawable.ic_add)
                         }
                     }
                 }

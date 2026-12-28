@@ -215,15 +215,13 @@ internal fun MovePhonePage(vm: PhoneMoveViewModel = viewModel()) {
                             if (s.sent > 0f) {
                                 LinearProgressIndicator({ s.sent }, Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
                             }
-                            PillButton(stringResource(R.string.cancel), vm::stop, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+                            PillButton(stringResource(R.string.cancel), vm::stop, Modifier.inLine(), style = PillStyle.TEXT)
                         }
                         else -> {
                             BodyNote(stringResource(R.string.traxk_move_send_body))
                             PillButton(
                                 stringResource(R.string.traxk_move_send_button),
                                 { guardExport { nearby(vm::send) } },
-                                Modifier.fillMaxWidth(),
-                                large = true,
                             )
                         }
                     }
@@ -248,10 +246,8 @@ internal fun MovePhonePage(vm: PhoneMoveViewModel = viewModel()) {
                         PillButton(
                             stringResource(R.string.traxk_move_receive_button),
                             { code?.let { c -> nearby { vm.receive(c) } } },
-                            Modifier.fillMaxWidth(),
                             style = PillStyle.TONAL,
                             enabled = code != null,
-                            large = true,
                         )
                     }
                 }

@@ -140,7 +140,6 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
                     PillButton(
                         stringResource(if (inUse) R.string.traxk_sensor_in_use else R.string.traxk_sensor_use),
                         { pending = Pending(profile, changes) },
-                        Modifier.fillMaxWidth(),
                         style = PillStyle.TONAL,
                         enabled = readable && !inUse && !writing,
                     )
@@ -154,7 +153,6 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
                     PillButton(
                         stringResource(R.string.traxk_sensor_restore),
                         { pending = Pending(null, SensorProfiles.changes(current.before, values)) },
-                        Modifier.fillMaxWidth(),
                         style = PillStyle.TONAL,
                         enabled = readable && !writing,
                     )
