@@ -4,6 +4,7 @@ import android.os.SystemClock
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.delayWithSleep
+import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.PhoneUse.Ask
@@ -91,6 +92,13 @@ class BandStateFeed(
         // the charger as it connects says so before it was asked how it is.
         val shown = (connection.state.value as? LinkState.Connected)?.battery?.charging ?: before?.charging
         if (shown != null && now.charging != null && shown != now.charging) connection.refreshBattery()
+    }
+
+    /** The app starts, and [log] says what it knew of its wearer's sleep until it was closed. */
+    @Synchronized
+    fun resume(log: List<WearLog.Entry>) {
+        val since = SleepWatch.asleepSince(log) ?: return
+        sleep.resume(clock() - (System.currentTimeMillis() / 1000 - since))
     }
 
     /** What the band wants to know about the phone, which says how it takes its wearer. */

@@ -530,7 +530,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     init {
         scope.launch { calls.saves.collect { settingMemory.noted(BandListKeys.REPLIES, ListEdit.SAVE, it) } }
-        scope.launch(stateLogs) { listOf(WearLogStore, SleepSignalStore).forEach { runCatching { it.closeOpen(context) } } }
+        scope.launch(stateLogs) {
+            runCatching { context.lastSeen.value.value.bandKey?.let { bandState.resume(SleepSignalStore.list(context, it)) } }
+            listOf(WearLogStore, SleepSignalStore).forEach { runCatching { it.closeOpen(context) } }
+        }
         scope.launch {
             // Straight from the store: the shared state starts with defaults, which nobody chose.
             var last: FeatureState? = null
