@@ -8,7 +8,7 @@
     <string name="only_band_where">Only on the band: %1$s</string>
     <string name="only_band_refused">The Band 10 doesn’t take this from the phone</string>
     <string name="only_band_unknown">The app only knows the menu of the Band 10. Look in the settings of your band.</string>
-    <string name="only_band_app">From the same menu, the app already changes how it’s worn, the widgets, the vibration of each alert and notifications, and erases the band too.</string>
+    <string name="only_band_app">From the same menu, the app already changes how it’s worn, the widgets, the vibration of each alert, notifications and the PIN, and erases the band too.</string>
     <string name="only_band_version">The names and the ways were read in program 3.2.7 of the band, and nobody has compared them with a Band 10 yet. In another version they may be different.</string>
 
     <!-- The names, as the band writes them -->

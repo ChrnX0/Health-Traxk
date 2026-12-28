@@ -38,7 +38,7 @@ Notation: `T/S` means `Command.type = T`, `Command.subtype = S`.
 | Share HR | Turn on | On or off, then start a workout or stop sharing ([spec-band-settings-extra.md](spec-band-settings-extra.md) §5) | **Band** |
 | Preferences | Wake method | Tap screen, Swipe up | **Band** |
 | | Lock screen | On or off: after waking, the screen has to be swiped up | **Band** |
-| PIN | Set PIN, Turn off PIN, Change PIN | 6 digits | 2/21, System.19: state 1 takes the PIN off, state 2 with a text makes that text the PIN. 2/9 tells whether there is one, never which |
+| PIN | Set PIN, Turn off PIN, Change PIN | 6 digits | 2/21, System.19: state 1 takes the PIN off, state 2 with a text makes that text the PIN. 2/9 tells whether there is one, never which ([spec-weather-music-schedule.md](spec-weather-music-schedule.md) §4.3) |
 | Battery | Battery saver | On until the screen is held or the band is charged: only the clock, the steps and NFC go on | **Band** |
 | | Optimization | Lists what uses the most, with the hours to be gained by turning it off | **Band** |
 | | Learn more | None | — |
@@ -54,6 +54,8 @@ What the band itself says of them:
 - **Share HR** doesn't go with water sports.
 - **The PIN** can't be turned off while a bank card is on the band. Only its own page looks at the cards: 2/21 doesn't.
 - **Connect new phone** disconnects the band from the one that it has.
+
+What it doesn't say: while **Running mode** is on, three lines of Display have values that nobody chose, and get their own back when it's turned off. Pebble mode turns Raise to wake and Always-on display off and sets Auto lock to 5 s. Necklace mode turns Raise to wake off, sets Auto lock to 3 min and changes Always-on display too.
 
 ## 3. What the program has and the menu doesn't
 

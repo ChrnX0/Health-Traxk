@@ -24,12 +24,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.BandPins
 import club.touchtech.openmemeband.features.BandSettingsSync
+import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.Delivery
 import club.touchtech.openmemeband.features.FeatureHub
+import club.touchtech.openmemeband.features.PinEdit
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.SettingOutcome
 import club.touchtech.openmemeband.features.SettingRecords
+import club.touchtech.openmemeband.protocol.features.OffWristLock
+import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
@@ -60,14 +65,19 @@ internal fun outcomeLine(outcome: SettingOutcome, at: Long): StatusLine = when (
 }
 
 @Composable
-internal fun changeLine(change: SettingChange): StatusLine =
-    if (change.key == BandSettingsSync.IRREGULAR_RHYTHM && change.outcome == SettingOutcome.CONFIRMED) {
+internal fun changeLine(change: SettingChange): StatusLine {
+    val ended = change.endedAt ?: change.at
+    return when {
         // Its yes says that it was understood, not that it is on: the band never tells that.
-        StatusLine(stringResource(R.string.control_accepted, momentText(change.at)))
-    } else {
+        change.key == BandSettingsSync.IRREGULAR_RHYTHM && change.outcome == SettingOutcome.CONFIRMED -> StatusLine(stringResource(R.string.control_accepted, momentText(change.at)))
+        // A switch that is refused goes back. Here nothing moved: the band has the PIN that it had, or none.
+        change.key == BandPins.KEY && change.outcome == SettingOutcome.REFUSED -> StatusLine(stringResource(R.string.pin_refused, momentText(ended)), problem = true)
+        change.key == BandPins.KEY && change.outcome == SettingOutcome.KEPT_OTHER ->
+            StatusLine(stringResource(if (change.after == PinEdit.REMOVE.name) R.string.pin_still_there else R.string.pin_still_none, momentText(ended)), problem = true)
         // "No reply" is told by when it was sent; the rest by when the answer came.
-        outcomeLine(change.outcome, if (change.outcome == SettingOutcome.NO_REPLY) change.at else change.endedAt ?: change.at)
+        else -> outcomeLine(change.outcome, if (change.outcome == SettingOutcome.NO_REPLY) change.at else ended)
     }
+}
 
 /** For what the band never sends back: with no reply it goes again at the next connection. */
 @Composable
@@ -111,6 +121,31 @@ internal fun bandStatus(records: SettingRecords, connected: Boolean, key: String
     }
 }
 
+/** [changeLine] of the last thing done with the band's PIN, where it can be done again: one changed for another without an answer is nobody's to know. */
+@Composable
+internal fun pinLine(change: SettingChange): StatusLine =
+    if (change.outcome == SettingOutcome.NO_REPLY && change.after == PinEdit.CHANGE.name) {
+        StatusLine(stringResource(R.string.pin_which, momentText(change.at)), problem = true)
+    } else {
+        changeLine(change)
+    }
+
+/** The status line of the band's PIN: the news about the last thing done with it from here, else when the band last told whether it has one. */
+@Composable
+internal fun pinStatus(records: SettingRecords, connected: Boolean): StatusLine {
+    val change = records.lastChange(BandPins.KEY)?.takeIf(records::isPinNews)
+    return if (change != null) pinLine(change) else bandStatus(records, connected, BandSupport.setting(SettingKind.OFF_WRIST_LOCK), change = null)
+}
+
+/** As [isNews]. Whether there is a PIN is read under the key of the lock: once [change] is done there is one or there isn't, and until then all is as it was. */
+private fun SettingRecords.isPinNews(change: SettingChange): Boolean {
+    if (change.outcome == SettingOutcome.WAITING) return true
+    val has = lastRead(SettingKind.OFF_WRIST_LOCK)?.let { OffWristLock.read(it).enabled } ?: return false
+    val edit = PinEdit.valueOf(change.after)
+    val told = if (change.outcome == SettingOutcome.CONFIRMED) edit != PinEdit.REMOVE else edit != PinEdit.CREATE
+    return has == told && System.currentTimeMillis() - (change.endedAt ?: change.at) < RECENT_MS
+}
+
 @Composable
 private fun ControlItem.status(f: ControlFacts): StatusLine? = when {
     blocked(f) -> StatusLine(stringResource(R.string.control_not_allowed), problem = true)
@@ -118,6 +153,7 @@ private fun ControlItem.status(f: ControlFacts): StatusLine? = when {
     delivery != null && delivery == key && delivery !in f.records.deliveries -> null
     delivery != null -> deliveryLine(delivery, f.records.deliveries[delivery])
     onPhone -> StatusLine(stringResource(R.string.control_on_phone))
+    key == BandPins.KEY -> pinStatus(f.records, f.connected)
     key != null -> bandStatus(f.records, f.connected, key, lastChange(f), part)
     else -> null
 }
