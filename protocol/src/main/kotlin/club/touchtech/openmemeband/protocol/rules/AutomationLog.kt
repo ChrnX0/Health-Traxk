@@ -19,6 +19,7 @@ public object AutomationLog {
         ;
 
         internal val starts: Boolean get() = this == ACTED || this == WATCHED
+        internal val ends: Boolean get() = this == ENDED || this == LOST
     }
 
     /** [at] in Unix seconds. */
