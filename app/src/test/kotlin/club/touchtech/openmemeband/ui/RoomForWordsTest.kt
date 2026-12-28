@@ -128,6 +128,24 @@ class RoomForWordsTest : RealApp() {
         assertEquals(listOf(4, 2, 1), columns.distinct())
     }
 
+    @Composable
+    private fun Named(name: String, card: Modifier) = Box(card.padding(16.dp)) { TileTitle(R.drawable.ic_alarm, name, Omb.colors.primary, opens = true) }
+
+    /** In Android's bold letters "Mostradores" had too little room beside its arrow, and nothing gave its card the line for itself. */
+    @Test
+    fun `two cards share a line only while the words of their names are whole`() {
+        val names = listOf("Alarmes", "Mostradores e apps")
+        for (size in listOf(1f, 1.15f)) {
+            show(size) { AdaptiveCards({ Named(names[0], it) }, { Named(names[1], it) }) }
+            val shared = (400 downTo 340 step 4).map { room ->
+                within(room.dp)
+                assertEquals("$size, in $room dp", emptyList<String>(), badTexts())
+                names.map { at(it)!!.top }.distinct().size == 1
+            }
+            assertEquals("$size", listOf(true, false), shared.distinct())
+        }
+    }
+
     @Test
     fun `cells that stretch leave no empty place at the end of the last line`() {
         val names = listOf("Agendado", "Sempre", "Desligado")

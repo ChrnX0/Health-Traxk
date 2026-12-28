@@ -756,6 +756,11 @@ internal fun Modifier.opens(): Modifier {
 /** What a screen reader has of a switch: its [name], or nothing in a row that is [switched]. The finger still finds it. */
 internal fun Modifier.switchCalled(name: String?): Modifier = if (name == null) clearAndSetSemantics {} else semantics { contentDescription = name }
 
+/** What a row that opens something has at its end. A card says it at the end of its title's line, by TileChevron. */
+@Composable
+fun Chevron(modifier: Modifier = Modifier, tint: Color = Omb.colors.textSecondary) =
+    Icon(painterResource(R.drawable.ic_chevron_right), null, modifier.size(20.dp), tint = tint)
+
 /** A row that opens another screen: chevron on the right. */
 @Composable
 fun NavRow(
@@ -773,7 +778,7 @@ fun NavRow(
         enabled = enabled,
         onClick = onClick,
         leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
-        trailing = { Icon(painterResource(R.drawable.ic_chevron_right), null, tint = Omb.colors.textSecondary) },
+        trailing = { Chevron() },
     )
 }
 

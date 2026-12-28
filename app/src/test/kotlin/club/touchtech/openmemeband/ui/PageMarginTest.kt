@@ -109,6 +109,20 @@ class PageMarginTest : WholeTexts() {
         return box.height in 30 * dp..60 * dp && box.width > 60 * dp && isGround(box.left - 3 * dp) && isGround(box.right + 3 * dp) && !isGround(box.left + 4 * dp)
     }
 
+    /**
+     * The title of [card] when it is pressed as a whole and nothing at the end of the title's line says so: no arrow, switch or figure. A row has its own in
+     * the middle. A picture with its name under it is a button by itself, and a field to pick a date in has its name in small letters and the picture of a calendar.
+     */
+    private fun Bitmap.mute(card: SemanticsNode): SemanticsNode? {
+        val title = all(card).firstOrNull { SemanticsActions.GetTextLayoutResult in it.config }?.takeIf { it.letters > 13 } ?: return null
+        val (box, dp) = card.boundsInRoot to card.dp
+        val (out, inside) = listOf(-3, 5).map { getPixel((box.left + it * dp).toInt().coerceIn(0, width - 1), box.center.y.toInt().coerceIn(0, height - 1)) }
+        if (box.height < 60 * dp || title.isCentred() || !near(out, getPixel(2, 2)) || near(out, inside)) return null
+        val line = title.boundsInRoot.top + title.laid().run { getLineTop(0) + getLineBottom(0) } / 2
+        val middle = if (box.height < 120 * dp) box.center.y else line
+        return title.takeIf { (minOf(line, middle).toInt()..maxOf(line, middle).toInt()).all { y -> plain(box.right - 44 * dp, box.right - 14 * dp, y.toFloat()) } }
+    }
+
     /** The places with nothing between two cards of the page, by where they begin and how high they are, in pixels. */
     private fun Bitmap.betweenCards(dp: Float): List<Pair<Int, Int>> {
         val sides = listOf(32 * dp, width / 2f, width - 32 * dp).map(Float::toInt)
@@ -136,14 +150,35 @@ class PageMarginTest : WholeTexts() {
         return ((edge - 2 * text.dp).toInt() downTo (edge - 20 * text.dp).toInt()).firstOrNull { !near(getPixel(it, y), ground) }?.let { (edge - 1 - it) / text.dp }
     }
 
-    /** How much of nothing lies over and under [words], in dp: up to what comes next on their card, or to its edge. The page may end first. A chart or a ring is there also where it is empty. */
-    private fun Bitmap.nothingAround(words: SemanticsNode, pictures: List<Rect>): List<Float> {
+    /** How much of nothing lies over and under [words], in dp: up to what comes next on their card, or to its edge. The page may end first. A chart or a ring is there also where it is empty. In [columns], in pixels, and else on the whole line. */
+    private fun Bitmap.nothingAround(words: SemanticsNode, pictures: List<Rect> = emptyList(), columns: IntRange? = null): List<Float> {
         val box = words.boundsInRoot
         val ground = getPixel(maxOf(0f, box.left - 3 * words.dp).toInt(), box.center.y.toInt())
-        val line = (32 * words.dp).toInt() until width - (32 * words.dp).toInt()
-        fun isDrawn(y: Int) = pictures.any { y.toFloat() in it.top..it.bottom && !it.contains(box.center) } || line.any { !near(getPixel(it, y), ground) }
-        fun far(rows: IntProgression) = rows.indexOfFirst(::isDrawn).takeIf { it > 0 }?.let { it / words.dp }
+        val line = columns ?: ((32 * words.dp).toInt() until width - (32 * words.dp).toInt())
+        fun isDrawn(y: Int) = pictures.any { y.toFloat() in it.top..it.bottom && (it.bottom <= box.top || it.top >= box.bottom) } || line.any { !near(getPixel(it, y), ground) }
+        fun far(rows: IntProgression) = rows.indexOfFirst(::isDrawn).takeIf { it >= 0 }?.let { it / words.dp }
         return listOfNotNull(far(box.top.toInt() - 1 downTo 0), far(box.bottom.toInt() + 1 until height))
+    }
+
+    /**
+     * Where a ground hardly differs from what it lies on, so that what stands on it only looks pushed aside: a long straight edge between two colours a
+     * few shades apart, each of them plain on its own side.
+     */
+    private fun Bitmap.faintEdges(dp: Float): List<String> {
+        fun apart(one: Int, other: Int) = listOf(0, 8, 16).sumOf { abs((one shr it and 0xFF) - (other shr it and 0xFF)) }
+        val last = List(4) { IntArray(width) }
+        val found = mutableMapOf<Set<Int>, String>()
+        for (y in 0 until height) {
+            getPixels(last[y % 4], 0, width, 0, y, width, 1)
+            if (y < 3) continue
+            val (first, over, under, end) = List(4) { last[(y + 1 + it) % 4] }
+            var long = 0
+            for (x in 0 until width) {
+                long = if (over[x] != under[x] && first[x] == over[x] && under[x] == end[x] && apart(over[x], under[x]) in 3..12) long + 1 else 0
+                if (long > 16 * dp) found.getOrPut(setOf(over[x], under[x])) { "%06X on %06X at %.0f, %.0f dp".format(under[x] and 0xFFFFFF, over[x] and 0xFFFFFF, x / dp, y / dp) }
+            }
+        }
+        return found.values.toList()
     }
 
     private fun astray(where: String): List<String> {
@@ -206,7 +241,7 @@ class PageMarginTest : WholeTexts() {
         val close = others.mapNotNull { text -> page.lastOnLine(text)?.takeIf { it < 15.5f }?.let { "$where: what ends the line of '${words(text).take(40)}' stands $it dp before the edge of its card" } }
         // A field that opens a calendar or a list, its name over what it holds, lies on a card as the rest of a page does.
         val held = parts().filter { it.isButton() && inWindow(it) && it.boundsInRoot.width > page.width / 2 }.mapNotNull { field ->
-            all(field).filter { SemanticsActions.GetTextLayoutResult in it.config }.takeIf { it.size == 2 && it[0].letters < it[1].letters }?.let { field to it.joinToString(": ", transform = ::words) }
+            all(field).filter { SemanticsActions.GetTextLayoutResult in it.config }.takeIf { it.size == 2 && it[0].letters < it[1].letters && it[1].boundsInRoot.top >= it[0].boundsInRoot.bottom - 1 }?.let { field to it.joinToString(": ", transform = ::words) }
         }
         val hollow = held.filter { (field, _) ->
             val y = field.boundsInRoot.center.y
@@ -215,8 +250,13 @@ class PageMarginTest : WholeTexts() {
         }.map { (_, said) -> "$where: the field '$said' has an outline and no card" }
         count("fields", held.size)
         // Its words stand as near to the rest of the card as any text: what the finger needs besides goes on into the gaps. The title of a section stands the farthest off, 27 dp.
-        val pictures = parts().filter { SemanticsProperties.ContentDescription in it.config && inWindow(it) && it.boundsInRoot.height > 40 * it.dp }.map { it.boundsInRoot }
+        // A row to press is as high as a finger needs it, whatever it says.
+        val pictures = parts().filter { inWindow(it) && it.boundsInRoot.height > 40 * it.dp && (SemanticsProperties.ContentDescription in it.config || it.isButton() && it.boundsInRoot.width > page.width / 2) }.map { it.boundsInRoot }
         val apart = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words -> page.nothingAround(words, pictures).filter { it > 28 }.map { "$where: $it dp of nothing over or under the button '${words(words)}'" } }
+        val tight = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words ->
+            page.nothingAround(words, columns = words.boundsInRoot.run { left.toInt() until right.toInt() }).filter { it < 5 }.map { "$where: only $it dp over or under the button '${words(words)}'" }
+        }
+        val mute = parts().filter { it.isButton() && inWindow(it) }.mapNotNull { page.mute(it) }.map { "$where: nothing at the end of the card '${words(it)}' says that it opens" }
         // A button with a ground of its own that stands on the page is as wide as the cards over and under it, or two are together. Names to pick from go on in the next line.
         val pills = parts().filter { it.isButton() && inWindow(it) && page.isPill(it) }
         val short = pills.filter { abs(it.left - 16) < 1 }.mapNotNull { first ->
@@ -225,14 +265,21 @@ class PageMarginTest : WholeTexts() {
             val end = (page.width - line.maxOf { it.boundsInRoot.right }) / first.dp
             "$where: the button '${words(line.last()).ifEmpty { all(line.last()).map(::words).firstOrNull(String::isNotEmpty) }}' ends $end dp before the edge, and the cards 16".takeIf { end > 17 && line.size < 3 && pills.none { over(it) in 0f..16f } }
         }
-        val trackless = options.filter { page.trackless(it, options) }
+        // The days over the older Hoje are pictures, each with its dots and told as a sentence.
+        val trackless = options.filter { !it.config.isClearingSemantics && page.trackless(it, options) }
+        val faint = page.faintEdges(texts.first().dp).map { "$where: hardly to be told apart: $it" }
+        // The words of a button are few enough for one line at the usual size of text. Under a picture of its own they may take two.
+        val torn = texts.filter { it.isCentred() && it.laid().lineCount > 1 }.filter { text ->
+            val b = generateSequence(text.parent) { it.parent }.firstOrNull { SemanticsActions.OnClick in it.config }
+            b != null && b.isButton() && all(b).count { SemanticsActions.GetTextLayoutResult in it.config } == 1 && abs(b.boundsInRoot.center.y - text.boundsInRoot.center.y) <= text.dp
+        }.map { "$where: the button '${words(it)}' takes ${it.laid().lineCount} lines" }
         count("on the page", bare.size)
         count("text buttons", starts.size)
         count("in several lines", long.size)
         count("wide buttons", pills.count { it.boundsInRoot.width > page.width * 0.9f })
         return bare.filter { it.left != 20f }.map { "$where: '${words(it).take(60)}' at ${it.left}" } +
             starts.filter { b -> !(b.left == 20f && page.plain(2f, b.boundsInRoot.left, b.boundsInRoot.center.y)) && lines.none { abs(it - b.left) < 1 } }.map { "$where: the button '${words(it)}' at ${it.left}" } +
-            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + short + uneven + over + steps + low + aside + holes + close + hollow + apart
+            hidden.map { "$where: nothing says that '${words(it)}' is a button" } + trackless.map { "$where: the choice of '${all(it).map(::words).firstOrNull(String::isNotEmpty)}' has no track" } + short + uneven + over + steps + low + aside + holes + close + hollow + apart + tight + mute + faint + torn
     }
 
     /** A day with something of everything, and the app open on it. */
@@ -282,6 +329,26 @@ class PageMarginTest : WholeTexts() {
     fun `so do those of a measurement of a week or a month`() {
         used()
         lookAt(Metric.entries.flatMap { m -> listOf(Period.WEEK, Period.MONTH).map { Route.MetricDetail(m, period = it) } }, "figures" to 14, "icons" to 5, "wide buttons" to 6)
+    }
+
+    /** Hoje as a list, and as it was before the ribbon, can still be chosen. */
+    @Test
+    fun `so do those of the two other looks of Hoje`() {
+        used()
+        // Without one of its own the cards of the scale and of the monitor aren't there.
+        val reading = PressureReading(today.atTime(7, 10), 121, 78, 62, moved = false, irregular = false, cuffWell = true, wristWell = true)
+        app.features.health.store.putOmron(listOf(OmronRecord(0, byteArrayOf(0), reading)), OmronOwner("5f1c09aa", 0), zone)
+        fun look(name: String): List<String> {
+            go(Tab.TODAY)
+            settle(1000)
+            return astray(name)
+        }
+        app.features.update { it.copy(todayList = true) }
+        val list = look("Hoje as a list")
+        app.features.update { it.copy(todayList = false, todayClassic = true) }
+        assertEquals("", (list + look("Hoje as it was")).joinToString("\n"))
+        assertSees("Pressão arterial")
+        assertTrue("only $seen", seen.getValue("in several lines") > 3)
     }
 
     @Test

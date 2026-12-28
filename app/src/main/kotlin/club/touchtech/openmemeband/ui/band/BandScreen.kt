@@ -62,6 +62,7 @@ import club.touchtech.openmemeband.ui.components.nameOfCell
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.TileChevron
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dayName
@@ -319,7 +320,7 @@ internal fun AlarmsTile(book: AlarmBook?, readAt: () -> LocalDateTime?, daysOff:
         modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        TextWithIcon(R.drawable.ic_alarm, c.primary, stringResource(R.string.band_alarms), Omb.text.chip, c.text, Modifier.nameOfCell())
+        TextWithIcon(R.drawable.ic_alarm, c.primary, stringResource(R.string.band_alarms), Omb.text.chip, c.text, Modifier.nameOfCell()) { TileChevron(c.textSecondary) }
         when {
             book == null -> Unit
             nextClock == null -> FitText(stringResource(R.string.band_off), Omb.text.figureL.copy(letterSpacing = 0.sp), c.text)
@@ -380,7 +381,7 @@ internal fun FacesTile(
         modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        TextWithIcon(R.drawable.ic_nav_band, c.primary, stringResource(R.string.band_row_faces), Omb.text.chip, c.text, Modifier.nameOfCell())
+        TextWithIcon(R.drawable.ic_nav_band, c.primary, stringResource(R.string.band_row_faces), Omb.text.chip, c.text, Modifier.nameOfCell()) { TileChevron(c.textSecondary) }
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

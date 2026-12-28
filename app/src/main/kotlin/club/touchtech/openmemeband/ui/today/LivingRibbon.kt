@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,6 +61,7 @@ import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.DayRibbon.MomentKind
 import club.touchtech.openmemeband.protocol.activity.RibbonLabels
 import club.touchtech.openmemeband.protocol.activity.RibbonScale
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.drawnAt
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
@@ -413,6 +415,7 @@ internal fun LivingList(
             ) {
                 Text(clock.at(item.at), Modifier.width(timeWidth), style = Omb.text.rowSub, color = if (isNow) c.primary else c.textSecondary)
                 Text(text, Modifier.weight(1f), style = Omb.text.rowTitle, color = if (isNow) c.primary else c.text)
+                if (opens) Chevron() else Spacer(Modifier.size(20.dp))
             }
         }
     }

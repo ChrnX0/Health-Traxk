@@ -376,7 +376,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
 /**
  * A card with a [figure] and no chart, which has its line for itself or [shared] with another. For itself it begins as the other cards do; beside
  * another the "?" stands on the figure's line, because on the title's it takes the room that its longest word needs. All of it but the "?" [opens]
- * the page of the metric, if there is one.
+ * the page of the metric, if there is one: then the end of the title's line is for the arrow.
  */
 @Composable
 private fun FigureCard(
@@ -384,9 +384,9 @@ private fun FigureCard(
     notes: @Composable () -> Unit,
 ) {
     val c = Omb.colors
-    if (!shared) {
-        Card(c.surfaceContainer, modifier, opens) {
-            TopWithLevel(title, onInfo, withCard = opens != null) {
+    if (!shared && opens == null) {
+        Card(c.surfaceContainer, modifier) {
+            TopWithLevel(title, onInfo) {
                 TileTitle(icon, title, iconTint, c.text)
                 figure()
             }
@@ -398,7 +398,7 @@ private fun FigureCard(
                 .then(if (opens != null) Modifier.clickable(onClick = opens) else Modifier.saidAsOne()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TileTitle(icon, title, iconTint, c.text)
+            TileTitle(icon, title, iconTint, c.text, opens = opens != null)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { figure() }
                 InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)

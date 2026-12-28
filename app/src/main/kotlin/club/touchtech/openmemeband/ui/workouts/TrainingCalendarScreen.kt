@@ -167,6 +167,7 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
                                 subtitle = listOfNotNull(timeOfDay(w.start), amount(w.seconds / 60, w.distanceM), stringResource(R.string.traxk_plan_unplanned)).joinToString("\u00A0· "),
                                 onClick = { n.push(Route.Workout(w.start)) },
                                 leading = SportCodes.byCode(w.sport)?.let { { IconTile(sportIcon(it)) } },
+                                trailing = { Chevron() },
                             )
                         }
                     }
@@ -221,6 +222,7 @@ private fun PlannedRow(s: TrainingPlan.Session, w: TrainingPlan.Recorded?, today
             val icon = if (w != null || s.status == TrainingPlan.Status.DONE) R.drawable.ic_check else SportCodes.byCode(s.sport)?.let { sportIcon(it) }
             IconTile(icon ?: R.drawable.ic_event_note)
         },
+        trailing = { Chevron() },
     )
 }
 

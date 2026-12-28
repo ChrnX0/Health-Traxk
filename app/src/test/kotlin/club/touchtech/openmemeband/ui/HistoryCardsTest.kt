@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.ui.today.Period.Companion.firstDayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.round
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -132,7 +133,9 @@ class HistoryCardsTest : WholeTexts() {
             history()
             val title = title(name)
             val about = nodes().first { inWindow(it) && it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("Sobre $name") }.dp
-            assertEquals("$name: the '?' beside the title", title.center.y, about.center.y, 1f)
+            // Where the title's line ends with the arrow to a page, the '?' ends the figure's.
+            val line = if (name == "VO₂ máximo") figure(name).second else title
+            assertEquals("$name: the '?' on its line", line.center.y, about.center.y, 1f)
             assertEquals("$name: the figure under the title", figure("Vitalidade · 7 dias").second.top - title("Vitalidade · 7 dias").bottom, figure(name).second.top - title.bottom, 1f)
             another()
         }
@@ -159,6 +162,27 @@ class HistoryCardsTest : WholeTexts() {
                     }
                     assertEquals("$size, $period: what follows in '$one' and '$other'", next(one).top, next(other).top, 1f)
                 }
+            }
+            another()
+        }
+    }
+
+    /** The tiles of Hoje have one, and so have the rows of the other lists. Of these cards nothing told which of them a tap opens. */
+    @Test
+    fun `a card that opens a page ends the line of its title with an arrow`() {
+        val night = "Sono · média por noite"
+        val opening = listOf(night) + tiles + "VO₂ máximo"
+        for (size in listOf(Size(1f), Size(1.5f))) {
+            history(size)
+            val all = listOf(night) + tiles + cards + pairs.last().toList()
+            assertEquals("$size", opening, all.filter { name -> nodes().any { inWindow(it) && SemanticsActions.OnClick in it.config && title(name).center in it.dp } })
+            for (name in opening) {
+                val (title, card) = title(name) to card(name)
+                val line = title.top + laid(name).run { getLineTop(0) + getLineBottom(0) } / 2 / nodes().first().layoutInfo.density.density
+                val end = ink(Rect(card.right - 48, line - 14, card.right - 12, line + 14))
+                assertEquals("$size: what ends the title of '$name'", listOf(24f, 24f), listOf(end.width, end.height).map { round(it) })
+                assertTrue("$size: the arrow of '$name' ends ${card.right - end.right} dp before the edge", abs(card.right - end.right - 16) < 1)
+                assertTrue("$size: the arrow of '$name' stands ${end.center.y - line} dp lower than the title", abs(end.center.y - line) < 1)
             }
             another()
         }
