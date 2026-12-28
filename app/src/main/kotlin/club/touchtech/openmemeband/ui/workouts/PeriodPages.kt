@@ -49,7 +49,7 @@ internal fun PeriodPages(period: Period, title: String, opened: LocalDate? = nul
     val today = currentDate()
     val firstDay = remember { Period.firstDayOfWeek() }
     val still = LocalReduceMotion.current
-    PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+    PageColumn(title, Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         // A fresh pager, should the screen stay open past midnight.
         key(today) {
             val pager = rememberPagerState(initialPage = opened?.let { period.pageOf(it, today, firstDay) } ?: period.last) { period.pages }

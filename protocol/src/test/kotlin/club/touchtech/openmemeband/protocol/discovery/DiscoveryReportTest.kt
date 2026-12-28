@@ -29,7 +29,7 @@ class DiscoveryReportTest {
         hrv: List<NightHistory.Measured> = emptyList(),
         breathing: List<NightHistory.Measured> = emptyList(),
         resting: List<Reading> = emptyList(),
-        tags: Map<Long, Set<String>> = emptyMap(),
+        tags: Map<Long, Map<String, Boolean>> = emptyMap(),
         versions: List<Long> = emptyList(),
         unusual: Set<Long> = emptySet(),
     ) = NightHistory.of(sleeps, hrv, breathing, resting, tags, versions, zone).copy(unusual = unusual)
@@ -65,7 +65,7 @@ class DiscoveryReportTest {
 
     @Test
     fun `since leaves earlier days out of everything`() {
-        val h = history((1L..10L).map { sleep(it) }, tags = mapOf(2L to setOf("a"), 9L to emptySet()), versions = listOf(3, 30), unusual = setOf(2, 9)).since(8)
+        val h = history((1L..10L).map { sleep(it) }, tags = mapOf(2L to mapOf("a" to true), 9L to mapOf("a" to false)), versions = listOf(3, 30), unusual = setOf(2, 9)).since(8)
         assertEquals(listOf(8L, 9L, 10L), h.readings.getValue(NightMetric.SPO2).map { it.day })
         assertEquals(3, h.sleeps.size)
         assertEquals(setOf(9L), h.tags.keys)
@@ -159,7 +159,7 @@ class DiscoveryReportTest {
         val h = history(
             sleeps,
             hrv = sleeps.map { it.measured(random.nextDouble(35.0, 60.0)) },
-            tags = (1L..60L).associateWith { if (it % 2 == 0L) setOf("alcohol") else emptySet() },
+            tags = (1L..60L).associateWith { mapOf("alcohol" to (it % 2 == 0L)) },
         )
         val r = DiscoveryReport.of(h)
         assertEquals(60, r.lastNight)

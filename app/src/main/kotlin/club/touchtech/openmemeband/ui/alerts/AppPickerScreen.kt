@@ -66,13 +66,14 @@ fun AppPickerScreen() {
     var filter by rememberSaveable { mutableStateOf("") }
     val c = Omb.colors
     LaunchedEffect(Unit) { viewModel.loadApps() }
+    val title = stringResource(R.string.alerts_picker_title)
     val selectedTitle = stringResource(R.string.alerts_picker_selected)
     val recentTitle = stringResource(R.string.alerts_picker_recent)
     val allTitle = stringResource(R.string.alerts_picker_all)
 
-    PageColumn(Modifier.screenSurface(c.surface)) {
+    PageColumn(title, Modifier.screenSurface(c.surface)) {
         OmbTopBar(
-            stringResource(R.string.alerts_picker_title),
+            title,
             onBack = { navigator.back() },
             subtitle = stringResource(R.string.alerts_picker_chosen, s.allowedApps.onThisPhone().size),
             closes = true,

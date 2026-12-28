@@ -126,7 +126,7 @@ class NewScreensRenderTest {
         val story = NightStory(
             TodayStory.past(TodayStory.Facts(sleptMinutes = 390, sleepNormal = TodayStory.Normal(400.0, 430.0, 460.0))),
             listOf(vital(NightMetric.RESTING_HR, 61.0, 54.0), vital(NightMetric.HRV, 41.0, 44.0), vital(NightMetric.BREATHING, 14.2, 14.0)),
-            NightStory.Resemblance(SleepDiaryStore.Factor.entries.first(), 4, 5),
+            NightStory.Resemblance(SleepDiaryStore.Factor.entries.first().key, 4, 5),
             ribbon().between(at(date, 0), at(date, 7)),
         )
         assertTrue(render("sono") { NightStoryCards(story, zone) }.colours() > 50)
