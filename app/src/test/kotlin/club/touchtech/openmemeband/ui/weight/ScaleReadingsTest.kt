@@ -187,9 +187,10 @@ class ScaleReadingsTest {
 
     @Test
     fun `without a weight in the period there are no kilos of fat, also where an app wrote the fat alone`() {
-        val seen = scale(WEIGHT, listOf(kg(31, 80.0), kg(45, 81.0)), listOf(0, 20, 31, 45).map { fat(it, 27.0) }).seen(Reach.MONTH)
-        assertNull(seen.parts)
-        assertNull(seen.partsChange)
+        val scale = scale(WEIGHT, listOf(kg(31, 80.0), kg(45, 81.0)), listOf(10, 20, 31, 45).map { fat(it, 27.0) })
+        assertNull(scale.seen(Reach.MONTH).parts)
+        assertNull(scale.seen(Reach.MONTH).partsChange)
+        assertNotNull("with one in it there are", scale.seen(Reach.QUARTER).parts)
     }
 
     // ------------------------------------------------------------------ What changed

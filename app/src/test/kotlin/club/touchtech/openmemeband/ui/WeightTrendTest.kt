@@ -203,6 +203,15 @@ class WeightTrendTest : RealWeight() {
         }
     }
 
+    /** Half of a number there would hang out of the chart, and moved into it, it would stand beside another height than its own. */
+    @Test
+    fun `a line right at the edge of the chart is left out with its number`() {
+        kept((20L..29L).map { weighed(it, 74.1) } + (0L..9L).map { weighed(it, 84.1) })
+        page()
+        // The chart goes from 73.1 to 85.1.
+        assertEquals(listOf("80", "75", day(29)), trend().drop(1 + said().size).take(3))
+    }
+
     /** Nobody knows what was there, and a line would say that it was something between. */
     @Test
     fun `the trend goes over a month without a weighing and not over a longer time`() {
