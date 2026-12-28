@@ -41,6 +41,11 @@ public class Walk extends Hand {
     private static final String ANY_WINDOW = "(?i)(painel|sheet|bottom sheet|caixa de diálogo|dialog|escolha o ano|pick the year)";
     /** What it calls a message that stays for some seconds over whatever is open. */
     private static final String MESSAGE = "(?i)(alerta|alert)";
+    /** A day or a month, by name. */
+    private static final String DATE = "(?iu)\\b(?:(?:segunda|terça|quarta|quinta|sexta)-feira|sábado|domingo|(?:mon|tues|wednes|thurs|fri|satur|sun)day"
+            + "|janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro"
+            + "|january|february|march|april|june|july|august|september|october|november|december|hoje|ontem|amanhã|today|yesterday|tomorrow"
+            + "|(?:seg|ter|qua|qui|sex|sáb|dom|mon|tue|wed|thu|fri|sat|sun|jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)\\b\\.?)";
     /** What it writes in a field: right where a number is asked for too. */
     private static final String TYPED = "7";
     private static final int DEEPEST = 7;
@@ -254,6 +259,7 @@ public class Walk extends Hand {
     /** Android closes the app while it isn't in front, as it does for want of memory, and the person comes back to it. */
     private int killed(String here, int depth, List<String> path) throws Exception {
         if (where() != depth || menu()) return depth;
+        still();
         boolean typed = type();
         // What the last press asked for may come only now, such as the phone's own page where a file is chosen.
         if (where() != depth) return back(depth);
@@ -285,13 +291,23 @@ public class Walk extends Hand {
         int at = where();
         if (at == depth) {
             kept++;
-            if (!compare(here, had, stood, typed)) both(before);
+            if (!compare(here, had, stood, typed, path)) both(before);
             return depth;
         }
         notKept++;
         say("NOT KEPT " + here + " | is " + name() + " <- " + String.join(" > ", path));
         both(before);
         return at > 0 ? at : LOST;
+    }
+
+    /** What the last press asked for may still be on its way: waits until two looks in a row find the same. */
+    private void still() {
+        List<String> before;
+        int looks = 0;
+        do {
+            before = seen();
+            calm();
+        } while (!seen().equals(before) && ++looks < 8);
     }
 
     /** Keeps how a page was that came back other than it was, and how it is now. */
@@ -303,7 +319,7 @@ public class Walk extends Hand {
     }
 
     /** Says what of the page came back other than it was: its place, its day, what was written on it. Gives back whether it is the same. */
-    private boolean compare(String here, List<String> had, Map<String, Integer> stood, boolean typed) {
+    private boolean compare(String here, List<String> had, Map<String, Integer> stood, boolean typed, List<String> path) {
         List<String> gone = new ArrayList<>();
         // What the page reads from storage comes some moments after it.
         for (int wait = 0, same = 0; wait < 10 && same < 3; wait++) {
@@ -319,7 +335,7 @@ public class Walk extends Hand {
         boolean forgot = typed && gone.contains(TYPED);
         if (forgot) {
             notKept++;
-            say("NOT KEPT what was typed on " + here);
+            say("NOT KEPT what was typed on " + here + " <- " + String.join(" > ", path));
         }
         // A time that went on or a list one row further is no other page.
         boolean other = gone.size() * 2 > had.size();
@@ -479,9 +495,7 @@ public class Walk extends Hand {
 
     /** The same for two rows of one list that differ in the day and in the figures. */
     private static String kind(String words) {
-        return words.replaceAll("(?i)\\b(seg|ter|qua|qui|sex|sáb|dom|mon|tue|wed|thu|fri|sat|sun)[a-zç]*\\b\\.?(-feira)?", "@")
-                .replaceAll("(?i)\\b(jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)([a-zç]{3,})?\\b\\.?", "@")
-                .replaceAll("(?i)\\b(hoje|ontem|amanhã|today|yesterday|tomorrow)\\b", "@")
+        return words.replaceAll(DATE, "@")
                 .replaceAll("[0-9]+([.,:][0-9]+)*", "#").replaceAll("[@#][ ,/·a-z]{0,4}(?=[@#])", "");
     }
 

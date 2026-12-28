@@ -144,7 +144,9 @@ fun HealthStore.putPhoneWorkout(w: Workout) {
         db.delete("workout_samples", "workout = ? AND ts > ?", arrayOf(w.start.toString(), w.end.toString()))
         queueWorkoutsExport(CONFIRMED_FILE, from = w.start, to = w.end)
         db.delete("workouts", "file = ? AND start < ? AND end_ts > ?", arrayOf(CONFIRMED_FILE, w.end.toString(), w.start.toString()))
-        putWorkout(w, PHONE_FILE)
+        // The band's own record of that very second stays, as it does when it comes later.
+        val band = workout(w.start)?.takeIf { it.fromBand }
+        if (band == null) putWorkout(w, PHONE_FILE) else putWorkout(filledFrom(band, w), fileOf(db, w.start))
         queueWorkoutExport(w.start)
         if (route(w.start).isNotEmpty()) markPhoneGps(w.start)
         joinWorkoutTwins()
@@ -229,6 +231,9 @@ private fun HealthStore.takeOver(db: SQLiteDatabase, other: Workout, start: Long
     if ((other.fromFile || other.fromPhone) && route(start).isNotEmpty()) markPhoneGps(start)
 }
 
+private fun fileOf(db: SQLiteDatabase, workout: Long): String? =
+    db.rawQuery("SELECT file FROM workouts WHERE start = ?", arrayOf(workout.toString())).use { c -> if (c.moveToFirst()) c.getString(0) else null }
+
 /** Joins the sessions stored twice before [putBandWorkout] looked at imports and files. Returns how many. */
 fun HealthStore.joinWorkoutTwins(): Int {
     var joined = 0
@@ -237,9 +242,7 @@ fun HealthStore.joinWorkoutTwins(): Int {
             val twins = twinsOf(band)
             if (twins.isEmpty()) continue
             val filled = twins.fold(band, ::filledFrom)
-            val file = db.rawQuery("SELECT file FROM workouts WHERE start = ?", arrayOf(band.start.toString()))
-                .use { c -> if (c.moveToFirst()) c.getString(0) else null }
-            putWorkout(filled, file)
+            putWorkout(filled, fileOf(db, band.start))
             twins.forEach { takeOver(db, it, band.start) }
             joined += twins.size
         }

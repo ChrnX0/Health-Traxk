@@ -1,7 +1,9 @@
 package club.touchtech.openmemeband.ui.today
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.LineHeightStyle
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
@@ -105,6 +107,7 @@ import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
 import java.time.LocalDate
@@ -147,20 +150,18 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
 
     TabScreen {
         item(key = "header") {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 TabHeader(
                     title = day.dayOfWeek.getDisplayName(TextStyle.FULL, uiLocale()).firstInText(),
                     subtitle = shortDate(day),
                     subtitleIcon = null,
                     trailing = { BandButton(battery, connected) { navigator.select(Tab.BAND) } },
                 )
-                Spacer14()
                 TodaySyncCard(
                     link, sync, health::syncNow, setup::retryNow, onDetails = { sheet = TodaySheet.SYNC },
                     onSetup = if (setupState.isReady) null else ({ navigator.push(Route.Setup) }),
                 )
                 TextButton(onClick = { sheet = TodaySheet.TOOLS }, Modifier.onPage().inLine()) { Text(stringResource(R.string.phase9_tools_title)) }
-                Spacer14()
                 WeekStrip(strip, day, settings.dailyGoals, live) { health.showDay(it) }
                 TextButton(onClick = { sheet = TodaySheet.CARDS }, Modifier.onPage().inLine()) { Text(stringResource(R.string.traxk_today_customize)) }
             }
@@ -223,7 +224,7 @@ private fun DayCards(health: HealthViewModel, vm: TodayViewModel, date: LocalDat
         if (dayExtras != null || strip != null || dayLive != null) {
             SectionTitle(stringResource(R.string.traxk_daily_goals))
             if (Wellbeing.isPaused(pauses, date.toEpochDay())) {
-                Text(stringResource(R.string.traxk_pause_today), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                Text(stringResource(R.string.traxk_pause_today), Modifier.onPage(), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             }
             GoalCard(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null), onEdit = onGoals)
         }
@@ -257,14 +258,14 @@ internal fun OtherAppsAndTip(health: HealthViewModel, weights: Weights, today: L
     val measured = weights.measured?.takeIf { it.at >= since && (healthConnectEnabled || omronSource(it.app) != null) }
     weights.now?.takeIf { measured != null }?.let { weight ->
         ExternalVitalCard(
-            stringResource(R.string.traxk_weight),
+            R.drawable.ic_monitor_weight, Omb.colors.primary, stringResource(R.string.traxk_weight),
             stringResource(R.string.settings_kg, weightText(weight.kg)),
             weight.app?.let { sourceText(it, weight.at) } ?: stringResource(R.string.traxk_weight_typed),
         ) { navigator.push(if (weight.app != null) Route.OtherAppMetric("weight") else Route.SettingsSub(SettingsPage.PROFILE)) }
     }
     pressure?.let {
         ExternalVitalCard(
-            stringResource(R.string.traxk_pressure),
+            R.drawable.ic_monitor_heart, Omb.colors.heart, stringResource(R.string.traxk_pressure),
             externalText("pressure", it.value, it.value2),
             (listOf(sourceText(it.app, it.start, it.clock(ZoneId.systemDefault()))) + it.inShort.map { said -> stringResource(said) }).joinToString("\u00A0· "),
         ) { navigator.push(Route.OtherAppMetric("pressure")) }
@@ -497,14 +498,14 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
 }
 
 @Composable
-private fun ExternalVitalCard(title: String, measurement: String, source: String, onClick: () -> Unit) {
+private fun ExternalVitalCard(@DrawableRes icon: Int, tint: Color, title: String, measurement: String, source: String, onClick: () -> Unit) {
     val c = Omb.colors
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer)
             .clickable(role = Role.Button, onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(title, style = Omb.text.rowTitle, color = c.text)
+        TileTitle(icon, title, tint, c.text, opens = true)
         Text(measurement, style = Omb.text.figureM, color = c.text)
         Text(source, style = Omb.text.rowSub, color = c.textSecondary)
     }
@@ -605,9 +606,6 @@ private fun Modifier.fullBleed(gutter: Dp) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra))
     layout(placeable.width - extra, placeable.height) { placeable.place(-gutter.roundToPx(), 0) }
 }
-
-@Composable
-private fun Spacer14() = Box(Modifier.height(14.dp))
 
 /** Asks the band for live steps and heart rate while [on] and the app is in front. */
 @Composable

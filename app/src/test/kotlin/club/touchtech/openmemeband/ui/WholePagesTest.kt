@@ -13,11 +13,15 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.PhotoFaces
 import club.touchtech.openmemeband.health.bandNumber
+import club.touchtech.openmemeband.health.putCpap
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putNight
 import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
+import club.touchtech.openmemeband.protocol.cpap.CpapNight
+import club.touchtech.openmemeband.protocol.cpap.MachineEvent
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
@@ -39,7 +43,8 @@ class WholePagesTest : WholeTexts() {
         show()
         go(Tab.TRENDS)
         assertEquals(listOf("Tempo de", "recuperação"), lines("Tempo de recuperação"))
-        assertEquals(listOf("VO₂ máximo"), lines("VO₂ máximo"))
+        // Beside the arrow it lacks a hair for one line, and its neighbour has two as well.
+        assertEquals(listOf("VO₂", "máximo"), lines("VO₂ máximo"))
         another()
         show("en-rUS")
         go(Tab.TRENDS)
@@ -417,6 +422,29 @@ class WholePagesTest : WholeTexts() {
         another()
         show("en-rUS", 2f, twelve = true, width = 320)
         assertEquals(emptyList<String>(), look("10:45 PM–11:40 PM, 2:38 AM–3:20 AM, 6:12 AM–6:58 AM."))
+    }
+
+    /** In four parts of the night, the first of them from its beginning, with what the CPAP noted there, beside them, while awake and without an hour. */
+    @Test
+    fun `the signs of pauses in the breathing of a night are whole with all they have to say`() {
+        atHour(22, 20)
+        val asleep = at(23, 0, today.minusDays(1))
+        val stops = listOf(0 until 50, 100 until 140, 200 until 240, 400 until 460)
+        val events = (0L until 480).map { minute -> (asleep + minute * 60 + 30).let { BreathingEvent("obstructiveApnea", it - 20, it, 20) } }
+        app.features.health.store.let {
+            val slept = BandSleep(asleep, listOf(1 to 300, 0 to 30, 1 to 150))
+            it.putNight(it.bandNumber(SimulatedBand.ADDRESS), slept, pauses = { second -> if (stops.any { stop -> (second - asleep) / 60 in stop }) 45.0 else 0.0 })
+            val mask = listOf(MachineEvent("maskOn", asleep - 600), MachineEvent("maskOff", asleep + 490 * 60))
+            it.putCpap(listOf(CpapNight(today.minusDays(1), usageMinutes = 500, breathing = events + List(12) { BreathingEvent("hypopnea", null, null, 12) }, machine = mask)))
+        }
+        atEverySize {
+            go(Route.Sleep())
+            tap(app.getString(R.string.ux_sleep_readings))
+            assertSees(app.resources.getQuantityString(R.plurals.truth_pauses_parts, 4, 4).replace('\u00a0', ' '))
+            explain(app.getString(R.string.truth_pauses), app.getString(R.string.ux_explain))
+            assertSees(told(R.string.truth_pauses_how_band))
+            wrong()
+        }
     }
 
     /** The band with only a face of a long name on it, which gives its place to one of the person's own photos. */

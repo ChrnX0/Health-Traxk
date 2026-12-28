@@ -98,7 +98,12 @@ sealed interface Route : Serializable {
     data object SportZones : Route
     data object TrainingCalendar : Route
     data object StrengthLog : Route
-    data class StrengthSession(val start: Long) : Route
+
+    /**
+     * The strength session that goes by [start], or else the one going on by now, which the wrist may have begun. [alone] never turns into another: it is one of
+     * the list, or a new one that was asked for while another goes on.
+     */
+    data class StrengthSession(val start: Long, val alone: Boolean = false) : Route
     data object StrengthExercises : Route
 
     /** One of them, by its [name] in the log. */

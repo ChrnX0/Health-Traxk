@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.ui.control.OnlyOnBand
 import club.touchtech.openmemeband.ui.control.WristMenu
@@ -148,6 +149,8 @@ class OnlyOnBandTest : RealUse() {
         assertTrue(await { app.bandManager.connection.isReady })
         settle(1500)
         assertFalse("${texts()}", asks())
+        // The app has let go of its band, so nothing in it ends this connection.
+        band.disconnect(LinkState.Idle)
     }
 
     @Test
@@ -261,7 +264,7 @@ class OnlyOnBandTest : RealUse() {
         tap("Limpar")
         // It takes this one from the phone.
         search("girar o pulso")
-        assertRow("Levantar para ativar", "Na pulseira")
+        assertRow("Levantar para ativar", "Lido da pulseira")
         assertFalse(sees("Só na pulseira"))
         // Left open while the phone went from one band to the other.
         go(Route.OnlyOnBand())

@@ -215,6 +215,18 @@ class WholeTextsTest : WholeTexts() {
         assertEquals("", listOf("pt-rBR", "en-rUS").flatMap { language -> sizes.filter { it.width == 320 }.flatMap { firstUse(language, it) } }.joinToString("\n"))
     }
 
+    /** The words are wider, and the names of the cards end with an arrow. */
+    @Test
+    fun `the four tabs are whole in Android's bold letters`() {
+        aDay()
+        atEach(listOf(Size(1f, bold = true), Size(1.15f, bold = true))) { size ->
+            for (tab in Tab.entries) {
+                go(tab)
+                assertWhole("$tab at $size")
+            }
+        }
+    }
+
     @Test
     fun `the parts of the band have their names whole with the largest text in bold`() {
         atEach(listOf(Size(2f, bold = true), Size(2f, width = 320, bold = true))) { size ->
@@ -347,6 +359,20 @@ class WholeTextsTest : WholeTexts() {
                 asleep(more)
                 assertTrue("no time of $time: ${texts()}", await { texts().any { it.startsWith(time) } })
                 still().map { "${time}0 $it" }
+            }.also { band.finishWorkout() }
+        }
+    }
+
+    /** Its sets have a button beside those that pause and end it. */
+    @Test
+    fun `a strength workout has its buttons whole, going on and in a pause`() {
+        atEverySize {
+            app.features.health.phone.begin(STRENGTH)
+            assertTrue("the band never began it", await { band.exercise != null })
+            go(Tab.WORKOUTS)
+            listOf(R.string.live_workout_pause, R.string.live_workout_resume).flatMap { button ->
+                assertSees(told(button))
+                still().map { "$button $it" }.also { if (button == R.string.live_workout_pause) tap(told(button)) }
             }.also { band.finishWorkout() }
         }
     }

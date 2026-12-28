@@ -54,7 +54,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -212,7 +211,6 @@ fun MetricDetailScreen(
     var editing by rememberSaveable { mutableStateOf(false) }
     val firstDay = remember { Period.firstDayOfWeek() }
     val still = LocalReduceMotion.current
-    var table by retain { mutableStateOf<List<TableRow>?>(null) }
 
     val title = stringResource(
         when (metric) {
@@ -272,6 +270,8 @@ fun MetricDetailScreen(
             }
             HorizontalPager(pager, Modifier.page(), key = { it }, verticalAlignment = Alignment.Top) { page ->
                 val start = period.startAt(page, today, firstDay)
+                // Its numbers as a list. Only that it is open is written down: they are read again.
+                var table by rememberSaveable { mutableStateOf(false) }
                 val stress by remember(metric, period, start) { if (metric == Metric.STRESS) periods.stress(period, start) else flowOf(emptyMap()) }
                     .collectAsStateWithLifecycle(emptyMap())
                 if (period == Period.DAY) {
@@ -279,6 +279,13 @@ fun MetricDetailScreen(
                         .collectAsStateWithLifecycle(emptyMap())
                     val d = dayDataOf(health, start)
                     val ex = dayExtrasOf(vm, start)
+                    val readings = when (metric) {
+                        Metric.HEART_RATE -> d?.heartReadings
+                        Metric.STRESS -> d?.stressReadings
+                        Metric.SPO2 -> d?.oxygenReadings
+                        Metric.ENERGY -> d?.energyReadings
+                        Metric.STEPS, Metric.CALORIES -> null
+                    }.orEmpty()
                     PageCards {
                         if (d == null) return@PageCards
                         val isToday = start == today
@@ -291,22 +298,15 @@ fun MetricDetailScreen(
                             Metric.CALORIES -> caloriesDetail(ctx, onEditGoals = { editing = true })
                             Metric.ENERGY -> energyDetail(ctx)
                         }
-                        val readings = when (metric) {
-                            Metric.HEART_RATE -> d.heartReadings
-                            Metric.STRESS -> d.stressReadings
-                            Metric.SPO2 -> d.oxygenReadings
-                            Metric.ENERGY -> d.energyReadings
-                            Metric.STEPS, Metric.CALORIES -> emptyList()
-                        }
                         if (readings.isNotEmpty()) item(key = "reading-coverage") { ReadingCoverageCard(metric, d, readings, isToday) }
                         val counters = metric == Metric.STEPS || metric == Metric.CALORIES
                         if (counters && d.hourlySteps.any { it != null }) item(key = "hour-coverage") { HourCoverageCard(d, isToday) }
                         missingReadings(d.missedBy(metric, readings), d.daySeconds)
                         if (readings.isNotEmpty() || (metric == Metric.STEPS && d.hourlySteps.any { it != null })) item(key = "table") {
-                            val rows = hourRows(metric, d, readings)
-                            TableButton({ table = rows })
+                            TableButton({ table = true })
                         }
                     }
+                    if (table && d != null) DataTableSheet(title, hourRows(metric, d, readings)) { table = false }
                 } else {
                     val flow = remember(period, start) { periods.data(period, start) }
                     val initial = remember(period, start) { periods.cached(period, start) }
@@ -332,18 +332,17 @@ fun MetricDetailScreen(
                                     Text(stringResource(R.string.traxk_cover_days, known, x.daysDue { it.of(metric) != null }), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                                 }
                             }
-                            item(key = "table") {
-                                val rows = dayRows(metric, x.past)
-                                TableButton({ table = rows })
-                            }
+                            item(key = "table") { TableButton({ table = true }) }
                         }
+                    }
+                    if (table) pd?.let {
+                        DataTableSheet(title, dayRows(metric, PeriodContext(it, today, day, live, counted, vm, openDay).past)) { table = false }
                     }
                 }
             }
         }
     }
     if (editing) DailyGoalsSheet(vm, onDismiss = { editing = false })
-    table?.let { DataTableSheet(title, it) { table = null } }
 }
 
 /** The number of the night that belongs on this page. */
@@ -902,7 +901,7 @@ private fun ManualGroup(manual: List<club.touchtech.openmemeband.health.HealthSt
     RowGroup {
         rows.forEach { (icon, text, value) ->
             row {
-                FigureRow(text.first, text.second, value, OmbType.figureM.copy(fontSize = 18.sp), leading = { Disc(icon, c.roseContainer, c.onRoseContainer) })
+                FigureRow(text.first, text.second, value, leading = { Disc(icon, c.roseContainer, c.onRoseContainer) })
             }
         }
     }

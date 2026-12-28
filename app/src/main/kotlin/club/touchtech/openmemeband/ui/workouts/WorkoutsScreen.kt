@@ -56,7 +56,9 @@ import club.touchtech.openmemeband.protocol.activity.LiveSession
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.ui.components.CARD_GAP
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NudgeCard
@@ -158,7 +160,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
         if (gps.active && !live) card("lent") { LentCard(gps) }
         card("live") {
             if (live) {
-                LiveCard(gps, lostAt, health.phone::pause, health.phone::resume) {
+                LiveCard(gps, lostAt, { n.push(Route.StrengthSession(System.currentTimeMillis() / 1000)) }, health.phone::pause, health.phone::resume) {
                     ended = true
                     health.phone.finish()
                 }
@@ -220,7 +222,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
             Text(stringResource(R.string.workouts_filter_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
             RowGroup {
                 row {
-                    TypeOption(stringResource(R.string.workouts_filter_all), null, selected = active == null) {
+                    ChoiceRow(stringResource(R.string.workouts_filter_all), active == null) {
                         filter = null
                         picking = false
                     }
@@ -233,7 +235,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 RowGroup {
                     members.forEach { sport ->
                         row {
-                            TypeOption(stringResource(sport.nameRes), sportIcon(sport), selected = active == sport.name) {
+                            ChoiceRow(stringResource(sport.nameRes), active == sport.name, leading = { IconTile(sportIcon(sport)) }) {
                                 filter = sport.name
                                 picking = false
                             }
@@ -279,20 +281,6 @@ private fun SportFilter(label: String, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun TypeOption(label: String, icon: Int?, selected: Boolean, onClick: () -> Unit) {
-    ListRow(
-        title = label,
-        onClick = onClick,
-        leading = icon?.let { { IconTile(it) } },
-        trailing = if (selected) {
-            { Icon(painterResource(R.drawable.ic_check), null, tint = Omb.colors.primary) }
-        } else {
-            null
-        },
-    )
-}
-
 // ---------------------------------------------------------------- Live
 
 /** Since when the running workout is out of reach, as its notification says it; null while it isn't. */
@@ -331,7 +319,7 @@ private fun liveSport(gps: PhoneGps.State): String = stringResource(gps.sport?.l
  * begun from here can be commanded from here.
  */
 @Composable
-private fun LiveCard(gps: PhoneGps.State, lostAt: Long?, onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit) {
+private fun LiveCard(gps: PhoneGps.State, lostAt: Long?, onSets: () -> Unit, onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit) {
     val c = Omb.colors
     val sport = liveSport(gps)
     val second = rememberMillis(1_000)
@@ -392,21 +380,41 @@ private fun LiveCard(gps: PhoneGps.State, lostAt: Long?, onPause: () -> Unit, on
             else -> stringResource(R.string.begin_live_wrist)
         }
         if (note != null) Text(note, style = Omb.text.rowSub, color = c.onPrimary)
-        if (gps.byPhone) LiveButtons(paused = gps.pausedAt != null, onPause, onResume, onFinish)
+        val sets = onSets.takeIf { gps.sport?.let(SportCodes::byCode)?.category == Sports.Category.STRENGTH }
+        if (gps.byPhone) {
+            LiveButtons(paused = gps.pausedAt != null, sets, onPause, onResume, onFinish)
+        } else if (sets != null) {
+            LiveButton(stringResource(R.string.going_sets), R.drawable.ic_add, first = true, sets)
+        }
     }
 }
 
-/** It takes a pause to end it: a touch by mistake, on a phone in the hand of someone who runs, must not. */
+/**
+ * It takes a pause to end it: a touch by mistake, on a phone in the hand of someone who runs, must not. Where there are sets to write down ([onSets]) that
+ * comes first: it is done many times in a workout, and a pause maybe once.
+ */
 @Composable
-private fun LiveButtons(paused: Boolean, onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit) {
-    val c = Omb.colors
-    EvenColumns(if (largeText) 1 else 2, gap = 8.dp) {
+private fun LiveButtons(paused: Boolean, onSets: (() -> Unit)?, onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit) {
+    val alone = onSets == null
+    EvenColumns(if (largeText) 1 else 2, gap = 8.dp, stretch = !alone) {
+        if (onSets != null) LiveButton(stringResource(R.string.going_sets), R.drawable.ic_add, first = true, onSets)
         if (paused) {
-            PillButton(stringResource(R.string.live_workout_resume), onResume, large = true, icon = R.drawable.ic_play_arrow, container = c.onPrimary, content = c.primary)
-            PillButton(stringResource(R.string.live_workout_finish), onFinish, style = PillStyle.OUTLINED, large = true, content = c.onPrimary)
+            LiveButton(stringResource(R.string.live_workout_resume), R.drawable.ic_play_arrow, first = alone, onResume)
+            LiveButton(stringResource(R.string.live_workout_finish), null, first = false, onFinish)
         } else {
-            PillButton(stringResource(R.string.live_workout_pause), onPause, large = true, icon = R.drawable.ic_pause, container = c.onPrimary, content = c.primary)
+            LiveButton(stringResource(R.string.live_workout_pause), R.drawable.ic_pause, first = alone, onPause)
         }
+    }
+}
+
+/** A button of the live card, which has a colour of its own. The [first] is the one that is pressed most. */
+@Composable
+private fun LiveButton(text: String, icon: Int?, first: Boolean, onClick: () -> Unit) {
+    val c = Omb.colors
+    if (first) {
+        PillButton(text, onClick, large = true, icon = icon, container = c.onPrimary, content = c.primary)
+    } else {
+        PillButton(text, onClick, style = PillStyle.OUTLINED, large = true, icon = icon, content = c.onPrimary)
     }
 }
 
@@ -488,26 +496,21 @@ private fun MonthHead(month: WorkoutLog.Month, onOpen: () -> Unit) {
 private fun WorkoutRow(w: HealthStore.Workout, holds: Boolean, onClick: () -> Unit) {
     val sport = Sports.of(w)
     val distance = w.shownDistance()
-    ListRow(
+    FigureRow(
         title = stringResource(sport.nameRes),
         subtitle = listOfNotNull(
             dayName(w.start),
             if (distance != null) clock(w.seconds()) else w.kcal?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_value_kcal, count(it)) },
             w.avgHr?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_value_bpm, it) },
         ).joinToString("\u00A0· "),
+        figure = distance?.let { stringResource(R.string.workouts_value_km, km(it)) } ?: hm(w.seconds() / 60),
         onClick = onClick,
-        leading = { IconTile(sportIcon(sport)) },
-        trailing = {
-            Text(
-                distance?.let { stringResource(R.string.workouts_value_km, km(it)) } ?: hm(w.seconds() / 60),
-                style = Omb.text.figureS.copy(fontSize = 18.sp), color = Omb.colors.text, maxLines = 1,
-            )
-        },
         mark = if (holds) {
             { Icon(painterResource(R.drawable.ic_trophy), stringResource(R.string.records_mark), Modifier.size(16.dp), tint = Omb.colors.energy) }
         } else {
             null
         },
+        leading = { IconTile(sportIcon(sport)) },
     )
 }
 

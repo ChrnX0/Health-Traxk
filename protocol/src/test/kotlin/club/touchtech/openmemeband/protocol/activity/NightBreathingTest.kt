@@ -4,7 +4,6 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.sin
-import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -13,16 +12,6 @@ import kotlin.test.assertTrue
 
 /** Breathing read from the time between the beats of a night (spec-hrv-vo2-load.md §8.3), on made-up beats whose breathing is known. */
 class NightBreathingTest {
-    /** Whole numbers only, so that the beats come out the same as those of the Python version, which was measured against recorded breathing. */
-    private class Dice(private var x: Long) {
-        fun share(): Double {
-            x = (x * 1_103_515_245 + 12_345) and 0x7FFF_FFFF
-            return x / 2_147_483_648.0
-        }
-
-        fun normal(): Double = ((1..6).sumOf { share() } - 3) / sqrt(0.5)
-    }
-
     /**
      * [seconds] of beats from [BED] on. Breathing, [rate] times a minute at each second, stretches and shortens the time between them by
      * [depth] ms, beside two slower sways of the heart's own. The band is up to some [error] ms off with each and misses a share of them, [lost].

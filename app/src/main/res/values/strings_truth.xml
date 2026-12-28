@@ -44,5 +44,27 @@
     <string name="truth_breathing_how_seal">Not every stretch shows your breathing clearly, and those that don’t are left out. The mark tells how much of your sleep the others cover.</string>
     <string name="truth_breathing_how_usual">Your usual is where about nine in ten of your nights of the last 6\u00A0weeks fall, without the ones you marked as unusual.</string>
     <string name="truth_breathing_how_limits">In public recordings of 42\u00A0people whose breathing was measured too, each stretch was off by 0.4\u00A0a minute on average. With your band this hasn’t been checked yet. The app can’t see fewer than 8\u00A0breaths a minute, nor more than half your heart rate. This number can’t diagnose anything.</string>
+    <string name="truth_pauses">Signs of pauses in breathing</string>
+    <string name="truth_pauses_none">No signs</string>
+    <string name="truth_pauses_when">with signs, %1$s</string>
+    <plurals name="truth_pauses_parts">
+        <item quantity="one">with signs, in %1$d\u00A0part of the night</item>
+        <item quantity="other">with signs, in %1$d\u00A0parts of the night</item>
+    </plurals>
+    <string name="truth_pauses_read">Only %1$d%% of the sleep could be read. The rest had no clear beats.</string>
+    <string name="truth_pauses_none_means">That doesn’t rule pauses out. In the recordings the app was tested on, most stretches with pauses went without a sign.</string>
+    <string name="truth_pauses_some_means">It also happens to people with fewer than 5\u00A0pauses an hour: in the recordings the app was tested on, nine in ten of them had up to 50\u00A0min like this in a night.</string>
+    <string name="truth_pauses_many_means">In the recordings the app was tested on, only one of 105\u00A0people with fewer than 5\u00A0pauses an hour had signs in more than a quarter of their sleep. If it happens again, tell your doctor.</string>
+    <string name="truth_pauses_chart">Signs of pauses in each 5-minute stretch</string>
+    <string name="truth_pauses_key_sign">With signs</string>
+    <string name="truth_pauses_key_clear">Without signs</string>
+    <string name="truth_pauses_key_unread">Awake or not clear enough to read</string>
+    <string name="truth_pauses_cpap">CPAP events in these stretches</string>
+    <string name="truth_pauses_how">When breathing stops, the heart slows down. When the air comes back, it suddenly speeds up. The app looks for that swing in the beats the band keeps of the night, 5\u00A0minutes at a time, and marks the stretches where it seems to come from at least one pause every 2\u00A0minutes.</string>
+    <string name="truth_pauses_how_learned">The app learned to find that swing in 834\u00A0nights of the public set You Snooze You Win, by PhysioNet, in which sleep technologists noted the pauses. The data are under the open ODC Attribution License.</string>
+    <string name="truth_pauses_how_tested">It was tested on public sleep recordings of 109\u00A0people, with the pauses noted by specialists, and of 25\u00A0healthy adults. In those with 15\u00A0pauses an hour or more, nine in ten of the marked stretches held a pause. In those with fewer than 5, three in ten.</string>
+    <string name="truth_pauses_how_limits">Few signs don’t mean few pauses: most stretches with pauses went unmarked, and some people’s hearts hardly respond to them. Legs that move during sleep can give the same sign. Nor can one night be held against another: in one of four cases the app was wrong about which half of a night had more pauses.</string>
+    <string name="truth_pauses_how_band">With your band this hasn’t been checked yet. This card isn’t a sleep study.</string>
+    <string name="truth_pauses_how_cpap">The time of the events is by the CPAP’s clock, and that of the stretches by the band’s. If the two don’t agree, an event can fall in the stretch next to its own. Nor is it known whether the sign is the same with the CPAP on.</string>
     <string name="truth_daily_average_full">average without today</string>
 </resources>

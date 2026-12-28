@@ -79,7 +79,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -145,12 +144,15 @@ import club.touchtech.openmemeband.health.SleepDiaryStore.Waking
 import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.MotionStretch
+import club.touchtech.openmemeband.protocol.activity.NightPauses
+import club.touchtech.openmemeband.protocol.activity.PauseNight
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
 import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.Swatch
@@ -250,7 +252,6 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     val context = LocalContext.current
     val still = LocalReduceMotion.current
     var showHrvInfo by rememberSaveable { mutableStateOf(false) }
-    var stageTable by retain { mutableStateOf<List<TableRow>?>(null) }
     // The open sheet, by the start of its session: a turned phone comes back to it with what was typed.
     var assistantStart by rememberSaveable { mutableStateOf<Long?>(null) }
     var diaryDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -333,12 +334,16 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 verticalAlignment = Alignment.Top,
             ) { page ->
                 val day = allDays[page]
+                // The night's stages as a list. Only that it is open is written down: they are read again.
+                var table by rememberSaveable { mutableStateOf(false) }
                 // Read again after a sync even when the night itself is unchanged (its HRV may be new).
                 val version by sleepVm.version.collectAsStateWithLifecycle()
                 val known = remember(sleepVm, day, version) { sleepVm.cachedDay(day) }
                 val loaded by produceState(known, day, version) { value = sleepVm.loadDay(day) }
                 val recordingChanges by sleepVm.recordingChanges.collectAsStateWithLifecycle()
                 val recordings by produceState(emptyList<KeptRecording>(), day, recordingChanges) { value = sleepVm.recordings(day) }
+                // Worked out only for a page whose readings are open: it reads every beat of the night.
+                val pauses by produceState<PauseNight?>(null, day, version, readingsOpen) { if (readingsOpen) value = sleepVm.pauses(day) }
                 val story by produceState<NightStory?>(null, day, version, saidVersion) {
                     value = if (day.main.nap) null else stories.load(day, version * 31 + saidVersion)
                 }
@@ -543,14 +548,14 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                                 details.breathing?.let { breaths ->
                                     NightBreathingCard(breaths, details.breathingStretches, vitals.firstOrNull { it.metric == NightMetric.BREATHING }, s, displayZone)
                                 }
+                                pauses?.takeIf { NightPauses.quality(it.stretches.size, it.due).usable }?.let { signs ->
+                                    NightPausesCard(signs, Span(night.session.start, night.session.end), details.cpap?.night, displayZone)
+                                }
                                 SleepEvidenceCard(night, details.readings, details.readingSources)
                                 if (night.stages.isNotEmpty() || offWrist.times.isNotEmpty()) {
                                     SleepInterruptionsCard(interruptions, offWrist, displayZone)
                                 }
-                                if (night.stages.isNotEmpty()) {
-                                    val rows = stageRows(night, displayZone)
-                                    TableButton({ stageTable = rows })
-                                }
+                                if (night.stages.isNotEmpty()) TableButton({ table = true })
                             }
                         }
                     }
@@ -572,6 +577,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         }
                     }
                 }
+                if (table && night.stages.isNotEmpty()) DataTableSheet(title, stageRows(night, displayZone)) { table = false }
             }
         } else {
             key(period, today) {
@@ -629,7 +635,6 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
         }
     }
 
-    stageTable?.let { DataTableSheet(title, it) { stageTable = null } }
     if (showHrvInfo) {
         MetricInfoDialog(MetricInfo.HRV) { showHrvInfo = false }
     }

@@ -45,6 +45,7 @@ import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.ActiveMinutes
 import club.touchtech.openmemeband.protocol.activity.ActiveWeek
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Columns
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.Explain
@@ -315,7 +316,7 @@ private fun Source(@DrawableRes icon: Int, name: String, whenText: String?, minu
         Disc(icon, c.move.copy(alpha = TRACK_ALPHA), c.text)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TextWithSide(
-                Modifier.fillMaxWidth(), gap = 8.dp, below = 0.dp,
+                Modifier.fillMaxWidth(), gap = 8.dp, below = 0.dp, beside = Alignment.Top,
                 side = { Text(minutesText(minutes.points), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text) },
             ) {
                 WholeText(name, style = Omb.text.rowTitle, color = c.text)
@@ -324,7 +325,7 @@ private fun Source(@DrawableRes icon: Int, name: String, whenText: String?, minu
             val parts = split(minutes)
             WholeText(if (whenText != null) stringResource(R.string.today_sub, whenText, parts) else parts, style = Omb.text.rowSub, color = c.textSecondary)
         }
-        if (onOpen != null) Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp), tint = c.textSecondary) else Spacer(Modifier.size(20.dp))
+        if (onOpen != null) Chevron() else Spacer(Modifier.size(20.dp))
     }
 }
 

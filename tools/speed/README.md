@@ -58,6 +58,19 @@ Com 1, 3 e 5 anos de dados. Só vale a pena voltar a isto se mudar o que está e
 - **Acertos de uma vez só**, depois de atualizar de uma versão antiga: não foram acelerados.
 - **Deixados de lado:** WAL, juntar as gravações da sincronização numa só, índices por `end_ts` e totais do dia guardados: complicam o banco e o ganho não aparece.
 
+## Abrir já com o dia (28/12/2026)
+
+O mesmo APK, com e sem ler o dia antes da primeira tela, no Android 17 do GitHub: medianas de 15 aberturas de cada jeito, uma de cada vez e alternadas, com 1 ano de dados.
+
+| | antes | agora |
+|---|---|---|
+| Primeira tela | 1,09 s | 1,59 s |
+| O dia na página | 1,93 s | 1,59 s |
+| O app sossegado | 2,14 s | 1,71 s |
+| Processador até ali | 1,77 s | 1,53 s |
+
+O primeiro quadro espera o dia por até 0,3 s, e enquanto isso o Android segue mostrando o desenho de abertura dele. Antes, o app aparecia com "Lendo seu dia…" e montava a página duas vezes: vem daí o processador a menos. Também foi medido ler antes sem segurar o quadro, e o dia vinha só 4% mais cedo. A placa de vídeo do emulador é imitada pelo processador, e no celular os tempos são outros.
+
 ## O que o R8 mudou (25/12/2026)
 
 A versão 100235 inteira e a mesma só com o código que alguém usa, no Android 17 do GitHub, medianas de três voltas com 1 ano de dados:

@@ -121,6 +121,18 @@ class OpensOnTheDayTest : LitDays() {
         assertTrue("${texts()}", await { sees(NO_NIGHT) })
     }
 
+    /** Android ended the app while another day was open. */
+    @Test
+    fun `a widget opens on the day it tells of, and shows no other before it`() {
+        open()
+        ViewModelProvider(activity)[HealthViewModel::class].showDay(day)
+        settle(1500)
+        val other = texts().single { Regex("\\b${day.dayOfMonth} \\p{L}{3}") in it }
+        openAgainFrom(RouteRequest.intent(app, RouteRequest.TODAY), meanwhile = ::watch)
+        assertTrue("$other in ${frames.first().texts}", frames.isNotEmpty() && frames.none { other in it.texts })
+        assertTrue("${texts()}", DAY in texts())
+    }
+
     /** Keeps the screen still until the day is there, whoever asked for it. */
     private fun untilRead() {
         val models = ViewModelProvider(activity)

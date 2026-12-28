@@ -2,9 +2,6 @@ package club.touchtech.openmemeband.protocol.activity
 
 /** What the wrist app needs to go through a strength session by itself, with the phone in a locker: what comes next, from which load, and the rest after each set. */
 public object StrengthPlan {
-    /** A session left without a new set for this long is over. The wrist app goes by the same time (`SESSION_MS` in its logic.js). */
-    public const val OVER_S: Long = 2 * 3600L
-
     /** As many as this fit in a few messages, and in a list that still can be gone through on the wrist. */
     private const val EXERCISES = 30
     private const val SETS = 20
@@ -33,7 +30,7 @@ public object StrengthPlan {
      * the wrist knows what it did itself, and the plan doesn't change with every set.
      */
     public fun of(sessions: List<StrengthLog.Session>, choices: List<RestTimes.Choice>, now: Long): Plan {
-        val past = sessions.filter { now - it.end >= OVER_S }
+        val past = sessions.filter { now - it.end >= StrengthLog.OVER_S }
         val turns = ExerciseNames.turns(past)
         val names = turns.flatten() + ExerciseNames.own(past, StrengthLog.Session(id = "", start = now, exercises = emptyList()))
         val exercises = names.distinctBy(StrengthLog::key).mapNotNull { name ->

@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
 import club.touchtech.openmemeband.ui.components.FigureText
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.QualityMark
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -300,9 +301,12 @@ private fun VitalTile(v: Vital, onClick: (() -> Unit)?) {
     ) {
         TextWithIcon(
             v.metric.icon, v.metric.tint(), stringResource(v.metric.shortTitle), Omb.text.rowSub, c.textSecondary, Modifier.nameOfCell(), size = 16.dp,
-            end = v.quality?.let { { QualityMark(it, label = false) } },
+            end = onClick?.let { { TileChevron(c.textSecondary) } },
         )
-        Text(amount(v.metric, v.value), style = Omb.text.figureM, color = c.text)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(amount(v.metric, v.value), Modifier.weight(1f), style = Omb.text.figureM, color = c.text)
+            v.quality?.let { QualityMark(it, label = false) }
+        }
         if (range != null) {
             RangeBar(v.value, range.low, range.high, v.metric.tint())
         }
@@ -362,6 +366,7 @@ internal fun ComingUp(ahead: List<DayAhead.Item>, onOpen: (DayItem) -> Unit) {
                 TextWithSide(Modifier.weight(1f), gap = 10.dp, below = 0.dp, side = { Text(clock.at(item.start), style = Omb.text.figureS, color = c.text) }) {
                     WholeText(aheadText(item).replaceFirstChar { it.titlecase() }, style = Omb.text.body, color = c.text)
                 }
+                Chevron()
             }
         }
     }

@@ -40,7 +40,7 @@ internal fun SyncIntegrationsPage() {
     val integrations = remember(context) { SyncIntegrations.get(context) }
     val status by integrations.status.collectAsStateWithLifecycle()
     val scope = retainScope()
-    var editing by retain { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
     PushedScreen(stringResource(R.string.traxk_integrations_title), onBack = { navigator.back() }) {
         settingsSection(R.string.traxk_integrations_automation) {

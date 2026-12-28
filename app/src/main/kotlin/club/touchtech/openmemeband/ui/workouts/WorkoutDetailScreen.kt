@@ -72,6 +72,7 @@ import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
+import club.touchtech.openmemeband.ui.components.OnFirstLine
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -97,6 +98,7 @@ import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.HeroStats
+import club.touchtech.openmemeband.ui.today.TileChevron
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.trends.effectLevelLabel
 import club.touchtech.openmemeband.ui.trends.loadLevelLabel
@@ -343,7 +345,7 @@ internal fun Card(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun CardHead(title: String, note: String?, icon: Int? = null, iconTint: Color = Omb.colors.text) {
+internal fun CardHead(title: String, note: String?, icon: Int? = null, iconTint: Color = Omb.colors.text, opens: Boolean = false) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (icon != null) FirstLineIcon(icon, iconTint, Omb.text.rowTitle)
         TextWithSide(
@@ -352,6 +354,7 @@ internal fun CardHead(title: String, note: String?, icon: Int? = null, iconTint:
         ) {
             Text(title, style = Omb.text.rowTitle, color = Omb.colors.text)
         }
+        if (opens) OnFirstLine(Omb.text.rowTitle) { TileChevron(Omb.colors.textSecondary) }
     }
 }
 
