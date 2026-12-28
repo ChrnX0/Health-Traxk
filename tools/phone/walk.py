@@ -221,7 +221,9 @@ def main():
     phone = Emulator(given.serial)
     phone.prepare()
     if given.what == "days":
+        # Without the last one, Android's own notice covers the first page that fills the screen, as it does on a new phone.
         phone.sh("cmd alarm set-timezone America/Sao_Paulo; settings put global hide_error_dialogs 1; "
+                 "settings put secure immersive_mode_confirmations confirmed; "
                  "for scale in window_animation_scale transition_animation_scale animator_duration_scale; do settings put global $scale 0; done")
         return days(phone, given.apk, given.days)
     given.out.mkdir(parents=True, exist_ok=True)

@@ -16,6 +16,7 @@ import kotlin.concurrent.thread
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 /** What is on the screen in the first frame that Android draws of the app, and how long that takes. */
@@ -27,6 +28,10 @@ class OpensOnTheDayTest : LitDays() {
     /** Free once the other one, who has the database for itself, is told to go. */
     private val goes = CountDownLatch(1)
     private var other: Thread? = null
+
+    /** In the morning Today tells of the night. */
+    @Before
+    fun inTheAfternoon() = atHour(15)
 
     @After
     fun freeTheDatabase() {
@@ -48,7 +53,6 @@ class OpensOnTheDayTest : LitDays() {
     /** What takes a month of days to tell comes later, out of sight. */
     @Test
     fun `nothing on the screen moves after the first frame`() {
-        atHour(15)
         worn(at(7, date = today), at(14, date = today), light = { 300 })
         open(height = 832, meanwhile = {
             watch()
@@ -183,7 +187,7 @@ class OpensOnTheDayTest : LitDays() {
     private companion object {
         const val READING = "Lendo seu dia"
 
-        /** What Today says of a day with nothing in it. */
+        /** What Today says in the afternoon of a day with nothing in it. */
         const val DAY = "Nada lido hoje ainda"
 
         /** What the recovery says once it knows that there was no night to tell it from. */
