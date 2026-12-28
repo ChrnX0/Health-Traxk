@@ -274,6 +274,16 @@ class PhoneCallsTest : RealUse() {
         quiet()
     }
 
+    /** Its owner may be back for minutes before the phone looks for the band again by itself, and it rings for half of one. */
+    @Test
+    fun `a call has the phone look for a band that was away for long`() {
+        ready()
+        leaveBehind()
+        band.turnOn()
+        connectedSoonAfter { phone.ring(ANA) }
+        shows(ANA)
+    }
+
     @Test
     fun `a call that begins as the band is carried away is there once it is back`() {
         ready()

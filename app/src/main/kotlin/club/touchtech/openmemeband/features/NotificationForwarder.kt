@@ -53,6 +53,8 @@ class NotificationForwarder(
     private val registered: () -> Boolean = { CompanionLink.any(context) },
     /** Has Android look again at whether one is. */
     private val bindAgain: () -> Unit = { BandNotificationListener.bindAgain(context) },
+    /** Has the phone look for a band that is out of reach and that something waits for: it may be back by now. */
+    private val seek: () -> Unit = {},
     /** In milliseconds, and going on while the phone sleeps. */
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
@@ -249,7 +251,10 @@ class NotificationForwarder(
         val label = "notification $id from $pkg (${note.body.length} chars)"
         val late = if (waits) Missed(sbn, came) else null
         if (!connection.send(Alerts.notify(note), label, onLost = { neverArrived(sent, late) })) {
-            late?.let(::miss)
+            if (late != null) {
+                miss(late)
+                seek()
+            }
             return
         }
         missed.remove(sbn.key)
