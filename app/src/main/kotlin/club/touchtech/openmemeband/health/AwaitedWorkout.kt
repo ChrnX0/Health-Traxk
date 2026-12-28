@@ -92,8 +92,10 @@ class AwaitedWorkout(
     suspend fun onSynced() {
         val one = synchronized(this) { awaited } ?: return
         val from = one.workout.since - CLOCKS_APART_S
-        // The workout before may have ended as this one began, so where the start is known it has to fit.
-        val here = withContext(io) { store.workoutsIn(from, Long.MAX_VALUE).any { it.fromBand && (!one.workout.fromStart || it.start >= from) } }
+        // The workout before may have ended as this one began. Its own record begins with it, or goes on well past where that was heard.
+        val here = withContext(io) {
+            store.workoutsIn(from, Long.MAX_VALUE).any { it.fromBand && (!one.workout.fromStart || it.start >= from || it.end > one.workout.since + CLOCKS_APART_S) }
+        }
         if (here) arrived(one)
     }
 
