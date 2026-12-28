@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.Period.Companion.firstDayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -182,18 +183,34 @@ class HistoryCardsTest : WholeTexts() {
         assertEquals("$sizes", 1, sizes.values.distinct().size)
     }
 
+    /** What is written under the chart of [name]. */
+    private fun daysUnder(name: String): List<String> = chartOf(name).let { chart ->
+        drawn().filter { (_, r) -> r.top >= chart.bottom - 1 && r.top < chart.bottom + 8 && r.left >= chart.left - 1 && r.right <= chart.right + 1 }
+            .sortedBy { it.second.left }.map { it.first }
+    }
+
+    private val week = (0L..6L).map { firstDayOfWeek().plus(it).getDisplayName(TextStyle.NARROW, Locale.forLanguageTag("pt-BR")) }
+
     /** The bars of a night have them; without them the others say which day it is only when they are touched. */
     @Test
     fun `under every chart are its days`() {
         history()
-        fun under(name: String): List<String> = chartOf(name).let { chart ->
-            drawn().filter { (_, r) -> r.top >= chart.bottom - 1 && r.top < chart.bottom + 8 && r.left >= chart.left - 1 && r.right <= chart.right + 1 }
-                .sortedBy { it.second.left }.map { it.first }
-        }
-        val week = (0L..6L).map { firstDayOfWeek().plus(it).getDisplayName(TextStyle.NARROW, Locale.forLanguageTag("pt-BR")) }
-        for (name in tiles + cards) assertEquals(name, week, under(name))
+        for (name in tiles + cards) assertEquals(name, week, daysUnder(name))
         tap("Mês")
         settle(1500)
-        for (name in tiles + cards) assertTrue("$name: ${under(name)}", under(name).size in 2..3 && under(name).all { it.first().isDigit() })
+        for (name in tiles + cards) assertTrue("$name: ${daysUnder(name)}", daysUnder(name).size in 2..3 && daysUnder(name).all { it.first().isDigit() })
+    }
+
+    /** On the first day of a week, and of a month, three of them had none, beside the others with their one bar. */
+    @Test
+    fun `with one day in its period a card has its chart too`() {
+        val (first, midnight) = at(0, day = Period.WEEK.startOf(today)) to at(0)
+        app.features.health.store.writableDatabase.run {
+            for ((table, time) in listOf("sleep" to "end_ts", "hrv" to "end_ts", "summaries" to "ts")) delete(table, "$time >= $first AND $time < $midnight", null)
+            // The form goes on from the first load on, also through days without any.
+            execSQL("UPDATE summaries SET load_day = NULL WHERE ts < $midnight")
+        }
+        history()
+        for (name in tiles + cards) assertEquals(name, week, daysUnder(name))
     }
 }

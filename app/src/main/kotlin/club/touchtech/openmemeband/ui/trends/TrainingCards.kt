@@ -174,7 +174,7 @@ private fun ReadinessTrendCard(t: Trends, r: ReadinessSnapshot, onInfo: () -> Un
             Text(score.value.toString(), style = tileFigure, color = c.text)
         }
         val colors = Readiness.Level.entries.associateWith { readinessColor(it) }
-        if (r.days.count { it != null } > 1) TrendBars(t, t.bars(r.days), title, c.primary, { it / 100f }, color = { colors.getValue(Readiness.level(it)) })
+        if (r.days.any { it != null }) TrendBars(t, t.bars(r.days), title, c.primary, { it / 100f }, color = { colors.getValue(Readiness.level(it)) })
         Meta(dayWord(r.latest.date, locale) + (r.weekAvg?.let { "\u00A0· " + stringResource(R.string.trends_readiness_week, it) } ?: ""), c.textSecondary)
         Meta(readinessReason(score.reason), c.text)
         Meta(stringResource(R.string.trends_readiness_note), c.textSecondary)
@@ -226,7 +226,7 @@ private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
             TileTitle(R.drawable.ic_nav_trends, title, iconTint = c.primary, labelColor = c.text)
             Text(if (f.form > 0) "+${f.form}" else f.form.toString(), style = tileFigure, color = c.text)
         }
-        if (f.fitnessDays.count { it != null } > 1) {
+        if (f.fitnessDays.any { it != null }) {
             val n = f.fitnessDays.size
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ChartScrub(
@@ -348,7 +348,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
                 FigureUnit(stringResource(R.string.trends_hrv_unit), Modifier.alignByBaseline())
             }
         }
-        if (h.days.count { it != null } > 1) TrendBars(t, bars, title, c.heart, { it / max }) { "$it\u00A0" + stringResource(R.string.trends_hrv_unit) }
+        if (h.days.any { it != null }) TrendBars(t, bars, title, c.heart, { it / max }) { "$it\u00A0" + stringResource(R.string.trends_hrv_unit) }
         val night = if (h.date == currentDate()) {
             stringResource(R.string.sleep_last_night)
         } else {
