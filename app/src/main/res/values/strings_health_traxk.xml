@@ -117,7 +117,6 @@
     <string name="traxk_ai_question">Question</string>
     <string name="traxk_ai_default_question">What do these sleep records show, and what would be worth tracking next?</string>
     <string name="traxk_ai_preview">Review data to send</string>
-    <string name="traxk_ai_hide_data">Hide data preview</string>
     <string name="traxk_ai_asking">Waiting for the provider…</string>
     <string name="traxk_ai_send">Send to %1$s</string>
     <string name="traxk_ai_http">The service refused the request (error %1$d). Check the key, the model and your account’s limit, then try again.</string>

@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import android.content.Intent
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -32,10 +33,10 @@ import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.health.SleepAssistantProvider
 import club.touchtech.openmemeband.ui.alerts.HintRow
 import club.touchtech.openmemeband.ui.bandsettings.Note
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
-import club.touchtech.openmemeband.ui.components.Button
 import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.Explain
@@ -66,6 +67,9 @@ import club.touchtech.openmemeband.ui.today.OxygenHero
 import club.touchtech.openmemeband.ui.today.StatCard
 import club.touchtech.openmemeband.ui.today.TodaySyncCard
 import club.touchtech.openmemeband.ui.trends.AnswerText
+import club.touchtech.openmemeband.ui.trends.ComparisonOutcome
+import club.touchtech.openmemeband.ui.trends.ComparisonResults
+import club.touchtech.openmemeband.ui.trends.ProviderOutcome
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.workouts.CardHead
 import club.touchtech.openmemeband.ui.workouts.StatGrid
@@ -523,6 +527,22 @@ class RoomForWordsTest : RealApp() {
                 assertTrue("in $room", mark < word)
             }
             assertTrue("in $room", starts[1].first() > starts[0].first())
+        }
+    }
+
+    /** The two ran on one under the other as one text, with nothing but a name in bold to tell where the second began. */
+    @Test
+    fun `two answers stand each on a card of its own under the name of who gave it`() {
+        val said = listOf("Você dormiu menos do que costuma. Deite-se às 22:30.", "Você dormiu menos do que costuma. Evite telas na cama.")
+        val (first, second) = listOf(SleepAssistantProvider.CLAUDE to said[0], SleepAssistantProvider.GEMINI to said[1]).map { (who, text) -> ProviderOutcome(who, who.defaultModel, text, null) }
+        for (fontScale in listOf(1f, 2f)) {
+            if (fontScale > 1f) dropScreen()
+            show(fontScale) { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { ComparisonResults(ComparisonOutcome(first, second, "A1B2"), "A1B2") } }
+            assertEquals("at $fontScale", emptyList<String>(), badTexts() + unreadTexts())
+            val order = written().filter { "Claude (" in it || "Gemini (" in it || it in said || it == "Comparação feita neste celular" }
+            assertEquals("at $fontScale", listOf("Claude (${first.model})", said[0], "Gemini (${second.model})", said[1], "Comparação feita neste celular"), order)
+            // From the end of what is said on one card to the title of the next: the margins of both and the gap between them.
+            order.map { at(it)!! }.zipWithNext { over, under -> under.top - over.bottom }.forEachIndexed { i, gap -> assertTrue("at $fontScale, $gap dp under '${order[i]}'", if (i % 2 == 0) gap < 20 else gap > 40) }
         }
     }
 

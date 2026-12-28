@@ -56,11 +56,9 @@
     <!-- Phase 3: Keystore vault (046), send audit log (054), verifiable morning summary (037, 045) -->
     <string name="traxk_ai_save_key">Save the key on this phone</string>
     <string name="traxk_ai_saved_key">The key is kept encrypted on this phone. It isn’t included in backups.</string>
-    <string name="traxk_ai_remove_key">Remove saved key</string>
     <string name="traxk_ai_log_title">What was already sent</string>
     <string name="traxk_ai_log_empty">No requests logged yet.</string>
     <string name="traxk_ai_log_clear">Clear this list</string>
-    <string name="traxk_ai_log_entry">%1$s\u00A0· %2$s (%3$s)\u00A0· %4$s</string>
     <string name="traxk_ai_log_dates_yes">with dates</string>
     <string name="traxk_ai_log_dates_no">without dates</string>
     <string name="traxk_ai_log_cat_sleep">one night’s sleep</string>

@@ -161,7 +161,6 @@
     <string name="traxk_ai_question">Pergunta</string>
     <string name="traxk_ai_default_question">O que esses registros mostram sobre meu sono? O que vale acompanhar nas próximas noites?</string>
     <string name="traxk_ai_preview">Conferir dados que serão enviados</string>
-    <string name="traxk_ai_hide_data">Ocultar dados</string>
     <string name="traxk_ai_asking">Aguardando resposta…</string>
     <string name="traxk_ai_send">Enviar para %1$s</string>
     <string name="traxk_ai_http">O serviço recusou o pedido (erro %1$d). Confira a chave, o modelo e o limite da sua conta e tente de novo.</string>
