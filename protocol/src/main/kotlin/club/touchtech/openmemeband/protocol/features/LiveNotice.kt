@@ -26,20 +26,27 @@ public data class LiveWords(val title: String, val text: String, val extras: Lis
     public data class Lines(val title: String, val text: String, val note: String)
 
     public val lines: Lines get() {
-        val parts = listOf(title, text).filterTo(ArrayDeque()) { it.isNotBlank() }
+        val own = listOf(title, text).filter { it.isNotBlank() }
+        val parts = own.toMutableList()
         extras.forEach { extra -> if (extra.isNotBlank() && parts.none { it.says(extra) }) parts += extra }
-        val first = parts.removeFirstOrNull().orEmpty()
-        val second = parts.removeFirstOrNull().orEmpty()
-        if (percent == null) return Lines(first, (listOf(second) + parts).filter { it.isNotEmpty() }.joinToString(BETWEEN), "")
+        // What the app wrote stays as it is.
+        fun line(at: Int) = parts.getOrNull(at)?.let { if (at < own.size) it else it.begun() }.orEmpty()
+        val first = line(0)
+        val second = line(1)
+        val rest = parts.drop(2)
+        if (percent == null) return Lines(first, (listOf(second) + rest).filter { it.isNotEmpty() }.joinToString(BETWEEN), "")
         val share = "$percent%"
         val shares = Regex("(?<![\\p{L}\\p{N}.,])$percent([.,]\\d+)?\\s?%")
-        if (!shares.containsMatchIn(first) && !shares.containsMatchIn(second)) parts.addFirst(share)
-        return Lines(first, second, parts.joinToString(BETWEEN).ifEmpty { share })
+        val told = shares.containsMatchIn(first) || shares.containsMatchIn(second)
+        return Lines(first, second, (if (told) rest else listOf(share) + rest).joinToString(BETWEEN).begun().ifEmpty { share })
     }
 
     private companion object {
         const val BETWEEN = "\u00A0· "
         val SPACES = Regex("[\\s\u00A0\u202F\u2009]+")
+
+        /** As a line begins, with a capital. A name that has one inside, as "iFood", stays as it is. */
+        fun String.begun(): String = if (takeWhile { !it.isWhitespace() }.any { it.isUpperCase() }) this else replaceFirstChar { it.titlecase() }
 
         /** Whether [part] stands here as words of their own: "3 min" doesn't in "13 minutos". */
         fun String.says(part: String): Boolean =

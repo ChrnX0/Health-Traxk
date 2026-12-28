@@ -25,7 +25,7 @@ class LiveWordsTest {
     @Test
     fun `nothing is said twice`() {
         assertEquals(
-            listOf("Baixando", "45% concluído, faltam 12 min", "até 19:25"),
+            listOf("Baixando", "45% concluído, faltam 12 min", "Até 19:25"),
             lines(LiveWords("Baixando", "45% concluído, faltam 12 min", listOf("12 min", "até 19:25", "até 19:25"), 45)),
         )
         assertEquals(listOf("45 % de mapa.zip", "Chrome", "3 min"), lines(LiveWords("45 % de mapa.zip", "Chrome", listOf("3 min"), 45)))
@@ -53,12 +53,21 @@ class LiveWordsTest {
 
     @Test
     fun `where the title or the text is missing, what comes next takes its place`() {
-        assertEquals(listOf("Timer", "até 14:05", ""), lines(LiveWords("Timer", "", listOf("até 14:05"))))
-        assertEquals(listOf("Timer", "até 14:05", "45%\u00A0· 2 min"), lines(LiveWords("Timer", " ", listOf("até 14:05", "2 min"), 45)))
+        assertEquals(listOf("Timer", "Até 14:05", ""), lines(LiveWords("Timer", "", listOf("até 14:05"))))
+        assertEquals(listOf("Timer", "Até 14:05", "45%\u00A0· 2 min"), lines(LiveWords("Timer", " ", listOf("até 14:05", "2 min"), 45)))
         assertEquals(listOf("Motorista a caminho", "3 min", ""), lines(LiveWords("", "Motorista a caminho", listOf("3 min"))))
         assertEquals(listOf("Motorista a caminho", "", "45%"), lines(LiveWords("", "Motorista a caminho", percent = 45)))
-        assertEquals(listOf("até 14:05", "", ""), lines(LiveWords("", "", listOf("até 14:05"))))
+        assertEquals(listOf("Até 14:05", "", ""), lines(LiveWords("", "", listOf("até 14:05"))))
         assertEquals(listOf("", "", ""), lines(LiveWords("", "")))
+    }
+
+    @Test
+    fun `what begins a line begins with a capital, and what the app wrote stays as it is`() {
+        assertEquals(listOf("mapa.zip", "baixando", "45%\u00A0· agora"), lines(LiveWords("mapa.zip", "baixando", listOf("agora"), 45)))
+        assertEquals(listOf("mapa.zip", "baixando\u00A0· agora", ""), lines(LiveWords("mapa.zip", "baixando", listOf("agora"))))
+        assertEquals(listOf("mapa.zip", "Agora", ""), lines(LiveWords("mapa.zip", "", listOf("agora"))))
+        assertEquals(listOf("mapa.zip", "iFood", ""), lines(LiveWords("mapa.zip", "", listOf("iFood"))), "a name with a capital of its own")
+        assertEquals(listOf("mapa.zip", "7 min", ""), lines(LiveWords("mapa.zip", "", listOf("7 min"))))
     }
 
     @Test
