@@ -440,13 +440,16 @@ internal fun dateText(row: ExternalRow, phone: ZoneId, inside: Boolean = false):
 /** Android counts steps by itself and signs them with a made-up package: "android", or a long code after this prefix. */
 internal fun isPhoneItself(source: String): Boolean = source == "android" || source.startsWith("com.android.healthconnect.phone")
 
-/** Who measured something, by the name that the user knows: an app, this phone or one of the own devices. */
+/**
+ * Who measured something, by the name that the user knows: an app, this phone or one of the own devices. The name of an app that nobody knows is its address,
+ * com.example.app, which is one word to a line: this one may go on in the next line after each dot.
+ */
 @Composable
 internal fun otherAppName(source: String): String {
     val context = LocalContext.current
     omronSource(source)?.let { return stringResource(it.title) }
     if (isPhoneItself(source)) return stringResource(R.string.hcx_this_phone)
-    return remember(source) { appName(context, source) }
+    return remember(source) { appName(context, source).let { if (it == source) it.replace(".", ".\u200B") else it } }
 }
 
 /** The name of another app: the one that Android shows for it or, where it isn't on this phone, the one that this app knows. */

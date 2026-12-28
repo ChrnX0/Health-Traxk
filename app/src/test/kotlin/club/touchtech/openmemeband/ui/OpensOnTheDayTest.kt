@@ -1,0 +1,196 @@
+package club.touchtech.openmemeband.ui
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.SystemClock
+import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.RouteRequest
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.today.LightViewModel
+import club.touchtech.openmemeband.ui.today.NewTodayViewModel
+import club.touchtech.openmemeband.ui.today.TodayViewModel
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** What is on the screen in the first frame that Android draws of the app, and how long that takes. */
+class OpensOnTheDayTest : LitDays() {
+    private class Frame(val at: Long, val texts: List<String>)
+
+    private val frames = mutableListOf<Frame>()
+
+    /** Free once the other one, who has the database for itself, is told to go. */
+    private val goes = CountDownLatch(1)
+    private var other: Thread? = null
+
+    /** In the morning Today tells of the night. */
+    @Before
+    fun inTheAfternoon() = atHour(15)
+
+    @After
+    fun freeTheDatabase() {
+        goes.countDown()
+        other?.join()
+    }
+
+    @Test
+    fun `the app opens with the day on the page, read while its window was being put up`() {
+        open(meanwhile = {
+            watch()
+            untilRead()
+        })
+        assertEquals(emptyList<String>(), frames.first().texts.filter { READING in it })
+        assertTrue("the first frame has no day: ${frames.first().texts}", DAY in frames.first().texts)
+        assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at < 100)
+    }
+
+    /** What takes a month of days to tell comes later, out of sight. */
+    @Test
+    fun `nothing on the screen moves after the first frame`() {
+        worn(at(7, date = today), at(14, date = today), light = { 300 })
+        open(height = 832, meanwhile = {
+            watch()
+            untilRead()
+        })
+        assertEquals(inSight(), frames.first().texts)
+        assertTrue("the day isn't in sight: ${inSight()}", "Seu dia" in inSight())
+    }
+
+    @Test
+    fun `a day that comes a moment after its page is in the first frame all the same`() {
+        busyDatabase()
+        open(meanwhile = {
+            watch()
+            activity.window.decorView.postDelayed({
+                assertSees(READING)
+                goes.countDown()
+                untilRead()
+            }, 120)
+        })
+        assertTrue("the first frame has no day: ${frames.first().texts}", DAY in frames.first().texts)
+        assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at < 220)
+    }
+
+    @Test
+    fun `a day that takes long to read keeps nobody from the app`() {
+        busyDatabase()
+        open(meanwhile = ::watch)
+        assertTrue("the first frame: ${frames.first().texts}", frames.first().texts.any { READING in it })
+        assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at in FirstFrame.LONGEST_MS..FirstFrame.LONGEST_MS + 100)
+        goes.countDown()
+        assertTrue("the day never came: ${texts()}", await { !sees(READING) })
+    }
+
+    @Test
+    fun `a page that a notification asks for doesn't wait for the day`() {
+        busyDatabase()
+        open(by = RouteRequest.intent(app, RouteRequest.BREATHING), meanwhile = ::watch)
+        assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at < 100)
+        assertSees("Respiração")
+    }
+
+    @Test
+    fun `nor does a tab that a widget asks for`() {
+        busyDatabase()
+        open(by = RouteRequest.intent(app, RouteRequest.BAND), meanwhile = ::watch)
+        assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at < 100)
+    }
+
+    @Test
+    fun `nor does the page that asks for the band`() {
+        busyDatabase()
+        open(setup = true, meanwhile = ::watch)
+        assertTrue("the first frame came after ${frames.first().at} ms", frames.first().at < 100)
+    }
+
+    private fun inSight() = nodes().filter { it.layoutInfo.isPlaced }.map(::words).filter { it.isNotEmpty() }
+
+    /** Android ended the app with the window open. */
+    @Test
+    fun `a window that is open again says nothing of a day it hasn't read`() {
+        open()
+        tap("Recuperação")
+        assertSees(NO_NIGHT)
+        busyDatabase()
+        openAgainFrom(RouteRequest.intent(app))
+        val says = inFront().map(::words)
+        assertTrue("$says", "Recuperação" in says && says.none { NO_NIGHT in it })
+        goes.countDown()
+        assertTrue("${texts()}", await { sees(NO_NIGHT) })
+    }
+
+    /** Android ended the app while another day was open. */
+    @Test
+    fun `a widget opens on the day it tells of, and shows no other before it`() {
+        open()
+        ViewModelProvider(activity)[HealthViewModel::class].showDay(day)
+        settle(1500)
+        val other = texts().single { Regex("\\b${day.dayOfMonth} \\p{L}{3}") in it }
+        openAgainFrom(RouteRequest.intent(app, RouteRequest.TODAY), meanwhile = ::watch)
+        assertTrue("$other in ${frames.first().texts}", frames.isNotEmpty() && frames.none { other in it.texts })
+        assertTrue("${texts()}", DAY in texts())
+    }
+
+    /** Keeps the screen still until the day is there, whoever asked for it. */
+    private fun untilRead() {
+        val models = ViewModelProvider(activity)
+        val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        fun there() = listOf(
+            models[NewTodayViewModel::class].cached(today), models[TodayViewModel::class].cachedExtras(today),
+            models[HealthViewModel::class].cachedDay(today), models[LightViewModel::class].cachedDay(today),
+        ).all { it != null }
+        while (!there() && System.nanoTime() < limit) Thread.sleep(5)
+        assertTrue("nobody reads the day", there())
+    }
+
+    /**
+     * Robolectric has no screen to draw on, and never tells of a frame that was drawn: only of one that is about to be, which may still be put
+     * off. If it isn't, it is drawn here: Compose lays out what changed only then.
+     */
+    private fun watch() {
+        val begun = SystemClock.uptimeMillis()
+        val window = activity.window.decorView
+        var asking = false
+        window.viewTreeObserver.addOnPreDrawListener {
+            if (!asking) window.post {
+                asking = true
+                val putOff = window.viewTreeObserver.dispatchOnPreDraw()
+                asking = false
+                if (!putOff) {
+                    window.draw(Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)))
+                    frames += Frame(SystemClock.uptimeMillis() - begun, inSight())
+                }
+            }
+            true
+        }
+    }
+
+    /** Someone else has the database for so long that nothing can be read, as after an update that changes it. */
+    private fun busyDatabase() {
+        val database = app.features.health.store.writableDatabase
+        val has = CountDownLatch(1)
+        other = thread {
+            database.beginTransaction()
+            has.countDown()
+            goes.await()
+            database.endTransaction()
+        }
+        has.await()
+    }
+
+    private companion object {
+        const val READING = "Lendo seu dia"
+
+        /** What Today says in the afternoon of a day with nothing in it. */
+        const val DAY = "Nada lido hoje ainda"
+
+        /** What the recovery says once it knows that there was no night to tell it from. */
+        const val NO_NIGHT = "A recuperação depende de uma noite com VFC"
+    }
+}

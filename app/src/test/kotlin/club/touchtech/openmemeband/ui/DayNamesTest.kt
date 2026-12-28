@@ -90,11 +90,14 @@ class DayNamesTest : WholeTexts() {
     fun `what other apps wrote is of the same days as the app's own`() {
         atHour(12)
         fun row(kind: String, back: Long, value: Double) = at(8, 40, today.minusDays(back)).let { ExternalRow("$kind-$back", kind, it, it + 600, null, value, app = "com.example") }
-        app.features.health.store.putExternal(listOf("weight" to 80.0, "steps" to 6_000.0).flatMap { (kind, value) -> listOf(0L, 1, 5).map { row(kind, it, value + it) } }, 1)
+        val values = listOf("weight" to 80.0, "lean_mass" to 60.0, "steps" to 6_000.0)
+        app.features.health.store.putExternal(values.flatMap { (kind, value) -> listOf(0L, 1, 5).map { row(kind, it, value + it / 10.0) } }, 1)
         val before = name(today.minusDays(5))
         show()
-        go(Route.OtherAppMetric("weight"))
-        listOf("Hoje, 08:40", "Ontem, 08:40", "$before, 08:40", "desde ${before.lowercase()}", "· hoje").forEach { assertSees(it) }
+        for ((kind, inside) in listOf("weight" to "foi ${before.lowercase()}, e a mudança", "lean_mass" to "desde ${before.lowercase()}")) {
+            go(Route.OtherAppMetric(kind))
+            listOf("Hoje, 08:40", "Ontem, 08:40", "$before, 08:40", inside, "· hoje").forEach { assertSees(it) }
+        }
         go(Route.OtherAppMetric("steps"))
         listOf("Hoje", "Ontem", before).forEach { assertExactly(it) }
         go(Route.SettingsSub(SettingsPage.COMPARE_SOURCES))
@@ -160,22 +163,5 @@ class DayNamesTest : WholeTexts() {
         for (day in Period.WEEK.startOf(today).datesUntil(today.plusDays(1))) {
             assertSees(if (day == today) "Hoje " else if (day == today.minusDays(1)) "Ontem " else "${name(day)} ")
         }
-    }
-
-    /** "A partir de 13 de dez. de 2026" stood on a page whose weeks are "13 – 19 dez." and whose nights are of "Dom. 13 dez.". */
-    @Test
-    fun `the weeks that Sono holds against each other are named by their first day`() {
-        atHour(12)
-        for (back in 0L..13) {
-            put(
-                "sleep", "start" to at(23, day = today.minusDays(back + 1)), "end_ts" to at(6, day = today.minusDays(back)),
-                "deep_min" to 90, "light_min" to 240, "rem_min" to 90,
-            )
-        }
-        show()
-        go(Route.Sleep(period = Period.WEEK))
-        val first = Period.WEEK.startOf(today)
-        val near = mapOf(today to "hoje", today.minusDays(1) to "ontem")
-        for (day in listOf(first, first.minusWeeks(1))) assertExactly("A partir de ${near[day] ?: name(day).replaceFirstChar(Char::lowercase)}")
     }
 }

@@ -61,7 +61,6 @@ import club.touchtech.openmemeband.protocol.activity.MissingReadings
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.PauseNight
-import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
@@ -70,7 +69,6 @@ import club.touchtech.openmemeband.protocol.activity.SleepReadings
 import club.touchtech.openmemeband.protocol.activity.SourcedSleepReadings
 import club.touchtech.openmemeband.protocol.activity.SleepReadingSeries
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
-import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.discovery.AverageStages
@@ -123,13 +121,6 @@ data class LoadedSleepDay(
     val motion: List<MotionStretch> = emptyList(),
     /** The night of the CPAP that goes with it, when the user's myAir account had one. */
     val cpap: CpapWithSleep? = null,
-)
-
-internal data class SleepComparison(
-    val duration: SleepBaseline?,
-    val bedtime: SleepTiming?,
-    val rested: Int,
-    val rated: Int,
 )
 
 /** One day inside a Sleep Week or Month period view. */
@@ -323,10 +314,6 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     private val notes by lazy { application.getSharedPreferences("sleep_notes", Context.MODE_PRIVATE) }
     private val diaryWrites = Mutex()
 
-    /** Moves with anything said about a morning, in the diary or by a life mode. */
-    val diaryRevision: StateFlow<Long> = combine(SleepDiaryStore.changes, LifeModeStore.changes) { diary, modes -> diary + modes }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
-
     /** The mornings that say nothing of what is usual; null until they have been read, so no page counts one of them at first. */
     internal val unusual: StateFlow<Set<Long>?> = combine(SleepDiaryStore.changes, LifeModeStore.changes) { _, _ -> unusualDays(application) }
         .flowOn(Dispatchers.IO)
@@ -336,28 +323,6 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     internal val calendar: StateFlow<WorkCalendar?> = combine(WorkWeekStore.changes, DaysOffStore.changes) { _, _ -> DaysOffStore.calendar(application) }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    /** How long the user slept on the [nights] that left them tired, and on those that left them rested, where there are enough of them. */
-    internal suspend fun sleptByWaking(nights: List<SleepDays.Day<HealthStore.Sleep>>): Map<Waking, SleepBaseline> = withContext(Dispatchers.IO) {
-        val diary = SleepDiaryStore.all(getApplication())
-        val groups = nights.groupBy { diary.waking(it.date) }
-        Waking.entries.mapNotNull { waking -> SleepBaseline.from(groups[waking].orEmpty().map { it.sleptMinutes })?.let { waking to it } }.toMap()
-    }
-
-    private fun Map<Long, SleepDiaryStore.Entry>.waking(date: LocalDate): Waking? = Waking.of(this[date.toEpochDay()]?.energy)
-
-    internal suspend fun comparison(days: List<SleepPeriodDay>): SleepComparison = withContext(Dispatchers.IO) {
-        val unusual = unusualDays(getApplication())
-        val regular = days.filterNot { it.date.toEpochDay() in unusual }
-        val diary = SleepDiaryStore.all(getApplication())
-        val ratings = regular.mapNotNull { diary.waking(it.date) }
-        SleepComparison(
-            SleepBaseline.from(regular.map { it.asleepMin }),
-            SleepTiming.from(regular.mapNotNull { row -> row.night?.first?.let { SleepTiming.localMinute(it.start, it.tz) } }),
-            rested = ratings.count { it == Waking.RESTED },
-            rated = ratings.size,
-        )
-    }
 
     /** The factors can be out of sight while this is answered. */
     internal fun rateNight(date: LocalDate, waking: Waking?) = write { SleepDiaryStore.update(it, date.toEpochDay()) { entry -> entry.copy(energy = waking?.energy) } }
