@@ -23,6 +23,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -46,7 +47,14 @@ public class Walk extends Instrumentation {
     /** How a group says of itself that what is in it isn't on the page. */
     private static final String FOLDED = "(?i)(fechado|closed)";
     /** What Material calls its own windows, and that doesn't tell one from another. */
-    private static final String ANY_WINDOW = "(?i)(painel|sheet|bottom sheet|escolha o ano|pick the year)";
+    private static final String ANY_WINDOW = "(?i)(painel|sheet|bottom sheet|caixa de diálogo|dialog|escolha o ano|pick the year)";
+    /** What it calls a message that stays for some seconds over whatever is open. */
+    private static final String MESSAGE = "(?i)(alerta|alert)";
+    /** A day or a month, by name. */
+    private static final String DATE = "(?iu)\\b(?:(?:segunda|terça|quarta|quinta|sexta)-feira|sábado|domingo|(?:mon|tues|wednes|thurs|fri|satur|sun)day"
+            + "|janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro"
+            + "|january|february|march|april|june|july|august|september|october|november|december|hoje|ontem|amanhã|today|yesterday|tomorrow"
+            + "|(?:seg|ter|qua|qui|sex|sáb|dom|mon|tue|wed|thu|fri|sat|sun|jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)\\b\\.?)";
     /** What it writes in a field: right where a number is asked for too. */
     private static final String TYPED = "7";
     private static final int DEEPEST = 7;
@@ -71,7 +79,9 @@ public class Walk extends Instrumentation {
     private final Map<String, List<String>> unfinished = new LinkedHashMap<>();
     /** The pages on which Android has closed the app. */
     private final Set<String> survived = new LinkedHashSet<>();
-    private int presses, lost, closed, kept, changed, notKept, lying, pairs;
+    /** The name that each window had as it opened: its title leaves the screen as it scrolls. */
+    private final Map<Integer, String> windows = new HashMap<>();
+    private int presses, lost, closed, kept, changed, moved, notKept, lying, pairs;
     private String process = "";
     /** What the screen shows, as of the last look at it. */
     private List<AccessibilityNodeInfo> shown = new ArrayList<>();
@@ -106,8 +116,8 @@ public class Walk extends Instrumentation {
             try (PrintWriter all = new PrintWriter(new File(out, "pressed.txt"), "UTF-8")) {
                 for (String one : pressed) all.println(one);
             }
-            end.putString(REPORT_KEY_STREAMRESULT, String.format(Locale.ROOT, "END pages=%d lying=%d presses=%d lost=%d closed=%d kept=%d changed=%d notkept=%d unfinished=%d seconds=%d%n",
-                    pages.size(), lying, presses, lost, closed, kept, changed, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000));
+            end.putString(REPORT_KEY_STREAMRESULT, String.format(Locale.ROOT, "END pages=%d lying=%d presses=%d lost=%d closed=%d kept=%d changed=%d moved=%d notkept=%d unfinished=%d seconds=%d%n",
+                    pages.size(), lying, presses, lost, closed, kept, changed, moved, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000));
             finish(Activity.RESULT_OK, end);
         } catch (Throwable error) {
             end.putString(REPORT_KEY_STREAMRESULT, "FAILED " + Log.getStackTraceString(error));
@@ -141,23 +151,12 @@ public class Walk extends Instrumentation {
             String here = name();
             int part = 0;
             do {
-                still();
+                // What the page works out by itself, as what the beats of a night say, comes some moments after it.
+                still(4, 600);
                 pages.add(way + " " + ++part);
                 say("PAGE " + pages.size() + " " + here + ", part " + part + " <- " + way);
                 keep(here, path);
             } while (part < 40 && down());
-        }
-    }
-
-    /** Waits for what the page works out by itself, as what the beats of a night say, which comes some moments after it. */
-    private void still() {
-        List<String> before = seen();
-        for (int wait = 0, same = 0; wait < 12 && same < 4; wait++) {
-            SystemClock.sleep(600);
-            calm();
-            List<String> now = seen();
-            same = now.equals(before) ? same + 1 : 0;
-            before = now;
         }
     }
 
@@ -325,10 +324,14 @@ public class Walk extends Instrumentation {
     /** Android closes the app while it isn't in front, as it does for want of memory, and the person comes back to it. */
     private int killed(String here, int depth, List<String> path) throws Exception {
         if (where() != depth || menu()) return depth;
+        // What the last press asked for may still be on its way.
+        still(1, 0);
         boolean typed = type();
         // What the last press asked for may come only now, such as the phone's own page where a file is chosen.
         if (where() != depth) return back(depth);
         List<String> had = seen();
+        Map<String, Integer> stood = places();
+        String began = first();
         Bitmap before = ui.takeScreenshot();
         ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
         calm();
@@ -347,18 +350,32 @@ public class Walk extends Instrumentation {
         for (int wait = 0; wait < 30 && where() != depth; wait++) {
             SystemClock.sleep(300);
             calm();
+            // For Android it is another window now, and it opens where it was, with its title perhaps out of sight.
+            if (over() && first().equals(began)) windows.put(window(), here);
         }
         process = pid();
         int at = where();
         if (at == depth) {
             kept++;
-            if (!compare(here, had, typed)) both(before);
+            if (!compare(here, had, stood, typed, path)) both(before);
             return depth;
         }
         notKept++;
         say("NOT KEPT " + here + " | is " + name() + " <- " + String.join(" > ", path));
         both(before);
         return at > 0 ? at : LOST;
+    }
+
+    /** Waits until so many looks in a row, with so many ms between them, find the page as it was. */
+    private void still(int looks, long apart) {
+        List<String> before = seen();
+        for (int look = 0, same = 0; look < 12 && same < looks; look++) {
+            SystemClock.sleep(apart);
+            calm();
+            List<String> now = seen();
+            same = now.equals(before) ? same + 1 : 0;
+            before = now;
+        }
     }
 
     /** Keeps how a page was that came back other than it was, and how it is now. */
@@ -370,7 +387,7 @@ public class Walk extends Instrumentation {
     }
 
     /** Says what of the page came back other than it was: its place, its day, what was written on it. Gives back whether it is the same. */
-    private boolean compare(String here, List<String> had, boolean typed) {
+    private boolean compare(String here, List<String> had, Map<String, Integer> stood, boolean typed, List<String> path) {
         List<String> gone = new ArrayList<>();
         // What the page reads from storage comes some moments after it.
         for (int wait = 0, same = 0; wait < 10 && same < 3; wait++) {
@@ -386,15 +403,39 @@ public class Walk extends Instrumentation {
         boolean forgot = typed && gone.contains(TYPED);
         if (forgot) {
             notKept++;
-            say("NOT KEPT what was typed on " + here);
+            say("NOT KEPT what was typed on " + here + " <- " + String.join(" > ", path));
         }
         // A time that went on or a list one row further is no other page.
         boolean other = gone.size() * 2 > had.size();
         if (other) changed++;
+        int by = by(stood, places());
+        // A line that is a little longer now pushes those under it down.
+        boolean elsewhere = Math.abs(by) > screen().height() / 20;
+        if (elsewhere) moved++;
         List<String> came = seen();
         had.forEach(came::remove);
-        say((other ? "CHANGED " : "KEPT ") + here + " | " + (had.size() - gone.size()) + " of " + had.size() + " texts" + some(" | not: ", gone) + (other ? some(" | but: ", came) : ""));
-        return !other && !forgot;
+        say((other ? "CHANGED " : elsewhere ? "MOVED " : "KEPT ") + here + " | " + (had.size() - gone.size()) + " of " + had.size() + " texts" + (elsewhere ? " | by " + by : "")
+                + some(" | not: ", gone) + (other ? some(" | but: ", came) : ""));
+        return !other && !elsewhere && !forgot;
+    }
+
+    /** Where each text in view stands. One that is there twice says nothing of where the page is. */
+    private Map<String, Integer> places() {
+        Map<String, Integer> places = new HashMap<>();
+        Set<String> twice = new LinkedHashSet<>();
+        for (AccessibilityNodeInfo node : shown) {
+            if (node.isVisibleToUser() && !words(node).isEmpty() && places.put(words(node), top(node)) != null) twice.add(words(node));
+        }
+        places.keySet().removeAll(twice);
+        return places;
+    }
+
+    /** By how much half of the texts, or more, are further down now than they were. */
+    private static int by(Map<String, Integer> before, Map<String, Integer> now) {
+        List<Integer> all = new ArrayList<>();
+        before.forEach((text, top) -> { if (now.containsKey(text)) all.add(now.get(text) - top); });
+        all.sort(null);
+        return all.isEmpty() ? 0 : all.get(all.size() / 2);
     }
 
     private static String some(String title, List<String> texts) {
@@ -498,29 +539,51 @@ public class Walk extends Instrumentation {
         return home != null && front().equals(home.activityInfo.packageName);
     }
 
-    /** What tells one page from another. A page that is still being drawn has no words yet. */
+    /** What tells one page from another. What is still being drawn has no words yet, or some of the page before it: they count once they are there twice. */
     private String name() {
-        for (int wait = 0; wait < 10; wait++) {
-            String found = said();
-            if (!found.isEmpty()) return found;
-            SystemClock.sleep(200);
+        String before = "";
+        for (int wait = 0; wait < 12; wait++) {
+            String title = title();
+            if (!title.isEmpty()) return title;
+            String words = first();
+            if (!words.isEmpty() && words.equals(before)) {
+                if (over()) windows.put(window(), words);
+                return words;
+            }
+            before = words;
+            SystemClock.sleep(150);
             ui.clearCache();
             look();
         }
-        return "no words";
+        return before.isEmpty() ? "no words" : before;
     }
 
-    /** The tab in front, the name that a screen reader says as the page opens, the first heading, or the first words. What changes with the day is left out. */
-    private String said() {
+    /** The tab in front, the name that a screen reader says as the page opens, or the one that the window had as it opened. */
+    private String title() {
         // The title of a tab leaves the page as it scrolls, and with large letters that of any page.
         for (AccessibilityNodeInfo node : shown) if (node.isSelected() && tabs.contains(label(node)) && top(node) > screen().height() * 3 / 4) return "[" + label(node) + "]";
         for (AccessibilityNodeInfo node : shown) {
             String title = clean(node.getPaneTitle());
-            if (!title.isEmpty() && !title.matches(ANY_WINDOW)) return kind(title);
+            if (!title.isEmpty() && !title.matches(ANY_WINDOW) && !title.matches(MESSAGE)) return kind(title);
         }
+        return windows.getOrDefault(window(), "");
+    }
+
+    /** The first heading in view, or the first words. What changes with the day is left out. */
+    private String first() {
         for (AccessibilityNodeInfo node : shown) if (node.isHeading() && !label(node).isEmpty()) return kind(label(node));
         for (AccessibilityNodeInfo node : shown) if (!words(node).isEmpty() && !words(node).matches(OUT)) return kind(words(node));
         return "";
+    }
+
+    /** Whether what is in front is a window over a page, and not a page. */
+    private boolean over() {
+        for (AccessibilityNodeInfo node : shown) if (clean(node.getPaneTitle()).matches(ANY_WINDOW)) return true;
+        return false;
+    }
+
+    private int window() {
+        return shown.isEmpty() ? -1 : shown.get(0).getWindowId();
     }
 
     private List<AccessibilityNodeInfo> pressable() {
@@ -560,9 +623,7 @@ public class Walk extends Instrumentation {
 
     /** The same for two rows of one list that differ in the day and in the figures. */
     private static String kind(String words) {
-        return words.replaceAll("(?i)\\b(seg|ter|qua|qui|sex|sáb|dom|mon|tue|wed|thu|fri|sat|sun)[a-zç]*\\b\\.?(-feira)?", "@")
-                .replaceAll("(?i)\\b(jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)([a-zç]{3,})?\\b\\.?", "@")
-                .replaceAll("(?i)\\b(hoje|ontem|amanhã|today|yesterday|tomorrow)\\b", "@")
+        return words.replaceAll(DATE, "@")
                 .replaceAll("[0-9]+([.,:][0-9]+)*", "#").replaceAll("[@#][ ,/·a-z]{0,4}(?=[@#])", "");
     }
 

@@ -5,7 +5,7 @@ Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui
 O GitHub faz isso em dois momentos (`.github/workflows/phone.yml`):
 
 - **Em cada pull request**, por 150 segundos, com o APK daquela conferência por cima da versão publicada. O tempo é dividido entre as quatro abas. O emulador é preparado enquanto o APK é compilado, para a conferência não ficar mais longa.
-- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela com o que estava aberto e escrito. Cada dia o celular está de um jeito (`LOOKS` no `walk.py`): como vem; com a letra e o tamanho da tela no máximo e em negrito; deitado e escuro, do começo ao fim; ou um tablet. `workflow_dispatch` escolhe um deles.
+- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela no mesmo dia, na mesma altura e com o que estava aberto e escrito. Cada dia o celular está de um jeito (`LOOKS` no `walk.py`): como vem; com a letra e o tamanho da tela no máximo e em negrito; deitado e escuro, do começo ao fim; ou um tablet. `workflow_dispatch` escolhe um deles.
 
 Os dias são inventados pelas ferramentas da versão de antes. Por isso uma página que depende de algo que elas passaram a inventar hoje só apareceria na passagem de daqui a três dias. Para vê-la logo depois de publicada, rode à mão com `older: now`: a versão mais nova entra por cima dela mesma, com os dias de hoje.
 
@@ -29,13 +29,13 @@ python3 tools/phone/walk.py emulator-5554 walk depois.apk --see 'Histórico > So
 
 - `PAGE 12 Saúde <- Hoje > Saúde`: a página 12, e o caminho até ela.
 - `CLOSED …`: o app fechou depois do último toque do caminho. O motivo vem no fim, depois de `THE APP CLOSED`, com os arquivos e linhas do código se ele receber o mapa daquele APK (`--mapping mapping.txt`): fica no artefato `mapping` da conferência, e em `mapping.txt.gz` na release do commit.
-- `KEPT … | 24 of 26 texts | not: …`: o Android fechou o app naquela página e ele voltou nela, com 24 dos 26 textos que estavam à vista. `CHANGED` diz que voltou com menos da metade: em outro dia, em outro lugar da página ou sem o que estava aberto. O que veio no lugar está depois de `but:`. Não faz falhar, porque uma lista pode ter andado.
-- `NOT KEPT … | is …`: o app voltou em outra página, ou sem o que foi escrito num campo. Faz a passagem diária falhar, menos no que é de propósito, que está em `FORGETS` no `walk.py`. Com um menu aberto o Android não fecha o app: o menu some sempre, e só a página de baixo volta.
+- `KEPT … | 24 of 26 texts | not: …`: o Android fechou o app naquela página e ele voltou nela, com 24 dos 26 textos que estavam à vista. `CHANGED` diz que voltou com menos da metade: em outro dia ou sem o que estava aberto. O que veio no lugar está depois de `but:`. `MOVED … | by -817` diz que voltou com os textos, mas em outra altura: 817 pontos mais para cima. Menos de um vigésimo da tela não conta. Os dois fazem a passagem diária falhar, e as fotos de antes e de depois mostram o que houve.
+- `NOT KEPT … | is …`: o app voltou em outra página, ou sem o que foi escrito num campo. Também faz a passagem diária falhar, menos no que é de propósito. Isso está no `walk.py`: em `FORGETS`, o botão que abre a janela que não volta; em `SECRETS`, a página cujo campo guarda um segredo. Com um menu aberto o Android não fecha o app: o menu some sempre, e só a página de baixo volta.
 - `OUTSIDE …`: o toque abriu outro app. Ele volta sozinho.
 - `NOT found again`: o botão que levava a uma página mudou de nome ou sumiu depois de outros toques.
 - `the next day, …: 3 works asked for, 2 begun`: já no dia seguinte, quantos trabalhos o app tinha deixado para depois e quantos rodaram. As linhas de baixo dizem como cada um terminou.
 
-O nome de uma página é o que o leitor de tela diz quando ela abre; o de uma janela, o título dela. Um número, uma data ou um valor não a tornam outra: `kind()` em `Walk.java` tira isso do nome.
+O nome de uma página é o que o leitor de tela diz quando ela abre. O de uma janela é o título dela, ou as primeiras palavras, vistos quando ela abriu: ao rolar, o título sai da tela. Um número, uma data ou um valor não a tornam outra: `kind()` em `Walk.java` tira isso do nome.
 
 ## O que ele não vê
 

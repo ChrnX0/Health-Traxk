@@ -29,8 +29,11 @@ from emulator import APP, HOME, TABS, Emulator  # noqa: E402
 WALK = "com.healthtraxk.walk"
 # How the names of the app's own classes begin.
 CODE = "club.touchtech.openmemeband"
-# What the app asks for again on purpose: a password, a pairing under way. And a page beside the app's own, which its icon closes.
-FORGETS = {"Entrar no myAir", "Parear a balança", "Parear o medidor", "Como o Health-Traxk usa dados de saúde"}
+# What opens a window that the app doesn't open again, on purpose: one that asks for a password, a pairing under way. And a page beside the
+# app's own, which its icon closes. A window whose title is out of sight has another name: they are told by the press that led to them.
+FORGETS = {"Entrar na conta do myAir", "Parear com este celular", "Como o Health-Traxk usa dados de saúde"}
+# Where what was typed is a secret: Android would write it down.
+SECRETS = {"Conectar à pulseira", "Webhook HTTPS"}
 
 # How people set a phone: letters and everything else as large as Android makes them, on its side and dark, or a tablet.
 LOOKS = {
@@ -158,6 +161,16 @@ def works(phone, out):
     return ["\n".join(lines[i:i + 30]) for i, line in enumerate(lines) if line in mine and re.search("failed because|Could not (create|instantiate)", line)]
 
 
+def forgotten(line):
+    """What the app should have opened with again, once Android had closed it, and did not. Nothing for what it forgets on purpose."""
+    if not line.startswith("NOT KEPT "):
+        return ""
+    page, path = line.removeprefix("NOT KEPT ").split(" <- ")
+    if path.split(" > ")[-1].split(" | ")[0] in FORGETS or page.removeprefix("what was typed on ") in SECRETS:
+        return ""
+    return line.removeprefix("NOT KEPT ")
+
+
 def walked(phone, given, look):
     """Installs the app over the one that is there and goes through it. Says whether it came to the end with nothing lost."""
     with tempfile.TemporaryDirectory() as folder:
@@ -180,9 +193,12 @@ def walked(phone, given, look):
         broke = [] if given.see else works(phone, given.out)
         after = nights(stored(phone, folder))
         print(f"nights: {before} before, {after} after", flush=True)
-    forgot = [line for line in said if line.startswith("NOT KEPT ") and re.sub("^NOT KEPT (what was typed on )?", "", line).split(" | ")[0] not in FORGETS]
+    forgot = [*filter(None, map(forgotten, said))]
     for line in forgot:
-        print("\nTHE APP FORGOT, once Android had closed it:", line.removeprefix("NOT KEPT "), flush=True)
+        print("\nTHE APP FORGOT, once Android had closed it:", line, flush=True)
+    elsewhere = [line for line in said if re.match("CHANGED |MOVED ", line)]
+    for line in elsewhere:
+        print("\nTHE APP OPENED SOMEWHERE ELSE, once Android had closed it:", line, flush=True)
     for one in broke:
         print("\nA WORK IN THE BACKGROUND BROKE:\n" + readable(one, given.mapping), flush=True)
     end = next((dict(re.findall(r"(\w+)=(\d+)", line)) for line in said if line.startswith("END")), None)
@@ -190,7 +206,7 @@ def walked(phone, given, look):
     if stood:
         print(f"\nTHE PHONE DID NOT STAY ON ITS SIDE: {end['lying']} of {end['pages']} pages were seen so", flush=True)
     unseen = [line for line in said if line.startswith("NOT SEEN")]
-    return end and after >= before and not forgot and not broke and not stood and not unseen
+    return end and after >= before and not forgot and not elsewhere and not broke and not stood and not unseen
 
 
 def main():
@@ -211,7 +227,9 @@ def main():
     phone = Emulator(given.serial)
     phone.prepare()
     if given.what == "days":
+        # Without the last one, Android's own notice covers the first page that fills the screen, as it does on a new phone.
         phone.sh("cmd alarm set-timezone America/Sao_Paulo; settings put global hide_error_dialogs 1; "
+                 "settings put secure immersive_mode_confirmations confirmed; "
                  "for scale in window_animation_scale transition_animation_scale animator_duration_scale; do settings put global $scale 0; done")
         return days(phone, given.apk, given.days)
     given.out.mkdir(parents=True, exist_ok=True)
