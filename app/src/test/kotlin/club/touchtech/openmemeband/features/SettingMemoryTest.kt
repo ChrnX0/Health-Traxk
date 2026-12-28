@@ -62,6 +62,22 @@ class SettingMemoryTest {
     private fun SettingMemory.outcome(key: String = stress) = records.value.lastChange(key)?.outcome
 
     @Test
+    fun `an answer that comes late ends a change that nobody expected one to any more`() = runTest {
+        val memory = memory()
+        memory.sent("list_alarms", null, "SAVE")
+        memory.ended("list_alarms", SettingOutcome.NO_REPLY)
+        now += 5_000
+        memory.ended("list_alarms", SettingOutcome.CONFIRMED)
+        assertEquals("only when told that it is late", SettingOutcome.NO_REPLY, memory.outcome("list_alarms"))
+        memory.ended("list_alarms", SettingOutcome.CONFIRMED, late = true)
+        assertEquals(SettingOutcome.CONFIRMED, memory.outcome("list_alarms"))
+        assertEquals(now, memory.records.value.lastChange("list_alarms")!!.endedAt)
+        memory.ended("list_alarms", SettingOutcome.REFUSED, late = true)
+        assertEquals("the first answer stands", SettingOutcome.CONFIRMED, memory.outcome("list_alarms"))
+        assertEquals("a yes is no proof", emptySet<String>(), memory.records.value.proven)
+    }
+
+    @Test
     fun `the last value read survives the connection and the app`() = runTest {
         val memory = memory()
         val settings = sync(memory)

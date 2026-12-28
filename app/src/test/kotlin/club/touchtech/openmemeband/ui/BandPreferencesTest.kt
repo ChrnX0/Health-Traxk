@@ -17,10 +17,11 @@ import java.io.File
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The band's settings that aren't about its sensors, in front of one that answers as firmware 3.2.7 does. */
+/** The band's settings that aren't about its sensors, in front of one that answers as firmware 3.2.7 does, and of one of another model. */
 class BandPreferencesTest : RealApp() {
     private val band by lazy { SimulatedBand(app) }
 
@@ -43,16 +44,23 @@ class BandPreferencesTest : RealApp() {
             Option(profile, "Vibrar ao atingir uma meta", { has(band.goalAlert.value, 1) }) { band.goalAlert.value = pair(it, false) },
             Option(profile, "Progresso de 7 dias", { has(band.vitality.value, 1) }) { band.vitality.value = pair(it, has(band.vitality.value, 2)) },
             Option(profile, "Progresso do dia", { has(band.vitality.value, 2) }) { band.vitality.value = pair(has(band.vitality.value, 1), it) },
-            Option(Route.DisplayLock, "Bloquear ao tirar do pulso", { Message(band.lock.value).int(1) == 2 }) {
-                band.lock.value = Fields().int(1, if (it) 2 else 1).text(2, BandPreferences.PIN).int(3, 0).encode()
-            },
             Option(Route.Alerts, "Acender a tela da pulseira", { band.lightsUp }) { band.lightsUp = it },
             Option(Route.Alerts, "Só com o celular bloqueado", { band.onlyLocked == 1 }) { band.onlyLocked = if (it) 1 else 2 },
             Option(Route.Alerts, "Só com a pulseira no corpo", { band.onlyWorn == 1 }) { band.onlyWorn = if (it) 1 else 2 },
         )
     }
 
-    private fun states() = options.associate { it.name to it.onBand() }
+    private val lock by lazy {
+        Option(Route.DisplayLock, "Bloquear ao tirar do pulso", { Message(band.lock.value).int(1) == 2 }) { band.lock.value = lockWithPin(it) }
+    }
+
+    /** What a band of another model tells of its lock: the PIN too. */
+    private fun lockWithPin(on: Boolean) = Fields().int(1, if (on) 2 else 1).text(2, BandPreferences.PIN).int(3, 0).encode()
+
+    /** The switches there are for a band of this [model]. For a Band 10 there is none for the lock, which there is its PIN ([BandPinInUseTest]). */
+    private fun switches(model: String) = if (model == SimulatedBand.BAND_10) options else options + lock
+
+    private fun List<Option>.states() = associate { it.name to it.onBand() }
 
     /** The switch called [name], and not the row around it, which has the same name. */
     private fun switch(name: String) = find(name, ::inFront) { it.config.getOrNull(SemanticsProperties.ToggleableState) != null }
@@ -62,12 +70,18 @@ class BandPreferencesTest : RealApp() {
     private fun press(name: String) = able(name) { switch(name) }.config[SemanticsActions.OnClick].action?.invoke()
 
     @Test
-    fun `each switch shows what the band has, and changes only that there`() {
-        openConnected()
+    fun `each switch shows what the band has, and changes only that there`() = showAndChange(SimulatedBand.BAND_10)
+
+    @Test
+    fun `each switch shows what another band has, and changes only that there`() = showAndChange(SimulatedBand.ANOTHER)
+
+    private fun showAndChange(model: String) {
+        openConnected(model)
+        val options = switches(model)
         for ((page, group) in options.groupBy { it.page }) {
             go(page)
             for (option in group) {
-                val before = states()
+                val before = options.states()
                 val was = before.getValue(option.name)
                 assertTrue("${option.name} doesn't show the band's $was", await { shows(option.name, was) })
                 press(option.name)
@@ -75,16 +89,21 @@ class BandPreferencesTest : RealApp() {
                 assertTrue("${option.name} didn't reach the band: ${band.commands.takeLast(6)}", taken)
                 settle(1_000)
                 assertTrue("${option.name} went back on the screen", shows(option.name, !was))
-                assertEquals("something else was changed with ${option.name}", before + (option.name to !was), states())
+                assertEquals("something else was changed with ${option.name}", before + (option.name to !was), options.states())
             }
             back()
         }
     }
 
     @Test
-    fun `each switch follows what is chosen on the wrist`() {
-        openConnected()
-        for ((page, group) in options.groupBy { it.page }) {
+    fun `each switch follows what is chosen on the wrist`() = follow(SimulatedBand.BAND_10)
+
+    @Test
+    fun `each switch follows what is chosen on another band`() = follow(SimulatedBand.ANOTHER)
+
+    private fun follow(model: String) {
+        openConnected(model)
+        for ((page, group) in switches(model).groupBy { it.page }) {
             go(page)
             for (option in group) {
                 val was = option.onBand()
@@ -99,32 +118,22 @@ class BandPreferencesTest : RealApp() {
         }
     }
 
-    /** Of these firmware 3.2.7 can only say no to the lock. */
-    @Test
-    fun `a lock that the band refuses goes back, and it is told`() {
-        openConnected()
-        refused(options.filter { it.page == Route.DisplayLock })
-    }
-
     @Test
     fun `a switch that another band refuses goes back, and it is told`() {
         openConnected(model = SimulatedBand.ANOTHER)
-        refused(options.filter { it.page !is Route.SettingsSub })
-    }
-
-    private fun refused(options: List<Option>) {
+        val options = switches(SimulatedBand.ANOTHER).filter { it.page !is Route.SettingsSub }
         band.refuses += setOf("2/21", "7/7", "2/15")
         for ((page, group) in options.groupBy { it.page }) {
             go(page)
             for (option in group) {
-                val before = states()
+                val before = options.states()
                 val was = before.getValue(option.name)
                 assertTrue("${option.name} doesn't show the band's $was", await { shows(option.name, was) })
                 press(option.name)
                 val told = await { texts().any { option.name in it && "recusou" in it } }
                 assertTrue("nobody says that ${option.name} was refused: ${texts()}", told)
                 assertTrue("${option.name} looks changed", await { shows(option.name, was) })
-                assertEquals(before, states())
+                assertEquals(before, options.states())
             }
             back()
         }
@@ -141,17 +150,20 @@ class BandPreferencesTest : RealApp() {
         assertSees("Confirmado pela pulseira")
     }
 
-    /** The answer about the lock has the PIN in it. */
+    /** Another band tells it with its lock. */
     @Test
-    fun `the PIN of the band is nowhere in the app`() {
-        openConnected()
-        go(Route.DisplayLock)
-        assertTrue(await { shows("Bloquear ao tirar do pulso", false) })
-        press("Bloquear ao tirar do pulso")
-        assertTrue("not locked", await { Message(band.lock.value).int(1) == 2 })
+    fun `the PIN of another band is nowhere in the app`() {
+        open()
+        band.lock.value = lockWithPin(false)
+        band.connect(model = SimulatedBand.ANOTHER)
+        settle(1_500)
+        go(lock.page)
+        assertTrue(await { shows(lock.name, false) })
+        press(lock.name)
+        assertTrue("not locked", await { lock.onBand() })
         val asked = band.commands.count { it == "2/9" }
         assertTrue("the app didn't ask what it kept", await { band.commands.count { it == "2/9" } > asked })
-        assertEquals("the PIN isn't the phone's to change", BandPreferences.PIN, Message(band.lock.value).text(2))
+        assertNull("the PIN went back to the band", Message(band.lock.value).text(2))
         leave()
         settle(500)
         val pin = BandPreferences.PIN

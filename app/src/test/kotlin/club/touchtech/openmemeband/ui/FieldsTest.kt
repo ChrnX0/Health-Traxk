@@ -21,6 +21,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.NumberField
+import club.touchtech.openmemeband.ui.components.NumbersOnly
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.SecretField
 import club.touchtech.openmemeband.ui.lists.PickerField
@@ -120,6 +121,16 @@ class FieldsTest : RealApp() {
         type("Peso", "82,5 kg")
         assertEquals("82,5", weight)
         assertEquals("82,5", typed("Peso"))
+    }
+
+    /** A PIN of digits is dots all the same, so nobody would see that a letter or a digit too many went in. */
+    @Test
+    fun `what a secret can't have never gets into it`() {
+        show { SecretField("PIN", key, change = NumbersOnly(4)) }
+        type("PIN", "12 a345")
+        assertEquals("1234", key.text.toString())
+        type("PIN", "")
+        assertEquals("", key.text.toString())
     }
 
     /** The line under a field was read after it, by itself: whoever typed heard nothing of what was wrong with it. */
