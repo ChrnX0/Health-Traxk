@@ -16,7 +16,9 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.theme.LightOmbColors
 import club.touchtech.openmemeband.ui.today.Period
+import club.touchtech.openmemeband.ui.today.monthFormat
 import java.time.LocalDate
+import java.util.Locale
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -349,7 +351,8 @@ class PageMarginTest : WholeTexts() {
         show()
         go(Tab.WORKOUTS)
         val page = screen()
-        listOf("Esta semana" to 16, "Dezembro de 2026" to 4).forEach { (title, inside) ->
+        val month = monthFormat(Locale.forLanguageTag("pt-BR")).format(today).replace('\u00a0', ' ').replaceFirstChar(Char::titlecase)
+        listOf("Esta semana" to 16, month to 4).forEach { (title, inside) ->
             val box = inFront().first { SemanticsActions.OnClick in it.config && words(it).startsWith(title) }
             // A disc of 24 dp at the end of the first line, or beside the two.
             val (right, y) = box.boundsInRoot.right - (inside + 12) * box.dp to (if (inside == 4) box.boundsInRoot.center.y else box.boundsInRoot.top + (inside + 12) * box.dp)

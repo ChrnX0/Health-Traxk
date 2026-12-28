@@ -51,7 +51,7 @@ class LightScreenTest : LitDays() {
     fun `a day says how long the light was bright, since when, and how far it went`() {
         aDay()
         show()
-        says(name(day))
+        says(name(day) + if (day.year == today.year) "" else " ${day.year}")
         says("1h 35m de luz forte")
         says("Primeira luz forte 07:40")
         says("Mais forte, às 12:00 22.000 lux")
