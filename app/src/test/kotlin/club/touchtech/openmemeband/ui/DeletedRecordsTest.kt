@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
@@ -88,14 +89,18 @@ class DeletedRecordsTest : WholeTexts() {
         SleepDiaryStore.save(app, today.toEpochDay(), SleepDiaryStore.Entry(quality = 4))
         SleepDiaryStore.save(app, today.minusDays(40).toEpochDay(), SleepDiaryStore.Entry(quality = 2))
         DiscoveryStore.setReason(app, today.minusDays(2).toEpochDay(), true)
+        // How one woke up and one's own words, where earlier versions kept them.
+        val notes = app.getSharedPreferences("sleep_notes", Context.MODE_PRIVATE)
+        notes.edit().putString("rating_${today.minusDays(3).toEpochDay()}", "TIRED").putStringSet("tags_${today.minusDays(4).toEpochDay()}", setOf("chá")).commit()
         page()
         tap("Diário matinal")
         tap("Apagar dados selecionados")
-        assertSees("Apagar 2 registros?")
+        assertSees("Apagar 4 registros?")
         assertSees("Diário matinal · Últimos 30 dias")
         tap("Apagar deste celular")
-        assertSees("Registros apagados: 2.")
+        assertSees("Registros apagados: 4.")
         assertEquals(setOf(today.minusDays(40).toEpochDay()), SleepDiaryStore.all(app).keys)
+        assertEquals("what was said of those mornings is gone", emptySet<String>(), notes.all.keys)
         assertTrue(DiscoveryStore.read(app).reasons.isEmpty())
 
         ConnectionHistoryStore.record(app, connected = true)

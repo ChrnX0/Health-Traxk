@@ -204,12 +204,13 @@ class RandomWorkoutsTest : RealUse() {
 
     // --- time, the link and the app ---
 
-    /** Near, no phone goes for long without a word from the band: a long while is made of short ones. */
+    /** Near, no phone goes for long without a word from the band, which counts once a second: a long while is made of short ones. */
     private fun goes(time: Duration) {
         var left = time.toMillis()
         while (left > 0) {
             val step = if (near) minOf(left, 30_000) else left
             ShadowSystemClock.advanceBy(Duration.ofMillis(step))
+            if (near) DelayClock.giveTime(1_100)
             settle(if (near) 1_200 else 300)
             left -= step
         }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.onDays
+import club.touchtech.openmemeband.ui.discoveries.factorName
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -125,6 +127,8 @@ internal fun SleepDiarySheet(
     var energy by rememberSaveable(epochDay) { mutableStateOf(existing?.energy) }
     var factors by rememberSaveable(epochDay) { mutableStateOf(existing?.factors ?: emptySet()) }
     var note by rememberSaveable(epochDay) { mutableStateOf(existing?.note ?: "") }
+    // All that the diary has a name for, and one's own words of these weeks.
+    val shown = remember(context, epochDay) { SleepDiaryStore.Factor.entries.map { it.key } union SleepDiaryStore.offered(context, epochDay) }
 
     OmbSheet(onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -135,20 +139,21 @@ internal fun SleepDiarySheet(
             Options { (1..5).forEach { value -> OptionPill("$value/5", energy == value, Pick.ONE_OR_NONE) { energy = value.takeIf { energy != value } } } }
             Text(stringResource(R.string.traxk_diary_factors), style = Omb.text.rowTitle, color = Omb.colors.text)
             Options {
-                SleepDiaryStore.Factor.entries.forEach { factor ->
-                    val on = factor.key in factors
-                    OptionPill(stringResource(diaryFactorLabel(factor)), on, Pick.ANY) { factors = if (on) factors - factor.key else factors + factor.key }
+                shown.forEach { factor ->
+                    val on = factor in factors
+                    OptionPill(factorName(factor), on, Pick.ANY) { factors = if (on) factors - factor else factors + factor }
                 }
             }
             OmbField(stringResource(R.string.traxk_diary_note), note, { note = it }, max = 280, breaks = true)
+            fun written() = SleepDiaryStore.Entry(quality, energy, factors, note)
             PillButton(
                 text = stringResource(R.string.traxk_diary_save),
                 onClick = {
-                    SleepDiaryStore.save(context, epochDay, SleepDiaryStore.Entry(quality, energy, factors, note))
+                    SleepDiaryStore.save(context, epochDay, written())
                     onDismiss()
                 },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = existing != null || !SleepDiaryStore.Entry(quality, energy, factors, note).isEmpty,
+                enabled = existing != null || !written().isEmpty,
                 large = true,
             )
             if (existing != null) {

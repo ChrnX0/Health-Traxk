@@ -42,6 +42,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.saidAsOne
+import club.touchtech.openmemeband.ui.discoveries.factorName
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.goTo
@@ -140,9 +141,11 @@ import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.health.asOne
 import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.last
+import club.touchtech.openmemeband.health.SleepDiaryStore.Waking
 import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.MotionStretch
+import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
 import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
@@ -361,6 +364,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val diaryEntry = remember(context, day.date, diaryVersion) {
                     SleepDiaryStore.get(context, day.date.toEpochDay())
                 }
+                val diaryFactors = remember(context, day.date, diaryVersion) { SleepDiaryStore.offered(context, day.date.toEpochDay()) }
                 val confidence = remember(night, loaded?.readings) {
                     SleepConfidence.evaluate(
                         sessionStart = night.session.start,
@@ -512,7 +516,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     if (!mainNight.session.nap) item(key = "quickDiary") {
                         val mode = remember(context, day.date, modesVersion) { LifeModes.active(LifeModeStore.periods(context), day.date.toEpochDay())?.mode }
                         val bandAsks = support[BandSupport.setting(SettingKind.SLEEP_DIARY_REMINDER)] == true
-                        SleepDiaryCard(sleepVm, day.date, previous, diaryEntry, mode, bandAsks, { navigator.turnTo(it) }) { diaryDay = day.date.toEpochDay() }
+                        SleepDiaryCard(sleepVm, day.date, previous, diaryEntry, diaryFactors, mode, bandAsks, { navigator.turnTo(it) }) { diaryDay = day.date.toEpochDay() }
                     }
                     if (!mainNight.session.nap) item(key = "compare") {
                         FoldGroup(
@@ -713,18 +717,16 @@ private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, ma
     }
 }
 
-private val QUICK_FACTORS = setOf(
-    SleepDiaryStore.Factor.CAFFEINE, SleepDiaryStore.Factor.LATE_WORKOUT, SleepDiaryStore.Factor.TRAVEL, SleepDiaryStore.Factor.SHIFT_WORK,
-)
-
 @Composable
 private fun SleepDiaryCard(
     vm: SleepViewModel,
     date: LocalDate,
     /** The nights before that say what is usual. */
     usual: List<SleepDays.Day<HealthStore.Sleep>>,
-    /** The longer morning diary, kept beside the quick answers. */
-    full: SleepDiaryStore.Entry?,
+    /** What was said of this morning, here or in the longer diary. */
+    entry: SleepDiaryStore.Entry?,
+    /** What is asked beyond how one woke up. */
+    offered: Set<String>,
     /** The life mode that was on this day, which makes the night an unusual one by itself. */
     mode: LifeMode?,
     /** Whether the band can ask for this every day, by itself. */
@@ -733,11 +735,11 @@ private fun SleepDiaryCard(
     onFull: () -> Unit,
 ) {
     val revision by vm.diaryRevision.collectAsStateWithLifecycle()
-    val entry by produceState<SleepDiaryEntry?>(null, date, usual, revision) {
-        value = vm.diary(date, usual)
-    }
+    val slept by produceState(emptyMap<Waking, SleepBaseline>(), usual, revision) { value = vm.sleptByWaking(usual) }
     val c = Omb.colors
-    val record = entry
+    val waking = Waking.of(entry?.energy)
+    // An energy that no quick answer gives comes from the longer diary.
+    val finer = entry?.energy != waking?.energy
     var editTag by rememberSaveable(date.toEpochDay()) { mutableStateOf(false) }
     var more by rememberSaveable(date.toEpochDay()) { mutableStateOf(false) }
     Column(
@@ -746,55 +748,55 @@ private fun SleepDiaryCard(
     ) {
         Text(stringResource(R.string.traxk_sleep_diary), style = Omb.text.cardTitle, color = c.text)
         Options {
-            SleepRating.entries.forEach { rating ->
-                val label = when (rating) {
-                    SleepRating.TIRED -> R.string.traxk_sleep_diary_tired
-                    SleepRating.OKAY -> R.string.traxk_sleep_diary_okay
-                    SleepRating.RESTED -> R.string.traxk_sleep_diary_rested
+            Waking.entries.forEach { answer ->
+                val label = when (answer) {
+                    Waking.TIRED -> R.string.traxk_sleep_diary_tired
+                    Waking.OKAY -> R.string.traxk_sleep_diary_okay
+                    Waking.RESTED -> R.string.traxk_sleep_diary_rested
                 }
-                val on = record?.rating == rating
-                OptionPill(stringResource(label), on, Pick.ONE_OR_NONE, enabled = record != null) { vm.rateNight(date, if (on) null else rating) }
+                val on = waking == answer
+                OptionPill(stringResource(label), on, Pick.ONE_OR_NONE) { vm.rateNight(date, if (on) null else answer) }
             }
         }
-        full?.let {
-            diaryGrades(it)?.let { grades -> Text(grades, style = Omb.text.rowSub, color = c.textSecondary) }
+        entry?.let {
+            // The quick answer says it already.
+            if (finer || it.quality != null) diaryGrades(it)?.let { grades -> Text(grades, style = Omb.text.rowSub, color = c.textSecondary) }
             if (it.note.isNotBlank()) Text(it.note, style = Omb.text.rowSub, color = c.textSecondary)
         }
-        val factors = full?.factors.orEmpty()
-        val answered = record != null && (full != null || record.tags.isNotEmpty())
+        val factors = entry?.factors.orEmpty()
+        val answered = finer || entry?.copy(energy = null)?.isEmpty == false
         val open = more || answered
         FlowRow(Modifier.inLine(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!answered) TextButton(onClick = { more = !more }) { Text(stringResource(if (more) R.string.day_less else R.string.ux_diary_more)) }
-            TextButton(onClick = onFull) { Text(stringResource(if (full == null) R.string.traxk_diary_title else R.string.traxk_diary_edit)) }
+            TextButton(onClick = onFull) { Text(stringResource(if (answered) R.string.traxk_diary_edit else R.string.traxk_diary_title)) }
         }
-        if (record != null && open) {
+        if (open) {
             Text(stringResource(R.string.traxk_diary_quality), style = Omb.text.tileLabel, color = c.text)
             Options {
                 (1..5).forEach { quality ->
-                    val on = full?.quality == quality
+                    val on = entry?.quality == quality
                     OptionPill("$quality/5", on, Pick.ONE_OR_NONE) { vm.rateQuality(date, if (on) null else quality) }
                 }
             }
             Text(stringResource(R.string.traxk_diary_tags), style = Omb.text.tileLabel, color = c.text)
             Options {
-                // The common ones, and whatever else the full diary has for this morning.
-                SleepDiaryStore.Factor.entries.filter { it in QUICK_FACTORS || (it != SleepDiaryStore.Factor.ATYPICAL && it.key in factors) }.forEach { factor ->
-                    val on = factor.key in factors
-                    OptionPill(stringResource(diaryFactorLabel(factor)), on, Pick.ANY) { vm.setFactor(date, factor, !on) }
+                // The unusual night has the switch below.
+                (offered - SleepDiaryStore.Factor.ATYPICAL.key).forEach { factor ->
+                    val on = factor in factors
+                    OptionPill(factorName(factor), on, Pick.ANY) { vm.setFactor(date, factor, !on) }
                 }
-                record.tags.forEach { label -> OptionPill(label, on = true, Pick.ANY) { vm.toggleNightTag(date, label) } }
             }
-            TextButton(onClick = { editTag = true }, Modifier.inLine(), enabled = record.tags.size < 8) {
+            TextButton(onClick = { editTag = true }, Modifier.inLine(), enabled = (entry?.words?.size ?: 0) < SleepDiaryStore.MAX_WORDS) {
                 Text(stringResource(R.string.traxk_diary_add_tag))
             }
-            val said = full?.isAtypicalContext() == true
+            val said = entry?.isAtypicalContext() == true
             val unusual = said || mode != null
             val marked = SleepDiaryStore.Factor.ATYPICAL.key in factors
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val name = stringResource(R.string.traxk_diary_unusual)
                 Text(name, Modifier.weight(1f).forTheEye(), style = Omb.text.body)
                 // Travel, illness or a shift change already make it one; those are taken back above, and a life mode where it was turned on.
-                OmbSwitch(name, unusual, { vm.setFactor(date, SleepDiaryStore.Factor.ATYPICAL, it) }, enabled = marked || !unusual)
+                OmbSwitch(name, unusual, { vm.setFactor(date, SleepDiaryStore.Factor.ATYPICAL.key, it) }, enabled = marked || !unusual)
             }
             if (unusual) Text(
                 if (mode == null) stringResource(R.string.traxk_diary_unusual_note)
@@ -806,8 +808,8 @@ private fun SleepDiaryCard(
             else if (said) TextButton(onClick = { onOpen(Route.MarkDays(date, date, LifeModeStore.modeOf(factors))) }, Modifier.inLine()) { Text(stringResource(R.string.mode_from_diary)) }
             if (bandAsks) TextButton(onClick = { onOpen(Route.SettingsSub(SettingsPage.DIARY_REMINDER)) }, Modifier.inLine()) { Text(stringResource(R.string.diary_ask_link)) }
         }
-        val rested = record?.rested
-        val tired = record?.tired
+        val rested = slept[Waking.RESTED]
+        val tired = slept[Waking.TIRED]
         if (rested != null && tired != null) {
             Text(
                 stringResource(R.string.traxk_sleep_diary_comparison, hm(rested.medianMinutes), counted(R.plurals.count_nights, rested.nights),
@@ -824,9 +826,9 @@ private fun SleepDiaryCard(
         OmbDialog(
             onDismiss = { editTag = false },
             title = { Text(stringResource(R.string.traxk_diary_add_tag), style = Omb.text.cardTitle) },
-            confirmButton = { PillButton(stringResource(R.string.alarms_save), { vm.toggleNightTag(date, label); editTag = false }, enabled = label.isNotBlank()) },
+            confirmButton = { PillButton(stringResource(R.string.alarms_save), { vm.addTag(date, label); editTag = false }, enabled = label.isNotBlank()) },
             dismissButton = { PillButton(stringResource(R.string.perm_not_now), { editTag = false }, style = PillStyle.TEXT) },
-        ) { OmbField(stringResource(R.string.traxk_diary_tag_label), label, { label = it }, max = 32) }
+        ) { OmbField(stringResource(R.string.traxk_diary_tag_label), label, { label = it }, max = SleepDiaryStore.MAX_LETTERS) }
     }
 }
 
