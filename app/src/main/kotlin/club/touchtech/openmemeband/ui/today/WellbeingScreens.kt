@@ -29,7 +29,9 @@ import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Chevron
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbField
@@ -40,6 +42,9 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
+import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
@@ -49,7 +54,6 @@ import club.touchtech.openmemeband.ui.lists.RowIconButton
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
-import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.workouts.dayName
@@ -214,7 +218,7 @@ private fun SymptomSheet(
     val at = Instant.ofEpochSecond(s.start).atZone(zone)
     val minutes = s.minutes ?: 0
     OmbSheet(onDismiss) {
-        Text(stringResource(if (isNew) R.string.traxk_symptom_add else R.string.traxk_symptom_edit), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        SheetHead(stringResource(if (isNew) R.string.traxk_symptom_add else R.string.traxk_symptom_edit))
         OmbField(stringResource(R.string.traxk_symptom_name), s.name, { s = s.copy(name = it) }, max = 60)
         val offered = names.filter { !it.equals(s.name.trim(), ignoreCase = true) }.take(6)
         if (isNew && offered.isNotEmpty()) {
@@ -242,12 +246,11 @@ private fun SymptomSheet(
         }
         OmbField(stringResource(R.string.traxk_plan_field_note), s.note, { s = s.copy(note = it) }, max = 280, style = Omb.text.body)
         val ahead = s.start > System.currentTimeMillis() / 1000
-        if (ahead) Text(stringResource(R.string.traxk_symptom_ahead), style = Omb.text.rowSub, color = Omb.colors.error)
-        PillButton(
-            stringResource(R.string.traxk_save), { onSave(s.copy(name = s.name.trim(), note = s.note.trim())) },
-            Modifier.fillMaxWidth(), large = true, enabled = s.name.isNotBlank() && !ahead,
-        )
-        if (!isNew) PillButton(stringResource(R.string.traxk_symptom_delete), onDelete, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+        if (ahead) BodyNote(stringResource(R.string.traxk_symptom_ahead), error = true)
+        SheetFoot(stringResource(R.string.traxk_save), { onSave(s.copy(name = s.name.trim(), note = s.note.trim())) }, enabled = s.name.isNotBlank() && !ahead) {
+            if (!isNew) WayOut(stringResource(R.string.traxk_symptom_delete), erases = true, onClick = onDelete)
+            Cancel(onDismiss)
+        }
     }
     if (pickDate) {
         PickDateDialog(at.toLocalDate(), { s = s.copy(start = it.atTime(at.toLocalTime()).atZone(zone).toEpochSecond()) }, { pickDate = false }, latest = LocalDate.now())

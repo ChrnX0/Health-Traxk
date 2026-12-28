@@ -41,17 +41,26 @@ class HealthConnectMirror internal constructor(
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
+    /** Whether the read under way stored anything. One that fails halfway leaves here what it had brought, and the screens must show it. */
+    private var changed = false
+
+    /** Says when these copies were read, also where nothing reads any more. */
+    suspend fun recall() = lock.withLock { recalled() }
+
+    private fun recalled(): Long? = store.lastExternalRead(access.installation).also { last ->
+        if (_state.value.lastReadMillis == null && last != null) _state.value = _state.value.copy(lastReadMillis = last * 1000)
+    }
+
     /** Reads what changed since the last time. In the [background] only with the permission for it. */
     suspend fun pull(background: Boolean = false, minGapSeconds: Long = 0L) = lock.withLock {
         val install = access.installation
-        val last = store.lastExternalRead(install)
-        if (_state.value.lastReadMillis == null && last != null) _state.value = _state.value.copy(lastReadMillis = last * 1000)
+        val last = recalled()
         if (minGapSeconds > 0 && last != null && now() - last in 0 until minGapSeconds) return@withLock
         val granted = access.grantedOrNull() ?: return@withLock
         if (background && HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND !in granted) return@withLock
         _state.value = _state.value.copy(running = true)
         val failed = LinkedHashSet<String>()
-        var changed = false
+        changed = false
         try {
             for (kind in ExternalKinds.ALL) {
                 if (kind.permission !in granted) {
@@ -64,7 +73,7 @@ class HealthConnectMirror internal constructor(
                 }
                 if (!access.has(kind.feature)) continue
                 try {
-                    if (read(kind, install, HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY in granted)) changed = true
+                    read(kind, install, HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY in granted)
                 } catch (failure: CancellationException) {
                     throw failure
                 } catch (failure: Exception) {
@@ -88,59 +97,56 @@ class HealthConnectMirror internal constructor(
         }
     }
 
-    /** Whether anything stored changed. */
-    private suspend fun read(kind: ExternalKind, install: String, history: Boolean): Boolean {
-        val before = store.externalRead(kind.key)
+    private suspend fun read(kind: ExternalKind, install: String, history: Boolean) {
         val client = access.clientInTurn()
-        val here = before?.takeIf { it.install == install }
-        // Access to older data, once given, is worth one more full read.
-        val changed = if (here == null || (history && !here.history)) null else follow(client, kind, here)
-        val trimmed = kind.keepDays?.let { store.trimExternal(kind.key, now() - it * DAY) } ?: 0
-        return if (changed == null) {
-            readAll(client, kind, install, history, here)
-            true
-        } else {
-            changed || trimmed > 0
+        val here = store.externalRead(kind.key)?.takeIf { it.install == install }
+        val whole = when {
+            here == null -> true
+            // Access to older data, once given, is worth one more full read.
+            history && !here.history -> true
+            // Android's log of changes goes back 32 days. It takes an older token all the same, and doesn't say what it leaves out.
+            now() - here.at > RECENT_DAYS * DAY -> true
+            else -> !follow(client, kind, here)
         }
+        if (kind.keepDays != null && store.trimExternal(kind.key, now() - kind.keepDays * DAY) > 0) changed = true
+        if (whole) readAll(client, kind, install, history, here)
     }
 
-    /** Whether something changed, or null when the token is no longer good. */
-    private suspend fun follow(client: HealthConnectClient, kind: ExternalKind, from: ExternalRead): Boolean? {
+    /** False when the token is no longer good, and everything has to be read again. */
+    private suspend fun follow(client: HealthConnectClient, kind: ExternalKind, from: ExternalRead): Boolean {
         var token = from.token
-        var changed = false
         while (true) {
             val answer = try {
                 client.getChanges(token, HealthConnectSize.page(kind.type))
             } catch (_: IllegalArgumentException) {
                 // A token Health Connect doesn't know, as after its data was cleared.
-                return null
+                return false
             }
-            if (answer.changesTokenExpired) return null
+            if (answer.changesTokenExpired) return false
             val rows = LinkedHashMap<String, ExternalRow>()
             val gone = LinkedHashSet<String>()
             val oldest = kind.keepDays?.let { now() - it * DAY } ?: Long.MIN_VALUE
-            for (change in answer.changes) {
-                when (change) {
-                    is DeletionChange -> {
-                        rows -= change.recordId
-                        gone += change.recordId
-                    }
-                    is UpsertionChange -> {
-                        if (change.record.metadata.dataOrigin.packageName == context.packageName) continue
-                        val row = kind.row(change.record)
-                        // An edit can leave nothing to show, or move a record out of what is kept.
-                        if (row == null || row.end < oldest) {
-                            rows -= change.record.metadata.id
-                            gone += change.record.metadata.id
-                        } else {
-                            rows[row.uid] = row
-                        }
-                    }
+            // Android tells every deletion after all that was written, also that of a record written again since under its own name. What it gives as
+            // written is there.
+            answer.changes.filterIsInstance<DeletionChange>().mapTo(gone) { it.recordId }
+            for (record in answer.changes.filterIsInstance<UpsertionChange>().map { it.record }) {
+                if (record.metadata.dataOrigin.packageName == context.packageName) continue
+                val id = record.metadata.id
+                val row = kind.row(record)
+                // An edit can leave nothing to show, or move a record out of what is kept.
+                if (row == null || row.end < oldest) {
+                    rows -= id
+                    gone += id
+                } else {
+                    rows[id] = row
+                    gone -= id
                 }
             }
-            store.changeExternal(kind.key, rows.values.toList(), gone.toList(), from.copy(token = answer.nextChangesToken, at = now()))
+            // What comes after this page is as old as before, until the last one is here.
+            val at = if (answer.hasMore) from.at else now()
+            store.changeExternal(kind.key, rows.values.toList(), gone.toList(), from.copy(token = answer.nextChangesToken, at = at))
             if (rows.isNotEmpty() || gone.isNotEmpty()) changed = true
-            if (!answer.hasMore) return changed
+            if (!answer.hasMore) return true
             token = answer.nextChangesToken
         }
     }
@@ -160,8 +166,10 @@ class HealthConnectMirror internal constructor(
         HealthConnectSources.pages(client, kind.type, from, at + AHEAD_DAYS * DAY) { records ->
             val rows = records.filter { it.metadata.dataOrigin.packageName != context.packageName }.mapNotNull(kind::row)
             store.putExternal(rows, pass)
+            if (rows.isNotEmpty()) changed = true
         }
         store.finishExternal(kind.key, from, pass, ExternalRead(token, install, history, at))
+        changed = true
     }
 
     private companion object {

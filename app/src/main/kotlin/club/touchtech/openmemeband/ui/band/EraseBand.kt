@@ -1,26 +1,21 @@
 package club.touchtech.openmemeband.ui.band
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /**
@@ -59,22 +54,8 @@ internal fun EraseBandSheet(onErase: () -> Unit, onDismiss: () -> Unit) {
     var typed by rememberSaveable { mutableStateOf("") }
     val matches = typed.trim().equals(word, ignoreCase = true)
     OmbSheet(onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.band_erase_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            Text(stringResource(R.string.band_erase_body), style = Omb.text.body, color = Omb.colors.textSecondary)
-        }
+        SheetHead(stringResource(R.string.band_erase_title), stringResource(R.string.band_erase_body))
         OmbField(stringResource(R.string.band_erase_type, word), typed, { typed = it }, capitalization = KeyboardCapitalization.Characters)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(
-                stringResource(R.string.band_erase_button),
-                onErase,
-                Modifier.fillMaxWidth(),
-                large = true,
-                enabled = matches,
-                container = Omb.colors.error,
-                content = Omb.colors.surface,
-            )
-            PillButton(stringResource(R.string.cancel), onDismiss, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
-        }
+        SheetFoot(stringResource(R.string.band_erase_button), onErase, enabled = matches, erases = true) { Cancel(onDismiss) }
     }
 }

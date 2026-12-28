@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
 import androidx.annotation.StringRes
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,10 +22,10 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SearchField
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.control.ControlSearch
 import club.touchtech.openmemeband.ui.control.SearchText
-import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.text.Collator
 
@@ -84,7 +83,7 @@ internal fun SportPickerSheet(
         }
     }
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.traxk_sport_pick), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        SheetHead(stringResource(R.string.traxk_sport_pick))
         SearchField(search, { search = it }, stringResource(R.string.sport_search))
         if (search.isNotBlank()) {
             val found = ControlSearch.find(search, every) { (sport, name) ->

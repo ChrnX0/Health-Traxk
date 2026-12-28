@@ -39,7 +39,10 @@ import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.ui.band.is24Hour
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.ChoiceRow
+import club.touchtech.openmemeband.ui.components.Labelled
+import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -49,8 +52,11 @@ import club.touchtech.openmemeband.ui.components.Pick
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TextButton
-import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WayOut
+import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.beforeDays
 import club.touchtech.openmemeband.ui.components.counted
@@ -59,6 +65,7 @@ import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.discoveries.factorName
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
+import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
@@ -117,7 +124,6 @@ internal fun diaryGrades(entry: SleepDiaryStore.Entry): String? = listOfNotNull(
     entry.energy?.let { stringResource(R.string.traxk_diary_energy_grade, it) },
 ).takeIf { it.isNotEmpty() }?.joinToString("\u00A0· ")
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SleepDiarySheet(
     epochDay: Long,
@@ -132,43 +138,39 @@ internal fun SleepDiarySheet(
     // All that the diary has a name for, and one's own words of these weeks.
     val shown = remember(context, epochDay) { SleepDiaryStore.Factor.entries.map { it.key } union SleepDiaryStore.offered(context, epochDay) }
 
-    OmbSheet(onDismiss = onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.traxk_diary_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            Text(stringResource(R.string.traxk_diary_quality), style = Omb.text.rowTitle, color = Omb.colors.text)
+    OmbSheet(onDismiss) {
+        SheetHead(stringResource(R.string.traxk_diary_title))
+        Labelled(stringResource(R.string.traxk_diary_quality)) {
             Options { (1..5).forEach { value -> OptionPill("$value/5", quality == value, Pick.ONE_OR_NONE) { quality = value.takeIf { quality != value } } } }
-            Text(stringResource(R.string.traxk_diary_energy), style = Omb.text.rowTitle, color = Omb.colors.text)
+        }
+        Labelled(stringResource(R.string.traxk_diary_energy)) {
             Options { (1..5).forEach { value -> OptionPill("$value/5", energy == value, Pick.ONE_OR_NONE) { energy = value.takeIf { energy != value } } } }
-            Text(stringResource(R.string.traxk_diary_factors), style = Omb.text.rowTitle, color = Omb.colors.text)
+        }
+        Labelled(stringResource(R.string.traxk_diary_factors)) {
             Options {
                 shown.forEach { factor ->
                     val on = factor in factors
                     OptionPill(factorName(factor), on, Pick.ANY) { factors = if (on) factors - factor else factors + factor }
                 }
             }
-            OmbField(stringResource(R.string.traxk_diary_note), note, { note = it }, max = 280, breaks = true)
-            fun written() = SleepDiaryStore.Entry(quality, energy, factors, note)
-            PillButton(
-                text = stringResource(R.string.traxk_diary_save),
-                onClick = {
-                    SleepDiaryStore.save(context, epochDay, written())
-                    onDismiss()
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = existing != null || !written().isEmpty,
-                large = true,
-            )
+        }
+        OmbField(stringResource(R.string.traxk_diary_note), note, { note = it }, max = 280, breaks = true)
+        fun written() = SleepDiaryStore.Entry(quality, energy, factors, note)
+        SheetFoot(
+            stringResource(R.string.traxk_diary_save),
+            {
+                SleepDiaryStore.save(context, epochDay, written())
+                onDismiss()
+            },
+            enabled = existing != null || !written().isEmpty,
+        ) {
             if (existing != null) {
-                PillButton(
-                    text = stringResource(R.string.traxk_diary_clear),
-                    onClick = {
-                        SleepDiaryStore.delete(context, epochDay)
-                        onDismiss()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    style = PillStyle.TEXT,
-                )
+                WayOut(stringResource(R.string.traxk_diary_clear), erases = true) {
+                    SleepDiaryStore.delete(context, epochDay)
+                    onDismiss()
+                }
             }
+            Cancel(onDismiss)
         }
     }
 }
@@ -197,54 +199,50 @@ internal fun SleepAdjustSheet(session: HealthStore.Sleep, zone: ZoneId, onSave: 
 
     fun fmt(epochSec: Long) = clockFmt.format(Instant.ofEpochSecond(epochSec).atZone(zone).toLocalTime())
 
-    OmbSheet(onDismiss = onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.traxk_adjust_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            Text(stringResource(R.string.traxk_adjust_body), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            Text(
-                stringResource(R.string.traxk_adjust_original, fmt(session.recordedStart), fmt(session.recordedEnd)),
-                style = Omb.text.meta, color = Omb.colors.textSecondary,
-            )
-            AdjustTimeRow(
-                label = stringResource(R.string.traxk_adjust_start),
-                value = fmt(startTs),
-                time = Instant.ofEpochSecond(startTs).atZone(zone).toLocalTime(),
-                onPick = { startTs = nearest(startTs, it, zone) },
-                onMinus = { startTs -= ADJUST_STEP * 60L },
-                onPlus = { startTs += ADJUST_STEP * 60L },
-            )
-            AdjustTimeRow(
-                label = stringResource(R.string.traxk_adjust_end),
-                value = fmt(endTs),
-                time = Instant.ofEpochSecond(endTs).atZone(zone).toLocalTime(),
-                onPick = { endTs = nearest(endTs, it, zone) },
-                onMinus = { endTs -= ADJUST_STEP * 60L },
-                onPlus = { endTs += ADJUST_STEP * 60L },
-            )
-            if (!valid) {
-                Text(stringResource(R.string.traxk_adjust_invalid), style = Omb.text.meta, color = Omb.colors.error)
-            }
-            PillButton(
-                text = stringResource(R.string.traxk_adjust_save),
-                onClick = {
-                    onSave(startTs, endTs)
-                    onDismiss()
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = valid,
-                large = true,
-            )
-            if (session.recorded != null) {
-                PillButton(
-                    text = stringResource(R.string.traxk_adjust_restore),
-                    onClick = {
-                        onSave(session.recordedStart, session.recordedEnd)
-                        onDismiss()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    style = PillStyle.TEXT,
+    OmbSheet(onDismiss) {
+        SheetHead(
+            stringResource(R.string.traxk_adjust_title),
+            stringResource(R.string.traxk_adjust_body),
+            stringResource(R.string.traxk_adjust_original, fmt(session.recordedStart), fmt(session.recordedEnd)),
+        )
+        RowGroup {
+            row {
+                AdjustTimeRow(
+                    label = stringResource(R.string.traxk_adjust_start),
+                    value = fmt(startTs),
+                    time = Instant.ofEpochSecond(startTs).atZone(zone).toLocalTime(),
+                    onPick = { startTs = nearest(startTs, it, zone) },
+                    onMinus = { startTs -= ADJUST_STEP * 60L },
+                    onPlus = { startTs += ADJUST_STEP * 60L },
                 )
             }
+            row {
+                AdjustTimeRow(
+                    label = stringResource(R.string.traxk_adjust_end),
+                    value = fmt(endTs),
+                    time = Instant.ofEpochSecond(endTs).atZone(zone).toLocalTime(),
+                    onPick = { endTs = nearest(endTs, it, zone) },
+                    onMinus = { endTs -= ADJUST_STEP * 60L },
+                    onPlus = { endTs += ADJUST_STEP * 60L },
+                )
+            }
+        }
+        if (!valid) BodyNote(stringResource(R.string.traxk_adjust_invalid), error = true)
+        SheetFoot(
+            stringResource(R.string.traxk_adjust_save),
+            {
+                onSave(startTs, endTs)
+                onDismiss()
+            },
+            enabled = valid,
+        ) {
+            if (session.recorded != null) {
+                WayOut(stringResource(R.string.traxk_adjust_restore)) {
+                    onSave(session.recordedStart, session.recordedEnd)
+                    onDismiss()
+                }
+            }
+            Cancel(onDismiss)
         }
     }
 }
@@ -252,35 +250,28 @@ internal fun SleepAdjustSheet(session: HealthStore.Sleep, zone: ZoneId, onSave: 
 /** Idea 014: says what a recorded session really was. The band's record is kept, so it can be taken back. */
 @Composable
 internal fun SleepMarkSheet(session: HealthStore.Sleep, whenText: String, onPick: (SleepMarks.Kind?) -> Unit, onDismiss: () -> Unit) {
-    OmbSheet(onDismiss = onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.traxk_mark_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            Text(whenText, style = Omb.text.rowTitle, color = Omb.colors.text)
-            Text(stringResource(R.string.traxk_mark_body), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            RowGroup {
-                listOf(
-                    SleepMarks.Kind.NIGHT to R.string.traxk_mark_night,
-                    SleepMarks.Kind.NAP to R.string.traxk_mark_nap,
-                    SleepMarks.Kind.HIDDEN to R.string.traxk_mark_hidden,
-                ).forEach { (kind, label) ->
-                    row {
-                        ChoiceRow(stringResource(label), session.mark == kind) {
-                            onPick(kind)
-                            onDismiss()
-                        }
+    OmbSheet(onDismiss) {
+        SheetHead(stringResource(R.string.traxk_mark_title), stringResource(R.string.traxk_mark_body), about = whenText)
+        RowGroup {
+            listOf(
+                SleepMarks.Kind.NIGHT to R.string.traxk_mark_night,
+                SleepMarks.Kind.NAP to R.string.traxk_mark_nap,
+                SleepMarks.Kind.HIDDEN to R.string.traxk_mark_hidden,
+            ).forEach { (kind, label) ->
+                row {
+                    ChoiceRow(stringResource(label), session.mark == kind) {
+                        onPick(kind)
+                        onDismiss()
                     }
                 }
             }
-            if (session.mark != null) {
-                PillButton(
-                    stringResource(R.string.traxk_mark_clear),
-                    {
-                        onPick(null)
-                        onDismiss()
-                    },
-                    Modifier.fillMaxWidth(),
-                    style = PillStyle.TEXT,
-                )
+        }
+        if (session.mark != null) {
+            Ways {
+                WayOut(stringResource(R.string.traxk_mark_clear)) {
+                    onPick(null)
+                    onDismiss()
+                }
             }
         }
     }
@@ -289,17 +280,11 @@ internal fun SleepMarkSheet(session: HealthStore.Sleep, whenText: String, onPick
 /** Sessions hidden with [SleepMarkSheet], each with a way back. */
 @Composable
 internal fun HiddenSleepsSheet(hidden: List<HealthStore.Sleep>, whenText: @Composable (HealthStore.Sleep) -> String, onRestore: (HealthStore.Sleep) -> Unit, onDismiss: () -> Unit) {
-    OmbSheet(onDismiss = onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.traxk_mark_hidden_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            Text(stringResource(R.string.traxk_mark_hidden_body), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+    OmbSheet(onDismiss) {
+        SheetHead(stringResource(R.string.traxk_mark_hidden_title), stringResource(R.string.traxk_mark_hidden_body))
+        RowGroup {
             hidden.forEach { session ->
-                TextWithSide(
-                    Modifier.fillMaxWidth(), gap = 8.dp,
-                    side = { PillButton(stringResource(R.string.traxk_mark_restore), { onRestore(session) }, style = PillStyle.TONAL) },
-                ) {
-                    Text(whenText(session), style = Omb.text.rowTitle, color = Omb.colors.text)
-                }
+                row { ListRow(whenText(session), action = { PillButton(stringResource(R.string.traxk_mark_restore), { onRestore(session) }, style = PillStyle.TONAL) }) }
             }
         }
     }
@@ -314,7 +299,7 @@ private fun AdjustTimeRow(label: String, value: String, time: LocalTime, onPick:
     var picking by rememberSaveable { mutableStateOf(false) }
     // With large text the buttons go under the time instead of breaking in two.
     FlowRow(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {

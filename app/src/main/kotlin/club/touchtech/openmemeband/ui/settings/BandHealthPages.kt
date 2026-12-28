@@ -9,10 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -59,9 +56,11 @@ import club.touchtech.openmemeband.ui.alerts.rememberNoticeAccess
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Indicator
+import club.touchtech.openmemeband.ui.components.Labelled
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -70,6 +69,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.counted
@@ -150,12 +150,13 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
                     InnerSwitch(stringResource(R.string.set_hr_on), null, checked = hr.enabled) { on -> save { it.copy(enabled = on) } }
                 }
                 if (hr.enabled) {
-                    ChoiceLabel(stringResource(R.string.set_hr_interval))
                     val intervals = (HeartRateSettings.INTERVALS + hr.intervalMinutes).distinct().sorted()
-                    ChoicePills(
-                        intervals.map { it to if (it == 0) stringResource(R.string.set_hr_smart) else stringResource(R.string.set_minutes, it) },
-                        hr.intervalMinutes,
-                    ) { minutes -> save { it.copy(intervalMinutes = minutes) } }
+                    Labelled(stringResource(R.string.set_hr_interval)) {
+                        ChoicePills(
+                            intervals.map { it to if (it == 0) stringResource(R.string.set_hr_smart) else stringResource(R.string.set_minutes, it) },
+                            hr.intervalMinutes,
+                        ) { minutes -> save { it.copy(intervalMinutes = minutes) } }
+                    }
                 }
                 AnswerLine(SettingKind.HEART_RATE, features) { r -> HeartRateSettings.read(r).let { it.enabled to it.intervalMinutes } }
             }
@@ -374,16 +375,18 @@ internal fun BloodOxygenPage(features: FeaturesViewModel = viewModel()) {
                         }
                     }
                 } else {
-                    ChoiceLabel(stringResource(R.string.settings_spo2_when))
-                    ChoicePills((modes + spo2.mode).distinct().sorted().map { it to stringResource(spo2ModeLabel(it)) }, spo2.mode) { mode -> save { it.copy(mode = mode) } }
+                    Labelled(stringResource(R.string.settings_spo2_when)) {
+                        ChoicePills((modes + spo2.mode).distinct().sorted().map { it to stringResource(spo2ModeLabel(it)) }, spo2.mode) { mode -> save { it.copy(mode = mode) } }
+                    }
                 }
                 AnswerLine(SettingKind.SPO2, features) { SpO2Settings.read(it).mode }
                 val frequency = SpO2Frequency.read(raw)
                 if (spo2.mode != 0 && frequency != null) {
-                    ChoiceLabel(stringResource(R.string.set_spo2_frequency))
                     val options = (SpO2Frequency.OPTIONS + frequency.minutes).distinct().sorted()
-                    ChoicePills(options.map { it to stringResource(R.string.set_minutes, it) }, frequency.minutes) { minutes ->
-                        features.changeSetting(SettingKind.SPO2) { SpO2Frequency(minutes).applyTo(it) }
+                    Labelled(stringResource(R.string.set_spo2_frequency)) {
+                        ChoicePills(options.map { it to stringResource(R.string.set_minutes, it) }, frequency.minutes) { minutes ->
+                            features.changeSetting(SettingKind.SPO2) { SpO2Frequency(minutes).applyTo(it) }
+                        }
                     }
                     AnswerLine(SettingKind.SPO2, features) { SpO2Frequency.read(it) }
                 }
@@ -561,18 +564,10 @@ internal fun ScheduleTimesSheet(which: ScheduleSheet, features: FeaturesViewMode
     val kind = if (which == ScheduleSheet.STANDING) SettingKind.STANDING else SettingKind.SLEEP_MODE
     val (state, raw) = rememberBandSetting(kind, features)
     OmbSheet(onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                stringResource(if (which == ScheduleSheet.STANDING) R.string.set_stand_title else R.string.set_sleep_on),
-                style = Omb.text.sheetTitle,
-                color = Omb.colors.text,
-            )
-            Text(
-                stringResource(if (which == ScheduleSheet.STANDING) R.string.set_stand_on_sub else R.string.set_sleep_on_sub),
-                style = Omb.text.body,
-                color = Omb.colors.textSecondary,
-            )
-        }
+        SheetHead(
+            stringResource(if (which == ScheduleSheet.STANDING) R.string.set_stand_title else R.string.set_sleep_on),
+            stringResource(if (which == ScheduleSheet.STANDING) R.string.set_stand_on_sub else R.string.set_sleep_on_sub),
+        )
         if (raw == null) {
             Box(Modifier.clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp)) {
                 when (state) {
@@ -583,7 +578,7 @@ internal fun ScheduleTimesSheet(which: ScheduleSheet, features: FeaturesViewMode
                         stringResource(R.string.set_try_again),
                     ) { features.retrySetting(kind) }
                     BandValueState.REFUSED -> RefusedRow { features.retrySetting(kind) }
-                    BandValueState.READING, BandValueState.CONNECTING -> BandStateRow(BandState.LOADING, stringResource(R.string.set_reading), null, null) {}
+                    BandValueState.READING -> BandStateRow(BandState.LOADING, stringResource(R.string.set_reading), null, null) {}
                     else -> ConnectFirstRow()
                 }
             }
@@ -627,7 +622,6 @@ internal fun ScheduleTimesSheet(which: ScheduleSheet, features: FeaturesViewMode
             }
             AnswerLine(kind, features) { SleepModeSettings.read(it) }
         }
-        Spacer(Modifier.height(4.dp))
     }
 }
 

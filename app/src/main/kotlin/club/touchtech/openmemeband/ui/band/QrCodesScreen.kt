@@ -67,6 +67,8 @@ import club.touchtech.openmemeband.ui.bandsettings.DragHandle
 import club.touchtech.openmemeband.ui.bandsettings.ReorderColumn
 import club.touchtech.openmemeband.ui.bandsettings.moved
 import club.touchtech.openmemeband.ui.bandsettings.rememberReorderScroll
+import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.Delete
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -78,7 +80,8 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
-import club.touchtech.openmemeband.ui.components.SheetButtons
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -358,7 +361,7 @@ internal fun BandAppGroup(
                     enabled = enabled,
                     onClick = onUpdate,
                     leading = { IconTile(R.drawable.ic_sync) },
-                    trailing = { PillButton(stringResource(R.string.band_update), onUpdate, enabled = enabled) },
+                    action = { PillButton(stringResource(R.string.band_update), onUpdate, enabled = enabled) },
                 )
             }
         }
@@ -384,7 +387,7 @@ private fun EditSheet(code: SavedCode, canShow: Boolean, @StringRes why: Int, on
     var name by rememberSaveable { mutableStateOf(code.name) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.qrc_edit_title), style = BandType.sheetTitle, color = c.text)
+        SheetHead(stringResource(R.string.qrc_edit_title))
         code.band?.let { PreviewPanel(it) }
         TypeLine(code.text, code.format)
         OmbField(stringResource(R.string.qrc_field_name), name, { name = it }, max = BandCodes.NAME_MAX)
@@ -396,26 +399,20 @@ private fun EditSheet(code: SavedCode, canShow: Boolean, @StringRes why: Int, on
             },
             Modifier.fillMaxWidth(),
             style = PillStyle.TONAL,
-            large = true,
             enabled = canShow,
             icon = R.drawable.ic_watch,
         )
-        if (!canShow) Text(stringResource(why), style = Omb.text.rowSub, color = c.textSecondary)
-        SheetButtons(
-            leading = {
-                PillButton(stringResource(R.string.alarms_delete), { confirmDelete = true }, large = true, style = PillStyle.TEXT, content = c.onRoseContainer)
+        if (!canShow) Footnote(stringResource(why))
+        SheetFoot(
+            stringResource(R.string.qrc_save),
+            {
+                onSave(name)
+                onDismiss()
             },
+            enabled = name.isNotBlank(),
         ) {
-            PillButton(stringResource(R.string.cancel), onDismiss, large = true, style = PillStyle.TEXT)
-            PillButton(
-                stringResource(R.string.qrc_save),
-                {
-                    onSave(name)
-                    onDismiss()
-                },
-                large = true,
-                enabled = name.isNotBlank(),
-            )
+            Delete { confirmDelete = true }
+            Cancel(onDismiss)
         }
     }
     if (confirmDelete) {
@@ -471,14 +468,11 @@ private fun FoundSheet(draft: CodeDraft, vm: QrCodesViewModel, onDone: () -> Uni
     var showPreview by rememberSaveable { mutableStateOf(false) }
     val preview = remember(draft, showPreview) { if (showPreview) CodeImages.encode(draft.text, draft.format).getOrNull() else null }
     OmbSheet(onDone) {
-        Text(stringResource(R.string.qrc_found_title), style = BandType.sheetTitle, color = c.text)
+        SheetHead(stringResource(R.string.qrc_found_title))
         TypeLine(draft.text, draft.format)
         PreviewToggle(showPreview) { showPreview = it }
         preview?.let { PreviewPanel(it) }
         OmbField(stringResource(R.string.qrc_field_name), name, { name = it }, max = BandCodes.NAME_MAX)
-        SheetButtons {
-            PillButton(stringResource(R.string.cancel), onDone, large = true, style = PillStyle.TEXT)
-            PillButton(stringResource(R.string.qrc_save), { if (vm.save(draft.copy(name = name))) onDone() }, large = true)
-        }
+        SheetFoot(stringResource(R.string.qrc_save), { if (vm.save(draft.copy(name = name))) onDone() }) { Cancel(onDone) }
     }
 }

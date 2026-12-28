@@ -45,6 +45,8 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
+import club.touchtech.openmemeband.ui.components.WayOut
+import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberMillis
@@ -113,11 +115,7 @@ internal fun CpapScreen(vm: CpapViewModel = viewModel()) {
             if (none) card("intro") { Text(stringResource(R.string.cpap_intro), Modifier.padding(horizontal = 4.dp), style = Omb.text.body, color = Omb.colors.text) }
             card("risk") { StatusBanner(Tone.WARN, Indicator.DOT, stringResource(R.string.cpap_risk), stringResource(R.string.cpap_risk_sub), null, {}) }
             card("sign-in") { PillButton(stringResource(R.string.cpap_sign_in), { signIn.open() }, Modifier.fillMaxWidth(), large = true) }
-            if (nights.isNotEmpty()) {
-                card("erase") {
-                    PillButton(stringResource(R.string.cpap_erase), { erasing = true }, Modifier.fillMaxWidth(), PillStyle.TEXT, large = true, content = Omb.colors.onRoseContainer)
-                }
-            }
+            if (nights.isNotEmpty()) card("erase") { Ways { WayOut(stringResource(R.string.cpap_erase), erases = true) { erasing = true } } }
         }
         card("notes") {
             val notes = listOfNotNull(
@@ -254,7 +252,7 @@ private fun Account(state: MyAirSyncer.State, onRead: () -> Unit, onSignOut: () 
     if (state.trouble?.stops != true) {
         PillButton(stringResource(R.string.cpap_read_now), onRead, Modifier.fillMaxWidth(), PillStyle.TONAL, enabled = !state.running, icon = R.drawable.ic_sync)
     }
-    PillButton(stringResource(R.string.cpap_sign_out), onSignOut, Modifier.fillMaxWidth(), PillStyle.TEXT)
+    Ways { WayOut(stringResource(R.string.cpap_sign_out), onClick = onSignOut) }
     Footnote(stringResource(R.string.cpap_sign_out_sub))
 }
 

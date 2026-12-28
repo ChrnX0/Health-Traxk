@@ -52,6 +52,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SearchField
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -175,7 +176,7 @@ internal fun otherCities(s: FeatureState): String = when {
 @Composable
 internal fun AddCitySheet(viewModel: FeaturesViewModel, s: FeatureState, onAdd: (WeatherPlace) -> Unit, onDismiss: () -> Unit) {
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.weather_cities_add), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        SheetHead(stringResource(R.string.weather_cities_add))
         CitySearch(viewModel, listed = s::hasCity) { place ->
             onAdd(place)
             onDismiss()

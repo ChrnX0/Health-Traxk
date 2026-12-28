@@ -11,9 +11,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,13 +41,15 @@ import club.touchtech.openmemeband.health.PhoneWorkout.Place
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -97,7 +97,7 @@ internal fun BeginSheet(health: HealthViewModel, first: Int, recent: List<Int>, 
     var picking by rememberSaveable { mutableStateOf(false) }
     val waiting = state.starting != null
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.begin_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        SheetHead(stringResource(R.string.begin_title))
         RowGroup {
             row {
                 ListRow(
@@ -109,15 +109,12 @@ internal fun BeginSheet(health: HealthViewModel, first: Int, recent: List<Int>, 
             if (Sports.measuredByGps(sport)) row { GpsRow(health, sport, state.place) }
         }
         Footnote(stringResource(R.string.begin_keep_near))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column {
             val problem = if (connected) state.failure else R.string.begin_no_band
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                if (problem != null) Text(stringResource(problem), Modifier.padding(horizontal = 4.dp), style = Omb.text.rowSub, color = Omb.colors.error)
+                if (problem != null) Text(stringResource(problem), Modifier.padding(bottom = 8.dp), style = Omb.text.rowSub, color = Omb.colors.error)
             }
-            PillButton(
-                stringResource(if (waiting) R.string.begin_waiting else R.string.begin_go), { health.phone.begin(sport) },
-                Modifier.fillMaxWidth(), large = true, enabled = connected && !waiting,
-            )
+            SheetFoot(stringResource(if (waiting) R.string.begin_waiting else R.string.begin_go), { health.phone.begin(sport) }, enabled = connected && !waiting) { Cancel(onDismiss) }
         }
     }
     if (picking) {

@@ -78,7 +78,9 @@ import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.protocol.keyimport.FoundKey
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.AtTheFoot
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Eye
+import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -88,8 +90,13 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
+import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithIcon
-import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WayOut
+import club.touchtech.openmemeband.ui.components.Ways
+import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.lowWindow
 import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
@@ -362,7 +369,7 @@ private fun StepOne(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
                     }
                 }
             }
-            PillButton(stringResource(R.string.settings_setup_skip), onSkip, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+            Ways { WayOut(stringResource(R.string.settings_setup_skip), onClick = onSkip) }
         }
         Spacer(Modifier.height(16.dp))
     }
@@ -452,7 +459,7 @@ private fun StepTwo(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
             Box(Modifier.size(36.dp).clip(CircleShape).background(c.mintContainer), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = c.onMintContainer)
             }
-            TextWithSide(Modifier.weight(1f), side = { PillButton(stringResource(R.string.band_change), onChange, style = PillStyle.TEXT) }) {
+            TextWithAction(Modifier.weight(1f), action = { PillButton(stringResource(R.string.band_change), onChange, Modifier.inLine(), style = PillStyle.TEXT) }) {
                 Column {
                     Text(state.band?.name ?: stringResource(R.string.band_unnamed), style = Omb.text.rowTitle, color = c.text)
                     TextWithIcon(
@@ -477,24 +484,15 @@ private fun StepTwo(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
 /** Step 2's "Where is my key?", step by step. */
 @Composable
 private fun KeyHelpSheet(onDismiss: () -> Unit) {
-    val c = Omb.colors
     val steps = listOf(
         R.string.settings_setup_help_step1_title to R.string.settings_setup_help_step1_body,
         R.string.settings_setup_help_step2_title to R.string.settings_setup_help_step2_body,
         R.string.settings_setup_help_step3_title to R.string.settings_setup_help_step3_body,
     )
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.settings_setup_help_sheet_title), style = Omb.text.sheetTitle, color = c.text)
-        Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer)) {
-            steps.forEachIndexed { i, (title, body) ->
-                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.surface))
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(title), style = Omb.text.rowTitle, color = c.text)
-                    Text(stringResource(body), style = Omb.text.rowSub, color = c.textSecondary)
-                }
-            }
-        }
-        PillButton(stringResource(R.string.settings_setup_help_got_it), onDismiss, Modifier.fillMaxWidth(), large = true)
+        SheetHead(stringResource(R.string.settings_setup_help_sheet_title))
+        RowGroup { steps.forEach { (title, body) -> row { ListRow(stringResource(title), stringResource(body)) } } }
+        SheetFoot(stringResource(R.string.settings_setup_help_got_it), onDismiss)
     }
 }
 
@@ -682,23 +680,8 @@ private fun FoundKey.label(): String {
 
 @Composable
 private fun ImportChoiceSheet(options: List<FoundKey>, onPick: (FoundKey) -> Unit, onDismiss: () -> Unit) {
-    val c = Omb.colors
     OmbSheet(onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.import_choose_title), style = Omb.text.sheetTitle, color = c.text)
-            Text(stringResource(R.string.import_choose_text), style = Omb.text.body, color = c.textSecondary)
-        }
-        Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer)) {
-            options.forEachIndexed { i, option ->
-                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.surface))
-                Column(
-                    Modifier.fillMaxWidth().clickable { onPick(option) }.padding(horizontal = 16.dp, vertical = 12.dp),
-                ) {
-                    Text(option.label(), style = Omb.text.rowTitle, color = c.text)
-                    if (option.model.isNotBlank()) Text(option.model, style = Omb.text.rowSub.code(), color = c.textSecondary)
-                }
-            }
-        }
-        PillButton(stringResource(R.string.cancel), onDismiss, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+        SheetHead(stringResource(R.string.import_choose_title), stringResource(R.string.import_choose_text))
+        RowGroup { options.forEach { option -> row { ListRow(option.label(), option.model, onClick = { onPick(option) }, trailing = { Chevron() }) } } }
     }
 }
