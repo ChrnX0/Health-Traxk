@@ -94,6 +94,7 @@ internal fun NightPausesCard(night: PauseNight, hours: Span, cpap: CpapNight?, z
         Explain(
             *listOfNotNull(
                 stringResource(R.string.truth_pauses_how),
+                stringResource(R.string.truth_pauses_how_learned),
                 stringResource(R.string.truth_pauses_how_tested),
                 stringResource(R.string.truth_pauses_how_limits),
                 if (placed != null) stringResource(R.string.truth_pauses_how_cpap) else null,

@@ -119,6 +119,8 @@ class NightPausesScreenTest : RealApp() {
         assertFalse("there is no CPAP", sees("CPAP"))
         explain(title)
         assertSees("Quando a respiração para, o coração desacelera. Quando o ar volta, ele acelera de repente.")
+        assertSees("O app aprendeu a achar esse vaivém em 834 noites do conjunto público You Snooze You Win, do PhysioNet, em que técnicos do sono anotaram as pausas.")
+        assertSees("licença aberta ODC Attribution")
         assertSees("O teste foi feito em gravações públicas do sono de 109 pessoas")
         assertSees("Poucos sinais não querem dizer poucas pausas")
         assertSees("Com a sua pulseira isso ainda não foi conferido. Este cartão não é um exame do sono.")
