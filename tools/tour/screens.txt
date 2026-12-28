@@ -37,6 +37,10 @@ treino-ao-vivo-big|tall,big,band|tab:WORKOUTS>live>wait:1500
 sono-night|tall,night|route:Sleep
 treino-big|tall,big|route:Workout:1797887400
 sono-big|tall,big|route:Sleep
+sono-pausas|tall|route:Sleep>scroll:9000>Leituras da noite>wait:1500>scroll:9000
+sono-pausas-nenhuma|tall|route:Sleep>Dia anterior>scroll:9000>Leituras da noite>wait:1500>scroll:9000
+sono-pausas-muitas|tall,night|route:Sleep>Dia anterior>wait:1500>Dia anterior>scroll:9000>Leituras da noite>wait:1500>scroll:9000
+sono-pausas-big|tall,big|route:Sleep>scroll:9000>Leituras da noite>wait:1500>scroll:9000
 descobertas-big|tall,big|route:Discoveries
 explorador-big|tall,big|route:Explorer
 controle-night|tall,night|tab:BAND
@@ -90,6 +94,7 @@ cpap-noite-grande|tall big|cpap>route:CpapNight:1>wait:3000
 sono-cpap|tall|cpap>route:Sleep>wait:3000>scroll:3000
 sono-cpap-escuro|tall night|cpap>route:Sleep>wait:3000>scroll:3000
 sono-cpap-grande|tall big|cpap>route:Sleep>wait:3000>scroll:3000
+sono-cpap-pausas|tall|cpap>route:Sleep>wait:3000>scroll:9000>Leituras da noite>wait:1500>scroll:9000
 omron-fora|tall|route:Omron:SCALE>Como funciona
 omron-parear|tall|route:Omron:SCALE>Parear com este celular>wait:1500
 omron-procurar|tall night|route:Omron:PRESSURE>Parear com este celular>Procurar>wait:1500
@@ -113,6 +118,12 @@ compete|tall|routine>route:StrengthExercise:Supino reto>wait:1500>Como é calcul
 compete-escuro|tall night|routine>route:StrengthExercise:Supino reto>wait:1500
 compete-grande|tall big|routine>route:StrengthExercise:Supino reto>wait:1500
 compete-pergunta|tall|routine>route:StrengthExercise:Agachamento>wait:1500>Comparar com quem compete
+forca-agora|tall|routine>going>route:StrengthLog>shot:registro>Continuar>shot:sessao>Juntar com a sessão
+forca-agora-escuro|tall night|routine>going>route:StrengthLog>shot:registro>Continuar>shot:sessao>Juntar com a sessão
+forca-agora-grande|tall big|routine>going>route:StrengthLog>shot:registro>Continuar>shot:sessao>Juntar com a sessão
+treino-forca|tall band|tab:WORKOUTS>wrist:308>wait:1500>shot:correndo>Pausar>wait:1500
+treino-forca-escuro|tall night band|tab:WORKOUTS>wrist:308>wait:1500
+treino-forca-grande|tall big band|tab:WORKOUTS>wrist:308>wait:1500>shot:correndo>Pausar>wait:1500
 botao-camera|tall band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona
 botao-camera-escuro|tall night band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona
 botao-camera-grande|tall big band|camera>button>route:Settings:CAMERA_BUTTON>wait:6000>Como funciona

@@ -134,7 +134,7 @@ private fun HabitChips(@StringRes title: Int?, habits: List<String>, shown: Stri
 @Composable
 private fun HabitNights(habit: String, found: Habits.Found, slept: Map<Long, Int?>, onDiscoveries: () -> Unit) {
     val c = Omb.colors
-    val words = WORDS[habit] ?: Words()
+    val words = WORDS[habit] ?: Words(how = listOf(R.string.traxk_exp_how_diary))
     val groups = words.groups
     val nights = listOf(found.with, found.without).map { counted(R.plurals.count_nights, it.size) }
     Text(stringResource(groups.counts, nights[0], nights[1]), style = Omb.text.rowSub, color = c.textSecondary)
@@ -191,7 +191,7 @@ private fun Others(@StringRes title: Int, @StringRes line: Int, others: List<Hab
     Text(stringResource(title), style = Omb.text.rowSub, color = Omb.colors.text)
     others.take(MOST_OTHERS).forEach {
         val shares = listOf(it.with, it.without).map { share -> (share * 100).roundToInt() }
-        Text(stringResource(line, habitName(it.habit), shares[0], shares[1]), style = Omb.text.meta, color = Omb.colors.textSecondary)
+        Text(stringResource(line, habitName(it.habit).firstInText(), shares[0], shares[1]), style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
 }
 

@@ -107,12 +107,9 @@ internal object TraxkNotes {
                 val name = note.optString("x").trim().take(MAX_NAME).ifEmpty { return }
                 val kg = if (note.has("w")) note.optDouble("w").takeIf { it.isFinite() && it > 0 && it <= 1000 } else null
                 if (!possible(time, now) || start !in EARLIEST..time) return
-                StrengthLogStore.change(context, start) { s ->
-                    if (s.exercises.any { e -> e.sets.any { it.at == time } }) {
-                        s
-                    } else {
-                        StrengthLog.add(s, name, StrengthLog.Entry(reps, kg, time, estimated, warmUp = note.optInt("u") == 1))
-                    }
+                val set = StrengthLog.Entry(reps, kg, time, estimated, warmUp = note.optInt("u") == 1, wrist = true)
+                StrengthLogStore.change(context, { StrengthLog.ofWrist(it, start, time, estimated) }) { s ->
+                    if (StrengthLog.ofWristAt(s, time) == null) StrengthLog.add(s, name, set) else s
                 }
             }
             "undo" -> {

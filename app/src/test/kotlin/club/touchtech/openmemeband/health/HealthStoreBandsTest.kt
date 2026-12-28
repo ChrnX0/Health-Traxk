@@ -268,6 +268,19 @@ class HealthStoreBandsTest {
     }
 
     @Test
+    fun `an average that an import gave a day of two bands stays, whatever comes later`() {
+        fun average() = rows("summaries").single()["avg_hr"]
+        Band(1).says(blank.copy(avgHr = 64))
+        Band(2).says(blank.copy(avgHr = 90))
+        assertNull("neither band's is the day's", average())
+        store.importBatch { it.day(midnight, tz, listOf(null, null, null, 71) + List(9) { null }) }
+        Band(1).says(blank.copy(avgHr = 66))
+        assertEquals("71", average())
+        store.rebuild(ingest::ingest)
+        assertEquals("71", average())
+    }
+
+    @Test
     fun `an average from the only band that was worn is the day's`() {
         val worn = Band(1)
         worn.says(blank.copy(steps = 5_000, activeKcal = 200, avgHr = 64, avgStress = 28, avgSpo2 = 96))
@@ -429,6 +442,24 @@ class HealthStoreBandsTest {
         assertEquals(listOf(at(-1), at(6), null), nights().single().take(3))
     }
 
+    @Test
+    fun `of two records of one night the one that came last stays, also when the files are read again`() {
+        val first = listOf(BandSleep(at(-1), listOf(1 to 200, 2 to 100, 1 to 120)))
+        val later = listOf(BandSleep(at(-1, 20), listOf(1 to 180, 2 to 90, 1 to 140)))
+        for (other in 1..2) for (order in listOf(file(1, first, pulse = 52, breaths = 13.0), file(other, later, pulse = 55, breaths = 14.0)).orders()) {
+            startAgain()
+            order.forEach {
+                read(listOf(it))
+                Thread.sleep(2) // No two files come in the same thousandth of a second.
+            }
+            val alone = nights()
+            val what = "from the bands ${order.map { it.band }}, the first begun at ${order.first().id.timestamp}"
+            assertEquals(what, order.last().id.timestamp, alone.single().first())
+            store.rebuild(ingest::ingest)
+            assertEquals("$what, and read again", alone, nights())
+        }
+    }
+
     private fun read(files: List<ActivityFile>) = files.forEach {
         store.putRaw(it)
         ingest.ingest(it)
@@ -463,18 +494,16 @@ class HealthStoreBandsTest {
         Band(3).walks(18, 25, BandMinute(90, 5, 70, heartRate = 140)).read()
         store.importBatch { it.day(midnight, tz, List(12) { null } + 0b11) }
         val tables = listOf("summaries", "band_summaries", "minutes", "bands")
-        // No page shows the band's own total of calories; after a new start it is what the last file says.
-        fun kept(table: String) = rows(table).map { row -> if (table == "minutes") row else row - "total_kcal" }
-        val before = tables.associateWith(::kept)
+        val before = tables.associateWith(::rows)
         assertDay(4_000 + 2_000 + 2_250 + 12, 200 + 100 + 125, 3_000 + 1_500 + 1_750)
         repeat(2) {
             store.rebuild(ingest::ingest)
-            tables.forEach { assertEquals(it, before[it], kept(it)) }
+            tables.forEach { assertEquals(it, before[it], rows(it)) }
         }
         for (band in 1..3) {
             store.writableDatabase.execSQL("DELETE FROM raw_files WHERE band = $band AND detail = 1")
             store.rebuild(ingest::ingest)
-            tables.forEach { assertEquals("$it without the summary of band $band", before[it], kept(it)) }
+            tables.forEach { assertEquals("$it without the summary of band $band", before[it], rows(it)) }
         }
     }
 

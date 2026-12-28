@@ -131,7 +131,7 @@ internal fun ExerciseScreen(name: String, vm: WorkoutsViewModel = viewModel()) {
     var muscles by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
-    val open = { session: Long -> n.push(Route.StrengthSession(session)) }
+    val open = { session: Long -> n.push(Route.StrengthSession(session, alone = true)) }
     PushedScreen(e?.name ?: name, onBack = { n.back() }, subtitle = e?.let { counted(R.plurals.lift_sessions, it.days.size) }) {
         if (exercises == null) return@PushedScreen
         if (e == null) {

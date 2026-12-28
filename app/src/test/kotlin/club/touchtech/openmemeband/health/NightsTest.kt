@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
-import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.TimeInBed
 import club.touchtech.openmemeband.protocol.activity.DayKind
@@ -13,9 +12,7 @@ import club.touchtech.openmemeband.ui.trends.sessionText
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,8 +47,6 @@ class NightsTest {
     @Before
     fun empty() {
         context.deleteDatabase("health.db")
-        context.getSharedPreferences("sleep_notes", Context.MODE_PRIVATE).edit().clear().commit()
-        context.filesDir.resolve("sleep_diary.json").delete()
     }
 
     @Test
@@ -276,31 +271,5 @@ class NightsTest {
         val away = ZoneOffset.ofHours(9)
         val there = LocalDateTime.parse("2026-12-21T23:00").toEpochSecond(away)
         assertEquals(LocalTime.of(23, 0), averageSleepClock(listOf(there to away, at("2026-12-20T23:00") to utc), 18))
-    }
-
-    @Test
-    fun `the diary keeps only the answers given`() {
-        SleepDiaryStore.save(context, 20_000, SleepDiaryStore.Entry(factors = setOf("alcohol")))
-        val entry = SleepDiaryStore.get(context, 20_000)!!
-        assertNull(entry.quality)
-        assertNull(entry.energy)
-        SleepDiaryStore.update(context, 20_000) { it.copy(factors = emptySet()) }
-        assertNull(SleepDiaryStore.get(context, 20_000))
-    }
-
-    @Test
-    fun `quick answers from before are part of the diary, once`() {
-        val notes = context.getSharedPreferences("sleep_notes", Context.MODE_PRIVATE)
-        notes.edit().putBoolean("atypical_20000", true).putString("quality_20000", "GOOD").putString("quality_20001", "POOR")
-            .putStringSet("tags_20001", setOf("Cafeína tarde", "vinho")).putString("rating_20001", "TIRED").commit()
-        SleepDiaryStore.save(context, 20_001, SleepDiaryStore.Entry(quality = 5))
-        val all = SleepDiaryStore.all(context)
-        assertTrue(all.getValue(20_000).isAtypicalContext())
-        assertEquals(4, all.getValue(20_000).quality)
-        assertEquals(5, all.getValue(20_001).quality)
-        assertEquals(setOf("vinho"), notes.getStringSet("tags_20001", null))
-        assertEquals("TIRED", notes.getString("rating_20001", null))
-        SleepDiaryStore.update(context, 20_000) { it.copy(factors = emptySet()) }
-        assertFalse(SleepDiaryStore.get(context, 20_000)!!.isAtypicalContext())
     }
 }

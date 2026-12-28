@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.trends
 import club.touchtech.openmemeband.health.CpapWithSleep
 import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.SleepDiaryStore.Waking
 import club.touchtech.openmemeband.health.cpapOf
 import club.touchtech.openmemeband.health.breathingStretches
 import club.touchtech.openmemeband.health.breathing
@@ -45,10 +46,12 @@ import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.health.UsualChanges
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.health.first
+import club.touchtech.openmemeband.health.pauses
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.recordingsOf
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
+import club.touchtech.openmemeband.health.stretches
 import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.usualAverages
 import club.touchtech.openmemeband.health.whole
@@ -57,6 +60,7 @@ import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.protocol.activity.MissingReadings
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
+import club.touchtech.openmemeband.protocol.activity.PauseNight
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
@@ -87,7 +91,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -120,16 +123,6 @@ data class LoadedSleepDay(
     val motion: List<MotionStretch> = emptyList(),
     /** The night of the CPAP that goes with it, when the user's myAir account had one. */
     val cpap: CpapWithSleep? = null,
-)
-
-internal enum class SleepRating { TIRED, OKAY, RESTED }
-
-internal data class SleepDiaryEntry(
-    val rating: SleepRating?,
-    val tired: SleepBaseline?,
-    val rested: SleepBaseline?,
-    /** The user's own words; what the diary has a name for is in [SleepDiaryStore]. */
-    val tags: Set<String>,
 )
 
 internal data class SleepComparison(
@@ -262,6 +255,9 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     /** What the band recorded for the apnea study while [day] was slept, the first one first. */
     suspend fun recordings(day: SleepDays.Day<HealthStore.Sleep>): List<KeptRecording> = withContext(Dispatchers.IO) { store.recordingsOf(day, getApplication()) }
 
+    /** Where in the night of [day] the beats carry the sign of pauses in the breathing. It takes a moment, so only a page that shows it asks. */
+    suspend fun pauses(day: SleepDays.Day<HealthStore.Sleep>): PauseNight = withContext(Dispatchers.IO) { store.pauses(day.stretches) }
+
     /** Whether the nights of the CPAP are known to be read right; until then their card is in testing. */
     val cpapProven: StateFlow<Boolean> = application.features.settingMemory.records.map { MyAirSyncer.PROOF in it.proven }
         .stateIn(viewModelScope, SharingStarted.Eagerly, MyAirSyncer.PROOF in application.features.settingMemory.records.value.proven)
@@ -325,11 +321,10 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Only touched off the main thread: the first read loads the file from disk. */
     private val notes by lazy { application.getSharedPreferences("sleep_notes", Context.MODE_PRIVATE) }
-    private val _diaryRevision = MutableStateFlow(0L)
     private val diaryWrites = Mutex()
 
-    /** Moves with anything said about a morning: in the quick card, in the diary or by a life mode. */
-    val diaryRevision: StateFlow<Long> = combine(_diaryRevision, SleepDiaryStore.changes, LifeModeStore.changes) { quick, diary, modes -> quick + diary + modes }
+    /** Moves with anything said about a morning, in the diary or by a life mode. */
+    val diaryRevision: StateFlow<Long> = combine(SleepDiaryStore.changes, LifeModeStore.changes) { diary, modes -> diary + modes }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
     /** The mornings that say nothing of what is usual; null until they have been read, so no page counts one of them at first. */
@@ -342,71 +337,41 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** The answers of [date], and how long the user slept on [usual] nights that left them rested or tired. */
-    internal suspend fun diary(
-        date: LocalDate,
-        usual: List<SleepDays.Day<HealthStore.Sleep>>,
-    ): SleepDiaryEntry = withContext(Dispatchers.IO) {
-        fun rating(day: LocalDate) = notes.getString("rating_${day.toEpochDay()}", null)?.let { saved ->
-            SleepRating.entries.firstOrNull { it.name == saved }
-        }
-        val groups = usual.groupBy { rating(it.date) }
-        fun reference(key: SleepRating) = SleepBaseline.from(
-            groups[key].orEmpty().map { it.sleptMinutes },
-        )
-        SleepDiaryEntry(
-            rating(date), reference(SleepRating.TIRED), reference(SleepRating.RESTED),
-            notes.getStringSet("tags_${date.toEpochDay()}", emptySet()).orEmpty().toSet(),
-        )
+    /** How long the user slept on the [nights] that left them tired, and on those that left them rested, where there are enough of them. */
+    internal suspend fun sleptByWaking(nights: List<SleepDays.Day<HealthStore.Sleep>>): Map<Waking, SleepBaseline> = withContext(Dispatchers.IO) {
+        val diary = SleepDiaryStore.all(getApplication())
+        val groups = nights.groupBy { diary.waking(it.date) }
+        Waking.entries.mapNotNull { waking -> SleepBaseline.from(groups[waking].orEmpty().map { it.sleptMinutes })?.let { waking to it } }.toMap()
     }
+
+    private fun Map<Long, SleepDiaryStore.Entry>.waking(date: LocalDate): Waking? = Waking.of(this[date.toEpochDay()]?.energy)
 
     internal suspend fun comparison(days: List<SleepPeriodDay>): SleepComparison = withContext(Dispatchers.IO) {
         val unusual = unusualDays(getApplication())
         val regular = days.filterNot { it.date.toEpochDay() in unusual }
-        val ratings = regular.mapNotNull { notes.getString("rating_${it.date.toEpochDay()}", null) }
+        val diary = SleepDiaryStore.all(getApplication())
+        val ratings = regular.mapNotNull { diary.waking(it.date) }
         SleepComparison(
             SleepBaseline.from(regular.map { it.asleepMin }),
             SleepTiming.from(regular.mapNotNull { row -> row.night?.first?.let { SleepTiming.localMinute(it.start, it.tz) } }),
-            rested = ratings.count { it == SleepRating.RESTED.name },
+            rested = ratings.count { it == Waking.RESTED },
             rated = ratings.size,
         )
     }
 
-    internal fun rateNight(date: LocalDate, rating: SleepRating?) {
-        updateDiary { notes.edit().putString("rating_${date.toEpochDay()}", rating?.name).apply() }
-    }
+    /** The factors can be out of sight while this is answered. */
+    internal fun rateNight(date: LocalDate, waking: Waking?) = write { SleepDiaryStore.update(it, date.toEpochDay()) { entry -> entry.copy(energy = waking?.energy) } }
 
-    internal fun rateQuality(date: LocalDate, quality: Int?) = answer(date) { it.copy(quality = quality) }
+    internal fun rateQuality(date: LocalDate, quality: Int?) = write { SleepDiaryStore.answer(it, date.toEpochDay()) { entry -> entry.copy(quality = quality) } }
 
-    internal fun setFactor(date: LocalDate, factor: SleepDiaryStore.Factor, on: Boolean) =
-        answer(date) { it.copy(factors = if (on) it.factors + factor.key else it.factors - factor.key) }
+    internal fun setFactor(date: LocalDate, factor: String, on: Boolean) =
+        write { SleepDiaryStore.answer(it, date.toEpochDay()) { entry -> entry.copy(factors = if (on) entry.factors + factor else entry.factors - factor) } }
 
-    private fun answer(date: LocalDate, change: (SleepDiaryStore.Entry) -> SleepDiaryStore.Entry) =
-        updateDiary { SleepDiaryStore.update(getApplication(), date.toEpochDay(), change) }
+    internal fun addTag(date: LocalDate, typed: String) = write { SleepDiaryStore.tag(it, date.toEpochDay(), typed) }
 
-    internal fun toggleNightTag(date: LocalDate, label: String) {
-        val tag = label.trim().take(32)
-        if (tag.isBlank() || tag.any { it.isISOControl() }) return
-        updateDiary {
-            val key = "tags_${date.toEpochDay()}"
-            val tags = notes.getStringSet(key, emptySet()).orEmpty()
-            val existing = tags.firstOrNull { it.equals(tag, ignoreCase = true) }
-            val updated = when {
-                existing != null -> tags - existing
-                tags.size < 8 -> tags + tag
-                else -> tags
-            }
-            notes.edit().putStringSet(key, updated.ifEmpty { null }).apply()
-        }
-    }
-
-    private fun updateDiary(write: () -> Unit) {
-        viewModelScope.launch {
-            diaryWrites.withLock {
-                withContext(Dispatchers.IO) { write() }
-                _diaryRevision.update { it + 1 }
-            }
-        }
+    /** One answer after the other, in the order they were given. */
+    private fun write(answer: (Context) -> Unit) {
+        viewModelScope.launch { diaryWrites.withLock { withContext(Dispatchers.IO) { answer(getApplication()) } } }
     }
 
     /** When the card was closed in this session; earlier closings are read from [notes]. */

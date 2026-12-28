@@ -206,6 +206,7 @@ class ScreenTour {
                 step == "nights" -> nights(app)
                 step == "lifts" -> lifts(app)
                 step == "routine" -> routine(app)
+                step == "going" -> going(app)
                 step == "diary" -> diary(app)
                 step == "felt" -> felt(app)
                 step == "used" -> used(app)
@@ -319,9 +320,16 @@ class ScreenTour {
         }
     }
 
+    /** A strength session under way, its last set three minutes old, and one that ended half an hour before it began, which may be the same workout. */
+    private fun going(app: OpenMemeBandApp) {
+        val now = System.currentTimeMillis() / 1000
+        app.putSession(now - 2_400, "Agachamento" to "w10x40 8x80 8x80")
+        app.putSession(now - 480, "Supino reto" to "w12x20 w8x40 8x60 8x60", "Remada curvada" to "10x50 10x50")
+    }
+
     /**
      * The morning diary of every night of the database. After a drink, mostly before a day off, the heart rests 5 bpm higher, its variability is a quarter
-     * lower and the night gets a point less. A late coffee, a screen and a nap change nothing. Once a tour.
+     * lower and the night gets a point less. A late coffee, a screen, a nap and a tea, in the user's own words, change nothing. Once a tour.
      */
     private fun diary(app: OpenMemeBandApp) {
         if (SleepDiaryStore.all(app).isNotEmpty()) return
@@ -335,7 +343,8 @@ class ScreenTour {
             val less = if (drink == null) 0 else 1
             val entry = SleepDiaryStore.Entry(
                 quality = 3 + luck.nextInt(3) - less, energy = 3 + luck.nextInt(3) - less,
-                factors = listOfNotNull(drink, one(Factor.CAFFEINE, 30), one(Factor.SCREEN, 45), one(Factor.NAP, 15)).map { it.key }.toSet(),
+                factors = listOfNotNull(drink, one(Factor.CAFFEINE, 30), one(Factor.SCREEN, 45), one(Factor.NAP, 15)).map { it.key }.toSet() +
+                    listOfNotNull("${SleepDiaryStore.OWN}chá de camomila".takeIf { day.toEpochDay() % 4 == 0L }),
             )
             SleepDiaryStore.save(app, day.toEpochDay(), entry)
             if (drink != null) {

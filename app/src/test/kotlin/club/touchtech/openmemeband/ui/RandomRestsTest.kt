@@ -10,14 +10,15 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.RestAlert
 import club.touchtech.openmemeband.health.RestTimesStore
 import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.TraxkNotes
 import club.touchtech.openmemeband.protocol.activity.RestTimes
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
-import club.touchtech.openmemeband.protocol.activity.StrengthLog.Entry
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.workouts.setText
 import java.time.Duration
 import kotlin.math.abs
 import kotlin.random.Random
+import org.json.JSONArray
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
@@ -26,7 +27,8 @@ import org.robolectric.shadows.ShadowSystemClock
 
 /**
  * A strength session written down on the phone and on the wrist in any order, with the band coming and going, the app closed and the workout ended in
- * the middle of a rest. After each step the phone waits for the end of the right rest or of none, and only what still holds is told, in both places.
+ * the middle of a rest. After each step it is one session, the phone waits for the end of the right rest or of none, and only what still holds is told,
+ * in both places.
  */
 class RandomRestsTest : RealUse() {
     /** The rest after the set of [at]. The phone wakes up at [due], on the clock of [SystemClock.elapsedRealtime]. */
@@ -35,14 +37,24 @@ class RandomRestsTest : RealUse() {
     /** What was told once the rest after the set of [at] was over, and where it can still be read. */
     private data class Told(val at: Long, val text: String, val phone: Boolean, val wrist: Boolean)
 
-    private data class OneSet(val exercise: String, val at: Long, val warmUp: Boolean)
+    private data class OneSet(val exercise: String, val at: Long, val warmUp: Boolean, val wrist: Boolean = false)
 
     private class Act(val name: String, val weight: Int, val can: () -> Boolean, val run: () -> Unit)
 
     private lateinit var random: Random
     private val done = mutableListOf<String>()
-    private val start = System.currentTimeMillis() / 1000
+    private val today = System.currentTimeMillis() / 1000
+
+    /** The start that the page knows the session by, and the one that the wrist says of it, from its first set on. */
+    private var page = today
+    private var workout: Long? = null
+
+    /** Each note of the wrist has a name of its own: the phone takes none twice. */
+    private var notes = 0
+
+    /** By their time. What the wrist noted with the phone far away [waits] there. */
     private val sets = mutableListOf<OneSet>()
+    private val waits = mutableListOf<OneSet>()
     private var rest: Rest? = null
     private var told: Told? = null
     private var buzzed = 0
@@ -60,12 +72,13 @@ class RandomRestsTest : RealUse() {
     private val acts = listOf(
         Act("a set on the phone", 9, { front }) { setOnThePhone() },
         Act("a set on the wrist", 5, { true }) { setOnTheWrist() },
+        Act("the wrist takes its last set back", 2, { near && sets.any { it.wrist } }) { undone() },
         Act("the last set is taken out", 2, { sets.isNotEmpty() }) { takenOut(sets.last()) },
         Act("an earlier set is taken out", 2, { sets.size > 1 }) { takenOut(sets.dropLast(1).random(random)) },
         Act("a set is put right as a warm-up, or as one that counts", 3, { sets.isNotEmpty() }) { putRight(if (random.nextInt(3) > 0) sets.last() else sets.random(random)) },
         Act("another time is chosen", 4, { front && sets.isNotEmpty() }) { chosen() },
         Act("telling is switched on or off", 2, { front && sets.isNotEmpty() }) { switched() },
-        Act("a note is written", 2, { sets.isNotEmpty() }) { StrengthLogStore.note(app, start.toString(), "Nota ${done.size}") },
+        Act("a note is written", 2, { sets.isNotEmpty() }) { StrengthLogStore.note(app, session()!!.id, "Nota ${done.size}") },
         Act("the rest is over", 10, { rest != null }) { over() },
         Act("a quarter of an hour goes by", 2, { rest == null && (near || !training) }) { longAfter() },
         Act("the phone is put away", 4, { used }) {
@@ -80,6 +93,12 @@ class RandomRestsTest : RealUse() {
         Act("another page is opened", 3, { front }) {
             go(Route.StrengthLog)
             covered = true
+        },
+        Act("the session is opened again from elsewhere", 2, { front }) {
+            back()
+            page = System.currentTimeMillis() / 1000
+            go(Route.StrengthSession(page))
+            seen()
         },
         Act("the session is seen again", 6, { used && covered }) {
             back()
@@ -96,7 +115,7 @@ class RandomRestsTest : RealUse() {
         },
         Act("Android closes the app", 4, { true }) { closed() },
         Act("the session is deleted", 1, { sets.isNotEmpty() }) {
-            StrengthLogStore.delete(app, start.toString())
+            StrengthLogStore.delete(app, session()!!.id)
             sets.clear()
             stopped()
         },
@@ -106,11 +125,13 @@ class RandomRestsTest : RealUse() {
 
     /** No two sets end in one second. */
     private fun second(): Long {
-        while (System.currentTimeMillis() / 1000 <= (sets.maxOfOrNull { it.at } ?: 0)) Thread.sleep(50)
+        while (System.currentTimeMillis() / 1000 <= ((sets + waits).maxOfOrNull { it.at } ?: 0)) Thread.sleep(50)
         return System.currentTimeMillis() / 1000
     }
 
-    private fun session() = StrengthLogStore.sessions(app).firstOrNull { it.start == start }
+    private fun sessions() = StrengthLogStore.sessions(app).filter { it.start >= today }
+
+    private fun session() = sessions().firstOrNull()
 
     private fun setOnThePhone() {
         second()
@@ -123,24 +144,47 @@ class RandomRestsTest : RealUse() {
     }
 
     private fun setOnTheWrist() {
-        val at = second()
-        val exercise = EXERCISES.random(random)
-        StrengthLogStore.change(app, start) { StrengthLog.add(it, exercise, Entry(random.nextInt(5, 13), 40.0 + sets.size, at)) }
-        sets += OneSet(exercise, at, warmUp = false)
-        // The wrist counts this rest by itself.
-        stopped()
+        waits += OneSet(EXERCISES.random(random), second(), warmUp = false, wrist = true)
+        if (workout == null) workout = waits.last().at
+        if (near) arrive()
     }
 
+    /** What the wrist noted gets here. It counts its own rests by itself, so a set done there after the last one of the phone ends the rest. */
+    private fun arrive() {
+        if (waits.isEmpty()) return
+        val last = sets.lastOrNull()
+        tellPhone(waits.map { """{"i":"${notes++}","k":"set","st":$workout,"at":${it.at},"x":"${it.exercise}","r":${random.nextInt(5, 13)},"w":${40 + sets.size}}""" })
+        sets += waits
+        sets.sortBy { it.at }
+        waits.clear()
+        if (sets.last() != last) stopped()
+    }
+
+    private fun undone() {
+        val set = sets.last { it.wrist }
+        tellPhone(listOf("""{"i":"${notes++}","k":"undo","st":$workout,"at":${set.at}}"""))
+        gone(set)
+    }
+
+    private fun tellPhone(notes: List<String>) = TraxkNotes.take(app, JSONArray(notes.joinToString(",", "[", "]")))
+
+    private fun entry(set: OneSet) = session()!!.exercises.flatMap { it.sets }.single { it.at == set.at }
+
     private fun takenOut(set: OneSet) {
-        StrengthLogStore.change(app, start, kept = true) { StrengthLog.removeAt(it, set.at) }
+        val entry = entry(set)
+        StrengthLogStore.change(app, session()!!.start, kept = true) { StrengthLog.remove(it, set.exercise, entry) }
+        gone(set)
+    }
+
+    private fun gone(set: OneSet) {
         sets -= set
         if (rest?.at == set.at) rest = null
         if (told?.at == set.at) told = null
     }
 
     private fun putRight(set: OneSet) {
-        val entry = session()!!.exercises.flatMap { it.sets }.single { it.at == set.at }
-        StrengthLogStore.change(app, start) { StrengthLog.replace(it, set.exercise, entry, entry.copy(warmUp = !set.warmUp)) }
+        val entry = entry(set)
+        StrengthLogStore.change(app, session()!!.start) { StrengthLog.replace(it, set.exercise, entry, entry.copy(warmUp = !set.warmUp)) }
         sets[sets.indexOf(set)] = set.copy(warmUp = !set.warmUp)
         if (rest?.at == set.at) begun()
     }
@@ -187,7 +231,7 @@ class RandomRestsTest : RealUse() {
     private fun over() {
         val at = rest!!.at
         rings()
-        val next = RestTimes.next(StrengthLogStore.sessions(app), start, at)!!
+        val next = RestTimes.next(StrengthLogStore.sessions(app), session()!!.start, at)!!
         val set = app.resources.setText(next.set)
         told = Told(at, "$OVER | ${next.exercise}${if (next.set.warmUp) ", aquecimento" else ""}: $set".replace('\u00a0', ' '), phone = !front, wrist = near)
         rest = null
@@ -227,6 +271,7 @@ class RandomRestsTest : RealUse() {
         connected()
         near = true
         // It has shown nothing of what was told while it was away, and won't any more.
+        arrive()
     }
 
     private fun begins() {
@@ -254,7 +299,7 @@ class RandomRestsTest : RealUse() {
         // By the time on the wall, which here goes slower than the phone's own clock.
         if (rest != null) begun()
         assertTrue("the workout never ended", await { training || !near || app.features.health.workout.value.let { !it.running && it.lostAt == null } })
-        go(Route.StrengthSession(start))
+        go(Route.StrengthSession(page))
         used = true
         covered = false
         seen()
@@ -276,6 +321,8 @@ class RandomRestsTest : RealUse() {
         val left = rest?.let { alarm?.triggerAtMs?.minus(it.due) }
         differs("something wakes the phone up", alarm != null, rest != null)
         if (left != null && abs(left) > 20_000) add("it wakes up ${left / 1000} s away from the end of the rest")
+        if (sessions().size > 1) add("one workout is ${sessions().size} sessions")
+        differs("sets written down", session()?.exercises.orEmpty().flatMap { it.sets }.map { it.at }.sorted(), sets.map { it.at })
         differs("on the phone", onPhone(), listOfNotNull(told?.takeIf { it.phone }?.text))
         if (near) {
             differs("on the wrist", onWrist(), listOfNotNull(told?.takeIf { it.wrist }?.text))
@@ -304,9 +351,9 @@ class RandomRestsTest : RealUse() {
     private fun live(seed: Int, acts: Int) {
         random = Random(seed)
         band.counters = Counters(4_000, 210, 112, 5)
-        app.putSession(start - 7 * 86_400, "Supino reto" to "w12x20 w8x40 8x60", "Barra fixa" to "8")
+        app.putSession(today - 7 * 86_400, "Supino reto" to "w12x20 w8x40 8x60", "Barra fixa" to "8")
         use()
-        go(Route.StrengthSession(start))
+        go(Route.StrengthSession(page))
         check()
         repeat(acts) {
             val can = this.acts.filter { it.can() }

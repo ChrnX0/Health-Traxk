@@ -1474,6 +1474,30 @@ class PhoneGpsTest {
         assertTrue(gps.state.value.running)
     }
 
+    /** A link was lost in the workout before, which ended in reach if [cameBack]. The band lists the file of the next one before its end. */
+    private suspend fun TestScope.nextAfterACut(cameBack: Boolean) {
+        val gps = gps()
+        begins(gps, INDOOR)
+        beats(60, gps, 170)
+        gps.onDisconnected()
+        pass(60, gps)
+        if (cameBack) {
+            beats(10, gps, 170)
+            gps.onBand(status(3, INDOOR))
+        }
+        begins(gps, INDOOR)
+        beats(300, gps, 120)
+        wrote(100, kcal = 15)
+        gps.onSynced()
+        assertTrue(gps.state.value.startedAt != null)
+    }
+
+    @Test
+    fun `a link lost in the workout before says nothing of this one`() = runTest { nextAfterACut(cameBack = true) }
+
+    @Test
+    fun `so it is if the workout before ended out of reach`() = runTest { nextAfterACut(cameBack = false) }
+
     @Test
     fun `one begun from a page that the phone's own answered has its time, however often the page asked`() = runTest {
         val gps = gps()
