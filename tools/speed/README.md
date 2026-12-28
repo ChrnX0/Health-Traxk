@@ -34,7 +34,7 @@ As consultas são exatas e servem de meta para um teste (`LongPeriodsTest`, `Lon
 
 ## No emulador
 
-`emulator.py` instala cada versão várias vezes, uma de cada vez e em ordem alternada, e mede a instalação, a primeira abertura, as seguintes, a rolagem de três abas, para baixo e para cima, e a memória. O primeiro APK deve ser o mais antigo: os dois partem dos dados que ele deixa depois de terminar o que faz uma vez só com dados novos, o que leva uns minutos. Compare APKs `published`: o Android nunca compila um app depurável.
+`emulator.py` instala cada versão várias vezes, uma de cada vez e em ordem alternada, e mede a instalação, a primeira abertura, as seguintes, a rolagem de três abas, para baixo e para cima, e a memória. De cada abertura ele diz quando veio o primeiro quadro, quando o dia estava na página (o `Fully drawn` do Android, que só as versões a partir de 28/12/2026 anotam), quando o app sossegou e quanto processador usou até ali. O primeiro APK deve ser o mais antigo: os dois partem dos dados que ele deixa depois de terminar o que faz uma vez só com dados novos, o que leva uns minutos. Compare APKs `published`: o Android nunca compila um app depurável.
 
 ```bash
 python3 tools/speed/emulator.py emulator-5554 /tmp/anos/health.db antes.apk depois.apk
