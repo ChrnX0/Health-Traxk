@@ -205,7 +205,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
     /** The band's "vibrate when a goal is reached" switch; null while unknown. */
     fun goalAlert(values: Map<SettingKind, ByteArray>): Boolean? = values[SettingKind.GOAL_ALERT]?.let { GoalAlertSettings.read(it).enabled }
 
-    /** What [saveGoals] did, for the snackbar. */
+    /** What [saveGoals] did with the goals, for the snackbar. */
     enum class SaveResult { SAVED, SENT, SEND_LATER }
 
     /** The band's switch for a goal reached, as it is now: it doesn't tell when it is changed there. */
@@ -224,12 +224,11 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             s.copy(dailyGoals = goals, sendGoalsToBand = sendToBand, profile = if (sendToBand && p != null) p.withGoals(goals) else p)
         }
         val raw = bandSettings.value[SettingKind.GOAL_ALERT]
-        var wrote = false
         if (buzz != null && raw != null && GoalAlertSettings.read(raw).enabled != buzz) {
-            wrote = hub.bandSettings.write(SettingKind.GOAL_ALERT, GoalAlertSettings(buzz).applyTo(raw))
+            hub.bandSettings.write(SettingKind.GOAL_ALERT, GoalAlertSettings(buzz).applyTo(raw))
         }
         return when {
-            !changesProfile && !wrote -> SaveResult.SAVED
+            !changesProfile -> SaveResult.SAVED
             connection.isReady -> SaveResult.SENT
             else -> SaveResult.SEND_LATER
         }
