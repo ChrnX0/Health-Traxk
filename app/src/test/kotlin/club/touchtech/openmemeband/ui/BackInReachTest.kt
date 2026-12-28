@@ -3,9 +3,7 @@ package club.touchtech.openmemeband.ui
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Intent
-import android.os.SystemClock
 import club.touchtech.openmemeband.bandManager
-import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
@@ -15,7 +13,7 @@ import org.robolectric.Shadows.shadowOf
 
 /** The band was left behind for so long that the app looks for it only once in a while. */
 class BackInReachTest : RealUse() {
-    private fun nextTryIn() = (app.bandManager.link.value as? LinkState.Waiting)?.retryAtMillis?.minus(System.currentTimeMillis()) ?: 0
+    private fun nextTryIn() = nextTry?.minus(System.currentTimeMillis()) ?: 0
 
     @Test
     fun `with the phone in hand nobody waits for the next try`() {
@@ -27,22 +25,9 @@ class BackInReachTest : RealUse() {
         connectedSoonAfter { app.sendBroadcast(Intent(Intent.ACTION_SCREEN_ON)) }
     }
 
-    /** Much sooner than the app would have looked again by itself. */
-    private fun connectedSoonAfter(event: () -> Unit) {
-        val since = SystemClock.elapsedRealtime()
-        event()
-        connected()
-        val took = SystemClock.elapsedRealtime() - since
-        assertTrue("$took ms", took < 20_000)
-    }
-
     /** One more try, and how long the app waits for the one after it. */
     private fun waitAfterAnotherTry(): Long {
-        fun next() = (app.bandManager.link.value as? LinkState.Waiting)?.retryAtMillis
-        assertTrue("${app.bandManager.link.value}", await { next() != null })
-        val before = next()
-        app.bandManager.nudge()
-        assertTrue("${app.bandManager.link.value}", await { next().let { it != null && it != before } })
+        looksInVain()
         return nextTryIn()
     }
 
@@ -67,10 +52,7 @@ class BackInReachTest : RealUse() {
     @Test
     fun `Bluetooth turned off while the band is away is told at once`() {
         use()
-        leave()
-        band.carryAway()
-        repeat(5) { waitAfterAnotherTry() }
-        assertTrue("${nextTryIn()} ms", nextTryIn() > 200_000)
+        leaveBehind()
         assertTrue("${shade()}", shade().any { it.startsWith("Pulseira fora de alcance") })
         bluetooth(on = false)
         val told = await { shade().any { it.startsWith("Bluetooth desligado") } }

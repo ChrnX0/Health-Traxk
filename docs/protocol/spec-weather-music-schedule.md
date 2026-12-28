@@ -200,7 +200,7 @@ Music body: `1 MusicInfo`, `2 MediaKey`. Fields 3–15 belong to on-watch music 
 | # | Field | Type | Notes |
 |---|---|---|---|
 | 1 | state | u32 *req* | 0 = nothing, 1 = playing, 2 = paused. More below. |
-| 2 | volume | u32 | Phone media volume **0–100 %** (`round(100·level/max)`) |
+| 2 | volume | u32 | Volume **0–100 %** (`round(100·level/max)`) of where it plays: the phone's for media, or that of the television or speaker that Android names for the player (`MediaController.PlaybackInfo`) |
 | 3 | string | string | Meaning not known. Album is the obvious candidate; leave it empty. |
 | 4 | track | string | Title |
 | 5 | artist | string | |
@@ -214,6 +214,7 @@ What the program of firmware 3.2.7 does with them, not tried on a band:
 - **A position or a duration over 65,535 s makes it drop the whole message** ([spec-message-formats.md](spec-message-formats.md) §1), and the song before stays on the screen. For something longer than 18 h 12 min the app sends both on a smaller scale (`Music.nowPlaying`).
 - **A field left out keeps what the song before had.** A radio has no duration: the app sends 0 for both, or its arc would go on from the last song.
 - The band never writes the time. It draws only how much is over, and then moves the arc to the end by itself in the seconds that are left. So a push is needed only when something changes.
+- Its second is always a second. So for a podcast at twice the speed the app divides the position and the duration by two while it plays; the band shows no number that would give it away.
 - With a duration of 0 the music page clears the arc only if the position is 0 too.
 - State 3 is a stop: the small music page beside the watch face then says that it is connecting. State 10 says that the phone's app lacks a permission, in words that name Mi Fitness and a place in it. **The app sends neither.** Any other state says that nothing is playing.
 - Title and artist have no limit of length. The band keeps the first 64 bytes of each.
@@ -227,7 +228,7 @@ What the program of firmware 3.2.7 does with them, not tried on a band:
 | 2 | Exists, meaning not known (maybe play/pause toggle) |
 | 3 | Previous |
 | 4 | Next |
-| 5 | Volume. `volume` is the level it should have, 0–100: the one that the band was last told, 10 up or down for each press (read in the program of firmware 3.2.7). It sends nothing at the end of the scale. So the phone sets that level, and tells the one that it really has, for its own steps are others. |
+| 5 | Volume. `volume` is the level it should have, 0–100: the one that the band was last told, 10 up or down for each press (read in the program of firmware 3.2.7). It sends nothing at the end of the scale. So the phone sets that level, and tells the one that it really has, for its own steps are others. It tells it at once: a second press before that would ask for the same level again. |
 
 No ack for 18/2 is known. After acting on a key, push 18/1 with the new state.
 
@@ -235,6 +236,7 @@ No ack for 18/2 is known. After acting on a key, push 18/1 with the new state.
 
 - in reply to every 18/0;
 - on any change of play state, track metadata or volume (from the Android `MediaSession` / `AudioManager` callbacks). Android says when its list of players changes, not when one already in it starts to play, so every player has to be watched (`PhonePlayer`), not only the one shown;
+- when the switch of the music is turned on or off on the phone. Off, it tells `{state: 0, volume}` once, and again in reply to each 18/0: the band would go on showing the last song, with buttons that do nothing;
 - never just because time goes by: the band moves its arc by itself. That comes from its program, and nobody has watched it on a wrist yet.
 
 ---

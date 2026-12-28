@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.core.content.FileProvider
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.installed
 import java.io.File
 import java.time.Instant
 import java.time.LocalDateTime
@@ -54,7 +55,7 @@ object LogExport {
         val file = withContext(Dispatchers.IO) {
             val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT).format(LocalDateTime.now())
             val dir = File(context.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
-            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            val info = context.installed
             File(dir, "health-traxk-log-$stamp.txt").apply {
                 writeText(
                     "Health-Traxk ${info.versionName} (${info.longVersionCode})\nExported: $stamp\n\n" + parts.joinToString("\n\n") + "\n",

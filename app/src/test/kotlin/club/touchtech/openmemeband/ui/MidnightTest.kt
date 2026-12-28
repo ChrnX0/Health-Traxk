@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.TrainingPlanStore
 import club.touchtech.openmemeband.health.WellbeingStore
@@ -12,6 +13,7 @@ import club.touchtech.openmemeband.ui.discoveries.ExplorerViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -40,6 +42,20 @@ class MidnightTest : RealApp() {
         move("Etc/GMT-13")
         ViewModelProvider(activity)[HealthViewModel::class.java].followDate()
         settle(1500)
+    }
+
+    /** Left on today, the app is on today the next morning too. Left on another day, it is there still. */
+    @Test
+    fun `an app that Android ended in the evening is opened in the morning`() {
+        for ((left, found) in listOf(0L to 1L, -3L to -3L)) {
+            yesterday()
+            val evening = LocalDate.now()
+            open()
+            ViewModelProvider(activity)[HealthViewModel::class.java].showDay(evening.plusDays(left))
+            settle(600)
+            openAgainFrom(RouteRequest.intent(app), away = { move("Etc/GMT-13") })
+            assertEquals(evening.plusDays(found), ViewModelProvider(activity)[HealthViewModel::class.java].day.value)
+        }
     }
 
     private fun nights(count: Int) = repeat(count) { i ->

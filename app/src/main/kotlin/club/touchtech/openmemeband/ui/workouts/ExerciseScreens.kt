@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.CompetedLiftStore
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.protocol.activity.HeavierLoad
+import club.touchtech.openmemeband.protocol.activity.LiftTrend
 import club.touchtech.openmemeband.protocol.activity.RecordMark
 import club.touchtech.openmemeband.protocol.activity.RecordProgress
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
@@ -75,25 +76,25 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.withContext
 
 /**
- * What [read] makes of all the sessions written down, made again only as sets come and go; null until it is known. With years of sessions the file
- * takes a while to read, so both are done in one go, off the main thread.
+ * What [read] makes of all the sessions written down, made again only as sets come and go or one of the [keys] that it goes by changes; null until it is
+ * known. With years of sessions the file takes a while to read, so both are done in one go, off the main thread.
  */
 @Composable
-internal fun <T : Any> rememberStrengthLog(read: (List<StrengthLog.Session>) -> T): T? {
+internal fun <T : Any> rememberStrengthLog(vararg keys: Any?, read: (List<StrengthLog.Session>) -> T): T? {
     val context = LocalContext.current
     val changes by StrengthLogStore.changes.collectAsStateWithLifecycle()
-    return produceState<T?>(null, changes) { value = withContext(Dispatchers.IO) { read(StrengthLogStore.sessions(context)) } }.value
+    return produceState<T?>(null, changes, *keys) { value = withContext(Dispatchers.IO) { read(StrengthLogStore.sessions(context)) } }.value
 }
 
 /** The exercises written down; null until they are known. */
 @Composable
-internal fun rememberExercises(): List<Exercise>? = rememberStrengthLog(StrengthRecords::of)
+internal fun rememberExercises(): List<Exercise>? = rememberStrengthLog { StrengthRecords.of(it) }
 
-/** All the exercises, from the one done last to the one done longest ago. */
+/** What changed in the exercises of the last weeks, and all of them, from the one done last to the one done longest ago. */
 @Composable
 internal fun ExercisesScreen() {
     val n = nav
-    val exercises = rememberExercises()
+    val exercises = rememberLifted()
     var shown by rememberSaveable { mutableIntStateOf(PAGE) }
     PushedScreen(stringResource(R.string.lift_exercises), onBack = { n.back() }) {
         if (exercises == null) return@PushedScreen
@@ -101,7 +102,8 @@ internal fun ExercisesScreen() {
             item(key = "empty") { Card { Text(stringResource(R.string.lift_empty), style = Omb.text.body, color = Omb.colors.textSecondary) } }
             return@PushedScreen
         }
-        item(key = "exercises") { RowGroup { exercises.take(shown).forEach { e -> row { ExerciseRow(e) } } } }
+        if (exercises.any { it.change != null }) item(key = "compared") { LiftTrendsCard(exercises) }
+        item(key = "exercises") { RowGroup { exercises.take(shown).forEach { e -> row { ExerciseRow(e.exercise) } } } }
         if (exercises.size > shown) item(key = "more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
     }
 }
@@ -117,14 +119,15 @@ internal fun ExerciseRow(e: Exercise) {
     )
 }
 
-/** One exercise: how it has gone, its records, where they stand when people compete in it, and the sessions it was in. */
+/** One exercise: how much more is lifted in it than before, how it has gone, its records, where they stand when people compete in it, and its sessions. */
 @Composable
 internal fun ExerciseScreen(name: String, vm: WorkoutsViewModel = viewModel()) {
     val n = nav
     val context = LocalContext.current
     val zone = currentZone()
-    val exercises = rememberExercises()
-    val e = remember(exercises, name) { exercises?.firstOrNull { it.isCalled(name) } }
+    val found = rememberLifted(name)
+    val e = found?.firstOrNull()?.exercise
+    val trend = found?.firstOrNull()?.trend
     val comparing = remember(vm, e, zone) { if (e == null) emptyFlow() else vm.competed(e, zone) }
     val competed by comparing.collectAsStateWithLifecycle(null)
     val goals = rememberRepGoals()
@@ -135,13 +138,14 @@ internal fun ExerciseScreen(name: String, vm: WorkoutsViewModel = viewModel()) {
     var asking by rememberSaveable { mutableStateOf(false) }
     val open = { session: Long -> n.push(Route.StrengthSession(session, alone = true)) }
     PushedScreen(e?.name ?: name, onBack = { n.back() }, subtitle = e?.let { counted(R.plurals.lift_sessions, it.days.size) }) {
-        if (exercises == null) return@PushedScreen
+        if (found == null) return@PushedScreen
         if (e == null) {
             item(key = "none") { Card { Text(stringResource(R.string.lift_none), style = Omb.text.body, color = Omb.colors.textSecondary) } }
             return@PushedScreen
         }
         val among = competed ?: return@PushedScreen
-        item(key = "progress") { Progress(e, goal, open) }
+        if (trend != null && trend.tells) item(key = "compared") { LiftTrendCard(trend) }
+        item(key = "progress") { Progress(e, trend, goal, open) }
         item(key = "records-title") { SectionTitle(stringResource(R.string.records_title)) }
         item(key = "records") { RowGroup { e.records.forEach { r -> row { RecordRow(r, e.holder(r.kind), open) } } } }
         val standing = among.result
@@ -178,9 +182,12 @@ internal fun ExerciseScreen(name: String, vm: WorkoutsViewModel = viewModel()) {
     }
 }
 
-/** One point for each session, by its date, and the record of what is being looked at. With a [goal] of repetitions, also whether the load can go up. */
+/**
+ * One point for each session, by its date, and the record of what is being looked at. With a [goal] of repetitions, also whether the load can go up, and
+ * while the [trend] has nothing to tell, what it still lacks.
+ */
 @Composable
-private fun Progress(e: Exercise, goal: Int?, onOpen: (Long) -> Unit) {
+private fun Progress(e: Exercise, trend: LiftTrend?, goal: Int?, onOpen: (Long) -> Unit) {
     val c = Omb.colors
     val kinds = CHARTED.filter(e::has)
     var chosen by rememberSaveable { mutableStateOf(kinds.first()) }
@@ -218,6 +225,7 @@ private fun Progress(e: Exercise, goal: Int?, onOpen: (Long) -> Unit) {
                 WholeText(stringResource(R.string.lift_chart, startOfRange(told(kind, values.min()), high), high), style = Omb.text.rowSub, color = c.textSecondary)
             }
         }
+        trend?.lacks()?.let { Note(it) }
     }
 }
 

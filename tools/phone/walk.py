@@ -2,13 +2,16 @@
 
     python3 walk.py emulator-5554 days older.apk [--days 120]
     python3 walk.py emulator-5554 walk newer.apk [--seconds 900] [--kills] [--look largest] [--mapping mapping.txt] [--out walk]
+    python3 walk.py emulator-5554 walk newer.apk --see 'Histórico > Sono · média por noite > Dia'
 
-The first installs a version and gives it made-up days. The second installs another one over it, as an update does, and goes through it.
+The first installs a version and gives it made-up days. The second installs another one over it, as an update does, and goes through it. The third
+goes straight to one page instead, and keeps pictures of it.
 """
 import argparse
 import datetime
 import os
 import re
+import shlex
 import shutil
 import sqlite3
 import subprocess
@@ -26,8 +29,11 @@ from emulator import APP, HOME, TABS, Emulator  # noqa: E402
 WALK = "com.healthtraxk.walk"
 # How the names of the app's own classes begin.
 CODE = "club.touchtech.openmemeband"
-# What the app asks for again on purpose: a password, a pairing under way. And a page beside the app's own, which its icon closes.
-FORGETS = {"Entrar no myAir", "Parear a balança", "Parear o medidor", "Como o Health-Traxk usa dados de saúde"}
+# What opens a window that the app doesn't open again, on purpose: one that asks for a password, a pairing under way. And a page beside the
+# app's own, which its icon closes. A window whose title is out of sight has another name: they are told by the press that led to them.
+FORGETS = {"Entrar na conta do myAir", "Parear com este celular", "Como o Health-Traxk usa dados de saúde"}
+# Where what was typed is a secret: Android would write it down.
+SECRETS = {"Conectar à pulseira", "Webhook HTTPS"}
 
 # How people set a phone: letters and everything else as large as Android makes them, on its side and dark, or a tablet.
 LOOKS = {
@@ -155,6 +161,16 @@ def works(phone, out):
     return ["\n".join(lines[i:i + 30]) for i, line in enumerate(lines) if line in mine and re.search("failed because|Could not (create|instantiate)", line)]
 
 
+def forgotten(line):
+    """What the app should have opened with again, once Android had closed it, and did not. Nothing for what it forgets on purpose."""
+    if not line.startswith("NOT KEPT "):
+        return ""
+    page, path = line.removeprefix("NOT KEPT ").split(" <- ")
+    if path.split(" > ")[-1].split(" | ")[0] in FORGETS or page.removeprefix("what was typed on ") in SECRETS:
+        return ""
+    return line.removeprefix("NOT KEPT ")
+
+
 def walked(phone, given, look):
     """Installs the app over the one that is there and goes through it. Says whether it came to the end with nothing lost."""
     with tempfile.TemporaryDirectory() as folder:
@@ -163,7 +179,8 @@ def walked(phone, given, look):
         print("installed", update(phone, given.apk), flush=True)
         print("opens:", phone.open(), flush=True)
         print(phone.adb("install", "-r", "-t", "-g", build(folder)).strip().splitlines()[-1], flush=True)
-        line = f"am instrument -w -e app {APP} -e tabs '{','.join(TABS)}' -e seconds {given.seconds} -e kills {str(given.kills).lower()} {WALK}/.Walk"
+        see = f"-e see {shlex.quote(given.see)}" if given.see else ""
+        line = f"am instrument -w -e app {APP} -e tabs '{','.join(TABS)}' -e seconds {given.seconds} -e kills {str(given.kills).lower()} {see} {WALK}/.Walk"
         said = []
         with subprocess.Popen([os.environ.get("ADB", "adb"), "-s", given.serial, "shell", line], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as walking:
             for heard in walking.stdout:
@@ -173,19 +190,23 @@ def walked(phone, given, look):
                 said.append(heard.rstrip())
                 print(said[-1], flush=True)
         phone.adb("pull", f"/sdcard/Android/data/{WALK}/files/walk/.", given.out)
-        broke = works(phone, given.out)
+        broke = [] if given.see else works(phone, given.out)
         after = nights(stored(phone, folder))
         print(f"nights: {before} before, {after} after", flush=True)
-    forgot = [line for line in said if line.startswith("NOT KEPT ") and re.sub("^NOT KEPT (what was typed on )?", "", line).split(" | ")[0] not in FORGETS]
+    forgot = [*filter(None, map(forgotten, said))]
     for line in forgot:
-        print("\nTHE APP FORGOT, once Android had closed it:", line.removeprefix("NOT KEPT "), flush=True)
+        print("\nTHE APP FORGOT, once Android had closed it:", line, flush=True)
+    elsewhere = [line for line in said if re.match("CHANGED |MOVED ", line)]
+    for line in elsewhere:
+        print("\nTHE APP OPENED SOMEWHERE ELSE, once Android had closed it:", line, flush=True)
     for one in broke:
         print("\nA WORK IN THE BACKGROUND BROKE:\n" + readable(one, given.mapping), flush=True)
     end = next((dict(re.findall(r"(\w+)=(\d+)", line)) for line in said if line.startswith("END")), None)
     stood = end and look == "turned" and int(end["lying"]) < 0.9 * int(end["pages"])
     if stood:
         print(f"\nTHE PHONE DID NOT STAY ON ITS SIDE: {end['lying']} of {end['pages']} pages were seen so", flush=True)
-    return end and after >= before and not forgot and not broke and not stood
+    unseen = [line for line in said if line.startswith("NOT SEEN")]
+    return end and after >= before and not forgot and not elsewhere and not broke and not stood and not unseen
 
 
 def main():
@@ -196,6 +217,7 @@ def main():
     parser.add_argument("--days", type=int, default=120)
     parser.add_argument("--seconds", type=int, default=900)
     parser.add_argument("--kills", action="store_true", help="on each page Android closes the app, and it has to open there again")
+    parser.add_argument("--see", metavar="WAY", help="goes straight to this page instead, and keeps a picture of each part of it; more than one with ; between them")
     parser.add_argument("--look", choices=[*LOOKS, "day"], default="usual", help="how the phone is set; day: each day another one")
     parser.add_argument("--mapping", type=Path, help="what R8 wrote beside this APK, to say where in the code it closed")
     parser.add_argument("--out", type=Path, default=Path("walk"))
@@ -205,7 +227,9 @@ def main():
     phone = Emulator(given.serial)
     phone.prepare()
     if given.what == "days":
+        # Without the last one, Android's own notice covers the first page that fills the screen, as it does on a new phone.
         phone.sh("cmd alarm set-timezone America/Sao_Paulo; settings put global hide_error_dialogs 1; "
+                 "settings put secure immersive_mode_confirmations confirmed; "
                  "for scale in window_animation_scale transition_animation_scale animator_duration_scale; do settings put global $scale 0; done")
         return days(phone, given.apk, given.days)
     given.out.mkdir(parents=True, exist_ok=True)

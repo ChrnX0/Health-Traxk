@@ -94,7 +94,7 @@
     <!-- Phase 5: Route privacy toggle (061), HR recovery (032), 24h sleep (021), period comparison (027), AI cost (048), morning notif (081) -->
     <string name="traxk_route_privacy_note">Vale apenas para o arquivo GPX, TCX ou FIT exportado. A rota salva continua intacta.</string>
     <string name="traxk_sleep_cmp_title">Comparação de 4\u00A0semanas</string>
-    <string name="traxk_sleep_cmp_counts">%1$s nas últimas 4\u00A0semanas\u00A0· %2$s nas 4 anteriores</string>
+    <string name="traxk_sleep_cmp_counts">%1$s nas últimas 4\u00A0semanas\u00A0· %2$s nas 4\u00A0anteriores</string>
     <string name="traxk_sleep_cmp_pair">%1$s agora e %2$s antes.</string>
     <string name="traxk_sleep_cmp_none">Nenhuma diferença clara entre os dois períodos.</string>
     <string name="traxk_sleep_cmp_unknown">As noites variam demais para saber: %1$s.</string>
@@ -103,8 +103,14 @@
     <string name="traxk_sleep_cmp_other_days">As noites dos dois períodos caem em tipos de dia diferentes (trabalho ou folga), e por isso não são comparadas.</string>
     <string name="traxk_sleep_cmp_confounders">Isto também mudou entre os dois períodos e pode explicar a diferença:</string>
     <string name="traxk_sleep_cmp_confounder">%1$s: %2$d%% das noites agora, %3$d%% antes</string>
-    <string name="traxk_sleep_cmp_how_kind">Cada noite das últimas 4\u00A0semanas é comparada só com noites das 4 anteriores que terminaram no mesmo tipo de dia (trabalho ou folga).</string>
+    <string name="traxk_sleep_cmp_how_kind">Cada noite das últimas 4\u00A0semanas é comparada só com noites das 4\u00A0anteriores que terminaram no mesmo tipo de dia (trabalho ou folga).</string>
     <string name="traxk_sleep_cmp_how_off">A variação do horário de dormir diz a quantos minutos do seu normal cada noite começou. O normal é o do próprio período, com trabalho e folga separados.</string>
+    <string name="traxk_sleep_month_title">Comparar com outro mês</string>
+    <string name="traxk_sleep_month_counts">%1$s em %3$s\u00A0· %2$s em %4$s</string>
+    <string name="traxk_sleep_month_pair">%1$s em %3$s e %2$s em %4$s.</string>
+    <string name="traxk_sleep_month_none">Nenhuma diferença clara entre os dois meses.</string>
+    <string name="traxk_sleep_month_other">%1$s: %2$d%% das noites em %4$s, %3$d%% em %5$s</string>
+    <string name="traxk_sleep_month_how_kind">Cada noite é comparada só com noites do outro mês que terminaram no mesmo tipo de dia (trabalho ou folga). Os dias que você marcou como atípicos ficam de fora.</string>
     <string name="traxk_sleep_rating">Nota que você deu ao sono</string>
     <string name="traxk_ai_cost_estimate">Custo estimado: cerca de US\$%1$.4f (%2$d tokens de entrada e até %3$d de saída)</string>
     <string name="traxk_morning_notif_channel">Resumo matinal do sono</string>
@@ -286,8 +292,6 @@
     <string name="phase9_routine_enable">Ativar lembrete</string>
     <string name="phase9_routine_update">Salvar horário do lembrete</string>
     <string name="phase9_routine_disable">Desativar lembrete</string>
-    <string name="phase9_routine_insufficient">Para comparar, faltam noites registradas: são precisas três em cada uma das duas últimas semanas.</string>
-    <string name="phase9_routine_comparison">Seu horário de dormir: %1$s nos últimos sete dias (%2$s) e %3$s nos sete anteriores (%4$s).</string>
     <string name="phase9_routine_caveat">Cada noite usa o fuso horário em que foi registrada. Uma mudança não prova que foi o lembrete.</string>
     <string name="phase9_report_title">Relatório de saúde em PDF</string>
     <string name="phase9_report_intro">Escolha o período e as seções e revise o texto antes de compartilhar.</string>
@@ -326,9 +330,6 @@
     <string name="phase9_report_hide_nights">Ocultar seleção de noites</string>
     <string name="phase9_report_no_nights">Não há noites registradas neste período.</string>
     <string name="phase9_report_omitted">Fora do relatório, por escolha</string>
-    <string name="phase9_routine_same">Você dormiu no mesmo horário que na semana anterior.</string>
-    <string name="phase9_routine_later">Você dormiu %1$d\u00A0min mais tarde que na semana anterior.</string>
-    <string name="phase9_routine_earlier">Você dormiu %1$d\u00A0min mais cedo que na semana anterior.</string>
 
     <!-- Fase 10: bloqueio de dados sensíveis (085) e comparação opcional de provedores de IA (053). -->
     <string name="phase10_lock_title">Bloquear dados de saúde</string>
@@ -1048,6 +1049,13 @@
     <string name="traxk_exp_confounder_later">%1$s: %2$d%% das noites que começaram mais tarde, %3$d%% das que começaram mais cedo</string>
     <string name="traxk_exp_nights_later">Noites que começaram mais tarde</string>
     <string name="traxk_exp_nights_earlier">Noites que começaram mais cedo</string>
+    <string name="traxk_exp_rested">Acordou com disposição</string>
+    <string name="traxk_exp_counts_rested">%1$s com disposição ao acordar\u00A0· %2$s com cansaço</string>
+    <string name="traxk_exp_pair_rested">%1$s com disposição e %2$s com cansaço.</string>
+    <string name="traxk_exp_confounder_rested">%1$s: %2$d%% das noites com disposição, %3$d%% das noites com cansaço</string>
+    <string name="traxk_exp_nights_rested">Noites com disposição ao acordar</string>
+    <string name="traxk_exp_nights_tired">Noites com cansaço ao acordar</string>
+    <string name="traxk_exp_rested_note">Vem da sua resposta de como acordou. “Mais ou menos” fica de fora.</string>
     <string name="traxk_exp_need_more_groups">Para comparar, são precisas pelo menos %1$s de um grupo e %2$s do outro, do mesmo tipo de dia (trabalho ou folga) e a no máximo 6\u00A0semanas umas das outras.</string>
     <string name="traxk_exp_amount_steps">Em média, %1$s passos nos dias com mais e %2$s nos dias com menos.</string>
     <string name="traxk_exp_amount_bed">Em média, %1$s nas que começaram mais tarde e %2$s nas que começaram mais cedo.</string>
@@ -1157,16 +1165,6 @@
     <string name="trends_vitality_bars">Barras: o total de 7\u00A0dias em cada dia</string>
     <string name="trends_vitality_bars_week">Barras: o total de 7\u00A0dias, na média de cada semana</string>
     <string name="cycle_past_added">Adicionada, até %1$s</string>
-    <plurals name="sleep_compare_weeks_before">
-        <item quantity="one">%1$d\u00A0semana antes</item>
-        <item quantity="many">%1$d\u00A0semanas antes</item>
-        <item quantity="other">%1$d\u00A0semanas antes</item>
-    </plurals>
-    <plurals name="sleep_compare_months_before">
-        <item quantity="one">%1$d\u00A0mês antes</item>
-        <item quantity="many">%1$d\u00A0meses antes</item>
-        <item quantity="other">%1$d\u00A0meses antes</item>
-    </plurals>
     <plurals name="count_nights">
         <item quantity="one">%1$,d\u00A0noite</item>
         <item quantity="many">%1$,d\u00A0noites</item>
@@ -1266,11 +1264,6 @@
         <item quantity="one">%1$,d\u00A0treino registrado</item>
         <item quantity="many">%1$,d\u00A0treinos registrados</item>
         <item quantity="other">%1$,d\u00A0treinos registrados</item>
-    </plurals>
-    <plurals name="count_nights_earlier">
-        <item quantity="one">%1$,d\u00A0noite anterior</item>
-        <item quantity="many">%1$,d\u00A0noites anteriores</item>
-        <item quantity="other">%1$,d\u00A0noites anteriores</item>
     </plurals>
     <plurals name="traxk_import_minutes">
         <item quantity="one">%1$,d\u00A0minuto</item>

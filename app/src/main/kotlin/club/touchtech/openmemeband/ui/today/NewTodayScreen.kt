@@ -12,6 +12,7 @@ import android.content.ContentUris
 import android.content.Intent
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -68,6 +69,7 @@ import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
+import club.touchtech.openmemeband.ui.FirstFrame
 import club.touchtech.openmemeband.ui.band.AlarmsViewModel
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
@@ -140,7 +142,13 @@ internal fun NewTodayTab(
     // The cards of the detail wait for the story. Theirs also changes with each count of the band.
     val data = if (page == null) null else dayDataState(health, day)
     val empty by remember(data, extras, isToday) { derivedStateOf { data?.value?.hasData == false && extras?.night == null && dayLive() == null } }
-    val light = if (page == null) null else lightDayOf(day)?.takeIf { it.light != null }
+    val lit = if (page == null) null else lightDayOf(day)
+    val light = lit?.takeIf { it.light != null }
+    val read = page != null && extras != null && lit != null
+    val filled by remember(data, read) { derivedStateOf { read && data?.value != null } }
+    // A page over this one, or one that was asked for from outside, is shown at once.
+    FirstFrame.Awaits(ready = filled || navigator.top != null)
+    ReportDrawnWhen { filled }
     val tiles by remember(data, settings, light != null) {
         derivedStateOf {
             data?.value?.let { tileRows(settings.todayCardOrder, settings.hiddenTodayCards, BodyEnergy.of(it.energy) != null, light != null) }.orEmpty()

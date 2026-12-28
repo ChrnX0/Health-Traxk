@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** The light and the movement of each day, and of the two weeks up to it. */
 internal class LightViewModel(application: Application) : AndroidViewModel(application) {
@@ -35,6 +36,11 @@ internal class LightViewModel(application: Application) : AndroidViewModel(appli
     fun day(date: LocalDate): Flow<LightDay> = days.flow(date)
 
     fun cachedDay(date: LocalDate): LightDay? = days.cached(date)
+
+    /** Begins to read [date] before a page asks for it. */
+    fun warm(date: LocalDate) {
+        viewModelScope.launch { days.warm(date) }
+    }
 
     fun weeks(last: LocalDate): Flow<LightRhythm> = rhythms.flow(last)
 

@@ -23,8 +23,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.NightHabits
 import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
+import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.discovery.Habits
 import club.touchtech.openmemeband.protocol.discovery.Habits.Answer
 import club.touchtech.openmemeband.protocol.discovery.Habits.Measure
@@ -41,17 +43,21 @@ import club.touchtech.openmemeband.ui.discoveries.factorName
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.formatInt
+import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.today.rangeText
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.today.word
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val MOST_OTHERS = 4
+private const val NEAREST_MONTHS = 3
 private const val DAY_MINUTES = 24 * 60
 
 /**
@@ -60,32 +66,53 @@ private const val DAY_MINUTES = 24 * 60
  */
 @Composable
 internal fun FourWeeksCard(found: Habits.Found, everyNight: Boolean, onEveryNight: (() -> Unit)?) {
-    val c = Omb.colors
     ComparedCard(R.string.traxk_sleep_cmp_title) {
-        val nights = listOf(found.with, found.without).map { counted(R.plurals.count_nights, it.size) }
-        Text(stringResource(R.string.traxk_sleep_cmp_counts, nights[0], nights[1]), style = Omb.text.rowSub, color = c.textSecondary)
-        when {
-            minOf(found.with.size, found.without.size) < Habits.MIN_OF_PERIOD -> {
-                val needed = counted(R.plurals.count_nights, Habits.MIN_OF_PERIOD)
-                Text(stringResource(R.string.traxk_sleep_cmp_need_more, needed), style = Omb.text.rowSub, color = c.textSecondary)
-            }
-            found.differences.isEmpty() -> Text(stringResource(R.string.traxk_sleep_cmp_other_days), style = Omb.text.rowSub, color = c.textSecondary)
-            else -> Differences(found, R.string.traxk_sleep_cmp_pair, R.string.traxk_sleep_cmp_none, R.string.traxk_sleep_cmp_unknown)
-        }
-        // When they began is one of the numbers compared.
-        val others = found.others.filterNot { it.habit == NightHabits.LATE_BED }
-        if (found.told.isNotEmpty()) Others(R.string.traxk_sleep_cmp_confounders, R.string.traxk_sleep_cmp_confounder, others)
+        PeriodsCompared(found, Periods.WEEKS)
         if (onEveryNight != null) {
             TextButton(onClick = onEveryNight, Modifier.inLine()) {
                 Text(stringResource(if (everyNight) R.string.traxk_sleep_cmp_exclude_atypical else R.string.traxk_sleep_cmp_include_atypical))
             }
         }
-        Explain(
-            stringResource(R.string.traxk_sleep_cmp_how_kind), stringResource(R.string.traxk_sleep_cmp_how_off),
-            stringResource(R.string.traxk_exp_how_stages), stringResource(R.string.traxk_exp_how_sure),
-        )
+        HowCompared(Periods.WEEKS)
     }
 }
+
+/** Of what the last four weeks changed, only when one went to bed and how much that varied: what a reminder of it could have changed. */
+@Composable
+internal fun BedtimeCard(found: Habits.Found) {
+    val bedtime = found.copy(differences = found.differences.filter { it.measure == Measure.BEDTIME || it.measure == Measure.BEDTIME_OFF }, others = emptyList())
+    ComparedCard(R.string.traxk_sleep_cmp_title) {
+        PeriodsCompared(bedtime, Periods.WEEKS)
+        if (bedtime.told.isNotEmpty()) Text(stringResource(R.string.phase9_routine_caveat), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+    }
+}
+
+/**
+ * The months that a [month] of sleep can be held against, by all the [days] there are: the three nearest before it with nights enough, and the same one of the
+ * year before, for what goes by the season. The [unusual] days don't count.
+ */
+internal fun monthsBefore(month: YearMonth, days: List<SleepDays.Day<HealthStore.Sleep>>, unusual: Set<Long>): List<YearMonth> {
+    val nights = days.filter { !it.main.nap && it.date.toEpochDay() !in unusual }.groupingBy { YearMonth.from(it.date) }.eachCount()
+    val enough = nights.filterValues { it >= Habits.MIN_OF_PERIOD }.keys
+    return (enough.filter { it < month }.sortedDescending().take(NEAREST_MONTHS) + month.minusYears(1)).filter { it in enough }.distinct()
+}
+
+/**
+ * What a [month] has more or less of than [other], the one chosen of the [others] it can be held against. [found] says of which of them it is: until the chosen
+ * one is read, that is the one before it.
+ */
+@Composable
+internal fun OtherMonthCard(month: YearMonth, others: List<YearMonth>, other: YearMonth, found: Pair<YearMonth, Habits.Found>?, onChoose: (YearMonth) -> Unit) {
+    ComparedCard(R.string.traxk_sleep_month_title) {
+        if (others.size > 1) ChoicePills(others.map { it to it.named(inside = false) }, other, onSelect = onChoose)
+        found?.let { (before, what) -> PeriodsCompared(what, Periods.MONTHS, month.named(inside = true), before.named(inside = true)) }
+        HowCompared(Periods.MONTHS)
+    }
+}
+
+/** With its year where that isn't this one. */
+@Composable
+private fun YearMonth.named(inside: Boolean): String = monthName(atDay(1), inside, year = year != currentDate().year)
 
 /** The nights with each habit beside those without it: what differs, how surely, and what else could explain it (ideas 038, 039 & 040). [slept] is by the day. */
 @Composable
@@ -108,7 +135,7 @@ internal fun HabitsCard(found: Map<String, Habits.Found>, slept: Map<Long, Int?>
             HabitChips(R.string.traxk_exp_differs_not.takeIf { apart }, others, shown) { chosen = it }
             HabitNights(shown, found.getValue(shown), slept, onDiscoveries)
         }
-        if ((differ + others).all { it in NightHabits.AUTOMATIC }) Text(stringResource(R.string.traxk_exp_diary), style = Omb.text.rowSub, color = c.textSecondary)
+        if ((differ + others).all { it in NightHabits.AUTOMATIC || it == NightHabits.RESTED }) Text(stringResource(R.string.traxk_exp_diary), style = Omb.text.rowSub, color = c.textSecondary)
     }
 }
 
@@ -122,6 +149,31 @@ private fun ComparedCard(@StringRes title: Int, content: @Composable ColumnScope
         content()
     }
 }
+
+/** What [found] tells of two periods, in the [words] for them. The [names] that each has of its own go where the words have a place for them. */
+@Composable
+private fun PeriodsCompared(found: Habits.Found, words: Periods, vararg names: String) {
+    val c = Omb.colors
+    val nights = listOf(found.with, found.without).map { counted(R.plurals.count_nights, it.size) }
+    Text(stringResource(words.counts, nights[0], nights[1], *names), style = Omb.text.rowSub, color = c.textSecondary)
+    when {
+        minOf(found.with.size, found.without.size) < Habits.MIN_OF_PERIOD -> {
+            val needed = counted(R.plurals.count_nights, Habits.MIN_OF_PERIOD)
+            Text(stringResource(R.string.traxk_sleep_cmp_need_more, needed), style = Omb.text.rowSub, color = c.textSecondary)
+        }
+        found.differences.isEmpty() -> Text(stringResource(R.string.traxk_sleep_cmp_other_days), style = Omb.text.rowSub, color = c.textSecondary)
+        else -> Differences(found, words.pair, words.none, R.string.traxk_sleep_cmp_unknown, *names)
+    }
+    // When they began is one of the numbers compared.
+    val others = found.others.filterNot { it.habit == NightHabits.LATE_BED }
+    if (found.told.isNotEmpty()) Others(R.string.traxk_sleep_cmp_confounders, words.other, others, *names)
+}
+
+@Composable
+private fun HowCompared(words: Periods) = Explain(
+    stringResource(words.how), stringResource(R.string.traxk_sleep_cmp_how_off),
+    stringResource(R.string.traxk_exp_how_stages), stringResource(R.string.traxk_exp_how_sure),
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -175,29 +227,29 @@ private fun amounts(habit: String, more: Int, less: Int): String? = when (habit)
     else -> null
 }
 
-/** What is told, or that there is [none] of it, and then what is alike and what the nights can't tell. [pair] says what each side had. */
+/** What is told, or that there is [none] of it, and then what is alike and what the nights can't tell. [pair] says what each side had, by the [names] of the two. */
 @Composable
-private fun Differences(found: Habits.Found, @StringRes pair: Int, @StringRes none: Int, @StringRes unknown: Int) {
+private fun Differences(found: Habits.Found, @StringRes pair: Int, @StringRes none: Int, @StringRes unknown: Int, vararg names: String) {
     if (found.told.isEmpty()) Text(stringResource(none), style = Omb.text.body, color = Omb.colors.text)
-    found.told.forEach { ToldDifference(it, pair) }
+    found.told.forEach { ToldDifference(it, pair, *names) }
     Measures(R.string.traxk_exp_alike, found, Answer.ALIKE)
     Measures(unknown, found, Answer.UNKNOWN)
 }
 
-/** What else sets the two sides apart, each on a [line] of its own under [title]. */
+/** What else sets the two sides apart, each on a [line] of its own under [title], by the [names] of the two. */
 @Composable
-private fun Others(@StringRes title: Int, @StringRes line: Int, others: List<Habits.Other>) {
+private fun Others(@StringRes title: Int, @StringRes line: Int, others: List<Habits.Other>, vararg names: String) {
     if (others.isEmpty()) return
     Text(stringResource(title), style = Omb.text.rowSub, color = Omb.colors.text)
     others.take(MOST_OTHERS).forEach {
         val shares = listOf(it.with, it.without).map { share -> (share * 100).roundToInt() }
-        Text(stringResource(line, habitName(it.habit).firstInText(), shares[0], shares[1]), style = Omb.text.meta, color = Omb.colors.textSecondary)
+        Text(stringResource(line, habitName(it.habit).firstInText(), shares[0], shares[1], *names), style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
 }
 
 /** "Tempo de sono: 40 min a menos", with what each side had, and between what the difference should be. The numbers written add up. */
 @Composable
-private fun ToldDifference(difference: Habits.Difference, @StringRes pair: Int) {
+private fun ToldDifference(difference: Habits.Difference, @StringRes pair: Int, vararg names: String) {
     val measure = difference.measure
     val by = measure.inUnits(difference.by.value)
     val with = measure.inUnits(difference.with)
@@ -210,7 +262,7 @@ private fun ToldDifference(difference: Habits.Difference, @StringRes pair: Int) 
     val (least, most) = listOf(difference.by.low, difference.by.high).map { abs(measure.inUnits(it)).coerceAtLeast(1) }.sorted()
     Column(Modifier.fillMaxWidth().saidAsOne()) {
         Text(stringResource(phrase, stringResource(measure.label()), written(measure, abs(by))), style = Omb.text.body, color = Omb.colors.text)
-        val sides = stringResource(pair, moment(measure, with), moment(measure, with - by))
+        val sides = stringResource(pair, moment(measure, with), moment(measure, with - by), *names)
         val margin = stringResource(R.string.traxk_exp_margin, rangeText(written(measure, least), written(measure, most)))
         WholeText("$sides $margin", style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
@@ -232,6 +284,20 @@ private fun UsedNights(title: String, days: List<Long>, slept: Map<Long, Int?>) 
     if (lines.isNotEmpty()) WholeLines(lines.joinToString("\n"), Omb.text.meta, Omb.colors.textSecondary)
 }
 
+/** What is said of two periods: the nights of each, what each had, the [other] things that were in so many of them, that [none] differ, and [how] they are compared. */
+private enum class Periods(@StringRes val counts: Int, @StringRes val pair: Int, @StringRes val other: Int, @StringRes val none: Int, @StringRes val how: Int) {
+    WEEKS(
+        R.string.traxk_sleep_cmp_counts, R.string.traxk_sleep_cmp_pair, R.string.traxk_sleep_cmp_confounder, R.string.traxk_sleep_cmp_none,
+        R.string.traxk_sleep_cmp_how_kind,
+    ),
+
+    /** Each by its name. */
+    MONTHS(
+        R.string.traxk_sleep_month_counts, R.string.traxk_sleep_month_pair, R.string.traxk_sleep_month_other, R.string.traxk_sleep_month_none,
+        R.string.traxk_sleep_month_how_kind,
+    ),
+}
+
 /** What the two groups of nights are called: one [first], the other [second]. */
 private enum class Groups(
     @StringRes val counts: Int, @StringRes val needed: Int, @StringRes val pair: Int, @StringRes val other: Int, @StringRes val first: Int, @StringRes val second: Int,
@@ -248,6 +314,10 @@ private enum class Groups(
         R.string.traxk_exp_counts_later, R.string.traxk_exp_need_more_groups, R.string.traxk_exp_pair_later, R.string.traxk_exp_confounder_later,
         R.string.traxk_exp_nights_later, R.string.traxk_exp_nights_earlier,
     ),
+    RESTED(
+        R.string.traxk_exp_counts_rested, R.string.traxk_exp_need_more_groups, R.string.traxk_exp_pair_rested, R.string.traxk_exp_confounder_rested,
+        R.string.traxk_exp_nights_rested, R.string.traxk_exp_nights_tired,
+    ),
 }
 
 /** What is said of a habit: its [name], if the diary has none for it, the [source] of what is known of it and [how] its nights are told apart. */
@@ -263,6 +333,7 @@ private val WORDS = mapOf(
     NightHabits.STRESS to Words(R.string.traxk_exp_stress, Groups.MORE, how = listOf(R.string.traxk_exp_how_thirds, R.string.traxk_exp_how_stress)),
     NightHabits.LATE_BED to Words(R.string.traxk_exp_late_bed, Groups.LATER, how = listOf(R.string.traxk_exp_how_thirds)),
     NightHabits.CPAP to Words(R.string.traxk_exp_cpap, source = R.string.traxk_exp_cpap_note),
+    NightHabits.RESTED to Words(R.string.traxk_exp_rested, Groups.RESTED, source = R.string.traxk_exp_rested_note),
 )
 
 /** Nearly one thing: a run is a workout and has many steps. Any of them always goes along with the others, and explains none. */

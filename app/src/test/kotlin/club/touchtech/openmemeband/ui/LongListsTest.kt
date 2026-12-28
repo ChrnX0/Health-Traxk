@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
+import club.touchtech.openmemeband.protocol.omron.BodyReading
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.protocol.omron.OmronRecord
 import club.touchtech.openmemeband.protocol.omron.PressureReading
@@ -180,6 +181,23 @@ class LongListsTest : RealApp() {
         scroll(-100_000)
         // A row has its hour before the figure that it ends in. The cards over the rows have figures too.
         assertMadeAFewAtATime((100 until 100 + pressures).map { "$it/80 mmHg" }) { texts().mapNotNull { Regex("\\d\\d:00 .*?(\\d+/80 mmHg)$").find(it)?.groupValues?.get(1) } }
+    }
+
+    @Test
+    fun `four months of weighings beside their trend`() {
+        val days = 120
+        // Each heavier by a tenth of a kilo than the one after it, which tells them apart.
+        val readings = (0 until days).map { BodyReading(LocalDate.now().minusDays(1L + it).atTime(7, 0), 80 + it / 10.0, 30.0, null, null, null, null, number = it) }
+        store.putOmron(readings.reversed().mapIndexed { place, it -> OmronRecord(place, byteArrayOf(1), it) }, OmronOwner("5f1c09aa", 0), zone)
+        go(Route.OtherAppMetric("weight"))
+        tap("1 ano")
+        repeat((days - 1) / 30) {
+            down {}
+            tap("Mostrar mais")
+        }
+        scroll(-100_000)
+        val row = Regex("07:00.*?(\\d+,\\d kg)$")
+        assertMadeAFewAtATime((0 until days).map { "${80 + it / 10},${it % 10} kg" }) { texts().mapNotNull { row.find(it)?.groupValues?.get(1) } }
     }
 
     private fun sessionOf(place: Int) = LocalDate.now().minusDays(place + 1L).atTime(18, 0).atZone(zone).toEpochSecond()
