@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.ui.control.OnlyOnBand
 import club.touchtech.openmemeband.ui.control.WristMenu
@@ -148,6 +149,8 @@ class OnlyOnBandTest : RealUse() {
         assertTrue(await { app.bandManager.connection.isReady })
         settle(1500)
         assertFalse("${texts()}", asks())
+        // The app has let go of its band, so nothing in it ends this connection.
+        band.disconnect(LinkState.Idle)
     }
 
     @Test
