@@ -28,6 +28,8 @@ WALK = "com.healthtraxk.walk"
 CODE = "club.touchtech.openmemeband"
 # What the app asks for again on purpose: a password, a pairing under way. And a page beside the app's own, which its icon closes.
 FORGETS = {"Entrar no myAir", "Parear a balança", "Parear o medidor", "Como o Health-Traxk usa dados de saúde"}
+# Where what was typed is a secret: Android would write it down.
+SECRETS = {"Conectar à pulseira"}
 
 # How people set a phone: letters and everything else as large as Android makes them, on its side and dark, or a tablet.
 LOOKS = {
@@ -176,7 +178,7 @@ def walked(phone, given, look):
         broke = works(phone, given.out)
         after = nights(stored(phone, folder))
         print(f"nights: {before} before, {after} after", flush=True)
-    forgot = [line for line in said if line.startswith("NOT KEPT ") and re.sub("^NOT KEPT (what was typed on )?", "", line).split(" | ")[0] not in FORGETS]
+    forgot = [line for line in said if line.startswith("NOT KEPT ") and line.removeprefix("NOT KEPT ").split(" | ")[0] not in FORGETS | {f"what was typed on {page}" for page in FORGETS | SECRETS}]
     for line in forgot:
         print("\nTHE APP FORGOT, once Android had closed it:", line.removeprefix("NOT KEPT "), flush=True)
     for one in broke:

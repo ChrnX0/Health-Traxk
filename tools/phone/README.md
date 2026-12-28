@@ -24,13 +24,13 @@ python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills
 
 - `PAGE 12 Saúde <- Hoje > Saúde`: a página 12, e o caminho até ela.
 - `CLOSED …`: o app fechou depois do último toque do caminho. O motivo vem no fim, depois de `THE APP CLOSED`, com os arquivos e linhas do código se ele receber o mapa daquele APK (`--mapping mapping.txt`): fica no artefato `mapping` da conferência, e em `mapping.txt.gz` na release do commit.
-- `KEPT … | 24 of 26 texts | not: …`: o Android fechou o app naquela página e ele voltou nela, com 24 dos 26 textos que estavam à vista. `CHANGED` diz que voltou com menos da metade: em outro dia, em outro lugar da página ou sem o que estava aberto. O que veio no lugar está depois de `but:`. Não faz falhar, porque uma lista pode ter andado.
+- `KEPT … | 24 of 26 texts | not: …`: o Android fechou o app naquela página e ele voltou nela, com 24 dos 26 textos que estavam à vista. `CHANGED` diz que voltou com menos da metade: em outro dia ou sem o que estava aberto. O que veio no lugar está depois de `but:`. `MOVED … | by -817` diz que voltou com os textos, mas em outra altura: 817 pontos mais para cima, o dobro do que uma linha maior empurraria. Os dois só informam.
 - `NOT KEPT … | is …`: o app voltou em outra página, ou sem o que foi escrito num campo. Faz a passagem diária falhar, menos no que é de propósito, que está em `FORGETS` no `walk.py`. Com um menu aberto o Android não fecha o app: o menu some sempre, e só a página de baixo volta.
 - `OUTSIDE …`: o toque abriu outro app. Ele volta sozinho.
 - `NOT found again`: o botão que levava a uma página mudou de nome ou sumiu depois de outros toques.
 - `the next day, …: 3 works asked for, 2 begun`: já no dia seguinte, quantos trabalhos o app tinha deixado para depois e quantos rodaram. As linhas de baixo dizem como cada um terminou.
 
-O nome de uma página é o que o leitor de tela diz quando ela abre; o de uma janela, o título dela. Um número, uma data ou um valor não a tornam outra: `kind()` em `Walk.java` tira isso do nome.
+O nome de uma página é o que o leitor de tela diz quando ela abre. O de uma janela é o título dela, ou as primeiras palavras, vistos quando ela abriu: ao rolar, o título sai da tela. Um número, uma data ou um valor não a tornam outra: `kind()` em `Walk.java` tira isso do nome.
 
 ## O que ele não vê
 
