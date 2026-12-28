@@ -47,6 +47,11 @@ public class Walk extends Hand {
             + "|janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro"
             + "|january|february|march|april|june|july|august|september|october|november|december|hoje|ontem|amanhã|today|yesterday|tomorrow"
             + "|(?:seg|ter|qua|qui|sex|sáb|dom|mon|tue|wed|thu|fri|sat|sun|jan|fev|feb|mar|abr|apr|mai|may|jun|jul|ago|aug|set|sep|out|oct|nov|dez|dec)\\b\\.?)";
+    /** What the app says while it is at something that ends by itself, such as reading what the band has or putting an app on it. */
+    private static final String BUSY = "(?iu)(abrindo|aguardando|buscando|calculando|conectando|consultando|enviando|esperando|gravando|importando|instalando|lendo"
+            + "|preparando|procurando|salvando|sincronizando|verificando)\\b.*";
+    /** How long the walk waits for it. */
+    private static final long BUSY_MS = 20_000;
     /** What it writes in a field: right where a number is asked for too. */
     private static final String TYPED = "7";
     private static final int DEEPEST = 7;
@@ -288,12 +293,15 @@ public class Walk extends Hand {
     /** Android closes the app while it isn't in front, as it does for want of memory, and the person comes back to it. */
     private int killed(String here, int depth, List<String> path) throws Exception {
         if (where() != depth || menu()) return depth;
-        // What the last press asked for may still be on its way.
+        // What the last press asked for may still be on its way, and what the app is at ends with it: an app only half on the band.
         still(1, 0);
+        for (long late = SystemClock.elapsedRealtime() + BUSY_MS; busy() && SystemClock.elapsedRealtime() < late; calm()) SystemClock.sleep(500);
         boolean typed = type();
         // What the last press asked for may come only now, such as the phone's own page where a file is chosen.
         if (where() != depth) return back(depth);
+        boolean busy = busy();
         List<String> had = seen();
+        had.removeIf(text -> text.matches(BUSY));
         Map<String, Integer> stood = places();
         String began = first();
         Bitmap before = ui.takeScreenshot();
@@ -321,7 +329,8 @@ public class Walk extends Hand {
         int at = where();
         if (at == depth) {
             kept++;
-            if (!compare(here, had, stood, typed, path)) both(before);
+            // What was still going on had its place on the page, and says nothing of where the page is.
+            if (!compare(here, had, busy ? Map.of() : stood, typed, path)) both(before);
             return depth;
         }
         notKept++;
@@ -350,37 +359,57 @@ public class Walk extends Hand {
         say("  its pictures: " + name);
     }
 
-    /** Says what of the page came back other than it was: its place, its day, what was written on it. Gives back whether it is the same. */
+    /** Whether the page says that the app is at something. */
+    private boolean busy() {
+        for (String text : seen()) if (text.matches(BUSY)) return true;
+        return false;
+    }
+
+    /** What of the page in front is other than it was: its place, its day, what was written on it. */
+    private final class Difference {
+        final List<String> gone, came = seen();
+        final int by;
+        final boolean forgot, other, elsewhere;
+
+        Difference(List<String> had, Map<String, Integer> stood, boolean typed) {
+            gone = new ArrayList<>(had);
+            came.forEach(gone::remove);
+            had.forEach(came::remove);
+            forgot = typed && gone.contains(TYPED);
+            // A time that went on or a list one row further is no other page.
+            other = gone.size() * 2 > had.size();
+            by = by(stood, places());
+            // A line that is a little longer now pushes those under it down.
+            elsewhere = Math.abs(by) > screen().height() / 20;
+        }
+
+        boolean matters() {
+            return forgot || other || elsewhere;
+        }
+    }
+
+    /** Says how the page came back. Gives back whether it is the same. */
     private boolean compare(String here, List<String> had, Map<String, Integer> stood, boolean typed, List<String> path) {
-        List<String> gone = new ArrayList<>();
-        // What the page reads from storage comes some moments after it.
-        for (int wait = 0, same = 0; wait < 10 && same < 3; wait++) {
-            int before = gone.size();
-            gone.clear();
-            gone.addAll(had);
-            seen().forEach(gone::remove);
-            if (gone.isEmpty()) break;
-            same = gone.size() == before ? same + 1 : 0;
+        long began = SystemClock.elapsedRealtime();
+        Difference now = new Difference(had, stood, typed);
+        // What the page reads from storage comes some moments after it. What it reads from the band comes only once the app has reached the band again.
+        for (int same = 0; now.matters() ? SystemClock.elapsedRealtime() - began < BUSY_MS : same < 3 && !now.gone.isEmpty(); ) {
             SystemClock.sleep(200);
             calm();
+            int before = now.gone.size();
+            now = new Difference(had, stood, typed);
+            same = now.gone.size() == before ? same + 1 : 0;
         }
-        boolean forgot = typed && gone.contains(TYPED);
-        if (forgot) {
+        if (now.forgot) {
             notKept++;
             say("NOT KEPT what was typed on " + here + " <- " + String.join(" > ", path));
         }
-        // A time that went on or a list one row further is no other page.
-        boolean other = gone.size() * 2 > had.size();
-        if (other) changed++;
-        int by = by(stood, places());
-        // A line that is a little longer now pushes those under it down.
-        boolean elsewhere = Math.abs(by) > screen().height() / 20;
-        if (elsewhere) moved++;
-        List<String> came = seen();
-        had.forEach(came::remove);
-        say((other ? "CHANGED " : elsewhere ? "MOVED " : "KEPT ") + here + " | " + (had.size() - gone.size()) + " of " + had.size() + " texts" + (elsewhere ? " | by " + by : "")
-                + some(" | not: ", gone) + (other ? some(" | but: ", came) : ""));
-        return !other && !elsewhere && !forgot;
+        if (now.other) changed++;
+        if (now.elsewhere) moved++;
+        say((now.other ? "CHANGED " : now.elsewhere ? "MOVED " : "KEPT ") + here + " | " + (had.size() - now.gone.size()) + " of " + had.size() + " texts"
+                + (now.elsewhere ? " | by " + now.by : "") + some(" | not: ", now.gone) + (now.other ? some(" | but: ", now.came) : "")
+                + String.format(Locale.ROOT, " | after %.1f s", (SystemClock.elapsedRealtime() - began) / 1000.0));
+        return !now.matters();
     }
 
     /** Where each text in view stands. One that is there twice says nothing of where the page is. */
