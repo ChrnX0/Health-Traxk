@@ -52,10 +52,12 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
     private val asked = HashMap<String, ChangesTokenRequest>()
 
     /**
-     * The only workout there, with how hard it was and the loads of its sets too. Google's fake client loses both without a word, and so does the
+     * The workouts there, with how hard each was and the loads of its sets too. Google's fake client loses both without a word, and so does the
      * Health Connect of a phone without this feature.
      */
-    suspend fun onlyWorkout(): ExerciseSessionRecord = there<ExerciseSessionRecord>().single().let { handed[it.metadata.clientRecordId] ?: it }
+    suspend fun workouts(): List<ExerciseSessionRecord> = there<ExerciseSessionRecord>().map { handed[it.metadata.clientRecordId] ?: it }
+
+    suspend fun onlyWorkout(): ExerciseSessionRecord = workouts().single()
 
     private fun keep(records: List<Record>) = records.filterIsInstance<ExerciseSessionRecord>().forEach {
         val name = it.metadata.clientRecordId
