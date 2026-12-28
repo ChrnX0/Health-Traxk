@@ -99,10 +99,9 @@ internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
     val reading by produceState<Boolean?>(null, enabled, tick) { value = health.readsOthers() }
     // Whether this page has had them read. The first time takes a while, and until it ends nobody knows whether there is anything.
     val looked by produceState(false, reading) {
-        if (reading == true) {
-            health.readOthers().join()
-            value = true
-        }
+        val reads = reading ?: return@produceState
+        health.readOthers().join()
+        value = reads
     }
     var erasing by rememberSaveable { mutableStateOf(false) }
     PushedScreen(

@@ -578,7 +578,7 @@ internal fun ScheduleTimesSheet(which: ScheduleSheet, features: FeaturesViewMode
                         stringResource(R.string.set_try_again),
                     ) { features.retrySetting(kind) }
                     BandValueState.REFUSED -> RefusedRow { features.retrySetting(kind) }
-                    BandValueState.READING, BandValueState.CONNECTING -> BandStateRow(BandState.LOADING, stringResource(R.string.set_reading), null, null) {}
+                    BandValueState.READING -> BandStateRow(BandState.LOADING, stringResource(R.string.set_reading), null, null) {}
                     else -> ConnectFirstRow()
                 }
             }
