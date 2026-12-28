@@ -18,6 +18,7 @@ import androidx.health.connect.client.testing.FakePermissionController
 import androidx.health.connect.client.time.TimeRangeFilter
 import java.time.Instant
 import kotlin.reflect.KClass
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import org.robolectric.RuntimeEnvironment
@@ -39,6 +40,9 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
 
     /** The app is closed, without a service of its own and the permission for that. Android then answers only who asks for nothing but its own records. */
     var closed = false
+
+    /** It takes every question and answers none, as one that is busy with something else. Whoever asked may still give up. */
+    var silent = false
 
     /** The most places of routes that came back in one answer, which the app had to have room for at once. */
     var mostPlaces = 0
@@ -74,7 +78,10 @@ internal class FakeHealthConnect(override var installation: String = "phone") : 
     private suspend fun <T> answered(answer: T): T = answer.also { currentCoroutineContext().ensureActive() }
 
     private val answers = object : HealthConnectClient by fake {
-        private fun reads() = onCall(Call(writes = false))
+        private suspend fun reads() {
+            onCall(Call(writes = false))
+            if (silent) awaitCancellation()
+        }
 
         override suspend fun insertRecords(records: List<Record>): InsertRecordsResponse {
             onCall(Call(writes = true, sends = records.mapNotNull { it.metadata.clientRecordId }))

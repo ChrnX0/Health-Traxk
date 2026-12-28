@@ -168,6 +168,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     private fun <T : Any> StateFlow<T?>.kept(): StateFlow<T?> = filterNotNull().stateIn(scope, SharingStarted.Eagerly, null)
 
     val health = HealthHub(context, connection, scope)
+    internal val pressureWeek = PressureReminder(context, scope, health, notifications)
     val traxk = TraxkBandApp(context, bandApps, scope, health.store, health.syncer.completedWithData) { health.syncer.sync(background = true, minGapMillis = TRAXK_SYNC_GAP_MS) }
     private val sleepToBand = SleepBandWriter(connection, health.store)
     internal val recordsToBand = RecordsBandWriter(context, connection, health.store)

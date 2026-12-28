@@ -28,6 +28,7 @@ object RouteRequest {
     const val LIFE_MODE = "club.touchtech.openmemeband.OPEN_LIFE_MODE"
     const val DISCOVERIES = "club.touchtech.openmemeband.OPEN_DISCOVERIES"
     const val DRIVE_BACKUP = "club.touchtech.openmemeband.OPEN_DRIVE_BACKUP"
+    const val PRESSURE = "club.touchtech.openmemeband.OPEN_PRESSURE"
 
     /** With [HEART] or [SLEEP]: the day to open, in days since 1970. One that can't be is left out. */
     private const val DAY = "club.touchtech.openmemeband.DAY"
