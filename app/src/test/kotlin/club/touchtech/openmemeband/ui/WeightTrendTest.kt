@@ -259,6 +259,20 @@ class WeightTrendTest : RealWeight() {
         assertEquals(0.276f, (end - fat.left) / fat.width, 0.01f)
     }
 
+    /** At the end of the row they left the words half of it, and "sem mudança clara desde 29 nov." took three lines. */
+    @Test
+    fun `with large text the kilos of a part stand on the line of its name`() {
+        kept(losing(0L..45L) { 27 + it / 15.0 })
+        open("pt-rBR", height = 9_000, fontScale = 1.5f)
+        go(Route.OtherAppMetric("weight"))
+        assertSees("Gordura e massa magra")
+        for ((name, kilos, share) in listOf(Triple("Gordura", "22,3 kg", "27,6% do peso"), Triple("Massa magra", "58,6 kg", "72,4% do peso"))) {
+            val (title, figure) = listOf(name, kilos).map { text -> parts().single { words(it) == text }.boundsInRoot }
+            assertTrue("$kilos at ${figure.center.y}, $name at $title", figure.center.y in title.top..title.bottom && figure.left > title.right)
+            assertTrue("what is said of $name begins beside $kilos", parts().first { share in words(it) }.boundsInRoot.top >= maxOf(title.bottom, figure.bottom) - 1)
+        }
+    }
+
     @Test
     fun `with no two weeks of fat there are the parts and nothing of a change`() {
         kept(weighed(20, 82.0), weighed(1, 80.0, 27.0))

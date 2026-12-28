@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.activity.ScaleTrend
+import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
@@ -39,6 +40,7 @@ import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.card
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rowItems
 import club.touchtech.openmemeband.ui.components.saidAsOne
@@ -118,7 +120,7 @@ internal fun ScaleScreen(kind: String, health: HealthViewModel = viewModel()) {
             rowItems(seen.places.take(shown), key = { "weighing-${mine.rows[it].uid}" }, gap = CARD_GAP) { i ->
                 val row = mine.rows[i]
                 val about = listOfNotNull(if (app == TOGETHER) otherAppName(row.app) else null, notes(mine, i)).joinToString(DOT).ifEmpty { null }
-                FigureRow(dateText(row, zone), about, externalText(kind, row.value, null), Omb.text.rowTitle)
+                FigureRow(dateText(row, zone), about, externalText(kind, row.value, null))
             }
             if (seen.places.size > shown) card("more") { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }, Modifier.fillMaxWidth(), style = PillStyle.TONAL) }
         }
@@ -223,17 +225,16 @@ private fun PartsCard(parts: ScaleTrend.Parts, change: ScaleTrend.PartsChange?) 
     if (change != null) BodyNote(stringResource(R.string.wt_parts_margin, told(WEIGHT, change.fatMargin), told(WEIGHT, change.leanMargin)))
 }
 
-/** "Fat", "27.6% of the weight · −2.9 kg since Nov 12" and, at the end, "22.3 kg". */
+/** "Fat", "27.6% of the weight · −2.9 kg since Nov 12" and "22.3 kg", at the end of the row or, with large text, of its first line. */
 @Composable
 private fun PartLine(color: Color, name: String, kilos: Double, percent: Double, since: LocalDate?, changed: Double?) =
     Row(Modifier.fillMaxWidth().saidAsOne(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Swatch(color)
-        TextWithSide(
-            Modifier.weight(1f), below = 0.dp,
-            side = { Text(told(WEIGHT, kilos), style = Omb.text.figureS.copy(fontSize = 18.sp), color = Omb.colors.text) },
-        ) {
+        val title = @Composable { WholeText(name, style = Omb.text.rowTitle, color = Omb.colors.text) }
+        val figure = @Composable { Text(told(WEIGHT, kilos), style = Omb.text.figureS.copy(fontSize = 18.sp), color = Omb.colors.text) }
+        TextWithSide(Modifier.weight(1f), below = 0.dp, side = { if (!largeText) figure() }) {
             Column {
-                WholeText(name, style = Omb.text.rowTitle, color = Omb.colors.text)
+                if (largeText) BothEnds(start = title, end = figure) else title()
                 val change = since?.let { day ->
                     if (changed != null) stringResource(R.string.hcx_change, signed(changed), shortDate(day)) else stringResource(R.string.wt_same_since, shortDate(day))
                 }
