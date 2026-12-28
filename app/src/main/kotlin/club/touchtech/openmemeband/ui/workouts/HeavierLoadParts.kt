@@ -1,25 +1,23 @@
 package club.touchtech.openmemeband.ui.workouts
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.RepGoalsStore
 import club.touchtech.openmemeband.protocol.activity.HeavierLoad
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
-import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.rangeText
 import kotlinx.coroutines.Dispatchers
@@ -66,8 +64,7 @@ internal fun RepGoalRow(goal: Int?, known: Boolean, onOpen: () -> Unit) = NavRow
 internal fun RepGoalSheet(name: String, goal: Int?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     OmbSheet(onDismiss) {
-        WholeText(name, style = Omb.text.sheetTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
-        Text(stringResource(R.string.heavier_ask), style = Omb.text.body, color = Omb.colors.textSecondary)
+        SheetHead(name, stringResource(R.string.heavier_ask))
         // One that came in a backup may be none of those offered.
         val offered = (HeavierLoad.GOALS + listOfNotNull(goal)).distinct().sorted()
         ChoicePills(listOf<Pair<Int?, String>>(null to stringResource(R.string.heavier_no_goal)) + offered.map { it to it.toString() }, goal) {

@@ -78,6 +78,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.WholeText
@@ -91,6 +92,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.ribbon.RibbonLegend
+import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.Instant
@@ -323,9 +325,9 @@ internal fun NewTodayTab(
     if (picking) PickDateDialog(day, onPick = health::showDay, onDismiss = { picking = false }, latest = today)
     if (legend) {
         OmbSheet(onDismiss = { legend = false }) {
-            Text(stringResource(R.string.ribbon_legend_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+            SheetHead(stringResource(R.string.ribbon_legend_title))
             RibbonLegend()
-            Text(stringResource(R.string.day_legend_ahead), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            BodyNote(stringResource(R.string.day_legend_ahead))
         }
     }
 }

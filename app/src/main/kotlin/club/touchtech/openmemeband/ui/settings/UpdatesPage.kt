@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -71,7 +72,7 @@ internal fun UpdatesPage() {
                         // No switching mid-download or mid-install.
                         enabled = state !is UpdateState.Downloading && state !is UpdateState.Installing,
                     ) { updater.setChannel(it) }
-                    Footnote(stringResource(if (channel == UpdateChannel.NIGHTLY) R.string.upd_note_nightly else R.string.upd_note_stable))
+                    BodyNote(stringResource(if (channel == UpdateChannel.NIGHTLY) R.string.upd_note_nightly else R.string.upd_note_stable))
                 }
                 Footnote(stringResource(R.string.upd_note_switch))
             }

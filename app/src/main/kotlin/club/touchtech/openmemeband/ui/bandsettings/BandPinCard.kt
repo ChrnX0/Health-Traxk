@@ -28,12 +28,15 @@ import club.touchtech.openmemeband.protocol.features.BandPin
 import club.touchtech.openmemeband.protocol.features.OffWristLock
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.BandCard
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.NumbersOnly
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SecretField
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.components.saidWhenChanged
 import club.touchtech.openmemeband.ui.control.AnswerText
@@ -118,34 +121,25 @@ private fun PinSheet(edit: PinEdit, lock: OffWristLock?, connected: Boolean, rec
     val waiting = records.pinOnItsWay
     val same = pin.text.contentEquals(again.text)
     OmbSheet(onDismiss = close) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(edit.button), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            BodyNote(stringResource(R.string.pin_sheet_help))
-            SecretField(stringResource(R.string.pin_field), pin, enabled = !waiting, change = DIGITS, keyboard = keypad(ImeAction.Next))
-            SecretField(
-                stringResource(R.string.pin_field_again), again, enabled = !waiting, change = DIGITS, keyboard = keypad(ImeAction.Done),
-                // Said once as much as the first was typed, or it would be there from the first digit on.
-                error = if (again.text.length >= pin.text.length && !same) stringResource(R.string.pin_differ) else null,
-            )
-            // One place for what there is to know now, for a screen reader says a text that changes and not one that comes.
-            Column(Modifier.fillMaxWidth().saidAsOne().saidWhenChanged(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (own != null) StatusText(pinLine(own), Modifier.tellsEndOf(BandPins.KEY, vm))
-                if (!connected) {
-                    BodyNote(stringResource(R.string.band_not_connected), error = true)
-                } else if (lock == null) {
-                    BodyNote(stringResource(R.string.alerts_state_reading))
-                } else if (own == null) {
-                    BodyNote(stringResource(R.string.pin_sheet_kept))
-                }
+        SheetHead(stringResource(edit.button), stringResource(R.string.pin_sheet_help))
+        SecretField(stringResource(R.string.pin_field), pin, enabled = !waiting, change = DIGITS, keyboard = keypad(ImeAction.Next))
+        SecretField(
+            stringResource(R.string.pin_field_again), again, enabled = !waiting, change = DIGITS, keyboard = keypad(ImeAction.Done),
+            // Said once as much as the first was typed, or it would be there from the first digit on.
+            error = if (again.text.length >= pin.text.length && !same) stringResource(R.string.pin_differ) else null,
+        )
+        // One place for what there is to know now, for a screen reader says a text that changes and not one that comes.
+        Column(Modifier.fillMaxWidth().saidAsOne().saidWhenChanged(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (own != null) StatusText(pinLine(own), Modifier.tellsEndOf(BandPins.KEY, vm))
+            if (!connected) {
+                BodyNote(stringResource(R.string.band_not_connected), error = true)
+            } else if (lock == null) {
+                BodyNote(stringResource(R.string.alerts_state_reading))
+            } else if (own == null) {
+                BodyNote(stringResource(R.string.pin_sheet_kept))
             }
-            PillButton(
-                stringResource(edit.button),
-                { vm.setPin(pin.text) },
-                Modifier.fillMaxWidth(),
-                enabled = lock != null && !waiting && same && BandPin.isValid(pin.text),
-                large = true,
-            )
         }
+        SheetFoot(stringResource(edit.button), { vm.setPin(pin.text) }, enabled = lock != null && !waiting && same && BandPin.isValid(pin.text)) { Cancel(close) }
     }
 }
 

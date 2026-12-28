@@ -12,8 +12,10 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.fit.ExportFields
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
 
@@ -47,7 +49,7 @@ internal fun ExportPreviewSheet(
     val fields = ExportFields.of(kind, content)
     val absent = ExportFields.Field.entries.filter { it !in fields }
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.traxk_export_preview_title, format.name), style = Omb.text.sheetTitle, color = c.text)
+        SheetHead(stringResource(R.string.traxk_export_preview_title, format.name))
         val points = counted(R.plurals.traxk_route_preview_count, route.size)
         if (route.size > 1) {
             RouteDrawing(
@@ -73,16 +75,14 @@ internal fun ExportPreviewSheet(
             style = Omb.text.meta,
             color = c.textSecondary,
         )
-        PillButton(
+        SheetFoot(
             stringResource(R.string.workouts_share_as, format.name),
             {
                 onDismiss()
                 onShare()
             },
-            modifier = Modifier.fillMaxWidth(),
-            large = true,
             enabled = !empty,
-        )
+        ) { Cancel(onDismiss) }
     }
 }
 

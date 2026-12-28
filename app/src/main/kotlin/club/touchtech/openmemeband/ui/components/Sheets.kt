@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.components
 
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -22,14 +23,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -79,13 +82,62 @@ fun OmbSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit)
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberKeptScroll()).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
-                content = content,
-            )
+            ) {
+                CompositionLocalProvider(LocalOnSheet provides true) { content() }
+            }
             // Over the title: it takes no room, so nothing moves under the finger, and what a sheet has to press is mostly at the bottom.
             if (open.lastOrNull() === me) MessagesHost(messages, Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp))
         }
     }
 }
+
+/** Whether this stands on a sheet, whose texts begin with its cards. On a page they begin a little inside the edge of the cards: see [onPage]. */
+internal val LocalOnSheet = staticCompositionLocalOf { false }
+
+/** What a sheet begins with: its title, which a screen reader can go to, which one it is [about], and right under them the [notes] on what it is for. */
+@Composable
+fun SheetHead(title: String, vararg notes: String?, eyebrow: String? = null, about: String? = null) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    if (eyebrow != null) SheetLabel(eyebrow, Omb.colors.primary)
+    WholeText(title, style = Omb.text.sheetTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
+    if (about != null) WholeText(about, style = Omb.text.rowTitle, color = Omb.colors.text)
+    notes.forEach { if (it != null) WholeText(it, style = Omb.text.body, color = Omb.colors.textSecondary) }
+}
+
+/** The small capitals over a title. */
+@Composable
+internal fun SheetLabel(text: String, color: Color, modifier: Modifier = Modifier) =
+    WholeText(text.uppercase(), style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing), color = color, modifier = modifier)
+
+/**
+ * What a sheet ends with: the button for what it was opened, as wide as its cards, and under it the [Ways] out. One that saves or confirms has at least
+ * [Cancel]. The colour of one that [erases] says so.
+ */
+@Composable
+fun SheetFoot(
+    action: String, onAction: () -> Unit, enabled: Boolean = true, erases: Boolean = false, @DrawableRes icon: Int? = null, ways: (@Composable () -> Unit)? = null,
+) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val c = Omb.colors
+    PillButton(
+        action, onAction, Modifier.fillMaxWidth(), large = true, enabled = enabled, icon = icon,
+        container = if (erases) c.onRoseContainer else null, content = if (erases) c.roseContainer else null,
+    )
+    if (ways != null) Ways(ways)
+}
+
+/** What else can be done at the end of a sheet or of a page, each a [WayOut]: two to a line while the words of each fit in half of it. */
+@Composable
+fun Ways(ways: @Composable () -> Unit) = EvenColumns(most = 2, gap = 8.dp, stretch = true, whole = true) { ways() }
+
+@Composable
+fun WayOut(text: String, erases: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) =
+    PillButton(text, onClick, style = PillStyle.TEXT, enabled = enabled, content = if (erases) Omb.colors.onRoseContainer else null)
+
+@Composable
+fun Cancel(onCancel: () -> Unit) = WayOut(stringResource(R.string.cancel), onClick = onCancel)
+
+/** Goes before [Cancel]: under the thumb is the one that changes nothing. */
+@Composable
+fun Delete(onDelete: () -> Unit) = WayOut(stringResource(R.string.alarms_delete), erases = true, onClick = onDelete)
 
 /** What a permission sheet says. */
 data class PermissionSpec(
@@ -102,18 +154,14 @@ data class PermissionSpec(
     val laterLabel: String,
 )
 
-/** The body of a permission sheet; put it in an [OmbSheet]. */
+/** The body of a permission sheet, with what [more] there is to say before the buttons; put it in an [OmbSheet]. */
 @Composable
-fun PermissionSheetContent(spec: PermissionSpec, onAllow: () -> Unit, onLater: () -> Unit) {
+fun PermissionSheetContent(spec: PermissionSpec, onAllow: () -> Unit, onLater: () -> Unit, more: @Composable () -> Unit = {}) {
     val c = Omb.colors
     Box(Modifier.size(64.dp).clip(RoundedCornerShape(22.dp)).background(c.primaryContainer), contentAlignment = Alignment.Center) {
         Icon(painterResource(spec.icon), null, Modifier.size(30.dp), tint = c.onPrimaryContainer)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        WholeText(spec.eyebrow.uppercase(), style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing), color = c.primary)
-        Text(spec.title, style = Omb.text.sheetTitle, color = c.text)
-        Text(spec.body, style = Omb.text.body, color = c.textSecondary)
-    }
+    SheetHead(spec.title, spec.body, eyebrow = spec.eyebrow)
     if (spec.reasons.isNotEmpty()) {
         Column(
             Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
@@ -125,10 +173,8 @@ fun PermissionSheetContent(spec: PermissionSpec, onAllow: () -> Unit, onLater: (
         }
     }
     if (spec.privacy != null) PrivacyNote(spec.privacy)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PillButton(spec.allowLabel, onAllow, Modifier.fillMaxWidth(), large = true)
-        PillButton(spec.laterLabel, onLater, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
-    }
+    more()
+    SheetFoot(spec.allowLabel, onAllow) { WayOut(spec.laterLabel, onClick = onLater) }
 }
 
 /** A permission sheet: explains why, then hands over to the system prompt on Allow. */

@@ -55,6 +55,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.bubbleReach
@@ -215,7 +216,7 @@ private fun MeasureField(label: String, m: Measure, onClick: () -> Unit) {
 
 @Composable
 private fun MeasureSheet(selected: Measure, hasLight: Boolean, onDismiss: () -> Unit, onPick: (Measure) -> Unit) = OmbSheet(onDismiss) {
-    Text(stringResource(R.string.ux_explore_pick), style = Omb.text.sheetTitle, color = Omb.colors.text)
+    SheetHead(stringResource(R.string.ux_explore_pick))
     val (ofNight, ofDay) = Measure.entries.filter { hasLight || !it.ofLight }.partition { it.ofNight }
     for ((title, some) in listOf(R.string.explore_of_day to ofDay, R.string.explore_of_night to ofNight)) {
         SectionTitle(stringResource(title))

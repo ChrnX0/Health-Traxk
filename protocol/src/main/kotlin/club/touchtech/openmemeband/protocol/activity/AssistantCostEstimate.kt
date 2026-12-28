@@ -1,9 +1,10 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import kotlin.math.ceil
+
 /**
- * Rough local cost estimate (USD) for an outgoing AI query based on approximate character length
- * (~4 chars/token) and a static per-1M-token reference rate table. Always labeled as an estimate.
- * Idea 048: Pre-send cost estimate.
+ * The most that a question to an assistant may cost, in dollars, told before it is sent (idea 048): what is sent, counted by its letters, and the longest answer
+ * that the request allows. Always labelled as an estimate.
  */
 public object AssistantCostEstimate {
     public data class Rate(val inputPerMillionUsd: Double, val outputPerMillionUsd: Double)
@@ -14,25 +15,57 @@ public object AssistantCostEstimate {
         val estimatedUsd: Double,
     )
 
-    public fun rateFor(modelId: String): Rate? {
-        val m = modelId.lowercase()
-        return when {
-            m.startsWith("claude-sonnet") -> Rate(3.0, 15.0)
-            m.startsWith("claude-opus") -> Rate(15.0, 75.0)
-            m.startsWith("claude-haiku") -> Rate(0.8, 4.0)
-            m.startsWith("gemini-2.5-flash") -> Rate(0.3, 2.5)
-            m.startsWith("gemini-2.5-pro") -> Rate(1.25, 10.0)
-            m.startsWith("gpt-4.1-mini") -> Rate(0.4, 1.6)
-            m.startsWith("gpt-4.1") -> Rate(2.0, 8.0)
-            m.startsWith("grok-4") -> Rate(3.0, 15.0)
-            m.startsWith("sonar") -> Rate(1.0, 1.0)
-            else -> null
-        }
-    }
+    /** Data is mostly figures and marks, of which few go into one token. */
+    private const val LETTERS_IN_A_TOKEN = 2.5
 
-    public fun estimate(modelId: String, promptChars: Int, maxOutputTokens: Int = 1000): Estimate? {
+    /**
+     * By the pages of those who offer them, on 2026-12-28; Gemini 3.8 Flash as from the first day of 2027. One that isn't here has no estimate, which is better than the
+     * price of another. So has one that looks things up on the web: how many times it will, and pay for, nobody knows before.
+     */
+    private val rates = mapOf(
+        "claude-fable-5-2" to Rate(8.0, 40.0),
+        "claude-fable-5-1" to Rate(10.0, 50.0),
+        "claude-fable-5" to Rate(10.0, 50.0),
+        "claude-opus-5-6" to Rate(4.0, 20.0),
+        "claude-opus-5-5" to Rate(4.0, 20.0),
+        "claude-opus-5" to Rate(5.0, 25.0),
+        "claude-sonnet-5-6" to Rate(2.0, 10.0),
+        "claude-sonnet-5-5" to Rate(2.0, 10.0),
+        "claude-sonnet-5" to Rate(2.0, 10.0),
+        "claude-sonnet-4-6" to Rate(3.0, 15.0),
+        "claude-haiku-5-5" to Rate(0.1, 0.5),
+        "claude-haiku-4-5" to Rate(1.0, 5.0),
+        "gemini-4-carbon" to Rate(4.0, 20.0),
+        "gemini-4-neon" to Rate(3.0, 15.0),
+        "gemini-4-hydrogen" to Rate(1.5, 7.5),
+        "gemini-3.8-flash" to Rate(1.5, 7.5),
+        "gemini-3.1-pro-preview" to Rate(2.0, 12.0),
+        "gemini-3.5-flash-lite" to Rate(0.3, 2.5),
+        "gpt-6.3-astra" to Rate(8.0, 40.0),
+        "gpt-6.2-astra" to Rate(8.0, 40.0),
+        "gpt-6-astra" to Rate(10.0, 50.0),
+        "gpt-6.2-sol" to Rate(2.0, 10.0),
+        "gpt-6.1-sol" to Rate(2.0, 10.0),
+        "gpt-6-sol" to Rate(2.0, 10.0),
+        "gpt-6.1-terra" to Rate(1.0, 5.0),
+        "gpt-6-luna" to Rate(0.1, 0.5),
+        "gpt-5.6-sol" to Rate(5.0, 30.0),
+        "gpt-5.6-terra" to Rate(2.0, 12.0),
+        "gpt-5.6-luna" to Rate(0.2, 1.2),
+        "grok-4.7" to Rate(2.0, 6.0),
+        "grok-4.6" to Rate(2.0, 6.0),
+        "grok-4.5" to Rate(2.0, 6.0),
+        "grok-4.3" to Rate(1.25, 2.5),
+    )
+
+    /** A name may end with the day of its version. */
+    private val day = Regex("-\\d{4}-?\\d{2}-?\\d{2}$")
+
+    public fun rateFor(modelId: String): Rate? = rates[modelId.lowercase().replace(day, "")]
+
+    public fun estimate(modelId: String, promptChars: Int, maxOutputTokens: Int): Estimate? {
         val rate = rateFor(modelId) ?: return null
-        val inputTokens = ((promptChars.coerceAtLeast(0) + 3) / 4).coerceAtLeast(1)
+        val inputTokens = ceil(promptChars.coerceAtLeast(0) / LETTERS_IN_A_TOKEN).toInt().coerceAtLeast(1)
         val cost = (inputTokens * rate.inputPerMillionUsd + maxOutputTokens.coerceAtLeast(0) * rate.outputPerMillionUsd) / 1_000_000.0
         return Estimate(inputTokens, maxOutputTokens.coerceAtLeast(0), cost)
     }

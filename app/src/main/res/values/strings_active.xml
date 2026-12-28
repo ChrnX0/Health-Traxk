@@ -68,5 +68,5 @@
     <string name="active_how_who">The World Health Organization recommends adults 150\u00A0to\u00A0300 moderate minutes a week, or 75\u00A0to\u00A0150 vigorous ones, or a mix of the two, and strength training on 2\u00A0days or more (2020 guidelines). Every minute counts, even on its own.</string>
     <string name="active_how_strength">In strength training the heart speeds up more than the body uses oxygen. So those minutes are worth less as aerobic exercise than running or cycling ones (Collins et al., 1991). A strength day counts with the workout recorded on the band or with sets written down in the app.</string>
     <string name="active_how_gaps">Without the band on the wrist nothing is counted. The mark shows how much of the days was measured. When a minute comes without its intensity, the app works it out from steps and heart rate and says how many there were.</string>
-    <string name="today_card_energy_note">Only shows when the band sends it</string>
+    <string name="today_card_sometimes">Only when there is data</string>
 </resources>

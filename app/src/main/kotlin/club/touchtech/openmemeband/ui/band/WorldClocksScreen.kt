@@ -31,8 +31,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,12 +40,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.City
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SearchField
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.nav.nav
@@ -224,7 +226,7 @@ private fun AddCitySheet(cities: List<City>, taken: List<String>, onAdd: (City) 
     val matches = remember(query, cities) { findCities(cities, query) }
     val shown = matches.filter { it.code !in taken }.take(MAX_RESULTS)
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.band_add_city_title), style = BandType.sheetTitle, color = c.text)
+        SheetHead(stringResource(R.string.band_add_city_title))
         SearchField(query, { query = it }, stringResource(R.string.band_search_city))
         if (shown.isEmpty()) {
             // The one city that matches may be left out because it's already on the band.
@@ -240,22 +242,9 @@ private fun AddCitySheet(cities: List<City>, taken: List<String>, onAdd: (City) 
 
 @Composable
 private fun CityRow(city: City, onAdd: () -> Unit) {
-    val c = Omb.colors
     val add = stringResource(R.string.band_add_named, city.name)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = add, onClick = onAdd)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(city.name, style = Omb.text.rowTitle, color = c.text)
-            Text(utcOffsetLabel(city.zone) + "\u00A0· " + city.zone.id, style = Omb.text.rowSub.copy(hyphens = Hyphens.None), color = c.textSecondary)
-        }
-        Box(Modifier.size(36.dp).clip(CircleShape).background(c.primaryContainer), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp), tint = c.onPrimaryContainer)
-        }
-    }
+    ListRow(
+        city.name, utcOffsetLabel(city.zone) + "\u00A0· " + city.zone.id, Modifier.semantics { onClick(add, null) }, onClick = onAdd,
+        trailing = { Icon(painterResource(R.drawable.ic_add), null, tint = Omb.colors.primary) },
+    )
 }

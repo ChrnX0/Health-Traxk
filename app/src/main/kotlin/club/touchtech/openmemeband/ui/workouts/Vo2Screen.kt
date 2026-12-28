@@ -19,8 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -49,6 +47,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.onPage
@@ -275,7 +274,7 @@ private fun Parts(p: Vo2Page, profile: UserProfile, onProfile: () -> Unit, onAsk
 /** Asks how much exercise there is in a week. What is tapped holds from then on. */
 @Composable
 private fun ExerciseSheet(said: Exercise?, onDismiss: () -> Unit, onSay: (Exercise) -> Unit) = OmbSheet(onDismiss) {
-    WholeText(stringResource(R.string.vo2_ask), style = Omb.text.sheetTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
+    SheetHead(stringResource(R.string.vo2_ask))
     RowGroup {
         Exercise.entries.forEach { one ->
             row { ChoiceRow(stringResource(one.word()), one == said, stringResource(one.about())) { onSay(one) } }

@@ -64,7 +64,6 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
-import club.touchtech.openmemeband.ui.components.SheetButtons
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
 import club.touchtech.openmemeband.ui.nav.Route
@@ -87,9 +86,6 @@ internal object BandType {
 
     /** The time in the alarm editor: 64. */
     val editorTime = Omb.text.figureXL.copy(fontSize = 64.sp, lineHeight = 1.2.em, letterSpacing = 0.sp)
-
-    /** Sheet titles: shared scale (26 / 800). */
-    val sheetTitle = Omb.text.sheetTitle
 }
 
 // ------------------------------------------------------------------ Messages
@@ -286,27 +282,6 @@ internal fun DayCircles(mask: Int, locale: Locale, onToggle: (Int) -> Unit) = Bo
                 )
             }
         }
-    }
-}
-
-/** An editor sheet's bottom row: Delete on the left (when editing), Cancel and "Save to band", or [save] for what stays in the app. */
-@Composable
-internal fun SheetActions(
-    onDelete: (() -> Unit)?,
-    onCancel: () -> Unit,
-    onSave: () -> Unit,
-    saveEnabled: Boolean,
-    save: String = stringResource(R.string.band_save_to_band),
-) {
-    SheetButtons(
-        leading = if (onDelete == null) {
-            null
-        } else {
-            { PillButton(stringResource(R.string.alarms_delete), onDelete, large = true, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer) }
-        },
-    ) {
-        PillButton(stringResource(R.string.cancel), onCancel, large = true, style = PillStyle.TEXT)
-        PillButton(save, onSave, large = true, enabled = saveEnabled)
     }
 }
 

@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.CodeImages
 import club.touchtech.openmemeband.protocol.features.BandCodes
 import club.touchtech.openmemeband.protocol.features.clipWords
+import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -48,7 +49,8 @@ import club.touchtech.openmemeband.ui.components.SecretField
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.forTheEye
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
-import club.touchtech.openmemeband.ui.components.SheetButtons
+import club.touchtech.openmemeband.ui.components.SheetFoot
+import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.theme.Omb
 
 internal val QR = com.google.zxing.BarcodeFormat.QR_CODE.name
@@ -116,17 +118,10 @@ internal fun AddCodeSheet(initial: String?, vm: QrCodesViewModel, onPicture: () 
     val shownName = if (named) name else suggested
 
     OmbSheet(onDone) {
-        Text(stringResource(R.string.qrc_new_title), style = BandType.sheetTitle, color = c.text)
-        PillButton(
-            stringResource(R.string.qrc_scan_picture),
-            onPicture,
-            Modifier.fillMaxWidth(),
-            style = PillStyle.TONAL,
-            large = true,
-            icon = R.drawable.ic_image,
-        )
+        SheetHead(stringResource(R.string.qrc_new_title))
+        PillButton(stringResource(R.string.qrc_scan_picture), onPicture, Modifier.fillMaxWidth(), style = PillStyle.TONAL, icon = R.drawable.ic_image)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionTitle(stringResource(R.string.qrc_or_make), Modifier.padding(top = 0.dp))
+            SectionTitle(stringResource(R.string.qrc_or_make))
             // Wraps, so no kind waits unseen past the edge.
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CodeType.makeable.forEach { t -> TypeChoice(t, t == type) { type = t } }
@@ -176,15 +171,7 @@ internal fun AddCodeSheet(initial: String?, vm: QrCodesViewModel, onPicture: () 
             },
             max = BandCodes.NAME_MAX,
         )
-        SheetButtons {
-            PillButton(stringResource(R.string.cancel), onDone, large = true, style = PillStyle.TEXT)
-            PillButton(
-                stringResource(R.string.qrc_save),
-                { if (vm.save(CodeDraft(content, format, shownName))) onDone() },
-                large = true,
-                enabled = ok,
-            )
-        }
+        SheetFoot(stringResource(R.string.qrc_save), { if (vm.save(CodeDraft(content, format, shownName))) onDone() }, enabled = ok) { Cancel(onDone) }
     }
 }
 

@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -128,51 +130,47 @@ internal fun SetupStepThree(
             if (available) {
                 row {
                     val hcDone = hcEnabled && hcGranted.isNotEmpty()
-                    ListRow(
-                        title = stringResource(R.string.h_hc_title),
-                        subtitle = if (hcDone) {
+                    ToDoRow(
+                        stringResource(R.string.h_hc_title),
+                        if (hcDone) {
                             stringResource(R.string.settings_setup_hc_done, hcGranted.size, hcAllowed?.wanted.orEmpty().size)
                         } else {
                             stringResource(R.string.settings_setup_hc_sub)
                         },
+                        hcDone, R.drawable.ic_sync, c.mintContainer, c.onMintContainer,
                         // A finger quicker than the answer would be asked for what was allowed long ago.
                         onClick = if (hcAllowed == null) null else ({ if (hcGranted.isEmpty()) askHc = true else health.setHealthConnect(true) }),
-                        leading = { IconTile(R.drawable.ic_sync, c.mintContainer, c.onMintContainer) },
-                        trailing = { if (hcDone) AllowedChip() else Chevron() },
                     )
                 }
             }
             row {
-                ListRow(
-                    title = stringResource(R.string.settings_setup_alerts_title),
-                    subtitle = if (grantedPerms > 0) {
+                ToDoRow(
+                    stringResource(R.string.settings_setup_alerts_title),
+                    if (grantedPerms > 0) {
                         stringResource(R.string.settings_setup_alerts_done, grantedPerms, permItems.size)
                     } else {
                         stringResource(R.string.settings_setup_alerts_sub)
                     },
+                    allPerms, R.drawable.ic_notifications, c.primaryContainer, c.onPrimaryContainer,
                     onClick = { showAlertsPerms = true },
-                    leading = { IconTile(R.drawable.ic_notifications, c.primaryContainer, c.onPrimaryContainer) },
-                    trailing = { if (allPerms) AllowedChip() else Chevron() },
                 )
             }
             if (bandAddress != null) {
                 row {
-                    ListRow(
-                        title = stringResource(R.string.companion_title),
-                        subtitle = if (associated) stringResource(R.string.settings_setup_companion_done) else companionSubtitle(),
+                    ToDoRow(
+                        stringResource(R.string.companion_title),
+                        if (associated) stringResource(R.string.settings_setup_companion_done) else companionSubtitle(),
+                        associated, R.drawable.ic_watch, c.mintContainer, c.onMintContainer,
                         onClick = { if (!associated) askCompanion = true },
-                        leading = { IconTile(R.drawable.ic_watch, c.mintContainer, c.onMintContainer) },
-                        trailing = { if (associated) AllowedChip() else Chevron() },
                     )
                 }
             }
             row {
-                ListRow(
-                    title = stringResource(R.string.settings_profile),
-                    subtitle = if (profile != null) profileSummary(profile) else stringResource(R.string.settings_setup_profile_sub),
+                ToDoRow(
+                    stringResource(R.string.settings_profile),
+                    if (profile != null) profileSummary(profile) else stringResource(R.string.settings_setup_profile_sub),
+                    profile != null, R.drawable.ic_accessibility, c.sunContainer, c.onSunContainer,
                     onClick = { editingProfile = true },
-                    leading = { IconTile(R.drawable.ic_accessibility, c.sunContainer, c.onSunContainer) },
-                    trailing = { if (profile != null) AllowedChip() else Chevron() },
                 )
             }
         }
@@ -231,6 +229,13 @@ internal fun SetupStepThree(
         )
     }
 }
+
+/** One of the essentials: with an arrow while it is still to be done, and then with a chip that says that it is. */
+@Composable
+private fun ToDoRow(title: String, subtitle: String, done: Boolean, @DrawableRes icon: Int, container: Color, content: Color, onClick: (() -> Unit)?) = ListRow(
+    title, subtitle, onClick = onClick, leading = { IconTile(icon, container, content) },
+    trailing = { Chevron() }, action = if (done) ({ DoneChip(stringResource(R.string.settings_setup_done)) }) else null,
+)
 
 /** The live link, read as a first-run check: connected, connecting, or what to fix. */
 @Composable
