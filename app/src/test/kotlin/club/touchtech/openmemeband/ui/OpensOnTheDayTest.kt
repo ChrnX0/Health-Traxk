@@ -107,6 +107,20 @@ class OpensOnTheDayTest : LitDays() {
 
     private fun inSight() = nodes().filter { it.layoutInfo.isPlaced }.map(::words).filter { it.isNotEmpty() }
 
+    /** Android ended the app with the window open. */
+    @Test
+    fun `a window that is open again says nothing of a day it hasn't read`() {
+        open()
+        tap("Recuperação")
+        assertSees(NO_NIGHT)
+        busyDatabase()
+        openAgainFrom(RouteRequest.intent(app))
+        val says = inFront().map(::words)
+        assertTrue("$says", "Recuperação" in says && says.none { NO_NIGHT in it })
+        goes.countDown()
+        assertTrue("${texts()}", await { sees(NO_NIGHT) })
+    }
+
     /** Keeps the screen still until the day is there, whoever asked for it. */
     private fun untilRead() {
         val models = ViewModelProvider(activity)
@@ -159,5 +173,8 @@ class OpensOnTheDayTest : LitDays() {
 
         /** What Today says of a day with nothing in it. */
         const val DAY = "Nada lido hoje ainda"
+
+        /** What the recovery says once it knows that there was no night to tell it from. */
+        const val NO_NIGHT = "A recuperação depende de uma noite com VFC"
     }
 }

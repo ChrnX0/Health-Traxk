@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.RouteRequest
@@ -11,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What someone was in the middle of is still there when Android ended the app in the background meanwhile. */
-class EndedByAndroidTest : RealApp() {
+class EndedByAndroidTest : LitDays() {
     /** Opened by its icon again, it is made from what was kept of it. */
     private fun end() = openAgainFrom(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app.packageName))
 
@@ -59,6 +60,28 @@ class EndedByAndroidTest : RealApp() {
         tap("Mês")
         end()
         assertTrue(find("Mês") { it.config.getOrNull(SemanticsProperties.Selected) != null }.config[SemanticsProperties.Selected])
+    }
+
+    private fun moving() = inFront().single { SemanticsProperties.VerticalScrollAxisRange in it.config && SemanticsActions.ScrollBy in it.config && inWindow(it) }
+
+    private fun place() = moving().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+    private fun down(by: Float) = moving().config[SemanticsActions.ScrollBy].action?.invoke(0f, by).also { settle(300) }
+
+    /** What it shows is read again, and until then there is too little of it to go so far down. */
+    @Test
+    fun `how far down a window was`() {
+        aDay()
+        open(height = 640)
+        go(Route.Sleep(day))
+        val ask = "Perguntar sobre esta noite"
+        assertTrue("${texts()}", await { sees(ask) || down(500f).let { false } })
+        tap(ask)
+        down(10_000f)
+        val was = place()
+        assertTrue("all of it is in sight: ${texts()}", was > 0)
+        end()
+        assertTrue("it was at $was and is at ${place()}", await { place() == was })
     }
 
     private companion object {
