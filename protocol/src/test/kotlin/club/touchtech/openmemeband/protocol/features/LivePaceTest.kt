@@ -69,4 +69,30 @@ class LivePaceTest {
         assertFalse(LivePace.isNews(shown, shown.copy(percent = null)), "a bar that goes says nothing by itself")
         assertFalse(LivePace.isNews(shown, shown.copy()))
     }
+
+    @Test
+    fun `the wrist vibrates for the first one and for each news`() {
+        assertTrue(LivePace.buzzes(null, shown, ago = null))
+        assertTrue(LivePace.buzzes(null, shown, ago = 1_000), "after the app was started again nobody knows what the wrist shows")
+        assertTrue(LivePace.buzzes(shown, shown.copy(title = "Pedido na porta"), ago = 1_000))
+        assertTrue(LivePace.buzzes(shown, shown.copy(extras = listOf("agora")), ago = 1_000))
+    }
+
+    @Test
+    fun `a number that changes vibrates at most every three minutes`() {
+        val goal = LiveWords("Brasil 1 x 0 Chile", "Copa do Mundo")
+        val nil = LiveWords("Brasil 0 x 0 Chile", "Copa do Mundo")
+        assertTrue(LivePace.buzzes(nil, goal, ago = null), "a goal is only another number")
+        assertTrue(LivePace.buzzes(nil, goal, ago = 180_000))
+        assertFalse(LivePace.buzzes(nil, goal, ago = 179_999))
+        assertFalse(LivePace.buzzes(shown, shown.copy(text = "Chega em 11 min"), ago = 60_000), "nor an app that sounds at each minute")
+    }
+
+    @Test
+    fun `what the wrist already says does not vibrate again`() {
+        assertFalse(LivePace.buzzes(shown, shown.copy(), ago = null))
+        assertFalse(LivePace.buzzes(shown, shown.copy(percent = 90), ago = 3_600_000), "the bar moves by itself")
+        assertFalse(LivePace.buzzes(shown, shown.copy(percent = null), ago = null))
+        assertFalse(LivePace.buzzes(shown, shown.copy(extras = listOf("19:25", "12 min")), ago = null), "the text has it already")
+    }
 }

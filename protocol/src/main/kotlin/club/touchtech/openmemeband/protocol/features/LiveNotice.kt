@@ -58,6 +58,7 @@ public object LivePace {
     private const val WORDS_MS = 30_000L
     private const val NUMBERS_MS = 60_000L
     private const val NAVIGATION_MS = 5_000L
+    private const val BUZZ_MS = 180_000L
     private val NUMBER = Regex("\\d+([.,:/]\\d+)*")
 
     /** How long after the last message [now] may go, in milliseconds, or null when what is [shown] says as much. */
@@ -71,8 +72,16 @@ public object LivePace {
         }
     }
 
-    /** Whether [now] says something else and not only another number. An app that counts the minutes would make the wrist buzz at each. */
+    /** Whether [now] says something else and not only another number. */
     public fun isNews(shown: LiveWords, now: LiveWords): Boolean = shown.said().replace(NUMBER, "#") != now.said().replace(NUMBER, "#")
+
+    /**
+     * Whether the wrist vibrates too for what the phone sounds for. [shown] is what the wrist says, or null when nobody knows, and [ago] is
+     * how long ago this notice last made it vibrate, or null when it never did. A goal is only another number, and so is each minute of an
+     * app that counts them down: a number has its turn when some time has passed.
+     */
+    public fun buzzes(shown: LiveWords?, now: LiveWords, ago: Long?): Boolean =
+        shown == null || isNews(shown, now) || shown.said() != now.said() && (ago == null || ago >= BUZZ_MS)
 
     private fun LiveWords.said(): String = copy(percent = null).lines.run { "$title\n$text" }
 
