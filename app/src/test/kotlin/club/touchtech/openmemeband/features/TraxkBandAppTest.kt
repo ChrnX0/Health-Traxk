@@ -273,7 +273,7 @@ class TraxkBandAppTest {
         assertEquals(listOf(Wellbeing.Mood("a", now, 4)), WellbeingStore.moods(context))
         val session = StrengthLogStore.sessions(context).single()
         assertEquals(now - 60, session.start)
-        assertEquals(listOf(StrengthLog.Entry(8, 62.5, now - 30), StrengthLog.Entry(6, null, now)), session.exercises.single().sets)
+        assertEquals(listOf(StrengthLog.Entry(8, 62.5, now - 30, wrist = true), StrengthLog.Entry(6, null, now, wrist = true)), session.exercises.single().sets)
         assertTrue("""["1","2","3"]""" in sent("ok").single())
     }
 

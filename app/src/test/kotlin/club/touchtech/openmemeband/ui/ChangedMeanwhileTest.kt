@@ -31,7 +31,7 @@ class ChangedMeanwhileTest : RealApp() {
     private fun sets() = StrengthLogStore.sessions(app).single().exercises.flatMap { e -> e.sets.map { "${e.name} ${it.reps}" } }
 
     private fun session(note: String = "") = StrengthLog.Session(
-        start.toString(), start, listOf(StrengthLog.Exercise("Supino", listOf(StrengthLog.Entry(8, 40.0, start + 60), StrengthLog.Entry(7, 40.0, start + 200)))), note,
+        start.toString(), start, listOf(StrengthLog.Exercise("Supino", listOf(StrengthLog.Entry(8, 40.0, start + 60, wrist = true), StrengthLog.Entry(7, 40.0, start + 200)))), note,
     )
 
     /** The band app passes on a set noted on the wrist. */
