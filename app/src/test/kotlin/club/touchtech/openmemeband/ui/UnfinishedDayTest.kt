@@ -259,12 +259,12 @@ class UnfinishedDayTest : InTheMorning() {
 
     @Test
     fun `a year has the highest and the lowest day that its last month has`() {
-        fromAnotherApp("weight", 10, 82.0)
-        fromAnotherApp("weight", 9, 80.0)
-        fromAnotherApp("weight", 1, 79.0)
-        fromAnotherApp("weight", 0, 81.0)
+        fromAnotherApp("lean_mass", 10, 82.0)
+        fromAnotherApp("lean_mass", 9, 80.0)
+        fromAnotherApp("lean_mass", 1, 79.0)
+        fromAnotherApp("lean_mass", 0, 81.0)
         look()
-        go(Route.OtherAppMetric("weight"))
+        go(Route.OtherAppMetric("lean_mass"))
         fun said() = figures("Média") + texts().single { " desde " in it }
         val month = said()
         assertEquals(listOf("80,5 kg", "79,0 kg", "82,0 kg"), month.take(3))

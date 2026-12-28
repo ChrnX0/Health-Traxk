@@ -90,11 +90,14 @@ class DayNamesTest : WholeTexts() {
     fun `what other apps wrote is of the same days as the app's own`() {
         atHour(12)
         fun row(kind: String, back: Long, value: Double) = at(8, 40, today.minusDays(back)).let { ExternalRow("$kind-$back", kind, it, it + 600, null, value, app = "com.example") }
-        app.features.health.store.putExternal(listOf("weight" to 80.0, "steps" to 6_000.0).flatMap { (kind, value) -> listOf(0L, 1, 5).map { row(kind, it, value + it) } }, 1)
+        val values = listOf("weight" to 80.0, "lean_mass" to 60.0, "steps" to 6_000.0)
+        app.features.health.store.putExternal(values.flatMap { (kind, value) -> listOf(0L, 1, 5).map { row(kind, it, value + it / 10.0) } }, 1)
         val before = name(today.minusDays(5))
         show()
-        go(Route.OtherAppMetric("weight"))
-        listOf("Hoje, 08:40", "Ontem, 08:40", "$before, 08:40", "desde ${before.lowercase()}", "· hoje").forEach { assertSees(it) }
+        for ((kind, inside) in listOf("weight" to "foi ${before.lowercase()}, e a mudança", "lean_mass" to "desde ${before.lowercase()}")) {
+            go(Route.OtherAppMetric(kind))
+            listOf("Hoje, 08:40", "Ontem, 08:40", "$before, 08:40", inside, "· hoje").forEach { assertSees(it) }
+        }
         go(Route.OtherAppMetric("steps"))
         listOf("Hoje", "Ontem", before).forEach { assertExactly(it) }
         go(Route.SettingsSub(SettingsPage.COMPARE_SOURCES))
