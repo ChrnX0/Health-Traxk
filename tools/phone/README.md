@@ -5,7 +5,7 @@ Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui
 O GitHub faz isso em dois momentos (`.github/workflows/phone.yml`):
 
 - **Em cada pull request**, por 150 segundos, com o APK daquela conferência por cima da versão publicada. O tempo é dividido entre as quatro abas. O emulador é preparado enquanto o APK é compilado, para a conferência não ficar mais longa.
-- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela no mesmo dia, na mesma altura e com o que estava aberto e escrito. Cada dia o celular está de um jeito (`LOOKS` no `walk.py`): como vem; com a letra e o tamanho da tela no máximo e em negrito; deitado e escuro, do começo ao fim; ou um tablet. `workflow_dispatch` escolhe um deles.
+- **Uma vez por dia, às 01:43**, por 25 minutos, com a versão mais nova por cima de uma de três dias antes. Em cada página o Android também fecha o app, como faz quando falta memória, e o app tem de voltar para ela no mesmo dia, na mesma altura e com o que estava aberto e escrito. Cada dia o celular está de um jeito (`LOOKS` no `walk.py`): como vem; com a letra e o tamanho da tela no máximo e em negrito; deitado e escuro, do começo ao fim; ou um tablet. `workflow_dispatch` escolhe um deles. Ao mesmo tempo, outra máquina faz isso com uma pulseira de mentira conectada.
 
 Os dias são inventados pelas ferramentas da versão de antes. Por isso uma página que depende de algo que elas passaram a inventar hoje só apareceria na passagem de daqui a três dias. Para vê-la logo depois de publicada, rode à mão com `older: now`: a versão mais nova entra por cima dela mesma, com os dias de hoje.
 
@@ -25,6 +25,26 @@ python3 tools/phone/walk.py emulator-5554 walk depois.apk --see 'Histórico > So
 
 `git rev-list --first-parent -n 50 origin/main | tools/phone/published.sh antes.apk` baixa a versão publicada mais nova e, em `antes.tools`, as ferramentas daquele commit: os dias são inventados por elas, porque as de hoje podem preencher uma coluna que aquela versão ainda não tinha. No artefato `health-traxk-debug` de qualquer conferência, o APK certo é `published/app-published.apk`: o de `debug` não é o que as pessoas instalam.
 
+## Com uma pulseira de mentira
+
+`band.sh` põe a pulseira simulada dos testes (`SimulatedBand`) no Bluetooth que os emuladores daquele computador dividem. O celular a encontra pelo nome, "Xiaomi Smart Band 10 BB01", pareia e abre a conexão como faria com a de verdade. O app entra com a chave, lê, escreve e recebe arquivos por ali.
+
+```bash
+tools/phone/band.sh /tmp/pulseira                       # no Linux, com o emulador ligado; leva uns 5 minutos na primeira vez
+python3 tools/phone/walk.py emulator-5554 band          # depois dos dias inventados: pareia e passa pela configuração do app
+python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills --band --out /tmp/passeio
+```
+
+Com `--band`, a pulseira grava dez horas de uso e uma noite enquanto o app está fechado, logo antes da atualização. No fim do passeio o app tem de estar conectado a ela e ter tudo isso guardado, e ela não pode ter recebido nada que não entenda nem que uma Band 10 não aceite (`BandSays`). O que faltar vem em `THE BAND: …`.
+
+São três partes:
+
+- `BandOutside.kt`, entre os testes do app, é a pulseira num programa à parte. Na porta 9545 ela recebe ordens, uma por linha: `state` diz se está conectada e o que ouviu; `counts 6543 234 71 9` muda os passos, as calorias, os batimentos e as horas em pé de agora; `minutes` e `night` gravam minutos e uma noite para o app buscar; `workout 1` e `finish` começam e terminam um treino no pulso.
+- `radio.py` é o rádio dela, feito com o [Bumble](https://github.com/google/bumble). Na porta 9546 ele recebe `away`, que a leva para fora do alcance, e `back`.
+- `Begin.java` é quem começa: pareia o celular, escolhe a pulseira na página do app e digita a chave.
+
+Ela responde o que já se sabe da pulseira de verdade. O que ainda não se sabe continua só na lista de provas no pulso.
+
 ## Como ler o que ele diz
 
 - `PAGE 12 Saúde <- Hoje > Saúde`: a página 12, e o caminho até ela.
@@ -39,7 +59,7 @@ O nome de uma página é o que o leitor de tela diz quando ela abre. O de uma ja
 
 ## O que ele não vê
 
-- Nada do que precisa da pulseira, da balança ou do medidor de pressão: não há Bluetooth ali. Quase todos os ajustes da aba Controle ficam desligados.
+- Nada do que precisa da balança ou do medidor de pressão. Sem a pulseira de mentira, quase todos os ajustes da aba Controle ficam desligados.
 - Botões que apagam, esquecem, restauram ou desemparelham são pulados, porque deixariam as páginas seguintes sem o que mostrar. Os campos de texto ficam vazios, menos o primeiro de cada página antes de o Android fechar o app.
 - Se o que aparece está certo ou bonito: para isso existem os testes e `tools/tour`.
 - Um celular da Samsung.

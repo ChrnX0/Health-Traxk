@@ -67,10 +67,14 @@ object BandOutside {
             "since" -> return JSONArray(band.commands.drop(number(1))).toString()
             // counts STEPS KCAL PULSE HOURS_STANDING
             "counts" -> band.counters = SimulatedBand.Counters(number(1), number(2), number(3), number(4))
-            // minutes BEGUN_MINUTES_AGO HOW_MANY STEPS KCAL METERS PULSE, all of them alike
-            "minutes" -> repeat(number(2)) { band.memory.add(ago(1) + 60L * it, BandMinute(number(3), number(4), number(5), number(6), energy = 60)) }
-            // night BEGUN_MINUTES_AGO STAGE:MINUTES...
-            "night" -> band.memory.sleep = listOf(BandSleep(ago(1), words.drop(2).map { it.split(':').let { (stage, minutes) -> stage.toInt() to minutes.toInt() } }))
+            // minutes BEGUN_MINUTES_AGO HOW_MANY STEPS KCAL METERS PULSE, all of them alike. Answers with the second in which they began.
+            "minutes" -> return ago(1).also { begun ->
+                repeat(number(2)) { band.memory.add(begun + 60L * it, BandMinute(number(3), number(4), number(5), number(6), energy = 60)) }
+            }.toString()
+            // night BEGUN_MINUTES_AGO STAGE:MINUTES... Answers likewise.
+            "night" -> return ago(1).also { begun ->
+                band.memory.sleep = listOf(BandSleep(begun, words.drop(2).map { it.split(':').let { (stage, minutes) -> stage.toInt() to minutes.toInt() } }))
+            }.toString()
             "workout" -> band.startWorkout(number(1))
             "finish" -> band.finishWorkout()
             else -> return "no such order: ${words[0]}"

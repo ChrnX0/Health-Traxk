@@ -2,7 +2,7 @@
 
     python3 walk.py emulator-5554 days older.apk [--days 120]
     python3 walk.py emulator-5554 band [--out walk]
-    python3 walk.py emulator-5554 walk newer.apk [--seconds 900] [--kills] [--look largest] [--mapping mapping.txt] [--out walk]
+    python3 walk.py emulator-5554 walk newer.apk [--seconds 900] [--kills] [--look largest] [--band] [--mapping mapping.txt] [--out walk]
     python3 walk.py emulator-5554 walk newer.apk --see 'Histórico > Sono · média por noite > Dia'
 
 The first installs a version and gives it made-up days. The second, once band.sh has put a band on the air, pairs the phone with it and goes
@@ -11,6 +11,7 @@ straight to one page instead, and keeps pictures of it.
 """
 import argparse
 import datetime
+import json
 import os
 import re
 import shlex
@@ -34,6 +35,8 @@ WALK = "com.healthtraxk.walk"
 CODE = "club.touchtech.openmemeband"
 # The band that band.sh puts on the air: its name, the key that it accepts and where it takes orders.
 BAND, KEY, ORDERS = "Xiaomi Smart Band 10 BB01", "00112233445566778899aabbccddeeff", 9545
+# How many minutes it records just before the app is updated.
+RECORDED = 595
 # What opens a window that the app doesn't open again, on purpose: one that asks for a password, a pairing under way. And a page beside the
 # app's own, which its icon closes. A window whose title is out of sight has another name: they are told by the press that led to them.
 FORGETS = {"Entrar na conta do myAir", "Parear com este celular", "Como o Health-Traxk usa dados de saúde"}
@@ -201,6 +204,34 @@ def begin(phone, out):
     return any(line.startswith("END") for line in said)
 
 
+def wear():
+    """Has the band count, and record some hours with a night among them, for the app to fetch. Gives back when the hours and the night began."""
+    order("counts 6543 234 71 9")
+    return int(order(f"minutes 600 {RECORDED} 12 1 9 64")), int(order("night 540 1:60 2:90 3:40 1:120 2:50 3:60 0:5 1:30"))
+
+
+def strained():
+    """What is wrong between the app and the band by now. When Android has just closed the app, it has a minute to find the band again."""
+    for _ in range(60):
+        band = json.loads(order("state"))
+        if band["connected"]:
+            break
+        time.sleep(1)
+    print("the band:", {what: found for what, found in band.items() if what != "kinds"}, flush=True)
+    found = [f"{what}: {band[what]}" for what in ("broke", "unreadable", "impossible") if band[what]]
+    return found if band["connected"] else [*found, "it is not connected"]
+
+
+def unfetched(database, hours, night):
+    """What the band recorded and the app doesn't have."""
+    with sqlite3.connect(database) as days:
+        minutes = days.execute("select count(*) from minutes where ts between ? and ? and hr = 64", (hours - 60, hours + RECORDED * 60)).fetchone()[0]
+        slept = days.execute("select count(*) from sleep where start = ?", (night,)).fetchone()[0]
+    has = f"the app has {minutes} of its {RECORDED} minutes and {slept} of its 1 night"
+    print("the band:", has, flush=True)
+    return [] if minutes >= RECORDED and slept else [has]
+
+
 def forgotten(line):
     """What the app should have opened with again, once Android had closed it, and did not. Nothing for what it forgets on purpose."""
     if not line.startswith("NOT KEPT "):
@@ -216,13 +247,18 @@ def walked(phone, given, look):
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         before = nights(stored(phone, folder))
+        worn = wear() if given.band else ()
         print("installed", update(phone, given.apk), flush=True)
         print("opens:", phone.open(), flush=True)
         see = {"see": given.see} if given.see else {}
         said = hand(phone, "Walk", given.out, tabs=",".join(TABS), seconds=given.seconds, kills=str(given.kills).lower(), **see)
+        wrong = strained() if given.band else []
         broke = [] if given.see else works(phone, given.out)
-        after = nights(stored(phone, folder))
+        database = stored(phone, folder)
+        after = nights(database)
         print(f"nights: {before} before, {after} after", flush=True)
+        if given.band:
+            wrong += unfetched(database, *worn)
     forgot = [*filter(None, map(forgotten, said))]
     for line in forgot:
         print("\nTHE APP FORGOT, once Android had closed it:", line, flush=True)
@@ -231,12 +267,14 @@ def walked(phone, given, look):
         print("\nTHE APP OPENED SOMEWHERE ELSE, once Android had closed it:", line, flush=True)
     for one in broke:
         print("\nA WORK IN THE BACKGROUND BROKE:\n" + readable(one, given.mapping), flush=True)
+    for one in wrong:
+        print("\nTHE BAND:", one, flush=True)
     end = next((dict(re.findall(r"(\w+)=(\d+)", line)) for line in said if line.startswith("END")), None)
     stood = end and look == "turned" and int(end["lying"]) < 0.9 * int(end["pages"])
     if stood:
         print(f"\nTHE PHONE DID NOT STAY ON ITS SIDE: {end['lying']} of {end['pages']} pages were seen so", flush=True)
     unseen = [line for line in said if line.startswith("NOT SEEN")]
-    return end and after >= before and not forgot and not elsewhere and not broke and not stood and not unseen
+    return end and after >= before and not forgot and not elsewhere and not broke and not wrong and not stood and not unseen
 
 
 def main():
@@ -248,6 +286,7 @@ def main():
     parser.add_argument("--seconds", type=int, default=900)
     parser.add_argument("--kills", action="store_true", help="on each page Android closes the app, and it has to open there again")
     parser.add_argument("--see", metavar="WAY", help="goes straight to this page instead, and keeps a picture of each part of it; more than one with ; between them")
+    parser.add_argument("--band", action="store_true", help="the app is connected to the band of band.sh: what that one records has to reach it")
     parser.add_argument("--look", choices=[*LOOKS, "day"], default="usual", help="how the phone is set; day: each day another one")
     parser.add_argument("--mapping", type=Path, help="what R8 wrote beside this APK, to say where in the code it closed")
     parser.add_argument("--out", type=Path, default=Path("walk"))
