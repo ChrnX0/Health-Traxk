@@ -35,6 +35,7 @@ import club.touchtech.openmemeband.features.SettingOutcome
 import club.touchtech.openmemeband.features.SettingRecords
 import club.touchtech.openmemeband.protocol.features.OffWristLock
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
@@ -231,10 +232,7 @@ internal fun ControlRow(item: ControlItem, f: ControlFacts, vm: FeaturesViewMode
                 if (flip != null && on != null) {
                     OmbSwitch(if (switched) null else stringResource(item.title), on, { flip.write(vm, f, it) })
                 } else if (canTap) {
-                    Icon(
-                        painterResource(if (opens == Opens.SendLanguage) R.drawable.ic_send else R.drawable.ic_chevron_right),
-                        null, Modifier.size(20.dp), tint = Omb.colors.textSecondary,
-                    )
+                    if (opens == Opens.SendLanguage) Icon(painterResource(R.drawable.ic_send), null, Modifier.size(20.dp), tint = Omb.colors.textSecondary) else Chevron()
                 }
             },
         ) {

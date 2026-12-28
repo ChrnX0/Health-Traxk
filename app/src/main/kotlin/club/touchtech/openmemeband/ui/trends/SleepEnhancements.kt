@@ -39,6 +39,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.ui.band.is24Hour
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -47,6 +48,7 @@ import club.touchtech.openmemeband.ui.components.Options
 import club.touchtech.openmemeband.ui.components.Pick
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
@@ -255,20 +257,19 @@ internal fun SleepMarkSheet(session: HealthStore.Sleep, whenText: String, onPick
             Text(stringResource(R.string.traxk_mark_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
             Text(whenText, style = Omb.text.rowTitle, color = Omb.colors.text)
             Text(stringResource(R.string.traxk_mark_body), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            listOf(
-                SleepMarks.Kind.NIGHT to R.string.traxk_mark_night,
-                SleepMarks.Kind.NAP to R.string.traxk_mark_nap,
-                SleepMarks.Kind.HIDDEN to R.string.traxk_mark_hidden,
-            ).forEach { (kind, label) ->
-                PillButton(
-                    stringResource(label),
-                    {
-                        onPick(kind)
-                        onDismiss()
-                    },
-                    Modifier.fillMaxWidth(),
-                    style = if (session.mark == kind) PillStyle.FILLED else PillStyle.TONAL,
-                )
+            RowGroup {
+                listOf(
+                    SleepMarks.Kind.NIGHT to R.string.traxk_mark_night,
+                    SleepMarks.Kind.NAP to R.string.traxk_mark_nap,
+                    SleepMarks.Kind.HIDDEN to R.string.traxk_mark_hidden,
+                ).forEach { (kind, label) ->
+                    row {
+                        ChoiceRow(stringResource(label), session.mark == kind) {
+                            onPick(kind)
+                            onDismiss()
+                        }
+                    }
+                }
             }
             if (session.mark != null) {
                 PillButton(

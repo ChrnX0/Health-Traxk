@@ -44,5 +44,28 @@
     <string name="truth_breathing_how_seal">Nem todo trecho mostra a respiração com clareza, e os que não mostram ficam de fora. O selo diz quanto do sono os outros cobrem.</string>
     <string name="truth_breathing_how_usual">Seu normal é onde caem cerca de nove em cada dez noites suas das últimas 6\u00A0semanas, sem as que você marcou como atípicas.</string>
     <string name="truth_breathing_how_limits">Em gravações públicas de 42\u00A0pessoas, com a respiração medida junto, cada trecho errou em média 0,4\u00A0por minuto. Com a sua pulseira isso ainda não foi conferido. O app não enxerga menos de 8\u00A0respirações por minuto, nem mais que a metade dos seus batimentos. Este número não serve para diagnóstico.</string>
+    <string name="truth_pauses">Sinais de pausas na respiração</string>
+    <string name="truth_pauses_none">Nenhum sinal</string>
+    <string name="truth_pauses_when">com sinais, %1$s</string>
+    <plurals name="truth_pauses_parts">
+        <item quantity="one">com sinais, em %1$d\u00A0parte da noite</item>
+        <item quantity="many">com sinais, em %1$d\u00A0partes da noite</item>
+        <item quantity="other">com sinais, em %1$d\u00A0partes da noite</item>
+    </plurals>
+    <string name="truth_pauses_read">Só deu para ler %1$d%% do sono. No resto, faltaram batimentos claros.</string>
+    <string name="truth_pauses_none_means">Isso não descarta pausas. Nas gravações em que o app foi testado, a maioria dos trechos com pausas ficou sem sinal.</string>
+    <string name="truth_pauses_some_means">Também acontece com quem tem menos de 5\u00A0pausas por hora: nas gravações em que o app foi testado, nove em cada dez dessas pessoas tiveram até 50\u00A0min assim numa noite.</string>
+    <string name="truth_pauses_many_means">Nas gravações em que o app foi testado, só uma de 105\u00A0pessoas com menos de 5\u00A0pausas por hora teve sinais em mais de um quarto do sono. Se isso se repetir, conte ao seu médico.</string>
+    <string name="truth_pauses_chart">Sinais de pausas em cada trecho de 5\u00A0minutos</string>
+    <string name="truth_pauses_key_sign">Com sinais</string>
+    <string name="truth_pauses_key_clear">Sem sinais</string>
+    <string name="truth_pauses_key_unread">Acordado ou sem leitura clara</string>
+    <string name="truth_pauses_cpap">Eventos do CPAP nesses trechos</string>
+    <string name="truth_pauses_how">Quando a respiração para, o coração desacelera. Quando o ar volta, ele acelera de repente. O app procura esse vaivém nos batimentos que a pulseira guarda da noite, de 5 em 5\u00A0minutos, e marca os trechos em que ele parece vir de pelo menos uma pausa a cada 2\u00A0minutos.</string>
+    <string name="truth_pauses_how_learned">O app aprendeu a achar esse vaivém em 834\u00A0noites do conjunto público You Snooze You Win, do PhysioNet, em que técnicos do sono anotaram as pausas. Os dados estão sob a licença aberta ODC Attribution.</string>
+    <string name="truth_pauses_how_tested">O teste foi feito em gravações públicas do sono de 109\u00A0pessoas, com as pausas anotadas por especialistas, e de 25\u00A0adultos saudáveis. Em quem tinha 15\u00A0pausas por hora ou mais, nove em cada dez trechos marcados tinham pausa. Em quem tinha menos de 5, três em cada dez.</string>
+    <string name="truth_pauses_how_limits">Poucos sinais não querem dizer poucas pausas: a maioria dos trechos com pausas ficou sem marca, e em algumas pessoas o coração quase não responde a elas. Pernas que se mexem durante o sono podem dar o mesmo sinal. Também não dá para comparar uma noite com outra: em um de cada quatro casos, o app errou qual metade da noite tinha mais pausas.</string>
+    <string name="truth_pauses_how_band">Com a sua pulseira isso ainda não foi conferido. Este cartão não é um exame do sono.</string>
+    <string name="truth_pauses_how_cpap">A hora dos eventos é a do relógio do CPAP, e a dos trechos, a da pulseira. Se os dois não batem, um evento pode cair no trecho vizinho. Também não se sabe se o sinal é o mesmo com o CPAP ligado.</string>
     <string name="truth_daily_average_full">média sem hoje</string>
 </resources>

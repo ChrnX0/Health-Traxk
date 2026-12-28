@@ -36,9 +36,9 @@ import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.health.HealthConnectExport
-import club.touchtech.openmemeband.ui.alerts.Chevron
 import club.touchtech.openmemeband.ui.band.errorNote
 import club.touchtech.openmemeband.ui.band.errorTitle
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.IndicatorDisc

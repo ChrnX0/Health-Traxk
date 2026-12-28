@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -29,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -57,6 +55,7 @@ import club.touchtech.openmemeband.ui.alerts.openAppInfo
 import club.touchtech.openmemeband.ui.alerts.openNotificationSettings
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -359,15 +358,6 @@ private fun AudienceOptions(rule: AutomationRule, now: Audience, onChange: ((Aut
 private fun <T> Options(title: Int, options: List<T>, selected: T, label: @Composable (T) -> String, onPick: (T) -> Unit) {
     Text(stringResource(title), style = Omb.text.sheetTitle, color = Omb.colors.text)
     RowGroup {
-        options.forEach { option ->
-            row {
-                val on = option == selected
-                ListRow(
-                    title = label(option),
-                    modifier = Modifier.selectable(selected = on, role = Role.RadioButton) { onPick(option) },
-                    trailing = { if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = Omb.colors.primary) },
-                )
-            }
-        }
+        options.forEach { option -> row { ChoiceRow(label(option), option == selected) { onPick(option) } } }
     }
 }

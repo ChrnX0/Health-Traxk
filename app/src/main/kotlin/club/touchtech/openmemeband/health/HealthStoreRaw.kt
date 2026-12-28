@@ -291,8 +291,8 @@ fun HealthStore.rebuild(ingest: (ActivityFile) -> Unit): Int {
     })
     try {
         HealthRebuild.setAside(db)
-        // Of two bands' summaries of a day, the one that came last is read last, as when they were synced.
-        val keys = db.rawQuery("SELECT key FROM raw_files ORDER BY ts, detail DESC, received_at", null).use { c -> c.map { it.getString(0) } }
+        // In the order they came: of two records of the same night, or of the day, the later one counts, as when they were synced.
+        val keys = db.rawQuery("SELECT key FROM raw_files ORDER BY received_at, ts, detail DESC", null).use { c -> c.map { it.getString(0) } }
         for (key in keys) {
             ingest(rawFile(key) ?: continue)
             files++

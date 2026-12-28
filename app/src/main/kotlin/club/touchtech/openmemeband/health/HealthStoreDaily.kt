@@ -309,9 +309,10 @@ internal fun joinBands(db: SQLiteDatabase, ts: Long, last: Int) {
 
     join(listOf("steps", "active_kcal", "total_kcal")) { column -> all.mapNotNull { it[column] }.maxOrNull() }
     join(listOf("resting_hr")) { column -> copies.mapNotNull { it[column]?.takeIf { bpm -> bpm > 0 } }.minOrNull() ?: before[column] }
-    // An average is of the time its band was worn. With two of them only the minutes know the day's.
+    // An average is of the time its band was worn. With two of them only the minutes know the day's, or an import, whose number is neither's.
     join(listOf("avg_hr", "avg_stress", "avg_spo2")) { column ->
-        copies.mapNotNull { it[column] }.let { known -> if (known.isEmpty()) before[column] else known.singleOrNull() }
+        val known = copies.mapNotNull { it[column] }
+        known.singleOrNull() ?: before[column]?.takeIf { it !in known }
     }
     join(listOf("max_hr", "max_stress", "max_spo2")) { column -> all.map { it.int(column) }.reduce(::largest)?.toLong() }
     join(listOf("min_hr", "min_stress", "min_spo2")) { column -> all.map { it.int(column) }.reduce(::smallest)?.toLong() }

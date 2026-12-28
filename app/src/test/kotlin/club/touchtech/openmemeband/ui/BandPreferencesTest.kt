@@ -196,13 +196,13 @@ class BandPreferencesTest : RealApp() {
     fun `a band found on the wrist isn't looked for any more`() {
         openConnected()
         go(Tab.BAND)
-        tap("Encontrar pulseira")
+        tap("Encontrar")
         assertTrue("it doesn't vibrate", await { band.sought })
-        assertSees("Parar de vibrar")
+        assertExactly("Parar")
         val since = DelayClock.now()
         band.found()
-        assertGone("Parar de vibrar")
-        assertSees("Encontrar pulseira")
+        assertGone("Parar")
+        assertExactly("Encontrar")
         val took = Duration.ofNanos(DelayClock.now() - since)
         assertTrue("only when the app gives up by itself: $took", took < Duration.ofSeconds(20))
     }

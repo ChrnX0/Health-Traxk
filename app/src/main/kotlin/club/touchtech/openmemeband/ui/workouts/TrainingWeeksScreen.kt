@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.ui.workouts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -68,7 +67,6 @@ import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.ShareBar
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.Swatch
-import club.touchtech.openmemeband.ui.today.TileChevron
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dateRange
@@ -128,10 +126,7 @@ internal fun WeekCard(log: List<WorkoutLog.Entry>, unusual: Set<Long>?, onOpen: 
         Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onOpen).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { TileTitle(R.drawable.ic_nav_workouts, stringResource(R.string.today_this_week), c.move, c.text) }
-            TileChevron(c.textSecondary)
-        }
+        TileTitle(R.drawable.ic_nav_workouts, stringResource(R.string.today_this_week), c.move, c.text, opens = true)
         if (now.workouts.isEmpty()) {
             Text(stringResource(R.string.ux_workouts_week_none), style = Omb.text.figureM, color = c.text)
         } else {
@@ -359,9 +354,8 @@ private fun Share(w: HealthStore.Workout, gave: TrainingWeeks.Workout, measure: 
     FigureRow(
         stringResource(sport.nameRes),
         listOfNotNull(dayName(w.start), hm(w.seconds() / 60).takeIf { measure != MINUTES }, rating).joinToString("\u00A0· "),
-        value?.let { told(it, measure) } ?: unknown(measure),
-        style = if (value != null) Omb.text.figureS.copy(fontSize = 18.sp) else Omb.text.rowSub,
-        color = if (value != null) Omb.colors.text else Omb.colors.textSecondary,
+        value?.let { told(it, measure) },
+        none = unknown(measure),
         onClick = onOpen,
         leading = { IconTile(sportIcon(sport)) },
     )

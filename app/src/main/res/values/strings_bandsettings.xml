@@ -118,7 +118,6 @@
     <string name="bandsettings_place_here">Use my location</string>
     <string name="bandsettings_place_here_sub">Saves the city you’re in now</string>
     <string name="bandsettings_place_fixed_sub">Fixed place</string>
-    <string name="bandsettings_place_active">In use</string>
     <string name="bandsettings_place_locating">Finding your location…</string>
     <string name="bandsettings_place_no_fix">Couldn’t get a location. Check that location is on, or search a city.</string>
     <string name="bandsettings_place_blocked">Location isn’t allowed for this app. Allow it in App info, or search a city.</string>

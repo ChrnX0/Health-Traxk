@@ -28,7 +28,7 @@ internal object HealthRebuild {
 
     /** Daily summary columns where the rebuilt value wins and the old one only fills a gap. */
     private val DAY_FILL = listOf(
-        "total_kcal", "resting_hr", "avg_hr", "avg_stress", "avg_spo2", "vitality_total", "vitality_today", "load_day", "load_week",
+        "resting_hr", "avg_hr", "avg_stress", "avg_spo2", "vitality_total", "vitality_today", "load_day", "load_week",
         "recovery_hours", "updated_at", "load_level", "vitality_low", "vitality_medium", "vitality_high", "vitality_suggest_type",
         "vitality_suggest_min", "fitness_status", "fitness_level", "fatigue_level", "training_stress",
     )
@@ -90,7 +90,7 @@ internal object HealthRebuild {
         val columns = linkedMapOf("ts" to "n.ts", "tz" to "n.tz", "band" to "CASE WHEN o.updated_at IS NULL THEN n.band ELSE o.band END")
         columns += counter("steps", "steps_offset", "steps_band")
         columns += counter("active_kcal", "kcal_offset", "kcal_band")
-        listOf("max_hr", "max_stress", "max_spo2").forEach { columns[it] = larger(it) }
+        listOf("total_kcal", "max_hr", "max_stress", "max_spo2").forEach { columns[it] = larger(it) }
         listOf("min_hr", "min_stress", "min_spo2").forEach { columns[it] = lowest(it) }
         // When an extreme happened goes with the copy it came from.
         listOf("max_hr", "min_hr", "max_spo2", "min_spo2").forEach {

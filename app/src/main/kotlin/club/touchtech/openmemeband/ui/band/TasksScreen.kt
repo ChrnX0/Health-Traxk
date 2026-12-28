@@ -51,6 +51,7 @@ import club.touchtech.openmemeband.protocol.features.TaskDraft
 import club.touchtech.openmemeband.protocol.features.TaskRepeat
 import club.touchtech.openmemeband.protocol.features.Tasks
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.OmbDialog
@@ -302,7 +303,7 @@ private fun TaskRow(t: BandTask, book: TaskBook, onTick: (Boolean) -> Unit, onCl
             TaskTitle(t, Omb.text.rowTitle, if (t.title.isBlank() || t.done) c.textSecondary else c.text)
             taskSubtitle(t)?.let { Text(it, style = Omb.text.rowSub, color = c.textSecondary) }
         }
-        Icon(painterResource(R.drawable.ic_chevron_right), null, tint = c.textSecondary)
+        Chevron()
     }
 }
 

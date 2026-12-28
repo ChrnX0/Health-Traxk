@@ -26,6 +26,7 @@ import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.MarkedDays
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -107,7 +108,7 @@ fun DaysOffScreen(vm: DaysOffViewModel = viewModel()) {
                 } else {
                     RowGroup {
                         own.sortedBy { it.days.next(today) ?: LocalDate.MAX }.forEach { days ->
-                            row { ListRow(days.name.ifEmpty { kindOf(days.days.works) }, describe(days, today), onClick = { editing = days.id }) }
+                            row { ListRow(days.name.ifEmpty { kindOf(days.days.works) }, describe(days, today), onClick = { editing = days.id }, trailing = { Chevron() }) }
                         }
                     }
                 }

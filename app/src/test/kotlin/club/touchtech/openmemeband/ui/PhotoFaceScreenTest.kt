@@ -238,7 +238,7 @@ class PhotoFaceScreenTest : RealApp() {
     @Test
     fun `the clock has a look, a place and a colour`() {
         show(photo(Color.BLACK))
-        tap("Grande")
+        for (size in listOf("Médio", "Pequeno", "Grande")) tap(size)
         tap("No alto")
         tap("Amarelo")
         assertEquals(Triple(FaceClock.BIG, FacePlace.TOP, 0xFFFFE082.toInt()), draft.look.let { Triple(it.clock, it.place, it.colour) })

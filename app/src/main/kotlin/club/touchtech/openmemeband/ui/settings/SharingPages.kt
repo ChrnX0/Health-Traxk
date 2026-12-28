@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.settings
 
 import club.touchtech.openmemeband.ui.components.OmbField
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import android.app.Application
@@ -293,7 +294,7 @@ internal fun SharedAccessPage() {
                             AccessGrant.State.EXPIRED -> stringResource(R.string.traxk_share_expired)
                             AccessGrant.State.REVOKED -> stringResource(R.string.traxk_share_revoked)
                         }
-                        ListRow(g.label, "$state\u00A0· ${scopeNames(g.scopes)}", onClick = { open = g.id })
+                        ListRow(g.label, "$state\u00A0· ${scopeNames(g.scopes)}", onClick = { open = g.id }, trailing = { Chevron() })
                     }
                 }
             }

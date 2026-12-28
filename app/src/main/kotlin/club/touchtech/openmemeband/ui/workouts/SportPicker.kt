@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
 import androidx.annotation.StringRes
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -10,17 +9,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports.Category
 import club.touchtech.openmemeband.health.Sports.Sport
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
-import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SearchField
@@ -80,16 +78,7 @@ internal fun SportPickerSheet(
         RowGroup {
             some.forEach { sport ->
                 row {
-                    ListRow(
-                        title = stringResource(sport.nameRes),
-                        onClick = { onPick(sport.code) },
-                        leading = { IconTile(sportIcon(sport)) },
-                        trailing = if (sport.code == selected) {
-                            { Icon(painterResource(R.drawable.ic_check), null, tint = Omb.colors.primary) }
-                        } else {
-                            null
-                        },
-                    )
+                    ChoiceRow(stringResource(sport.nameRes), sport.code == selected, leading = { IconTile(sportIcon(sport)) }) { onPick(sport.code) }
                 }
             }
         }

@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -68,3 +69,14 @@ fun OptionPill(label: String, on: Boolean, pick: Pick = Pick.ONE, enabled: Boole
         Text(label, style = Omb.text.chip, color = ink)
     }
 }
+
+/** One of a list to pick one from, as a row of a [RowGroup]. The check has its room on each of them, so that no name takes other lines when it is picked. */
+@Composable
+fun ChoiceRow(title: String, on: Boolean, subtitle: String? = null, enabled: Boolean = true, leading: (@Composable () -> Unit)? = null, onPick: () -> Unit) = ListRow(
+    title,
+    subtitle,
+    Modifier.selectable(on, enabled, Role.RadioButton, onClick = onPick),
+    enabled,
+    leading = leading,
+    trailing = { Box(Modifier.size(20.dp)) { if (on) Icon(painterResource(R.drawable.ic_check), null, tint = Omb.colors.primary) } },
+)

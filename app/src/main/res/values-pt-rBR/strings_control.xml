@@ -46,7 +46,7 @@
     <!-- Where a value comes from, and how a change ended -->
     <string name="control_on_phone">No celular</string>
     <string name="control_not_allowed">Falta permitir no Android</string>
-    <string name="control_on_band">Na pulseira\u00A0· lido\u00A0%1$s</string>
+    <string name="control_on_band">Lido da pulseira\u00A0· %1$s</string>
     <string name="control_last_read">Último valor lido\u00A0· %1$s</string>
     <string name="control_never_read">Ainda não foi lido da pulseira</string>
     <string name="control_not_answered">A pulseira ainda não respondeu sobre isso</string>

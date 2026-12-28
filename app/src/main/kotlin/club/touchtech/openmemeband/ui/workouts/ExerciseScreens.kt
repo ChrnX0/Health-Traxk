@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +41,7 @@ import club.touchtech.openmemeband.protocol.activity.StrengthRecords
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords.Exercise
 import club.touchtech.openmemeband.protocol.activity.StrengthRecords.Kind
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -131,7 +133,7 @@ internal fun ExerciseScreen(name: String, vm: WorkoutsViewModel = viewModel()) {
     var muscles by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
-    val open = { session: Long -> n.push(Route.StrengthSession(session)) }
+    val open = { session: Long -> n.push(Route.StrengthSession(session, alone = true)) }
     PushedScreen(e?.name ?: name, onBack = { n.back() }, subtitle = e?.let { counted(R.plurals.lift_sessions, it.days.size) }) {
         if (exercises == null) return@PushedScreen
         if (e == null) {
@@ -265,8 +267,8 @@ private fun ByRepetitions(lifts: List<StrengthRecords.Lift>) = Card {
 
 @Composable
 private fun DayRow(d: StrengthRecords.Day, record: Boolean, onOpen: () -> Unit) = ListRow(
-    dayName(d.session), setsText(d.sets), onClick = onOpen,
-    trailing = if (record) ({ Icon(painterResource(R.drawable.ic_trophy), stringResource(R.string.records_mark), tint = Omb.colors.energy) }) else null,
+    dayName(d.session), setsText(d.sets), onClick = onOpen, trailing = { Chevron() },
+    mark = if (record) ({ Icon(painterResource(R.drawable.ic_trophy), stringResource(R.string.records_mark), Modifier.size(16.dp), tint = Omb.colors.energy) }) else null,
 )
 
 // ---------------------------------------------------------------- Words
