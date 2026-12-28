@@ -1,7 +1,7 @@
 """Opens the app on an emulator, presses everything once on every page, and fails if it closes by itself. See README.md.
 
     python3 walk.py emulator-5554 days older.apk [--days 120]
-    python3 walk.py emulator-5554 walk newer.apk [--seconds 900] [--kills] [--look largest] [--out walk]
+    python3 walk.py emulator-5554 walk newer.apk [--seconds 900] [--kills] [--look largest] [--mapping mapping.txt] [--out walk]
 
 The first installs a version and gives it made-up days. The second installs another one over it, as an update does, and goes through it.
 """
@@ -9,6 +9,7 @@ import argparse
 import datetime
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -109,6 +110,15 @@ def closings(phone, out):
     return found + [line for line in phone.adb("logcat", "-b", "events", "-d").splitlines() if "am_anr" in line and APP in line]
 
 
+def readable(crash, mapping):
+    """With the files and lines of the code. Those in the published APK are of what R8 made of it."""
+    if not mapping or not mapping.exists():
+        return crash
+    retrace = shutil.which("retrace") or Path(os.environ["ANDROID_HOME"]) / "cmdline-tools/latest/bin/retrace"
+    done = subprocess.run([retrace, mapping], input=crash, capture_output=True, text=True)
+    return done.stdout if done.returncode == 0 else f"{crash}\n(its lines are R8's: {done.stderr[-400:]})"
+
+
 def works(phone, out):
     """On the next day, has Android run every work that the app left for later, and opens the app. Gives back the works that broke."""
     # WorkManager sends back a work whose time has not come, whatever Android says. The hour is worked out here: Android's shell counts in 32 bits.
@@ -166,7 +176,7 @@ def walked(phone, given, look):
     for line in forgot:
         print("\nTHE APP FORGOT, once Android had closed it:", line.removeprefix("NOT KEPT "), flush=True)
     for one in broke:
-        print("\nA WORK IN THE BACKGROUND BROKE:\n" + one, flush=True)
+        print("\nA WORK IN THE BACKGROUND BROKE:\n" + readable(one, given.mapping), flush=True)
     end = next((dict(re.findall(r"(\w+)=(\d+)", line)) for line in said if line.startswith("END")), None)
     stood = end and look == "turned" and int(end["lying"]) < 0.9 * int(end["pages"])
     if stood:
@@ -183,6 +193,7 @@ def main():
     parser.add_argument("--seconds", type=int, default=900)
     parser.add_argument("--kills", action="store_true", help="on each page Android closes the app, and it has to open there again")
     parser.add_argument("--look", choices=[*LOOKS, "day"], default="usual", help="how the phone is set; day: each day another one")
+    parser.add_argument("--mapping", type=Path, help="what R8 wrote beside this APK, to say where in the code it closed")
     parser.add_argument("--out", type=Path, default=Path("walk"))
     given = parser.parse_args()
     if not given.serial.startswith("emulator-"):
@@ -204,7 +215,7 @@ def main():
         # Also when it did not get that far: an app that closes as it opens says so only here.
         closed = closings(phone, given.out)
         for one in closed:
-            print("\nTHE APP CLOSED:\n" + one, flush=True)
+            print("\nTHE APP CLOSED:\n" + readable(one, given.mapping), flush=True)
     if closed or not done:
         raise SystemExit(1)
 
