@@ -34,7 +34,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Goes through the app as a person would who presses everything once, and says each page it opens and each time the app closes by itself.
+ * Goes through the app as a person would who presses everything once, and says each page it opens and each time the app closes by itself. Or
+ * goes straight to some pages, to show them.
  * walk.py installs both, starts it and judges what it says.
  */
 public class Walk extends Instrumentation {
@@ -54,6 +55,8 @@ public class Walk extends Instrumentation {
 
     private String app;
     private List<String> tabs;
+    /** The ways to the pages that were asked for, when it isn't to press everything. */
+    private List<String> ways;
     private long until;
     private boolean kills;
     private UiAutomation ui;
@@ -78,6 +81,8 @@ public class Walk extends Instrumentation {
         super.onCreate(given);
         app = given.getString("app");
         tabs = List.of(given.getString("tabs").split(","));
+        String see = given.getString("see", "").trim();
+        ways = see.isEmpty() ? List.of() : List.of(see.split("\\s*;\\s*"));
         until = SystemClock.elapsedRealtime() + Integer.parseInt(given.getString("seconds", "240")) * 1000L;
         kills = "true".equals(given.getString("kills"));
         start();
@@ -95,7 +100,8 @@ public class Walk extends Instrumentation {
             out.mkdirs();
             trees = new PrintWriter(new File(out, "trees.txt"), "UTF-8");
             long began = SystemClock.elapsedRealtime();
-            walk();
+            if (ways.isEmpty()) walk();
+            else see();
             trees.close();
             try (PrintWriter all = new PrintWriter(new File(out, "pressed.txt"), "UTF-8")) {
                 for (String one : pressed) all.println(one);
@@ -123,11 +129,48 @@ public class Walk extends Instrumentation {
         }
     }
 
-    /** Opens the app anew, and in it the page at the end of the path. */
+    /** Goes straight to each page that was asked for, and keeps how it is from what was pressed last to its end. */
+    private void see() throws Exception {
+        for (String way : ways) {
+            List<String> path = List.of(way.split("\\s*>\\s*"));
+            if (!reach(path)) {
+                lost++;
+                say("NOT SEEN: " + way);
+                continue;
+            }
+            String here = name();
+            int part = 0;
+            do {
+                still();
+                pages.add(way + " " + ++part);
+                say("PAGE " + pages.size() + " " + here + ", part " + part + " <- " + way);
+                keep(here, path);
+            } while (part < 40 && down());
+        }
+    }
+
+    /** Waits for what the page works out by itself, as what the beats of a night say, which comes some moments after it. */
+    private void still() {
+        List<String> before = seen();
+        for (int wait = 0, same = 0; wait < 12 && same < 4; wait++) {
+            SystemClock.sleep(600);
+            calm();
+            List<String> now = seen();
+            same = now.equals(before) ? same + 1 : 0;
+            before = now;
+        }
+    }
+
+    /** Presses everything on the page at the end of the path, once the app has opened anew. */
     private void go(List<String> path) throws Exception {
+        if (reach(path)) page(path, open.size());
+    }
+
+    /** Opens the app anew, and in it the page at the end of the path. Gives back whether it is there. */
+    private boolean reach(List<String> path) throws Exception {
         if (!open(path.get(0))) {
             say("TAB not found: " + path.get(0));
-            return;
+            return false;
         }
         open.clear();
         open.add(name());
@@ -136,13 +179,13 @@ public class Walk extends Instrumentation {
             if (node == null) {
                 say("NOT found again: " + step + " <- " + String.join(" > ", path));
                 unfinished.values().remove(path);
-                return;
+                return false;
             }
             click(node);
-            if (gone(path) || !inApp()) return;
+            if (gone(path) || !inApp()) return false;
             if (where() == 0) open.add(name());
         }
-        page(path, open.size());
+        return true;
     }
 
     private AccessibilityNodeInfo find(String what) throws Exception {
@@ -209,10 +252,7 @@ public class Walk extends Instrumentation {
         open.add(here);
         if (pages.add(here)) {
             say("PAGE " + pages.size() + " " + here + " <- " + String.join(" > ", path));
-            Bitmap picture = ui.takeScreenshot();
-            if (picture != null && picture.getWidth() > picture.getHeight()) lying++;
-            write(picture, String.format(Locale.ROOT, "%03d", pages.size()));
-            tree(here, path);
+            keep(here, path);
             unfinished.put(here, path);
         }
         if (depth > DEEPEST) return depth;
@@ -586,6 +626,14 @@ public class Walk extends Instrumentation {
         Bundle said = new Bundle();
         said.putString(REPORT_KEY_STREAMRESULT, line.replace('\n', ' ') + "\n");
         sendStatus(0, said);
+    }
+
+    /** Keeps how the page in front is, under the number of the last one opened: a picture, and its texts and buttons. */
+    private void keep(String here, List<String> path) throws Exception {
+        Bitmap picture = ui.takeScreenshot();
+        if (picture != null && picture.getWidth() > picture.getHeight()) lying++;
+        write(picture, String.format(Locale.ROOT, "%03d", pages.size()));
+        tree(here, path);
     }
 
     private void write(Bitmap picture, String name) throws Exception {
