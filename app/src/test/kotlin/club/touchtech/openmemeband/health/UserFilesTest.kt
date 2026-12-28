@@ -178,15 +178,21 @@ class UserFilesTest {
 
     @Test
     fun `diary, corrections and privacy zones written by earlier versions still read`() {
-        File(context.filesDir, "sleep_diary.json").writeText("""{"20000":{"quality":4,"energy":2,"factors":["stress"],"note":"late","updatedAt":7}}""")
+        File(context.filesDir, "sleep_diary.json").writeText(
+            """{"20000":{"quality":4,"energy":2,"factors":["stress"],"note":"late","updatedAt":7},"19999":{"energy":5,"factors":[],"note":"","updatedAt":7}}""",
+        )
         File(context.filesDir, "sleep_adjustments.json").writeText("""{"1000":{"start":2000,"end":9000,"updatedAt":7}}""")
         File(context.filesDir, "route_privacy.json").writeText("""{"defaultTrimMeters":150,"zones":[{"id":"z","label":"Home","lat":1.5,"lon":2.5,"radiusMeters":300}]}""")
-        assertEquals(mapOf(20_000L to SleepDiaryStore.Entry(4, 2, setOf("stress"), "late", 7)), SleepDiaryStore.all(context))
+        assertEquals(
+            mapOf(20_000L to SleepDiaryStore.Entry(4, 2, setOf("stress"), "late", 7), 19_999L to SleepDiaryStore.Entry(null, 5, emptySet(), "", 7)),
+            SleepDiaryStore.all(context),
+        )
+        assertEquals("the factors were in sight, and it had none", SleepDiaryStore.Factor.entries.associate { it.key to false }, SleepDiaryStore.get(context, 19_999)?.told)
         assertEquals(Span(2_000, 9_000), times(1_000, 9_500))
         assertEquals(RoutePrivacyStore.Config(150.0, listOf(RoutePrivacyStore.SavedZone("z", "Home", 1.5, 2.5, 300.0))), RoutePrivacyStore.load(context))
         SleepDiaryStore.save(context, 20_001, SleepDiaryStore.Entry(5, 5))
         SleepAdjustmentsStore.save(context, 90_000, 99_000, 91_000, 98_000)
-        assertEquals(setOf(20_000L, 20_001L), SleepDiaryStore.all(context).keys)
+        assertEquals(setOf(19_999L, 20_000L, 20_001L), SleepDiaryStore.all(context).keys)
         assertEquals(1, SleepDiaryStore.deleteRange(context, 20_000, 20_000))
         assertTrue(SleepAdjustmentsStore.save(context, 1_000, 9_500, 1_000, 9_500))
         assertEquals(1, SleepAdjustmentsStore.count(context))

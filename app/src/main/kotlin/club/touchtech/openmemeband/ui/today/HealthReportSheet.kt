@@ -223,9 +223,13 @@ internal fun HealthReportSheet(health: HealthViewModel, pressure: PressureAsked?
             val diary = SleepDiaryStore.all(context)
             val lines = generateSequence(first) { it.plusDays(1) }.takeWhile { it <= today }.mapNotNull { date ->
                 diary[date.toEpochDay()]?.let { entry ->
+                    val grades = listOfNotNull(
+                        entry.quality?.let { resources.getString(R.string.traxk_report_quality, it) },
+                        entry.energy?.let { resources.getString(R.string.traxk_report_energy, it) },
+                    )
                     val factors = SleepDiaryStore.Factor.entries.filter { it.key in entry.factors }.map { resources.getString(diaryFactorLabel(it)) }
-                    val quality = entry.quality?.let { resources.getString(R.string.traxk_report_quality, it) }
-                    Report.Line((listOfNotNull(quality) + factors).joinToString("\u00A0· ").ifEmpty { resources.getString(R.string.traxk_report_no_grade) }, of = dateFormat.format(date))
+                    val said = (grades + factors + entry.words).joinToString("\u00A0· ")
+                    Report.Line(said.ifEmpty { resources.getString(R.string.traxk_report_no_grade) }, of = dateFormat.format(date))
                 }
             }.toList()
             parts += Report.Part(resources.getString(R.string.traxk_report_diary), lines.ifEmpty { listOf(Report.Line(resources.getString(R.string.traxk_report_diary_none))) })

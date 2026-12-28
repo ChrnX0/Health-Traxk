@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.font.FontWeight
 import club.touchtech.openmemeband.data.ShadowPdf
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
+import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.health.putMinutes
@@ -135,6 +136,19 @@ class ExportsTest : InTheMorning() {
         open()
         val report = report()
         assertTrue(report, "média de 135 bpm · máxima de 150 bpm" in report)
+    }
+
+    /** The words of one's own can be a remedy. The note is what the person wrote to themselves. */
+    @Test
+    fun `the report for the doctor has what was said of each morning`() {
+        fun say(back: Long, entry: SleepDiaryStore.Entry) = SleepDiaryStore.save(app, LocalDate.now().toEpochDay() - back, entry)
+        say(0, SleepDiaryStore.Entry(energy = 2))
+        say(1, SleepDiaryStore.Entry(quality = 4, energy = 5, factors = setOf("alcohol", "caffeine", "own:chá", "own:banho"), note = "só para mim"))
+        say(2, SleepDiaryStore.Entry(factors = setOf("own:dipirona")))
+        open()
+        val report = report("Diário: como foi a noite e os fatores")
+        for (told in listOf("energia 2/5", "qualidade 4/5 · energia 5/5 · Cafeína tarde · Álcool · banho · chá", "dipirona")) assertTrue("$told: $report", told in report)
+        for (kept in listOf("sem nota", "só para mim")) assertFalse("$kept: $report", kept in report)
     }
 
     /** An irregular rhythm on the first day of the report's week and a high pulse on two others, today being one. The low oxygen was before it. */

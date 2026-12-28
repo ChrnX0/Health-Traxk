@@ -94,11 +94,28 @@ class DiscoveryHistoryTest {
     }
 
     @Test
-    fun `a diary without tags is known and a missing one is not`() {
+    fun `each day tells only of what somebody was asked, and a mode of itself alone`() {
+        val every = SleepDiaryStore.Factor.entries.map { it.key }
         SleepDiaryStore.save(context, day, SleepDiaryStore.Entry(3, 3, setOf("alcohol")))
         SleepDiaryStore.save(context, day - 1, SleepDiaryStore.Entry(3, 3))
         SleepDiaryStore.save(context, day - 40, SleepDiaryStore.Entry(3, 3))
-        assertEquals(mapOf(day to setOf("alcohol"), day - 1 to emptySet()), read().tags)
+        // Asked only how one woke up, nobody said that there was nothing.
+        SleepDiaryStore.update(context, day - 2) { it.copy(energy = 3) }
+        LifeModeStore.save(context, LifeModes.Period("trip", LifeMode.TRAVEL, day - 4, day - 4))
+        // The quick card asks for the wine of another day, and not for the noise that nobody ever told of.
+        SleepDiaryStore.save(context, day - 3, SleepDiaryStore.Entry(3, 3, setOf("own:vinho")))
+        SleepDiaryStore.answer(context, day - 5) { it.copy(quality = 3) }
+        val common = listOf("caffeine", "late_workout", "travel", "shift_work", "atypical")
+        assertEquals(
+            mapOf(
+                day to every.associateWith { it == "alcohol" },
+                day - 1 to every.associateWith { false },
+                day - 3 to every.associateWith { false } + ("own:vinho" to true),
+                day - 4 to mapOf("travel" to true),
+                day - 5 to (common + "alcohol" + "own:vinho").associateWith { false },
+            ),
+            read().tags,
+        )
     }
 
     @Test

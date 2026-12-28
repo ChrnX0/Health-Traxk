@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.Track
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.dayName
+import club.touchtech.openmemeband.ui.today.firstInText
 import club.touchtech.openmemeband.ui.today.word
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
 import club.touchtech.openmemeband.ui.trends.hm
@@ -138,7 +139,7 @@ internal fun nightText(day: Long): String = nightName(LocalDate.ofEpochDay(day -
 /** A diary tag's name, or the user's own words, which stay as they were written [inside] a text too. */
 @Composable
 internal fun factorName(key: String, inside: Boolean = false): String =
-    SleepDiaryStore.Factor.entries.firstOrNull { it.key == key }?.let { word(diaryFactorLabel(it), inside) } ?: key
+    SleepDiaryStore.Factor.entries.firstOrNull { it.key == key }?.let { word(diaryFactorLabel(it), inside) } ?: key.removePrefix(SleepDiaryStore.OWN)
 
 @Composable
 internal fun Finding(title: String, sub: String? = null) {
@@ -296,12 +297,12 @@ private fun AlikeCard(report: DiscoveryReport, onNight: (Long) -> Unit) = Settin
     }
     val telling = result.tags.filter { it.standsOut }
     when {
-        result.tags.isEmpty() -> Finding(stringResource(R.string.disc_dont_know), stringResource(R.string.disc_alike_no_tags, NightSignature.MIN_TAG_NIGHTS))
+        result.tags.isEmpty() -> Finding(stringResource(R.string.disc_dont_know), stringResource(R.string.disc_alike_no_tags, NightSignature.MIN_NIGHTS, NightSignature.MIN_TAG_NIGHTS))
         telling.isEmpty() -> Finding(stringResource(R.string.disc_dont_know), stringResource(R.string.disc_alike_nothing))
         else -> {
             telling.forEach { tag ->
                 Finding(
-                    factorName(tag.tag),
+                    factorName(tag.tag).firstInText(),
                     stringResource(R.string.disc_alike_tag, tag.percent.value.roundToInt(), tag.percent.nights, tag.usualPercent.roundToInt(), tag.usualNights),
                 )
             }

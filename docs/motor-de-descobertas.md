@@ -8,7 +8,7 @@ Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é
 | Faixa pessoal de repouso, VFC, SpO₂, respiração ou sono | `PersonalRange.before` | 7 noites da mesma fonte, nos 42 dias anteriores |
 | Sentinela: noites passadas em que teria avisado | `NightSentinel.replay` | 2 sinais, cada um com faixa pessoal |
 | O dia em que o número mudou de patamar | `ChangeDay.find` | 42 noites |
-| Noites parecidas e as etiquetas que elas têm | `NightSignature.of` | 20 noites com 3 sinais; 5 noites na etiqueta |
+| Noites parecidas e as etiquetas que elas têm | `NightSignature.of` | 20 noites com 3 sinais; por etiqueta, 20 noites em que se sabe se houve ou não, 5 delas com ela |
 | Teste em mim: plano sorteado e resultado | `SelfTrial.plan` e `evaluate` | 6 blocos |
 | O que vem junto com um hábito: as noites com ele contra as noites sem | `Habits.of` | 5 noites com e 4 sem, do mesmo tipo de dia e a no máximo 42 dias umas das outras |
 | O que é muito e o que é pouco de algo que sempre existe, como os passos | `Habits.thirds` | 9 dias do mesmo tipo, a no máximo 42 dias |
@@ -19,7 +19,7 @@ Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é
 - Uma leitura por dia de acordar (`Reading.day` = dias desde 1970). Para sonecas e noites partidas, use `SleepDays` antes.
 - Preencha `source` (pulseira ou importação). A faixa pessoal nunca mistura fontes, menos no tempo de sono, que a pulseira calcula e a importação só repassa. `ChangeDay` aponta a troca de fonte como suspeita. Atualizações de firmware entram por `markers`.
 - Preencha `NightHistory.unusual` com os dias que a pessoa marcou (`unusualDays`: doença, viagem, mudança de turno ou noite atípica no diário, e os dias de um modo de vida). Eles ficam fora do que é normal e continuam comparados com ele. Os dias que já passaram são marcados de uma vez em **Modos de vida** (`LifeModeSwitch.mark`), que se abre já com os dias de um aviso ou de uma noite do diário (`Route.MarkDays`). Isso muda só as contas do app: nada vai à pulseira.
-- Diário vazio é `tags = null` (desconhecido), não conjunto vazio (sem etiqueta).
+- `NightHistory.tags` diz, de cada coisa que a pessoa contou de um dia, se ele a teve ou não. O que falta ali ninguém contou: é desconhecido, não "sem".
 - Guarde o plano sorteado inteiro, não só a semente.
 
 ## Como o app liga
@@ -86,7 +86,7 @@ A escolha saiu de anos inventados, em que o normal verdadeiro é conhecido: esta
 
 ## Noites com e sem, e as últimas 4 semanas
 
-**Sono > Comparar com outras noites** tem dois cartões que põem um grupo de noites contra outro: **Comparar noites com e sem** (o que [o app sabe do dia](#o-que-o-app-sabe-do-dia-sem-o-diário), mais café, álcool e o resto do diário) e **Comparação de 4 semanas**. Os dois subtraíam a duração do meio de cada grupo e mostravam o resultado. Duas médias nunca são iguais, então quase sempre havia o que mostrar. Agora os dois usam `Habits`, e o app monta as noites em `NightHabits`.
+**Sono > Comparar com outras noites** tem dois cartões que põem um grupo de noites contra outro: **Comparar noites com e sem** (o que [o app sabe do dia](#o-que-o-app-sabe-do-dia-sem-o-diário), mais [o que você diz no diário](#o-que-se-diz-de-uma-manhã), com as suas próprias palavras também) e **Comparação de 4 semanas**. Os dois subtraíam a duração do meio de cada grupo e mostravam o resultado. Duas médias nunca são iguais, então quase sempre havia o que mostrar. Agora os dois usam `Habits`, e o app monta as noites em `NightHabits`.
 
 - **Cada noite com o hábito é comparada só com noites sem ele do mesmo tipo de dia, a até 42 dias dela (`Habits.REACH_DAYS`).** Quem bebe mais antes das folgas dorme mais nessas noites por causa da folga. E o que mudou em meses não pode ir para a conta de um hábito novo.
 - **São dez medidas:** tempo de sono, profundo, REM, tempo acordado, hora de dormir, repouso, VFC, oxigênio, a nota da noite e a energia da manhã. O profundo e o REM são comparados com o que é comum numa noite daquele tamanho. As 4 semanas têm mais uma: a quantos minutos da hora habitual cada noite começou.
@@ -118,6 +118,16 @@ Medido com o código do app em 1.000 pessoas inventadas por caso, em que hábito
 - **Nenhum dos dois diz a causa.** Quem bebe também dorme mais tarde. O que anda junto com o hábito aparece embaixo (`Found.others`), e para o que dá para sortear o cartão leva ao **Teste em mim**.
 - **O que os outros dizem que fazem,** em páginas lidas em 25/12/2026: a [WHOOP](https://www.whoop.com/us/en/thelocker/a-guide-to-self-experimentation-optimizing-your-habits-for-performance/) mostra o efeito de um hábito depois de 5 respostas "sim" e 5 "não" em 90 dias. A [Garmin](https://support.garmin.com/en-US/?faq=QKPwHY88Ug0tadEACs9Ul9) pede 5 registros e olha três números: estresse e VFC da noite e nota do sono. A [Oura](https://support.ouraring.com/hc/en-us/articles/360038676993-Using-Tags) põe as etiquetas embaixo do gráfico, para a pessoa comparar. Nenhuma das três páginas diz como separa uma diferença do acaso. A WHOOP compara também o que vê sozinha, como as horas de dormir e de acordar e os treinos, segundo o [Gadgets & Wearables](https://gadgetsandwearables.com/2023/09/12/whoop-automated-impacts/), que também não diz como.
 
+## O que se diz de uma manhã
+
+Tudo fica num lugar só, o `SleepDiaryStore` (`sleep_diary.json`, vai no backup): como a pessoa acordou, a nota da noite, a energia, os fatores, as etiquetas com as palavras dela e a nota curta. O cartão **Como você se sentiu ao acordar?** do Sono e o **Diário matinal** são duas portas para a mesma coisa. Até dezembro de 2026, a resposta rápida e as palavras próprias ficavam em outro arquivo: não entravam em comparação nenhuma, e continuavam lá quando o diário de um período era apagado.
+
+- **Uma resposta só vale pelo que estava à vista (`Entry.asked`, `Entry.told`).** O diário completo mostra os 11 fatores. O cartão rápido mostra 5, e mais o que a pessoa marcou nas 6 semanas antes e depois daquela manhã (`offered`). O que estava à vista e não foi marcado é um "não". O que não estava, ninguém disse, e a noite fica de fora daquele hábito. Antes, responder ao cartão rápido fazia os outros 6 valerem como "sem".
+- **Dizer só como acordou não diz nada dos fatores,** que nessa hora não aparecem.
+- **As respostas das versões anteriores não guardaram o que estava à vista.** Uma que tem energia, nota curta ou um fator que o cartão rápido não mostrava veio do diário completo, e vale pelos 11. As outras valem pelos 5.
+- **As palavras da pessoa são etiquetas como as outras** (`own:` antes da palavra): entram em **Comparar noites com e sem**, em **Noites parecidas com a última** e no relatório. São até 8 por manhã, de até 32 letras. "Chá" e "chá" são a mesma, e a que o diário já tem com nome, como "viagem", vira aquele fator. Uma palavra desmarcada na única manhã em que estava some da lista, e não vira "sem".
+- **Como a pessoa acordou é a energia da manhã (`Waking`):** com cansaço é 2, mais ou menos é 3, com disposição é 4. Do diário completo, 1 conta como cansaço e 5, como disposição.
+
 ## O que o app sabe do dia sem o diário
 
 **Comparar noites com e sem** funciona sem ninguém preencher nada. `DaysBefore` monta o dia que terminou em cada noite, desde que a pessoa foi dormir na noite anterior (ou desde a meia-noite, quando essa noite não é conhecida), e diz o que ele teve. O que ninguém sabe não vira "sem": a noite fica de fora daquele hábito.
@@ -127,7 +137,7 @@ Medido com o código do app em 1.000 pessoas inventadas por caso, em que hábito
 | Treinou no dia | um treino registrado, também caminhada | nenhum | nada |
 | Registrou caminhada no dia | uma caminhada registrada | nenhuma | nada |
 | Treino tarde | um treino, sem ser caminhada, que acabou menos de 4 horas antes da hora em que a pessoa costuma dormir, ou o que está no diário | nenhum treino assim | o dia de treino com menos de 5 noites próximas e do mesmo tipo, que são as que dizem essa hora |
-| Cochilo | o que a pulseira viu ou o que está no diário | nenhum, com 10 horas ou mais de pulseira fora do sono, ou com o diário preenchido | os outros dias |
+| Cochilo | o que a pulseira viu ou o que está no diário | nenhum, com 10 horas ou mais de pulseira fora do sono, ou com o cochilo à vista no diário daquela manhã e não marcado | os outros dias |
 | Dia com mais passos | o terço com mais passos | o terço com menos | o terço do meio e os dias com menos de 10 horas de pulseira fora do sono |
 | Dia com mais estresse medido | o terço com mais, contra o comum das mesmas horas | o terço com menos | o terço do meio e os dias com menos de 6 horas medidas |
 | Foi dormir mais tarde | o terço que começou mais tarde | o terço que começou mais cedo | o terço do meio |
