@@ -482,7 +482,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** How alarm [id] repeats, and its days when it has days of its own. */
     fun alarmRepeat(id: Int): Pair<Int?, Int?> = Message(alarms.first { it.first == id }.second).let { it.int(3) to it.int(4) }
 
-    private val connection = app.bandManager.connection
+    /** Not asked for by a band [outside]: there the app is on another machine. */
+    private val connection by lazy { app.bandManager.connection }
     private val key = (AuthKey.parse("00112233445566778899aabbccddeeff") as AuthKey.ParseResult.Valid).key
     private val keys = SessionKeys.derive(key, ByteArray(16) { it.toByte() }, ByteArray(16) { (it + 1).toByte() })
 
@@ -566,6 +567,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         onAir = true
         ShadowBandSocket.inReach = this
     }
+
+    /** In reach of whoever finds it, with no app in this process ([BandOutside]). */
+    internal fun outside() = apply { onAir = true }
 
     /** Called by the phone's socket, which has just found the band. */
     internal fun pickUp(): BandLine = BandLine(this, key, CAPABILITIES).also {
