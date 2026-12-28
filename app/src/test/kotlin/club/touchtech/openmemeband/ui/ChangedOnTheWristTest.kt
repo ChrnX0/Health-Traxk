@@ -185,7 +185,7 @@ class ChangedOnTheWristTest : RealUse() {
     fun `what the band confirmed isn't said of another value chosen on the wrist`() {
         use()
         go(Route.SettingsSub(SettingsPage.HEART_RATE))
-        assertSees("Na pulseira")
+        assertSees("Lido da pulseira · ")
         val old = band.heartRate.value
         flip(0)
         assertSees("Confirmado pela pulseira")

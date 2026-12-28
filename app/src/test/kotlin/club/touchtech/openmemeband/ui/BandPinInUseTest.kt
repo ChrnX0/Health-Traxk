@@ -406,7 +406,7 @@ class BandPinInUseTest : RealUse() {
         band.lock.value = BandPreferences.LOCK
         assertSees(NONE)
         assertEquals("that PIN is gone", emptyList<String>(), listOf("Confirmado pela pulseira", TRY).filter(::sees))
-        assertSees("Na pulseira")
+        assertSees("Lido da pulseira")
     }
 
     @Test
@@ -437,7 +437,7 @@ class BandPinInUseTest : RealUse() {
         app.getSharedPreferences(SettingMemory.PREFS, 0).edit().putString(SimulatedBand.ADDRESS, kept).commit()
         openPage("731904")
         assertEquals("nothing was made", then, change()?.at)
-        assertSees("Na pulseira")
+        assertSees("Lido da pulseira")
         assertFalse(sees("Confirmado pela pulseira"))
     }
 
@@ -520,7 +520,7 @@ class BandPinInUseTest : RealUse() {
         tap("Tela e aparência")
         assertRow(NAME, "Ativado")
         assertRow(NAME, "em teste")
-        assertRow(NAME, "Na pulseira")
+        assertRow(NAME, "Lido da pulseira")
         assertFalse("a switch", nodes().any { SemanticsProperties.ToggleableState in it.config && NAME in words(it) })
         band.lock.value = BandPreferences.LOCK
         app.features.readAgain()

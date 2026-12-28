@@ -304,7 +304,7 @@ private fun PersonRow(person: Int, newest: OmronReading?, me: Boolean, onPick: (
             null -> null
         },
     )
-    FigureRow(stringResource(R.string.omron_user, person + 1), facts.joinToString("\u00A0· "), newest?.figure().orEmpty(), onClick = onPick)
+    FigureRow(stringResource(R.string.omron_user, person + 1), facts.joinToString("\u00A0· "), newest?.figure(), onClick = onPick)
 }
 
 /** A dark screen would end the search: Android looks for nothing in particular only while somebody is looking at it. */

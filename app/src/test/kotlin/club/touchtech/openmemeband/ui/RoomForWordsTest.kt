@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.ui.alerts.HintRow
 import club.touchtech.openmemeband.ui.bandsettings.Note
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Button
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
@@ -45,6 +46,7 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithAction
@@ -124,6 +126,24 @@ class RoomForWordsTest : RealApp() {
         }
         // Never three and one alone under them.
         assertEquals(listOf(4, 2, 1), columns.distinct())
+    }
+
+    @Composable
+    private fun Named(name: String, card: Modifier) = Box(card.padding(16.dp)) { TileTitle(R.drawable.ic_alarm, name, Omb.colors.primary, opens = true) }
+
+    /** In Android's bold letters "Mostradores" had too little room beside its arrow, and nothing gave its card the line for itself. */
+    @Test
+    fun `two cards share a line only while the words of their names are whole`() {
+        val names = listOf("Alarmes", "Mostradores e apps")
+        for (size in listOf(1f, 1.15f)) {
+            show(size) { AdaptiveCards({ Named(names[0], it) }, { Named(names[1], it) }) }
+            val shared = (400 downTo 340 step 4).map { room ->
+                within(room.dp)
+                assertEquals("$size, in $room dp", emptyList<String>(), badTexts())
+                names.map { at(it)!!.top }.distinct().size == 1
+            }
+            assertEquals("$size", listOf(true, false), shared.distinct())
+        }
     }
 
     @Test
@@ -527,6 +547,23 @@ class RoomForWordsTest : RealApp() {
             within((at(said)!!.width * 0.8f).dp)
             assertTrue("$it has one line", lines(said).size > 1)
             assertEquals(if (it in held) listOf("tears a word of '$said'") else emptyList(), badTexts())
+        }
+    }
+
+    /** The words of a row that got its check went on to one more line, and all the rows under it moved. */
+    @Test
+    fun `picking one of a list moves none of its words`() {
+        val names = listOf("Bicicleta em ambiente fechado", "Treino intervalado de alta intensidade", "Outro treino em ambiente fechado")
+        var on by mutableStateOf(-1)
+        show(1.5f) { RowGroup { names.forEachIndexed { i, name -> row { ChoiceRow(name, on == i, "A pulseira mede a frequência cardíaca") { on = i } } } } }
+        within(320.dp)
+        fun places() = parts().filter { SemanticsActions.GetTextLayoutResult in it.config }.map { words(it) to it.boundsInRoot }
+        val before = places()
+        assertEquals("${texts()}", 6, before.size)
+        for (i in names.indices) {
+            tap(names[i])
+            assertEquals(i, on)
+            assertEquals(before, places())
         }
     }
 

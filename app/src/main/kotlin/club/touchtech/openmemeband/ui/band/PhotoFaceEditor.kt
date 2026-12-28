@@ -69,6 +69,7 @@ import club.touchtech.openmemeband.protocol.features.FacePlace
 import club.touchtech.openmemeband.protocol.features.PhotoCrop
 import club.touchtech.openmemeband.protocol.features.PhotoFace
 import club.touchtech.openmemeband.protocol.features.PhotoTurns
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -421,13 +422,7 @@ private fun TurnsPart(draft: PhotoDraft, vm: PhotoFaceViewModel) {
             Triple(PhotoTurns.BY_HAND, R.string.photo_face_turns_hand, R.string.photo_face_turns_hand_sub),
         ).forEach { (turns, name, sub) ->
             val on = draft.look.turns == turns
-            ListRow(
-                stringResource(name),
-                stringResource(sub),
-                Modifier.selectable(selected = on, role = Role.RadioButton) { vm.look { it.copy(turns = turns) } },
-                // The words keep their lines when the mark comes and goes.
-                trailing = { Box(Modifier.size(24.dp)) { if (on) Icon(painterResource(R.drawable.ic_check), null, tint = Omb.colors.primary) } },
-            )
+            ChoiceRow(stringResource(name), on, stringResource(sub)) { vm.look { it.copy(turns = turns) } }
         }
     }
 }

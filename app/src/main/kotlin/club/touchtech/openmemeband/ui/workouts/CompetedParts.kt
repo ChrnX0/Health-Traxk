@@ -3,24 +3,19 @@ package club.touchtech.openmemeband.ui.workouts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.CompetedLifts
 import club.touchtech.openmemeband.protocol.activity.CompetedLifts.Lift
 import club.touchtech.openmemeband.protocol.activity.CompetedLifts.Place
+import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.Explain
-import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -95,15 +90,7 @@ internal fun CompetedSheet(name: String, competed: Competed?, onDismiss: () -> U
         (Lift.entries + null).forEach { one ->
             row {
                 val here = competed != null && competed.lift == one && (one != null || competed.said)
-                ListRow(
-                    stringResource(one.word()), stringResource(one.about()),
-                    Modifier.semantics {
-                        role = Role.RadioButton
-                        selected = here
-                    },
-                    onClick = { onSay(one) },
-                    trailing = if (here) ({ Icon(painterResource(R.drawable.ic_check), null, tint = Omb.colors.primary) }) else null,
-                )
+                ChoiceRow(stringResource(one.word()), here, stringResource(one.about())) { onSay(one) }
             }
         }
     }

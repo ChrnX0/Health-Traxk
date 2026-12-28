@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +33,9 @@ import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback
 import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.OptionPill
+import club.touchtech.openmemeband.ui.components.Options
+import club.touchtech.openmemeband.ui.components.Pick
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.counted
@@ -95,7 +97,7 @@ internal fun ReadinessFeedbackRow(date: LocalDate, score: Readiness.Score) {
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.ready_ask), style = Omb.text.body, color = c.text)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Options {
             ReadinessFeedback.Felt.entries.forEach { felt ->
                 val on = answer == felt
                 val label = stringResource(
@@ -105,12 +107,7 @@ internal fun ReadinessFeedbackRow(date: LocalDate, score: Readiness.Score) {
                         ReadinessFeedback.Felt.WORSE -> R.string.ready_worse
                     },
                 )
-                PillButton(
-                    label,
-                    { ReadinessFeedbackStore.setAnswer(context, day, score, felt.takeIf { !on }) },
-                    style = if (on) PillStyle.FILLED else PillStyle.TONAL,
-                    icon = if (on) R.drawable.ic_check else null,
-                )
+                OptionPill(label, on, Pick.ONE_OR_NONE) { ReadinessFeedbackStore.setAnswer(context, day, score, felt.takeIf { !on }) }
             }
         }
         if (proposal != null) {

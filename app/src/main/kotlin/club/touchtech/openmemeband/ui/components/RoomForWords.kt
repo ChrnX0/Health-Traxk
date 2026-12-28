@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
 /** A text drawn smaller where its longest word is wider than the whole line, instead of going on in the next line as if it were two words. */
 @Composable
 internal fun WholeText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, textAlign: TextAlign? = null) =
-    Text(text, modifier.wholeWords(style.fontSize), color, style = style, textAlign = textAlign)
+    Text(text, modifier.wholeWords(style.fontSize, LocalNamesOfLine.current), color, style = style, textAlign = textAlign)
 
 /** Each line of [text] by itself and a little apart from the next, so that one which takes two lines on the screen doesn't run into it. A screen reader has them one by one. */
 @Composable
@@ -49,9 +49,9 @@ internal fun WholeLines(text: String, style: TextStyle, color: Color, modifier: 
 
 /**
  * The last resort for a word with no room, once nothing is beside it any more. A text of [size] never gets smaller than at the usual text size, so
- * the name of a file, which has no spaces, still goes on in the next line.
+ * the name of a file, which has no spaces, still goes on in the next line. In a cell that has others beside it their line is told of that.
  */
-private fun Modifier.wholeWords(size: TextUnit): Modifier = layout { text, constraints ->
+private fun Modifier.wholeWords(size: TextUnit, cells: NamesOfLine?): Modifier = layout { text, constraints ->
     val line = constraints.maxWidth
     val longest = if (constraints.hasBoundedWidth) text.minIntrinsicWidth(Constraints.Infinity) else 0
     if (longest <= line) {
@@ -59,6 +59,7 @@ private fun Modifier.wholeWords(size: TextUnit): Modifier = layout { text, const
         layout(laid.width, laid.height) { laid.placeRelative(0, 0) }
     } else {
         val grown = size.toPx() / (size.value * density)
+        if (longest > line * grown) cells?.split = true
         drawnSmaller(text, constraints, longest.coerceAtMost((line * grown).toInt()).coerceAtLeast(line))
     }
 }
@@ -89,9 +90,10 @@ private fun MeasureScope.drawnSmaller(part: Measurable, constraints: Constraints
 }
 
 /**
- * [cells] of the same width, up to [most] to a line, and fewer where a word of one of them would be split, unless there are to be [always] as many. The
- * words decide, so it is right for any text size and any window. The cells of a line are as tall as the tallest, and what stands under each [nameOfCell]
- * begins at one height. With [stretch], the last line has no empty place: its cells share it.
+ * [cells] of the same width, up to [most] to a line, and fewer where a word of one of them would be split. If there are [always] to be as many, a word is
+ * drawn smaller first, and only one that even so would be split makes them fewer. The words decide, so it is right for any text size and any window. The
+ * cells of a line are as tall as the tallest, and what stands under each [nameOfCell] begins at one height. With [stretch], the last line has no empty
+ * place: its cells share it.
  */
 @Composable
 internal fun EvenColumns(
@@ -112,6 +114,9 @@ internal val LocalNamesOfLine = staticCompositionLocalOf<NamesOfLine?> { null }
 internal class NamesOfLine {
     private var tallest = 0
     private var room = 0
+
+    /** Whether a word of a cell goes on in the next line, though it is drawn as small as it may be. */
+    var split = false
 
     val name = object : LayoutModifier {
         override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int {
@@ -145,8 +150,13 @@ private data class EvenPolicy(val most: Int, val gap: Dp, val lineGap: Dp, val s
         val longest = if (always) 0 else measurables.longestWord()
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxIntrinsicWidth(measurables, Constraints.Infinity)
         fun share(columns: Int) = (width - between * (columns - 1)) / columns
+        fun splits(columns: Int): Boolean {
+            names.split = false
+            measurables.forEach { it.maxIntrinsicHeight(share(columns)) }
+            return names.split
+        }
         // Three to a line and one alone under them would look like a mistake.
-        val columns = (most downTo 2).firstOrNull { share(it) >= longest && (it == 2 || it == most || measurables.size % it != 1) } ?: 1
+        val columns = (most downTo 2).firstOrNull { share(it) >= longest && (it == 2 || it == most || measurables.size % it != 1) && !(always && splits(it)) } ?: 1
         val lines = measurables.chunked(columns).map { line ->
             val wide = share(if (stretch) line.size else columns)
             val tall = names.evened { line.maxOf { it.maxIntrinsicHeight(wide) } }
