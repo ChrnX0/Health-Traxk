@@ -9,6 +9,8 @@ O GitHub faz isso em dois momentos (`.github/workflows/phone.yml`):
 
 Os dias são inventados pelas ferramentas da versão de antes. Por isso uma página que depende de algo que elas passaram a inventar hoje só apareceria na passagem de daqui a três dias. Para vê-la logo depois de publicada, rode à mão com `older: now`: a versão mais nova entra por cima dela mesma, com os dias de hoje.
 
+Para ver uma página só, rode à mão com `see` e o caminho até ela, como nas linhas `PAGE`: `Histórico > Sono · média por noite > Dia > Leituras da noite`. Ele não aperta mais nada: abre cada parte do caminho, espera a página terminar suas contas e guarda uma foto e os textos de cada altura dela, até o fim. É o jeito de provar no APK publicado um cartão que só aparece depois de abrir uma parte da página, porque a passagem comum fotografa cada página só ao chegar nela. Um caminho que não existe faz falhar, com `NOT SEEN`. Vários vão separados por `;`.
+
 O que ele viu fica 14 dias no artefato `phone`: `001.webp` em diante são as fotos das páginas, `changed-01-before.webp` e `changed-01-after.webp` mostram uma que não voltou como estava, `trees.txt` os textos e botões de cada uma, `pressed.txt` tudo o que foi apertado, `works.txt` como terminou cada trabalho em segundo plano e `log.txt` o registro do Android.
 
 ## No seu emulador
@@ -18,6 +20,7 @@ A imagem precisa permitir `adb root` (sem Google Play), e o programa só aceita 
 ```bash
 python3 tools/phone/walk.py emulator-5554 days antes.apk --days 120                       # instala a versão de antes e inventa os dias
 python3 tools/phone/walk.py emulator-5554 walk depois.apk --seconds 1500 --kills --look largest --out /tmp/passeio
+python3 tools/phone/walk.py emulator-5554 walk depois.apk --see 'Histórico > Sono · média por noite > Dia'   # só fotografa esta página
 ```
 
 `git rev-list --first-parent -n 50 origin/main | tools/phone/published.sh antes.apk` baixa a versão publicada mais nova e, em `antes.tools`, as ferramentas daquele commit: os dias são inventados por elas, porque as de hoje podem preencher uma coluna que aquela versão ainda não tinha. No artefato `health-traxk-debug` de qualquer conferência, o APK certo é `published/app-published.apk`: o de `debug` não é o que as pessoas instalam.

@@ -25,6 +25,10 @@ on:
         type: choice
         options: [3 days ago, now]
         default: 3 days ago
+      see:
+        description: 'Goes straight to this page and keeps pictures of it, instead of pressing everything: "Histórico > Sono · média por noite > Dia". More than one with ; between them.'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -97,9 +101,11 @@ jobs:
         with:
           name: mapping
       - name: Walk through the app
+        env:
+          SEE: ${{ inputs.see }}
         run: |
           [ ! -d check ] || mv check/published/app-published.apk newer.apk
-          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --mapping mapping.txt --out walk ${{ inputs.check && '--seconds 150' || format('--seconds 1500 --kills --look {0}', inputs.look || 'day') }}
+          python3 -u tools/phone/walk.py emulator-5554 walk newer.apk --mapping mapping.txt --out walk ${SEE:+--see "$SEE"} ${{ inputs.check && '--seconds 150' || format('--seconds 1500 --kills --look {0}', inputs.look || 'day') }}
       - if: always()
         run: tail -20 emulator.log
       # What it saw: a picture and the texts of each page, what it pressed, and the log of Android.
