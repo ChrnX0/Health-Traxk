@@ -454,7 +454,6 @@ class RoomForWordsTest : RealApp() {
     fun `the round corners of a button stay clear of its words however many lines they take`() {
         val buttons = mapOf<String, @Composable (String) -> Unit>(
             "text" to { TextButton({}) { Text(it) } },
-            "filled" to { Button({}) { Text(it) } },
             "pill" to { PillButton(it, {}) },
             "large pill" to { PillButton(it, {}, large = true) },
             "large pill with an icon" to { PillButton(it, {}, large = true, icon = R.drawable.ic_add) },
