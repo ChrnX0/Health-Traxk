@@ -91,4 +91,42 @@
         <item quantity="other">Day\u00A0%2$d\u00A0of\u00A0%3$d, evening: %1$d\u00A0measurements to go.</item>
     </plurals>
     <string name="bp_week_remind_how">First sit down and rest for 5\u00A0minutes. Wait 1 or 2\u00A0minutes between measurements.</string>
+
+    <!-- The week of measurements on the page: the offer, what is left to measure today, the days and the end -->
+    <string name="bp_week">Week of measurements</string>
+    <string name="bp_week_why">To tell whether blood pressure at home is high or normal, the guidelines ask for three measurements in the morning and three in the evening, for 4\u00A0to\u00A06\u00A0days in a row. The app keeps track and reminds you when it’s time.</string>
+    <string name="bp_week_begin">Start</string>
+    <string name="bp_week_number">Day\u00A0%1$d\u00A0of\u00A0%2$d</string>
+    <string name="bp_week_begins">Starts %1$s</string>
+    <string name="bp_week_now">Now: measure three times.</string>
+    <plurals name="bp_week_now_left">
+        <item quantity="one">Now: %1$d\u00A0measurement left.</item>
+        <item quantity="other">Now: %1$d\u00A0measurements left.</item>
+    </plurals>
+    <string name="bp_week_next">Next measurements</string>
+    <string name="bp_week_day">%1$s: morning, %2$d\u00A0of\u00A0%4$d; evening, %3$d\u00A0of\u00A0%4$d</string>
+    <string name="bp_week_read">Read the monitor</string>
+    <string name="bp_week_pair">Pair the monitor</string>
+    <string name="bp_week_change">Change</string>
+    <string name="bp_week_enough">There are enough measurements for the average, which is right below.</string>
+    <string name="bp_week_done">Done</string>
+    <string name="bp_week_missing">There aren’t enough measurements yet to tell whether the pressure is high or normal.</string>
+    <plurals name="bp_week_more">
+        <item quantity="one">Measure %1$d more\u00A0day</item>
+        <item quantity="other">Measure %1$d more\u00A0days</item>
+    </plurals>
+    <string name="bp_week_too_late">Some measurements were missed, and they no longer fit in 7\u00A0days in a row.</string>
+    <string name="bp_week_another">Start another</string>
+    <string name="bp_week_close">End</string>
+    <string name="bp_week_change_title">Change the week</string>
+    <string name="bp_week_days">How many days</string>
+    <string name="bp_week_hours">The morning goes from %1$s to %2$s, and the evening starts at %3$s.</string>
+    <string name="bp_week_remind">Remind me</string>
+    <string name="bp_week_remind_sub">On the phone and on the band</string>
+    <string name="bp_week_today">Starts this morning.</string>
+    <string name="bp_week_tomorrow">Starts tomorrow morning.</string>
+    <string name="bp_week_save">Save</string>
+    <string name="bp_week_end">End the week</string>
+    <string name="bp_week_end_question">End the week of measurements? The measurements are kept.</string>
+    <string name="bp_week_leads">Average at home, chart and week of measurements</string>
 </resources>

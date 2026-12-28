@@ -15,7 +15,7 @@ import org.junit.Test
 
 /** The page of the blood pressure: the last reading, the average of its week held against the limit of the guidelines, a chart and the readings themselves. */
 class PressureAtHomeTest : RealPressure() {
-    private fun average() = between("Média em casa", "30 dias")
+    private fun average() = between("Média em casa", "30 dias").takeWhile { it != "Semana de medidas" }
     private fun records() = between("Registros", "Como medir em casa").drop(1)
     private fun under(chart: String, count: Int) = between(chart, "Média").takeWhile { !it.startsWith("Cada traço vai") }.takeLast(count)
 
