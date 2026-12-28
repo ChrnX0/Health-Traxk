@@ -385,15 +385,20 @@ abstract class RealApp {
         settle(600)
     }
 
-    /** As [openFrom], after Android ended the app in the background: its screen is made again from what was kept of it, and then told. */
-    protected fun openAgainFrom(intent: Intent) {
+    /**
+     * As [openFrom], after Android ended the app in the background: its screen is made again from what was kept of it, and then told. What
+     * happened [away] came between the two; [meanwhile] is as for [open].
+     */
+    protected fun openAgainFrom(intent: Intent, away: () -> Unit = {}, meanwhile: () -> Unit = {}) {
         controller.pause().stop()
         val kept = Bundle().also(controller::saveInstanceState)
         val first = activity.intent
         dropScreen()
+        away()
         controller = Robolectric.buildActivity(MainActivity::class.java, first).create(kept).start().restoreInstanceState(kept).postCreate(kept)
-        controller.newIntent(intent).resume().visible().topActivityResumed(true)
-        activity = controller.get()
+        activity = controller.newIntent(intent).get()
+        meanwhile()
+        controller.resume().visible().topActivityResumed(true)
         settle(1200)
     }
 
