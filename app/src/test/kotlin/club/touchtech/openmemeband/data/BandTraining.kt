@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.data
 
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
-import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import java.time.ZonedDateTime
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -142,13 +141,9 @@ class BandTraining(private val band: SimulatedBand) {
     }
 
     /** 8/26: 0 it began, 1 it stands still, 2 it goes on, 3 it is over. The band says each once and never again. */
-    private fun say(e: Exercise, status: Int, files: List<ActivityFile> = emptyList()) {
+    private fun say(e: Exercise, status: Int) {
         if (!e.told) return
-        band.send(8, 26) { out ->
-            val body = Fields().int(1, now()).message(2, Fields().int(1, zone())).int(3, e.sport).int(4, status)
-            if (files.isNotEmpty()) body.bytes(5, files.fold(ByteArray(0)) { all, file -> all + file.id.toBytes() })
-            out.message(10, Fields().message(20, body))
-        }
+        band.send(8, 26) { it.message(10, Fields().message(20, Fields().int(1, now()).message(2, Fields().int(1, zone())).int(3, e.sport).int(4, status))) }
     }
 
     /** A second of the workout goes by. Whether a real band goes on counting aloud while it is paused isn't known; this one is silent. */
@@ -171,12 +166,22 @@ class BandTraining(private val band: SimulatedBand) {
 
     fun resume() = checkNotNull(exercise).let { it.paused = false; say(it, 2) }
 
-    /** Ended on the wrist. The band writes the files down at once and says which they are; it keeps none of one the phone began. */
-    fun finish(): BandWorkout {
+    /**
+     * How long after the end the band lists the files of a workout. A real one had none yet after 5 s, and had them when it was asked again
+     * 6 min later (2026-12-22). How long it takes in between isn't known.
+     */
+    @Volatile var filesAfterMs = 7_000L
+
+    /**
+     * Ended on the wrist. The band says so at once, but not which files it makes of it. It keeps none of one the phone began, nor of one
+     * [tooShort], whose end it says all the same.
+     */
+    fun finish(tooShort: Boolean = false): BandWorkout {
         val e = checkNotNull(going)
         over()
         val done = BandWorkout(e.sport, e.start, e.end, e.pulse.toList(), e.kcal)
-        say(e, 3, if (e.byPhone) emptyList() else band.memory.finish(done))
+        say(e, 3)
+        if (!e.byPhone && !tooShort) band.after(filesAfterMs) { band.memory.finish(done) }
         return done
     }
 

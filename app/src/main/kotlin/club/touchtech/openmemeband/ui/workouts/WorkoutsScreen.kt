@@ -127,6 +127,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val lostAt = lostSince(gps, link)
     val live = gps.running || lostAt != null
     LaunchedEffect(live) { if (live) beginning = false }
+    val awaited by health.awaited.state.collectAsStateWithLifecycle()
     val phone by health.phone.state.collectAsStateWithLifecycle()
     // Ended by the button of the card, its page opens; ended elsewhere, it only joins the list.
     var ended by rememberSaveable { mutableStateOf(false) }
@@ -158,6 +159,9 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 }, onClose = health.phone::heardNews)
             }
         }
+        // Where the running one was, but not above the next.
+        fun coming() = awaited?.let { card("awaited") { AwaitedCard(it, connected, health::syncNow, health.awaited::close) } }
+        if (!live) coming()
         if (gps.active && !live) card("lent") { LentCard(gps) }
         card("live") {
             if (live) {
@@ -169,6 +173,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 BeginRow(proven = all == null || all.bandHasDoneOne()) { beginning = true }
             }
         }
+        if (live) coming()
         suggestions.take(MAX_SUGGESTIONS).forEach { s ->
             card("suggest-${s.start}") { SuggestionCard(s, sports.map { it.code }, onAdd = { vm.confirm(s, it) }, onDismiss = { vm.dismiss(s) }) }
         }

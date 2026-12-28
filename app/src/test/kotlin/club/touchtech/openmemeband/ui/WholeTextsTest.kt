@@ -32,7 +32,9 @@ import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.health.AwaitedWorkout
 import club.touchtech.openmemeband.health.ExternalRow
+import club.touchtech.openmemeband.health.PhoneGps
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
@@ -67,6 +69,7 @@ import club.touchtech.openmemeband.ui.trends.TrendRange
 import club.touchtech.openmemeband.ui.trends.Trends
 import club.touchtech.openmemeband.ui.trends.Vo2Snapshot
 import club.touchtech.openmemeband.ui.trends.trainingSection
+import club.touchtech.openmemeband.ui.workouts.AwaitedCard
 import club.touchtech.openmemeband.ui.workouts.Figures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -393,6 +396,26 @@ class WholeTextsTest : WholeTexts() {
                 // Turned off and on again, the phone's GPS has to look anew.
                 app.features.health.gps.setEnabled(false)
                 app.features.health.gps.setEnabled(true)
+            }
+        }
+    }
+
+    /** The sport with the longest name, and one that the band may not have kept. Both ended yesterday, so that the date is told too. */
+    @Test
+    fun `what is told of a workout until its record comes is whole`() {
+        val yesterday = System.currentTimeMillis() / 1000 - 86_400
+        val skated = AwaitedWorkout.State(PhoneGps.Ended(sport = 707, since = yesterday - 3_600, fromStart = true, at = yesterday))
+        val ran = AwaitedWorkout.State(skated.workout.copy(sport = 1), leastMetres = 100)
+        val lost = AwaitedWorkout.State(skated.workout.copy(at = null, lostAt = yesterday))
+        val states = listOf(skated, ran, lost).flatMap { listOf(it to true, it to false, it.copy(late = true) to true) }
+        atEverySize {
+            states.flatMap { (state, connected) ->
+                activity.setContent {
+                    OpenMemeBandTheme(reduceMotion = true) { Box(Modifier.padding(16.dp)) { AwaitedCard(state, connected, {}, {}) } }
+                }
+                settle(300)
+                assertTrue("not told: ${written()}", written().size >= 2)
+                still().map { "$state, ${if (connected) "in reach" else "out of reach"}: $it" }
             }
         }
     }
