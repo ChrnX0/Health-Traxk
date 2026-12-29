@@ -1107,6 +1107,7 @@
     <string name="traxk_file_asking">Asking the band</string>
     <string name="traxk_file_no_answer">The band didn\'t answer</string>
     <string name="traxk_file_face_already">That face was already on the band; it\'s now the current one</string>
+    <string name="traxk_file_face_already_off">The face was on the band already, but the band didn\'t confirm the switch</string>
     <string name="traxk_file_installing">Installing on the band</string>
     <string name="traxk_file_face_not_kept">The band didn\'t keep the face</string>
     <string name="traxk_file_not_app">This isn\'t a band app (.rpk) file</string>

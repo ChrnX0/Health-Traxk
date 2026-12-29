@@ -1112,6 +1112,7 @@
     <string name="traxk_file_asking">Consultando a pulseira</string>
     <string name="traxk_file_no_answer">A pulseira não respondeu</string>
     <string name="traxk_file_face_already">O mostrador já estava na pulseira e agora é o atual</string>
+    <string name="traxk_file_face_already_off">O mostrador já estava na pulseira, mas ela não confirmou a troca</string>
     <string name="traxk_file_installing">Instalando na pulseira</string>
     <string name="traxk_file_face_not_kept">A pulseira não guardou o mostrador</string>
     <string name="traxk_file_not_app">Este arquivo não é um app de pulseira (.rpk)</string>
