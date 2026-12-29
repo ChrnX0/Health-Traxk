@@ -176,7 +176,7 @@ internal fun CardList(modifier: Modifier, padding: PaddingValues, gap: Dp = 0.dp
     LazyColumn(modifier, state, padding, verticalArrangement = Arrangement.spacedBy(gap), content = content)
 }
 
-/** The space between the cards of a tab. */
+/** The space between two cards, one under the other or side by side. */
 internal val CARD_GAP = 12.dp
 
 /** A card of a list that has no space between its items, with the one above it. */
@@ -194,7 +194,7 @@ internal val lowWindow: Boolean
 @Composable
 fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        EvenColumns(if (maxWidth < 340.dp || largeText) 1 else 2, gap = 10.dp, always = true) {
+        EvenColumns(if (maxWidth < 340.dp || largeText) 1 else 2, gap = CARD_GAP, always = true) {
             first(Modifier)
             second(Modifier)
         }
