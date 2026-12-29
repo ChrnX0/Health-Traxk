@@ -222,7 +222,8 @@ internal fun AdaptiveFields(texts: List<String>, style: TextStyle, gap: Dp, inse
                 second(Modifier.weight(1f))
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // As far apart as all else on a sheet, or in a card.
+            Column(verticalArrangement = Arrangement.spacedBy(if (LocalOnSheet.current) 16.dp else 12.dp)) {
                 first(Modifier.fillMaxWidth())
                 second(Modifier.fillMaxWidth())
             }
