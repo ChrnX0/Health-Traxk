@@ -1,6 +1,6 @@
 # Abrir o app num Android de verdade
 
-Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui é o APK que todos instalam, num emulador do Android 17: ele entra por cima da versão anterior, com dias inventados, e tudo o que se pode apertar em cada página é apertado uma vez. No fim o relógio anda 26 horas, e o app faz o que tinha deixado para o dia seguinte. Se ele fecha sozinho, para de responder, não abre, perde noites ou tem um trabalho em segundo plano que quebra, a conferência falha.
+Os testes abrem o app inteiro dentro do Java, com um Android de imitação. Aqui é o APK que todos instalam, num emulador do Android 17: ele entra por cima da versão anterior, com dias inventados, e tudo o que se pode apertar em cada página é apertado uma vez. Depois uma página do histórico guardado é estragada de propósito, e o app tem de voltar sozinho, avisar em Hoje e ter de novo todos os minutos. No fim o relógio anda 26 horas, e o app faz o que tinha deixado para o dia seguinte. Se ele fecha sozinho, para de responder, não abre, perde noites ou minutos ou tem um trabalho em segundo plano que quebra, a conferência falha.
 
 O GitHub faz isso em dois momentos (`.github/workflows/phone.yml`):
 
@@ -49,6 +49,7 @@ Ela responde o que já se sabe da pulseira de verdade. O que ainda não se sabe 
 - `NOT KEPT … | is …`: o app voltou em outra página, ou sem o que foi escrito num campo. Também faz a passagem diária falhar, menos no que é de propósito. Isso está no `walk.py`: em `FORGETS`, o botão que abre a janela que não volta; em `SECRETS`, a página cujo campo guarda um segredo. Com um menu aberto o Android não fecha o app: o menu some sempre, e só a página de baixo volta.
 - `OUTSIDE …`: o toque abriu outro app. Ele volta sozinho.
 - `NOT found again`: o botão que levava a uma página mudou de nome ou sumiu depois de outros toques.
+- `a damaged page: 79771 minutes before, 79771 after, 6 s`: os minutos guardados antes e depois de uma página deles ser estragada, e quanto o app levou para avisar em Hoje que trouxe o histórico de volta. As linhas de baixo são do registro do app, e `damaged.png` é a foto do aviso.
 - `the next day, …: 3 works asked for, 2 begun`: já no dia seguinte, quantos trabalhos o app tinha deixado para depois e quantos rodaram. As linhas de baixo dizem como cada um terminou.
 
 O nome de uma página é o que o leitor de tela diz quando ela abre. O de uma janela é o título dela, ou as primeiras palavras, vistos quando ela abriu: ao rolar, o título sai da tela. Se uma mensagem está por cima, o passeio espera ela sair. Um número, uma data ou um valor não a tornam outra: `kind()` em `Walk.java` tira isso do nome.

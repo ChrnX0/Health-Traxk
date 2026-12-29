@@ -248,6 +248,7 @@ internal class DriveBackup(private val context: Context) {
 
     /** The user erased something that a copy on its way still holds. One that was cut goes no further, and the next is made anew. */
     fun onErased() {
+        HealthStore.get(context).damaged.forget()
         carry(null)
         // Whoever sends one now sweeps up after it.
         if (operation.tryLock()) try { sweep() } finally { operation.unlock() }
@@ -347,6 +348,11 @@ internal class DriveBackup(private val context: Context) {
         val archive = File.createTempFile(ARCHIVE, ".zip", context.cacheDir)
         val made = System.currentTimeMillis()
         AppBackup.backupEncrypted(context, archive, password)
+        // The last copy may have what a damaged history lost here since then.
+        HealthStore.get(context).damaged.run {
+            if (lacking) prefs.edit().remove("copy").commit()
+            lacking = false
+        }
         val md5 = HashingSink.md5(blackholeSink()).also { sink -> archive.source().buffer().use { it.readAll(sink) } }.hash.hex()
         return Unfinished(archive.name, archive.length(), made, md5).also(::carry)
     }
