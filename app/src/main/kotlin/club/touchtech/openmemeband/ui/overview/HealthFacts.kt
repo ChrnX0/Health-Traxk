@@ -137,19 +137,24 @@ internal class HealthFacts(
 /** Another app's name, or null for one of this app's own devices. */
 private val ExternalRow.source: String? get() = app.takeIf { omronSource(it) == null }
 
-private class FactsReader(
+/**
+ * The numbers, group by group. The overview reads all of them for [FourWeeks.BOTH] days [back]; the questions about the history ([club.touchtech.openmemeband.ui.ask.AskHistory])
+ * read only the group they were asked about, as far back as there is anything.
+ */
+internal class FactsReader(
     private val context: Context, private val store: HealthStore, private val weight: Weighing?, private val maxHeartRate: Int?, private val today: LocalDate, private val zone: ZoneId,
+    private val back: Int = FourWeeks.BOTH,
 ) {
     /** Eight weeks and a day: the numbers of a whole day end yesterday, all others today. */
-    private val first = today.minusDays(FourWeeks.BOTH.toLong())
+    private val first = today.minusDays(back.toLong())
     private val days = first.toEpochDay()..today.toEpochDay()
 
     /** What the sentinel remembers, or what is usual on the first of the days needs, whichever is more. */
-    private val history = DiscoveryHistory.read(context, store, first.minusDays(PersonalRange.WINDOW_DAYS + 1L), today, zone)
-    private val measures = MeasureReader(context, store, maxHeartRate, today, zone, back = FourWeeks.BOTH)
+    val history by lazy { DiscoveryHistory.read(context, store, first.minusDays(PersonalRange.WINDOW_DAYS + 1L), today, zone) }
+    private val measures by lazy { MeasureReader(context, store, maxHeartRate, today, zone, back = back) }
 
     /** The last record of each kind, whoever's it is: the own scale and monitor measure some of them too. */
-    private val newest = store.newestExternal(measuredUntil()) + OWN.mapNotNull { kind -> store.measured(kind, 0, measuredUntil(), limit = 1).firstOrNull()?.let { kind to it } }
+    private val newest by lazy { store.newestExternal(measuredUntil()) + OWN.mapNotNull { kind -> store.measured(kind, 0, measuredUntil(), limit = 1).firstOrNull()?.let { kind to it } } }
     private val given = mutableListOf<Change>()
     private val standings = mutableListOf<Standing>()
 
@@ -172,21 +177,21 @@ private class FactsReader(
     private fun own(kind: NumberKind, all: Map<Long, Double>, told: Double? = null): Known? = own(kind, all.map { (day, value) -> Reading(day, value) }, told)
 
     /** Those that the page of the sleep compares, night by night. */
-    private fun nights(): List<Known?> {
-        val nights = NightHabits.weeks(context, store, today, zone)
+    fun nights(): List<Known?> {
+        val nights = if (back == FourWeeks.BOTH) NightHabits.weeks(context, store, today, zone) else NightHabits.nights(context, store, today, back + 1, zone)
         val measured = listOf(Habits.Measure.SLEEP_MINUTES, Habits.Measure.DEEP, Habits.Measure.REM, Habits.Measure.AWAKE, Habits.Measure.BEDTIME)
             .map { measure -> own(HealthNumbers.of(measure), nights.mapNotNull { night -> night.values[measure]?.let { night.day to it } }.toMap()) }
         return measured + own(HealthNumbers.of(Habits.Measure.BEDTIME_OFF), Habits.bedtimesOff(nights, today.toEpochDay(), history.unusual))
     }
 
     /** What the body did while it slept, also of a night that the band has no sleep of. */
-    private fun signals(): List<Known?> = mapOf(
+    fun signals(): List<Known?> = mapOf(
         NightMetric.RESTING_HR to HealthNumbers.RESTING_HR, NightMetric.HRV to HealthNumbers["hrv"],
         NightMetric.SPO2 to HealthNumbers.SPO2, NightMetric.BREATHING to HealthNumbers["breathing"],
     ).map { (metric, kind) -> own(kind, history.readings[metric].orEmpty().filter { it.day in days }) }
 
     /** The score of each night, and the recovery of each day. */
-    private fun scores(): List<Known?> {
+    fun scores(): List<Known?> {
         // Two days more: how regular a night is goes by the one before it.
         val sleeps = store.sleeps(start(first.minusDays(2)), start(today.plusDays(1)))
         val slept = store.whole(sleeps.byDay(zone).filter { it.date in first..today })
@@ -199,7 +204,7 @@ private class FactsReader(
     }
 
     /** What the band counts all day, and what else it tells of a night. */
-    private fun band(): List<Known?> {
+    fun band(): List<Known?> {
         fun of(key: String, measure: Measure) = own(HealthNumbers[key], measures[measure])
         val counts = measures.counts
         fun count(key: String, of: (LocalDate) -> Int?) =
@@ -221,10 +226,10 @@ private class FactsReader(
     }
 
     /** The active minutes of each day, and what the weeks of them are held against. */
-    private fun active(): List<Known?> {
-        val back = FourWeeks.BOTH / 7
-        val from = Period.WEEK.startOf(today).minusWeeks(back.toLong())
-        val weeks = ActiveCalc.weeks(store, from, back + 1, zone, maxHeartRate, StrengthLogStore.sessions(context), System.currentTimeMillis() / 1000)
+    fun active(): List<Known?> {
+        val weeksBack = back / 7
+        val from = Period.WEEK.startOf(today).minusWeeks(weeksBack.toLong())
+        val weeks = ActiveCalc.weeks(store, from, weeksBack + 1, zone, maxHeartRate, StrengthLogStore.sessions(context), System.currentTimeMillis() / 1000)
         standings += listOfNotNull(HealthLimits.activity(weeks), HealthLimits.strength(weeks))
         // Only days measured from end to end can be held against each other.
         val whole = weeks.flatMap { it.days }.filter { it.date < today && it.coveragePercent == 100 }
@@ -232,7 +237,7 @@ private class FactsReader(
     }
 
     /** On which days the band warned, and how often. */
-    private fun alerts(): List<Known?> = store.alerts(start(first), start(today.plusDays(1))).groupBy {
+    fun alerts(): List<Known?> = store.alerts(start(first), start(today.plusDays(1))).groupBy {
         when (it.kind) {
             BandAlertKind.HIGH_HEART_RATE, BandAlertKind.LOW_HEART_RATE, BandAlertKind.IRREGULAR_RHYTHM -> "alerts"
             BandAlertKind.LOW_SPO2 -> "spo2_alerts"
@@ -240,7 +245,7 @@ private class FactsReader(
         }
     }.map { (key, episodes) -> own(HealthNumbers[key], episodes.groupBy { dayOf(it.start) }.mapValues { it.value.size.toDouble() }) }
 
-    private fun vo2(): List<Known?> {
+    fun vo2(): List<Known?> {
         val all = store.vo2s()
         val last = all.firstOrNull() ?: return emptyList()
         // Of two in a day the later one, which comes first.
@@ -261,7 +266,7 @@ private class FactsReader(
     }
 
     /** What the person says of themselves. */
-    private fun told(): List<Known?> {
+    fun told(): List<Known?> {
         val diary = SleepDiaryStore.all(context)
         fun diary(key: String, of: (SleepDiaryStore.Entry) -> Int?) = own(HealthNumbers[key], diary.mapNotNull { (day, entry) -> of(entry)?.let { day to it.toDouble() } }.toMap())
         fun <T> List<T>.byDay(at: (T) -> Long, of: (List<T>) -> Double) = groupBy { dayOf(at(it)) }.mapValues { of(it.value) }
@@ -276,7 +281,7 @@ private class FactsReader(
     }
 
     /** The nights that myAir told of, each on the day it ended. What it doesn't tell of one stays unknown. */
-    private fun cpap(): List<Known?> {
+    fun cpap(): List<Known?> {
         val nights = store.cpapSummaries()
         HealthLimits.cpap(nights, today)?.let { standings += it }
         fun of(key: String, told: Double? = null, value: (CpapSummary) -> Double?) =
@@ -290,7 +295,7 @@ private class FactsReader(
     }
 
     /** Who measured these [rows], newest first, and those of each: an own device together with whoever else has the same, or every app by itself. */
-    private fun whose(rows: List<ExternalRow>, kind: String): List<Pair<String?, List<ExternalRow>>> {
+    fun whose(rows: List<ExternalRow>, kind: String): List<Pair<String?, List<ExternalRow>>> {
         val who = choices(rows.map { it.reading(kind, zone) })
         return if (who.areOwn) listOf(null to rows.of(who.first(), kind)) else who.map { it to rows.of(it, kind) }
     }
@@ -301,7 +306,7 @@ private class FactsReader(
     private fun ExternalRow.newest(kind: String) = Newest(start, reading(kind, zone).day, value, app)
 
     /** The weight and the fat as their pages have them, without what somebody else weighed. */
-    private fun scale(): List<Known?> {
+    fun scale(): List<Known?> {
         val from = start(first.minusDays(MEMORY))
         val weights = store.recorded(WEIGHT, from, measuredUntil())
         val fats = store.recorded(BODY_FAT, from, measuredUntil())
@@ -328,13 +333,13 @@ private class FactsReader(
     }
 
     /** The pressure at home: its average is always that of the seven days that its page tells of. */
-    private fun pressure(): List<Known?> {
+    fun pressure(): List<Known?> {
         val rows = store.recorded(PRESSURE, start(first), measuredUntil())
         return whose(rows, PRESSURE).flatMap { (source, its) ->
             val readings = its.map { it.pressure(zone) }
             val standing = HealthLimits.pressure(readings, source, today)?.also { standings += it }
             val out = HomePressure.leftOut(readings)
-            val points = HomePressure.points(readings.filterIndexed { i, _ -> out[i] == null }, today, FourWeeks.BOTH, 1).filterNotNull()
+            val points = HomePressure.points(readings.filterIndexed { i, _ -> out[i] == null }, today, back, 1).filterNotNull()
             val newest = Newest(its.first().start, HomePressure.day(readings.first().at).toEpochDay(), its.first().value, its.first().app)
             listOf(
                 Known(HealthNumbers.SYSTOLIC, source, points.map { Reading(it.to, it.value) }, newest, standing?.period?.all?.systolic?.toDouble()),
@@ -347,7 +352,7 @@ private class FactsReader(
     }
 
     /** All that other apps told Health Connect of these weeks, of every kind there is, each app by itself: two that counted the same walk are never added up. */
-    private fun others(): List<Known?> = newest.flatMap { (key, row) ->
+    fun others(): List<Known?> = newest.flatMap { (key, row) ->
         val kind = ExternalKinds.byKey(key)
         if (kind == null || key in OWN || row.reading(key, zone).day < days.first) return@flatMap emptyList()
         store.externalDays(kind, first, today, zone).groupBy { it.app }.flatMap { (app, its) ->
