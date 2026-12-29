@@ -80,7 +80,7 @@
     <string name="omron_not_kept_sub">It is protected by a key of Android’s, and that key failed. The device has to be paired again.</string>
     <string name="omron_not_stored">The measurements couldn’t be stored</string>
     <string name="omron_asks">Android has to ask you</string>
-    <string name="omron_asks_sub">The phone lost its pairing with the device, and with the app closed nobody would see the question. Tap “Read now” and accept when Android asks.</string>
+    <string name="omron_asks_sub">The phone lost its pairing with the device, and with the app closed nobody would see the question. Tap “Read\u00A0now” and accept when Android asks.</string>
 
     <!-- The page of a paired device -->
     <string name="omron_no_person_sub">The device is paired and keeps each person’s measurements apart. Until you say which one is you, nothing enters the app.</string>
@@ -123,7 +123,7 @@
     <string name="omron_alone_again">Waits again at %1$s</string>
     <string name="omron_alone_reads">Reading now</string>
     <string name="omron_alone_pair">Stopped until you pair it again</string>
-    <string name="omron_alone_asks">Stopped until you tap “Read now”</string>
+    <string name="omron_alone_asks">Stopped until you tap “Read\u00A0now”</string>
     <string name="omron_alone_no_bluetooth">Stopped: Bluetooth is off</string>
     <string name="omron_alone_not_allowed">Stopped: the app can’t use Bluetooth</string>
     <string name="omron_alone_tries">Stopped for now. The app tries again by itself.</string>
@@ -143,7 +143,7 @@
     <string name="omron_told_bond_lost">Android keeps a pairing that the device no longer knows.</string>
     <string name="omron_told_another_key">It is paired with another app, and opens to only one at a time.</string>
     <string name="omron_told_not_kept">The phone couldn’t keep its key.</string>
-    <string name="omron_told_asks">Tap “Read now” on the device’s page and accept when Android asks. The phone lost its pairing with it, and with the app closed nobody would see the question.</string>
+    <string name="omron_told_asks">Tap “Read\u00A0now” on the device’s page and accept when Android asks. The phone lost its pairing with it, and with the app closed nobody would see the question.</string>
 
     <!-- What it measured -->
     <string name="omron_muscle">Skeletal muscle</string>

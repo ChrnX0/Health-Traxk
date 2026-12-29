@@ -11,6 +11,8 @@ import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.data.inGallery
 import android.Manifest
+import android.app.NotificationManager
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -55,6 +57,7 @@ import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.features.FeatureSettings
+import club.touchtech.openmemeband.omron.Mishap
 import club.touchtech.openmemeband.omron.OmronEntry
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.PretendOmron
@@ -232,6 +235,7 @@ class ScreenTour {
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
                 step == "omron" -> omron(app)
+                step.startsWith("alone:") -> alone(app, step.drop(6))
                 step == "tvs" || step.startsWith("tvs:") -> tvs(app, step.drop(4))
                 step == "tvapp" -> band!!.apps += SimulatedBand.QuickApp(TvBandApp.APP, "TV")
                 step.startsWith("week:") -> week(app, step.drop(5).split(":").map(String::toInt))
@@ -573,6 +577,49 @@ class ScreenTour {
             println("TOUR ${device.model} paired ${known.isCompleted && reader.state.value.on}, trouble ${reader.state.value.trouble}")
             device.waitsForApp = false
         }
+    }
+
+    /**
+     * Both devices are read by themselves from now on, and this is how that stands: each "waits" for its next measurement, "rests" for a while because it called with
+     * nothing new, was "missed" as it went away in the middle, or "asks", since Android knows it no more. With "deaf" Bluetooth is off, with "silent" the
+     * app may show no notifications, and with "off" nobody turned it on.
+     */
+    private fun alone(app: OpenMemeBandApp, how: String) {
+        omron(app)
+        if (!OmronInReach.adapter.isEnabled) OmronInReach.radio(true)
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(how != "silent")
+        for (reach in OmronInReach.near.values) {
+            val reader = app.features.health.omron.getValue(reach.device.model)
+            val watch = app.features.health.omronWatch.getValue(reach.device.model)
+            fun wait(until: () -> Boolean) = repeat(200) { if (!until()) settle(300) }
+            reach.device.mishap = { null }
+            reach.bond = BluetoothDevice.BOND_BONDED
+            // What the step before left behind goes with a reading that comes to an end.
+            if (reader.state.value.run { trouble != null || missedAt != null }) {
+                reader.readNow()
+                reach.callOut()
+                wait { reader.state.value.run { step == null && missedAt == null } }
+            }
+            reader.readAlone(false)
+            settle(600)
+            reader.readAlone(how != "off")
+            settle(600)
+            when (how) {
+                "rests" -> reach.callOut().also { wait { watch.state.value.again != null } }
+                "missed" -> {
+                    reach.device.mishap = { Mishap.GONE }
+                    reach.callOut()
+                    wait { reader.state.value.missedAt != null }
+                }
+                "asks" -> {
+                    reach.bond = BluetoothDevice.BOND_NONE
+                    reach.callOut()
+                    wait { reader.state.value.trouble != null }
+                }
+            }
+            println("TOUR ${reach.device.model} by itself: ${reader.state.value.alone}, ${watch.state.value}, trouble ${reader.state.value.trouble}, missed ${reader.state.value.missedAt}")
+        }
+        if (how == "deaf") OmronInReach.radio(false)
     }
 
     /** Five days of blood pressure measurements that began so many days ago, with three each morning and evening since, but without so many of the last ones. */

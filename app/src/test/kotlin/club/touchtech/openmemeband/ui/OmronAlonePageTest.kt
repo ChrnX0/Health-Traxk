@@ -5,6 +5,7 @@ import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.location.LocationManager
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
@@ -43,6 +44,9 @@ class OmronAlonePageTest : RealOmron() {
     private fun says() = words(switch()).removePrefix(ALONE).trim().removePrefix(SEAL).trim()
 
     private fun assertSays(how: String) = assertComes(how, ::says)
+
+    /** Where the letters of [text] begin. */
+    private fun left(text: String): Float = parts().first { SemanticsActions.GetTextLayoutResult in it.config && words(it) == text }.boundsInRoot.left
 
     private fun hour(ms: Long): String = DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
 
@@ -284,6 +288,7 @@ class OmronAlonePageTest : RealOmron() {
         assertTrue("nothing was missed", await { reader(scale).state.value.missedAt != null })
         assertUnder(MISSED, "Hoje, ${hour(reader(scale).state.value.missedAt!! * 1_000)}. O que o aparelho mediu continua nele")
         assertSays(WAITS)
+        assertEquals("its words don't stand under those of the switch", left(ALONE), left(MISSED))
         scale.mishap = { null }
         scale.weigh(0, today("07:10"), 81.4)
         press(scale)

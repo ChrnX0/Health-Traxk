@@ -18,11 +18,13 @@ import club.touchtech.openmemeband.ui.alerts.HintRow
 import club.touchtech.openmemeband.ui.alerts.rememberNoticeAccess
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.settings.SettingsSwitchRow
 import club.touchtech.openmemeband.ui.settings.rememberSettingsResumeTick
+import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.workouts.whenText
@@ -70,7 +72,14 @@ internal fun OmronAlone(state: OmronReader.State, watch: OmronWatch.State, prove
             watch.trouble == OmronTrouble.NOT_ALLOWED -> row { HintRow(stringResource(R.string.omron_alone_allow), stringResource(R.string.alerts_allow), steps.listen) }
             !told -> row { HintRow(stringResource(R.string.omron_alone_notices), stringResource(R.string.alerts_allow), steps.notices) }
         }
-        state.missedAt?.let { at -> row { ListRow(stringResource(R.string.omron_alone_missed), stringResource(R.string.omron_alone_missed_sub, whenText(at))) } }
+        state.missedAt?.let { at ->
+            row {
+                ListRow(
+                    stringResource(R.string.omron_alone_missed), stringResource(R.string.omron_alone_missed_sub, whenText(at)),
+                    leading = { IconTile(R.drawable.ic_error, Omb.colors.sunContainer, Omb.colors.onSunContainer) },
+                )
+            }
+        }
     }
     Footnote(stringResource(R.string.omron_alone_near))
 }

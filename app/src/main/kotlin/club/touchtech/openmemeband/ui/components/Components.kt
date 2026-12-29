@@ -1153,7 +1153,7 @@ fun StatusBanner(
             Column {
                 WholeText(title, style = Omb.text.tileLabel, color = fg)
                 if (subtitle != null) WholeText(subtitle, style = Omb.text.rowSub, color = fg)
-                if (under) Box(Modifier.padding(top = 8.dp)) { button() }
+                if (under && action != null) Box(Modifier.padding(top = 8.dp)) { button() }
             }
         }
     }

@@ -81,7 +81,7 @@
     <string name="omron_not_kept_sub">Ela é protegida por uma chave do Android, e essa chave falhou. É preciso parear de novo.</string>
     <string name="omron_not_stored">Não foi possível guardar as medidas</string>
     <string name="omron_asks">O Android precisa perguntar a você</string>
-    <string name="omron_asks_sub">O celular perdeu o pareamento com o aparelho, e com o app fechado ninguém veria a pergunta. Toque em “Ler agora” e aceite quando o Android perguntar.</string>
+    <string name="omron_asks_sub">O celular perdeu o pareamento com o aparelho, e com o app fechado ninguém veria a pergunta. Toque em “Ler\u00A0agora” e aceite quando o Android perguntar.</string>
 
     <!-- A página de um aparelho pareado -->
     <string name="omron_no_person_sub">O aparelho está pareado e guarda as medidas de cada um separadas. Enquanto você não disser qual é você, nada entra no app.</string>
@@ -127,7 +127,7 @@
     <string name="omron_alone_again">Volta a esperar às %1$s</string>
     <string name="omron_alone_reads">Lendo agora</string>
     <string name="omron_alone_pair">Parado até você parear de novo</string>
-    <string name="omron_alone_asks">Parado até você tocar em “Ler agora”</string>
+    <string name="omron_alone_asks">Parado até você tocar em “Ler\u00A0agora”</string>
     <string name="omron_alone_no_bluetooth">Parado: o Bluetooth está desligado</string>
     <string name="omron_alone_not_allowed">Parado: o app não pode usar o Bluetooth</string>
     <string name="omron_alone_tries">Parado por enquanto. O app tenta de novo sozinho.</string>
@@ -147,7 +147,7 @@
     <string name="omron_told_bond_lost">O Android guarda um pareamento que ele não reconhece mais.</string>
     <string name="omron_told_another_key">Ele está pareado com outro app, e só abre para um por vez.</string>
     <string name="omron_told_not_kept">O celular não conseguiu guardar a chave dele.</string>
-    <string name="omron_told_asks">Toque em “Ler agora” na página do aparelho e aceite quando o Android perguntar. O celular perdeu o pareamento com ele, e com o app fechado ninguém veria a pergunta.</string>
+    <string name="omron_told_asks">Toque em “Ler\u00A0agora” na página do aparelho e aceite quando o Android perguntar. O celular perdeu o pareamento com ele, e com o app fechado ninguém veria a pergunta.</string>
 
     <!-- O que ele mediu -->
     <string name="omron_muscle">Músculo esquelético</string>
