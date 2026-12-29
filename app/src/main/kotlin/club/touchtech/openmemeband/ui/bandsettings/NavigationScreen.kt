@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.band.FacesAppsViewModel
+import club.touchtech.openmemeband.ui.band.OurApp
 import club.touchtech.openmemeband.ui.band.JobCard
 import club.touchtech.openmemeband.ui.band.awayText
 import club.touchtech.openmemeband.ui.band.navUpdateAvailable
@@ -90,7 +91,8 @@ fun NavigationScreen() {
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val status by viewModel.navigation.collectAsStateWithLifecycle()
     val apps by viewModel.bandApps.collectAsStateWithLifecycle()
-    val bundled by files.bundledNav.collectAsStateWithLifecycle()
+    val carried by files.bundled.collectAsStateWithLifecycle()
+    val bundled = carried[OurApp.NAVIGATE]
     val job by files.job.collectAsStateWithLifecycle()
     val jobFrom by files.jobFrom.collectAsStateWithLifecycle()
     val fileName by files.fileName.collectAsStateWithLifecycle()

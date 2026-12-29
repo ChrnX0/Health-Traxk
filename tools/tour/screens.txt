@@ -140,3 +140,20 @@ so-na-pulseira-escuro|tall night band|route:OnlyOnBand
 so-na-pulseira-grande|tall big band|route:OnlyOnBand
 so-na-pulseira-bateria|band|route:OnlyOnBand:BATTERY
 busca-so-na-pulseira|band|tab:BAND>type:Buscar qualquer ajuste=brilho da pulseira
+tv-nenhuma|tall|tvs:none>route:TvRemote>Como funciona
+tv-nenhuma-escuro|tall night band|tvs:none>route:TvRemote>wait:4000
+tv-qual|tall|tvs:none>route:TvRemote>Parear uma TV>wait:1500
+tv-qual-escuro|night|tvs>route:TvRemote>Parear outra TV>wait:1500>shot:lista>Escritório>wait:3000
+tv-codigo-errado|big|tvs>route:TvRemote>Parear outra TV>wait:1500>Escritório>wait:3000>type:Código=000000>wait:2000
+tv-codigo-teclado|typing|tvs>route:TvRemote>Parear outra TV>wait:1500>Escritório>wait:3000
+tv-endereco|night|tvs>route:TvRemote>Parear outra TV>wait:1500>Digitar o endereço>type:Endereço IP=192.168.0.99>Continuar>wait:3000
+tv|tall band|tvs>tvapp>route:TvRemote>wait:6000
+tv-escuro|tall night band|tvs>tvapp>route:TvRemote>wait:6000>Como funciona
+tv-grande|tall big band|tvs>tvapp>route:TvRemote>wait:6000>Como funciona
+tv-desligada|tall night band|tvs:off>route:TvRemote>wait:6000
+tv-longe|tall|tvs:away>route:TvRemote>wait:9000
+tv-longe-escuro|tall night|tvs:away>route:TvRemote>wait:9000
+tv-recusa|tall|tvs:refuses>route:TvRemote>wait:6000
+tv-sem-wifi|tall night|tvs:nowifi>route:TvRemote>wait:3000
+tv-remover||tvs>route:TvRemote>wait:3000>Remover Sala de estar
+busca-tv|band|tab:BAND>type:Buscar qualquer ajuste=controle remoto
