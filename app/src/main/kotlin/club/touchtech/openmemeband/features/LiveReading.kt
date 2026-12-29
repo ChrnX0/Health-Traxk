@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.features
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
@@ -97,6 +98,7 @@ internal class LiveReader(private val context: Context) {
     }
 
     /** The figures of Android 17, each after its name, which may be a unit: "Ritmo: 5:12 /km", "bpm: 142". */
+    @SuppressLint("RestrictedApi") // the only reader of the style of another app's notice; LiveReadingTest holds it to what AndroidX writes
     private fun figures(n: Notification, now: Long): List<String> {
         if (!n.extras.containsKey(METRICS)) return emptyList()
         val style = NotificationCompat.Style.extractStyleFromNotification(n) as? NotificationCompat.MetricStyle ?: return emptyList()
