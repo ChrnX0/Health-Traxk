@@ -27,8 +27,8 @@ internal class GoingOn(before: List<Chunk>, said: List<Chunk>, private val calen
     private val main = new - beside.toSet()
     private val topics = Topics.of(main)
 
-    /** Whether only a unit tells that it is about something else: "e quantos km?" after the steps. */
-    private val guessed: Boolean = if (topics.isNotEmpty()) false else (Topics.guess(main) as? About.Number)?.let { guess ->
+    /** Whether only a unit tells that it is about something else: "e quantos km?" after the steps, but not "e à noite?". */
+    private val guessed: Boolean = if (topics.isNotEmpty() || main.any { it.the<Sense.At>() != null && it.unit == null }) false else (Topics.guess(main) as? About.Number)?.let { guess ->
         when (val about = subject?.about) {
             is About.Number -> guess != about && (guess.key != "sleep" || AskNumbers[about.key].days == AskNumbers.Days.DAY)
             is About.Workouts -> guess.key == "sleep"
@@ -181,8 +181,8 @@ internal class GoingOn(before: List<Chunk>, said: List<Chunk>, private val calen
             }
             // The last time may have been before all those days.
             if (frame != null && frame.has(Cue.LAST_TIME, Cue.HOW_LONG_AGO) && Role.TIME !in said) dropped += olds(Role.TIME)
-            // "Isso é normal?" asks something else, and "e a pior?" the same the other way.
-            if (frame == null && Role.JUDGE in said && judged.isEmpty()) dropped += olds(Role.FRAME)
+            // "Isso é normal?" asks something else, "e a pior?" the same the other way, and "e de manhã?" the same of a part of the day.
+            if (frame == null && judged.isEmpty() && said[Role.JUDGE].orEmpty().any { it.the<Sense.At>() == null }) dropped += olds(Role.FRAME)
         }
     }
 }

@@ -66,8 +66,10 @@ internal class Circumstances(private val all: List<Chunk>) {
         if (later != null) {
             val rest = all.filter { it.from >= later.to }
             val own = rest.filter { !it.time && !it.any(Cue.AVERAGE, Cue.TOTAL, Cue.MEDIAN, Cue.HISTORY) && it.the<Sense.Per>() == null }
+            val said = all.filter { it.to <= later.from }
             later.used = true
-            return Parts(all.filter { it.to <= later.from } + (rest - own.toSet()), own, there = Cue.WITHOUT !in later && !own.has(Cue.NOT))
+            if (Cue.IF in later && later.unit == null && ofWorkouts(said, own)) return Parts(all)
+            return Parts(said + (rest - own.toSet()), own, there = Cue.WITHOUT !in later && !own.has(Cue.NOT))
         }
         // "Quando durmo menos meu estresse aumenta?" has two subjects, "quando durmo menos?" asks for the days.
         val first = markers.firstOrNull()?.takeIf { it == content.first() } ?: return null
@@ -79,6 +81,12 @@ internal class Circumstances(private val all: List<Chunk>) {
         val own = (rest - main.toSet()).filter { !it.time }
         first.used = true
         return Parts(main, own, there = Cue.WITHOUT !in first && !own.has(Cue.NOT))
+    }
+
+    /** Whether it asks for something of the workouts themselves, "quantas calorias gasto quando corro", and doesn't hold those days against the others. */
+    private fun ofWorkouts(said: List<Chunk>, given: List<Chunk>): Boolean {
+        val held = content.has(Cue.MORE, Cue.LESS, Cue.BETTER, Cue.WORSE, Cue.LATER, Cue.EARLIER, Cue.UP, Cue.DOWN, Cue.IMPROVES, Cue.WORSENS, Cue.CHANGES, Cue.HIGH, Cue.LOW)
+        return !held && Topics.of(given).singleOrNull()?.about is About.Workouts && Topics.of(said).singleOrNull()?.let(Topics::ofWorkouts) == true
     }
 
     /** The same without a word that says so: "durmo melhor em casa ou viajando?". */

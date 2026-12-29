@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.ask
 
 import club.touchtech.openmemeband.protocol.activity.DayKind
+import club.touchtech.openmemeband.protocol.activity.HomePressure
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -73,6 +74,9 @@ public enum class Figure {
     /** The average beat, and the highest there was. */
     HEART, PEAK,
     CLIMB,
+
+    /** How hard it was. */
+    LOAD,
 }
 
 public enum class Want {
@@ -153,6 +157,9 @@ public sealed interface Which {
     /** With something noted, or noted not to have been [there]. */
     public data class Tag(val key: String, val there: Boolean = true) : Which
     public data class Workouts(val sport: String? = null, val there: Boolean = true) : Which
+
+    /** Only what was measured, or began, in this part of the day. */
+    public data class Part(val part: HomePressure.Part) : Which
     public data class Number(val key: String, val limit: Limit) : Which
 
     public companion object {

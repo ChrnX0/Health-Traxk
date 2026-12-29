@@ -1,10 +1,15 @@
 package club.touchtech.openmemeband.protocol.ask
 
+import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.ask.Limit.Than
 import club.touchtech.openmemeband.protocol.ask.Understood.Why
 
 /** The pulse, by any of its names. */
 private const val PULSE = "(frequencia cardiaca|frequencia|fc|batimento|batimentos|batimento cardiaco|batimentos cardiacos|batida|batidas|pulso|pulsacao|pulsacoes|bpm|ritmo cardiaco|freq|freq cardiaca)"
+
+/** How much a workout takes, or a day. */
+private const val TOUGH = "pesado|pesada|pesados|pesadas|intenso|intensa|intensos|intensas|puxado|puxada|puxados|puxadas|duro|dura|dificil|cansativo|cansativa"
+private const val EASY = "leve|leves|facil|tranquilo|tranquila"
 
 /** While one sleeps. */
 private const val ASLEEP = "(dormindo|da noite|na noite|a noite|de noite|noturno|noturna|noturnos|durante o sono|no sono|do sono|durante a noite|enquanto durmo|quando durmo|quando estou dormindo)"
@@ -59,6 +64,8 @@ private fun Lexicon.nights() {
 private fun Lexicon.numbers() {
     // The heart
     thing("resting_hr", "$PULSE (de|em|no|do) [meu] repouso; [em] repouso; fcr; frequencia basal; $PULSE (parado|parada); coracao [(bate|batendo|esta batendo|anda batendo|batia|tem batido)]")
+    thing("sleep_hr", "$PULSE $ASLEEP")
+    say(listOf(Sense.Thing("sleep_hr"), Cue.AVERAGE), "$PULSE (medio|media|medios|medias) $ASLEEP")
     thing("night_low", "$PULSE (minima|minimo|mais baixa|mais baixo) $ASLEEP; minima da noite")
     say(listOf(Sense.Thing("night_low"), Cue.SMALLEST), "(menor|menores|minima|minimo) $PULSE $ASLEEP")
     say("(menor|minima|minimo) $PULSE (da noite|na noite)") { calendar.night(now.today)?.let { listOf(Sense.Thing("night_low"), Cue.SMALLEST, Sense.Time(it)) } }
@@ -193,12 +200,18 @@ private fun Lexicon.workouts() {
     say(Sense.Of(Measure.KCAL), "calorias; caloria; kcal")
     say(Sense.Of(Measure.GRAMS), "grama; gramas")
     say(Sense.Of(Measure.TIMES), "vez; vezes")
-    say(Sense.Of(Measure.DAYS), "dia; dias; data; em (um|1) [(unico|so|mesmo)] dia; num [(unico|so|mesmo)] dia")
-    say(Sense.Of(Measure.NIGHTS), "noite; noites; a noite; em uma [(unica|so)] noite; numa [(unica|so)] noite")
-    say(Sense.Of(Measure.WEEKS), "semana; semanas")
-    say(Sense.Of(Measure.MONTHS), "mes; meses")
-    say(Sense.Of(Measure.YEARS), "ano; anos")
+    say(Sense.Of(Measure.DAYS), "dia; data; em (um|1) [(unico|so|mesmo)] dia; num [(unico|so|mesmo)] dia")
+    say(Sense.Of(Measure.NIGHTS), "noite; a noite; em uma [(unica|so)] noite; numa [(unica|so)] noite")
+    say(Sense.Of(Measure.DAYS, many = true), "dias; datas")
+    say(Sense.Of(Measure.NIGHTS, many = true), "noites")
+    for ((one, many, unit) in listOf(Triple("semana", "semanas", Measure.WEEKS), Triple("mes", "meses", Measure.MONTHS), Triple("ano", "anos", Measure.YEARS))) {
+        say(Sense.Of(unit), one)
+        say(Sense.Of(unit, many = true), many)
+    }
     say(Sense.Of(Measure.WEEKDAYS), "(dia|dias) da semana")
+    say(Sense.Days(Which.Workouts(null, there = false)), "[(em|nos|os|aos|dos)] (dia|dias) de descanso")
+    say(listOf(Sense.Sport(Sports.RUN), Sense.Value(21_097.5, Measure.METERS)), "meia maratona; meias maratonas")
+    say(listOf(Sense.Sport(Sports.RUN), Sense.Value(42_195.0, Measure.METERS)), "maratona; maratonas")
 }
 
 private fun Lexicon.notes() {
@@ -258,10 +271,16 @@ private fun Lexicon.asking() {
     say("({dever}|{precisar}|{ter} (que|de))") { listOf(Cue.NEED, Sense.Told(tense)) }
     say(Cue.NEED, "recomendado; recomendada; recomendavel; ideal; necessario; necessaria; necessidade [de]; seria bom; preciso de")
     say(Cue.EVER, "ja; alguma vez; algum dia; na vida; na minha vida; nunca [na vida]; jamais")
-    say(Cue.ALL_OF_IT, "saude; minha saude; (resumo|resuma|balanco|panorama|visao geral|relatorio|apanhado|retrospectiva) [(geral|completo|completa)] [(de|do|da|dos|das|sobre)] [$MINE] [saude]; de modo geral; meu corpo; tudo; meus dados; meus numeros; minhas metricas; meu organismo")
-    say(listOf(Cue.ALL_OF_IT, Sense.Of(Measure.DAYS)), "meu dia; meus dias")
+    say(Cue.ALL_OF_IT, "saude; minha saude; (resumo|resuma|balanco|panorama|visao geral|relatorio|apanhado|retrospectiva) [(geral|completo|completa)] [(de|do|da|dos|das|sobre)] [$MINE] [saude]; de modo geral; meu corpo; tudo; meus dados; meus numeros; minhas metricas; meu organismo; destaque; destaques; o que [(se|me)] (destaca|destacou|destacam|chama [a] atencao|chamou [a] atencao)")
+    say(listOf(Cue.ALL_OF_IT, Sense.Of(Measure.DAYS)), "meu dia")
+    say(listOf(Cue.ALL_OF_IT, Sense.Of(Measure.DAYS, many = true)), "meus dias")
+    say("(relatorio|resumo|balanco) semanal") { listOf(Cue.ALL_OF_IT, Sense.Time(calendar.last(7, Grain.DAY)!!)) }
+    say("(relatorio|resumo|balanco) mensal") { listOf(Cue.ALL_OF_IT, Sense.Time(calendar.last(1, Grain.MONTH)!!)) }
     say(Cue.AT_NIGHT, "a noite; de noite; durante a noite; de madrugada; na madrugada; durante a madrugada; no meio da noite; pela noite; dormindo; enquanto durmo; no sono; durante o sono; por madrugada; da madrugada")
-    say(Cue.BY_DAY, "de manha; pela manha; a tarde; de tarde; de dia; durante o dia; pela tarde; da manha; da tarde; acordado; acordada")
+    say(Cue.BY_DAY, "de manha; pela manha; a tarde; de tarde; de dia; durante o dia; pela tarde; da manha; da tarde; na parte da (manha|tarde); acordado; acordada")
+    say(Sense.At(HomePressure.Part.MORNING), "de manha; pela manha; da manha; na parte da manha")
+    say(Sense.At(HomePressure.Part.AFTERNOON), "a tarde; de tarde; pela tarde; da tarde; na parte da tarde")
+    say(Sense.At(HomePressure.Part.EVENING), "a noite; de noite; pela noite")
 
     say(Sense.Per(Grain.DAY), "por (dia|noite|diaria); ao dia; a cada (dia|noite); (diario|diaria|diarios|diarias|diariamente); (todo|todos os) (dia|dias); (toda|todas as) (noite|noites); a noite toda; p dia")
     say(Sense.Per(Grain.WEEK), "por semana; na semana; semanal; semanais; semanalmente; toda semana; todas as semanas; a cada semana; em uma semana normal")
@@ -282,6 +301,8 @@ private fun Lexicon.comparing() {
     say(Cue.WORSE, "pior; piores; mais mal; bem pior; muito pior")
     say(listOf(Cue.GREATEST, Cue.MORE), "maior; maiores; (mais|bem mais|muito mais) (alto|alta|altos|altas|elevado|elevada|elevados|elevadas|forte|fortes)")
     say(listOf(Cue.SMALLEST, Cue.LESS), "menor; menores; (mais|bem mais|muito mais) (baixo|baixa|baixos|baixas|fraco|fraca)")
+    say(listOf(Cue.GREATEST, Cue.MORE, Cue.HARD), "[(bem|muito)] mais ($TOUGH)")
+    say(listOf(Cue.SMALLEST, Cue.LESS, Cue.HARD), "[(bem|muito)] mais ($EASY); [(bem|muito)] menos ($TOUGH)")
     say(Cue.GREATEST, "maximo; maxima; maximos; maximas; pico; picos; auge; topo; max; [(o|a)] maximo (de|do|da|que)")
     say(Cue.SMALLEST, "minimo; minima; minimos; minimas; [(o|a)] minimo (de|do|da|que); piso")
     say(Cue.LATER, "mais tarde; bem mais tarde; muito mais tarde")
@@ -300,7 +321,8 @@ private fun Lexicon.comparing() {
     say(Cue.WORSENS, "piorando; piora; pioram; piorou; pioraram; piorado; piorar; piorei")
     say(Cue.CHANGES, "mudou; muda; mudam; mudando; mudaram; mudado; mudar; mudanca; mudancas; alterou; alteracao; alteracoes; alterando; alteraram")
 
-    say(Cue.THAN, "do que; que; que o; que a; do que (o|a|os|as|em|no|na|nos|nas); em relacao (a|ao|aos|as); comparado (com|a|ao|as|aos) [(o|a|os|as)]; comparada (com|a|ao|as) [(o|a)]; comparados (com|a|ao|as|aos); comparando (com|a|ao) [(o|a)]; em comparacao (com|a|ao) [(o|a)]; contra [(o|a|os|as)]; vs; versus; x; frente (a|ao); se comparado (com|a|ao) [(o|a)]")
+    say(Cue.THAN, "do que; que; que o; que a; do que (o|a|os|as|em|no|na|nos|nas); em relacao (a|ao|aos|as); comparado (com|a|ao|as|aos) [(o|a|os|as)]; comparada (com|a|ao|as) [(o|a)]; comparados (com|a|ao|as|aos); comparando (com|a|ao) [(o|a)]; em comparacao (com|a|ao) [(o|a)]; frente (a|ao); se comparado (com|a|ao) [(o|a)]")
+    say(listOf(Cue.THAN, Cue.VERSUS), "contra [(o|a|os|as)]; vs; versus; x")
     say(Cue.COMPARE, "compare; comparar; compara; comparacao [(de|do|da|entre)]; comparativo [(de|do|da|entre)]; comparando; diferenca [(de|do|da|entre|dos|das)]; diferencas; diferente; diferentes; confronte; contraste")
     say(Cue.OR, "ou; ou (no|na|nos|nas|em)")
     say(Cue.AND, "e")
@@ -368,7 +390,8 @@ private fun Lexicon.refusing() {
     say("({estar} com|{ter}|{sofrer} [de]|sera que [eu] (tenho|estou com)|corro risco [de]|risco de|{ser}|(sintoma|sintomas|sinal|sinais) de)") { listOf(Cue.HAVE, Sense.Filler(tense)) }
     say(
         Sense.No(Why.ADVICE),
-        "(devo|posso|deveria|preciso|vale a pena|e bom|e seguro|faz mal) [(eu|parar de|comecar a)] (tomar|parar de tomar|usar|suspender|aumentar a dose|trocar) [(um|algum|o|meu|a)] (remedio|remedios|medicamento|medicamentos|medicacao|melatonina|suplemento|suplementos|calmante|dose|zolpidem|rivotril|insulina); " +
+        "(devo|preciso|deveria|tenho que|devia|e bom|e melhor) (ir ao|ir no|ir a|procurar|consultar|ver|marcar) [(um|uma|o|a)] (medico|medica|cardiologista|hospital|pronto socorro|especialista|consulta); " +
+            "(devo|posso|deveria|preciso|vale a pena|e bom|e seguro|faz mal) [(eu|parar de|comecar a)] (tomar|parar de tomar|usar|suspender|aumentar a dose|trocar) [(um|algum|o|meu|a)] (remedio|remedios|medicamento|medicamentos|medicacao|melatonina|suplemento|suplementos|calmante|dose|zolpidem|rivotril|insulina); " +
             "(que|qual) [(e o melhor|o melhor|e a melhor|a melhor)] (remedio|remedios|medicamento|dose|suplemento|dieta) [(devo|posso|tomar|para|pra)]; remedio; remedios; medicamento; medicamentos; medicacao; melatonina; suplemento; suplementos",
     )
 }
@@ -405,6 +428,8 @@ private val AFTER_EAT = setOf("eu", "calorias", "caloria", "kcal", "proteina", "
 internal fun settlePortuguese(words: List<Token>, chunks: List<Chunk>) {
     // Whoever writes accents means "e" where there is none.
     val accents = words.any { it.raw != it.word }
+    val workouts = chunks.any { it.the<Sense.Sport>() != null || it.the<Sense.Act>()?.verb in setOf(Verb.RUN, Verb.RIDE, Verb.SWIM, Verb.TRAIN, Verb.LIFT) || it.the<Sense.Fig>() != null }
+    val sleep = chunks.any { it.the<Sense.Thing>()?.key == "sleep" || it.the<Sense.Act>()?.verb == Verb.SLEEP }
     for ((i, chunk) in chunks.withIndex()) {
         val first = words[chunk.from]
         if (chunk.to == chunk.from + 1 && first.word == "e") {
@@ -414,7 +439,17 @@ internal fun settlePortuguese(words: List<Token>, chunks: List<Chunk>) {
             val verb = before?.any(Cue.WHAT, Cue.HOW, Cue.WHEN, Cue.WHAT_TIME) == true || after?.any(*JUDGES) == true && before?.any(*JUDGES) != true
             chunk.means(if (if (accents) first.raw != "e" else verb) Sense.Filler(Tense.IS) else Cue.AND)
         }
-        if (first.raw == "à" && Cue.AT_NIGHT in chunk) chunk.means(Cue.AT_NIGHT)
+        if (first.raw == "à" && Cue.AT_NIGHT in chunk) chunk.means(Cue.AT_NIGHT, Sense.At(HomePressure.Part.EVENING))
+        if (Cue.HARD in chunk && !workouts) {
+            // "Estou mais leve" speaks of the weight, "durmo mais pesado" of deep sleep and "o dia mais puxado" of the effort.
+            val how = words[chunk.to - 1].word
+            val heavy = how.startsWith("pesad")
+            when {
+                !heavy && !how.startsWith("leve") -> chunk.means(*(chunk.senses - Cue.HARD + Sense.Thing("effort")).toTypedArray())
+                sleep -> chunk.means(if (words.subList(chunk.from, chunk.to).any { it.word == "menos" }) Cue.LESS else Cue.MORE, Sense.Thing(if (heavy) "deep" else "light"))
+                else -> chunk.means(if (Cue.MORE in chunk) Cue.MORE else Cue.LESS, Sense.Act(Verb.WEIGH, Tense.PRESENT))
+            }
+        }
         val word = words[chunk.from].word.takeIf { chunk.to == chunk.from + 1 } ?: continue
         val last = words.getOrNull(chunk.from - 1)?.word
         val next = chunks.getOrNull(i + 1)?.let { words[it.from].word }

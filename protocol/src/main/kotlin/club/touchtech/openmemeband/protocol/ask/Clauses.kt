@@ -110,6 +110,8 @@ internal class Clauses(private val parts: Parts) {
                 else -> clauses.last() += segment
             }
         }
+        // "A melhor e a pior noite de novembro".
+        if (clauses.isEmpty() && segments.size > 1 && segments.all { it.has(*FIGURES) } && segments.drop(1).all { Cue.AND in it.first() }) return segments
         if (clauses.isEmpty()) return listOf(parts.main)
         return clauses
     }
@@ -144,6 +146,7 @@ internal class Clauses(private val parts: Parts) {
         if (one.topics.isEmpty()) {
             val from = (earlier + later).filter { clause -> !asks || clause.topics.any { it.about is About.Workouts } }.firstOrNull { it.topics.isNotEmpty() }
             from?.topics?.first()?.chunks?.let { taken += it }
+            if (from == null && one.own.none { it.unit?.ofDays == true }) (earlier + later).firstNotNullOfOrNull { clause -> clause.own.firstOrNull { it.unit?.ofDays == true } }?.let { taken += it }
         }
         if (one.all(Role.TIME).isEmpty()) take(later + earlier, Role.TIME)
         if (one.all(Role.KIND).isEmpty()) take(later + earlier, Role.KIND)

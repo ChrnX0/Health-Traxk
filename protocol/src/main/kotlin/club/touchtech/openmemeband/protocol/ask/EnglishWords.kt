@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.ask
 
 import club.touchtech.openmemeband.protocol.activity.DayKind
+import club.touchtech.openmemeband.protocol.activity.HomePressure
 import club.touchtech.openmemeband.protocol.ask.Limit.Than
 import club.touchtech.openmemeband.protocol.ask.Understood.Why
 
@@ -35,7 +36,7 @@ private fun Lexicon.nights() {
         "sleep",
         "sleep; of sleep; (hours|hour|minutes|amount) of sleep; sleep (duration|time|times|length|hours|amount|total); (total|overall) sleep [(time|duration|hours)]; time (asleep|spent (asleep|sleeping)|sleeping); (hours|hour) (slept|asleep); nightly sleep",
     )
-    say(listOf(Sense.Thing("sleep"), Sense.Of(Measure.NIGHTS)), "(night|nights) of sleep; (sleep|sleeping) (night|nights); (night|nights) (rest|of rest)")
+    say(listOf(Sense.Thing("sleep"), Sense.Of(Measure.NIGHTS)), "(night|nights) of sleep; (sleep|sleeping) (night|nights); (night|nights) (sleep|rest|of rest)")
     thing("deep", "deep; [of] [$MY] deep sleep [(time|duration|stage|stages|hours)]; (hours|hour|minutes|amount) of deep sleep; (slow wave|restorative) sleep")
     thing("rem", "rem; of rem; [of] [$MY] rem sleep [(time|duration|stage|stages|hours)]; (hours|hour|minutes|amount) of rem [sleep]; dream sleep")
     thing("light", "[of] [$MY] (light|core) sleep [(time|duration|stage|stages|hours)]; (hours|hour|minutes|amount) of light sleep")
@@ -69,7 +70,8 @@ private fun Lexicon.nights() {
 private fun Lexicon.numbers() {
     // The heart
     thing("resting_hr", "resting $PULSE; rhr; resting; $PULSE at rest; [$MY] heart; basal $PULSE; $PULSE when (resting|at rest)")
-    thing("night_low", "(nightly|nighttime|sleeping|overnight) $PULSE; (nightly|overnight) low")
+    thing("sleep_hr", "(nightly|nighttime|sleeping|overnight|sleep|asleep) $PULSE; $PULSE $ASLEEP")
+    thing("night_low", "(nightly|overnight) low")
     say(listOf(Sense.Thing("night_low"), Cue.SMALLEST), "(lowest|minimum|min) (nightly|nighttime|sleeping|overnight|resting|) $PULSE $ASLEEP; (lowest|minimum|min) (nightly|nighttime|sleeping|overnight) $PULSE")
     thing("heart_rate", PULSE)
     thing("hr_max", "(max|maximum|maximal) $PULSE; $PULSE (max|maximum|peak); peak $PULSE; hrmax; hr max")
@@ -186,7 +188,10 @@ private fun Lexicon.doings() {
     act(Verb.LOSE, "{lose} [(weight|pounds|kilos|kg|lbs)]; {slim} [down]; {shed} [(pounds|kilos|weight|kg)]")
     act(Verb.GAIN, "{gain} [(weight|pounds|kilos|kg|lbs)]; {put} on [(weight|pounds|kilos|kg|lbs)]")
     act(Verb.DRINK, "{drink}; {consume}")
-    act(Verb.EAT, "{eat}; {consume}; {take} in")
+    act(Verb.EAT, "{eat}; {consume}")
+    // "Take in" alone is also half of "how long did my run take in November".
+    say("(calories|kcal|cals) (did|have) i (take|taken) in") { listOf(Sense.Thing("food"), Sense.Told(Tense.PAST)) }
+    say("(calories|kcal|cals) do i take in") { listOf(Sense.Thing("food"), Sense.Told(Tense.PRESENT)) }
     act(Verb.BURN, "{burn} [off]")
     act(Verb.USE, "{use}; {wear}")
     act(Verb.MEASURE, "{measure}; {check}; {take} my (blood pressure|pressure|temperature|bp)")
@@ -195,7 +200,7 @@ private fun Lexicon.doings() {
 private fun Lexicon.workouts() {
     say(
         Sense.Sport(null),
-        "workout; workouts; training; trainings; exercise; exercises; physical exercise; sport; sports; session; sessions; (training|workout|exercise|gym) (session|sessions|workout|workouts); work outs",
+        "workout; workouts; training; trainings; exercise; exercises; physical exercise; sport; sports; session; sessions; (training|workout|exercise) (session|sessions|workout|workouts); work outs",
     )
     act(Verb.TRAIN, "{train}; {work} out; {exercise}; {do} (any|some|a|no|physical|) (exercise|sport|sports|workout); {get} some exercise; {hit} the gym")
     act(Verb.LIFT, "{lift} [(weights|weight|iron)]; {pump} iron; {do} (weights|weight training|strength training)")
@@ -208,7 +213,7 @@ private fun Lexicon.workouts() {
     act(Verb.RIDE, "{ride} [(my|a|the)] [(bike|bicycle)]; {cycle}; {bike}; {go} (for|on) a [bike] ride; {go} (cycling|biking)")
     sport(Sports.SWIM, "swim; swims; swimming; swimming (workout|workouts|session|sessions); pool; laps")
     act(Verb.SWIM, "{swim} [laps]; {go} (for a swim|swimming)")
-    sport(Sports.STRENGTH, "gym; weights; weightlifting; (weight|strength|resistance) (training|workout|workouts|session|sessions|lifting); lifting (session|sessions|workout|workouts)")
+    sport(Sports.STRENGTH, "gym [(session|sessions|workout|workouts|visit|visits)]; weights; weightlifting; (weight|strength|resistance) (training|workout|workouts|session|sessions|lifting); lifting (session|sessions|workout|workouts)")
     sport(Sports.FOOTBALL, "soccer; football; futsal; (soccer|football) (game|games|match|matches|practice)")
     sport(Sports.YOGA, "yoga; yoga (class|classes|session|sessions)")
     sport(Sports.HIKE, "hike; hikes; hiking; trek; treks; trekking; hiking (trip|trips); trail; trails")
@@ -227,15 +232,19 @@ private fun Lexicon.workouts() {
     say(Sense.Of(Measure.KCAL), "calories; calorie; kcal; cals")
     say(Sense.Of(Measure.GRAMS), "gram; grams")
     say(Sense.Of(Measure.TIMES), "times; occasions")
-    say(Sense.Of(Measure.DAYS), "day; days; date; dates; in (a|one) [single] day; in the same day")
-    say(Sense.Of(Measure.NIGHTS), "night; nights; in (a|one) [single] night")
-    say(Sense.Of(Measure.WEEKS), "week; weeks")
-    say(Sense.Of(Measure.MONTHS), "month; months")
-    say(Sense.Of(Measure.YEARS), "year; years")
+    say("(one|1) time") { Sense.Value(1.0, Measure.TIMES) }
+    say(Sense.Of(Measure.DAYS), "day; date; in (a|one) [single] day; in the same day")
+    say(Sense.Of(Measure.NIGHTS), "night; in (a|one) [single] night")
+    say(Sense.Of(Measure.DAYS, many = true), "days; dates")
+    say(Sense.Of(Measure.NIGHTS, many = true), "nights")
+    for ((word, unit) in listOf("week" to Measure.WEEKS, "month" to Measure.MONTHS, "year" to Measure.YEARS)) {
+        say(Sense.Of(unit), word)
+        say(Sense.Of(unit, many = true), "${word}s")
+    }
     say(Sense.Of(Measure.WEEKDAYS), "(day|days|night|nights) of the week; day of week; days of week")
     say(listOf(Cue.WHAT, Sense.Of(Measure.WEEKDAYS)), "(which|what|on which|on what) weekday")
-    say(listOf(Sense.Sport(Sports.RUN), Sense.Value(21.0975, Measure.KM)), "half marathon; half marathons")
-    say(listOf(Sense.Sport(Sports.RUN), Sense.Value(42.195, Measure.KM)), "marathon; marathons")
+    say(listOf(Sense.Sport(Sports.RUN), Sense.Value(21_097.5, Measure.METERS)), "half marathon; half marathons")
+    say(listOf(Sense.Sport(Sports.RUN), Sense.Value(42_195.0, Measure.METERS)), "marathon; marathons")
     say(Sense.Days(Which.Workouts(null, there = false)), "[(on|during)] [my] (rest|recovery|non workout|non training) (days|day)")
     say(Sense.Days(Which.Workouts(null)), "[(on|during)] [my] (workout|training|exercise) (days|day)")
     for ((name, words) in listOf(Sports.STRENGTH to "gym|lifting|leg", Sports.RUN to "running|run", Sports.RIDE to "cycling|riding|bike", Sports.SWIM to "swimming|swim", Sports.FOOTBALL to "soccer|football")) {
@@ -246,7 +255,7 @@ private fun Lexicon.workouts() {
 private fun Lexicon.notes() {
     fun tag(key: String, patterns: String) = say(Sense.Tag(key), patterns)
     tag("alcohol", "alcohol; alcoholic (drink|drinks|beverage|beverages); drinks; drink; beer; beers; wine; wines; booze; liquor; whiskey; whisky; cocktail; cocktails; spirits; vodka; gin; hangover; hangovers; hungover; hung over; tipsy; {be} drunk; drinking alcohol")
-    tag("caffeine", "(coffee|coffees|caffeine|espresso|energy drink|energy drinks) [(late|in the (afternoon|evening)|at night|after lunch|before bed|in the afternoon or evening|late in the day)]; late coffee; tea in the evening")
+    tag("caffeine", "(coffee|coffees|caffeine|espresso|energy drink|energy drinks) [(late|in the (afternoon|evening)|at night|after lunch|before bed|in the afternoon or evening|late in the day)]; late (coffee|coffees|caffeine); tea in the evening")
     tag(
         "late_workout",
         "({train}|{work} out|{exercise}|{run}|{lift}|{do} exercise) (late|at night|in the evening|before bed|late at night|late in the day|right before bed); (late|evening|nighttime|late night|night) (workout|workouts|training|exercise|run|runs|gym); " +
@@ -259,7 +268,7 @@ private fun Lexicon.notes() {
     tag("travel", "travel; {travel}; trip; trips; traveling; away from home; (while|when i am|when) (away|on vacation|on the road)")
     say(Sense.Tag("travel", there = false), "at home")
     tag("illness", "sick; ill; illness; illnesses; [the] flu; [a] cold; colds; covid; unwell; under the weather; sickness")
-    tag("shift_work", "(shift|night) work; night (shift|shifts); shifts; shift; on call; graveyard shift; {work} (at night|nights|the night shift|night shifts|shifts|a night shift); (change|changes) of shift")
+    tag("shift_work", "(shift|night) work; [a] night (shift|shifts); shifts; shift; on call; graveyard shift; {work} (at night|nights|the night shift|night shifts|shifts|a night shift); (change|changes) of shift")
     tag("atypical", "(atypical|unusual|strange|odd) (night|nights)")
     tag("noise", "noise; noises; noisy; (loud|noisy) (night|nights)")
     tag("nap", "nap; naps; {nap}; {take} (a|an afternoon) nap; siesta; {sleep} (in|during) the afternoon")
@@ -287,7 +296,8 @@ private fun Lexicon.asking() {
     say(Cue.HOW_OFTEN, "how (often|frequently|regularly); with what frequency; what is the frequency (of|with which); how many times on average")
 
     say(Cue.AVERAGE, "average; averages; avg; averaged; averaging; on average; in average; [(the|my)] average (of|for); mean value; the mean; my mean; average (amount|number|value|time|daily|nightly) [of]; (average|avg) (amount|number|time) spent")
-    say(Cue.TOTAL, "total; totals; in total; altogether; all together; in all; combined; sum; sum of; summed; overall total; grand total; cumulative; total (number|amount|time) [of]; added up; add up; all told; all in all")
+    say(Cue.TOTAL, "total; totals; in total; altogether; all together; in all; combined; sum; sum of; summed; overall total; grand total; cumulative; total (number|amount) [of]; added up; add up; all told; all in all")
+    say(listOf(Cue.TOTAL, Sense.Of(Measure.HOURS)), "total time [of]")
     say(Cue.MEDIAN, "median; median (value|of); the median (value|of)")
     say(
         Cue.SPREAD,
@@ -327,11 +337,16 @@ private fun Lexicon.asking() {
     say(
         Cue.ALL_OF_IT,
         "health; my health; [(give me|show me)] [(a|an|the|my)] (summary|overview|recap|report|rundown|digest|snapshot|wrap up|review|roundup) [(of|for|about|on)] [(my|the)] [health]; (overall|general) (health|condition|state|picture); my body; everything; my (data|numbers|metrics|stats|vitals); " +
-            "vitals; wellbeing; well being; wellness; all [of] my (data|numbers|metrics|stats)",
+            "vitals; wellbeing; well being; wellness; all [of] my (data|numbers|metrics|stats); summarize; summarise; sum up; highlights; what (stands|stood) out",
     )
-    say(listOf(Cue.ALL_OF_IT, Sense.Of(Measure.DAYS)), "my (day|days)")
+    say(listOf(Cue.ALL_OF_IT, Sense.Of(Measure.DAYS)), "my day")
+    say(listOf(Cue.ALL_OF_IT, Sense.Of(Measure.DAYS, many = true)), "my days")
+    say("weekly (report|summary|recap|overview|review|digest)") { listOf(Cue.ALL_OF_IT, Sense.Time(calendar.last(7, Grain.DAY)!!)) }
+    say("monthly (report|summary|recap|overview|review|digest)") { listOf(Cue.ALL_OF_IT, Sense.Time(calendar.last(1, Grain.MONTH)!!)) }
     say(Cue.AT_NIGHT, "at night; overnight; during the night; in the night; in the middle of the night; through the night; $ASLEEP; while in bed; at bedtime; nightly; nighttime; by night; throughout the night")
     say(Cue.BY_DAY, "in the (morning|afternoon|evening|daytime|mornings|afternoons|evenings); during the (day|daytime|morning|afternoon|evening); daytime; by day; mornings; afternoons; evenings; morning; afternoon; evening; while (awake|i am awake); when (awake|i am awake); around noon; at noon")
+    for (part in HomePressure.Part.entries) part.name.lowercase().let { say(Sense.At(part), "[(in|during) the] ($it|${it}s)") }
+    say(Sense.At(HomePressure.Part.EVENING), "at night; nights; by night")
 
     say(Sense.Per(Grain.DAY), "(a|per|every|in a|in one) (day|night); daily; nightly; every single (day|night); each and every (day|night); per (24 hours); all (day|night) long; everyday; day to day; (on|in) any given (day|night)")
     say(Sense.Per(Grain.WEEK), "(a|per|every) week; weekly; every single week; in a (normal|typical|regular|usual) week; in any given week")
@@ -360,6 +375,11 @@ private fun Lexicon.comparing() {
     say(listOf(Cue.OF_ALL, Cue.WORSE), "worst; the worst; my worst; unhealthiest; poorest; roughest")
     say(listOf(Cue.OF_ALL, Cue.GREATEST), "highest; the highest; biggest; largest; heaviest; maximum; max; peak; peaks; peaked; top; [(the|my)] record high; all time high; deepest; strongest; high point; steepest")
     say(listOf(Cue.OF_ALL, Cue.SMALLEST), "lowest; the lowest; smallest; lightest; minimum; min; bottom; [(the|my)] record low; all time low; weakest; low point; bottomed out")
+    say(listOf(Cue.OF_ALL, Cue.GREATEST, Cue.HARD), "[the] (hardest|toughest); [the] most (intense|demanding|strenuous|exhausting)")
+    say(listOf(Cue.OF_ALL, Cue.SMALLEST, Cue.HARD), "[the] easiest; [the] least (intense|demanding|strenuous|exhausting)")
+    say(listOf(Cue.MORE, Cue.HARD), "harder; tougher; more (intense|demanding|strenuous|exhausting)")
+    say(listOf(Cue.LESS, Cue.HARD), "easier; less (intense|demanding|strenuous|exhausting)")
+    say(listOf(Cue.HOW_MUCH, Cue.HARD), "how (hard|intense|tough|demanding|strenuous)")
     say(listOf(Cue.OF_ALL, Cue.LATER), "[(the|my)] latest")
     say(listOf(Cue.OF_ALL, Cue.EARLIER), "[(the|my)] earliest")
     say(Cue.LATER, "later; (much|a lot|way|even|any|slightly|a bit|a little) later")
@@ -382,9 +402,10 @@ private fun Lexicon.comparing() {
 
     say(
         Cue.THAN,
-        "than; than (in|on|at|during|for|over|the|my|i did|i did in|i did on|it was|it was in); compared (to|with|against) [(the|my|in|on)]; in comparison (to|with); versus; vs; v; as opposed to; relative to; against; rather than; instead of; " +
+        "than; than (in|on|at|during|for|over|the|my|i did|i did in|i did on|it was|it was in); compared (to|with|against) [(the|my|in|on)]; in comparison (to|with); as opposed to; relative to; against; rather than; instead of; " +
             "as (much|many|long|well|good) as [(in|on|the|i did|i did in)]; next to; over that of",
     )
+    say(listOf(Cue.THAN, Cue.VERSUS), "versus; vs; v")
     say(Cue.COMPARE, "compare; compares; comparing; compared; comparison [(of|between)]; difference [(between|in|of|from)]; differences [(between|in|of)]; contrast; side by side; stack up; stacks up; hold up")
     say(Cue.OR, "or; or (in|on|at|during|the)")
     say(Cue.AND, "and; also; plus; as well as; along with; &")
@@ -397,10 +418,14 @@ private fun Lexicon.comparing() {
     say(Cue.OR_LESS, "or (less|fewer|below|under|lower|shorter|earlier); and (below|under); at maximum; max; tops")
 
     fun than(than: Than, patterns: String) = say(Sense.Compare(than), patterns)
-    than(Than.MORE, "(more|higher|greater|bigger|longer|better|faster|larger|heavier|further) than; (above|over|beyond|exceeding|past|upwards of|in excess of|north of); >")
-    than(Than.AT_LEAST, "at least; no (less|fewer|lower) than; not (less|fewer) than; a minimum of; minimum of; min; from; ≥; >=; as (much|many) as; a full; a good")
-    than(Than.LESS, "(less|fewer|lower|smaller|shorter|worse|slower|lighter) than; (below|under|beneath|short of|south of); <")
+    than(Than.MORE, "(more|higher|greater|bigger|longer|faster|larger|heavier|further) than; (above|over|beyond|exceeding|past|upwards of|in excess of|north of); >")
+    than(Than.AT_LEAST, "at least; no (less|fewer|lower) than; not (less|fewer) than; a minimum of; minimum of; min; from; ≥; >=; as (much|many) as")
+    than(Than.LESS, "(less|fewer|lower|smaller|shorter|slower|lighter) than; (below|under|beneath|short of|south of); <")
     than(Than.AT_MOST, "at most; no (more|greater|higher|longer) than; not more than; up to; a maximum of; maximum of; ≤; <=; at the most; within")
+    // "Better than last month" is not about a number.
+    say("better than @value") { listOf(Sense.Compare(Than.MORE), at<Sense.Value>(0)) }
+    say("worse than @value") { listOf(Sense.Compare(Than.LESS), at<Sense.Value>(0)) }
+    say("(a full|a good|a solid|a whole) @value") { at<Sense.Value>(0) }
     say("({exceed}|{pass}|{beat}|{surpass}|{top}|{break}) [(the|my|a)]; ({go}|{get}|{be}|{stay}|{rise}|{jump}) (over|above|past|beyond) [(the|my)]") { listOf(Cue.REACHES, Sense.Compare(Than.MORE), Sense.Told(tense)) }
     say("({hit}|{reach}|{meet}|{achieve}|{complete}|{accomplish}|{log}|{cross}|{crush}|{close}|{fulfil}|{fulfill}|{attain}|{manage}) [(the|my|a)]; {get} (to|up to) [(the|my)]") {
         listOf(Cue.REACHES, Sense.Compare(Than.AT_LEAST), Sense.Told(tense))
@@ -420,8 +445,10 @@ private fun Lexicon.comparing() {
     )
     say(
         Cue.IN_A_ROW,
-        "in a row; consecutive; consecutively; straight; back to back; running; in succession; successive; [(current|longest|my|best|the longest|my longest|my current)] (streak|streaks) [(of|for|with)]; (day|days|night) (streak|streaks); without (a break|missing [a day]|fail|interruption); unbroken; run of",
+        "in a row; consecutive; consecutively; straight; back to back; in succession; successive; [(current|longest|my|best|the longest|my longest|my current)] (streak|streaks) [(of|for|with)]; (day|days|night) (streak|streaks); without (a break|missing [a day]|fail|interruption); unbroken; run of",
     )
+    say(listOf(Cue.IN_A_ROW, Sense.Of(Measure.DAYS)), "(days|day) running")
+    say(listOf(Cue.IN_A_ROW, Sense.Of(Measure.NIGHTS)), "(nights|night) running")
     say(Cue.LAST_TIME, "[(the|my)] (last|latest|most recent) (time|occasion) [(that|when|i|that i|when i)]; [the] last (day|night|date) (i|that i|when i|on which i); when last; last ever")
     say(Cue.FIRST_TIME, "[(the|my)] first (time|occasion) [(that|when|i|that i|when i)]; [the] first (day|night|date) (i|that i|when i|on which i); [(the|my)] first; first ever; originally")
     say(listOf(Cue.LAST_ONE, Cue.LAST_TIME), "[(the|my)] last; [(the|my)] last one")
@@ -453,7 +480,7 @@ private fun Lexicon.causing() {
             "(tips|tip|suggestions|suggestion|advice|ideas|recommendations|ways) (to|for|on) [(improve|improving|increase|increasing|raise|boost|lower|lowering|reduce|reducing|better|get|getting)]",
     )
     say(listOf(Cue.WHAT_AFFECTS, Cue.HOW), "how (can|could|should|would|might) i; how to; (tips|suggestions|advice) (for|on)")
-    say(Cue.WITH, "with; with (or|and) without; together with; along with; under; under the influence of; on")
+    say(Cue.WITH, "with; with (or|and) without; together with; along with; under the influence of; on")
     say(Cue.WITHOUT, "without; w o; without (or|and) with; with no; in the absence of; when not; if not; {do} not; when i (do not|am not|did not|have not|have no); if i (do not|did not)")
     say(Cue.AFTER, "after; following; the (day|night|morning) after; the next (day|night|morning) after; right after; soon after")
     say(Cue.THE_MORE, "the (more|less|later|earlier|longer|better|worse|fewer|harder) i; the more; the less")
@@ -485,13 +512,13 @@ private fun Lexicon.fillers() {
         Sense.Filler(),
         "the; a; an; of; in; on; at; to; for; from; by; into; onto; per; my; mine; me; myself; i; we; our; us; you; your; yours; he; she; his; her; their; they; them; its; there; these; those; such; own; " +
             "so; just; only; even; actually; really; exactly; approximately; about; around; roughly; almost; nearly; still; too; then; here; now; also; but; though; although; however; else; other; another; any; some; all; every; each; both; either; same; " +
-            "please; thanks; thank you; thx; pls; plz; hi; hey; hello; ok; okay; so far; to date; as of now; as of today; until now; up to now; till now; " +
+            "please; thanks; thank you; thx; pls; plz; hi; hey; hello; so far; to date; as of now; as of today; until now; up to now; till now; " +
             "be; been; being; have; has; having; would; could; can; might; may; must; shall; " +
             "tell; tell me; show; show me; give; give me; display; get me; find; find me; look up; look at; let me (know|see); check; calculate; compute; work out for me; pull up; bring up; list; report; see; view; know; say; explain; explain to me; describe; " +
             "(can|could|will|would) you [please] [(tell|show|give) me]; i (want|would like|need|wish|am trying) to (know|see|understand|check|find out|learn); i am (wondering|curious) [(if|about|how|what)]; i wonder [(if|how|what)]; do you know; any idea; wondering; curious; " +
             "think; do you think; would you say; seem; seems; seemed; look; looks; looked; looking; appear; appears; feel; feels; feeling; keep; kept; " +
             "value; values; level; levels; number; numbers; amount; amounts; rate; rates; reading; readings; measurement; measurements; result; results; data; figure; figures; count; entry; entries; info; information; metric; metrics; stat; score of; index; " +
-            "during; throughout; while; within; through; across; spent; worth; long; period; single; whole; entire; particular; specific; certain; individual; myself; person; people; someone; body; band; watch; wristband; bracelet; tracker; app; phone app; " +
+            "during; throughout; while; within; through; across; spent; worth; long; period; single; whole; full; entire; particular; specific; certain; individual; myself; person; people; someone; body; band; watch; wristband; bracelet; tracker; app; phone app; " +
             "one; ones; (the|which|this|that|what) one; kind of; sort of; like; because; since; as; in terms of; when it comes to; regarding; concerning; with respect to; with regard to; as far as; go; going; come; comes; coming; came; set; happen; happens; happening",
     )
     say(listOf(Sense.Filler(), Cue.THIS), "it; that; this")
@@ -499,6 +526,7 @@ private fun Lexicon.fillers() {
     say(Sense.Filler(Tense.PRESENT), "do; does; do i; does my; does it; does the; do we; do my")
     say(Sense.Filler(Tense.PAST), "did; was; were; had; did i; was i; were my; was my; was there; were there; was it; did it; did my; done; got; gotten; got to; went; gone; happened; occurred; recorded; logged; measured; registered; tracked; managed; ended up; turned out; took; taken; made; put; came out; spent; achieved; earned; clocked")
     say(Sense.Filler(), "take; taking; takes; make; makes; making; doing; put in; putting; play; plays; played; playing; log; logging; record in; track; tracking; earn; clock; average out at; total up")
+    say("{spend}") { Sense.Filler(tense) }
     say("{have} i; have been; has been; (has|have) (my|it|the)") { Sense.Filler() }
 }
 
@@ -521,6 +549,10 @@ internal fun settleEnglish(words: List<Token>, chunks: List<Chunk>) {
         val next = words.getOrNull(chunk.to)?.word
         val after = chunks.drop(i + 1).firstOrNull { !it.filler }
         when {
+            // "Ok, how did I sleep?"
+            chunk.from == 0 && (said == "ok" || said == "okay") -> chunk.means(Sense.Filler())
+            // A day that was hard is one that took much of the heart.
+            Cue.HARD in chunk && !workouts -> chunk.means(*(chunk.senses - Cue.HARD + Sense.Thing("effort")).toTypedArray())
             // "When did I last run", "my last run", "how long do my runs last".
             Cue.LAST_ONE in chunk && Cue.LAST_TIME in chunk -> when {
                 words.getOrNull(chunk.from - 1)?.word in setOf("i", "we") -> chunk.means(Cue.LAST_TIME)

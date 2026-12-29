@@ -58,6 +58,7 @@ internal object AskNumbers {
         "bright_light" to flow(Measure.MINUTES),
 
         "resting_hr" to asleep(Measure.BPM, Good.LESS),
+        "sleep_hr" to asleep(Measure.BPM, Good.LESS),
         "night_low" to asleep(Measure.BPM, Good.LESS),
         "hrv" to asleep(null, Good.MORE),
         "heart_rate" to state(Measure.BPM),
@@ -127,6 +128,14 @@ internal object AskNumbers {
     )
 
     val keys: Set<String> get() = KINDS.keys
+
+    val PRESSURES: Set<String> = setOf("pressure", "systolic", "diastolic")
+
+    /** Numbers that are told once a day, or as good as that, so that it changes nothing in which part of the day somebody says it was. */
+    private val ONCE_A_DAY = setOf("readiness", "energy", "mood")
+
+    /** Whether a number is of the whole day: which part of it was how is nothing that a day tells. */
+    fun ofWholeDays(key: String): Boolean = get(key).let { it.days == Days.DAY && !it.exact } && key !in ONCE_A_DAY && key !in PRESSURES
 
     /** What is known of the number that goes by [key]. One that nobody told this object of is a number of a day. */
     operator fun get(key: String): Kind = KINDS[key] ?: state(null)

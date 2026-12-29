@@ -336,3 +336,106 @@ should I take medicine to sleep | no:advice
 how much will I sleep tomorrow? | no:future
 what is the capital of France? | no:nothing
 hello | no:nothing
+
+## Found wrong when 330 new phrasings were tried
+was last night a good night | sleep how @12-16
+was my sleep ok yesterday | sleep how @12-16
+how long has it been since I had a good night | sleep last limit=good
+do I walk more after a good night's sleep | steps groups when=sleep=good
+how many nights have I slept under 5 hours this year | sleep days limit<300 @2026-01-01..
+how many bad nights did I have in November | sleep days limit=bad @11
+bad nights in November | sleep days limit=bad @11
+how many nights did I get 8+ hours | sleep days limit>=480
+how many days did I walk 10k+ steps | steps days limit>=10000
+most steps I've ever taken in one day | steps most by=day @all
+how many calories did I take in yesterday | food amount @12-15
+average bp this month vs last month | pressure against @12-01.. than@11
+is my sleep schedule regular | bedtime_off how
+how many gym sessions did I do this month | workouts/strength amount @12-01..
+what's my average running pace | workouts/run.pace average
+am I running faster | workouts/run.pace trend
+total time running this month | workouts/run.time total @12-01..
+how many days running did I hit 10k steps | steps run limit>=10000
+how much time do I spend in deep sleep | deep average
+do I sleep worse after a night shift | sleep groups when=tag:shift_work
+does late caffeine affect my sleep | sleep groups when=tag:caffeine
+how many calories did I eat vs burn yesterday | food amount @12-15 & active_kcal amount @12-15
+steps vs sleep | sleep together with=steps
+am I doing better than last month | all against @12-01.. than@11
+did I gain weight over Christmas | weight change @2025-12-25
+summarize my month | all how @12-01..
+weekly report | all how @12-10..
+monthly summary | all how @11-17..
+how much did I sleep this summer | sleep amount ~summer
+how many times do I wake up per night | wakeups average
+do I wake up more when I drink | wakeups groups when=tag:alcohol
+how many more steps do I need to hit my goal today | steps left @12-16
+how many steps to go | steps left
+how many steps until 10k | steps left limit>=10000
+what's my average heart rate while sleeping | sleep_hr average
+what was my heart rate last night | sleep_hr amount @12-16
+how many times did my heart rate go above 160 | hr_max days limit>160
+is 130/85 normal for me | pressure usual limit>=130/85
+is 1 hour of deep sleep normal for me | deep usual limit>=60
+how much of my sleep is deep | deep amount
+how many days over 10k | steps days limit>10000
+how many calories do I burn when I run | workouts/run.energy average
+average heart rate when I run | workouts/run.heart average
+fastest 5k | workouts/run.pace best by=workout limit>=5000m
+best 10k time | workouts/run.pace best by=workout limit>=10000m
+5k record | workouts/run.pace best by=workout limit>=5000m
+my best half marathon | workouts/run.pace best by=workout limit>=21097.5m
+when was my last marathon | workouts/run last limit>=42195m
+average pace last run | workouts/run.pace last
+am I getting faster | workouts/run.pace trend
+hardest workout this month | workouts.load most by=workout @12-01..
+how many rest days did I take this month | workouts days limit<=0 @12-01..
+am I healthy | all how
+what stands out this week | all how @12-13..
+how was my day | all how @12-16
+what was my blood pressure this morning | pressure amount only=morning @12-16
+what time did I wake up this morning | wake amount @12-16
+how many steps did I take this morning | no:hour
+should I see a doctor | no:advice
+
+## One that goes on from another
+how much did I sleep yesterday? > and the day before? | sleep amount @12-15
+how much did I sleep in November? > and in October? | sleep amount @10
+how much did I sleep this week? > and last week? | sleep amount @12-06..12-12
+do I sleep worse when I drink? > and coffee? | sleep groups when=tag:caffeine
+do I sleep worse when I drink? > and my HRV? | hrv groups when=tag:alcohol
+how many steps did I take today? > and calories? | active_kcal amount @12-16
+how many steps did I take today? > does that affect my sleep? | sleep together with=steps
+best night this month > and the worst? | sleep worst by=day @12-01..
+best night this month > and the second? | sleep best top=2 by=day @12-01..
+what was my average sleep in November? > why? | sleep causes @11
+how many times did I run this month? > how many km? | workouts/run.distance amount @12-01..
+what was my resting heart rate last week? > is that normal? | resting_hr how @12-06..12-12
+how is my HRV? > what affects it? | hrv causes
+how is my sleep? > on weekends? | sleep how only=weekend
+
+## More than one question in one breath
+steps and calories today | steps amount @12-16 & active_kcal amount @12-16
+how much did I sleep and how many steps did I take yesterday | sleep amount @12-16 & steps amount @12-15
+best and worst night of November | sleep best by=day @11 & sleep worst by=day @11
+does coffee or alcohol affect my sleep | sleep groups when=tag:caffeine & sleep groups when=tag:alcohol
+how many km did I run and how long did it take in November | workouts/run.distance amount @11 & workouts/run.time amount @11
+
+## What is left, and the days of a year
+how far am I from my step goal | steps left
+how many calories are left to hit my goal | active_kcal left
+how did I sleep at the beginning of the year | sleep how @2026-01-01..03-31
+average weight at the end of last year | weight average @2025-10-01..2025-12-31
+when did I weigh 80 kg | weight days limit=79.5..80.5
+how many days did I sleep more than six and a half hours | sleep days limit>390
+how many days did I walk more than two thousand five hundred steps | steps days limit>2500
+
+## A part of the day, for what is known by it
+is my blood pressure higher in the morning | pressure groups when=morning
+is my blood pressure higher in the morning or in the evening | pressure groups when=morning
+do I work out more in the morning or at night | workouts groups when=morning
+how many times did I run in the morning this month | workouts/run amount only=morning @12-01..
+did I work out last night | workouts amount only=evening @12-15
+how is my blood pressure in the morning? > and at night? | pressure how only=evening
+how many calories did I burn last night | no:hour
+stress in the afternoon | no:hour

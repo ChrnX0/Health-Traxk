@@ -53,7 +53,7 @@ private val PORTUGUESE_REAL = (
         "depressa descaso deserta deserto desses desvia direta disparo ditado ditando divido domino elevadores engodo erram espetado estadio estaca estatua evento exigir ferias ferido feridos fixado focado focando frasco " +
         "freira freiras gastro historias hordas interior lavado lavando legado leitora macro marcio marque massas medicas medina merito mexico negar novena pagado pagando pagava paguei parcelas partia partira passaro passaros " +
         "passear passeando passeio passeios pecado pedido pedidos pedidas penico perdiz perdoa pintos pisado pisando planta plantas podre pousos precioso preciosa precisao preco pregar pregou presos pressa pedrao queijo queijos reacao " +
-        "ruinas rumi sari seguidores sereia series serra superficie templo templos tendao topico torca trade trenos trio vagens vapores versos vesperas viabilidade"
+        "ruinas rumi sari seguidores sereia series serra superficie templo templos tendao topico torca trade trenos trio vagens vapores versos vesperas viabilidade verao inverno primavera outono"
 ).split(' ').toSet()
 
 private fun Lexicon.verbs() {
@@ -299,7 +299,7 @@ private fun Lexicon.times() {
     one("[(no|do|o)] (fim|final) de semana retrasado") { calendar.weekend(1) }
     days(week, "[(em|nos|os|aos|dos)] dias (de semana|uteis); durante a semana; no meio da semana; em dia (de semana|util); [(em|nos|os|aos|dos)] dias da semana normais; de (segunda|seg) a (sexta|sex)")
     days(Which.Kind(DayKind.WORK), "[(em|nos|os|aos|dos)] (dia|dias) (de|em|do) [que] trabalho; quando {trabalhar}; [(em|nos|os)] (dia|dias) (em que|que) {trabalhar}; no trabalho; trabalhando")
-    days(Which.Kind(DayKind.OFF), "[(em|nos|os|aos|dos)] (dia|dias) (de folga|livre|livres|sem trabalho|de descanso); [(nas|as|das|de|na|em)] (folga|folgas); quando (estou de folga|{folgar}); [(em|nos|os)] (dia|dias) (em que|que) nao {trabalhar}")
+    days(Which.Kind(DayKind.OFF), "[(em|nos|os|aos|dos)] (dia|dias) (de folga|livre|livres|sem trabalho); [(nas|as|das|de|na|em)] (folga|folgas); quando (estou de folga|{folgar}); [(em|nos|os)] (dia|dias) (em que|que) nao {trabalhar}")
     days(Which.Holiday, "[(em|nos|os|aos|dos|no|o|do)] (feriado|feriados); [(em|nos)] dias de feriado")
     say("[(as|aos|nas|nos|das|dos|os|toda|todas|todas as|todo|todos|todos os|cada)] @days; (toda|todo|cada) @day; em (dia de|dias de) @day; em @days") { Sense.Days(Which.Weekdays(setOf(at(0)))) }
     say("[(na|no|da|do|a|o|de)] @day") { Sense.Days(Which.Weekdays(setOf(at(0))), calendar.day(calendar.weekday(at(0)))) }

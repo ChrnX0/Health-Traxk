@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.ask
 
+import club.touchtech.openmemeband.protocol.activity.HomePressure
 import java.time.LocalDate
 
 /** What some words in a row can mean. The same words often have more than one, and what is around them tells which. */
@@ -18,10 +19,12 @@ internal sealed interface Sense {
 
     /** What of a workout, or of a sleep. */
     data class Fig(val figure: Figure) : Sense
-    data class Of(val unit: Measure) : Sense
 
-    /** A number with or without a unit; [lower] where there are two, as in a pressure. */
-    data class Value(val value: Double, val unit: Measure? = null, val lower: Double? = null) : Sense
+    /** What something is counted in, or what is looked for: "em que dia". Of [many] of them somebody asks how many there are, or how they are. */
+    data class Of(val unit: Measure, val many: Boolean = false) : Sense
+
+    /** A number with or without a unit; [lower] where there are two, as in a pressure. With a "+" after it it means that many [orMore]. */
+    data class Value(val value: Double, val unit: Measure? = null, val lower: Double? = null, val orMore: Boolean = false) : Sense
 
     /** A time of the day, in minutes after midnight. Unless it is [sure], a 10 can also be ten in the evening. */
     data class Clock(val minute: Int, val sure: Boolean) : Sense
@@ -36,6 +39,9 @@ internal sealed interface Sense {
 
     /** Some days in a row. */
     data class Time(val period: Period) : Sense
+
+    /** Beside [Cue.BY_DAY] or [Cue.AT_NIGHT], which part of the day it is. */
+    data class At(val part: HomePressure.Part) : Sense
 
     /** As long as this, whichever days they are: "em um mês". Up to today where nothing else says which. */
     data class Within(val period: Period) : Sense
@@ -74,12 +80,18 @@ internal enum class Cue : Sense {
     /** Beside one of those above where it is said of the first of all, "the best", and never of one of two, "better". */
     OF_ALL,
 
+    /** Beside one of those above where it speaks of how much a workout takes. */
+    HARD,
+
     AVERAGE, TOTAL, MEDIAN, SPREAD, SHARE,
 
     UP, DOWN, IMPROVES, WORSENS, CHANGES, TREND,
 
     /** Against another time: "do que", "comparado com". */
     THAN, COMPARE, OR, AND, NOT,
+
+    /** Beside [THAN] where it can also stand between two things: "passos x sono". */
+    VERSUS,
 
     /** The one before, of whatever was spoken of: "do que na passada". */
     THE_ONE_BEFORE,
@@ -253,6 +265,8 @@ internal class Chunk(
     /** Whether it tells days of a kind. */
     val kind: Boolean get() = the<Sense.Days>() != null
     val unit: Measure? get() = the<Sense.Of>()?.unit
+    val many: Boolean get() = the<Sense.Of>()?.many == true
+    val values: List<Sense.Value> get() = senses.filterIsInstance<Sense.Value>()
 
     /** Whether it speaks of what was, of what is usual or of how something is now. */
     val tenses: List<Tense> get() = senses.mapNotNull { (it as? Sense.Act)?.tense ?: (it as? Sense.Told)?.tense ?: (it as? Sense.Filler)?.tense }

@@ -97,6 +97,13 @@ internal class Numbers(private val say: NumberWords) {
         val one = words.word(at) in say.one
         if (!one) {
             add(end to Sense.Value(number))
+            // "5k" are five thousand of whatever one counts, and to whoever runs five kilometres.
+            words.number(at)?.takeIf { words.word(at + 1) == "k" }?.let { add(at + 2 to Sense.Value(it, Measure.KM)) }
+            // "10k+ steps", "8+ hours".
+            if (words.word(end) == MORE) {
+                add(end + 1 to Sense.Value(number, orMore = true))
+                unit(words, end + 1)?.let { (stop, unit) -> add(stop to Sense.Value(number, unit, orMore = true)) }
+            }
             if (words.word(end) in say.over) plain(words, end + 1)?.let { (stop, lower) -> pressure(number, lower)?.let { add(stop to it) } }
             words.after(end, say.percent)?.let { add(it to Sense.Value(number, Measure.PERCENT)) }
         }
@@ -108,6 +115,7 @@ internal class Numbers(private val say: NumberWords) {
         }
         val (stop, unit) = unit(words, end) ?: return@buildList
         add(stop to Sense.Value(number, unit))
+        if (!one && words.word(stop) == MORE) add(stop + 1 to Sense.Value(number, unit, orMore = true))
         words.after(stop, say.half)?.let { add(it to Sense.Value(number + 0.5, unit)) }
         if (unit == Measure.HOURS) {
             // Sete horas e trinta, 7 h 30 min.
@@ -158,5 +166,9 @@ internal class Numbers(private val say: NumberWords) {
         words.after(at, say.afternoon)?.let { add(it to Sense.Clock((hour % 12 + 12) * 60 + minute, true)) }
         // Twelve and the first hours "da noite" are after midnight: nobody has a night at noon.
         words.after(at, say.evening)?.let { add(it to Sense.Clock((if (hour == 12 || hour in 1..3) hour % 12 else hour % 12 + 12) * 60 + minute, true)) }
+    }
+
+    private companion object {
+        const val MORE = "+"
     }
 }

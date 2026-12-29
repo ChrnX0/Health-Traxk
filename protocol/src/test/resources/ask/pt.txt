@@ -740,3 +740,59 @@ top 5 noites de sono | sleep best top=5 by=day
 meus recordes | workouts most by=workout
 quantas calorias gastei no total ontem? | total_kcal amount @12-15
 quantas calorias gastei no total este mês? | active_kcal total @12-01..
+
+## Found wrong when the English phrasings were tried in Portuguese
+quantas boas noites tive em novembro? | sleep days limit=good @11
+quantas noites ruins tive em novembro? | sleep days limit=bad @11
+quantas vezes acordo por noite? | wakeups average
+acordo mais quando bebo? | wakeups groups when=tag:alcohol
+quantos passos a mais preciso para bater a meta hoje? | steps left @12-16
+quantos passos faltam? | steps left
+quanto falta para 10 mil passos? | steps left limit>=10000
+qual meu batimento dormindo? | sleep_hr amount
+batimento médio dormindo | sleep_hr average
+qual foi meu batimento esta noite? | sleep_hr amount @12-16
+quantas vezes meu batimento passou de 160? | hr_max days limit>160
+13 por 8 é normal pra mim? | pressure usual limit>=130/80
+1 hora de sono profundo é normal pra mim? | deep usual limit>=60
+que porcentagem do meu sono é REM? | rem amount
+quantos dias passei de 10 mil? | steps days limit>10000
+quantas calorias gasto quando corro? | workouts/run.energy average
+batimento médio quando corro | workouts/run.heart average
+minha melhor 5k | workouts/run.pace best by=workout limit>=5000m
+minha melhor meia maratona | workouts/run.pace best by=workout limit>=21097.5m
+quando foi minha última maratona? | workouts/run last limit>=42195m
+ritmo médio na última corrida | workouts/run.pace last
+estou ficando mais rápido? | workouts/run.pace trend
+qual foi meu treino mais pesado? | workouts.load most by=workout
+qual foi meu treino mais intenso este mês? | workouts.load most by=workout @12-01..
+quantos dias de descanso tive este mês? | workouts days limit<=0 @12-01..
+como durmo em dias de descanso? | sleep groups when=!workouts
+estou saudável? | all how
+o que se destaca essa semana? | all how @12-13..
+como foi meu dia? | all how @12-16
+relatório semanal | all how @12-10..
+resumo mensal | all how @11-17..
+que horas acordei hoje de manhã? | wake amount @12-16
+minha pressão hoje de manhã | pressure amount only=morning @12-16
+como está minha pressão à noite? | pressure how only=evening
+quantos passos tenho hoje? | steps amount @12-16
+quando vou dormir? | bedtime average
+quantas noites por semana durmo menos de 6 horas? | sleep average by=week limit<360
+devo ir ao médico? | no:advice
+passos x sono | sleep together with=steps
+sou mais ativo que no mês passado? | active against @12-01.. than@11
+engordei no natal? | weight change @2025-12-25
+nos dias de treino durmo mais? | sleep groups when=workouts
+
+## A part of the day, for what is known by it
+minha pressão é mais alta de manhã? | pressure groups when=morning
+minha pressão é maior de manhã ou à noite? | pressure groups when=morning
+minha pressão de manhã e à noite | pressure groups when=morning
+treino mais de manhã ou à noite? | workouts groups when=morning
+quantas vezes corri de manhã este mês? | workouts/run amount only=morning @12-01..
+treinei ontem à noite? | workouts amount only=evening @12-15
+como está minha pressão de manhã? > e à noite? | pressure how only=evening
+quantas calorias gastei ontem à noite? | no:hour
+quantos passos dei à tarde? | no:hour
+meu peso de manhã | weight how

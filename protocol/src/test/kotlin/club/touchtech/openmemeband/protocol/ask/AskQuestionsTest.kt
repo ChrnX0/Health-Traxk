@@ -90,6 +90,7 @@ class AskQuestionsTest {
         Which.Holiday -> "holiday"
         is Which.Tag -> told(About.Tag(which.key, which.there))
         is Which.Workouts -> (if (which.there) "" else "!") + told(About.Workouts(which.sport))
+        is Which.Part -> which.part.name.lowercase()
         is Which.Number -> which.key + told(which.limit, About.Number(which.key))
     }
 

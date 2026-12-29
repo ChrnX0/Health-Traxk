@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.protocol.ask
 
 import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.DayKind
+import club.touchtech.openmemeband.protocol.activity.HomePressure
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -21,7 +22,7 @@ internal val ENGLISH_NUMBERS = NumberWords(
         Measure.KM to "km kms kilometer kilometers kilometre kilometres", Measure.METERS to "meter meters metre metres m", Measure.MILES to "mile miles mi", Measure.KCAL to "calorie calories kcal cal cals kcals",
         Measure.KG to "kg kgs kilo kilos kilogram kilograms", Measure.POUNDS to "pound pounds lb lbs", Measure.GRAMS to "gram grams g", Measure.LITERS to "liter liters litre litres l",
         Measure.MILLILITERS to "ml mls milliliters millilitres", Measure.GLASSES to "glass glasses cup cups", Measure.OUNCES to "oz ounce ounces", Measure.BPM to "bpm beats", Measure.PERCENT to "% percent",
-        Measure.POINTS to "point points", Measure.DEGREES to "degree degrees", Measure.FLOORS to "floor floors flight flights", Measure.TIMES to "time times x", Measure.DAYS to "day days",
+        Measure.POINTS to "point points", Measure.DEGREES to "degree degrees", Measure.FLOORS to "floor floors flight flights", Measure.TIMES to "times x", Measure.DAYS to "day days",
         Measure.NIGHTS to "night nights", Measure.WEEKS to "week weeks", Measure.MONTHS to "month months", Measure.YEARS to "year years",
     ),
     over = setOf("over"),
@@ -43,7 +44,7 @@ internal fun english(): Language = Language("en", Lexicon().apply {
 }, ENGLISH_REAL, ::settleEnglish)
 
 /** Found by trying the repair of [Typos] on the most used words: these are the ones that it would have taken for something else. */
-private val ENGLISH_REAL = "".split(' ').toSet()
+private val ENGLISH_REAL = "summer winter spring autumn".split(' ').toSet()
 
 /** What one does goes by the same word as what one is used to doing, so the plain form tells neither: "did I sleep", "do I sleep". */
 private fun Lexicon.verbs() {
@@ -59,6 +60,7 @@ private fun Lexicon.verbs() {
     fun doubled(verbs: String) = verbs.split(' ').forEach { word -> (word + word.last()).let { verb(word, "${it}ed", "${it}ing", "${word}s") } }
 
     verb("sleep", "slept", "sleeping", "sleeps")
+    verb("spend", "spent", "spending", "spends")
     verb("wake", "woke woken waked", "waking", "wakes")
     verb("rise", "rose risen", "rising", "rises")
     verb("go", "went gone", "going", "goes")
@@ -153,14 +155,22 @@ private fun Lexicon.times() {
     one("today; [for|from] today; so far today; today so far") { calendar.day(now.today, near = true) }
     one("yesterday; [for|from] yesterday; the previous day") { calendar.day(now.today.minusDays(1), near = true) }
     one("[the] day before yesterday") { calendar.day(now.today.minusDays(2)) }
-    one("last night; [for|from] last night; [this|the] past night; tonight; overnight last night; yesterday night; the night of yesterday; this morning") { calendar.night(now.today) }
+    one("last night; [for|from] last night; [this|the] past night; tonight; overnight last night; yesterday night; the night of yesterday") { calendar.night(now.today) }
+    for (part in HomePressure.Part.entries) part.name.lowercase().let { word ->
+        say("[earlier] this $word") { listOf(Sense.Time(calendar.day(now.today, near = true)!!), Cue.BY_DAY, Sense.At(part)) }
+        say("yesterday $word") { listOf(Sense.Time(calendar.day(now.today.minusDays(1), near = true)!!), Cue.BY_DAY, Sense.At(part)) }
+    }
+    say("last night sleep") { listOf(Sense.Thing("sleep"), Sense.Time(calendar.night(now.today)!!)) }
     one("[my] latest night") { calendar.night(now.today, lastOne = true) }
     one("[the] night before last; [the] previous night; two nights ago; 2 nights ago; the other night") { calendar.night(now.today.minusDays(1)) }
     say("[the] night before") { listOfNotNull(calendar.night(now.today.minusDays(1))?.let(Sense::Time), Cue.THE_ONE_BEFORE) }
     one("[on] @day night; the night of @day; [on] last @day night") { calendar.night(calendar.weekday(at(0)).plusDays(1)) }
     one("[on] the night of [the] @date; [on] @date night; [on] the night of [the] @date to [the] @date") { calendar.night(at<LocalDate>(0).plusDays(1)) }
 
-    one("[on|for] @date") { calendar.day(at(0)) }
+    say("[the] day before") { listOfNotNull(calendar.day(now.today.minusDays(2))?.let(Sense::Time), Cue.THE_ONE_BEFORE) }
+
+    one("[(on|for|at|around|during)] @date") { calendar.day(at(0)) }
+    one("over @holiday [@of]") { calendar.holiday(at(0), values.getOrNull(1) as Int?)?.let { calendar.day(it) } }
     one("@n @units (ago|back); @n @units earlier") { calendar.ago(at(0), at(1)) }
     one("a couple (of|) (days|nights) ago") { calendar.ago(2, Grain.DAY) }
     one("a couple (of|) @units ago") { calendar.ago(2, at(0)) }
@@ -177,7 +187,6 @@ private fun Lexicon.times() {
     one("[(in|for|during|of|from|over)] the (last|past) @unit; [(in|for|during|of|from|over)] past @unit; [(in|for|during|of|from|over)] the last one @unit") { calendar.last(1, at(0)) }
     one("[(in|for|during|of|from|over|across)] [(the|my|these)] (last|past|previous|recent) @n @units; [(in|for|during|of|from|over)] [the] @n (last|past|previous) @units; [(for|over)] these @n @units") { calendar.last(at(0), at(1)) }
     one("[(in|for|during|of|from|over)] [the] (last|past) couple [of] @units") { calendar.last(2, at(0)) }
-    one("[(in|for|during|of|from|over)] [(the|these)] (last|past|recent) [few] (days|nights|weeks|months|years)") { null }
     for ((words, count, grain) in listOf(Triple("days|nights", 7, Grain.DAY), Triple("weeks", 4, Grain.WEEK), Triple("months", 3, Grain.MONTH), Triple("years", 3, Grain.YEAR))) {
         one("[(in|for|during|of|from|over)] [(the|these)] (last|past|recent) [few] ($words)") { calendar.last(count, grain) }
     }
