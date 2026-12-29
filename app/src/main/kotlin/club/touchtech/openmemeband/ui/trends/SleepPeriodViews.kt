@@ -391,7 +391,7 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages, usual: Map<Slee
                 PartLine(stringResource(look.label), look.color, "${hm(min)}\u00A0· ${percents.getValue(stage)}%") { usual[stage]?.let { StagePlace(min, it) } }
             }
         }
-        if (usual.isNotEmpty()) Column {
+        if (usual.isNotEmpty()) {
             Text(stringResource(R.string.stage_average_usual), style = Omb.text.rowSub, color = c.textSecondary)
             Explain(stringResource(R.string.stage_how_length), stringResource(R.string.usual_average_how), stringResource(R.string.stage_how_limits))
         }

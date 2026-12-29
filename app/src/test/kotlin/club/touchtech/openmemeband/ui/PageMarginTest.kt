@@ -263,7 +263,7 @@ class PageMarginTest : WholeTexts() {
         val pictures = parts().filter { inWindow(it) && it.boundsInRoot.height > 40 * it.dp && (SemanticsProperties.ContentDescription in it.config || it.isButton() && it.boundsInRoot.width > page.width / 2) }.map { it.boundsInRoot }
         val apart = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words -> page.nothingAround(words, pictures).filter { it > 28 }.map { "$where: $it dp of nothing over or under the button '${words(words)}'" } }
         val tight = inButton.filter { it.boundsInRoot.bottom < end * it.dp }.flatMap { words ->
-            page.nothingAround(words, columns = words.boundsInRoot.run { left.toInt() until right.toInt() }).filter { it < 5 }.map { "$where: only $it dp over or under the button '${words(words)}'" }
+            page.nothingAround(words, columns = words.boundsInRoot.run { left.toInt() until right.toInt() }).filter { it < 10 }.map { "$where: only $it dp over or under the button '${words(words)}'" }
         }
         val mute = parts().filter { it.isButton() && inWindow(it) }.mapNotNull { page.mute(it) }.map { "$where: nothing at the end of the card '${words(it)}' says that it opens" }
         // A button with a ground of its own that stands on the page is as wide as the cards over and under it, or two are together. Names to pick from go on in the next line.

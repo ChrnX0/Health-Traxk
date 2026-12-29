@@ -1480,7 +1480,7 @@ private fun StageTiles(n: SleepNight, stages: NightStages?) {
                 StageTile(byStage.getValue(it), minutes.getValue(it), pct.getValue(it), fill = pct.getValue(it) / maxPct.toFloat(), stages?.usual?.get(it))
             }
         }
-        if (stages?.usual?.isNotEmpty() == true) Column(Modifier.onPage()) {
+        if (stages?.usual?.isNotEmpty() == true) Column(Modifier.onPage(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.stage_usual), style = Omb.text.rowSub, color = c.textSecondary)
             Explain(
                 stringResource(R.string.stage_how_length), stringResource(R.string.stage_how_usual), stringResource(R.string.stage_how_out),
