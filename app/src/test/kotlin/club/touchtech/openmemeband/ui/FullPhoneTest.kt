@@ -62,8 +62,10 @@ class FullPhoneTest : RealUse() {
         ShadowFullDisk.full = false
         leave()
         comeBack()
-        assertGone("O celular está sem espaço")
+        // As the app comes back, not with the look of each minute.
+        settle(3_000)
         assertTrue(stored(), "${mine.start}" in stored())
+        assertGone("O celular está sem espaço")
     }
 
     private fun isOn() = app.features.state.value.musicOn
