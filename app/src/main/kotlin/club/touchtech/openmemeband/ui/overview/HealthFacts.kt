@@ -181,7 +181,7 @@ private class FactsReader(
     private fun scores(): List<Known?> {
         // Two days more: how regular a night is goes by the one before it.
         val sleeps = store.sleeps(start(first.minusDays(2)), start(today.plusDays(1)))
-        val slept = store.whole(sleeps.byDay(zone).filter { !it.main.nap && it.date in first..today })
+        val slept = store.whole(sleeps.byDay(zone).filter { it.date in first..today })
         val scores = slept.mapValues { (_, night) -> SleepScores.of(night.session, night.stages, sleeps) }
         val readiness = ReadinessCalc.days(store, days.map(LocalDate::ofEpochDay), zone, sleepScores = scores, history = history)
         return listOf(
@@ -307,8 +307,7 @@ private class FactsReader(
 
     /** The pressure at home: its average is always that of the seven days that its page tells of. */
     private fun pressure(): List<Known?> {
-        // A week more, for the seven days that end with the first reading.
-        val rows = store.recorded(PRESSURE, start(first.minusDays(HomePressure.WEEK + 1L)), measuredUntil())
+        val rows = store.recorded(PRESSURE, start(first), measuredUntil())
         return whose(rows, PRESSURE).flatMap { (source, its) ->
             val readings = its.map { it.pressure(zone) }
             val standing = HealthLimits.pressure(readings, source, today)?.also { standings += it }
@@ -342,7 +341,9 @@ private class FactsReader(
         fun ofDay(day: LocalDate): List<Known?> {
             val count = store.dayCounts(listOf(day), zone).single()
             val pulse = count.summary?.avgHr ?: store.aggregates(listOf(day), zone).single().avgHr
-            return listOf("steps" to count.activity.steps, "heart_rate" to pulse).map { (key, value) -> value?.let { own(HealthNumbers[key], mapOf(day.toEpochDay() to it.toDouble())) } }
+            return listOf("steps" to count.activity.steps, "heart_rate" to pulse).map { (key, value) ->
+                value?.takeIf { it > 0 }?.let { own(HealthNumbers[key], mapOf(day.toEpochDay() to it.toDouble())) }
+            }
         }
         fun ofNight(): Known? {
             val night = store.sleeps(0, start(first)).byDay(zone).filter { !it.main.nap }.maxByOrNull { it.date }

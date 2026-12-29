@@ -211,12 +211,7 @@ class HealthFactsTest {
         for (back in 1L..70) worn(back)
         val facts = facts()
         val year = MeasureReader(context, store, 190, today, zone)
-        val pages = mapOf(
-            "steps" to Measure.STEPS, "active" to Measure.ACTIVE, "standing" to Measure.STANDING, "effort" to Measure.EFFORT, "stress" to Measure.STRESS,
-            "sleep" to Measure.SLEEP, "until_asleep" to Measure.UNTIL_ASLEEP, "moves" to Measure.MOVES, "resting_hr" to Measure.RESTING_HR, "night_low" to Measure.NIGHT_LOW,
-            "hrv" to Measure.HRV, "breathing" to Measure.BREATHING, "spo2" to Measure.SPO2,
-        )
-        pages.forEach { (key, measure) ->
+        PAGES.forEach { (key, measure) ->
             // Those of a night have today's too, and those of a day end yesterday.
             val back = if (measure.ofNight) 0L..55 else 1L..56
             val expected = year[measure].mapKeys { (day, _) -> today.toEpochDay() - day }.filterKeys { it in back }
@@ -225,6 +220,14 @@ class HealthFactsTest {
         }
         val scores = ReadinessCalc.days(store, List(56) { today.minusDays(55L - it) }, zone).associate { today.toEpochDay() - it.date.toEpochDay() to it.score?.value?.toDouble() }
         assertEquals("without a look at anything before the first night the recovery is another", scores.filterValues { it != null }, facts.of("readiness").byDay().filterKeys { it < 56 })
+    }
+
+    @Test
+    fun `a day spent on the sofa with the band on has no distance and no calories, and isn't one of zero`() {
+        val from = at(2, "09:00")
+        store.putMinutes(offset(from), List(300) { MinuteSample(from + it * 60L, steps = 0, distanceM = 0, activeKcal = 0, heartRate = 61) })
+        val facts = facts()
+        assertEquals(listOf("heart_rate"), facts.known.map { it.kind.key })
     }
 
     @Test
@@ -361,6 +364,7 @@ class HealthFactsTest {
                 val expected = report.filterKeys { it in back }.mapNotNull { (day, shown) -> page(shown)?.let { day to it.toDouble() } }.toMap()
                 assertTrue("$said has days of $key", expected.size > 20)
                 assertEquals("$said, $key", expected, facts.of(key).byDay())
+                assertEquals("$said, the last $key", expected.minBy { it.key }.toPair(), facts.of(key)!!.newest!!.let { today.toEpochDay() - it.day to it.value })
             }
             val days = 1L..56
             same("steps", days) { shown -> shown.steps?.takeIf { it > 0 } }
@@ -378,6 +382,12 @@ class HealthFactsTest {
             same("deep", compared) { it.night?.deepMin }
             same("rem", compared) { it.night?.remMin }
             same("awake", compared) { it.night?.awakeMin }
+            val year = MeasureReader(context, store, 190, today, zone)
+            PAGES.filterKeys { it != "sleep" }.forEach { (key, measure) ->
+                val expected = year[measure].mapKeys { (day, _) -> today.toEpochDay() - day }.filterKeys { it <= 56 }
+                assertTrue("$said has days of $key: ${expected.size}", expected.size > 10)
+                assertEquals("$said, $key of the explorer", expected, facts.of(key).byDay())
+            }
         }
     }
 
@@ -399,6 +409,7 @@ class HealthFactsTest {
         val facts = facts()
         assertEquals(setOf(5_000.0), facts.of("steps", watch).byDay().values.toSet())
         assertEquals(setOf(5_200.0), facts.of("steps", "com.ring").byDay().values.toSet())
+        assertEquals("the last one is of yesterday", at(1, "18:00") to 5_000.0, facts.of("steps", watch)!!.newest!!.let { it.at to it.value })
         val steps = facts.now().area(HealthArea.MOVEMENT).numbers.first { it.kind.key == "steps" }
         assertNull("the band has its ten days", steps.source)
         assertEquals(setOf(watch, "com.ring"), steps.others.map { it.source }.toSet())
@@ -418,8 +429,9 @@ class HealthFactsTest {
 
     @Test
     fun `the weight is the one that counts everywhere, and its change that of its page`() {
-        kept(*(0L..45).map { weighed(it, 80 + it / 10.0, fat = 24.0) }.toTypedArray())
-        others(listOf(other("weight", 60, 90.0, app = "com.gym"), other("weight", 2, 65.0, app = "com.gym")))
+        // It went down fast until the eight weeks began, so whoever looks at them alone takes the trend for another.
+        kept(*(0L..85).map { weighed(it, 80 + it / 10.0 + maxOf(0L, it - 57) * 0.4, fat = 24.0) }.toTypedArray())
+        others(listOf(other("weight", 2, 65.0, app = "com.gym")))
         val scale = facts(Weighing(80f, at(0, "07:10"), "omron:scale"))
         val weight = scale.of("weight")!!
         val rows = store.recorded(WEIGHT, 0, measuredUntil())
@@ -586,15 +598,19 @@ class HealthFactsTest {
     @Test
     fun `a night far from usual is told until it is over or explained`() {
         for (back in 40L downTo 2) night(back, resting = 54 + (back % 3).toInt(), hrv = 48.0 + back % 4, breaths = 14.4 + back % 2 * 0.2)
+        fun told() = facts().now().area(HealthArea.RECOVERY).reasons.filterIsInstance<Reason.Now>().map { it.urgent }
         night(1, resting = 68, hrv = 21.0, breaths = 18.5)
         night(0, resting = 70, hrv = 19.0, breaths = 19.0)
-        // The band goes on after waking up, so the night is over.
-        store.putMinutes(offset(at(0, "07:00")), List(60) { MinuteSample(at(0, "07:00") + 60L * (it + 1), heartRate = 72, steps = 3) })
-        fun told() = facts().now().area(HealthArea.RECOVERY).reasons.filterIsInstance<Reason.Now>().map { it.urgent }
+        assertEquals("it may still be going on", emptyList<Urgent>(), told())
+        store.putMinutes(offset(at(0, "07:00")), List(90) { MinuteSample(at(0, "07:00") + 60L * (it + 1), heartRate = 72, steps = 3) })
         val alert = (told().single() as Urgent.Night).alert
         assertEquals(day(0), alert.to)
         SleepDiaryStore.save(context, day(1), SleepDiaryStore.Entry(factors = setOf(SleepDiaryStore.Factor.ILLNESS.key)))
         assertEquals("who said to be ill knows it", emptyList<Urgent>(), told())
+        SleepDiaryStore.save(context, day(1), SleepDiaryStore.Entry())
+        assertEquals(1, told().size)
+        night(0, resting = 55, hrv = 49.0, breaths = 14.5)
+        assertEquals("last night was as always", emptyList<Urgent>(), told())
     }
 
     @Test
@@ -614,6 +630,13 @@ class HealthFactsTest {
 
     private companion object {
         const val SEEDS = 6
+
+        /** What has a chart of its own among the measures of the explorer. */
+        val PAGES = mapOf(
+            "steps" to Measure.STEPS, "active" to Measure.ACTIVE, "standing" to Measure.STANDING, "effort" to Measure.EFFORT, "stress" to Measure.STRESS,
+            "sleep" to Measure.SLEEP, "until_asleep" to Measure.UNTIL_ASLEEP, "moves" to Measure.MOVES, "resting_hr" to Measure.RESTING_HR, "night_low" to Measure.NIGHT_LOW,
+            "hrv" to Measure.HRV, "breathing" to Measure.BREATHING, "spo2" to Measure.SPO2,
+        )
         val MASK = club.touchtech.openmemeband.protocol.cpap.MachineEvent("maskOn", 1)
     }
 }
