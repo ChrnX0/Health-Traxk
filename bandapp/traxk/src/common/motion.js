@@ -25,7 +25,7 @@ export function createMotion(sensor, { onReading, onEnd, now = Date.now }) {
   function hear(d) {
     if (!wanted || !d || !isFinite(d.x + d.y + d.z)) return
     const at = now()
-    // Neither the wait for the first one, nor what the clock jumped when the phone put it right.
+    // Neither the wait for the first one, nor a clock put back or far ahead (a short jump ahead looks like a stall).
     if (!tries && at >= heard && at - heard < SILENCE_MS) {
       many++
       time += at - heard

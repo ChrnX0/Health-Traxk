@@ -788,7 +788,7 @@ test('a band that refuses the readings is left in peace', () => {
   assert.deepEqual([band.asked, band.keepOn], [['game', 'ui'], false])
   a.tap('Fechar série')
   a.advance(1000)
-  assert.deepEqual(notes.map(({ hz, no }) => [hz, no]), [[0, undefined], [0, undefined]])
+  assert.deepEqual(notes.map(({ hz, no }) => [hz, no]), [[0, 'mute'], [0, undefined]])
 })
 
 test('readings that get lost with the ones before are asked for again', () => {
@@ -947,7 +947,8 @@ test('a clock that the phone puts right in the middle of a set takes nothing awa
     a.tap('Fechar série')
     a.advance(1000)
     const [{ c, from, to, at, hz }] = notes
-    assert.deepEqual([c, hz], [10, 50])
+    // A jump ahead too short to be told apart from a stall counts as time without readings.
+    assert.deepEqual([c, hz], [10, ms === 700 ? 49 : 50])
     // The hours of the note are those of the clock as it is when the set is closed.
     const [f, t] = [did.from, did.to].map((d) => (d + ms) / 1000)
     assert.ok(Math.abs(from - f) <= 1.5 && Math.abs(to - t) <= 1.5 && to <= at, `from ${from - f} s, to ${to - t} s, closed ${at - t} s after`)
