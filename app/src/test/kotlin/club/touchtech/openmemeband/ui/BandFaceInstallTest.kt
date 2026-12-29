@@ -38,6 +38,7 @@ class BandFaceInstallTest : RealUse() {
         File(app.filesDir, "face-previews").deleteRecursively()
     }
 
+    /** What the band has before comes before this: the page asks for its lists, and an answer that is on its way would still tell without it. */
     private fun start() {
         useAtRest()
         go(Route.FacesApps)
@@ -137,9 +138,9 @@ class BandFaceInstallTest : RealUse() {
     /** Then nothing in the list tells the old one from the new one. */
     @Test
     fun `a band that tells no versions is taken at its word`() {
-        start()
         old()
         band.tellsVersions = false
+        start()
         install()
         assertInstalled()
     }
@@ -149,8 +150,8 @@ class BandFaceInstallTest : RealUse() {
     /** The old one is in the list all along. */
     @Test
     fun `a newer version isn't said to be installed while the band has the old one`() {
-        start()
         old()
+        start()
         band.looks.keeps = false
         install()
         assertNotInstalled("A pulseira não guardou o mostrador")
@@ -172,9 +173,9 @@ class BandFaceInstallTest : RealUse() {
 
     @Test
     fun `nor when a band that tells no versions doesn't say what became of the new one`() {
-        start()
         old()
         band.tellsVersions = false
+        start()
         band.looks.word = null
         band.looks.keeps = false
         install()
@@ -195,8 +196,8 @@ class BandFaceInstallTest : RealUse() {
 
     @Test
     fun `a face that is there already is only called the one in use when it is`() {
-        start()
         old(version = 3)
+        start()
         band.refuses += "4/1"
         install()
         assertEquals("O mostrador já estava na pulseira, mas ela não confirmou a troca", (ends() as? FileJob.Done)?.message ?: "$job")

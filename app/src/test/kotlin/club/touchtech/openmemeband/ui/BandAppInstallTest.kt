@@ -49,6 +49,7 @@ class BandAppInstallTest : RealUse() {
         fail("still at it: $job")
     }
 
+    /** What the band has before comes before this: the page asks for its lists, and an answer that is on its way would still tell without it. */
     private fun start() {
         use()
         go(Route.FacesApps)
@@ -72,8 +73,8 @@ class BandAppInstallTest : RealUse() {
     /** The old one is in the list all along. */
     @Test
     fun `a newer version is installed only once the band has that one`() {
-        start()
         band.apps += SimulatedBand.QuickApp(TIMER, "Cronômetro", version = 1)
+        start()
         band.miniApps.installMs = 12_000
         install(version = 2)
         assertTrue("$job", await { (job as? FileJob.Working)?.step == "Instalando na pulseira" })
@@ -86,8 +87,8 @@ class BandAppInstallTest : RealUse() {
     /** The version that it had stays there. */
     @Test
     fun `an app that the band doesn't keep isn't said to be installed`() {
-        start()
         band.apps += SimulatedBand.QuickApp(TIMER, "Cronômetro", version = 1)
+        start()
         band.miniApps.keeps = false
         install(version = 2)
         givesUp()
