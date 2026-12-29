@@ -190,6 +190,7 @@ dependencies {
     implementation(libs.zxing.core)
 
     testImplementation(kotlin("test"))
+    testImplementation(testFixtures(project(":protocol")))
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)

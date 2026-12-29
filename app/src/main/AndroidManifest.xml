@@ -16,8 +16,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- Weather from Open-Meteo. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Android 17: moving the data to another phone on the same Wi-Fi. -->
+    <!-- Android 17: moving the data to another phone on the same Wi-Fi, and commanding a TV from the wrist. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- The TV is reached by the Wi-Fi also when the phone uses a VPN or mobile data for the rest. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Hearing which TVs announce themselves, which Android 14 does by itself. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" android:maxSdkVersion="33" />
     <!-- The app updating itself out of the project's GitHub releases, on a tap. Android asks once more for each version where it sees fit. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />

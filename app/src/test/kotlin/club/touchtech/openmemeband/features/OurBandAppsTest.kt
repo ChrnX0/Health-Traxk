@@ -9,20 +9,27 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.Incoming
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -281,6 +288,27 @@ class OurBandAppsTest {
                 else -> assertEquals(says, now, wrist.page)
             }
         }
+    }
+
+    // --- what they say ---
+
+    @Test
+    fun `what an app says is heard in the order it was said`() = runBlocking {
+        // With threads, as in the app: on a remote control, a right and an OK that change places open something else.
+        val threads = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val link = BandAppLink(band, threads, apps)
+        val heard = CopyOnWriteArrayList<Int>()
+        link.register(MapsNavigation.NAV_APP, object : BandAppLink.Handler {
+            override fun onConnected() = Unit
+            override fun onMessage(payload: ByteArray) {
+                heard += JSONObject(payload.decodeToString()).getInt("n")
+            }
+        })
+        val said = (1..2_000).toList()
+        said.forEach { link.says(MapsNavigation.NAV_APP, """{"t":"key","n":$it}""") }
+        withTimeout(20_000) { while (heard.size < said.size) delay(5) }
+        threads.cancel()
+        assertEquals(said, heard)
     }
 
     // --- a band that never said which apps it has ---
