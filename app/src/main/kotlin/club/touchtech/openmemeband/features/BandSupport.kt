@@ -45,17 +45,21 @@ class BandSupport(
 
     private val read = CompletableDeferred<Unit>()
 
-    /** Returns once [known] tells of the saved band. When the app has just started it is empty, as for a band that never answered. */
+    /** Returns once [known] tells of the saved band, or never will. When the app has just started it is empty, as for a band that never answered. */
     suspend fun bandRead() = read.await()
 
     init {
         scope.launch {
-            // Together, so what one model never offers isn't left behind when another band takes its place.
-            combine(address, model, ::Pair).distinctUntilChanged().collect { (a, m) ->
-                band = a
-                bandModel = m
-                _known.value = (if (a == null) emptyMap() else load(a)) + neverFor(m).associateWith { false } + UNTOLD.of(m).associateWith { true }
-                read.complete(Unit)
+            try {
+                // Together, so what one model never offers isn't left behind when another band takes its place.
+                combine(address, model, ::Pair).distinctUntilChanged().collect { (a, m) ->
+                    band = a
+                    bandModel = m
+                    _known.value = (if (a == null) emptyMap() else load(a)) + neverFor(m).associateWith { false } + UNTOLD.of(m).associateWith { true }
+                    read.complete(Unit)
+                }
+            } finally {
+                read.complete(Unit) // the settings can't be read
             }
         }
     }

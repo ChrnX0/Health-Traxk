@@ -2,12 +2,14 @@ package club.touchtech.openmemeband.ui
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.Context
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.protocol.activity.LifeMode
@@ -60,6 +62,13 @@ class LiveNoticesInUseTest : ShadeInUse() {
         listen()
         // What was in the shade before that comes quietly.
         assertTrue("the shade was never read", await { "the shade is read: true" in app.features.live.report().single() })
+    }
+
+    /** On the wrist right then, and not only when the card would have been renewed anyway: meanwhile the phone's clock stands still. */
+    private fun atOnce(vararg what: String, change: (FeatureState) -> FeatureState) {
+        app.features.update(change)
+        until { wrist == what.toList() }
+        assertEquals(what.toList(), wrist)
     }
 
     /** For another thread to be done, or to wait for a lock. False when that never came. */
@@ -152,6 +161,37 @@ class LiveNoticesInUseTest : ShadeInUse() {
         wristShows()
     }
 
+    /** Whether the band has such cards goes by what it answered before, which is read then too. */
+    @Test
+    fun `nothing leaves the wrist while the app that starts again doesn't know yet which band it is`() {
+        start()
+        order(20)
+        wristShows("Pedido a caminho | Chega em 12 min | 20% | bar at 20")
+        val card = band.notices.keys.single()
+        val answers = app.getSharedPreferences("band_support", Context.MODE_PRIVATE)
+        val lock = answers.javaClass.getDeclaredField("mLock").apply { isAccessible = true }.get(answers)!!
+        val held = CountDownLatch(1)
+        val done = CountDownLatch(1)
+        val slow = Thread { synchronized(lock) { held.countDown(); done.await() } } // whoever reads them waits meanwhile
+        letGo()
+        closedByAndroid {
+            slow.start()
+            held.await()
+        }
+        try {
+            listen()
+            assertTrue("the settings were never read", until { app.features.state.value.liveNotices })
+            settle(6_000)
+        } finally {
+            done.countDown()
+        }
+        open()
+        connected()
+        wristShows("Pedido a caminho | Chega em 12 min | 20% | bar at 20 | quiet")
+        assertEquals(card, band.notices.keys.single())
+        assertEquals("it left the wrist and came back", 0, band.commands.count { it == "7/1" })
+    }
+
     /** Before the app has read the shade it doesn't know what is new there, and a download writes every second. */
     @Test
     fun `what has a card doesn't come as a message while the shade is being read`() {
@@ -199,29 +239,31 @@ class LiveNoticesInUseTest : ShadeInUse() {
     @Test
     fun `one that comes at the very moment has one place on the wrist too`() {
         start()
-        letGo()
-        ShadowSystemClock.advanceBy(Duration.ofMinutes(3)) // so long after the shade was last read, none waits for a card
         val live = app.features.live
+        live.onBlind()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(3)) // so long after the shade was last read, none waits for a card
         val told = Thread.currentThread()
         val holds = CountDownLatch(1)
         var asMessage = false
         val reads = Thread {
-            synchronized(app.features.notifications) {
+            // As [FeatureHub.onShade] does it.
+            fun reads() {
+                live.onShade(inShade.values.toList())
+                app.features.notifications.catchUp(System.currentTimeMillis()) { inShade.values.filter { it.key !in live.keys } }
+            }
+            val between = synchronized(app.features.notifications) {
                 holds.countDown()
                 asMessage = until { told.state == Thread.State.BLOCKED } // it is none of these, and waits to go as a message
                 val asks = Thread { synchronized(live) { } }.apply { start() }
                 until { !asks.isAlive || asks.state == Thread.State.BLOCKED }
-                if (!asks.isAlive) live.onShade(inShade.values.toList()) // nobody keeps the two questions together
+                (!asks.isAlive).also { if (it) reads() } // nobody keeps the two questions together
             }
-            live.onShade(inShade.values.toList())
+            if (!between) reads()
         }
-        onABusyPhone {
-            listen()
-            reads.start()
-            holds.await()
-            download(5)
-            reads.join()
-        }
+        reads.start()
+        holds.await()
+        download(5)
+        reads.join()
         assertTrue("it never went as a message", asMessage)
         wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet")
     }
@@ -271,25 +313,18 @@ class LiveNoticesInUseTest : ShadeInUse() {
         download(5)
         order(20)
         wristShows("Mapa do Brasil: 5 de 100 MB")
-        app.features.update { it.copy(liveNotices = true) }
-        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20 | quiet")
-        app.features.update { it.copy(appRules = mapOf(FOOD to AppRule(titleOnly = true))) }
-        wristShows("Mapa do Brasil |  | 5% | bar at 5 | quiet", "Pedido a caminho |  | 20% | bar at 20 | quiet")
-        app.features.update { it.copy(allowedApps = emptySet()) }
-        wristShows()
-        app.features.update { it.copy(allowedApps = setOf(FOOD), appRules = emptyMap()) }
-        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20 | quiet")
-        app.features.update { it.copy(notificationsOn = false) }
-        wristShows()
-        app.features.update { it.copy(notificationsOn = true) }
-        wristShows("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20 | quiet")
+        val both = arrayOf("Mapa do Brasil | 5 de 100 MB | 5% | bar at 5 | quiet", "Pedido a caminho | Chega em 12 min | 20% | bar at 20 | quiet")
+        atOnce(*both) { it.copy(liveNotices = true) }
+        atOnce("Mapa do Brasil |  | 5% | bar at 5 | quiet", "Pedido a caminho |  | 20% | bar at 20 | quiet") { it.copy(appRules = mapOf(FOOD to AppRule(titleOnly = true))) }
+        atOnce { it.copy(allowedApps = emptySet()) }
+        atOnce(*both) { it.copy(allowedApps = setOf(FOOD), appRules = emptyMap()) }
+        atOnce { it.copy(notificationsOn = false) }
+        atOnce(*both) { it.copy(notificationsOn = true) }
         goes(DOWNLOAD)
         order(20, "Chega de 🛵 em 12 min")
         wristShows("Pedido a caminho | Chega de [motoneta] em 12 min | 20% | bar at 20 | quiet")
-        app.features.update { it.copy(emojiNames = false) }
-        wristShows("Pedido a caminho | Chega de em 12 min | 20% | bar at 20 | quiet")
-        app.features.update { it.copy(liveNotices = false) }
-        wristShows()
+        atOnce("Pedido a caminho | Chega de em 12 min | 20% | bar at 20 | quiet") { it.copy(emojiNames = false) }
+        atOnce { it.copy(liveNotices = false) }
         assertEquals("only the message, before they were asked for", listOf("Mapa do Brasil"), buzzes())
     }
 
@@ -344,6 +379,7 @@ class LiveNoticesInUseTest : ShadeInUse() {
         listen()
         pass(Duration.ofSeconds(15))
         wristShows()
+        assertTrue("they were there for a moment: ${band.commands}", "7/0" !in band.commands)
         // Any other app has none of that.
         directions("Rua do Porto", from = WAZE)
         wristShows("200 m | Rua do Porto | 20% | bar at 20")

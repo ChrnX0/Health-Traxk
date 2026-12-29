@@ -22,7 +22,7 @@ class LiveCardTest {
 
     @Test
     fun `a bar needs its line, the line needs its colour, and the hour needs the bar`() {
-        listOf(two(3), two(3).bar(), two(3).note(), two(3).note(colour = null).bar(), two(3).note(byteArrayOf(0, 1, 2, 3)).bar()).forEach { live ->
+        listOf(two(3), two(3).bar(), two(3).note(), two(3).note(colour = null).bar(), two(3).note(byteArrayOf(0, 1, 2, 3)).bar(), two(3).message(4, Fields().bytes(2, green)).bar()).forEach { live ->
             assertThrows(IllegalStateException::class.java) { read(live) }
         }
     }

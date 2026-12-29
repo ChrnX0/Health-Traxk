@@ -3,13 +3,18 @@ package club.touchtech.openmemeband.features
 import android.bluetooth.BluetoothClass
 import android.content.Context
 import club.touchtech.openmemeband.data.PairedDevices
+import java.io.IOException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -80,6 +85,13 @@ class WhatTheBandIsTest {
 
     @Test
     fun `nor does it wait forever for a phone without a band`() = runTest {
-        BandSupport(RuntimeEnvironment.getApplication(), backgroundScope, flowOf(null), flowOf(null)).bandRead()
+        BandSupport(RuntimeEnvironment.getApplication(), backgroundScope, MutableStateFlow(null), MutableStateFlow(null)).bandRead()
+    }
+
+    /** What waits for it has notifications to bring to the wrist. */
+    @Test
+    fun `nor for settings that can't be read`() = runTest {
+        val scope = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob() + CoroutineExceptionHandler { _, _ -> })
+        BandSupport(RuntimeEnvironment.getApplication(), scope, flow { throw IOException() }, flowOf(null)).bandRead()
     }
 }

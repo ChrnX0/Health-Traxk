@@ -324,8 +324,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     /** Tells [live] what is in the [shade], which it asks for itself: one that came after that, and before [live] is told, would seem to be gone. */
     private suspend fun lookAtLive(shade: () -> List<StatusBarNotification>?) {
-        // Of a band that nobody knows yet all cards would go, only to be put there again.
-        withTimeoutOrNull(SETTINGS_MS) { support.bandRead() }
+        // Until it is read what the person chose, and which band it is, all cards would go, only to be put there again.
+        settingsRead()
+        support.bandRead()
         runCatching { synchronized(live) { live.onShade(shade()?.filterNot(navigation::isGuidance)) } }.onFailure { LogBook.w("Live notifications went unseen", it) }
     }
 
@@ -476,7 +477,6 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
         scope.launch { state.map { it.navOn }.distinctUntilChanged().collect { on -> if (!on) navigation.stop() } }
         scope.launch {
-            settingsRead()
             // What is changed holds at once for what is on the wrist already. So does another band, which may have no such cards.
             combine(state, support.known) { s, known -> listOf(s.liveNotices, s.notificationsOn, s.allowedApps, s.appRules, s.emojiNames, known[BandSupport.LIVE_NOTICES]) }
                 .distinctUntilChanged().collect { lookAtLive(::shadeNow) }
