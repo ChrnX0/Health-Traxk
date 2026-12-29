@@ -339,16 +339,19 @@ private data class SidePolicy(
     }
 }
 
-/** The header of a tab root: big title, optional sync line, optional trailing control. */
+/**
+ * The header of a tab: its title and the [trailing] controls on a line as high as one of them, whether there are any or not, so that the titles of all
+ * tabs stand at one height, and the [subtitle] under both.
+ */
 @Composable
 fun TabHeader(title: String, subtitle: String? = null, subtitleIcon: Int? = R.drawable.ic_sync, trailing: @Composable RowScope.() -> Unit = {}) {
-    TextWithSide(Modifier.fillMaxWidth().padding(4.dp), gap = 8.dp, side = { Row(verticalAlignment = Alignment.CenterVertically, content = trailing) }) {
-        Column {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        TextWithSide(Modifier.heightIn(min = 48.dp), gap = 8.dp, side = { Row(verticalAlignment = Alignment.CenterVertically, content = trailing) }) {
             WholeText(title, style = Omb.text.screenTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
-            if (subtitle != null) {
-                if (subtitleIcon != null) TextWithIcon(subtitleIcon, Omb.colors.textSecondary, subtitle, Omb.text.rowSub, Omb.colors.textSecondary, size = 14.dp)
-                else Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            }
+        }
+        if (subtitle != null) {
+            if (subtitleIcon != null) TextWithIcon(subtitleIcon, Omb.colors.textSecondary, subtitle, Omb.text.rowSub, Omb.colors.textSecondary, size = 14.dp)
+            else Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
         }
     }
 }
