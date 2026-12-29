@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import android.os.BatteryManager
-import android.os.SystemClock
 import androidx.core.content.edit
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
@@ -34,6 +33,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 private fun syncPreferences(context: Context) = context.getSharedPreferences("activity_sync", Context.MODE_PRIVATE)
@@ -109,6 +109,9 @@ class ActivitySyncer(
     @Volatile
     private var askedFor: ActivityFileId? = null
 
+    /** The files that came whole since the last pass began, each with a mark of what was in it. */
+    private val taken = ConcurrentHashMap<String, Int>()
+
     /** Files kept that nobody has been told of. A pass tells of them all at its end, also of those that came in between by themselves. */
     private val untold = AtomicInteger()
 
@@ -130,18 +133,29 @@ class ActivitySyncer(
     @Volatile
     var onLight: (band: Int) -> Unit = {}
     private val ingest = HealthIngest(store) { onLight(it) }
-    private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) {
-        if (readWaiting() > 0) {
-            // The next pass tells of them, even if it brings nothing itself.
-            prefs.edit { putBoolean(KEY_NEWS, true) }
-            store.notifyChanged()
-        }
+    private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) { if (readWaiting() > 0) tellOfSaved() }
+
+    /** The next pass tells of them, even if it brings nothing itself. */
+    private fun tellOfSaved() {
+        prefs.edit { putBoolean(KEY_NEWS, true) }
+        store.notifyChanged()
+    }
+
+    private val rereading = Any()
+
+    /** What was on a damaged page of the history may still be in the files that the band sent. */
+    private fun readAgain(): Int = synchronized(rereading) {
+        if (!store.damaged.reread) return 0
+        runCatching { store.damaged.whileMending { store.rebuild(ingest::ingest) } }
+            .onSuccess { store.damaged.reread = false }
+            .onFailure { LogBook.w("Activity: what was lost couldn't be read again yet", it) }
+            .getOrDefault(0)
     }
 
     /** Reads the files that are here and never were: the app was closed right after one came, or the phone had no room for what is in it. */
     private fun readWaiting(): Int {
+        var read = readAgain()
         val waiting = store.pendingRawFiles().iterator()
-        var read = 0
         while (true) {
             // Never while another one is being kept, or the older copy of a file could be read after the newer one.
             synchronized(ingest) {
@@ -191,6 +205,11 @@ class ActivitySyncer(
             recoverSavedFiles.join()
             for ((address, file) in arrived) take(address, file)
         }
+        scope.launch(io) {
+            recoverSavedFiles.join()
+            // The history can also be mended with the app going on, days after its start.
+            store.damaged.state.collect { if (readAgain() > 0) tellOfSaved() }
+        }
     }
 
     private fun onActivity(event: BandEvent) {
@@ -214,6 +233,8 @@ class ActivitySyncer(
             askedFor = null
             LogBook.i("Activity: got ${file.id.kind.label} v${file.id.version}, ${file.raw.size} bytes")
         } else {
+            // Were the same file a band's answer to every acknowledgement, the two would never stop. The next pass asks for what is still listed.
+            if (taken[file.id.key()] == file.raw.contentHashCode()) return
             filesHandedOver++
             LogBook.i("Activity: the band handed over ${file.id.kind.label} v${file.id.version}, ${file.raw.size} bytes")
         }
@@ -269,9 +290,11 @@ class ActivitySyncer(
         if (again) sync(background = true)
     }
 
+    /** What is cut short here hasn't been: whoever asks once the band is back isn't too soon. */
     @Synchronized
     fun onDisconnected() {
         job?.cancel()
+        lastAuto = 0L
     }
 
     suspend fun awaitInterruptedSync() {
@@ -469,6 +492,7 @@ class ActivitySyncer(
         val saved = resume?.files.orEmpty()
         val finished = saved.toMutableSet()
         passing = true
+        taken.clear()
         try {
             untold.addAndGet(readWaiting())
             val current = linkedSetOf<ActivityFileId>()
@@ -478,11 +502,15 @@ class ActivitySyncer(
             val asleep = !background && store.inTheMiddleOfTheNight(appContext)
             if (asleep) LogBook.i("Activity: asked for in the middle of the night, so the band isn't told")
             for (today in listOf(true, false)) {
-                val sent = connection.send(if (today) ActivitySync.todayIds(background || asleep) else ActivitySync.pastIds(), if (today) "today's file list" else "earlier file list")
-                if (!sent) return
-                val list = awaitList(today, onKept = came::add)
+                val ask = if (today) ActivitySync.todayIds(background || asleep) else ActivitySync.pastIds()
+                // Asked for as soon as the band logs in, it may get lost among all that is said then.
+                val answer = listOf(LIST_AGAIN_MS, LIST_TIMEOUT_MS - LIST_AGAIN_MS).firstNotNullOfOrNull { wait ->
+                    if (!connection.send(ask, if (today) "today's file list" else "earlier file list")) return
+                    withTimeoutOrNull(wait) { awaitList(today, onKept = came::add) }
+                }
+                val list = answer?.ids
                 if (list == null) {
-                    LogBook.w("Activity: no ${if (today) "today" else "earlier"} list from the band")
+                    LogBook.w("Activity: ${if (answer == null) "no" else "malformed"} ${if (today) "today" else "earlier"} list from the band")
                     missingList = true
                     continue
                 }
@@ -610,17 +638,13 @@ class ActivitySyncer(
         return missing.filterTo(HashSet()) { now.getValue(it.key()) >= LOST_AFTER }
     }
 
-    private suspend fun awaitList(today: Boolean, onKept: (ActivityFileId) -> Unit): List<ActivityFileId>? = withTimeoutOrNull(LIST_TIMEOUT_MS) {
-        var ids: List<ActivityFileId>? = null
-        while (ids == null) {
+    /** The band's answer, which has no IDs when it couldn't be read. */
+    private suspend fun awaitList(today: Boolean, onKept: (ActivityFileId) -> Unit): Incoming.ActivityFileIds {
+        while (true) {
             val e = inbox.receive()
             if (e is Kept && e.ok) onKept(e.id)
-            if (e is Incoming.ActivityFileIds && e.today == today) {
-                if (e.ids == null) LogBook.w("Activity: malformed file list")
-                ids = e.ids ?: return@withTimeoutOrNull null
-            }
+            if (e is Incoming.ActivityFileIds && e.today == today) return e
         }
-        ids
     }
 
     /** Stores the raw file, then acks it (so the band may drop it), then parses it. Returns whether it was read; if not, the next pass tries again. */
@@ -629,6 +653,7 @@ class ActivitySyncer(
         store.putRaw(file)
         // By now the band may be gone and another one here.
         if (connection.readyAddress == address) connection.send(ActivitySync.ack(file.id), "ack ${file.id.kind.label}")
+        taken[file.id.key()] = file.raw.contentHashCode()
         filesOk++
         versionsSeen += "${file.id.kind.label} v${file.id.version}"
         ingest.ingest(file)
@@ -690,6 +715,7 @@ class ActivitySyncer(
         const val RECENT_NIGHT_S = 2 * 86_400L
         const val HRV_BACKFILL = 2
         const val LIST_TIMEOUT_MS = 20_000L
+        const val LIST_AGAIN_MS = 5_000L
         const val FILE_TIMEOUT_MS = 10_000L
         const val RESUME_WINDOW_MS = 15 * 60_000L
         const val SUBTYPE_PROFILE = 5

@@ -71,6 +71,7 @@ import club.touchtech.openmemeband.ui.components.FirstLineIcon
 import club.touchtech.openmemeband.ui.components.FitText
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OnFirstLine
@@ -573,7 +574,7 @@ private fun SplitsCard(splits: List<Split>, sport: Sports.Sport) {
             }
         }
         if (splits.any { it.cadence != null || (it.ascentM ?: 0) > 0 }) {
-            PillButton(stringResource(if (more) R.string.ux_day_close else R.string.ux_workout_splits_more), { more = !more }, Modifier.inLine(), style = PillStyle.TEXT)
+            LineButton(stringResource(if (more) R.string.ux_day_close else R.string.ux_workout_splits_more), { more = !more })
             if (more) Text(stringResource(R.string.traxk_splits_note), style = Omb.text.meta, color = c.textSecondary)
         }
     }

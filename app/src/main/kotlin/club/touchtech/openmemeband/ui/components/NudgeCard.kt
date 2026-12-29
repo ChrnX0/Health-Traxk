@@ -36,7 +36,7 @@ fun NudgeCard(
     subtitle: String?,
     action: String?,
     onAction: () -> Unit,
-    closeLabel: String,
+    closeLabel: String?,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     disc: Color = Omb.colors.primaryContainer,
@@ -63,7 +63,7 @@ fun NudgeCard(
                 if (subtitle != null) WholeText(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
             }
         }
-        Icon(
+        if (closeLabel != null) Icon(
             painterResource(R.drawable.ic_close),
             closeLabel,
             Modifier.padding(vertical = (DISC - 32.dp) / 2).size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose).padding(6.dp),

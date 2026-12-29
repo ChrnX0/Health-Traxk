@@ -36,10 +36,12 @@ import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.CARD_GAP
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Indicator
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -105,7 +107,7 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
         readings.firstOrNull()?.let { newest -> card("newest") { Newest(newest) } }
         if (state.paired) {
             if (state.on || state.trouble != null) {
-                if (none) card("none") { Footnote(stringResource(R.string.omron_none)) }
+                if (none) card("none") { EmptyCard(stringResource(R.string.omron_none), stringResource(R.string.omron_none_sub)) }
                 card("read") { Read(reader, state, onPair = { pairing.open() }) }
             } else {
                 card("person") {
@@ -116,7 +118,8 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
                 }
             }
             clock(state)
-            if (readings.isNotEmpty()) overTime(model, unsent, navigator::push)
+            // The page of the blood pressure has the week of measurements, which is there to begin with.
+            if (readings.isNotEmpty() || model == OmronModel.PRESSURE) overTime(model, unsent, navigator::push)
             card("device") { Device(model, state, onPerson = { pairing.open() }, onForget = { forgetting = true }) }
         } else {
             if (readings.isNotEmpty()) overTime(model, unsent, navigator::push)
@@ -229,7 +232,8 @@ private fun LazyListScope.overTime(model: OmronModel, unsent: List<String>, onOp
     card("over-time") {
         Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
             SectionTitle(stringResource(R.string.omron_over_time))
-            RowGroup { model.kinds.forEach { kind -> row { NavRow(externalName(kind)) { onOpen(Route.OtherAppMetric(kind)) } } } }
+            val about = if (model == OmronModel.PRESSURE) stringResource(R.string.bp_week_leads) else null
+            RowGroup { model.kinds.forEach { kind -> row { NavRow(externalName(kind), about) { onOpen(Route.OtherAppMetric(kind)) } } } }
         }
     }
     if (unsent.isNotEmpty()) card("send") {
@@ -257,7 +261,7 @@ private fun Device(model: OmronModel, state: OmronReader.State, onPerson: () -> 
     }
     if (state.future > 0) Footnote(counted(R.plurals.omron_future, state.future))
     if (state.spoiled > 0) Footnote(counted(R.plurals.omron_spoiled, state.spoiled))
-    Ways { WayOut(stringResource(R.string.omron_forget), onClick = onForget) }
+    LineButton(stringResource(R.string.omron_forget), onForget, Modifier.onPage())
     Footnote(stringResource(R.string.omron_forget_sub))
 }
 
@@ -284,11 +288,10 @@ private fun Notes(model: OmronModel, proven: Boolean) {
     Explain(*notes.map { stringResource(it) }.toTypedArray(), label = stringResource(R.string.ux_how_it_works), modifier = Modifier.onPage())
 }
 
-/** Last, as after years of them nobody would get to what comes after. */
+/** Last, as after years of them nobody would get to what comes after. With more than one month their names are the titles. */
 private fun LazyListScope.measured(months: Map<YearMonth, List<OwnReading<OmronReading>>>, onOpen: (OwnReading<OmronReading>) -> Unit) {
-    if (months.isNotEmpty()) card("measured") { SectionTitle(stringResource(R.string.omron_measured)) }
     months.forEach { (month, readings) ->
-        if (months.size > 1) card("$month") { SectionTitle(monthName(month.atDay(1))) }
+        card("$month") { SectionTitle(if (months.size > 1) monthName(month.atDay(1)) else stringResource(R.string.omron_measured)) }
         rowItems(readings, key = { "reading-${it.id}" }, gap = CARD_GAP) { own ->
             FigureRow(own.moment(), own.reading.beside(), own.reading.figure(), onClick = { onOpen(own) })
         }

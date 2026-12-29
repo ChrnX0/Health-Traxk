@@ -61,11 +61,8 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.BundledApp
 import club.touchtech.openmemeband.features.FileJob
-import club.touchtech.openmemeband.features.MapsNavigation
 import club.touchtech.openmemeband.features.Picture
-import club.touchtech.openmemeband.features.QrCodes
 import club.touchtech.openmemeband.features.StyleChoice
-import club.touchtech.openmemeband.features.TraxkBandApp
 import club.touchtech.openmemeband.features.stylesOf
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.features.BandApp
@@ -74,9 +71,9 @@ import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.ui.LocalOpenSheets
 import club.touchtech.openmemeband.ui.appIsSeen
-import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Chevron
-import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.EmptyCard
+import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -111,9 +108,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
     val job by vm.job.collectAsStateWithLifecycle()
     val jobFrom by vm.jobFrom.collectAsStateWithLifecycle()
     val fileName by vm.fileName.collectAsStateWithLifecycle()
-    val bundledNav by vm.bundledNav.collectAsStateWithLifecycle()
-    val bundledQr by vm.bundledQr.collectAsStateWithLifecycle()
-    val bundledTraxk by vm.bundledTraxk.collectAsStateWithLifecycle()
+    val carried by vm.bundled.collectAsStateWithLifecycle()
     val previews by vm.facePreviews.collectAsStateWithLifecycle()
     val appIcons by vm.appIcons.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
@@ -136,17 +131,10 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     // The progress card is at the top; bring it into view when an install starts from further down.
-    val installNav: () -> Unit = {
-        vm.installBundled(bundledNav, Route.FacesApps)
+    val install = { app: OurApp ->
+        vm.installBundled(carried[app], Route.FacesApps)
         scope.launch { list.animateScrollToItem(0) }
-    }
-    val installQr: () -> Unit = {
-        vm.installBundled(bundledQr, Route.FacesApps)
-        scope.launch { list.animateScrollToItem(0) }
-    }
-    val installTraxk: () -> Unit = {
-        vm.installBundled(bundledTraxk, Route.FacesApps)
-        scope.launch { list.animateScrollToItem(0) }
+        Unit
     }
     val bringBack = { face: WatchFace ->
         vm.bringBack(face, Route.FacesApps)
@@ -165,7 +153,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
         val a = apps
         if (phase != ListPhase.READY || f == null || a == null) {
             item {
-                ListStateCard(stringResource(R.string.band_row_faces), phase, onConnect = connect) {
+                ListStateCard(phase, onConnect = connect) {
                     vm.refresh()
                     retry()
                 }
@@ -180,7 +168,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
         }
         item(key = "faces") {
             if (f.isEmpty()) {
-                Footnote(stringResource(R.string.fa_none))
+                EmptyCard(stringResource(R.string.fa_no_faces), stringResource(R.string.fa_none_sub))
             } else {
                 val anyRemovable = f.any { it.canRemove }
                 RowGroup {
@@ -220,37 +208,20 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
         item(key = "apps-head") { SectionTitle(stringResource(R.string.band_apps_title)) }
         item(key = "apps") {
             if (a.isEmpty()) {
-                Footnote(stringResource(R.string.fa_none))
+                EmptyCard(stringResource(R.string.fa_no_apps), stringResource(R.string.fa_none_sub))
             } else {
                 RowGroup {
                     a.forEach { app ->
                         row {
-                            if (app.packageName == MapsNavigation.NAV_APP) {
+                            val ours = OurApp.entries.firstOrNull { it.packageName == app.packageName }
+                            if (ours != null) {
                                 OurAppRow(
-                                    app, bundledNav, appIcons[app.packageName], R.drawable.ic_navigation,
-                                    name = stringResource(R.string.band_nav_app_name),
-                                    sub = stringResource(R.string.band_nav_app_settings),
+                                    app, carried[ours], appIcons[app.packageName], ours.icon,
+                                    name = stringResource(ours.title),
+                                    sub = stringResource(ours.sub),
                                     enabled = !working,
-                                    onOpen = { navigator.push(Route.Navigation) },
-                                    onUpdate = installNav,
-                                )
-                            } else if (app.packageName == QrCodes.APP) {
-                                OurAppRow(
-                                    app, bundledQr, appIcons[app.packageName], R.drawable.ic_qr_code,
-                                    name = stringResource(R.string.qrc_title),
-                                    sub = stringResource(R.string.qrc_app_open),
-                                    enabled = !working,
-                                    onOpen = { navigator.push(Route.QrCodes) },
-                                    onUpdate = installQr,
-                                )
-                            } else if (app.packageName == TraxkBandApp.APP) {
-                                OurAppRow(
-                                    app, bundledTraxk, appIcons[app.packageName], R.drawable.ic_watch,
-                                    name = stringResource(R.string.traxk_band_title),
-                                    sub = stringResource(R.string.traxk_band_open),
-                                    enabled = !working,
-                                    onOpen = { navigator.push(Route.TraxkBand) },
-                                    onUpdate = installTraxk,
+                                    onOpen = { navigator.push(ours.route) },
+                                    onUpdate = { install(ours) },
                                 )
                             } else {
                                 AppRow(app, appIcons[app.packageName], enabled = !working) { confirmApp = app }
@@ -260,58 +231,27 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
                 }
             }
         }
-        val suggestNav = bundledNav != null && a.none { it.packageName == MapsNavigation.NAV_APP }
-        val suggestQr = bundledQr != null && a.none { it.packageName == QrCodes.APP }
-        val suggestTraxk = bundledTraxk != null && a.none { it.packageName == TraxkBandApp.APP }
-        if (suggestNav || suggestQr || suggestTraxk) {
+        val suggested = OurApp.entries.filter { ours -> ours in carried && a.none { it.packageName == ours.packageName } }
+        if (suggested.isNotEmpty()) {
             item(key = "suggested-head") { SectionTitle(stringResource(R.string.band_suggested)) }
             item(key = "suggested") {
                 RowGroup {
-                    if (suggestTraxk) row {
-                        SuggestedAppRow(
-                            stringResource(R.string.traxk_band_title), stringResource(R.string.traxk_band_desc),
-                            appIcons[TraxkBandApp.APP], R.drawable.ic_watch, enabled = !working, onInstall = installTraxk,
-                        )
-                    }
-                    if (suggestNav) row {
-                        SuggestedAppRow(
-                            stringResource(R.string.band_nav_app_name), stringResource(R.string.band_nav_app_desc),
-                            appIcons[MapsNavigation.NAV_APP], R.drawable.ic_navigation, enabled = !working, onInstall = installNav,
-                        )
-                    }
-                    if (suggestQr) row {
-                        SuggestedAppRow(
-                            stringResource(R.string.qrc_title), stringResource(R.string.qrc_app_desc),
-                            appIcons[QrCodes.APP], R.drawable.ic_qr_code, enabled = !working, onInstall = installQr,
-                        )
+                    suggested.forEach { app ->
+                        row {
+                            SuggestedAppRow(stringResource(app.title), stringResource(app.offer), appIcons[app.packageName], app.icon, enabled = !working) { install(app) }
+                        }
                     }
                 }
             }
         }
         item(key = "install") {
-            AdaptiveCards(
-                { modifier ->
-                    PillButton(
-                        stringResource(R.string.band_install_face),
-                        { pickFace.launch(arrayOf("*/*")) },
-                        modifier,
-                        large = true,
-                        enabled = !working,
-                        icon = R.drawable.ic_upload_file,
-                    )
-                },
-                { modifier ->
-                    PillButton(
-                        stringResource(R.string.band_install_app),
-                        { pickApp.launch(arrayOf("*/*")) },
-                        modifier,
-                        style = PillStyle.TONAL,
-                        large = true,
-                        enabled = !working,
-                        icon = R.drawable.ic_upload_file,
-                    )
-                },
-            )
+            EvenColumns(most = 2, gap = 8.dp, stretch = true, whole = true) {
+                PillButton(stringResource(R.string.band_install_face), { pickFace.launch(arrayOf("*/*")) }, large = true, enabled = !working, icon = R.drawable.ic_upload_file)
+                PillButton(
+                    stringResource(R.string.band_install_app), { pickApp.launch(arrayOf("*/*")) }, style = PillStyle.TONAL, large = true, enabled = !working,
+                    icon = R.drawable.ic_upload_file,
+                )
+            }
         }
         // Only when the band is too low for big files.
         if ((lastBattery ?: 100) <= 20) item(key = "battery") {

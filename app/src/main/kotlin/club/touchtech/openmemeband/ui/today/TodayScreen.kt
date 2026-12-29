@@ -65,6 +65,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.FigureText
@@ -101,6 +102,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.omronSource
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.ui.bandsettings.DragHandle
@@ -157,6 +159,8 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
     val today by health.today.collectAsStateWithLifecycle()
     LiveWatch(health, connected && day == today)
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
+    val mending by HealthStore.get(LocalContext.current).damaged.state.collectAsStateWithLifecycle()
+    val unsaved by Unsaved.state.collectAsStateWithLifecycle(null)
 
     TabScreen {
         item(key = "header") {
@@ -167,6 +171,8 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
                     subtitleIcon = null,
                     trailing = { BandButton(battery, connected) { navigator.select(Tab.BAND) } },
                 )
+                unsaved?.let { UnsavedCard(it) }
+                mending?.let { HistoryCard(it) }
                 TodaySyncCard(
                     link, sync, health::syncNow, setup::retryNow, onDetails = { sheet = TodaySheet.SYNC },
                     onSetup = if (setupState.isReady) null else ({ navigator.push(Route.Setup) }),
@@ -514,7 +520,7 @@ internal fun TodaySyncCard(
                 Modifier.size(40.dp).clip(CircleShape).background(if (connected) c.mintContainer else c.surface),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.ic_sync), null, Modifier.size(20.dp), tint = iconColor)
+                Icon(painterResource(if (onSetup != null) R.drawable.ic_watch else R.drawable.ic_sync), null, Modifier.size(20.dp), tint = iconColor)
             }
             TextWithAction(Modifier.weight(1f), action) {
                 // Two lines stand beside the middle of the disc, and more begin with it.

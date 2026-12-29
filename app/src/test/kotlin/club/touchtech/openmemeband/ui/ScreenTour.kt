@@ -29,16 +29,17 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.core.graphics.Insets
 import androidx.lifecycle.ViewModelProvider
-import androidx.work.Configuration
-import androidx.work.WorkManager
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
+import club.touchtech.openmemeband.WholeApp
 import club.touchtech.openmemeband.features.PhotoDraft
+import club.touchtech.openmemeband.features.PressureReminder.Week
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.health.FeltEffortStore
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.MyAirClient
+import club.touchtech.openmemeband.health.OmronOwner
 import club.touchtech.openmemeband.health.PretendMyAir
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
@@ -46,6 +47,7 @@ import club.touchtech.openmemeband.health.SleepDiaryStore.Factor
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.fillBreathing
 import club.touchtech.openmemeband.health.fillMotion
+import club.touchtech.openmemeband.health.putOmron
 import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.health.sleeps
@@ -54,12 +56,22 @@ import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.omron.OmronEntry
 import club.touchtech.openmemeband.omron.OmronInReach
 import club.touchtech.openmemeband.omron.PretendOmron
+import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.omron.OmronModel
+import club.touchtech.openmemeband.protocol.omron.OmronRecord
+import club.touchtech.openmemeband.protocol.omron.PressureReading
+import club.touchtech.openmemeband.protocol.tv.SimulatedTv
+import club.touchtech.openmemeband.tv.FoundTv
+import club.touchtech.openmemeband.tv.Pairing
+import club.touchtech.openmemeband.tv.PretendHouse
+import club.touchtech.openmemeband.tv.TvBandApp
+import club.touchtech.openmemeband.tv.TvFeature
+import club.touchtech.openmemeband.tv.TvTrouble
 import club.touchtech.openmemeband.ui.control.WristMenu
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Navigator
@@ -95,8 +107,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
-import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -107,7 +119,7 @@ import kotlin.random.Random
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
-@Config(sdk = [35], application = OpenMemeBandApp::class)
+@Config(sdk = [35], application = WholeApp::class)
 class ScreenTour {
     private val out = File(System.getenv("TOUR_OUT") ?: "build/tour").apply { mkdirs() }
     private lateinit var activity: MainActivity
@@ -122,8 +134,6 @@ class ScreenTour {
         readOnePicture(out)
         val app = RuntimeEnvironment.getApplication() as OpenMemeBandApp
         TourHealthConnect.turnOn(app)
-        // Nothing runs, but a page may ask what is waiting.
-        if (!WorkManager.isInitialized()) WorkManager.initialize(app, Configuration.Builder().setExecutor { }.setTaskExecutor(Executors.newSingleThreadExecutor()).build())
         val dbFile = app.getDatabasePath("health.db")
         val seed = System.getenv("TOUR_DB")?.let(::File)
         if (seed?.isFile != true) {
@@ -165,11 +175,14 @@ class ScreenTour {
         air.cancel()
         OmronInReach.near.clear()
         work.cancel()
-        repeat(2_000) {
-            if (work.coroutineContext.job.isCompleted) return
+        for (i in 1..2_000) {
+            if (work.coroutineContext.job.isCompleted) break
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(10)
         }
+        // Only now: on its way out the app would look for its TV in the house of whoever draws the pictures.
+        house.close()
+        TvFeature.replacement = null
     }
 
     private fun visit(app: OpenMemeBandApp, name: String, qualifiers: String, steps: List<String>) {
@@ -215,6 +228,9 @@ class ScreenTour {
                 step == "used" -> used(app)
                 step == "cpap" -> cpap(app)
                 step == "omron" -> omron(app)
+                step == "tvs" || step.startsWith("tvs:") -> tvs(app, step.drop(4))
+                step == "tvapp" -> band!!.apps += SimulatedBand.QuickApp(TvBandApp.APP, "TV")
+                step.startsWith("week:") -> week(app, step.drop(5).split(":").map(String::toInt))
                 step.startsWith("history:") -> history(app, step.drop(8))
                 step.startsWith("page:") -> {
                     shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -547,6 +563,19 @@ class ScreenTour {
         }
     }
 
+    /** Five days of blood pressure measurements that began so many days ago, with three each morning and evening since, but without so many of the last ones. */
+    private fun week(app: OpenMemeBandApp, args: List<Int>) {
+        val now = LocalDateTime.now()
+        val from = now.toLocalDate().minusDays(args[0].toLong())
+        val luck = Random(5)
+        val times = (0L until 5).flatMap { day -> listOf(7, 20).flatMap { hour -> (1..3).map { from.plusDays(day).atTime(hour, it * 2) } } }
+        val readings = times.filter { it < now }.dropLast(args.getOrElse(1) { 0 }).map {
+            PressureReading(it, 118 + luck.nextInt(14), 74 + luck.nextInt(8), 60 + luck.nextInt(14), moved = false, irregular = false, cuffWell = true, wristWell = true)
+        }
+        app.features.health.store.putOmron(readings.mapIndexed { i, it -> OmronRecord(i, byteArrayOf(i.toByte()), it) }, OmronOwner("5f1c09aa", 0))
+        app.features.pressureWeek.keep(Week(Plan(from, 5, LocalTime.of(7, 0), LocalTime.of(20, 0)), reminds = true))
+    }
+
     private fun navigator() = ViewModelProvider(activity)[Navigator::class.java]
 
     private fun route(name: String): Route {
@@ -571,6 +600,39 @@ class ScreenTour {
             "OnlyOnBand" -> Route.OnlyOnBand(arg.ifEmpty { null }?.let(WristMenu::valueOf))
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }
+    }
+
+    private var house = PretendHouse()
+
+    /**
+     * A house with three TVs, of which this phone commands the bedroom's and the living room's, the one in use. That one is on, or how [now] says: "off", out
+     * of the wall when "away", with no memory of this phone when it "refuses" it, and out of its reach when the phone has "nowifi". With "none" no TV is paired.
+     */
+    private fun tvs(app: OpenMemeBandApp, now: String) {
+        SoftwareKeyStore.install()
+        val feature = app.features.tv
+        feature.remote.rest()
+        feature.tvs.read().list.forEach { feature.tvs.forget(it.id) }
+        house.close()
+        house = PretendHouse()
+        TvFeature.replacement = house
+        val names = listOf("Quarto", "Sala de estar", "Escritório")
+        val there = names.mapIndexed { i, name -> house.put(SimulatedTv("Chromecast", "AA:BB:CC:DD:EE:0$i"), "192.168.0.2$i", name) }
+        if (now != "none") for (i in 0..1) {
+            feature.pairer.begin(FoundTv(names[i], "192.168.0.2$i", there[i].mac))
+            repeat(200) { if (feature.pairer.state.value !is Pairing.Code) settle(60) }
+            feature.pairer.code(there[i].code.orEmpty())
+            repeat(200) { if (feature.pairer.state.value !is Pairing.Done) settle(60) }
+            feature.pairer.stop()
+        }
+        println("TOUR paired with ${feature.tvs.read().list.map { it.name }}")
+        when (now) {
+            "off" -> there[1].turn(false)
+            "away" -> there[1].unplug()
+            "refuses" -> there[1].forgetPhones()
+            "nowifi" -> house.barred = TvTrouble.NO_NETWORK
+        }
+        feature.remote.rest()
     }
 
     /** Lets the background readers finish (real threads) and then the screen (the paused main looper). */

@@ -11,14 +11,19 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.PressureReminder.Week
+import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.theme.LightOmbColors
 import club.touchtech.openmemeband.ui.today.Period
+import java.time.LocalTime
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -53,6 +58,7 @@ abstract class Sheets : WholeTexts() {
         val head = when {
             title == null -> "no title over '${words(texts.first())}'"
             title.laid().layoutInput.style.fontSize != 24.sp || title.left != 24f -> "the title '${words(title)}' is of ${title.laid().layoutInput.style.fontSize} at ${title.left} dp"
+            spoken().last() != words(title) -> "a screen reader says '${spoken().last()}' as it opens, and its title is '${words(title)}'"
             else -> null
         }
         val fields = all.filter { SemanticsActions.SetText in it.config }
@@ -88,18 +94,19 @@ abstract class Sheets : WholeTexts() {
         return listOfNotNull(head) + astray + crowded + loose + short + listOfNotNull(under)
     }
 
-    private fun sheet(where: String, labels: Array<out String>, foot: List<String>, start: () -> Unit) {
+    private fun sheet(where: String, labels: Array<out String>, foot: List<String>, once: String? = null, start: () -> Unit) {
         start()
         settle(300)
         labels.forEach(::tap)
         settle(600)
+        if (once != null) assertTrue("no '$once' on $where: ${texts()}", await { inFront().any { once in words(it) } })
         wrong += look(foot).map { "$where > ${labels.joinToString(" > ")}: $it" }
         tap("Alça do painel")
         settle(600)
     }
 
-    /** Looks at the sheet that [labels] open on [route], pressed one after the other. */
-    protected fun sheet(route: Route, vararg labels: String, foot: List<String> = emptyList()) = sheet("$route", labels, foot) { go(route) }.also { back() }
+    /** Looks at the sheet that [labels] open on [route], pressed one after the other: [once] it says so, where it takes a while to get there. */
+    protected fun sheet(route: Route, vararg labels: String, foot: List<String> = emptyList(), once: String? = null) = sheet("$route", labels, foot, once) { go(route) }.also { back() }
 
     protected fun sheet(tab: Tab, vararg labels: String, foot: List<String> = emptyList()) = sheet("$tab", labels, foot) { go(tab) }
 
@@ -112,6 +119,7 @@ abstract class Sheets : WholeTexts() {
         aDay()
         lit()
         app.putSession(at(12, 0), "Supino" to "8x60 5x72.5 12")
+        withScreenReader()
         show()
     }
 }
@@ -157,6 +165,15 @@ class SheetsTest : Sheets() {
         listOf("Meta de repetições", "Comparar com quem compete", "Músculos").forEach { sheet(Route.StrengthExercise("Supino"), it) }
         sheet(Route.Workout(at(18, 10)), "Dar uma nota")
         sheet(Route.Workout(at(18, 10)), "Exportar", "Compartilhar como TCX", foot = listOf("Compartilhar como TCX", "Cancelar"))
+        assertAlike()
+    }
+
+    @Test
+    fun `the sheets of a week of blood pressure are alike`() {
+        used()
+        sheet(Route.OtherAppMetric("pressure"), "Começar", foot = listOf("Começar", "Cancelar"))
+        app.features.pressureWeek.keep(Week(Plan(today.minusDays(1), 5, LocalTime.of(7, 0), LocalTime.of(20, 0)), reminds = true))
+        sheet(Route.OtherAppMetric("pressure"), "Mudar", foot = listOf("Salvar", "Encerrar a semana", "Cancelar"))
         assertAlike()
     }
 }

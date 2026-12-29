@@ -56,7 +56,7 @@
     <string name="hcx_records">Registros guardados: %1$s</string>
     <string name="hcx_why_month">O que a pulseira grava vai sozinho. De um histórico importado ou restaurado vão sozinhos só os últimos 30\u00A0dias, e assim também com um tipo que você permitir depois. Enviar todo o histórico manda o resto, e Enviar, ao lado de um tipo, manda só o que há dele. Se você fechar o app, o envio continua de onde parou.</string>
     <string name="hcx_why_twice">O treino, a noite ou a medida que outro app já gravou não vai de novo. Passos, distância e calorias vão: a própria Conexão Saúde conta só um app por vez, na ordem que você define lá.</string>
-    <string name="hcx_why_devices">Da balança vão o peso, a gordura corporal e o metabolismo basal e, do medidor, a pressão, sempre desde a primeira medida. Músculo, gordura visceral, IMC, pulso e os avisos do medidor ficam só aqui.</string>
+    <string name="hcx_why_devices">Da balança vão o peso, a gordura corporal e o metabolismo basal e, do medidor, a pressão, sempre desde a primeira medida. O peso e a altura que você digita no perfil vão como digitados, com a hora em que você os salvou. Músculo, gordura visceral, IMC, pulso e os avisos do medidor ficam só aqui.</string>
     <string name="hcx_why_intensity" formatted="false">Os minutos ativos usam a intensidade que a pulseira mede a cada minuto. Onde ela não vem, valem os passos, 100\u00A0por minuto para moderado e 130 para intenso, e durante um treino o batimento, 64% e 77% do seu máximo.</string>
     <string name="hcx_why_notes">As séries que você anota vão dentro do treino, com repetições e carga, e a sua nota para ele também, onde a Conexão Saúde já a aceita. Um treino planejado só vai quando tem duração. Os textos que você escreve e seus sintomas nunca vão para a Conexão Saúde.</string>
     <string name="hcx_why_apart">O que outros apps gravaram fica separado aqui. Nunca entra nos números, notas ou tendências da pulseira. Só o peso sai daqui: o último medido vai para o seu perfil e para a pulseira, até você digitar outro.</string>
@@ -168,6 +168,7 @@
     <string name="hc_privacy_here_band">O que a pulseira mede: passos, distância, calorias, frequência cardíaca, oxigênio no sangue, estresse, sono, treinos e rotas e, se você ligar, a luz recebida e o movimento do braço. O resto o app calcula aqui mesmo, como a variabilidade cardíaca da noite.</string>
     <string name="hc_privacy_here_use">O que a pulseira anota de si: quando você a pôs e tirou, as cargas e quando a tela acendeu.</string>
     <string name="hc_privacy_here_omron">O que você lê da sua balança e do seu medidor de pressão Omron: peso, composição corporal, pressão e pulso. As medidas de outras pessoas que o aparelho guarda aparecem só para você dizer qual delas é você, e não ficam aqui. A chave que abre o aparelho fica protegida por uma chave do Android, fora dos backups e da troca de celular.</string>
+    <string name="hc_privacy_here_tv">As TVs que você pareou: o nome, o endereço na rede e a chave que elas aceitam, fora dos backups e da troca de celular. Cada TV recebe só o nome do app e as teclas que você toca na pulseira.</string>
     <string name="hc_privacy_here_written">O que você escreve: peso, diário, sintomas, ciclo, treinos e anotações.</string>
     <string name="hc_privacy_here_sent">A pulseira recebe daqui o seu perfil, as metas e, para o app Traxk dela, a última noite. O ciclo e os recordes dos treinos só vão se você ligar cada um.</string>
     <string name="hc_privacy_here_night">A gravação da noite, se você ligar. Ela não entra nos backups nem na troca de celular.</string>
@@ -178,7 +179,7 @@
     <string name="hc_privacy_in_gone">Se você tirar uma permissão, a cópia do que ela deixava ler é apagada na leitura seguinte.</string>
     <string name="hc_privacy_in_cpap">Se você entrar na sua conta do myAir, da ResMed, o app lê dela as noites do seu CPAP e as guarda neste celular. O e-mail e a senha ficam protegidos por uma chave do aparelho, fora dos backups e da troca de celular.</string>
     <string name="hc_privacy_out_title">Só sai daqui se você ligar ou pedir</string>
-    <string name="hc_privacy_out_hc">O que a pulseira, a balança e o medidor de pressão mediram e os treinos que você anotou ou planejou, dos tipos que você permitir. Os apps que você autorizar lá podem ler.</string>
+    <string name="hc_privacy_out_hc">O que a pulseira, a balança e o medidor de pressão mediram, o peso e a altura que você digitou e os treinos que você anotou ou planejou, dos tipos que você permitir. Os apps que você autorizar lá podem ler.</string>
     <string name="hc_privacy_out_drive">Uma cópia automática, criptografada com a sua senha.</string>
     <string name="hc_privacy_out_ai_title">Consultas à IA</string>
     <string name="hc_privacy_out_ai">Sua pergunta e o relatório da noite, que você confere antes de enviar, para o serviço que você escolher.</string>
@@ -191,6 +192,7 @@
     <string name="hc_privacy_erase_copies">O que veio de outros apps: na página %1$s do app, desligue a sincronização e abra %2$s. Lá está “%3$s”.</string>
     <string name="hc_privacy_erase_cpap">As noites do CPAP: na página %1$s, toque em “%2$s”, que apaga daqui o e-mail e a senha. Depois disso aparece lá “%3$s”.</string>
     <string name="hc_privacy_erase_omron">A chave da balança e a do medidor: na página de cada um, em %1$s, toque em “%2$s”. Uma medida sozinha se apaga nessa mesma página e, com a Conexão Saúde ligada, sai de lá também.</string>
+    <string name="hc_privacy_erase_tv">As TVs e a chave delas: na página %1$s, remova cada TV.</string>
     <string name="hc_privacy_erase_all">Desinstalar o app apaga tudo o que ele guarda neste celular.</string>
-    <string name="hc_privacy_erase_there">O que já saiu daqui precisa ser apagado onde está: na pulseira, na Conexão Saúde, no Google Drive ou no app que recebeu.</string>
+    <string name="hc_privacy_erase_there">O que já saiu daqui precisa ser apagado onde está: na pulseira, no Google Drive ou no app que recebeu. Da Conexão Saúde, o app retira o sono e os treinos quando você os apaga aqui e pede isso.</string>
 </resources>

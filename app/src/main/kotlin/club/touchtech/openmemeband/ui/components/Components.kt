@@ -80,6 +80,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -161,25 +162,50 @@ fun TabScreen(
 ) {
     CardList(
         modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars),
-        PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 20.dp),
+        PaddingValues(start = 16.dp, end = 16.dp, top = TAB_TOP, bottom = 20.dp),
         gap,
         state,
         content,
     )
 }
 
+/** What stands over the header of every tab. */
+internal val TAB_TOP = 10.dp
+
 /** A lazy column that keeps its place as its cards come and go. Every page has this one: opened again, it reads its cards again. */
 @Composable
 internal fun CardList(modifier: Modifier, padding: PaddingValues, gap: Dp = 0.dp, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
     KeepPlace(state, content)
-    LazyColumn(modifier, state, padding, verticalArrangement = Arrangement.spacedBy(gap), content = content)
+    LazyColumn(modifier, state, padding, verticalArrangement = Arrangement.spacedBy(gap)) { Cards(this).content() }
 }
 
-/** The space between the cards of a tab. */
+/** The space between two cards, one under the other or side by side. */
 internal val CARD_GAP = 12.dp
 
-/** A card of a list that has no space between its items, with the one above it. */
-fun LazyListScope.card(key: Any, content: @Composable () -> Unit) = item(key) { Box(Modifier.padding(top = CARD_GAP)) { content() } }
+/** A card of a list that has no space between its items, with the one above it. The first of the list has the edge of the page there. */
+fun LazyListScope.card(key: Any, content: @Composable () -> Unit) {
+    val above = if (comesFirst) 0.dp else CARD_GAP
+    item(key) { Box(Modifier.padding(top = above)) { content() } }
+}
+
+/** The cards of a [list], which know when none has come yet. */
+private class Cards(private val list: LazyListScope) : LazyListScope by list {
+    var none = true
+        private set
+
+    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) {
+        none = false
+        list.item(key, contentType, content)
+    }
+
+    override fun items(count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?, itemContent: @Composable LazyItemScope.(index: Int) -> Unit) {
+        if (count > 0) none = false
+        list.items(count, key, contentType, itemContent)
+    }
+}
+
+/** Whether what is put in the list now has nothing over it. */
+private val LazyListScope.comesFirst: Boolean get() = (this as? Cards)?.none == true
 
 /** The user picked a font size at which side-by-side text no longer fits: any above Android's first step over the usual one. */
 internal val largeText: Boolean
@@ -193,7 +219,7 @@ internal val lowWindow: Boolean
 @Composable
 fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        EvenColumns(if (maxWidth < 340.dp || largeText) 1 else 2, gap = 10.dp, always = true) {
+        EvenColumns(if (maxWidth < 340.dp || largeText) 1 else 2, gap = CARD_GAP, always = true) {
             first(Modifier)
             second(Modifier)
         }
@@ -223,7 +249,7 @@ internal fun AdaptiveFields(texts: List<String>, style: TextStyle, gap: Dp, inse
             }
         } else {
             // As far apart as all else on a sheet, or in a card.
-            Column(verticalArrangement = Arrangement.spacedBy(if (LocalOnSheet.current) 16.dp else 12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(if (onSheet) 16.dp else 12.dp)) {
                 first(Modifier.fillMaxWidth())
                 second(Modifier.fillMaxWidth())
             }
@@ -316,16 +342,19 @@ private data class SidePolicy(
     }
 }
 
-/** The header of a tab root: big title, optional sync line, optional trailing control. */
+/**
+ * The header of a tab: its title and the [trailing] controls on a line as high as one of them, whether there are any or not, so that the titles of all
+ * tabs stand at one height, and the [subtitle] under both.
+ */
 @Composable
 fun TabHeader(title: String, subtitle: String? = null, subtitleIcon: Int? = R.drawable.ic_sync, trailing: @Composable RowScope.() -> Unit = {}) {
-    TextWithSide(Modifier.fillMaxWidth().padding(4.dp), gap = 8.dp, side = { Row(verticalAlignment = Alignment.CenterVertically, content = trailing) }) {
-        Column {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        TextWithSide(Modifier.heightIn(min = 48.dp), gap = 8.dp, side = { Row(verticalAlignment = Alignment.CenterVertically, content = trailing) }) {
             WholeText(title, style = Omb.text.screenTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
-            if (subtitle != null) {
-                if (subtitleIcon != null) TextWithIcon(subtitleIcon, Omb.colors.textSecondary, subtitle, Omb.text.rowSub, Omb.colors.textSecondary, size = 14.dp)
-                else Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            }
+        }
+        if (subtitle != null) {
+            if (subtitleIcon != null) TextWithIcon(subtitleIcon, Omb.colors.textSecondary, subtitle, Omb.text.rowSub, Omb.colors.textSecondary, size = 14.dp)
+            else Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
         }
     }
 }
@@ -481,8 +510,7 @@ private object Page
 /** The cards under the bar of a pushed screen, or of one of its pages: a lazy column with the 16 dp gutter, clear of the phone's own bar at the end. */
 @Composable
 internal fun PageCards(modifier: Modifier = Modifier, state: LazyListState = rememberLazyListState(), gap: Dp = CARD_GAP, content: LazyListScope.() -> Unit) {
-    // With no gap, the first card brings more than this by itself.
-    CardList(modifier.fillMaxSize(), PaddingValues(start = 16.dp, end = 16.dp, top = if (gap < CARD_GAP) 0.dp else 4.dp, bottom = 24.dp), gap, state) {
+    CardList(modifier.fillMaxSize(), PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp), gap, state) {
         content()
         item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
     }
@@ -620,7 +648,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, beside: (@Composab
 
 /** What stands on the page itself, and not on a card, begins and ends with the titles of the sections: a little inside the edge of the cards. On a sheet, right at it. */
 @Composable
-fun Modifier.onPage(): Modifier = if (LocalOnSheet.current) this else padding(horizontal = 4.dp)
+fun Modifier.onPage(): Modifier = if (onSheet) this else padding(horizontal = 4.dp)
 
 class RowGroupScope internal constructor() {
     internal val rows = mutableListOf<@Composable () -> Unit>()
@@ -654,10 +682,11 @@ fun RowGroup(
  * list up while it scrolls. For a list with no space between its items; [gap] is the one above the group.
  */
 fun <T> LazyListScope.rowItems(rows: List<T>, key: (T) -> Any, gap: Dp = 0.dp, row: @Composable (T) -> Unit) {
+    val above = if (comesFirst) 0.dp else gap
     itemsIndexed(rows, key = { _, it -> key(it) }, contentType = { _, _ -> "row" }) { i, it ->
         val top = if (i == 0) GROUP_CORNER else 0.dp
         val bottom = if (i == rows.lastIndex) GROUP_CORNER else 0.dp
-        Column(Modifier.padding(top = if (i == 0) gap else 0.dp).fillMaxWidth().clip(corners(top, top, bottom, bottom)).background(Omb.colors.surfaceContainer)) {
+        Column(Modifier.padding(top = if (i == 0) above else 0.dp).fillMaxWidth().clip(corners(top, top, bottom, bottom)).background(Omb.colors.surfaceContainer)) {
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Omb.colors.surface))
             row(it)
         }
@@ -700,10 +729,11 @@ fun ListRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        leading?.invoke()
+        val alpha = if (enabled) 1f else OFF
+        // A switch and a button look off by themselves.
+        if (leading != null) Box(Modifier.alpha(alpha)) { leading() }
         val texts = @Composable {
             Column {
-                val alpha = if (enabled) 1f else 0.5f
                 val name = @Composable { WholeText(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha)) }
                 when {
                     mark == null -> name()
@@ -789,12 +819,15 @@ internal fun Modifier.opens(): Modifier {
 /** What a screen reader has of a switch: its [name], or nothing in a row that is [switched]. The finger still finds it. */
 internal fun Modifier.switchCalled(name: String?): Modifier = if (name == null) clearAndSetSemantics {} else semantics { contentDescription = name }
 
-/** What a row that opens something has at its end. A card says it at the end of its title's line, by TileChevron. */
-@Composable
-fun Chevron(modifier: Modifier = Modifier, tint: Color = Omb.colors.textSecondary) =
-    Icon(painterResource(R.drawable.ic_chevron_right), null, modifier.size(20.dp), tint = tint)
+/** How strong the words, the picture and the arrow of a row are while it is off. */
+private const val OFF = 0.5f
 
-/** A row that opens another screen: chevron on the right. */
+/** What a row that opens something has at its end, as faint as the rest of it while it isn't [on]. A card says it at the end of its title's line, by TileChevron. */
+@Composable
+fun Chevron(modifier: Modifier = Modifier, tint: Color = Omb.colors.textSecondary, on: Boolean = true) =
+    Icon(painterResource(R.drawable.ic_chevron_right), null, modifier.size(20.dp), tint = if (on) tint else tint.copy(alpha = OFF))
+
+/** A row that opens another screen: chevron on the right. Without [onClick] there is nothing to open, and it only says something. */
 @Composable
 fun NavRow(
     title: String,
@@ -803,7 +836,7 @@ fun NavRow(
     iconContainer: Color = Omb.colors.primaryContainer,
     iconContent: Color = Omb.colors.onPrimaryContainer,
     enabled: Boolean = true,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
     ListRow(
         title = title,
@@ -811,7 +844,7 @@ fun NavRow(
         enabled = enabled,
         onClick = onClick,
         leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
-        trailing = { Chevron() },
+        trailing = { if (onClick != null) Chevron(on = enabled) },
     )
 }
 
@@ -888,6 +921,8 @@ fun PillButton(
     @DrawableRes icon: Int? = null,
     container: Color? = null,
     content: Color? = null,
+    // Counts only for words that take more than one line.
+    textAlign: TextAlign = TextAlign.Center,
 ) {
     val c = Omb.colors
     val bg = when (style) {
@@ -921,7 +956,7 @@ fun PillButton(
         }
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(18.dp), tint = tint)
         // Two buttons side by side can leave less room than the label needs: it wraps, it is never cut.
-        WholeText(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, textAlign = TextAlign.Center)
+        WholeText(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, textAlign = textAlign)
     }
 }
 
@@ -1138,21 +1173,22 @@ fun BandStateRow(state: BandState, title: String, subtitle: String?, action: Str
     }
 }
 
-/** A card for a band-backed setting: title with its [mark], "Stored on band" note, then content or a state row. */
+/**
+ * A card for a band-backed setting: title with its [mark], "Stored on band" note, then content or a state row. It has no [title] where that would be the
+ * one of its page again, and no note either where the state row says where the thing is kept.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BandCard(
-    title: String, modifier: Modifier = Modifier, where: String? = stringResource(R.string.stored_on_band), mark: (@Composable () -> Unit)? = null,
+    title: String?, modifier: Modifier = Modifier, where: String? = stringResource(R.string.stored_on_band), mark: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val note = @Composable { if (where != null) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary) }
     Column(
         modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextWithSide(
-            Modifier.fillMaxWidth(), oneLine = largeText, under = Alignment.Start,
-            side = { if (where != null) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary) },
-        ) {
+        if (title == null) note() else TextWithSide(Modifier.fillMaxWidth(), oneLine = largeText, under = Alignment.Start, side = note) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 WholeText(title, style = Omb.text.cardTitle, color = Omb.colors.text)
                 mark?.invoke()

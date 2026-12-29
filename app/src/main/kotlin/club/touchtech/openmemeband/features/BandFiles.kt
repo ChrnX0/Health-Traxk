@@ -164,11 +164,34 @@ class BandFiles(
     }
 
     fun setCurrentFace(face: WatchFace) = job(text(R.string.traxk_file_switching), install = false) {
-        val ok = request(Watchfaces.setCurrent(face.id), "set watch face", SHORT_MS) { (it as? Incoming.FaceAnswer)?.takeIf { a -> a.subtype == Watchfaces.SUB_SET } }
-        refreshFaces()
-        if (ok?.ok != true) throw Stop(text(if (ok == null) R.string.traxk_file_no_answer else R.string.traxk_file_no_switch))
+        val said = request(Watchfaces.setCurrent(face.id), "set watch face", SHORT_MS) { it.answerTo(Watchfaces.SUB_SET) }
+        checkDone(said, otherwise = R.string.traxk_file_no_switch) { now -> now.any { it.id == face.id && it.current } }
         text(R.string.traxk_file_face_set)
     }
+
+    /**
+     * Ends the job unless the band did what it was asked for, as [done] tells from its list. That counts for more than what it [said]: an answer can
+     * get lost on the way, and is a yes now and then to what the band didn't do. Only when no list came is it taken at its word.
+     */
+    private suspend fun checkDone(said: Incoming.FaceAnswer?, @StringRes otherwise: Int, done: (List<WatchFace>) -> Boolean) {
+        val shown = facesAfter(sure = said?.ok == true, done)?.let(done)
+        if ((shown ?: said?.ok) != true) throw Stop(text(if (said == null) R.string.traxk_file_no_answer else otherwise))
+    }
+
+    private suspend fun facesAfter(sure: Boolean, done: (List<WatchFace>) -> Boolean?) = listAfter(sure, ::refreshFaces, done)
+
+    /**
+     * The band's [list] after a change, or null when none came. When the band is [sure] that the change is [done] and the list doesn't have it, it is read once
+     * more a little later: nobody has timed how long a real one takes to do what it said yes to.
+     */
+    private suspend fun <T> listAfter(sure: Boolean, list: suspend () -> List<T>?, done: (List<T>) -> Boolean?): List<T>? {
+        val now = list()
+        if (now == null || !sure || done(now) != false) return now
+        delay(AGAIN_MS)
+        return list() ?: now
+    }
+
+    private fun Incoming.answerTo(subtype: Int) = (this as? Incoming.FaceAnswer)?.takeIf { it.subtype == subtype }
 
     /**
      * Puts [face] on the wrist with [style]. The band says yes also to a style that it doesn't have, and then shows its first one, so only what
@@ -177,7 +200,8 @@ class BandFiles(
     fun setStyle(face: WatchFace, style: FaceStyle) = job(FileJob.Working(text(R.string.traxk_file_styling), install = false, style = style.name)) {
         val before = (refreshFaces() ?: throw Stop(text(R.string.traxk_file_no_answer))).firstOrNull { it.id == face.id } ?: throw Stop(text(R.string.traxk_file_no_style))
         val answer = request(Watchfaces.setStyle(before, style), "set face style", SHORT_MS) { it as? Incoming.FaceEdited }
-        val now = refreshFaces()?.firstOrNull { it.id == face.id }?.look?.style
+        fun List<WatchFace>.style() = firstOrNull { it.id == face.id }?.look?.style
+        val now = facesAfter(sure = answer?.code == 0) { it.style() == style.name }?.style()
         LogBook.i("Face style: the band answered ${answer?.code ?: "nothing"}, and ${if (now == style.name) "has it" else "has another"}")
         if (now != style.name) throw Stop(text(if (answer == null) R.string.traxk_file_no_answer else R.string.traxk_file_no_style))
         if (before.look.style != now) styleProved()
@@ -186,9 +210,8 @@ class BandFiles(
 
     fun deleteFace(face: WatchFace) = job(text(R.string.traxk_file_deleting), install = false) {
         if (!face.canRemove || face.current) throw Stop(text(R.string.traxk_file_face_locked))
-        val ok = request(Watchfaces.delete(face.id), "delete watch face", SHORT_MS) { (it as? Incoming.FaceAnswer)?.takeIf { a -> a.subtype == Watchfaces.SUB_DELETE } }
-        refreshFaces()
-        if (ok?.ok != true) throw Stop(text(if (ok == null) R.string.traxk_file_no_answer else R.string.traxk_file_no_delete))
+        val said = request(Watchfaces.delete(face.id), "delete watch face", SHORT_MS) { it.answerTo(Watchfaces.SUB_DELETE) }
+        checkDone(said, otherwise = R.string.traxk_file_no_delete) { now -> now.none { it.id == face.id } }
         previews.deleteFace(face.id)
         text(R.string.traxk_file_face_deleted)
     }
@@ -196,8 +219,9 @@ class BandFiles(
     fun uninstallApp(app: BandApp) = job(text(R.string.traxk_file_removing), install = false) {
         if (!app.canRemove) throw Stop(text(R.string.traxk_file_app_locked))
         // The band often doesn't answer; give it a moment, then check the list.
-        request(QuickApps.uninstall(app), "uninstall band app", 3_000) { it as? Incoming.AppChanged }
-        val apps = refreshApps()
+        val said = request(QuickApps.uninstall(app), "uninstall band app", 3_000) { it as? Incoming.AppChanged }
+        val apps = listAfter(sure = true, ::refreshApps) { now -> now.none { it.packageName == app.packageName } }
+        if (apps == null && said == null) throw Stop(text(R.string.traxk_file_no_answer))
         if (apps?.any { it.packageName == app.packageName } == true) throw Stop(text(R.string.traxk_file_app_still))
         text(R.string.traxk_file_app_removed)
     }
@@ -215,11 +239,14 @@ class BandFiles(
             LogBook.i("Face file had a placeholder ID; gave it a new ${id.length}-digit one")
         }
 
-        install(id, file, data) {
-            request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { it as? Incoming.FaceAnswer }
-            refreshFaces()
-            withContext(Dispatchers.IO) { previews.saveFace(id, data) }
-            text(R.string.traxk_file_face_already)
+        _job.value = FileJob.Working(text(R.string.traxk_file_asking))
+        install(id, file, data, before = refreshFaces()) {
+            val said = request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { it.answerTo(Watchfaces.SUB_SET) }
+            val there = facesAfter(sure = said?.ok == true) { now -> now.none { it.id == id && !it.current } }?.firstOrNull { it.id == id }
+            // The band goes on with its own when that is newer, and so do the picture and the styles that are shown of it.
+            val same = there == null || there.version == 0 || there.version == file.version
+            if (same || id !in previews.faces.value) withContext(Dispatchers.IO) { previews.saveFace(id, data) }
+            text(if ((there?.current ?: said?.ok) == true) R.string.traxk_file_face_already else R.string.traxk_file_face_already_off)
         }
     }
 
@@ -236,7 +263,7 @@ class BandFiles(
         val data = if (BandFilesFormat.face(made)!!.version > old) made else BandFilesFormat.withVersion(made, old + 1)
         val file = BandFilesFormat.face(data)!!
         LogBook.i("Face made here: ${data.size} bytes, version ${file.version}, the band has version $old")
-        val done = install(id, file, data) { throw Stop(text(R.string.photo_face_not_replaced, file.name.orEmpty())) }
+        val done = install(id, file, data, before = there) { throw Stop(text(R.string.photo_face_not_replaced, file.name.orEmpty())) }
         there.firstOrNull { it.current && it.id != id }?.let { former(it.id) }
         done
     }
@@ -251,8 +278,9 @@ class BandFiles(
         _job.value = FileJob.Working(text(R.string.traxk_file_asking))
         val before = refreshFaces() ?: throw Stop(text(R.string.traxk_file_no_answer))
         if (before.none { it.id == face.id }) {
-            put(face.id, BandFilesFormat.face(data)!!, data)
-            val now = refreshFaces() ?: throw Stop(text(R.string.traxk_file_no_answer))
+            val file = BandFilesFormat.face(data)!!
+            val told = wants(face.id, file, data) && put(face.id, file, data, before)
+            val now = facesAfter(sure = told) { now -> now.any { it.id == face.id } } ?: throw Stop(text(R.string.traxk_file_no_answer))
             val back = now.firstOrNull { it.id == face.id } ?: throw Stop(text(R.string.traxk_file_face_not_kept))
             LogBook.i("A face of the band's own was asked back: ${if (FaceStyles.isOriginal(back)) "it is there" else "the band kept the file instead"}")
             if (!FaceStyles.isOriginal(back)) throw Stop(text(if (takeOut(back, before.firstOrNull { it.current })) R.string.own_face_other else R.string.own_face_plain_stays))
@@ -263,38 +291,64 @@ class BandFiles(
 
     /** Deletes [face], which is on the wrist, and puts [other] on. Whether it is gone. */
     private suspend fun takeOut(face: WatchFace, other: WatchFace?): Boolean {
-        if (other != null) request(Watchfaces.setCurrent(other.id), "set watch face", SHORT_MS) { (it as? Incoming.FaceAnswer)?.takeIf { a -> a.subtype == Watchfaces.SUB_SET } }
-        request(Watchfaces.delete(face.id), "delete watch face", SHORT_MS) { (it as? Incoming.FaceAnswer)?.takeIf { a -> a.subtype == Watchfaces.SUB_DELETE } }
-        return refreshFaces()?.none { it.id == face.id } == true
+        if (other != null) request(Watchfaces.setCurrent(other.id), "set watch face", SHORT_MS) { it.answerTo(Watchfaces.SUB_SET) }
+        val said = request(Watchfaces.delete(face.id), "delete watch face", SHORT_MS) { it.answerTo(Watchfaces.SUB_DELETE) }
+        return facesAfter(sure = said?.ok == true) { now -> now.none { it.id == face.id } }?.none { it.id == face.id } == true
     }
 
-    /** Installs the face in [data], or does what [already] says when the band has this version or a newer one. Gives what to tell the person. */
-    private suspend fun install(id: String, file: FaceFile, data: ByteArray, already: suspend () -> String): String {
-        if (!put(id, file, data)) return already()
-        val faces = refreshFaces()
-        if (faces != null && faces.none { it.id == id }) throw Stop(text(R.string.traxk_file_face_not_kept))
+    /**
+     * Installs the face in [data], or does what [already] says when the band has this version or a newer one. [before] is the band's list from before that,
+     * if it came. Gives what to tell the person.
+     */
+    private suspend fun install(id: String, file: FaceFile, data: ByteArray, before: List<WatchFace>?, already: suspend () -> String): String {
+        if (!wants(id, file, data)) return already()
+        val told = put(id, file, data, before)
+        val there = facesAfter(sure = told) { it.have(id, file, before) }?.have(id, file, before)
+        if (there == null && !told) throw Stop(text(R.string.traxk_file_no_answer))
+        if (there == false) throw Stop(text(R.string.traxk_file_face_not_kept))
         withContext(Dispatchers.IO) { previews.saveFace(id, data) }
         return text(R.string.traxk_file_face_installed, file.name ?: id)
     }
 
-    /** Sends the face in [data], which the band then puts on the wrist. False, with nothing sent, when it has this version or a newer one. */
-    private suspend fun put(id: String, file: FaceFile, data: ByteArray): Boolean {
+    /**
+     * Whether the band has the face of [file] by now, and not still the one that was in its list [before]. Null when the list can't tell: a band that gives no
+     * versions shows the same for both.
+     */
+    private fun List<WatchFace>.have(id: String, file: FaceFile, before: List<WatchFace>?): Boolean? {
+        val now = firstOrNull { it.id == id } ?: return false
+        if (now.version == file.version) return true
+        val was = (before ?: return null).firstOrNull { it.id == id } ?: return true
+        return if (now.version != was.version) true else if (now.version == 0) null else false
+    }
+
+    /** Whether the band takes the face in [data]: not when it has this version or a newer one. */
+    private suspend fun wants(id: String, file: FaceFile, data: ByteArray): Boolean {
         _job.value = FileJob.Working(text(R.string.traxk_file_asking))
         val prep = request(Watchfaces.prepare(id, data.size, file.version), "watch face install request", SHORT_MS) { it as? Incoming.FacePrepared }
             ?: throw Stop(text(R.string.traxk_file_no_answer))
         LogBook.i("Band answered the face install request: status ${prep.status}, can replace ${prep.canReplace}")
         if (Watchfaces.alreadyThere(prep.status)) return false
         if (prep.status != Watchfaces.OK) throw Stop(faceStatusText(prep.status, prep.canReplace))
-
-        val result = replies.firstDuring(RESULT_MS, { it as? Incoming.FaceInstalled }) {
-            upload(DataUpload.TYPE_WATCHFACE, data, "watch face")
-            _job.value = FileJob.Working(text(R.string.traxk_file_installing), 0.99f)
-        }
-        LogBook.i("Face install result: ${result?.let { "code ${it.code}, same id ${it.id == id}" } ?: "none within ${RESULT_MS / 1000} s"}")
-        if (result != null && result.code !in 2..3) throw Stop(faceStatusText(result.code, false))
-        if (result?.code != 3) request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { it as? Incoming.FaceAnswer }
         return true
     }
+
+    /** Sends the face in [data], which the band then puts on the wrist. Whether it told, by its word or by its list, that it is there. */
+    private suspend fun put(id: String, file: FaceFile, data: ByteArray, before: List<WatchFace>?): Boolean {
+        val end = send(DataUpload.TYPE_WATCHFACE, data, "watch face", Watchfaces.listRequest(), quietMs = FACE_WORD_MS) {
+            it is Incoming.FaceInstalled && (it.id == id || it.id.isEmpty()) || it is Incoming.FaceList && it.faces.have(id, file, before) == true
+        }
+        val code = (end as? Incoming.FaceInstalled)?.code
+        LogBook.i("Face install result: ${told(end, code?.let { "code $it" })}")
+        // Here 1 is for a face that the band couldn't install, and not for a busy band.
+        if (code == Watchfaces.BUSY) throw Stop(text(R.string.traxk_file_face_failed, code))
+        if (code != null && code !in 2..3) throw Stop(faceStatusText(code, false))
+        val worn = code == 3 || (end as? Incoming.FaceList)?.faces?.any { it.id == id && it.current } == true
+        if (end != null && !worn) request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { it.answerTo(Watchfaces.SUB_SET) }
+        return end != null
+    }
+
+    /** For the log: how the band told that a file is in, with [word] by itself or else by its list, if it told at all. */
+    private fun told(end: Incoming?, word: String?) = word ?: if (end != null) "in the band's list" else "none within ${RESULT_MS / 1000} s"
 
     fun installApp(uri: Uri) = job(text(R.string.traxk_file_reading)) {
         val data = read(uri)
@@ -308,10 +362,13 @@ class BandFiles(
         LogBook.i("Band answered the app install request: status ${prep.status}")
         if (prep.status != 0) throw Stop(text(R.string.traxk_file_app_refused, prep.status))
 
-        val told = send(app, data, was)
-        LogBook.i("App install result: ${told ?: "none within ${RESULT_MS / 1000} s"}")
-        val apps = refreshApps()
-        if (apps == null && told == null) throw Stop(text(R.string.traxk_file_no_answer))
+        // Nobody has seen a band say that it is done with an app.
+        val end = send(DataUpload.TYPE_APP, data, "band app", QuickApps.listRequest(), quietMs = LOOK_MS) {
+            it is Incoming.AppChanged && it.subtype != QuickApps.SUB_UNINSTALL || it is Incoming.AppList && it.apps.have(app, was)
+        }
+        LogBook.i("App install result: ${told(end, (end as? Incoming.AppChanged)?.let { "installed notice" })}")
+        val apps = listAfter(sure = end != null, ::refreshApps) { it.have(app, was) }
+        if (apps == null && end == null) throw Stop(text(R.string.traxk_file_no_answer))
         if (apps?.have(app, was) == false) throw Stop(text(R.string.traxk_file_app_not_kept))
         withContext(Dispatchers.IO) { previews.saveAppIcon(app.packageName, data) }
         text(R.string.traxk_file_app_installed, app.name)
@@ -322,27 +379,26 @@ class BandFiles(
         any { it.packageName == app.packageName && (it.versionCode == null || it.versionCode == app.versionCode || it.versionCode != was) }
 
     /**
-     * Sends [app], which is in [data], and waits for the band to have it. How that was told, or null when it wasn't. Nobody has seen a band say
-     * that it is done with an app, so its list is asked for meanwhile. [was] is the version that it had before.
+     * Sends the file in [data] and waits for the band to be done with it. Gives what it said that [done] takes for that, or null when nothing of the
+     * kind came in time. Its list tells too: [list] asks for it once the band has had [quietMs] to say something by itself.
      */
-    private suspend fun send(app: AppFile, data: ByteArray, was: Int?): String? = coroutineScope {
+    private suspend fun send(
+        type: Int,
+        data: ByteArray,
+        what: String,
+        list: ByteArray,
+        quietMs: Long,
+        done: (Incoming) -> Boolean,
+    ): Incoming? = coroutineScope {
         var asking: Job? = null
-        replies.firstDuring(
-            RESULT_MS,
-            {
-                when {
-                    it is Incoming.AppChanged && it.subtype != QuickApps.SUB_UNINSTALL -> "installed notice"
-                    it is Incoming.AppList && it.apps.have(app, was) -> "in the band's list"
-                    else -> null
-                }
-            },
-        ) {
-            upload(DataUpload.TYPE_APP, data, "band app")
+        replies.firstDuring(RESULT_MS, { it.takeIf(done) }) {
+            upload(type, data, what)
             _job.value = FileJob.Working(text(R.string.traxk_file_installing), 0.99f)
             asking = launch {
+                delay(quietMs)
                 while (true) {
+                    connection.send(list, "$what list request", quiet = true)
                     delay(LOOK_MS)
-                    connection.send(QuickApps.listRequest(), "band app list request", quiet = true)
                 }
             }
         }.also { asking?.cancel() }
@@ -476,8 +532,14 @@ class BandFiles(
         const val SHORT_MS = 8_000L
         const val RESULT_MS = 80_000L
 
-        /** How often the band is asked whether it has the app by now. */
+        /** How often the band is asked whether it has a file by now. */
         const val LOOK_MS = 3_000L
+
+        /** How long the band has to say by itself that a face is in. It may be writing it all that time, and is only asked for its list after that. */
+        const val FACE_WORD_MS = 10_000L
+
+        /** How long a list that doesn't have what the band said yes to may be behind it. */
+        const val AGAIN_MS = 2_000L
     }
 }
 

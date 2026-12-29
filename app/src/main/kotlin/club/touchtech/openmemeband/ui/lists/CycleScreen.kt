@@ -32,15 +32,14 @@ import club.touchtech.openmemeband.protocol.cycle.Period
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
-import club.touchtech.openmemeband.ui.components.inLine
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.CycleImportButton
@@ -80,7 +79,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
         }
         if (!d.enabled) {
             item { Footnote(stringResource(R.string.cycle_off_note)) }
-            if (d != CycleData()) item { PillButton(stringResource(R.string.cycle_clear), { clearing = true }, Modifier.onPage().inLine(), style = PillStyle.TEXT, content = Omb.colors.onRoseContainer) }
+            if (d != CycleData()) item { LineButton(stringResource(R.string.cycle_clear), { clearing = true }, Modifier.onPage(), erases = true) }
             return@PushedScreen
         }
 
@@ -178,7 +177,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
         }
         item { CycleImportButton { found -> vm.import(found) } }
         item { Footnote(stringResource(R.string.cycle_privacy_note)) }
-        item { PillButton(stringResource(R.string.cycle_clear), { clearing = true }, Modifier.onPage().inLine(), style = PillStyle.TEXT, content = Omb.colors.onRoseContainer) }
+        item { LineButton(stringResource(R.string.cycle_clear), { clearing = true }, Modifier.onPage(), erases = true) }
     }
 
     when (picking) {

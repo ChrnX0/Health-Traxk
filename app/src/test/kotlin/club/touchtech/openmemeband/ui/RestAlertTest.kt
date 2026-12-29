@@ -3,8 +3,6 @@ package club.touchtech.openmemeband.ui
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
@@ -24,7 +22,6 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
@@ -62,12 +59,7 @@ class RestAlertTest : RealUse() {
     private fun assertNoRest() = assertTrue("something would still wake the phone up", await { alarm() == null })
 
     /** The rest goes by with the phone asleep, and its alarm rings. */
-    private fun over() {
-        val alarm = alarm()
-        assertNotNull("nothing wakes the phone up", alarm)
-        ShadowSystemClock.simulateDeepSleep(Duration.ofMillis(alarm!!.triggerAtMs - SystemClock.elapsedRealtime()))
-        alarms.fireAlarm(alarm)
-    }
+    private fun over() = ring(::alarm)
 
     /** The miniapp sends a set as soon as it is noted, or once the phone is near again: one done at [at], in the workout that it began at [began]. */
     private fun setOnWrist(began: Long = start, at: Long = System.currentTimeMillis() / 1000) =
@@ -356,15 +348,7 @@ class RestAlertTest : RealUse() {
         val alarm = alarm()!!
         ShadowSystemClock.simulateDeepSleep(Duration.ofMillis(alarm.triggerAtMs - SystemClock.elapsedRealtime()))
         ReflectionHelpers.getField<ExecutorService>(app.bandManager.connection, "writer").execute { Thread.sleep(300) } // still busy with something else
-        var buzzed: Int? = null
-        val done = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                buzzed = buzzes()
-            }
-        }
-        app.sendOrderedBroadcast(shadowOf(alarm.operation).savedIntent, null, done, null, 0, null, null)
-        await { buzzed != null }
-        assertEquals("buzzes on the wrist when the receiver was done", 1, buzzed)
+        assertEquals("buzzes on the wrist when the receiver was done", 1, buzzesOnceDone(shadowOf(alarm.operation).savedIntent))
     }
 
     @Test

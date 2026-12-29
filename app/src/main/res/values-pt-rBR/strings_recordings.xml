@@ -16,7 +16,8 @@
     <string name="rec_late">Nenhuma noite chegou até agora</string>
     <string name="rec_late_sub">Ligada desde %1$s. Talvez a versão da sua pulseira não grave.</string>
     <string name="rec_nights">Noites gravadas</string>
-    <string name="rec_none">Nenhuma noite por enquanto. A gravação chega na primeira sincronização depois de acordar e fica completa cerca de uma hora mais tarde.</string>
+    <string name="rec_none">Nenhuma noite por enquanto</string>
+    <string name="rec_none_sub">A gravação chega na primeira sincronização depois de acordar e fica completa cerca de uma hora mais tarde.</string>
     <string name="rec_row_open">pode faltar o fim</string>
     <string name="rec_export_all">Exportar todas as noites</string>
     <string name="rec_recorded">Tempo gravado</string>

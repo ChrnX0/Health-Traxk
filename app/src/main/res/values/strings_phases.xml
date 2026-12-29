@@ -203,7 +203,7 @@
     <string name="traxk_delete_body">Choose what to delete from this phone, and from when.</string>
     <string name="traxk_delete_cat_sleep">Sleep</string>
     <string name="traxk_delete_cat_workouts">Workouts</string>
-    <string name="traxk_delete_cat_omron">Scale and blood pressure</string>
+    <string name="traxk_delete_cat_omron">Weight, height and blood pressure</string>
     <string name="traxk_delete_cat_diary">Morning check-in</string>
     <string name="traxk_delete_cat_conn">Connection history</string>
     <string name="traxk_delete_range_7d">Last 7\u00A0days</string>
@@ -218,6 +218,11 @@
     <string name="traxk_delete_none">No records to delete for this choice.</string>
     <string name="traxk_delete_confirm_warning">Only what is on this phone is deleted, and it can’t be undone. What was already sent to Health Connect or to the Google Drive backup must be deleted there.</string>
     <string name="traxk_delete_confirm_button">Delete from this phone</string>
+    <string name="traxk_delete_choice_warning">What is deleted doesn’t come back. What already went to the Google Drive backup must be deleted there.</string>
+    <string name="traxk_delete_there">Delete from Health Connect too</string>
+    <string name="traxk_delete_there_on">What this app sent of these records leaves there as well. Other apps’ records stay.</string>
+    <string name="traxk_delete_there_off">What this app already sent stays there</string>
+    <string name="traxk_delete_both_button">Delete from both</string>
     <string name="traxk_delete_done_count">Records deleted: %1$,d.</string>
 
     <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
@@ -399,7 +404,8 @@
     <string name="vib_event_calendar">Calendar event</string>
     <string name="vib_event_other">Other alerts (type %1$d)</string>
     <string name="vib_yours">Your vibrations</string>
-    <string name="vib_none">None yet. Create a rhythm and use it for any alert.</string>
+    <string name="vib_none">No vibrations of yours</string>
+    <string name="vib_none_sub">Create a rhythm and use it for any alert.</string>
     <string name="vib_unused">No alert uses it</string>
     <string name="vib_only_phone">Only on the phone</string>
     <string name="vib_group_band">The band\'s own</string>
@@ -801,7 +807,7 @@
     <string name="traxk_ready_choose">What counts in your recovery</string>
     <string name="traxk_ready_choose_sub">Leave out what doesn’t represent you. The other parts keep their proportions, and past days are worked out again. HRV always counts: without it there is no score.</string>
     <string name="traxk_ready_hrv">Night HRV</string>
-    <string name="traxk_ready_sleep">Sleep score</string>
+    <string name="traxk_ready_sleep">Hours asleep</string>
     <string name="traxk_ready_resting">Resting heart rate</string>
     <string name="traxk_ready_load">Recent training</string>
     <string name="traxk_ready_weight">%1$d%% of the score today’s settings give</string>
@@ -1106,6 +1112,7 @@
     <string name="traxk_file_asking">Asking the band</string>
     <string name="traxk_file_no_answer">The band didn\'t answer</string>
     <string name="traxk_file_face_already">That face was already on the band; it\'s now the current one</string>
+    <string name="traxk_file_face_already_off">The face was on the band already, but the band didn\'t confirm the switch</string>
     <string name="traxk_file_installing">Installing on the band</string>
     <string name="traxk_file_face_not_kept">The band didn\'t keep the face</string>
     <string name="traxk_file_not_app">This isn\'t a band app (.rpk) file</string>

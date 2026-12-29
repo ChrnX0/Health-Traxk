@@ -1,0 +1,983 @@
+<template>
+  <!-- Halo palette, like Navigate. One page: the keys, a TV that is off, what went wrong, or which TV. -->
+  <div class="page">
+    <!-- Each key by its own class: they all stay where the thumb learns them. A key works with its click alone; the other
+         events are for a finger that stays (src/common/touch.js). -->
+    <div if="{{ page === 'keys' }}" class="pad">
+      <div class="power" style="background-color: {{ lit === 'pow' ? '#2f7f57' : '#1a1a1a' }};" onclick="click('pow')" ontouchstart="down('pow')" ontouchmove="move" ontouchend="up" ontouchcancel="gone">
+        <image class="pic30" src="/common/keys/power.png"></image>
+      </div>
+      <div class="up" style="background-color: {{ lit === 'up' ? '#2f7f57' : '#1a1a1a' }};" onclick="click('up')" ontouchstart="down('up')" ontouchmove="move" ontouchend="up" ontouchcancel="gone">
+        <image class="pic42" src="/common/keys/up.png"></image>
+      </div>
+      <div class="left" style="background-color: {{ lit === 'left' ? '#2f7f57' : '#1a1a1a' }};" onclick="click('left')" ontouchstart="down('left')" ontouchmove="move" ontouchend="up" ontouchcancel="gone">
+        <image class="pic42" src="/common/keys/left.png"></image>
+      </div>
+      <div class="ok" style="background-color: {{ lit === 'ok' ? '#2f7f57' : '#3ee08f' }};" onclick="click('ok')" ontouchstart="down('ok')" ontouchmove="move" ontouchend="up" ontouchcancel="gone">
+        <text class="okText">OK</text>
+      </div>
+      <div class="right" style="background-color: {{ lit === 'right' ? '#2f7f57' : '#1a1a1a' }};" onclick="click('right')" ontouchstart="down('right')" ontouchmove="move" ontouchend="up" ontouchcancel="gone">
+        <image class="pic42" src="/common/keys/right.png"></image>
+      </div>
+      <div class="down" style="background-color: {{ lit === 'down' ? '#2f7f57' : '#1a1a1a' }};" onclick="click('down')" ontouchstart="down('down')" ontouchmove="move" ontouchend="up" ontouchcancel="gone">
+        <image class="pic42" src="/common/keys/down.png"></image>
+      </div>
+      <div class="lineBox" onclick="openList">
+        <image if="{{ marked }}" class="mark" src="/common/keys/other.png"></image>
+        <text class="{{ lineCls }}">{{ line }}</text>
+      </div>
+      <div class="back" style="background-color: {{ lit === 'back' ? '#2f7f57' : '#1a1a1a' }};" onclick="click('back')" ontouchstart="down('back')" ontouchmove="move" ontouchend="up" ontouchcancel="gone">
+        <image class="pic36" src="/common/keys/back.png"></image>
+      </div>
+      <div class="home" style="background-color: {{ lit === 'home' ? '#2f7f57' : '#1a1a1a' }};" onclick="click('home')" ontouchstart="down('home')" ontouchmove="move" ontouchend="up" ontouchcancel="gone">
+        <image class="pic36" src="/common/keys/home.png"></image>
+      </div>
+      <div class="quieter" style="background-color: {{ lit === 'vd' ? '#2f7f57' : '#1a1a1a' }};" onclick="click('vd')" ontouchstart="down('vd')" ontouchmove="move" ontouchend="up" ontouchcancel="gone">
+        <image class="pic36" src="/common/keys/quieter.png"></image>
+      </div>
+      <div class="play" style="background-color: {{ lit === 'play' ? '#2f7f57' : '#1a1a1a' }};" onclick="click('play')" ontouchstart="down('play')" ontouchmove="move" ontouchend="up" ontouchcancel="gone">
+        <image class="pic36" src="/common/keys/play.png"></image>
+      </div>
+      <div class="louder" style="background-color: {{ lit === 'vu' ? '#2f7f57' : '#1a1a1a' }};" onclick="click('vu')" ontouchstart="down('vu')" ontouchmove="move" ontouchend="up" ontouchcancel="gone">
+        <image class="pic36" src="/common/keys/louder.png"></image>
+      </div>
+      <div class="mute" style="background-color: {{ lit === 'mute' ? '#2f7f57' : '#1a1a1a' }};" onclick="click('mute')" ontouchstart="down('mute')" ontouchmove="move" ontouchend="up" ontouchcancel="gone">
+        <image class="pic32" src="/common/keys/mute.png"></image>
+      </div>
+    </div>
+
+    <div if="{{ page === 'off' }}" class="column">
+      <text class="{{ nameCls }}">{{ name }}</text>
+      <text class="detail">{{ t.off }}</text>
+      <div class="wake" onclick="wake">
+        <div class="wakePlate" style="background-color: {{ waking ? '#2f7f57' : '#3ee08f' }};">
+          <image class="pic64" src="/common/keys/wake.png"></image>
+        </div>
+        <text class="wakeText">{{ waking ? t.turningOn : t.turnOn }}</text>
+      </div>
+      <div if="{{ many }}" class="other" onclick="openList">
+        <text class="otherText">{{ t.other }}</text>
+      </div>
+    </div>
+
+    <div if="{{ page === 'trouble' }}" class="column">
+      <div class="ring">
+        <image class="pic64" src="{{ picture }}"></image>
+      </div>
+      <text if="{{ of }}" class="{{ ofCls }}">{{ of }}</text>
+      <text class="title">{{ title }}</text>
+      <text class="detail">{{ detail }}</text>
+      <div class="again" onclick="again">
+        <text class="againText">{{ trying ? t.trying : t.again }}</text>
+      </div>
+      <div if="{{ of }}" class="other" onclick="openList">
+        <text class="otherText">{{ t.other }}</text>
+      </div>
+    </div>
+
+    <scroll if="{{ page === 'list' }}" class="listPage" scroll-y="true">
+      <text class="listTitle">{{ t.which }}</text>
+      <div for="{{ (n, row) in rows }}" class="row" onclick="choose(n)">
+        <div class="dot" style="background-color: {{ row.c }};"></div>
+        <text class="{{ row.cls }}">{{ row.n }}</text>
+      </div>
+    </scroll>
+  </div>
+</template>
+
+<style>
+.page {
+  width: 212px;
+  height: 520px;
+  background-color: #000000;
+}
+.pad {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 212px;
+  height: 520px;
+}
+/* The keys keep inside the round ends of the screen (test/whole-texts.test.mjs). */
+.power {
+  position: absolute;
+  left: 81px;
+  top: 10px;
+  width: 50px;
+  height: 50px;
+  border-radius: 25px;
+  justify-content: center;
+  align-items: center;
+}
+.up {
+  position: absolute;
+  left: 6px;
+  top: 66px;
+  width: 200px;
+  height: 68px;
+  border-radius: 26px;
+  justify-content: center;
+  align-items: center;
+}
+.left {
+  position: absolute;
+  left: 6px;
+  top: 139px;
+  width: 60px;
+  height: 74px;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+}
+.ok {
+  position: absolute;
+  left: 70px;
+  top: 139px;
+  width: 72px;
+  height: 74px;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+}
+.okText {
+  font-size: 26px;
+  font-weight: bold;
+  color: #000000;
+}
+.right {
+  position: absolute;
+  left: 146px;
+  top: 139px;
+  width: 60px;
+  height: 74px;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+}
+.down {
+  position: absolute;
+  left: 6px;
+  top: 218px;
+  width: 200px;
+  height: 68px;
+  border-radius: 26px;
+  justify-content: center;
+  align-items: center;
+}
+.lineBox {
+  position: absolute;
+  left: 6px;
+  top: 287px;
+  width: 200px;
+  height: 34px;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+.mark {
+  width: 20px;
+  height: 20px;
+  margin-right: 6px;
+}
+/* lineClass in src/common/logic.js picks the size: what stays is quiet, news are white. */
+.line16 {
+  font-size: 16px;
+  color: #8c8c8c;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.line14 {
+  font-size: 14px;
+  color: #8c8c8c;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.line12 {
+  width: 174px;
+  font-size: 12px;
+  color: #8c8c8c;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.news16 {
+  font-size: 16px;
+  color: #ffffff;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.news14 {
+  font-size: 14px;
+  color: #ffffff;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.news12 {
+  width: 174px;
+  font-size: 12px;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.back {
+  position: absolute;
+  left: 6px;
+  top: 322px;
+  width: 97px;
+  height: 56px;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+}
+.home {
+  position: absolute;
+  left: 109px;
+  top: 322px;
+  width: 97px;
+  height: 56px;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+}
+.quieter {
+  position: absolute;
+  left: 12px;
+  top: 383px;
+  width: 60px;
+  height: 62px;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+}
+.play {
+  position: absolute;
+  left: 76px;
+  top: 383px;
+  width: 60px;
+  height: 62px;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+}
+.louder {
+  position: absolute;
+  left: 140px;
+  top: 383px;
+  width: 60px;
+  height: 62px;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+}
+.mute {
+  position: absolute;
+  left: 81px;
+  top: 451px;
+  width: 50px;
+  height: 50px;
+  border-radius: 25px;
+  justify-content: center;
+  align-items: center;
+}
+.pic30 {
+  width: 30px;
+  height: 30px;
+}
+.pic32 {
+  width: 32px;
+  height: 32px;
+}
+.pic36 {
+  width: 36px;
+  height: 36px;
+}
+.pic42 {
+  width: 42px;
+  height: 42px;
+}
+.pic64 {
+  width: 64px;
+  height: 64px;
+}
+.column {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 212px;
+  height: 520px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+/* A TV's name over its state: nameClass picks the size. */
+.name22 {
+  width: 184px;
+  font-size: 22px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.name18 {
+  width: 184px;
+  font-size: 18px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.name16 {
+  width: 184px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.name14 {
+  width: 184px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.detail {
+  width: 184px;
+  margin-top: 6px;
+  font-size: 16px;
+  color: #8c8c8c;
+  text-align: center;
+}
+.wake {
+  width: 184px;
+  margin-top: 20px;
+  flex-direction: column;
+  align-items: center;
+}
+.wakePlate {
+  width: 116px;
+  height: 116px;
+  border-radius: 58px;
+  justify-content: center;
+  align-items: center;
+}
+.wakeText {
+  width: 184px;
+  margin-top: 10px;
+  font-size: 18px;
+  color: #ffffff;
+  text-align: center;
+}
+.ring {
+  width: 104px;
+  height: 104px;
+  border-width: 3px;
+  border-style: solid;
+  border-color: #2a2a2a;
+  border-radius: 52px;
+  justify-content: center;
+  align-items: center;
+}
+/* Whose trouble it is, when there is more than one TV: labelClass picks the size. */
+.label16 {
+  width: 184px;
+  margin-top: 12px;
+  font-size: 16px;
+  color: #d6d6d6;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.label14 {
+  width: 184px;
+  margin-top: 12px;
+  font-size: 14px;
+  color: #d6d6d6;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.label12 {
+  width: 184px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: #d6d6d6;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.title {
+  width: 184px;
+  margin-top: 12px;
+  font-size: 22px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.again {
+  width: 184px;
+  height: 48px;
+  margin-top: 16px;
+  border-radius: 24px;
+  background-color: #1a1a1a;
+  justify-content: center;
+  align-items: center;
+}
+.againText {
+  font-size: 18px;
+  color: #ffffff;
+}
+.other {
+  width: 140px;
+  height: 44px;
+  margin-top: 12px;
+  border-radius: 22px;
+  background-color: #1a1a1a;
+  justify-content: center;
+  align-items: center;
+}
+.otherText {
+  font-size: 16px;
+  color: #ffffff;
+}
+.listPage {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 212px;
+  height: 520px;
+  flex-direction: column;
+  padding: 40px 14px 90px 14px;
+}
+.listTitle {
+  width: 184px;
+  height: 28px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #8c8c8c;
+  text-align: center;
+}
+.row {
+  height: 56px;
+  margin-top: 8px;
+  padding: 0px 10px 0px 12px;
+  border-radius: 16px;
+  background-color: #1a1a1a;
+  flex-direction: row;
+  align-items: center;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 5px;
+}
+/* A name in the list: rowClass picks the size. */
+.row20 {
+  width: 144px;
+  font-size: 20px;
+  color: #ffffff;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.row16 {
+  width: 144px;
+  font-size: 16px;
+  color: #ffffff;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.row14 {
+  width: 144px;
+  font-size: 14px;
+  color: #ffffff;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.row12 {
+  width: 144px;
+  font-size: 12px;
+  color: #ffffff;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+</style>
+
+<script>
+import { createLink } from '../../../../shared/link.js'
+import { cleanTv, isOfTv, labelClass, lineClass, nameClass, rowClass, textsFor, volumeNews } from '../../common/logic.js'
+import { createTouch } from '../../common/touch.js'
+
+// Each module on its own: a missing one must not take the page down.
+let interconnect = null
+let brightness = null
+let vibrator = null
+let storage = null
+try { interconnect = require('@system.interconnect') } catch (e) {}
+try { brightness = require('@system.brightness') } catch (e) {}
+try { vibrator = require('@system.vibrator') } catch (e) {}
+try { storage = require('@system.storage') } catch (e) {}
+
+const LIT_MS = 150
+const SLOW_MS = 700 // an answer takes a tenth of a second; past this, the wrist says that it waits
+const ANSWER_MS = 5000 // the phone gives a key up to 4 s to reach the TV (TvRemote.kt)
+const PHONE_MS = 9000 // six hellos, one every 1.5 s (shared/link.js)
+const PHONE_AGAIN_MS = 4000
+const SAY_MS = 2000
+const SAY_WHY_MS = 4000
+const SCREEN_MS = 30000
+const NEW_PAGE_MS = 500
+// Power turns a TV on and off by turns, so a second one undoes the first.
+const POWER_AGAIN_MS = 3000
+const WAKE_MS = 8000
+const TRYING_MS = 20000 // the phone looks for a TV that moved in less
+// How long a finger is believed to stay on a key. Back, Play, Mute and Power have nothing to go on with.
+const HOLDS = { up: 8000, down: 8000, left: 8000, right: 8000, ok: 8000, home: 8000, vu: 3000, vd: 3000 }
+
+const ACCENT = '#3ee08f'
+const TRACK = '#2a2a2a'
+
+const K_LANG = 'lang'
+const K_ENDS = 'ends' // this band tells when a finger leaves
+
+let link = null
+let touch = null
+let lang = null // set once the phone or the storage says
+let tv = null // how the TV is, as the phone last told it
+let ahead = null // the phone's clock less the band's, by the message that came quickest; null until the phone is heard
+let early = [] // touches that wait for that: [message, when]
+let asked = [] // touches without an answer yet: [number, when]
+let number = 0
+let holding = null
+let power = null // the last Power: {at, s} with the state it was for
+let cameAt = 0 // when this page took the place of another
+let choosing = false
+let away = false // hidden: the phone was told
+let news = ''
+let slow = false
+let screenKept = false
+const timers = {}
+
+function sget(key, cb) {
+  if (!storage) return
+  const got = (v) => cb(v && typeof v === 'object' ? v.value : v)
+  try { storage.get({ key, success: got, fail: () => {} }) } catch (e) {}
+}
+
+function sset(key, value) {
+  if (!storage) return
+  try { storage.set({ key, value, success: () => {}, fail: () => {} }) } catch (e) {}
+}
+
+function buzz(mode) {
+  if (!vibrator) return
+  try { vibrator.vibrate({ mode }) } catch (e) {}
+}
+
+/** Does it after [ms], instead of what was waiting under this name. */
+function after(name, ms, then) {
+  stopWaiting(name)
+  timers[name] = setTimeout(() => { timers[name] = null; then() }, ms)
+}
+
+function stopWaiting(name) {
+  if (timers[name]) clearTimeout(timers[name])
+  timers[name] = null
+}
+
+export default {
+  private: {
+    t: textsFor('en'),
+    page: 'keys',
+    lit: '',
+    line: '',
+    lineCls: 'line16',
+    marked: false,
+    many: false,
+    name: '',
+    nameCls: 'name22',
+    waking: false,
+    picture: '/common/keys/tv.png',
+    of: '',
+    ofCls: 'label16',
+    title: '',
+    detail: '',
+    trying: false,
+    rows: []
+  },
+
+  onInit() {
+    touch = createTouch({
+      tap: (k) => this.tapped(k),
+      hold: (k) => this.held(k),
+      free: () => this.freed(),
+      // Until the phone is heard there is nobody to go on telling.
+      most: (k) => (ahead === null ? 0 : HOLDS[k] || 0),
+      learned: () => sset(K_ENDS, '1')
+    })
+    sget(K_ENDS, (v) => { if (v === '1') touch.learn() })
+    sget(K_LANG, (l) => { if (lang === null) this.speak(l) })
+    this.drawLine()
+    this.used()
+    this.waitForPhone(PHONE_MS)
+    link = createLink(interconnect, {
+      hello: { v: 1 },
+      onMessage: (msg) => this.onMessage(msg),
+      onClose: () => this.lose()
+    })
+  },
+
+  onShow() {
+    if (!away) return
+    away = false
+    this.used()
+    this.look()
+  },
+
+  onHide() {
+    this.leave()
+  },
+
+  onDestroy() {
+    this.leave()
+    if (link) link.stop()
+  },
+
+  onBackPress() {
+    if (this.page !== 'list') return false
+    this.closeList()
+    return true
+  },
+
+  leave() {
+    if (away) return
+    away = true
+    if (touch) touch.stop()
+    asked = []
+    early = []
+    Object.keys(timers).forEach(stopWaiting)
+    this.keepOn(false)
+    this.set('lit', '')
+    this.set('waking', false)
+    this.set('trying', false)
+    news = ''
+    slow = false
+    this.drawLine()
+    if (link) link.send({ t: 'bye' })
+  },
+
+  /** Writes only what changed: each one is work for the band. */
+  set(name, value) {
+    if (this[name] !== value) this[name] = value
+  },
+
+  speak(l) {
+    lang = l
+    this.t = textsFor(l)
+    this.draw()
+  },
+
+  keepOn(on) {
+    if (!brightness || screenKept === on) return
+    screenKept = on
+    try { brightness.setKeepScreenOn({ keepScreenOn: on }) } catch (e) {}
+  },
+
+  /** Somebody is using it. */
+  used() {
+    this.keepOn(true)
+    after('screen', SCREEN_MS, () => this.keepOn(false))
+  },
+
+  // ---- a finger on a key (src/common/touch.js) ----
+
+  click(k) { touch.click(k) },
+  down(k, e) { touch.down(k, e) },
+  move(e) { touch.move(e) },
+  up(e) { touch.up(e) },
+  gone() { touch.gone() },
+
+  /** Whether a touch was still meant for the page that this one took the place of. */
+  isNew() {
+    return Date.now() - cameAt < NEW_PAGE_MS
+  },
+
+  tapped(k) {
+    if (this.isNew()) return
+    if (k === 'pow' && !this.mayPower()) return
+    this.used()
+    buzz('short')
+    this.set('lit', k)
+    after('lit', LIT_MS, () => this.set('lit', ''))
+    this.send('key', k)
+  },
+
+  held(k) {
+    this.used()
+    if (holding !== k) {
+      holding = k
+      buzz('short')
+      this.set('lit', k)
+    }
+    this.send('hold', k)
+  },
+
+  freed() {
+    holding = null
+    this.set('lit', '')
+    if (link) link.send({ t: 'free' })
+  },
+
+  mayPower() {
+    const now = Date.now()
+    const s = tv && tv.s
+    if (power && power.s === s && now - power.at < POWER_AGAIN_MS) return false
+    power = { at: now, s }
+    return true
+  },
+
+  wake() {
+    if (this.isNew() || this.waking || !this.mayPower()) return
+    this.used()
+    buzz('short')
+    this.set('waking', true)
+    after('wake', WAKE_MS, () => {
+      this.set('waking', false)
+      this.look()
+    })
+    this.send('key', 'pow')
+  },
+
+  // ---- to the phone ----
+
+  send(kind, k) {
+    const at = Date.now()
+    const m = { t: kind, k, n: ++number }
+    // What it was for whoever pressed it: the phone sends no Power to a TV that isn't so any more.
+    if (k === 'pow' && tv && (tv.s === 'on' || tv.s === 'off')) m.was = tv.s === 'on' ? 1 : 0
+    asked.push([m.n, at])
+    this.waitForAnswer()
+    if (ahead === null) early.push([m, at])
+    else this.go(m, at)
+  },
+
+  /** With the time of the touch by the phone's clock: it throws away what was held up on the way. */
+  go(m, at) {
+    m.a = at + ahead
+    if (link) link.send(m)
+  },
+
+  look() {
+    ahead = null
+    this.waitForPhone(PHONE_MS)
+    if (link) link.send({ t: 'look' })
+  },
+
+  waitForPhone(ms) {
+    after('phone', ms, () => this.lose())
+  },
+
+  waitForAnswer() {
+    if (!asked.length) {
+      stopWaiting('slow')
+      stopWaiting('answer')
+      this.setSlow(false)
+      return
+    }
+    const at = asked[0][1]
+    after('slow', at + SLOW_MS - Date.now(), () => this.setSlow(true))
+    after('answer', at + ANSWER_MS - Date.now(), () => {
+      const slept = Date.now() - at > 2 * ANSWER_MS
+      asked = []
+      early = []
+      touch.stop()
+      this.setSlow(false)
+      this.look()
+      if (slept) return
+      buzz('long')
+      this.say(this.t.silent, SAY_WHY_MS)
+      this.waitForPhone(PHONE_AGAIN_MS)
+    })
+  },
+
+  setSlow(is) {
+    if (slow === is) return
+    slow = is
+    this.drawLine()
+  },
+
+  /** The phone is out of reach, and with it what was on its way. */
+  lose() {
+    if (asked.length) buzz('long')
+    asked = []
+    early = []
+    ahead = null
+    this.waitForAnswer()
+    tv = { s: 'phone', all: [], i: 0, v: null, q: false }
+    this.settled()
+  },
+
+  // ---- from the phone ----
+
+  onMessage(msg) {
+    if (away) return
+    if (typeof msg.p === 'number') {
+      const by = msg.p - Date.now()
+      ahead = ahead === null ? by : Math.max(ahead, by)
+      early.splice(0).forEach((one) => this.go(one[0], one[1]))
+    }
+    stopWaiting('phone')
+    if (msg.t === 'did') this.answered(msg)
+    else if (msg.t === 'tv') this.take(msg)
+  },
+
+  answered(msg) {
+    let mine = false
+    asked = asked.filter((one) => {
+      if (one[0] === msg.n) mine = true
+      return one[0] !== msg.n
+    })
+    if (mine && msg.e) {
+      // One word for all that were on their way.
+      asked = []
+      touch.stop()
+      buzz('long')
+      if (msg.e === 'late') {
+        this.say(this.t.late, SAY_WHY_MS)
+      } else {
+        tv = cleanTv({ s: msg.e, a: tv ? tv.all : [], i: tv ? tv.i : 0 })
+        this.settled()
+      }
+    }
+    if (mine) this.waitForAnswer()
+  },
+
+  take(msg) {
+    if (msg.l !== lang) {
+      this.speak(msg.l)
+      sset(K_LANG, lang)
+    }
+    const before = tv
+    tv = cleanTv(msg)
+    if (tv.s === 'conn') {
+      this.draw()
+      return
+    }
+    const volume = volumeNews(before, tv, this.t)
+    if (volume) this.say(volume, SAY_MS)
+    this.settled()
+  },
+
+  /** It is known how the TV is. */
+  settled() {
+    stopWaiting('trying')
+    this.set('trying', false)
+    if (tv.s !== 'off' && this.waking) {
+      stopWaiting('wake')
+      this.set('waking', false)
+    }
+    this.draw()
+  },
+
+  // ---- the page ----
+
+  goTo(page) {
+    if (this.page === page) return
+    touch.stop()
+    cameAt = Date.now()
+    this.page = page
+  },
+
+  draw() {
+    const s = tv ? tv.s : 'conn'
+    const all = tv ? tv.all : []
+    const name = all[tv ? tv.i : 0] || ''
+    this.set('many', all.length > 1)
+    this.set('name', name)
+    this.set('nameCls', nameClass(name))
+    if (choosing && all.length > 1) {
+      this.rows = all.map((n, i) => ({ n, cls: rowClass(n), c: i === tv.i ? ACCENT : TRACK }))
+      this.goTo('list')
+    } else {
+      choosing = false
+      if (s === 'on') this.goTo('keys')
+      else if (s === 'off') this.goTo('off')
+      else if (s !== 'conn') this.drawTrouble(s)
+      else if (this.page === 'list') this.goTo('keys')
+    }
+    this.drawLine()
+  },
+
+  drawTrouble(s) {
+    const words = this.t.trouble[s]
+    this.set('picture', s === 'perm' || s === 'wifi' || s === 'phone' ? '/common/keys/phone.png' : '/common/keys/tv.png')
+    this.set('of', this.many && isOfTv(s) ? this.name : '')
+    this.set('ofCls', labelClass(this.name))
+    this.set('title', words[0])
+    this.set('detail', words[1])
+    this.goTo('trouble')
+  },
+
+  /** News first, then what is being waited for, then the name of the TV. */
+  drawLine() {
+    const isName = !news && !slow && !!tv && tv.s !== 'conn'
+    const text = news || (!tv || tv.s === 'conn' ? this.t.connecting : slow ? this.t.sending : this.name)
+    this.set('marked', isName && this.many)
+    this.set('line', text)
+    this.set('lineCls', lineClass(text, !!news, isName && this.many))
+  },
+
+  say(text, ms) {
+    news = text
+    this.drawLine()
+    after('news', ms, () => {
+      news = ''
+      this.drawLine()
+    })
+  },
+
+  again() {
+    if (this.isNew() || this.trying) return
+    this.used()
+    buzz('short')
+    this.set('trying', true)
+    after('trying', TRYING_MS, () => this.set('trying', false))
+    this.look()
+  },
+
+  // ---- which TV ----
+
+  openList() {
+    if (this.isNew() || !this.many) return
+    this.used()
+    buzz('short')
+    choosing = true
+    this.draw()
+  },
+
+  closeList() {
+    choosing = false
+    this.draw()
+  },
+
+  choose(n) {
+    if (this.isNew()) return
+    this.used()
+    buzz('short')
+    if (n !== tv.i) {
+      const name = tv.all[n]
+      tv = { s: 'conn', all: tv.all, i: n, v: null, q: false }
+      this.say(name, SAY_MS)
+      this.waitForPhone(PHONE_MS)
+      if (link) link.send({ t: 'pick', i: n, n: name })
+    }
+    this.closeList()
+  }
+}
+</script>

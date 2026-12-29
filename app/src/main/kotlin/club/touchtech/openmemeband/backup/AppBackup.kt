@@ -1,17 +1,19 @@
 package club.touchtech.openmemeband.backup
 
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageInfo
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.net.Uri
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.SettingMemory
+import club.touchtech.openmemeband.health.DamagedHistory
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import club.touchtech.openmemeband.protocol.backup.BackupFormat
+import club.touchtech.openmemeband.startOver
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FilterOutputStream
@@ -25,6 +27,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.io.outputstream.ZipOutputStream as EncryptedZipOutputStream
@@ -70,6 +73,7 @@ object AppBackup {
         "files/days_off.json",
         "files/records.json",
         "files/felt_effort.json",
+        "files/typed_body.json",
         "files/workout_suggestions.json",
         "files/training_plan.json",
         "files/strength_log.json",
@@ -104,10 +108,15 @@ object AppBackup {
         "shared_prefs/calendar_feed.xml",
         "shared_prefs/health_connect.xml",
         "shared_prefs/phone_gps.xml",
-        "shared_prefs/star_nudge.xml",
         "shared_prefs/sleep_notes.xml",
         "shared_prefs/sleep_briefing.xml",
     )
+
+    /**
+     * What older versions put in a backup and the app no longer keeps. A path never just leaves [PATHS]: every backup made before would be
+     * taken for one of a newer version, and refused. It comes here, to be checked with the rest and let go of.
+     */
+    internal val FORMER = listOf("shared_prefs/star_nudge.xml")
 
     /** What's in a backup, from its manifest. */
     data class Summary(val createdAt: Long, val versionName: String, val files: Int)
@@ -147,11 +156,20 @@ object AppBackup {
     }
 
     private fun writeBackup(context: Context, openOutput: () -> OutputStream): Int {
+        // What is only in memory isn't in the files copied below.
+        runBlocking { Unsaved.tryAgain() }
         val base = context.dataDir
         val tmp = Files.createTempDirectory(context.cacheDir.toPath(), SNAPSHOT).toFile()
         try {
             // A consistent copy of the database (and its write-ahead log) while nothing writes to it.
-            HealthStore.get(context).snapshotTo(File(tmp, "databases"))
+            val history = HealthStore.get(context)
+            val copy = File(tmp, "databases")
+            history.snapshotTo(copy)
+            // A backup may go over the one before it: a damaged page that nobody has met yet must not take the place of a good one.
+            if (!DamagedHistory.sound(File(copy, "health.db"))) {
+                history.check()
+                history.snapshotTo(copy)
+            }
             SettingMemory.choices(context)?.let { File(tmp, BAND_CHOICES).apply { parentFile?.mkdirs() }.writeBytes(it) }
             val checksums = JSONObject()
             ZipOutputStream(openOutput().buffered()).use { zip ->
@@ -241,14 +259,11 @@ object AppBackup {
                             manifest = JSONObject(bytes.toString(Charsets.UTF_8.name()))
                         }
                         // Only the known paths, so a crafted file can't write anywhere else.
-                        !entry.isDirectory && covered(name) -> {
+                        !entry.isDirectory && known(name) -> {
                             if (checksums.size >= MAX_FILES || checksums.containsKey(name)) return RestoreResult.NotABackup
-                            val target = File(staging, name)
-                            target.parentFile?.mkdirs()
+                            val target = if (name in FORMER) DISCARD else File(staging, name).apply { parentFile?.mkdirs() }.outputStream().buffered()
                             val digest = MessageDigest.getInstance("SHA-256")
-                            remaining -= DigestOutputStream(target.outputStream().buffered(), digest).use {
-                                copyBounded(zip, it, remaining)
-                            }
+                            remaining -= DigestOutputStream(target, digest).use { copyBounded(zip, it, remaining) }
                             checksums[name] = digest.hex()
                         }
                         else -> remaining -= copyBounded(zip, DISCARD, remaining)
@@ -261,7 +276,7 @@ object AppBackup {
             val dbVersion = m.optInt("databaseVersion")
             if (m.optString("app") != "OpenMemeBand") return RestoreResult.NotABackup
             // A newer version may keep more files than this one knows of, in the same format.
-            val more = m.optJSONObject("sha256")?.keys()?.asSequence().orEmpty().any { !covered(it) }
+            val more = m.optJSONObject("sha256")?.keys()?.asSequence().orEmpty().any { !known(it) }
             if (format > BackupFormat.CURRENT || dbVersion > HealthStore.SCHEMA_VERSION || more) return RestoreResult.TooNew
             if (!BackupFormat.supports(format) || dbVersion < 1 || m.optInt("files") != checksums.size) {
                 return RestoreResult.NotABackup
@@ -314,6 +329,7 @@ object AppBackup {
         )
         when (restore.applyPending()) {
             RestoreFiles.Result.INSTALLED -> {
+                DamagedHistory(context).replaced()
                 DriveBackup.historyReplaced(context)
                 LogBook.i("Restore applied")
             }
@@ -332,9 +348,7 @@ object AppBackup {
         val staging = staging(context)
         if (!staging.isDirectory) return
         File(staging, READY).writeText("1")
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
-        context.startActivity(Intent.makeRestartActivityTask(launch.component))
-        Runtime.getRuntime().exit(0)
+        context.startOver()
     }
 
     /**
@@ -362,6 +376,9 @@ object AppBackup {
         if (".." in path || path.startsWith("/") || "\\" in path) return false
         return PATHS.any { if (it.endsWith("/")) path.startsWith(it) && path.length > it.length else path == it }
     }
+
+    /** Whether a backup of this version, or of any before it, may hold it. */
+    private fun known(path: String) = covered(path) || path in FORMER
 
     /** The files a covered path stands for: itself, whether it exists or not, or the files there are in a folder. */
     private fun expand(base: File, path: String): List<String> =

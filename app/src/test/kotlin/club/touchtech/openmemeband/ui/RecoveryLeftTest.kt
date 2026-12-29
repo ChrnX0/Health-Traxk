@@ -5,7 +5,6 @@ import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.ui.nav.Tab
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate

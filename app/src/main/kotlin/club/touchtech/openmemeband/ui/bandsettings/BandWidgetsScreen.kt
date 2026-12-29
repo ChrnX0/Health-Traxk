@@ -27,19 +27,20 @@ import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.NamedList
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
-import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.switched
 import club.touchtech.openmemeband.ui.control.widgetName
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BandSettingCard
+import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.delay
 
@@ -97,10 +98,10 @@ fun BandWidgetsScreen() {
         item(key = WIDGETS) {
             val reorder = rememberReorderScroll(listState, WIDGETS)
             Box(reorder.itemModifier) {
-                BandSettingCard(stringResource(R.string.widgets_title), SettingKind.WIDGETS, features) {
+                BandSettingCard(null, SettingKind.WIDGETS, features) {
                     val shown = draft
                     if (list != null && shown != null) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             // Reads the draft at call time: a drag can move several rows before the next frame.
                             Shown(list, shown, known, reorder, onOff = { id -> draft = draft?.minus(id) }) { draft = it }
                             Others(list, shown, known, onOn = { id -> draft = draft?.plus(id) })
@@ -129,10 +130,11 @@ private const val WIDGETS = "widgets"
 private fun BandWidget.from(): String? = app.takeIf { it != name }
 
 @Composable
-private fun Shown(list: WidgetList, shown: List<Int>, known: Map<Int, BandWidget>, reorder: ReorderScroll, onOff: (Int) -> Unit, onOrder: (List<Int>) -> Unit) {
-    SectionTitle(stringResource(R.string.bandsettings_layout_shown, shown.size, list.max))
-    if (shown.isEmpty()) return Footnote(stringResource(R.string.bandsettings_layout_none))
-    ReorderColumn(
+private fun Shown(
+    list: WidgetList, shown: List<Int>, known: Map<Int, BandWidget>, reorder: ReorderScroll, onOff: (Int) -> Unit, onOrder: (List<Int>) -> Unit,
+) = NamedList(stringResource(R.string.bandsettings_layout_shown, shown.size, list.max)) {
+    if (shown.isEmpty()) BodyNote(stringResource(R.string.bandsettings_layout_none))
+    else ReorderColumn(
         items = shown,
         key = { it },
         canDrag = { true },
@@ -160,12 +162,12 @@ private fun Shown(list: WidgetList, shown: List<Int>, known: Map<Int, BandWidget
 private fun Others(list: WidgetList, shown: List<Int>, known: Map<Int, BandWidget>, onOn: (Int) -> Unit) {
     val rest = known.values.filter { it.id !in shown }
     val full = shown.size >= list.max
-    SectionTitle(stringResource(R.string.bandsettings_layout_not_shown))
-    if (full) Footnote(stringResource(R.string.widgets_full, list.max))
-    if (rest.isEmpty()) return
-    RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer, shape = OmbShapes.inner) {
-        rest.forEach { widget ->
-            row { SwitchListRow(widgetName(widget), widget.from(), checked = false, enabled = !full) { onOn(widget.id) } }
+    NamedList(stringResource(R.string.bandsettings_layout_not_shown)) {
+        if (full) BodyNote(stringResource(R.string.widgets_full, list.max))
+        if (rest.isNotEmpty()) RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer, shape = OmbShapes.inner) {
+            rest.forEach { widget ->
+                row { SwitchListRow(widgetName(widget), widget.from(), checked = false, enabled = !full) { onOn(widget.id) } }
+            }
         }
     }
 }

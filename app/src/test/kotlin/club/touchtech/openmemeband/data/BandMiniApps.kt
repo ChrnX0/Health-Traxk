@@ -67,6 +67,16 @@ class BandMiniApps(private val band: SimulatedBand) {
         }
     }
 
+    /** From the phone's word that an app has to go until it is gone from the list. Nobody has timed a real one. */
+    @Volatile var goneMs = 0L
+
+    internal fun remove(id: String?) {
+        clock.launch {
+            delay(goneMs)
+            band.apps.removeAll { it.id == id }
+        }
+    }
+
     /** The phone is out of reach, or back but hasn't said yet that it is there. */
     internal fun phoneGone() = running.values.forEach { it.linkIs(false) }
 
@@ -117,9 +127,11 @@ class MiniApp internal constructor(private val band: SimulatedBand, private val 
 
     @Synchronized
     private fun hello() {
-        if (!linked || welcomed) return
-        band.sendApp(9, Fields().message(9, Fields().message(1, me()).bytes(2, """{"t":"hello","v":1}""".toByteArray())))
+        if (linked && !welcomed) says("""{"t":"hello","v":1}""")
     }
+
+    /** What its page has it send to the phone. */
+    fun says(text: String) = band.sendApp(9, Fields().message(9, Fields().message(1, me()).bytes(2, text.toByteArray())))
 
     private var lastTurn: String? = null
 
