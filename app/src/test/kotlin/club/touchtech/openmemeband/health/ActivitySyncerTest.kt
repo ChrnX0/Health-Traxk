@@ -749,4 +749,26 @@ class ActivitySyncerTest {
         runCurrent()
         assertEquals(1, said.size)
     }
+
+    @Test
+    fun `what was on a damaged page of the history is read again at once from the band's files`() = runTest {
+        val first = 1_795_212_600L
+        earlier = List(3) { day ->
+            BandFiles.details(List(1_000) { first + (day * 1_440L + it) * 60 }.associateWith { BandMinute(steps = (it / 60 % 11).toInt(), heartRate = 62) })
+        }
+        start()
+        assertTrue(syncer.sync(background = false))
+        runCurrent()
+        fun minutes() = store.readableDatabase.rawQuery("SELECT count(*), sum(steps) FROM minutes", null).use { it.moveToFirst(); it.getInt(0) to it.getInt(1) }
+        val whole = minutes()
+        LaidOut(store).run { damage(rows("minutes").keys.elementAt(5)) }
+        assertTrue(runCatching { minutes() }.isFailure)
+        assertTrue("nothing was on that page", minutes().first < whole.first)
+        val told = store.changes.value
+        runCurrent()
+        assertEquals(whole, minutes())
+        assertTrue("the screens go on without it", store.changes.value > told)
+        assertEquals(DamagedHistory.State.SOME_LOST, store.damaged.state.value)
+        assertEquals("once is enough", false, store.damaged.reread)
+    }
 }

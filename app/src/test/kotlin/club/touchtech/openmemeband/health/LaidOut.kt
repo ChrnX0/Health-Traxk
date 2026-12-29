@@ -9,6 +9,9 @@ import java.io.RandomAccessFile
  * was there. It goes down from the first page of a table, unlike the app's own reader, and only works with a file that is whole.
  */
 internal class LaidOut(private val file: File) {
+    /** The file of [store], which is closed for it. The app's own store is one for all tests, and so is where its file lies. */
+    constructor(store: HealthStore) : this(File(store.readableDatabase.path).also { store.close() })
+
     val size = RandomAccessFile(file, "r").use { it.seek(16); it.readUnsignedShort() }.let { if (it == 1) 65_536 else it }
     val pages = (file.length() / size).toInt()
 

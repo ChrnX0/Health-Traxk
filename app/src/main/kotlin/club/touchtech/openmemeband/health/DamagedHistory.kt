@@ -12,6 +12,7 @@ import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteFullException
 import android.database.sqlite.SQLiteOutOfMemoryException
 import android.database.sqlite.SQLiteStatement
+import android.os.SystemClock
 import club.touchtech.openmemeband.diagnostics.LogBook
 import java.io.File
 import java.io.IOException
@@ -47,6 +48,7 @@ internal class DamagedHistory(context: Context, private val free: (File) -> Long
     @Synchronized
     override fun onCorruption(db: SQLiteDatabase) {
         runCatching { db.close() }
+        foundAt = SystemClock.elapsedRealtime()
         if (!seen.add(db)) return
         LogBook.w("The history is damaged; put aside (${file.length()} bytes)")
         val folder = File(aside, "${(aside.list().orEmpty().mapNotNull { it.substringAfter(READ).toIntOrNull() }.maxOrNull() ?: 0) + 1}")
@@ -82,6 +84,17 @@ internal class DamagedHistory(context: Context, private val free: (File) -> Long
         set(value) = prefs.edit().putBoolean(REREAD, value).apply()
 
     fun seen() = tell(null)
+
+    /** [work] brings back more of what was lost, and nobody gets to the history meanwhile: for the user it is all one. */
+    fun <T> whileMending(work: () -> T): T {
+        val then = _state.value
+        _state.value = State.MENDING
+        return try {
+            work()
+        } finally {
+            _state.value = then
+        }
+    }
 
     @SuppressLint("ApplySharedPref") // the app may not live to the next line
     private fun tell(state: State?, more: SharedPreferences.Editor.() -> Unit = {}) {
@@ -268,8 +281,14 @@ internal class DamagedHistory(context: Context, private val free: (File) -> Long
         private const val LACKING = "lacking"
         private const val ROOM = "room"
         private const val MOST_TRIES = 3
+        private const val JUST_NOW = 60_000L
         private const val SPARE = 20_000_000L
         private val PARTS = listOf("", "-wal", "-journal", "-shm")
+
+        @Volatile private var foundAt = Long.MIN_VALUE / 2
+
+        /** Whether damage turned up a moment ago. Whoever was at the history then gets an error, also who had nothing to do with the damaged page. */
+        fun wasJustFound() = SystemClock.elapsedRealtime() - foundAt in 0..JUST_NOW
 
         private fun isOurs(table: String) = !table.startsWith("sqlite_") && table != "android_metadata"
 

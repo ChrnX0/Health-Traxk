@@ -1,8 +1,14 @@
 package club.touchtech.openmemeband.backup
 
+import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import club.touchtech.openmemeband.backup.AppBackup.RestoreResult
 import club.touchtech.openmemeband.backup.BackupEntries.MANIFEST
+import club.touchtech.openmemeband.health.DamagedHistory
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.LaidOut
+import club.touchtech.openmemeband.health.putMinutes
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.ui.RealApp
 import java.io.File
 import org.json.JSONObject
@@ -56,5 +62,46 @@ class BackupFileTest : RealApp() {
         assertEquals(emptyList<File>(), left.filter { it.exists() })
         assertEquals(false, File(app.cacheDir, "backup-123").exists())
         assertTrue(going.delete())
+    }
+
+    /** One page with minutes of [store] is damaged, and nobody has read it since. How many minutes were on it. */
+    private fun damage(store: HealthStore): Int {
+        store.putMinutes(0, List(5_000) { MinuteSample(1_790_000_100L + it * 60, steps = 7) })
+        val laid = LaidOut(store)
+        val (page, minutes) = laid.rows("minutes").entries.elementAt(4)
+        laid.damage(page)
+        return minutes
+    }
+
+    @Test
+    fun `a damaged page that nobody has met yet doesn't go into a backup`() {
+        val lost = damage(app.features.health.store)
+        val copied = File(app.cacheDir, "copied.db").apply { writeBytes(backUp().getValue("databases/health.db")) }
+        assertTrue("the backup is as damaged as the history", DamagedHistory.sound(copied))
+        val minutes = SQLiteDatabase.openDatabase(copied.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("SELECT count(*) FROM minutes", null).use { it.moveToFirst(); it.getInt(0) }
+        }
+        assertEquals(5_000 - lost, minutes)
+    }
+
+    @Test
+    fun `a restored backup leaves nothing of a damaged history`() {
+        val whole = backUp()
+        // Where a restore puts the history. The app's own store may still have the place of the test before this one.
+        val store = HealthStore(app)
+        val aside = File(app.getDatabasePath("health.db").path + ".damaged")
+        damage(store)
+        assertEquals(false, store.check())
+        assertTrue(store.counts("minutes").values.single() > 4_000)
+        assertTrue("the damaged file is kept", aside.isDirectory)
+        assertEquals(DamagedHistory.State.SOME_LOST, HealthStore(app).damaged.state.value)
+        store.close()
+
+        BackupEntries.write(copy, whole)
+        assertTrue(AppBackup.stageRestore(app, Uri.fromFile(copy)) is RestoreResult.Staged)
+        File(app.noBackupFilesDir, "restore/.ready").writeText("1")
+        AppBackup.applyPending(app)
+        assertEquals(false, aside.exists())
+        assertEquals(null, HealthStore(app).damaged.state.value)
     }
 }

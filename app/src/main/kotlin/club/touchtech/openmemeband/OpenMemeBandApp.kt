@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.data.RetentionPrefs
 import club.touchtech.openmemeband.data.StarNudge
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.FeatureHub
+import club.touchtech.openmemeband.health.BackAfterDamage
 import club.touchtech.openmemeband.health.HistoryCheck
 import club.touchtech.openmemeband.update.AppUpdater
 import club.touchtech.openmemeband.widget.HomeWidgets
@@ -24,6 +25,8 @@ class OpenMemeBandApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // The log's own comes after it and is asked first, so what closes the app is written down before it opens again.
+        BackAfterDamage.install(this)
         LogBook.init(this)
         // Before anything opens the database or reads settings.
         AppBackup.applyPending(this)
@@ -55,3 +58,13 @@ val android.content.Context.starNudge: StarNudge
 
 val android.content.Context.updater: AppUpdater
     get() = (applicationContext as OpenMemeBandApp).updater
+
+/** Closes the app and opens it again, for what can only be done before any part of it runs. */
+internal fun android.content.Context.startOver() {
+    val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return
+    startActivity(android.content.Intent.makeRestartActivityTask(launch.component))
+    endProcess()
+}
+
+/** A test, which would end with it, puts another in its place. */
+internal var endProcess: () -> Unit = { Runtime.getRuntime().exit(0) }

@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.backup
 
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageInfo
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
@@ -13,6 +12,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.installed
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
 import club.touchtech.openmemeband.protocol.backup.BackupFormat
+import club.touchtech.openmemeband.startOver
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FilterOutputStream
@@ -341,9 +341,7 @@ object AppBackup {
         val staging = staging(context)
         if (!staging.isDirectory) return
         File(staging, READY).writeText("1")
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
-        context.startActivity(Intent.makeRestartActivityTask(launch.component))
-        Runtime.getRuntime().exit(0)
+        context.startOver()
     }
 
     /**
