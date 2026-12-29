@@ -26,6 +26,7 @@ import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.ui.band.BandTabViewModel
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.band.awayText
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -65,7 +66,7 @@ internal fun ControlHistoryScreen(features: FeaturesViewModel = viewModel(), ban
     PushedScreen(stringResource(R.string.control_history), onBack = { navigator.back() }) {
         item { Footnote(stringResource(R.string.control_history_sub)) }
         if (changes.isEmpty()) {
-            item { Footnote(stringResource(R.string.control_history_none)) }
+            item { EmptyCard(stringResource(R.string.control_history_none), stringResource(R.string.control_history_none_sub)) }
         } else {
             item {
                 RowGroup {

@@ -3,7 +3,8 @@
     <string name="alarms_delete">Excluir</string>
     <string name="alarms_edit">Editar alarme</string>
     <string name="alarms_new">Novo alarme</string>
-    <string name="alarms_none">Nenhum alarme configurado.</string>
+    <string name="alarms_none">Nenhum alarme na pulseira</string>
+    <string name="alarms_none_sub">Crie um e a pulseira vibra na hora marcada, mesmo longe do celular.</string>
     <string name="alarms_once">Uma vez</string>
     <string name="alarms_other">Definido em outro app</string>
     <string name="alarms_working_days">Dias de trabalho</string>
@@ -351,7 +352,8 @@
     <string name="band_task_untitled">Sem título</string>
     <string name="band_tasks_all_done">Tudo concluído</string>
     <string name="band_tasks_done">Concluídas</string>
-    <string name="band_tasks_none">Nenhuma tarefa na pulseira.</string>
+    <string name="band_tasks_none">Nenhuma tarefa na pulseira</string>
+    <string name="band_tasks_none_sub">Crie uma e a pulseira avisa no dia e na hora dela.</string>
     <plurals name="band_tasks_open">
         <item quantity="one">%d\u00A0pendente</item>
         <item quantity="other">%d\u00A0pendentes</item>
@@ -553,7 +555,9 @@
     <string name="fa_delete_built_in_q">Excluir o mostrador “%1$s” da pulseira? Ele veio de fábrica, e o app ainda não consegue trazê-lo de volta.</string>
     <string name="fa_delete_face_q">Excluir o mostrador “%1$s” da pulseira?</string>
     <string name="fa_faces">Mostradores</string>
-    <string name="fa_none">Nenhum.</string>
+    <string name="fa_none_sub">O que você instalar aparece aqui.</string>
+    <string name="fa_no_apps">Nenhum app instalado</string>
+    <string name="fa_no_faces">Nenhum mostrador instalado</string>
     <string name="fa_remove">Remover</string>
     <string name="fa_remove_app_q">Remover “%1$s” da pulseira?</string>
     <string name="fa_use">Usar</string>
@@ -856,7 +860,8 @@
     <string name="sos_first">Primeiro a ser chamado\u00A0· %s</string>
     <string name="sos_full">A pulseira aceita até %d contatos de emergência.</string>
     <string name="sos_name">Nome</string>
-    <string name="sos_no_contacts">Nenhum contato de emergência. Adicione até três pessoas para a pulseira chamar.</string>
+    <string name="sos_no_contacts">Nenhum contato de emergência</string>
+    <string name="sos_no_contacts_sub">Adicione até três pessoas para a pulseira chamar.</string>
     <string name="sos_no_number">Esse contato não tem número de telefone.</string>
     <string name="sos_number">Número de telefone</string>
     <string name="sos_off_saved">SOS de emergência desativado</string>
@@ -1015,7 +1020,8 @@
     <string name="upd_waiting_for_stable">Você está em uma versão noturna. A mudança para o canal Estável acontece no próximo lançamento.</string>
     <string name="upd_whats_new">Novidades</string>
     <string name="wc_add">Adicionar cidade</string>
-    <string name="wc_none">Nenhum relógio mundial.</string>
+    <string name="wc_none">Nenhum relógio mundial</string>
+    <string name="wc_none_sub">Adicione uma cidade e veja a hora de lá na pulseira.</string>
     <string name="wc_remove">Remover</string>
     <string name="workouts_day_at">%1$s, %2$s</string>
     <string name="workouts_detail_when">%1$s\u00A0· %2$s\u00A0– %3$s</string>

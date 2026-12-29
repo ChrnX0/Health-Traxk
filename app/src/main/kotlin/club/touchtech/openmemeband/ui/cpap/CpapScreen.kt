@@ -31,6 +31,7 @@ import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.CARD_GAP
 import club.touchtech.openmemeband.ui.components.Chevron
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.Indicator
@@ -108,7 +109,7 @@ internal fun CpapScreen(vm: CpapViewModel = viewModel()) {
             if (recent.isNotEmpty()) card("recent") { LastNights(recent, ending) }
         }
         if (state.signedIn) {
-            if (none && !state.running && state.readAt != null) card("none") { Footnote(stringResource(R.string.cpap_none)) }
+            if (none && !state.running && state.readAt != null) card("none") { EmptyCard(stringResource(R.string.cpap_none), stringResource(R.string.cpap_none_sub)) }
             card("account") { Account(state, onRead = { vm.readNow() }, onSignOut = { vm.signOut() }) }
         } else {
             if (none) card("intro") { Text(stringResource(R.string.cpap_intro), Modifier.padding(horizontal = 4.dp), style = Omb.text.body, color = Omb.colors.text) }

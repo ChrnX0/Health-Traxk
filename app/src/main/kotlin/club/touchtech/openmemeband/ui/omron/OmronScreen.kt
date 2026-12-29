@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.protocol.omron.PressureReading
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.CARD_GAP
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -106,7 +107,7 @@ internal fun OmronScreen(model: OmronModel, vm: OmronViewModel = viewModel()) {
         readings.firstOrNull()?.let { newest -> card("newest") { Newest(newest) } }
         if (state.paired) {
             if (state.on || state.trouble != null) {
-                if (none) card("none") { Footnote(stringResource(R.string.omron_none)) }
+                if (none) card("none") { EmptyCard(stringResource(R.string.omron_none), stringResource(R.string.omron_none_sub)) }
                 card("read") { Read(reader, state, onPair = { pairing.open() }) }
             } else {
                 card("person") {

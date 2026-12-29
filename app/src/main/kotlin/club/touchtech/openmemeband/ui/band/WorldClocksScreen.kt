@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.City
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -94,7 +95,7 @@ fun WorldClocksScreen(vm: WorldClocksViewModel = viewModel(), setup: SetupViewMo
                 }
             } else {
                 if (current.isEmpty()) {
-                    item { Footnote(stringResource(R.string.wc_none)) }
+                    item { EmptyCard(stringResource(R.string.wc_none), stringResource(R.string.wc_none_sub)) }
                 } else {
                     item(key = "clocks") {
                         RowGroup {

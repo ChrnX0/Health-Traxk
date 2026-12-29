@@ -400,7 +400,8 @@
     <string name="vib_event_calendar">Evento da agenda</string>
     <string name="vib_event_other">Outros avisos (tipo %1$d)</string>
     <string name="vib_yours">Suas vibrações</string>
-    <string name="vib_none">Nenhuma ainda. Crie um ritmo e use no aviso que quiser.</string>
+    <string name="vib_none">Nenhuma vibração sua</string>
+    <string name="vib_none_sub">Crie um ritmo e use no aviso que quiser.</string>
     <string name="vib_unused">Nenhum aviso usa</string>
     <string name="vib_only_phone">Só no celular</string>
     <string name="vib_group_band">Da própria pulseira</string>

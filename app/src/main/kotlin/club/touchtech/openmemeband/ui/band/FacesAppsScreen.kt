@@ -76,7 +76,7 @@ import club.touchtech.openmemeband.ui.LocalOpenSheets
 import club.touchtech.openmemeband.ui.appIsSeen
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Chevron
-import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -180,7 +180,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
         }
         item(key = "faces") {
             if (f.isEmpty()) {
-                Footnote(stringResource(R.string.fa_none))
+                EmptyCard(stringResource(R.string.fa_no_faces), stringResource(R.string.fa_none_sub))
             } else {
                 val anyRemovable = f.any { it.canRemove }
                 RowGroup {
@@ -220,7 +220,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
         item(key = "apps-head") { SectionTitle(stringResource(R.string.band_apps_title)) }
         item(key = "apps") {
             if (a.isEmpty()) {
-                Footnote(stringResource(R.string.fa_none))
+                EmptyCard(stringResource(R.string.fa_no_apps), stringResource(R.string.fa_none_sub))
             } else {
                 RowGroup {
                     a.forEach { app ->

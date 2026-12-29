@@ -43,6 +43,7 @@ import club.touchtech.openmemeband.ui.band.ListStateCard
 import club.touchtech.openmemeband.ui.band.rememberConnectAction
 import club.touchtech.openmemeband.ui.band.rememberListPhase
 import club.touchtech.openmemeband.ui.components.Cancel
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -129,7 +130,7 @@ fun SosContactsScreen(vm: SosViewModel = viewModel(), setup: SetupViewModel = vi
                 item { SectionTitle(stringResource(R.string.sos_contacts)) }
                 item {
                     if (s.contacts.isEmpty()) {
-                        Footnote(stringResource(R.string.sos_no_contacts))
+                        EmptyCard(stringResource(R.string.sos_no_contacts), stringResource(R.string.sos_no_contacts_sub))
                     } else {
                         RowGroup {
                             s.contacts.forEachIndexed { i, contact ->

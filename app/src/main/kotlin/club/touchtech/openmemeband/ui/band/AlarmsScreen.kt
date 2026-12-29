@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Delete
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.LineButton
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -103,7 +104,7 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
                     }
                 }
             } else {
-                if (current.alarms.isEmpty()) item { Footnote(stringResource(R.string.alarms_none)) }
+                if (current.alarms.isEmpty()) item { EmptyCard(stringResource(R.string.alarms_none), stringResource(R.string.alarms_none_sub)) }
                 items(current.alarms) { alarm ->
                     AlarmCard(alarm, daysOff, onEdit = { editing = alarm }, onToggle = { vm.setEnabled(alarm, it) })
                 }

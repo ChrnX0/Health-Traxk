@@ -45,6 +45,7 @@ import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.Chevron
 import club.touchtech.openmemeband.ui.components.ChoiceRow
 import club.touchtech.openmemeband.ui.components.Delete
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -132,7 +133,7 @@ fun VibrationScreen() {
                 }
                 item(key = "list") {
                     if (listed.isEmpty()) {
-                        Footnote(stringResource(R.string.vib_none))
+                        EmptyCard(stringResource(R.string.vib_none), stringResource(R.string.vib_none_sub))
                     } else {
                         RowGroup {
                             listed.forEach { v ->

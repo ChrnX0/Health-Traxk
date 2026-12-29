@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.TraxkBandApp
 import club.touchtech.openmemeband.health.WellbeingStore
+import club.touchtech.openmemeband.ui.components.EmptyCard
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -99,7 +100,7 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
         item(key = "mood-title") { SectionTitle(stringResource(R.string.traxk_mood_title)) }
         item(key = "moods") {
             if (moods.isEmpty()) {
-                Footnote(stringResource(R.string.traxk_mood_none))
+                EmptyCard(stringResource(R.string.traxk_mood_none), stringResource(R.string.traxk_mood_none_sub))
             } else {
                 RowGroup {
                     moods.forEach { m ->

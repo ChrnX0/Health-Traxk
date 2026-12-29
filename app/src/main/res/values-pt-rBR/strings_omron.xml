@@ -83,7 +83,8 @@
     <!-- A página de um aparelho pareado -->
     <string name="omron_no_person_sub">O aparelho está pareado e guarda as medidas de cada um separadas. Enquanto você não disser qual é você, nada entra no app.</string>
     <string name="omron_choose">Escolher</string>
-    <string name="omron_none">Ainda não há medidas suas na memória do aparelho.</string>
+    <string name="omron_none">Nenhuma medida sua por enquanto</string>
+    <string name="omron_none_sub">A memória do aparelho não tem medidas da pessoa escolhida. Meça e leia de novo.</string>
     <string name="omron_device">Aparelho</string>
     <string name="omron_you">Quem é você no aparelho</string>
     <string name="omron_pulse">Pulso</string>

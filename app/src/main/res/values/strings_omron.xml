@@ -82,7 +82,8 @@
     <!-- The page of a paired device -->
     <string name="omron_no_person_sub">The device is paired and keeps each person’s measurements apart. Until you say which one is you, nothing enters the app.</string>
     <string name="omron_choose">Choose</string>
-    <string name="omron_none">The device has no measurements of yours in its memory yet.</string>
+    <string name="omron_none">No measurements of yours yet</string>
+    <string name="omron_none_sub">The device’s memory has none for the person you chose. Measure, then read again.</string>
     <string name="omron_device">Device</string>
     <string name="omron_you">Who you are on the device</string>
     <string name="omron_pulse">Pulse</string>
