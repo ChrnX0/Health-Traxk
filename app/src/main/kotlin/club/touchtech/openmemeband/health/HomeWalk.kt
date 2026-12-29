@@ -67,8 +67,9 @@ internal class HomeWalk(
         data object Unmeasured : End
     }
 
-    private class Going(val lengthM: Double?, began: Long) {
-        val run = WalkRun(lengthM)
+    private class Going(began: Long) {
+        val run = WalkRun()
+        val lengthM: Double? get() = run.lengthM
 
         /** When the walking starts, on the same clock as [until][State.until], and as a Unix second once it did. */
         var start: Long? = null
@@ -101,8 +102,17 @@ internal class HomeWalk(
 
     /** Its own users: it is no workout, and the app's service must not speak of one. */
     private val satellites = WorkoutGps(context, scope, users = MutableStateFlow(emptySet()), onFix = ::found)
-    private val awake = context.getSystemService(PowerManager::class.java)
-        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HealthTraxk:homewalk").apply { setReferenceCounted(false) }
+    private val power = context.getSystemService(PowerManager::class.java)
+    private val awake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HealthTraxk:homewalk").apply { setReferenceCounted(false) }
+
+    /** Turns the screen off while the cloth of a pocket is right before it, where a leg would press its buttons, and on again when it is taken out. */
+    private val pocket by lazy {
+        power.takeIf { it.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK) }
+            ?.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "HealthTraxk:pocket")?.apply { setReferenceCounted(false) }
+    }
+
+    /** Whether the screen turns itself off in the pocket of whoever walks. Not every phone knows when something is before it. */
+    val darkInPocket: Boolean get() = pocket != null
 
     /** One write after the other, in the order in which they were asked for. */
     private val writer = io.limitedParallelism(1)
@@ -111,25 +121,24 @@ internal class HomeWalk(
     private var clock: Job? = null
 
     /**
-     * Somebody has the page open and may walk soon, by the satellites or up and down a course of [lengthM]. A walk under way, or over and not yet
-     * [closed][close], stays as it is.
+     * Somebody has the page open and may walk soon, by the satellites or up and down a course of [lengthM]: until they do, it may be said again and otherwise. A
+     * walk under way, or over and not yet [closed][close], stays as it is.
      */
     @Synchronized
     fun look(lengthM: Double?) {
         val before = going
-        if (before != null && (before.start != null || before.lengthM == lengthM)) {
-            // The phone may have been allowed to tell its place only now.
-            if (before.start == null && lengthM == null) satellites.start {}
-            return
-        }
-        val going = Going(lengthM, SystemClock.elapsedRealtime()).also { this.going = it }
+        if (before?.start != null) return
+        val ms = SystemClock.elapsedRealtime()
+        val going = before ?: Going(ms).also { this.going = it }
+        going.run.measure(lengthM)
+        // Asked again each time, for the phone may have been allowed to tell its place only now.
         if (lengthM == null) satellites.start {} else satellites.stop()
         if (before == null) {
             guide.ready()
             onPulseNeeded(true)
+            count(going)
         }
-        publish(going, SystemClock.elapsedRealtime())
-        count(going)
+        publish(going, ms)
     }
 
     /** The page is no longer seen. Only a walk that has begun goes on without it. */
@@ -147,7 +156,10 @@ internal class HomeWalk(
         awake.acquire(LONGEST_MS)
         publish(going, ms)
         // On a measured course the phone is in the hand, and its screen stays on.
-        if (going.lengthM == null) HomeWalkService.start(context, state)
+        if (going.lengthM == null) {
+            HomeWalkService.start(context, state)
+            pocket?.acquire(LONGEST_MS)
+        }
         guide.say(if (going.lengthM == null) WalkWord.SOON else WalkWord.SOON_ON_COURSE)
         count(going)
     }
@@ -324,6 +336,7 @@ internal class HomeWalk(
         // The voice has only just begun to speak.
         if (awake.isHeld) awake.release()
         awake.acquire(LAST_WORD_MS)
+        light()
         tell(going)
     }
 
@@ -340,8 +353,12 @@ internal class HomeWalk(
         guide.close()
         onPulseNeeded(false)
         if (going.start != null && awake.isHeld) awake.release()
+        light()
         _state.value = null
     }
+
+    /** The screen is as on any other page again, but in a pocket not before it is taken out. */
+    private fun light() = pocket?.let { if (it.isHeld) it.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY) }
 
     private fun publish(going: Going, ms: Long) {
         val now = going.run.at(ms)

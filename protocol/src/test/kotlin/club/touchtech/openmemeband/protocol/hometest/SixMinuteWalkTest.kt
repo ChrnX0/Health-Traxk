@@ -38,6 +38,15 @@ class SixMinuteWalkTest {
     }
 
     @Test
+    fun `a heart that beats fast at rest, or a high pressure, speaks against it`() {
+        assertFalse(SixMinuteWalk.tooFast(120))
+        assertTrue(SixMinuteWalk.tooFast(121))
+        assertFalse(SixMinuteWalk.tooHigh(180, 100))
+        assertTrue(SixMinuteWalk.tooHigh(181, 80))
+        assertTrue(SixMinuteWalk.tooHigh(130, 101))
+    }
+
+    @Test
     fun `each minute has its phrase, said once`() {
         val cues = SixMinuteWalk.Cues()
         val said = (0..361_000 step 250).mapNotNull { ms -> cues.at(ms.toLong(), restingSinceMs = null)?.let { it to ms / 1000 } }

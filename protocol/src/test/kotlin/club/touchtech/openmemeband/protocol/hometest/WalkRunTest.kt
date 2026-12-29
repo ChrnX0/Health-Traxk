@@ -44,6 +44,43 @@ class WalkRunTest {
     }
 
     @Test
+    fun `a place once known well isn't lost to a second that is a little less sure`() {
+        val run = WalkRun()
+        run.pass(1, 6, speed = 0.0, accuracyM = 14.0)
+        assertTrue(run.at(6_000).mayBegin)
+        run.pass(7, 20, speed = 0.0, accuracyM = 25.0) { assertTrue(run.at(it * 1000L).mayBegin, "$it") }
+        // Much less sure, it has to be found anew, and as well as at first.
+        run.pass(21, 21, speed = 0.0, accuracyM = 26.0)
+        assertFalse(run.at(21_000).mayBegin)
+        run.pass(22, 40, speed = 0.0, accuracyM = 16.0) { assertFalse(run.at(it * 1000L).mayBegin, "$it") }
+        run.pass(41, 45, speed = 0.0, accuracyM = 15.0)
+        assertTrue(run.at(45_000).mayBegin)
+    }
+
+    @Test
+    fun `after seconds without any place it has to be known well anew`() {
+        val run = WalkRun()
+        run.pass(1, 6, speed = 0.0, accuracyM = 5.0)
+        run.pass(12, 30, speed = 0.0, accuracyM = 20.0) { assertFalse(run.at(it * 1000L).mayBegin, "$it") }
+    }
+
+    @Test
+    fun `another way to measure can be chosen until it begins, and the pulse of before stays known`() {
+        val run = WalkRun()
+        run.pass(1, 10, speed = 0.0, accuracyM = 60.0, bpm = { 70 })
+        assertFalse(run.at(10_000).mayBegin)
+        run.measure(30.0)
+        assertEquals(30.0, run.lengthM)
+        assertTrue(run.begin(10_000))
+        run.measure(null)
+        assertEquals(30.0, run.lengthM)
+        assertTrue(run.turn(50_000))
+        val result = assertNotNull(run.result(380_000))
+        assertEquals(70, result.body.before)
+        assertEquals(1, result.lengths)
+    }
+
+    @Test
     fun `the walk goes from the countdown to the pulse a minute after`() {
         val run = WalkRun()
         run.pass(1, 10, speed = 0.0)

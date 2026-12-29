@@ -5,6 +5,7 @@ import android.app.Application
 import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.data.noRoomFor
@@ -41,6 +42,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowPowerManager
 import org.robolectric.shadows.ShadowSystemClock
+import org.robolectric.util.ReflectionHelpers
 
 /** A walk of six minutes that goes on with the phone in a pocket. JUnit 4, for Robolectric. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -518,22 +520,90 @@ class HomeWalkTest {
     }
 
     @Test
-    fun `another way to measure begins the look anew`() = runTest {
+    fun `another way to measure can be chosen until it begins`() = runTest {
         walk().look(null)
-        pass(8, 0.0)
+        pass(8, 0.0, 70)
         assertTrue(searching)
         walk.look(30.0)
         runCurrent()
         assertFalse(searching)
         assertEquals(30.0, state?.lengthM!!, 0.0)
         assertTrue(state!!.mayBegin)
+        assertEquals("the band goes on telling the same body's pulse", 70, state?.pulse)
         walk.look(50.0)
         assertEquals(50.0, state?.lengthM!!, 0.0)
+        pass(6)
         walk.look(null)
         runCurrent()
         assertTrue(searching)
         assertFalse("what it knew before is too old", state!!.mayBegin)
         assertEquals("one look, for the band", listOf(true), pulseWanted.distinct())
+    }
+
+    @Test
+    fun `whoever rested before choosing the course rested all the same`() = runTest {
+        walk().look(null)
+        pass(30, 0.0, 70)
+        walk.look(30.0)
+        walk.begin()
+        pass(40)
+        assertTrue(walk.turn())
+        pass(340)
+        assertEquals(70, kept.single().body.before)
+        assertEquals(30.0, kept.single().course!!.lengthM, 0.0)
+    }
+
+    /** What a phone has that knows when something is right before its screen. */
+    private fun nearnessKnown(known: Boolean = true) =
+        shadowOf(context.getSystemService(PowerManager::class.java)).setIsWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, known)
+
+    private fun level(lock: PowerManager.WakeLock) = ReflectionHelpers.getField<Int>(lock, "mFlags")
+
+    @Test
+    fun `in a pocket the screen goes dark until the walk is over`() = runTest {
+        nearnessKnown()
+        walk().look(null)
+        assertTrue(walk.darkInPocket)
+        val pocket = lock
+        assertEquals(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, level(pocket))
+        pass(8, 0.0)
+        assertFalse("the page is being read, with a hand before it", pocket.isHeld)
+        walk.begin()
+        assertTrue(pocket.isHeld)
+        pass(372, 1.5, 100)
+        assertEquals(Stage.RECOVERY, state?.stage)
+        assertTrue(pocket.isHeld)
+        pass(64, 0.0, 90)
+        assertEquals(Stage.OVER, state?.stage)
+        assertFalse(pocket.isHeld)
+    }
+
+    @Test
+    fun `a walk given up gives the screen back`() = runTest {
+        nearnessKnown()
+        begun()
+        assertTrue(walk.darkInPocket)
+        pass(100, 1.5)
+        walk.stop()
+        assertFalse(lock.isHeld)
+    }
+
+    @Test
+    fun `on a measured course no hand before the phone darkens it`() = runTest {
+        nearnessKnown()
+        begunOnCourse()
+        assertTrue(walk.darkInPocket)
+        assertEquals(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, level(lock))
+        assertFalse(lock.isHeld)
+    }
+
+    @Test
+    fun `a phone that knows of no pocket walks all the same`() = runTest {
+        begun()
+        assertFalse(walk.darkInPocket)
+        assertEquals(PowerManager.PARTIAL_WAKE_LOCK, level(lock))
+        pass(375, 1.5)
+        assertEquals(1, kept.size)
     }
 
     @Test
@@ -548,6 +618,7 @@ class HomeWalkTest {
         repeat(60) { seed ->
             val random = Random(seed)
             prepare()
+            nearnessKnown(seed % 2 == 0)
             pulseWanted.clear()
             runTest {
                 walk()

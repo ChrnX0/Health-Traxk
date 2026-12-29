@@ -8,7 +8,10 @@ import club.touchtech.openmemeband.protocol.hometest.SixMinuteWalk.DURATION_MS
  * One [SixMinuteWalk], from the look for the phone's place to the pulse a minute after the end. With a [lengthM] it is a [CourseWalk], and without one the
  * satellites measure it. All moments are milliseconds of the same clock, one that goes on while the phone sleeps.
  */
-public class WalkRun(private val lengthM: Double? = null) {
+public class WalkRun(lengthM: Double? = null) {
+    public var lengthM: Double? = lengthM
+        private set
+
     public enum class Stage {
         LOOKING,
         COUNTDOWN,
@@ -41,7 +44,10 @@ public class WalkRun(private val lengthM: Double? = null) {
 
     private val meter = WalkMeter()
     private val body = WalkBody()
+
+    /** The places of the last seconds, and whether they are sure enough to begin. */
     private var latest = emptyList<WalkFix>()
+    private var known = false
     private var course: CourseWalk? = null
     private var start: Long? = null
     private var skipped = false
@@ -50,10 +56,19 @@ public class WalkRun(private val lengthM: Double? = null) {
 
     public fun place(fix: WalkFix) {
         meter.add(fix)
-        latest = latest.filter { it.ms > fix.ms - KNOWN_MS } + fix
+        val before = latest.filter { it.ms > fix.ms - KNOWN_MS }
+        latest = before + fix
+        val worst = latest.maxOf { it.place.accuracyM ?: Float.MAX_VALUE }
+        // Near the limit it would otherwise be known and lost again with every second, just when somebody is about to press the button.
+        known = if (known && before.isNotEmpty()) worst <= STILL_SURE_M else latest.size >= KNOWN && worst <= SURE_M
     }
 
     public fun told(ms: Long, stats: RealtimeStats): Unit = body.add(ms, stats)
+
+    /** It will be measured in another way, as long as it hasn't begun. What the band told stays. */
+    public fun measure(lengthM: Double?) {
+        if (start == null) this.lengthM = lengthM
+    }
 
     /** Returns whether the countdown began: not before the phone knows its place, and only once. */
     public fun begin(ms: Long): Boolean {
@@ -129,11 +144,7 @@ public class WalkRun(private val lengthM: Double? = null) {
         return Result(walked, body.told(start, end), course?.lengths)
     }
 
-    private fun mayBegin(ms: Long): Boolean {
-        if (lengthM != null) return true
-        val near = latest.filter { it.ms > ms - KNOWN_MS }
-        return near.size >= KNOWN && near.all { (it.place.accuracyM ?: Float.MAX_VALUE) <= SURE_M }
-    }
+    private fun mayBegin(ms: Long): Boolean = lengthM != null || known && latest.last().ms > ms - KNOWN_MS
 
     private fun metres(start: Long, now: Long): Double? {
         val course = course
@@ -155,5 +166,6 @@ public class WalkRun(private val lengthM: Double? = null) {
         const val KNOWN_MS = 5_000L
         const val KNOWN = 4
         const val SURE_M = 15f
+        const val STILL_SURE_M = 25f
     }
 }

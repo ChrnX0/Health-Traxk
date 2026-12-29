@@ -45,6 +45,19 @@ public object SixMinuteWalk {
 
     public const val BY_CHANCE_M: Double = 97.56
 
+    /**
+     * Whether the [pulse] of somebody who rests speaks against the walk. This limit and the one of [tooHigh] are of the American Thoracic Society (2002,
+     * https://doi.org/10.1164/ajrccm.166.1.at1102), whose test it was before the one above.
+     */
+    public fun tooFast(pulse: Int): Boolean = pulse > MOST_PULSE
+
+    /** Whether a blood pressure at rest does. */
+    public fun tooHigh(systolic: Int, diastolic: Int): Boolean = systolic > MOST_SYSTOLIC || diastolic > MOST_DIASTOLIC
+
+    public const val MOST_PULSE: Int = 120
+    public const val MOST_SYSTOLIC: Int = 180
+    public const val MOST_DIASTOLIC: Int = 100
+
     /** Metres a second. The quickest walkers of all stay under 4.5. */
     internal const val FASTEST = 5.0
 
