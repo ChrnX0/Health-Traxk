@@ -189,12 +189,23 @@ internal fun PartName(name: String, color: Color) = Row(horizontalArrangement = 
 }
 
 /**
+ * What there is to [tell] of a part of a whole, with the [color] that it has in the bar or the chart above, where it may be a [line].
+ * What has none there keeps its room, so that the names of all of them begin on one line.
+ */
+@Composable
+internal fun OfPart(color: Color?, line: Boolean = false, tell: @Composable RowScope.() -> Unit) =
+    Row(Modifier.fillMaxWidth().saidAsOne(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OnFirstLine(Omb.text.rowTitle) { Swatch(color ?: Color.Transparent, line = line) }
+        tell()
+    }
+
+/**
  * One part of a whole, under the ShareBar that shares it out: its [name] with the [color] it has there, what there is to say [about] it and [under] that,
  * and its [figure] at the end of the row, or with large text of the name's line.
  */
 @Composable
 internal fun PartLine(name: String, color: Color, about: String? = null, figure: String? = null, under: @Composable () -> Unit = {}) =
-    Row(Modifier.fillMaxWidth().saidAsOne(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    OfPart(color) {
         val c = Omb.colors
         val title = @Composable { WholeText(name, style = Omb.text.rowTitle, color = c.text) }
         val value = @Composable { if (figure != null) Text(figure, style = Omb.text.figureS, color = c.text) }
