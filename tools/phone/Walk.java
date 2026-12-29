@@ -86,22 +86,39 @@ public class Walk extends Hand {
     @Override
     String work() throws Exception {
         tabs = List.of(given.getString("tabs").split(","));
-        String see = given.getString("see", "").trim();
-        ways = see.isEmpty() ? List.of() : List.of(see.split("\\s*;\\s*"));
+        ways = ways("see");
         until = SystemClock.elapsedRealtime() + Integer.parseInt(given.getString("seconds", "240")) * 1000L;
         kills = "true".equals(given.getString("kills"));
         long began = SystemClock.elapsedRealtime();
-        trees = new PrintWriter(new File(out, "trees.txt"), "UTF-8");
+        trees = list("trees.txt");
+        choose();
         if (ways.isEmpty()) walk();
         else see();
         trees.close();
         // Pages that close at a press, as a sheet does, have something left after four rounds.
         unfinished.forEach((page, path) -> say("LEFT with something to press: " + page + " <- " + String.join(" > ", path)));
-        try (PrintWriter all = new PrintWriter(new File(out, "pressed.txt"), "UTF-8")) {
+        try (PrintWriter all = list("pressed.txt")) {
             for (String one : pressed) all.println(one);
         }
         return String.format(Locale.ROOT, "END pages=%d lying=%d presses=%d lost=%d closed=%d kept=%d changed=%d moved=%d notkept=%d unfinished=%d seconds=%d",
                 pages.size(), lying, presses, lost, closed, kept, changed, moved, notKept, unfinished.size(), (SystemClock.elapsedRealtime() - began) / 1000);
+    }
+
+    private List<String> ways(String of) {
+        String asked = given.getString(of, "").trim();
+        return asked.isEmpty() ? List.of() : List.of(asked.split("\\s*;\\s*"));
+    }
+
+    /** Presses what is at the end of each of these ways before all else, and not again: a second press may take back what the first one changed. */
+    private void choose() throws Exception {
+        for (String way : ways("choices")) {
+            if (reach(List.of(way.split("\\s*>\\s*")))) {
+                say("PRESSED " + way);
+                continue;
+            }
+            lost++;
+            say("NOT PRESSED: " + way);
+        }
     }
 
     private void walk() throws Exception {
@@ -159,6 +176,7 @@ public class Walk extends Hand {
                 unfinished.values().remove(path);
                 return false;
             }
+            pressed.add(name() + " > " + kind(label(node)));
             click(node);
             if (gone(path) || !inApp()) return false;
             if (where() == 0) open.add(name());
@@ -478,7 +496,7 @@ public class Walk extends Hand {
         Matcher mine = Pattern.compile("Hist +#\\d+: ActivityRecord\\{\\S+ \\S+ " + Pattern.quote(app) + "/.*?(?=Hist +#\\d+: |\\z)", Pattern.DOTALL).matcher(all);
         String record = mine.find() ? mine.group() : "";
         File first = new File(out, "record.txt");
-        if (!first.exists()) try (PrintWriter to = new PrintWriter(first, "UTF-8")) {
+        if (!first.exists()) try (PrintWriter to = list(first.getName())) {
             to.print(record.isEmpty() ? all : record);
         }
         Matcher state = Pattern.compile("\\bstate=(\\w+)").matcher(record);

@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
-import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -25,31 +24,22 @@ internal object AssistantHistoryStore {
     /** The same question and data sent to two providers for comparison (idea 053). */
     const val CATEGORY_COMPARISON = "sleep_comparison"
 
-    private const val FILE_NAME = "assistant_log.json"
     private const val MAX_ENTRIES = 100
 
-    private fun file(context: Context): File = File(context.filesDir, FILE_NAME)
+    private val file = JsonFile("assistant_log.json")
 
-    @Synchronized
-    fun list(context: Context): List<Entry> {
-        val target = file(context)
-        if (!target.isFile) return emptyList()
-        return runCatching {
-            val arr = JSONArray(target.readText())
-            (0 until arr.length()).mapNotNull { index ->
-                val obj = arr.optJSONObject(index) ?: return@mapNotNull null
-                Entry(
-                    timestampMillis = obj.optLong("ts", 0L),
-                    provider = obj.optString("provider", ""),
-                    model = obj.optString("model", ""),
-                    includedDates = obj.optBoolean("includedDates", false),
-                    category = obj.optString("category", ""),
-                )
-            }
-        }.getOrDefault(emptyList())
+    fun list(context: Context): List<Entry> = entries(file.read(context))
+
+    private fun entries(root: JSONObject): List<Entry> = root.objects(JsonFile.LIST) { entry ->
+        Entry(
+            timestampMillis = entry.optLong("ts", 0L),
+            provider = entry.optString("provider", ""),
+            model = entry.optString("model", ""),
+            includedDates = entry.optBoolean("includedDates", false),
+            category = entry.optString("category", ""),
+        )
     }
 
-    @Synchronized
     fun record(
         context: Context,
         provider: SleepAssistantProvider,
@@ -68,38 +58,24 @@ internal object AssistantHistoryStore {
                 else -> CATEGORY_SLEEP
             },
         )
-        val updated = (listOf(entry) + list(context)).take(MAX_ENTRIES)
-        write(context, updated)
+        change(context) { (listOf(entry) + it).take(MAX_ENTRIES) }
     }
 
-    @Synchronized
     fun prune(context: Context, oldest: Long) {
-        val all = list(context)
-        val kept = all.filter { it.timestampMillis >= oldest }
-        if (kept.size < all.size) write(context, kept)
+        if (list(context).any { it.timestampMillis < oldest }) change(context) { all -> all.filter { it.timestampMillis >= oldest } }
     }
 
-    @Synchronized
-    fun clear(context: Context) {
-        val target = file(context)
-        if (target.exists()) target.delete()
-    }
+    fun clear(context: Context) = file.delete(context)
 
-    private fun write(context: Context, entries: List<Entry>) {
-        val arr = JSONArray()
-        entries.forEach { entry ->
-            arr.put(
-                JSONObject()
-                    .put("ts", entry.timestampMillis)
-                    .put("provider", entry.provider)
-                    .put("model", entry.model)
-                    .put("includedDates", entry.includedDates)
-                    .put("category", entry.category),
-            )
+    private fun change(context: Context, change: (List<Entry>) -> List<Entry>) = file.edit(context) { root ->
+        val entries = change(entries(root)).map { entry ->
+            JSONObject()
+                .put("ts", entry.timestampMillis)
+                .put("provider", entry.provider)
+                .put("model", entry.model)
+                .put("includedDates", entry.includedDates)
+                .put("category", entry.category)
         }
-        val target = file(context)
-        val tmp = File(target.parentFile, "$FILE_NAME.tmp")
-        tmp.writeText(arr.toString(2))
-        tmp.renameTo(target)
+        root.put(JsonFile.LIST, JSONArray(entries))
     }
 }

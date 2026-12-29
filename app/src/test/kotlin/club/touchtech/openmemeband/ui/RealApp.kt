@@ -61,6 +61,7 @@ import androidx.work.impl.model.WorkGenerationalId
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.WholeApp
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSettingsRepository
 import club.touchtech.openmemeband.data.DelayClock
@@ -89,7 +90,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.Executors
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
@@ -147,7 +147,7 @@ internal fun cover(window: View, bars: Insets, camera: Insets = Insets.NONE, key
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
-@Config(sdk = [35], application = OpenMemeBandApp::class)
+@Config(sdk = [35], application = WholeApp::class)
 abstract class RealApp {
     private lateinit var controller: ActivityController<MainActivity>
     protected lateinit var activity: MainActivity
@@ -215,17 +215,6 @@ abstract class RealApp {
         meanwhile()
         controller.start().postCreate(null).resume().visible().topActivityResumed(true)
         settle(1200)
-    }
-
-    /**
-     * On a phone Android starts it before the app. Here nobody does, and whoever asks for it would stop on the spot. What is put off
-     * for later stays in its list: it is one per process, and would run with the first test's app.
-     */
-    @Before
-    fun startWorkManager() {
-        if (!WorkManager.isInitialized()) {
-            WorkManager.initialize(app, Configuration.Builder().setExecutor { }.setTaskExecutor(Executors.newSingleThreadExecutor()).build())
-        }
     }
 
     /** The database, the settings and the marks are kept once per process: without this, a test finds what the one before it left. */

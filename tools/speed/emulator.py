@@ -100,7 +100,8 @@ class Emulator:
         From nothing: ms until the first frame, until the day is on the page (where the version tells it), until it is calm, and ms of processor
         until then. The intent may ask for more.
         """
-        self.sh(f"am force-stop {APP}; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; logcat -c; sleep 1")
+        # Not the log of the closings (crash), which logcat -c empties too: the walk reads at its end why the app closed, and it opens it more than once.
+        self.sh(f"am force-stop {APP}; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; logcat -b main,system -c; sleep 1")
         said = self.sh(
             f"echo from $(cut -d' ' -f1 /proc/uptime); am start -W -n {SCREEN} {asks}; p=$(pidof {APP}); i=0; "
             f"while [ $i -lt {watch * 5} ]; do echo at $(cut -d' ' -f1 /proc/uptime) $(cut -d' ' -f14,15 /proc/$p/stat); sleep 0.2; i=$((i+1)); done"

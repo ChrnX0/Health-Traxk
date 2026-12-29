@@ -61,6 +61,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.activity.AlarmDrag
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
@@ -185,15 +186,14 @@ internal fun NewTodayTab(
     }
 
     val modes = modesToday()
-    val damaged = HealthStore.get(context).damaged
-    val mending by damaged.state.collectAsStateWithLifecycle()
+    val mending by HealthStore.get(context).damaged.state.collectAsStateWithLifecycle()
+    val unsaved by Unsaved.state.collectAsStateWithLifecycle(null)
     TabScreen {
         item(key = "date") {
             DateRow(asked, today, battery, connected, onDay = health::showDay, onPick = { picking = true }) { navigator.select(Tab.BAND) }
         }
-        mending?.let { state ->
-            item(key = "history") { HistoryCard(state, damaged, onBackups = { navigator.push(Route.SettingsSub(SettingsPage.DATA_BACKUPS)) }) }
-        }
+        unsaved?.let { state -> item(key = "unsaved") { UnsavedCard(state) } }
+        mending?.let { state -> item(key = "history") { HistoryCard(state) } }
         // Without the band the first thing to know is that what follows may be old.
         if (!connected) item(key = "sync") { syncCard() }
         if (isToday && modes != null) item(key = "mode") { LifeModeRow(modes) { navigator.push(Route.LifeModes) } }

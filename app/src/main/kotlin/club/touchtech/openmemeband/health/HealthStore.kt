@@ -34,7 +34,7 @@ class HealthStore internal constructor(internal val context: Context, internal v
     override fun getReadableDatabase(): SQLiteDatabase = mended { super.getReadableDatabase() }
 
     /** A damaged file may be found by whoever reads, or right here as it is opened. What can be read of it is brought over before anyone gets the new one. */
-    private inline fun mended(open: () -> SQLiteDatabase): SQLiteDatabase = synchronized(this) {
+    private fun mended(open: () -> SQLiteDatabase): SQLiteDatabase = synchronized(this) {
         repeat(2) {
             if (damaged.waits) {
                 close()
@@ -45,13 +45,13 @@ class HealthStore internal constructor(internal val context: Context, internal v
                 notifyChanged()
             }
             try {
-                val db = open()
+                val db = damaged.opened(open)
                 if (!damaged.waits) return db
             } catch (e: RuntimeException) {
                 if (!damaged.waits) throw e
             }
         }
-        open()
+        damaged.opened(open)
     }
 
     private val _changes = MutableStateFlow(0L)
