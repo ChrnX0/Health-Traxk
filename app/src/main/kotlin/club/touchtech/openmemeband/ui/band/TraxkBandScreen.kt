@@ -2,7 +2,9 @@ package club.touchtech.openmemeband.ui.band
 
 import android.app.Application
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -21,6 +24,7 @@ import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.TraxkBandApp
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.ui.components.EmptyCard
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -28,9 +32,12 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.control.TestingSeal
+import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.lists.RowIconButton
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.SettingsSwitchRow
 import club.touchtech.openmemeband.ui.workouts.whenText
 
 class TraxkBandViewModel(application: Application) : BandScreenViewModel(application) {
@@ -46,9 +53,9 @@ private fun moodName(level: Int): Int = when (level) {
     else -> R.string.traxk_mood_5
 }
 
-/** The Traxk band app: install it, open it on the band, and see the moods noted there. */
+/** The Traxk band app: install it, open it on the band, choose whether it counts repetitions, and see the moods noted there. */
 @Composable
-internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesAppsViewModel = viewModel()) {
+internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesAppsViewModel = viewModel(), features: FeaturesViewModel = viewModel()) {
     val navigator = nav
     val context = LocalContext.current
     val apps by files.apps.collectAsStateWithLifecycle()
@@ -58,6 +65,9 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
     val jobFrom by files.jobFrom.collectAsStateWithLifecycle()
     val fileName by files.fileName.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
+    val settings by features.settings.collectAsStateWithLifecycle()
+    val records by features.settingRecords.collectAsStateWithLifecycle()
+    val proven = TraxkBandApp.COUNTED in records.proven
     val changed by WellbeingStore.changes.collectAsStateWithLifecycle()
     val moods = remember(changed) { WellbeingStore.moods(context).sortedByDescending { it.at }.take(MOODS_SHOWN) }
     val connected = link is LinkState.Connected
@@ -95,6 +105,17 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
                         navigator.push(Route.StrengthLog)
                     }
                 }
+                row {
+                    val old = app?.versionCode?.let { it < TraxkBandApp.COUNTS_FROM } == true
+                    SettingsSwitchRow(
+                        stringResource(R.string.traxk_count_title),
+                        stringResource(if (old) R.string.traxk_count_old else R.string.traxk_count_sub),
+                        checked = settings.countReps,
+                        icon = R.drawable.ic_repeat,
+                        mark = if (proven) null else ({ TestingSeal() }),
+                    ) { on -> features.update { it.copy(countReps = on) } }
+                }
+                row { Box(Modifier.padding(16.dp, 14.dp)) { HowItCounts(proven) } }
             }
         }
         item(key = "strength-how") { Footnote(stringResource(R.string.traxk_band_strength_how)) }
@@ -142,6 +163,14 @@ internal fun TraxkBandScreen(vm: TraxkBandViewModel = viewModel(), files: FacesA
             onDismiss = { confirmRemove = false },
         )
     }
+}
+
+/** What the count does, how often it is right, and what it costs. [proven] once a set counted on a real band has come. */
+@Composable
+private fun HowItCounts(proven: Boolean) {
+    val notes = listOf(R.string.traxk_count_how_live, R.string.traxk_count_how_confirm, R.string.traxk_count_how_right, R.string.traxk_count_how_wrong, R.string.traxk_count_how_screen, R.string.traxk_count_how_private)
+    val unseen = if (proven) emptyList() else listOf(stringResource(R.string.traxk_count_how_unseen, stringResource(R.string.control_testing)))
+    Explain(*(notes.map { stringResource(it) } + unseen).toTypedArray(), label = stringResource(R.string.ux_how_it_works))
 }
 
 private const val MOODS_SHOWN = 30

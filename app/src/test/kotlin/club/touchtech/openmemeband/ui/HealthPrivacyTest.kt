@@ -85,6 +85,14 @@ class HealthPrivacyTest : WholeTexts() {
         assertSees("luz recebida")
     }
 
+    /** The band's Traxk reads the arm by itself, without anything being turned on here: what of it comes to the phone, and what never does. */
+    @Test
+    fun `it tells what of the movement of a set comes to the phone`() {
+        ask()
+        assertSees("Para contar as repetições de uma série")
+        assertSees("Só a conta e as horas da série vêm para cá")
+    }
+
     /** Neither can be taken back from the band, and neither goes by itself. */
     @Test
     fun `it tells that the cycle and the records of the workouts go to the band only once they are turned on`() {

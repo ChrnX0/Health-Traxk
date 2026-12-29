@@ -129,6 +129,7 @@ test('the list that an older phone sends is a plan with no routine and only the 
   assert.deepEqual(L.exerciseGroups(plan, []), { left: [], done: [], others: ['Supino', 'Barra fixa', 'Rosca'] })
   assert.equal(L.nextExercise(plan, []), null)
   assert.deepEqual(['Supino', 'Barra fixa', 'Rosca'].map((x) => told(L.nextSet(plan, [], x))), ['8x60', '6', '10'])
+  assert.deepEqual(['Supino', 'Barra fixa', 'Rosca'].map((x) => !!L.nextSet(plan, [], x).guess), [false, false, true], 'nobody ever told how many of this one')
   const sets = [set('Supino 8x65', 1)]
   assert.equal(L.nextExercise(plan, sets), 'Supino')
   assert.equal(told(L.nextSet(plan, sets, 'Supino')), '8x65')
