@@ -37,6 +37,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -93,6 +94,7 @@ import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.SharedToApp
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
@@ -172,6 +174,7 @@ import club.touchtech.openmemeband.ui.today.SymptomsScreen
 import club.touchtech.openmemeband.ui.today.TipsScreen
 import club.touchtech.openmemeband.ui.today.TodayTab
 import club.touchtech.openmemeband.ui.today.WristQuestionsScreen
+import club.touchtech.openmemeband.ui.today.openStorage
 import club.touchtech.openmemeband.ui.trends.SleepScreen
 import club.touchtech.openmemeband.ui.trends.TrendsTab
 import club.touchtech.openmemeband.ui.update.UpdateHost
@@ -195,6 +198,8 @@ import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.withContext
 
 /** The sheets that are open, the one in front last: it is the one to show the messages. Behind it their time would run out unseen. */
@@ -717,13 +722,26 @@ private fun BottomBar(selected: Tab, modifier: Modifier = Modifier, onSelect: (T
     }
 }
 
+private const val AFTER_THE_PAGE_MS = 500L
+
 /** Brings to the app's messages what the view models have to say, also those of pages already left. */
 @Composable
 private fun SnackbarBridge(messages: AppMessages) {
     val features: FeaturesViewModel = viewModel()
     val health: HealthViewModel = viewModel()
     val resources by rememberUpdatedState(LocalResources.current)
+    val context = LocalContext.current
     LaunchedEffect(features) { features.toast.collect { messages.show(it) } }
     LaunchedEffect(health) { health.toast.collect { messages.show(it) } }
+    // Only from now on: of what was waiting before, the card on Today tells.
+    LaunchedEffect(Unit) {
+        Unsaved.state.drop(1).collectLatest { state ->
+            val (noRoom) = state ?: return@collectLatest
+            // The page has just said that it is saved, or is about to. This corrects it, so it goes last.
+            delay(AFTER_THE_PAGE_MS)
+            if (noRoom) messages.show(resources.getString(R.string.unsaved_full_message), resources.getString(R.string.unsaved_free), SnackbarDuration.Long, context::openStorage)
+            else messages.show(resources.getString(R.string.unsaved_refused_message))
+        }
+    }
     for (page in messages.pages) key(page) { LaunchedEffect(page) { page.collect { messages.show(it, resources) } } }
 }

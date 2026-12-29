@@ -9,7 +9,9 @@ import android.service.notification.StatusBarNotification
 import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandManager
+import club.touchtech.openmemeband.data.KeptPreferences
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.Unsaved
 import club.touchtech.openmemeband.data.delayWithSleep
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.BandStateLog
@@ -314,6 +316,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     /** The app was opened, the only moment a new permission is noticed. */
     fun onAppOpened() {
+        // Room may have been made in the phone's settings a moment ago.
+        scope.launch { Unsaved.tryAgain() }
         health.onAppOpened()
         calendar.onAppOpened()
         contacts.onAppOpened()
@@ -410,6 +414,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     fun start() {
+        Unsaved.start(scope)
+        KeptPreferences.start(scope)
         calls.start()
         scope.launch {
             settingsRead()
