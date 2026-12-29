@@ -175,7 +175,10 @@ class AirSenseReaderTest {
         assertEquals(10.2, store.cpapDetail(last)?.inspiratory?.median)
         assertEquals(listOf(TherapyMode.AUTOSET), store.cpapSettings().map { it.mode })
         assertEquals(1, proofs)
-        assertEquals(AirSenseReader.State(paired = true, product = "AirSense 11 AutoSet", readAt = reader.state.value.readAt, brought = 3, clockAhead = 0), reader.state.value)
+        assertEquals(
+            AirSenseReader.State(paired = true, product = "AirSense 11 AutoSet", readAt = reader.state.value.readAt, brought = 3, clockAhead = 0, toldFrom = last.minusDays(40)),
+            reader.state.value,
+        )
     }
 
     @Test
@@ -535,7 +538,7 @@ class AirSenseReaderTest {
         start(machine().apply { sleep(last) })
         machine.mishap = { if (it == "about" || it == "time") Mishap.SILENCE else null }
         pair()
-        assertEquals(AirSenseReader.State(paired = true, readAt = reader.state.value.readAt, brought = 1), reader.state.value)
+        assertEquals(AirSenseReader.State(paired = true, readAt = reader.state.value.readAt, brought = 1, toldFrom = last), reader.state.value)
         assertEquals(1, nights().size)
     }
 
@@ -707,6 +710,29 @@ class AirSenseReaderTest {
         read()
         assertFalse(goes(Duration.ofMinutes(3), opened = true))
         assertTrue("the first times", goes(Duration.ofMinutes(2), opened = true))
+    }
+
+    /** Whoever opens the app at work left the CPAP at home, and there is nothing to do about it. */
+    @Test
+    fun `with last night already here, only whoever asked is told that the machine wasn't found`() = runTest {
+        start(machine().apply { sleep(last) })
+        pair()
+        air.near.clear()
+        assertTrue("nobody looked for it", goes(Duration.ofMinutes(31), opened = true))
+        assertNull(reader.state.value.trouble)
+        assertFalse("it wasn't found, and is looked for again right away", goes(Duration.ofMinutes(3), opened = true))
+        assertEquals(AirSenseTrouble.NOT_FOUND, read())
+        assertTrue(goes(Duration.ofMinutes(31), opened = true))
+        assertNull("what the person was told an hour ago is still told", reader.state.value.trouble)
+
+        began = began.plus(Duration.ofMinutes(31))
+        reader.readIfDue(opened = true)
+        delay(5_000)
+        assertEquals("they asked while the app was looking by itself", AirSenseTrouble.NOT_FOUND, read())
+
+        nextMorning()
+        assertTrue(goes(Duration.ZERO, opened = true))
+        assertEquals("last night is missing", AirSenseTrouble.NOT_FOUND, reader.state.value.trouble)
     }
 
     @Test

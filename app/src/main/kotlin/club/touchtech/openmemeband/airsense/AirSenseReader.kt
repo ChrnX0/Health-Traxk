@@ -91,6 +91,8 @@ internal class AirSenseReader(
         val left: Int = 0,
         /** By how many seconds its clock is ahead of the phone's. */
         val clockAhead: Int? = null,
+        /** The first evening that it told of. From it to the last reading, an evening without a night here is one without the CPAP. */
+        val toldFrom: LocalDate? = null,
     )
 
     /** Null with nothing paired. */
@@ -108,12 +110,15 @@ internal class AirSenseReader(
     private val turn = Mutex()
     private var reading: Job? = null
 
+    /** Whether somebody is waiting for what the reading that is going on brings, and not only the app. */
+    private var asked = false
+
     /** Asleep, the phone would listen for hours instead of a minute, and leave the machine without an answer. */
     private val awake = context.getSystemService(PowerManager::class.java)
         .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HealthTraxk:airsense").apply { setReferenceCounted(false) }
 
     private fun shown(brought: Int?): State =
-        memory?.run { State(paired = true, product = product, trouble = trouble, readAt = readAt, brought = brought, left = left, clockAhead = clockAhead) } ?: State()
+        memory?.run { State(paired = true, product, trouble = trouble, readAt = readAt, brought = brought, left = left, clockAhead = clockAhead, toldFrom = toldFrom) } ?: State()
 
     private fun remember(now: AirSenseMemory, brought: Int? = _state.value.brought) {
         now.keep(context)
@@ -170,6 +175,7 @@ internal class AirSenseReader(
                         sealing { AirSenseVault.keep(context, paired) }
                         LogBook.i("${this@AirSenseReader}: paired")
                         synchronized(this@AirSenseReader) {
+                            asked = true
                             remember(AirSenseMemory(), brought = null)
                             begin(AirSenseStep.Reading(0, 0), open) { me -> open.use { read(me, session, paired, near) } }
                         }
@@ -232,14 +238,20 @@ internal class AirSenseReader(
     /** Reads what is new, because the person asked. It goes on when they leave the page. Whoever asks during one gets that one. */
     @Synchronized
     fun readNow() {
+        look()
+        asked = true
+    }
+
+    private fun look() {
         if (memory == null || reading?.isActive == true) return
+        asked = false
         begin(AirSenseStep.Looking, null) { me -> visit(me) }
     }
 
     /** Reads if it is time to: [opened] says that somebody just opened the app or woke up, and may be waiting for last night. */
     @Synchronized
     fun readIfDue(opened: Boolean = false) {
-        if (memory?.let { due(it, opened) } == true) readNow()
+        if (memory?.let { due(it, opened) } == true) look()
     }
 
     /**
@@ -354,7 +366,19 @@ internal class AirSenseReader(
 
     private fun fail(me: Job, trouble: AirSenseTrouble) = keep(me) {
         val away = trouble == AirSenseTrouble.NOT_FOUND || trouble == AirSenseTrouble.HELD
-        remember(memory!!.let { it.copy(trouble = trouble, misses = if (away) it.misses + 1 else 0) })
+        remember(
+            memory!!.let {
+                // Whoever opens the app far from home, with last night already here, has nothing to do about it.
+                val told = trouble.takeUnless { _ -> away && !asked && it.left == 0 && hasLastNight(it) }
+                it.copy(trouble = told, misses = if (away) it.misses + 1 else 0)
+            },
+        )
+    }
+
+    /** Whether it was read to the end since last night was over. */
+    private fun hasLastNight(memory: AirSenseMemory): Boolean {
+        val zone = ZoneId.systemDefault()
+        return memory.readAt?.let { MyAirSyncer.lastNight(Instant.ofEpochSecond(it).atZone(zone)) == MyAirSyncer.lastNight(now().atZone(zone)) } == true
     }
 
     /** What the visit of [me] writes down, for the machine that is [paired] and calls itself as it does [near]. */
@@ -397,6 +421,7 @@ internal class AirSenseReader(
             memory.version?.let { "version $it" },
             memory.readAt?.let { "read ${(now().epochSecond - it) / 60} min ago" } ?: "never read to the end",
             memory.trouble?.let { "trouble ${it.name.lowercase()}" } ?: "no trouble",
+            "not near ${memory.misses} times in a row".takeIf { memory.misses > 0 },
             memory.clockAhead?.let { "its clock is $it s off" },
             "${memory.left} nights to come".takeIf { memory.left > 0 },
         )
@@ -410,7 +435,7 @@ internal class AirSenseReader(
         const val PROOF = "airsense"
 
         /** The first evening from which on an evening without a night here is one without the CPAP, as the machine told of each day. */
-        fun readFrom(context: Context): LocalDate? = AirSenseMemory.of(context)?.first?.let(LocalDate::ofEpochDay)
+        fun readFrom(context: Context): LocalDate? = AirSenseMemory.of(context)?.toldFrom
 
         /** Another history took the place of the one here, which may lack what the machine told since that one. */
         fun historyReplaced(context: Context) {

@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.airsense
 
 import android.content.Context
 import androidx.core.content.edit
+import java.time.LocalDate
 import org.json.JSONObject
 
 /**
@@ -33,6 +34,9 @@ internal data class AirSenseMemory(
     /** What of the last reading couldn't be read, or didn't add up, for the diagnostic. */
     val doubts: String? = null,
 ) {
+    /** [first], as an evening. */
+    val toldFrom: LocalDate? get() = first?.let(LocalDate::ofEpochDay)
+
     fun keep(context: Context) {
         val kept = JSONObject().put("product", product).put("version", version).put("trouble", trouble?.name).put("misses", misses).put("tried_at", triedAt).put("read_at", readAt)
             .put("clock_ahead", clockAhead).put("from", from).put("first", first).put("left", left).put("logs", JSONObject(logs)).put("doubts", doubts)
