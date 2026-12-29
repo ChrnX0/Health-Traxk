@@ -156,6 +156,8 @@ saude-metabolismo|tall|cpap>omron>route:HealthArea:METABOLISM>wait:2000
 saude-alimentacao|tall night|cpap>omron>route:HealthArea:FOOD>wait:2000
 saude-bem-estar|tall|cpap>omron>route:HealthArea:MIND>wait:2000
 saude-movimento-grande|tall big|route:HealthArea:MOVEMENT>wait:2000>Como é calculado
+saude-relatorio|tall|cpap>omron>tab:HEALTH>wait:2000>Relatório
+saude-relatorio-revisao|tall night|cpap>omron>tab:HEALTH>wait:2000>Relatório>Revisar relatório>wait:2000
 tv-nenhuma|tall|tvs:none>route:TvRemote>Como funciona
 tv-nenhuma-escuro|tall night band|tvs:none>route:TvRemote>wait:4000
 tv-qual|tall|tvs:none>route:TvRemote>Parear uma TV>wait:1500

@@ -70,6 +70,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.omron.title
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.OmbColors
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
@@ -593,14 +594,16 @@ private fun groupName(group: ExternalKind.Group): String = stringResource(
     },
 )
 
-/** The app's one hue per subject; steps, oxygen and water share the blue. */
 @Composable
-internal fun ExternalKind.ink(): Color = when {
-    key in setOf("steps", "distance", "spo2", "water", "body_water") -> Omb.colors.water
-    group == ExternalKind.Group.HEART -> Omb.colors.heart
-    group == ExternalKind.Group.REST -> Omb.colors.sleep
-    group == ExternalKind.Group.ACTIVITY || group == ExternalKind.Group.WORKOUTS || key == "food" -> Omb.colors.move
-    else -> Omb.colors.primary
+internal fun ExternalKind.ink(): Color = ink(Omb.colors)
+
+/** The app's one hue per subject, of the colours [c]; steps, oxygen and water share the blue. */
+internal fun ExternalKind.ink(c: OmbColors): Color = when {
+    key in setOf("steps", "distance", "spo2", "water", "body_water") -> c.water
+    group == ExternalKind.Group.HEART -> c.heart
+    group == ExternalKind.Group.REST -> c.sleep
+    group == ExternalKind.Group.ACTIVITY || group == ExternalKind.Group.WORKOUTS || key == "food" -> c.move
+    else -> c.primary
 }
 
 @get:DrawableRes

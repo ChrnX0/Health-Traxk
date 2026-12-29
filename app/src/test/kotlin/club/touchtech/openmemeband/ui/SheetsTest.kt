@@ -21,6 +21,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.MomentSource
 import club.touchtech.openmemeband.features.PressureReminder.Week
 import club.touchtech.openmemeband.protocol.activity.PressureWeek.Plan
+import club.touchtech.openmemeband.protocol.overview.HealthArea
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -114,7 +115,7 @@ abstract class Sheets : WholeTexts() {
     /** Looks at the sheet that [labels] open on [route], pressed one after the other: [once] it says so, where it takes a while to get there. */
     protected fun sheet(route: Route, vararg labels: String, foot: List<String> = emptyList(), once: String? = null) = sheet("$route", labels, foot, once) { go(route) }.also { back() }
 
-    protected fun sheet(tab: Tab, vararg labels: String, foot: List<String> = emptyList()) = sheet("$tab", labels, foot) { go(tab) }
+    protected fun sheet(tab: Tab, vararg labels: String, foot: List<String> = emptyList(), once: String? = null) = sheet("$tab", labels, foot, once) { go(tab) }
 
     protected fun sheet(page: SettingsPage, vararg labels: String, foot: List<String> = emptyList()) = sheet(Route.SettingsSub(page), *labels, foot = foot)
 
@@ -171,6 +172,15 @@ class SheetsTest : Sheets() {
         listOf("Meta de repetições", "Comparar com quem compete", "Músculos").forEach { sheet(Route.StrengthExercise("Supino"), it) }
         sheet(Route.Workout(at(18, 10)), "Dar uma nota")
         sheet(Route.Workout(at(18, 10)), "Exportar", "Compartilhar como TCX", foot = listOf("Compartilhar como TCX", "Cancelar"))
+        assertAlike()
+    }
+
+    @Test
+    fun `the sheets of the health as a whole and of its areas are alike`() {
+        used()
+        sheet(Tab.HEALTH, "Relatório", foot = listOf("Revisar relatório", "Cancelar"))
+        sheet(Tab.HEALTH, "Relatório", "Revisar relatório", foot = listOf("Compartilhar PDF", "Editar"), once = "Revise antes de compartilhar")
+        sheet(Route.HealthArea(HealthArea.SLEEP), "Relatório em PDF", foot = listOf("Revisar relatório", "Cancelar"))
         assertAlike()
     }
 

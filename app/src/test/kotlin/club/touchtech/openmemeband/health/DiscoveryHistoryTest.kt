@@ -148,6 +148,18 @@ class DiscoveryHistoryTest {
         assertEquals("42 days but for the seven away, and of those the ones before a day off", listOf(35, 10), nights)
     }
 
+    /** A report says why each of these days is held against nothing, in the words of the diary. */
+    @Test
+    fun `every day that doesn't count as usual has its reason`() {
+        val factors = SleepDiaryStore.Factor.entries
+        factors.forEachIndexed { back, factor -> SleepDiaryStore.save(context, day - back, SleepDiaryStore.Entry(factors = setOf(factor.key))) }
+        LifeMode.entries.forEachIndexed { n, mode -> (day - 40 - 2 * n).let { LifeModeStore.save(context, LifeModes.Period(mode.name, mode, it, it)) } }
+        val why = whyUnusual(context)
+        assertEquals(unusualDays(context), why.keys)
+        assertEquals("the diary's days and those of the modes", SleepDiaryStore.ATYPICAL_KEYS.size + LifeMode.entries.size, why.size)
+        assertEquals(emptyMap<Long, Set<String>>(), why.filterValues { keys -> keys.isEmpty() || keys.any { key -> factors.none { it.key == key } } })
+    }
+
     @Test
     fun `the page of a night and Hoje hold its stages against the same usual`() {
         for (back in 0L..60) {
