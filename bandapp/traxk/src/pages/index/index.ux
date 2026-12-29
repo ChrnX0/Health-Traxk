@@ -1824,8 +1824,6 @@ export default {
     if (choice.u) set.u = 1
     session.sets = sets.concat([set])
     const total = (restS || restAfter(plan, set.x, choice.u)) * 1000
-    rest = { until: now + total, total }
-    this.saveSession()
     buzz('short')
     const e = { k: 'set', st: session.st, at, x: set.x, r: set.r }
     if (set.w !== null) e.w = set.w
@@ -1844,6 +1842,9 @@ export default {
       const why = counter.failed() || quit
       if (why) e.no = why
     }
+    // The rest began when the arm stopped, where the wrist saw that, and not at this tap.
+    rest = { until: (likely ? Math.min(now, c.to) : now) + total, total }
+    this.saveSession()
     this.note(e)
     past = { counter, misses }
     counter = null

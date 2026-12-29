@@ -274,6 +274,15 @@ class TraxkBandAppTest {
     }
 
     @Test
+    fun `the rest after a set counted on the wrist is from when its movement ended`() {
+        // Closed 40 s after the arm stopped. The next one says an end that can't be its own, after it was closed.
+        fromBand("""{"t":"notes","e":[{"i":"1","k":"set","st":${now - 600},"at":${now - 300},"x":"Row","r":9,"from":${now - 370},"to":${now - 340},"c":9},{"i":"2","k":"set","st":${now - 600},"at":${now - 200},"x":"Row","r":9,"to":${now - 100},"c":9}]}""")
+        val session = StrengthLogStore.sessions(context).single()
+        assertEquals(listOf(now - 340, null), session.exercises.single().sets.map { it.stopped })
+        assertEquals(mapOf(now - 200 to 140), StrengthLog.rests(session))
+    }
+
+    @Test
     fun `the log tells how each set was counted, without what was lifted`() {
         fun lines() = LogBook.tail.value.filter { "Traxk: a set" in it }.map { it.substringAfter("Traxk: ") }
         val before = lines().size
@@ -325,7 +334,8 @@ class TraxkBandAppTest {
         assertEquals(listOf(Wellbeing.Mood("a", now, 4)), WellbeingStore.moods(context))
         val session = StrengthLogStore.sessions(context).single()
         assertEquals(now - 60, session.start)
-        assertEquals(listOf(StrengthLog.Entry(8, 62.5, now - 30, wrist = true), StrengthLog.Entry(6, null, now, wrist = true)), session.exercises.single().sets)
+        fun set(reps: Int, kg: Double?, at: Long) = StrengthLog.Entry(reps, kg, at, wrist = true, said = StrengthLog.Said(now - 60, at))
+        assertEquals(listOf(set(8, 62.5, now - 30), set(6, null, now)), session.exercises.single().sets)
         assertTrue("""["1","2","3"]""" in sent("ok").single())
     }
 

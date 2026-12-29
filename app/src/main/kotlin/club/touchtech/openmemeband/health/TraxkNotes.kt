@@ -71,7 +71,9 @@ internal object TraxkNotes {
             val moves = before == null || by < before.by - (if (right == null) DELAY_S else 0)
             val after = Shift(if (moves) by else guess.by, last, guess.ahead)
             if (moves) {
-                StrengthLogStore.shift(context, guess.righted(start, start), after.righted(start, start), after.by - guess.by, all = before == null && guess.ahead)
+                StrengthLogStore.shift(
+                    context, guess.righted(start, start), after.righted(start, start), after.by - guess.by, all = before == null && guess.ahead, said = start,
+                )
             }
             all[start] = after
             changed = true
@@ -97,26 +99,28 @@ internal object TraxkNotes {
                 WellbeingStore.save(context, Wellbeing.Mood(mood, at ?: now, level))
             }
             "set" -> {
-                val said = note.longOrNull("st") ?: return
-                val shift = shifts[said]
-                val start = shift?.righted(said, said) ?: said
-                val saidAt = note.longOrNull("at") ?: return
-                val time = shift?.righted(saidAt, said) ?: saidAt
-                val estimated = shift?.wrong(saidAt, said) == true
+                val said = StrengthLog.Said(note.longOrNull("st") ?: return, note.longOrNull("at") ?: return)
+                val shift = shifts[said.start]
+                val start = shift?.righted(said.start, said.start) ?: said.start
+                val time = shift?.righted(said.at, said.start) ?: said.at
+                val estimated = shift?.wrong(said.at, said.start) == true
                 val reps = note.intOrNull("r")?.takeIf { it in 1..200 } ?: return
                 val name = note.optString("x").trim().take(MAX_NAME).ifEmpty { return }
                 val kg = if (note.has("w")) note.optDouble("w").takeIf { it.isFinite() && it > 0 && it <= 1000 } else null
                 if (!possible(time, now) || start !in EARLIEST..time) return
-                val set = StrengthLog.Entry(reps, kg, time, estimated, warmUp = note.optInt("u") == 1, wrist = true)
+                // By the wrist's clock, as far before the tap that noted it as it says: a clock put right moves both alike.
+                val before = note.longOrNull("to")?.let { said.at - it }?.takeIf { it in 0..StrengthLog.MAX_REST_S }
+                val set = StrengthLog.Entry(reps, kg, time, estimated, warmUp = note.optInt("u") == 1, wrist = true, said = said, stopped = before?.let { time - it })
                 StrengthLogStore.change(context, { StrengthLog.ofWrist(it, start, time, estimated) }) { s ->
-                    if (StrengthLog.ofWristAt(s, time) == null) StrengthLog.add(s, name, set) else s
+                    if (StrengthLog.ofWristAt(s, said, time) == null) StrengthLog.add(s, name, set) else s
                 }
             }
             "undo" -> {
-                val said = note.longOrNull("st") ?: return
-                val shift = shifts[said]
-                val at = note.optLong("at")
-                StrengthLogStore.change(context, shift?.righted(said, said) ?: said) { StrengthLog.removeAt(it, shift?.righted(at, said) ?: at) }
+                val said = StrengthLog.Said(note.longOrNull("st") ?: return, note.longOrNull("at") ?: return)
+                val shift = shifts[said.start]
+                StrengthLogStore.change(context, shift?.righted(said.start, said.start) ?: said.start) {
+                    StrengthLog.takeBack(it, said, shift?.righted(said.at, said.start) ?: said.at)
+                }
             }
         }
     }
