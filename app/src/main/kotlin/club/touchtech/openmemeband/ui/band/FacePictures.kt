@@ -42,7 +42,8 @@ private object PictureCache {
     fun key(p: Picture) = p.file.path + "@" + p.version
     fun get(p: Picture): ImageBitmap? = cache.get(key(p))
 
-    fun load(p: Picture): ImageBitmap? = get(p) ?: runCatching { BitmapFactory.decodeFile(p.file.path)?.asImageBitmap() }.getOrNull()
+    /** By a stream, for the file may be gone by now: Robolectric's decodeFile makes one that isn't there. */
+    fun load(p: Picture): ImageBitmap? = get(p) ?: runCatching { p.file.inputStream().use(BitmapFactory::decodeStream)?.asImageBitmap() }.getOrNull()
         ?.also { cache.put(key(p), it) }
 }
 
