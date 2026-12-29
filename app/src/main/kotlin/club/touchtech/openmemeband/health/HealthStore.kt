@@ -27,7 +27,34 @@ import kotlinx.coroutines.flow.update
  *
  * The app shares one instance, from [get]; the constructor is open to the tests only.
  */
-class HealthStore internal constructor(internal val context: Context) : SQLiteOpenHelper(context, "health.db", null, VERSION) {
+class HealthStore private constructor(internal val context: Context, internal val damaged: DamagedHistory) :
+    SQLiteOpenHelper(context, "health.db", null, VERSION, damaged) {
+    internal constructor(context: Context) : this(context, DamagedHistory(context))
+
+    override fun getWritableDatabase(): SQLiteDatabase = mended { super.getWritableDatabase() }
+    override fun getReadableDatabase(): SQLiteDatabase = mended { super.getReadableDatabase() }
+
+    /** A damaged file may be found by whoever reads, or right here as it is opened. What can be read of it is brought over before anyone gets the new one. */
+    private inline fun mended(open: () -> SQLiteDatabase): SQLiteDatabase = synchronized(this) {
+        repeat(2) {
+            if (damaged.waits) {
+                close()
+                damaged.mend { fresh ->
+                    onCreate(fresh)
+                    fresh.version = VERSION
+                }
+                notifyChanged()
+            }
+            try {
+                val db = open()
+                if (!damaged.waits) return db
+            } catch (e: RuntimeException) {
+                if (!damaged.waits) throw e
+            }
+        }
+        open()
+    }
+
     private val _changes = MutableStateFlow(0L)
 
     /** Bumps whenever data changes, so screens can reload. */
