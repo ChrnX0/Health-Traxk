@@ -341,6 +341,10 @@ def full(phone, out, seconds):
     def kept():
         return set(phone.sh(f"cd {HOME} && md5sum files/*.json files/datastore/* shared_prefs/*").splitlines())
 
+    def since(then):
+        return sorted({line.split()[-1] for line in kept() - then})
+
+    first = kept()
     with filled(phone):
         print("opens on a full phone:", phone.open(), flush=True)
         said = hand(phone, "Walk", None, tabs=",".join(TABS), seconds=seconds, choices=";".join(CHOICES))
@@ -350,13 +354,15 @@ def full(phone, out, seconds):
         before = kept()
     phone.sh(f"input keyevent KEYCODE_HOME; sleep 1; am start -W -n {SCREEN}")
     gone, took = waited(phone, 90, lambda page: TABS[0] in page and FULL not in page)
-    written = sorted({line.split()[-1] for line in kept() - before})
+    written, changed = since(before), since(first)
     print(f"a full phone: {len(written)} files written within {took:.0f} s of having room again: {', '.join(written)}", flush=True)
+    # What the app or Android throws away meanwhile leaves room for a moment, and a small file may fit there before the pile takes it.
+    print(f"found room all the same: {', '.join(file for file in CHOICES.values() if file in changed and file not in written) or 'none'}", flush=True)
     return [wrong for wrong, right in {
         "nobody came to the end of the walk": any(line.startswith("END") for line in said),
         "Hoje doesn't say that there is no room": told,
         "Hoje still says it with room again": gone,
-        **{f"what was changed by {way} wasn't written afterwards": file in written for way, file in CHOICES.items()},
+        **{f"what was changed by {way} was never written": file in changed for way, file in CHOICES.items()},
     }.items() if not right] + [line for line in said if line.startswith(("NOT PRESSED", "CLOSED"))]
 
 
