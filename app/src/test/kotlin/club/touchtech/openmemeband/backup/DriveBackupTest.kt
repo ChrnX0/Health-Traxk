@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.backup.DriveBackup.Cause
 import club.touchtech.openmemeband.data.KeyVault
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.LaidOut
 import club.touchtech.openmemeband.health.LocalRecords
 import club.touchtech.openmemeband.health.RecordKind
 import club.touchtech.openmemeband.health.RecordTime
@@ -864,5 +865,38 @@ class DriveBackupTest : RealApp() {
         const val ASKED = "drive-backup-asked"
         const val PASSWORD = "a passphrase of the tests"
         const val ANOTHER = "another passphrase of theirs"
+    }
+
+    /** A history of some days, copied, and then one of its pages is damaged. The daily check finds it. */
+    private fun copiedAndThenDamaged() {
+        val store = app.features.health.store
+        store.putMinutes(0, List(5_000) { MinuteSample(1_790_000_100L + it * 60, heartRate = 60 + it % 7) })
+        turnedOn(copiedMinutesAgo = null)
+        assertTrue(upload(Cause.ASKED))
+        LaidOut(store).run { damage(rows("minutes").keys.elementAt(4)) }
+        assertFalse(store.check())
+        assertTrue(store.counts("minutes").values.single() in 4_000..4_999)
+    }
+
+    @Test
+    fun `a history that lost something leaves alone the copy that still has it`() {
+        copiedAndThenDamaged()
+        val whole = pretend.files.getValue("new0")
+        nextDay()
+        assertTrue(upload(Cause.NEW_DATA))
+        assertEquals(listOf("new0", "new1"), pretend.files.keys.toList())
+        assertTrue("the only copy with the whole history is gone", whole.contentEquals(pretend.files.getValue("new0")))
+        nextDay()
+        assertTrue(upload(Cause.NEW_DATA))
+        assertEquals("one more every day", listOf("new0", "new1"), pretend.files.keys.toList())
+    }
+
+    @Test
+    fun `the damaged file goes with what the user erases`() {
+        copiedAndThenDamaged()
+        val aside = File(app.features.health.store.readableDatabase.path + ".damaged")
+        assertTrue(aside.isDirectory)
+        drive.onErased()
+        assertFalse(aside.exists())
     }
 }

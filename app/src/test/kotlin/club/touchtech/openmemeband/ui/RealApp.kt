@@ -62,6 +62,7 @@ import club.touchtech.openmemeband.data.BandSettingsRepository
 import club.touchtech.openmemeband.data.DelayClock
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.endProcess
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.ThemeMode
@@ -149,6 +150,7 @@ abstract class RealApp {
     /** What nobody caught. On a phone each of them closes the app; here it would only be a line in the log. */
     private val crashes = CopyOnWriteArrayList<String>()
     private var handlerBefore: Thread.UncaughtExceptionHandler? = null
+    private var endBefore = endProcess
 
     /** The report of a test that failed has what the app wrote down as well: the screen it ended on seldom tells why. */
     @get:Rule
@@ -160,6 +162,9 @@ abstract class RealApp {
     fun watchForCrashes() {
         handlerBefore = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error -> crashes += "${thread.name}: ${error.stackTraceToString()}" }
+        // An app that ends itself would take the tests that are left with it, and the build would call that a success.
+        endBefore = endProcess
+        endProcess = { crashes += "it ended itself: ${Throwable().stackTraceToString()}" }
     }
 
     /**
@@ -310,6 +315,7 @@ abstract class RealApp {
         // see the settings go back before its eyes, as a change of the user's.
         leaveNothing()
         Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
+        endProcess = endBefore
         val bands = SimulatedBand.made.toList()
         SimulatedBand.made.clear()
         assertTrue("the app would have closed: ${crashes.joinToString("\n")}", crashes.isEmpty())
