@@ -16,6 +16,8 @@ import club.touchtech.openmemeband.protocol.activity.StrengthSummary
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.saidAsOne
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.formatMinutes
+import kotlin.math.roundToInt
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.band.locale
 import java.text.NumberFormat
@@ -37,7 +39,7 @@ internal fun SessionSummary(summary: StrengthSummary) {
             ).joinToString("\u00A0· "),
             style = Omb.text.body, color = c.text,
         )
-        summary.seconds?.let { Text(stringResource(R.string.summary_time, clock(it.toInt())), style = Omb.text.rowSub, color = c.textSecondary) }
+        summary.seconds?.let { Text(stringResource(R.string.summary_time, formatMinutes((it / 60.0).roundToInt())), style = Omb.text.rowSub, color = c.textSecondary) }
         summary.records.forEach { (exercise, took) ->
             Text(stringResource(R.string.summary_record, exercise, names(took)), style = Omb.text.rowSub, color = c.text)
         }
