@@ -287,11 +287,10 @@ private fun Notes(model: OmronModel, proven: Boolean) {
     Explain(*notes.map { stringResource(it) }.toTypedArray(), label = stringResource(R.string.ux_how_it_works), modifier = Modifier.onPage())
 }
 
-/** Last, as after years of them nobody would get to what comes after. */
+/** Last, as after years of them nobody would get to what comes after. With more than one month their names are the titles. */
 private fun LazyListScope.measured(months: Map<YearMonth, List<OwnReading<OmronReading>>>, onOpen: (OwnReading<OmronReading>) -> Unit) {
-    if (months.isNotEmpty()) card("measured") { SectionTitle(stringResource(R.string.omron_measured)) }
     months.forEach { (month, readings) ->
-        if (months.size > 1) card("$month") { SectionTitle(monthName(month.atDay(1))) }
+        card("$month") { SectionTitle(if (months.size > 1) monthName(month.atDay(1)) else stringResource(R.string.omron_measured)) }
         rowItems(readings, key = { "reading-${it.id}" }, gap = CARD_GAP) { own ->
             FigureRow(own.moment(), own.reading.beside(), own.reading.figure(), onClick = { onOpen(own) })
         }
