@@ -60,7 +60,7 @@ class SignalPagesTest : InTheMorning() {
         for (back in 0L..20) day(back)
         day(0, bpm = 66)
         open()
-        val usual = usual("Repouso")
+        val usual = usual("Frequência em repouso")
         go(Route.MetricDetail(Metric.HEART_RATE))
         assertWritten("Acima do seu normal: $usual")
         tap("Dia anterior")
@@ -74,10 +74,10 @@ class SignalPagesTest : InTheMorning() {
         SleepDiaryStore.save(app, today.toEpochDay() - 3, SleepDiaryStore.Entry(factors = setOf(SleepDiaryStore.Factor.ILLNESS.key)))
         open()
         go(Route.MetricDetail(Metric.HEART_RATE))
-        val chart = said("Coração em repouso: ", "seu normal")
-        assertEquals("Coração em repouso: 50 bpm", chart.substringBefore(". "))
+        val chart = said("Frequência em repouso: ", "seu normal")
+        assertEquals("Frequência em repouso: 50 bpm", chart.substringBefore(". "))
         assertEquals(listOf("50 bpm", "51 bpm", "53 bpm · não conta"), listOf(0, 1, 3).map { back -> touched(chart, (20.5f - back) / 21)?.substringAfter(" · ") })
-        explain("Coração em repouso")
+        explain("Frequência em repouso")
         assertSees("A faixa de cada dia vem das 6 semanas antes dele, sem os dias que você marcou como atípicos.")
         assertSees("Os pontos vazados são noites que não contam para a faixa.")
     }
@@ -91,7 +91,7 @@ class SignalPagesTest : InTheMorning() {
         tap("Semana")
         assertSees("Por dia")
         assertGone("seu normal")
-        assertGone("Coração em repouso, dia a dia")
+        assertGone("Frequência em repouso, dia a dia")
     }
 
     @Test
@@ -105,8 +105,8 @@ class SignalPagesTest : InTheMorning() {
         tap("Semana anterior")
         assertSees("Fora do seu normal em 2 de 7 dias")
         val within = "52 bpm · No seu normal"
-        assertEquals(listOf(within, within, "66 bpm · Acima do seu normal", within, within, "40 bpm · Abaixo do seu normal", within), days("Coração em repouso, dia a dia"))
-        assertEquals("the days out, in the colour that says so", 2, spots("Coração em repouso, dia a dia", colour("Fora do seu normal em 2 de 7 dias")))
+        assertEquals(listOf(within, within, "66 bpm · Acima do seu normal", within, within, "40 bpm · Abaixo do seu normal", within), days("Frequência em repouso, dia a dia"))
+        assertEquals("the days out, in the colour that says so", 2, spots("Frequência em repouso, dia a dia", colour("Fora do seu normal em 2 de 7 dias")))
         day(week.plusDays(3), bpm = 65)
         assertSees("Fora do seu normal em 3 de 7 dias")
     }
@@ -161,7 +161,7 @@ class SignalPagesTest : InTheMorning() {
         day(0, oxygen = 87)
         store.putMinutes(ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds, listOf("01:00" to 88, "02:00" to 86, "03:00" to 95, "08:00" to 84).map { (at, read) -> MinuteSample(at(at), spo2 = read) })
         open()
-        val usual = usual("SpO₂")
+        val usual = usual("Oxigênio no sangue")
         go(Route.MetricDetail(Metric.SPO2))
         assertWritten("Abaixo do seu normal: $usual")
         assertEquals("Durante o sono: 87%", said("Durante o sono: ", "seu normal").substringBefore(". "))

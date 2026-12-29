@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -46,6 +47,17 @@ class MiFitnessExportTest {
         assertEquals(listOf(mapOf("c" to "d\"e"), null, true), v["b"])
         assertEquals(-20.0, v["f"])
         assertNull(Json.obj("not json"))
+    }
+
+    @Test
+    fun `json written is read back the same`() {
+        val value = mapOf("id" to 2, "far" to 1_767_400_000_000L, "half" to 0.5, "yes" to true, "none" to null, "list" to listOf("a", listOf<Any>()), "of" to mapOf("x" to "y"))
+        val text = Json.text(value)
+        assertEquals("""{"id":2,"far":1767400000000,"half":0.5,"yes":true,"none":null,"list":["a",[]],"of":{"x":"y"}}""", text)
+        val odd = "a \"quoted\" \\ back\nslash \u0001 é €"
+        assertEquals(mapOf("k\"" to odd), Json.obj(Json.text(mapOf("k\"" to odd))))
+        assertFailsWith<IllegalArgumentException> { Json.text(Double.NaN) }
+        assertFailsWith<IllegalArgumentException> { Json.text(StringBuilder()) }
     }
 
     @Test

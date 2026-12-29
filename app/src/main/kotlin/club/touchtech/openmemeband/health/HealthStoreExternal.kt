@@ -156,6 +156,10 @@ internal fun HealthStore.newestExternal(until: Long): Map<String, ExternalRow> =
     "SELECT kind, MAX(start) FROM external_records WHERE start <= ? GROUP BY kind", arrayOf(until.toString()),
 ).use { c -> c.map { it.getString(0) to it.getLong(1) } }.mapNotNull { (kind, start) -> external(kind, start, start + 1, 1).firstOrNull()?.let { kind to it } }.toMap()
 
+/** Since when other apps have told of anything, Unix seconds. */
+internal fun HealthStore.earliestExternal(): Long? = readableDatabase.rawQuery("SELECT MIN(start) FROM external_records", null)
+    .use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
+
 /** When [app] last measured something of one of the [kinds] that is here, Unix seconds. */
 internal fun HealthStore.newestFrom(app: String, kinds: List<String>): Long? = readableDatabase.rawQuery(
     "SELECT MAX(start) FROM external_records WHERE kind IN (${kinds.joinToString { "?" }}) AND app = ?", (kinds + app).toTypedArray(),

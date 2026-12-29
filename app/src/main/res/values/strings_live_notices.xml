@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Live notifications: those that change in place, as an order on its way. -->
+<resources>
+    <!-- Beside what the notification says: "Pasta · until 14:05". -->
+    <string name="live_until">until %1$s</string>
+    <string name="live_since">since %1$s</string>
+</resources>

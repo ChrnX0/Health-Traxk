@@ -98,6 +98,8 @@ import club.touchtech.openmemeband.ui.ribbon.RibbonLegend
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.update.UpdateCard
+import club.touchtech.openmemeband.updater
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -189,12 +191,14 @@ internal fun NewTodayTab(
     val modes = modesToday()
     val mending by HealthStore.get(context).damaged.state.collectAsStateWithLifecycle()
     val unsaved by Unsaved.state.collectAsStateWithLifecycle(null)
+    val tellsOfUpdate by context.updater.showsCard.collectAsStateWithLifecycle()
     TabScreen {
         item(key = "date") {
             DateRow(asked, today, battery, connected, onDay = health::showDay, onPick = { picking = true }) { navigator.select(Tab.BAND) }
         }
         unsaved?.let { state -> item(key = "unsaved") { UnsavedCard(state) } }
         mending?.let { state -> item(key = "history") { HistoryCard(state) } }
+        if (tellsOfUpdate) item(key = "update") { UpdateCard { navigator.push(Route.SettingsSub(SettingsPage.UPDATES)) } }
         if (newHrvScale == true) item(key = "hrvScale") { NewHrvScaleCard(onExplain = { sheet = TodaySheet.HRV }, vm::closeNewHrvScale) }
         // Without the band the first thing to know is that what follows may be old.
         if (!connected) item(key = "sync") { syncCard() }
@@ -303,7 +307,11 @@ internal fun NewTodayTab(
         // Each row by itself, made as it comes into sight: all of them at once held the list up while it scrolled.
         if (empty) item(key = "empty") { data?.value?.let { EmptyDay(it) } } else tiles.forEach { row ->
             item(key = "cards ${row.first()}") {
-                data?.value?.let { TileRow(row, TileData(it, extras, dayLive(), counted.value, isToday, vm.target(GoalKind.STANDING), light)) }
+                data?.value?.let {
+                    // The rings at the head of the day already show these: the tiles don't say them a second time.
+                    val told = ToldAbove(steps(), extras?.inputs?.sleepMin, extras?.nightScore?.value)
+                    TileRow(row, TileData(it, extras, dayLive(), counted.value, isToday, vm.target(GoalKind.STANDING), light, told))
+                }
             }
         }
         if (isToday) item(key = "notes") {
@@ -568,17 +576,6 @@ private fun whyText(h: TodayStory.Headline, page: TodayPage, extras: DayExtras?,
         else -> stoodOut(page.vitals, page.stages)?.first ?: steps?.let { stringResource(R.string.day_steps, formatInt(it)) }
     }
 }
-
-internal val NightMetric.title: Int
-    get() = when (this) {
-        NightMetric.RESTING_HR -> R.string.day_metric_resting
-        NightMetric.HRV -> R.string.day_metric_hrv
-        NightMetric.SPO2 -> R.string.day_metric_oxygen
-        NightMetric.BREATHING -> R.string.day_metric_breathing
-        NightMetric.SLEEP_MINUTES -> R.string.day_metric_sleep
-    }
-
-internal val NIGHT_ORDER = listOf(NightMetric.SLEEP_MINUTES, NightMetric.RESTING_HR, NightMetric.HRV, NightMetric.BREATHING, NightMetric.SPO2)
 
 @Composable
 internal fun RangeBar(value: Double, low: Double, high: Double, color: Color, inside: Boolean = value in low..high) {

@@ -91,6 +91,22 @@ class NavigatorTest {
     }
 
     @Test
+    fun `a page that is done gives way to the one it was opened for`() {
+        val navigator = Navigator()
+        // From its notification there is nothing below it.
+        navigator.push(Route.WalkRun)
+        // Asked for twice: the page on its way out is still composed.
+        repeat(2) { navigator.giveWay(Route.WalkRun, Route.WalkTest) }
+        assertEquals(listOf<Route>(Route.WalkTest), navigator.stack.toList())
+        navigator.push(Route.WalkRun)
+        navigator.giveWay(Route.WalkRun, Route.WalkTest)
+        assertEquals(listOf<Route>(Route.WalkTest), navigator.stack.toList(), "not the same page twice")
+        navigator.push(Route.HomeTests)
+        navigator.giveWay(Route.WalkRun, Route.WalkTest)
+        assertEquals(listOf<Route>(Route.WalkTest, Route.HomeTests), navigator.stack.toList(), "what is on top now is left alone")
+    }
+
+    @Test
     fun `only the page just below comes back, so none in between is lost`() {
         val navigator = Navigator()
         val recording = Route.NightRecording("5f")

@@ -83,8 +83,8 @@ vo2|tall|route:Vo2Max>wait:1500>Como é calculado
 vo2-escuro|tall night|route:Vo2Max>wait:1500
 vo2-grande|tall big|route:Vo2Max>wait:1500>Como é calculado
 cpap-fora|tall|route:Cpap>Como funciona
-cpap-entrar||route:Cpap>Entrar na conta do myAir>wait:3000
-cpap-entrar-escuro|typing night|route:Cpap>Entrar na conta do myAir>wait:3000
+cpap-entrar||route:Cpap>Entrar no myAir>wait:3000
+cpap-entrar-escuro|typing night|route:Cpap>Entrar no myAir>wait:3000
 cpap|tall|cpap>route:Cpap>wait:3000
 cpap-escuro|tall night|cpap>route:Cpap>wait:3000
 cpap-grande|tall big|cpap>route:Cpap>wait:3000
@@ -173,3 +173,36 @@ tv-recusa|tall|tvs:refuses>route:TvRemote>wait:6000
 tv-sem-wifi|tall night|tvs:nowifi>route:TvRemote>wait:3000
 tv-remover||tvs>route:TvRemote>wait:3000>Remover Sala de estar
 busca-tv|band|tab:BAND>type:Buscar qualquer ajuste=controle remoto
+equilibrio-nada|tall|route:BalanceTest>Como é calculado
+equilibrio|tall|stood>route:BalanceTest
+equilibrio-escuro|tall night|age:58>stood>route:BalanceTest>Como é calculado
+equilibrio-grande|tall big narrow|age:58>stood>route:BalanceTest
+caminhada-nada|tall|route:WalkTest>Como é calculado
+caminhada|tall|age:56>walked>route:WalkTest
+caminhada-escuro|tall night|age:56>walked>route:WalkTest>Como é calculado
+caminhada-grande|tall big narrow|age:56>walked>route:WalkTest
+caminhada-uma|tall|age:56>walked>route:WalkTest>Ontem, 09:03
+mexe-sem-nada|tall|route:HeartMovers>wait:3000>Como funciona
+mexe|tall|moments>route:HeartMovers>wait:6000
+mexe-escuro|tall night|route:HeartMovers>wait:3000>Mostrar mais>Como funciona
+mexe-grande|tall big|route:HeartMovers>wait:3000
+mexe-tudo|tall|route:HeartMoversAll>wait:3000
+mexe-tudo-escuro|tall night|route:HeartMoversAll>wait:3000
+mexe-tudo-grande|tall big|route:HeartMoversAll>wait:3000
+mexe-reuniao|tall|route:HeartMover:MEETING:diretoria>wait:3000
+mexe-reuniao-escuro|tall night|route:HeartMover:MEETING:diretoria>wait:3000>pick:depois do começo
+mexe-reuniao-grande|tall big|route:HeartMover:MEETING:diretoria>wait:3000
+mexe-musica|tall|route:HeartMover:ARTIST:marisa monte>wait:3000
+mexe-lugar|tall night|route:HeartMover:PLACE:3>wait:3000>shot:pagina>Dar um nome a este lugar
+mexe-sem-resposta|tall|route:HeartMover:WROTE:bia>wait:3000
+atualizar|narrow|update
+atualizar-escuro|narrow night|update:43
+atualizar-grande|narrow big|update:no_room
+atualizar-espera|narrow night|update:workout
+atualizar-permissao|narrow night|update>Atualizar
+atualizar-pagina|tall narrow|update>route:Settings:UPDATES
+atualizar-pagina-escuro|tall narrow night|update:43>route:Settings:UPDATES
+atualizar-pagina-grande|tall narrow big|update:unverified>route:Settings:UPDATES
+atualizar-pagina-cheio|tall narrow night|update:no_room>route:Settings:UPDATES
+atualizado|tall narrow|updated>route:Settings:UPDATES
+atualizado-escuro|tall narrow night|updated>route:Settings:UPDATES

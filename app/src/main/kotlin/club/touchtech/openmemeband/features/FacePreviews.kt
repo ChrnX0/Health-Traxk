@@ -2,6 +2,9 @@ package club.touchtech.openmemeband.features
 
 import android.content.Context
 import android.graphics.Bitmap
+import club.touchtech.openmemeband.data.drawn
+import club.touchtech.openmemeband.data.orNothing
+import club.touchtech.openmemeband.data.withFolder
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandFilesFormat
 import club.touchtech.openmemeband.protocol.features.FaceImage
@@ -111,7 +114,7 @@ class FacePreviews(context: Context, scope: CoroutineScope) {
         }
         val list = JSONArray()
         choices.forEach { list.put(JSONObject().put("name", it.style.name).put("colours", JSONArray(it.style.colours))) }
-        if (write(styleDir, "$id.json") { it.write(list.toString().toByteArray()) } == null) return
+        if (write(styleDir, "$id.json") { it.writeText(list.toString()) } == null) return
         LogBook.i("Face file has ${choices.size} styles, ${choices.count { it.picture != null }} with a picture")
         _styles.update { it + (id to choices) }
     }
@@ -139,7 +142,7 @@ class FacePreviews(context: Context, scope: CoroutineScope) {
     fun saveAppIcon(packageName: String, rpk: ByteArray): Boolean {
         if (!isPackage(packageName)) return false
         val png = BandFilesFormat.appIcon(rpk) ?: return false
-        val file = write(appDir, "$packageName.png") { it.write(png) } ?: return false
+        val file = write(appDir, "$packageName.png") { it.writeBytes(png) } ?: return false
         _apps.update { it + (packageName to Picture(file)) }
         return true
     }
@@ -156,13 +159,11 @@ class FacePreviews(context: Context, scope: CoroutineScope) {
 
     private fun draw(dir: File, key: String, image: FaceImage): File? {
         val bitmap = Bitmap.createBitmap(image.argb, image.width, image.height, Bitmap.Config.ARGB_8888)
-        return write(dir, "$key.png") { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.also { bitmap.recycle() }
+        return write(dir, "$key.png") { file -> file.drawn { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }.also { bitmap.recycle() }
     }
 
-    private inline fun write(dir: File, name: String, body: (java.io.OutputStream) -> Unit): File? = runCatching {
-        dir.mkdirs()
-        val tmp = File(dir, "$name.tmp")
-        tmp.outputStream().use(body)
+    private inline fun write(dir: File, name: String, body: (File) -> Unit): File? = runCatching {
+        val tmp = File(dir, "$name.tmp").withFolder().orNothing(body)
         val out = File(dir, name)
         if (!tmp.renameTo(out)) {
             out.delete()

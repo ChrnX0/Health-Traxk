@@ -294,6 +294,19 @@ class NotificationForwarderTest {
         assertEquals("a repost is no news", 1, link.sent.size)
     }
 
+    /** Android may begin to tell the app anew right then, and it looks at all that is there. */
+    @Test
+    fun `what was sent to a band already gone goes again though the app looked at the shade meanwhile`() = runTest {
+        val forwarder = forwarder()
+        val message = posted("into the void")
+        link.gone = true
+        forwarder.onPosted(message)
+        forwarder.catchUp(forwarder.sawUntil()) { listOf(message) }
+        out()
+        back(forwarder)
+        assertEquals(listOf("into the void"), link.sent.map(::textOf))
+    }
+
     @Test
     fun `a text that came and went out of reach isn't told late`() = runTest {
         val forwarder = forwarder()
@@ -337,6 +350,50 @@ class NotificationForwarderTest {
         forwarder.onPosted(next)
         forwarder.catchUp(since) { listOf(unseen, next) }
         assertEquals(listOf("seen", "next", "unseen"), link.sent.filterIndexed { i, _ -> link.commands[i] == "7/0" }.map(::textOf))
+    }
+
+    /** Android can close the app at any moment, also between that message and the look. */
+    @Test
+    fun `nor when the app is closed before it looked`() = runTest {
+        val now = System.currentTimeMillis()
+        val closed = forwarder()
+        closed.onPosted(posted("seen", at = now - 3_000))
+        val unseen = posted("unseen", id = 2, at = now - 2_000)
+        val next = posted("next", id = 3, at = now - 1_000)
+        closed.sawUntil()
+        closed.onPosted(next)
+        val forwarder = forwarder()
+        forwarder.catchUp(forwarder.sawUntil()) { listOf(unseen, next) }
+        assertEquals(listOf("seen", "next", "unseen"), link.sent.filterIndexed { i, _ -> link.commands[i] == "7/0" }.map(::textOf))
+    }
+
+    /** What is on the phone the first time that the app may look is none of the band's business, and what comes from then on is. */
+    @Test
+    fun `closed before it looked for the first time it still knows since when it could`() = runTest {
+        val before = posted("before", at = System.currentTimeMillis() - 1_000)
+        forwarder().sawUntil()
+        val after = posted("after", id = 2, at = System.currentTimeMillis() + 1)
+        val forwarder = forwarder()
+        Thread.sleep(3)
+        forwarder.catchUp(forwarder.sawUntil()) { listOf(before, after) }
+        assertEquals(listOf("after"), link.sent.map(::textOf))
+    }
+
+    /** The rules had their say when it came. */
+    @Test
+    fun `what a rule held back doesn't come after a restart either`() = runTest {
+        val now = System.currentTimeMillis()
+        val closed = forwarder()
+        val seen = posted("seen", at = now - 3_000)
+        closed.onPosted(seen)
+        closed.catchUp(closed.sawUntil()) { listOf(seen) }
+        lets = { false }
+        val held = posted("held", id = 2, at = now - 1_000)
+        closed.onPosted(held)
+        lets = { true }
+        val forwarder = forwarder()
+        forwarder.catchUp(forwarder.sawUntil()) { listOf(seen, held) }
+        assertEquals(listOf("seen"), link.sent.map(::textOf))
     }
 
     /** Android can close the app right after a few messages and start it again, and the band tells them apart only by their numbers. */

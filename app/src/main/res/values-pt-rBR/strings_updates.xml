@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_section">Atualizações</string>
+    <string name="upd_row_title">Health-Traxk %1$d</string>
+    <string name="upd_version">Versão\u00A0%1$d</string>
+
+    <string name="upd_look">Procurar</string>
+    <string name="upd_looking">Procurando uma versão mais nova…</string>
+    <string name="upd_never_looked">Ainda não procurou uma mais nova</string>
+    <string name="upd_is_newest">É a mais nova. Última procura: %1$s.</string>
+    <string name="upd_there_is_newer">Há uma mais nova. Última procura: %1$s.</string>
+    <string name="upd_no_answer">O GitHub não respondeu. Confira a internet do celular.</string>
+    <string name="upd_daily">Procurar uma vez por dia</string>
+    <string name="upd_daily_sub">O app pergunta ao GitHub qual é a versão mais nova. Nada sobre você ou sua pulseira vai junto.</string>
+
+    <string name="upd_row_newest">É a versão mais nova</string>
+    <string name="upd_row_available">Versão\u00A0%1$d disponível</string>
+    <string name="upd_row_downloading">Baixando a nova versão, %1$d%%</string>
+    <string name="upd_row_no_answer">O GitHub não respondeu</string>
+
+    <string name="upd_new">Nova versão do app</string>
+    <plurals name="upd_more">
+        <item quantity="one">E mais %1$d\u00A0mudança</item>
+        <item quantity="many">E mais %1$d\u00A0mudanças</item>
+        <item quantity="other">E mais %1$d\u00A0mudanças</item>
+    </plurals>
+    <string name="upd_changes">O que muda</string>
+    <string name="upd_size">%1$s para baixar</string>
+    <string name="upd_update">Atualizar</string>
+    <string name="upd_hide">Ocultar até a próxima versão</string>
+    <string name="upd_downloading">Baixando a nova versão</string>
+    <string name="upd_progress">%1$d%% de %2$s</string>
+    <string name="upd_cancel">Cancelar o download</string>
+    <string name="upd_installing">Instalando a nova versão</string>
+    <string name="upd_installing_sub">O app fecha por alguns segundos. Seus dados ficam.</string>
+    <string name="upd_held_workout">Há um treino em andamento. Atualize quando ele terminar.</string>
+    <string name="upd_held_walk">Há um teste de caminhada em andamento. Atualize quando ele terminar.</string>
+    <string name="upd_held_listening">A escuta da noite está ligada. Atualize quando ela terminar.</string>
+    <string name="upd_held_sending">Há um arquivo indo para a pulseira. Atualize quando ele chegar.</string>
+    <string name="upd_failed">Não deu para atualizar</string>
+    <string name="upd_no_room">O celular está sem espaço. Libere um pouco e tente de novo.</string>
+    <string name="upd_wrong_file">O que chegou não é o arquivo publicado. Ele foi apagado.</string>
+    <string name="upd_refused">O Android não deixou o app instalar</string>
+    <string name="upd_unverified">O Android não conseguiu confirmar quem faz o app. Tente baixar pelo navegador.</string>
+    <string name="upd_retry">Tentar de novo</string>
+    <string name="upd_browser">Baixar pelo navegador</string>
+    <string name="upd_arrived">O que veio na última atualização</string>
+    <string name="upd_note">Ao atualizar, o app fecha por alguns segundos, e depois a pulseira reconecta sozinha. Seus dados e ajustes ficam.</string>
+
+    <string name="upd_done">App atualizado</string>
+    <string name="upd_done_open">Toque para abrir</string>
+
+    <string name="upd_perm_eyebrow">Necessário para atualizar</string>
+    <string name="upd_perm_title">Permitir a instalação de atualizações</string>
+    <string name="upd_perm_body">O Android só deixa um app instalar as próprias atualizações depois que você permite. Basta uma vez.</string>
+    <string name="upd_perm_why1">Baixar novas versões dos lançamentos do projeto no GitHub</string>
+    <string name="upd_perm_why2">Instalar cada uma quando você toca em Atualizar, sem procurar o arquivo</string>
+    <string name="upd_perm_privacy">O Android só instala uma atualização assinada com a mesma chave deste app.</string>
+    <string name="upd_perm_allow">Abrir configurações</string>
+</resources>

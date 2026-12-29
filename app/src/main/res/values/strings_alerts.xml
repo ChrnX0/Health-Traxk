@@ -30,6 +30,8 @@
     <string name="alerts_on_screen">On the band’s screen</string>
     <string name="alerts_emoji_names">Emojis by name</string>
     <string name="alerts_emoji_names_sub">The band has a drawing for only 100 emojis. The others go as [cake].</string>
+    <string name="alerts_live_notices">Live notifications</string>
+    <string name="alerts_live_notices_sub">Deliveries, downloads and scores on one card that changes without a buzz</string>
     <string name="alerts_emoji_names_off_sub">The band has a drawing for only 100 emojis. The others are left out.</string>
     <!-- Shown on the wrist in the place of the message; %1$s is the name of this page -->
     <string name="alerts_codes_on_band">Android hid this text. To see codes here, open %1$s in the app.</string>

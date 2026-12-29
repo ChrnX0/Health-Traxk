@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.retainScope
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -68,11 +69,11 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.launch
 
-/** A card on the container colour with a title, as the sub-pages use. */
+/** A card on the container colour with a title, as the sub-pages use. It comes forward while a chart on it is held, as a card of a detail page does. */
 @Composable
 internal fun SettingsCard(title: String?, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
+        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (title != null) Text(title, Modifier.semantics { heading() }, style = Omb.text.cardTitle, color = Omb.colors.text)
@@ -289,6 +290,7 @@ private val RecordKind.label: Int
         RecordKind.WORKOUTS -> R.string.traxk_delete_cat_workouts
         RecordKind.OMRON -> R.string.traxk_delete_cat_omron
         RecordKind.DIARY -> R.string.traxk_delete_cat_diary
+        RecordKind.MOMENTS -> R.string.movers_delete_kind
         RecordKind.CONNECTIONS -> R.string.traxk_delete_cat_conn
     }
 
@@ -335,11 +337,14 @@ private fun GranularDeleteCard(health: HealthViewModel) {
                 stringResource(
                     when {
                         picked.kind == RecordKind.OMRON -> R.string.omron_delete_warning
+                        picked.kind == RecordKind.MOMENTS -> R.string.movers_delete_warning
                         offersThere -> R.string.traxk_delete_choice_warning
                         else -> R.string.traxk_delete_confirm_warning
                     },
                 ),
-                if (picked.count.cpap > 0) stringResource(R.string.cpap_with_sleep_deleted) else null,
+                listOfNotNull(
+                    R.string.cpap_with_sleep_deleted.takeIf { picked.count.cpap > 0 }, R.string.sounds_with_sleep_deleted.takeIf { picked.count.listened > 0 },
+                ).map { stringResource(it) }.joinToString(" ").ifEmpty { null },
                 about = chosen.joinToString("\u00A0· "),
             )
             if (offersThere) RowGroup {

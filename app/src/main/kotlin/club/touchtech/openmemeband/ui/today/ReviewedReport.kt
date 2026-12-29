@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,6 +21,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.isNoRoom
 import club.touchtech.openmemeband.health.HealthReportPdf
 import club.touchtech.openmemeband.health.Report
 import club.touchtech.openmemeband.ui.components.SheetFoot
@@ -39,19 +41,26 @@ internal fun ColumnScope.ReviewedReport(report: Report, onEdit: () -> Unit) {
     val context = LocalContext.current
     val scope = retainScope()
     var sharing by retain { mutableStateOf(false) }
-    var error by retain { mutableStateOf(false) }
+    @StringRes var error by retain { mutableStateOf<Int?>(null) }
     Text(stringResource(R.string.phase9_report_preview), style = Omb.text.cardTitle, color = Omb.colors.text)
     SettingsCard(null) { ReportText(report) }
     if (report.parts.any { part -> part.lines.any { it.drawing != null } }) BodyNote(stringResource(R.string.ov_rep_drawn))
-    if (error) BodyNote(stringResource(R.string.phase9_report_error), error = true)
+    error?.let { BodyNote(stringResource(it), error = true) }
     val guardExport = rememberSensitiveExport()
     SheetFoot(stringResource(R.string.phase9_report_share), {
         guardExport {
             sharing = true
-            error = false
+            error = null
             scope.launch {
-                try { HealthReportPdf.share(context.applicationContext, report) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { error = true }
-                finally { sharing = false }
+                try {
+                    HealthReportPdf.share(context.applicationContext, report)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    error = if (failure.isNoRoom()) R.string.no_room_to_export else R.string.phase9_report_error
+                } finally {
+                    sharing = false
+                }
             }
         }
     }, enabled = !sharing) {

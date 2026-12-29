@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The night's sounds: snores, coughs, voices and noises, heard by the phone's own microphone. -->
+<resources>
+    <string name="sounds_title">Night sounds</string>
+
+    <!-- Notifications -->
+    <string name="sounds_channel">While the phone listens to the night, and how it went</string>
+    <string name="sounds_listening">Listening to the night</string>
+    <string name="sounds_listening_sub">Since %1$s. The sound isn’t kept.</string>
+    <string name="sounds_stop_short">Stop</string>
+    <string name="sounds_over_up">Your night was heard</string>
+    <string name="sounds_over_early">Stopped listening</string>
+    <string name="sounds_over_long">12\u00A0hours went by.</string>
+    <string name="sounds_over_battery">The battery got down to %1$d%%.</string>
+    <string name="sounds_over_microphone">The app was left without the microphone.</string>
+    <string name="sounds_over_cut">Android closed the app.</string>
+    <string name="sounds_told">From %1$s to %2$s: %3$s of snoring.</string>
+    <string name="sounds_told_none">From %1$s to %2$s: no snoring.</string>
+    <string name="sounds_again">Listen again</string>
+    <string name="sounds_refused">No microphone</string>
+    <string name="sounds_refused_sub">Tap to let the app use it, and begin again.</string>
+
+    <!-- Data page -->
+    <string name="sounds_with_sleep_deleted">The snoring, coughs and noises that the phone heard at night are deleted too.</string>
+
+    <!-- Páginas -->
+    <string name="sounds_kind_snore">Snoring</string>
+    <string name="sounds_kind_cough">Cough</string>
+    <string name="sounds_kind_voice">Voice</string>
+    <string name="sounds_kind_noise">Noise</string>
+    <string name="sounds_dog">Dog</string>
+    <string name="sounds_cat">Cat</string>
+    <string name="sounds_traffic">Traffic</string>
+    <string name="sounds_rooster">Rooster</string>
+    <string name="sounds_siren">Siren</string>
+    <string name="sounds_ring">Ringing or alarm</string>
+    <string name="sounds_boom">Bang</string>
+    <string name="sounds_rain">Rain</string>
+    <string name="sounds_cry">Crying</string>
+    <string name="sounds_water">Water</string>
+    <string name="sounds_knock">Knock</string>
+    <string name="sounds_music">Music</string>
+    <string name="sounds_intro">The phone listens to the night and notes snoring, coughs, voices and noises, with their time and loudness. The sound is never kept.</string>
+    <string name="sounds_tips">Leave the phone near the head of the bed, plugged in.</string>
+    <string name="sounds_start">Listen tonight</string>
+    <string name="sounds_stop">Stop listening</string>
+    <string name="sounds_stopping">Finishing…</string>
+    <string name="sounds_since">Listening since %1$s</string>
+    <string name="sounds_deaf">No sound comes in: another app has the microphone, or it is switched off on the phone.</string>
+    <string name="sounds_level">How loud it is now</string>
+    <string name="sounds_nights">Nights listened to</string>
+    <string name="sounds_heard">Time heard</string>
+    <string name="sounds_none_snored">No snoring</string>
+    <string name="sounds_row">%1$s heard, %2$s of snoring, coughs: %3$s</string>
+    <string name="sounds_row_quiet">%1$s heard, no snoring, coughs: %2$s</string>
+    <string name="sounds_share">Snoring in %1$d%% of the time heard</string>
+    <string name="sounds_cut">Listening stopped early: %1$s</string>
+    <string name="sounds_chart">Hour by hour</string>
+    <string name="sounds_lane_oxygen">Blood oxygen</string>
+    <string name="sounds_lane_pauses">Pauses</string>
+    <string name="sounds_lane_mask">Mask</string>
+    <string name="sounds_lane_sleep">Sleep</string>
+    <string name="sounds_quiet_slot">nothing to note</string>
+    <string name="sounds_unheard">not heard</string>
+    <string name="sounds_cpap_title">The CPAP was on</string>
+    <string name="sounds_cpap_body">Air leaking from the mask can sound like snoring, an alarm or a vehicle. Faint snoring may go unnoticed.</string>
+    <string name="sounds_loudest">Loudest sounds</string>
+    <string name="sounds_over_quiet">%1$d dB above the quiet of the room</string>
+    <string name="sounds_oxygen">Oxygen: %1$s%% while snoring, %2$s%% the rest of the time</string>
+    <string name="sounds_woke">Wake-ups: %1$d. Right after a sound: %2$d.</string>
+    <string name="sounds_gone">This night is no longer on the phone.</string>
+    <string name="sounds_note_study">Accuracy was measured on recordings from a study microphone, not from this phone.</string>
+    <string name="sounds_note_three">Snoring counts from three snores close together. One or two alone are left out.</string>
+    <string name="sounds_note_db">Loudness is compared with the quiet of the room, it is not a calibrated measure.</string>
+    <string name="sounds_note_doctor">This is not a test and does not say what you have. If snoring or coughing worries you, see a doctor.</string>
+    <string name="sounds_coughs">Coughs</string>
+    <string name="sounds_voices">Voices</string>
+    <string name="sounds_noises">Noises</string>
+    <string name="sounds_laugh">Laughter</string>
+    <string name="sounds_note_laugh">Only part of the laughs are noticed: about half in the test with recordings.</string>
+    <string name="hc_privacy_here_sounds">When you ask it to listen at night, the phone notes what kind of sound it heard, when and how loud. The sound itself is never kept or sent anywhere.</string>
+    <string name="hc_privacy_erase_sounds">What “%1$s” noted is erased together with the sleep records.</string>
+</resources>

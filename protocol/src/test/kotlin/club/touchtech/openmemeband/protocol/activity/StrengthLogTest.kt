@@ -533,4 +533,95 @@ class StrengthLogTest {
         assertEquals(1, alike(*warm, Entry(8, 60.0, 1003), Entry(8, 60.0, 1004), Entry(8, 60.0, 1005)), "nor when all are done")
         assertEquals(1, StrengthLog.alike(emptyList(), empty, "Row"))
     }
+
+    @Test
+    fun `whoever says that they are done ends the session at once`() {
+        val s = session(20_000, 20_060, 20_600)
+        val done = StrengthLog.finish(s, 20_700)
+        fun over(session: Session, training: Boolean = false) = StrengthLog.isOver(session, 20_000, 20_701, training = training)
+        assertEquals(listOf(false, true), listOf(over(s), over(done)))
+        assertEquals(true, over(done, training = true), "a workout that goes on is another one by then")
+        assertEquals(listOf(s, null), listOf(s, done).map { StrengthLog.underWay(listOf(it), 20_701) })
+        assertEquals(true, StrengthLog.mayGoOn(done, 20_000, 20_701, emptyList()), "it may have been a mistake")
+        assertEquals(s, StrengthLog.resume(done))
+        val again = StrengthLog.finish(StrengthLog.resume(done), 20_900)
+        assertEquals(true, StrengthLog.isOver(again, 20_000, 20_901, goesOn = 20_800), "whoever went on after all is done once they say so again")
+    }
+
+    @Test
+    fun `a set done after that goes on with the session`() {
+        val done = StrengthLog.finish(session(20_000, 20_060, 20_600), 20_700)
+        val more = StrengthLog.add(done, "Squat", Entry(8, 60.0, 20_900))
+        assertEquals(more, StrengthLog.underWay(listOf(more), 20_901))
+        assertEquals(false, StrengthLog.isOver(more, 20_000, 20_901))
+        val late = StrengthLog.add(done, "Squat", Entry(8, 60.0, 20_650, wrist = true))
+        assertEquals(true, StrengthLog.isOver(late, 20_000, 20_901), "one that was done before it only came late")
+        assertEquals(true, StrengthLog.isOver(StrengthLog.addLater(done, "Squat", Entry(8, 60.0, 0)), 20_000, 20_901), "and one written down later has no time")
+    }
+
+    @Test
+    fun `whoever ends a session isn't put back into the one before it`() {
+        val before = session(20_000, 20_060)
+        val last = session(20_300, 20_360, name = "Row")
+        assertEquals(last, StrengthLog.underWay(listOf(before, last), 20_400))
+        val done = StrengthLog.finish(last, 20_400)
+        assertNull(StrengthLog.underWay(listOf(before, done), 20_401))
+        assertNull(StrengthLog.ofPage(listOf(before, done), 20_401, 20_401), "what is noted next begins one of its own")
+        val more = StrengthLog.add(before, "Squat", Entry(8, 60.0, 20_500))
+        assertEquals(more, StrengthLog.underWay(listOf(more, done), 20_501), "unless somebody goes on with that one")
+    }
+
+    @Test
+    fun `a session ends though its last set stands a second ahead`() {
+        val s = StrengthLog.add(session(20_000, 20_060), "Squat", Entry(6, 60.0, 20_060))
+        assertEquals(true, StrengthLog.isOver(StrengthLog.finish(s, 20_060), 20_000, 20_061), "two that were noted in the same second")
+    }
+
+    @Test
+    fun `a page goes on being of the session that was ended on it`() {
+        val going = session(20_000, 20_060, 20_600)
+        val done = StrengthLog.finish(going, 20_700, start = 20_650)
+        assertEquals(done, StrengthLog.ofPage(listOf(done), 20_650, 20_701), "it was found there as the one under way, and that it isn't any more")
+        assertEquals(listOf(20_650L), StrengthLog.finish(StrengthLog.resume(done), 20_800, start = 20_650).starts)
+        assertEquals(emptyList(), StrengthLog.finish(going, 20_700).starts)
+    }
+
+    @Test
+    fun `a page stays with the session under way that was ended elsewhere since`() {
+        val done = StrengthLog.finish(session(20_000, 20_060, 20_600, wrist = true), 20_700)
+        assertEquals(done, StrengthLog.ofPage(listOf(done), 19_900, 20_701), "the wrist had begun it with the page open")
+        assertEquals(done, StrengthLog.ofPage(listOf(done), 20_650, 99_000), "however long ago that was")
+        assertNull(StrengthLog.ofPage(listOf(done), 20_700, 20_701), "it was over when this one was opened")
+        assertNull(StrengthLog.ofPage(listOf(done), 19_900, 20_701, alone = true), "a page of its own was never of that one")
+        val next = session(20_800, 20_860, name = "Row")
+        assertEquals(next, StrengthLog.ofPage(listOf(done, next), 20_650, 20_900), "another one goes on by now")
+        val last = StrengthLog.finish(next, 20_900)
+        assertEquals(last, StrengthLog.ofPage(listOf(last, done), 20_650, 20_901), "and it was of the last one")
+        assertEquals(listOf(20_650L), StrengthLog.ofPhone(listOf(done), 20_650, 20_800, over = true).starts, "what was forgotten goes there")
+    }
+
+    @Test
+    fun `a workout begun on the wrist after a session was ended is another session`() {
+        val done = StrengthLog.finish(session(20_000, 20_060, 20_600), 20_700)
+        assertEquals(Session("20800", 20_800, emptyList()), StrengthLog.ofWrist(listOf(done), 20_800, 20_900))
+        assertEquals(listOf(20_010L), StrengthLog.ofWrist(listOf(done), 20_010, 20_900).starts, "one that went on by then is of it, and so are its sets")
+    }
+
+    @Test
+    fun `two sessions joined are over only when both are`() {
+        val first = StrengthLog.finish(session(20_000, 20_060), 20_100)
+        val second = session(20_300, 20_360, name = "Row")
+        fun over(one: Session, other: Session) = StrengthLog.isOver(StrengthLog.join(one, other), 20_000, 20_500)
+        assertEquals(true, over(first, StrengthLog.finish(second, 20_400)))
+        assertEquals(false, over(first, second), "the last one goes on")
+        assertEquals(true, over(session(20_000, 20_060), StrengthLog.finish(second, 20_400)), "nothing came after it")
+    }
+
+    @Test
+    fun `a session that was ended stays so when the clock of the wrist is put right`() {
+        val wrist = StrengthLog.finish(session(5000, 5000, 5100, wrist = true), 5150)
+        assertEquals(true, StrengthLog.isOver(StrengthLog.shift(wrist, 5300, 300, all = true), 5300, 5500))
+        val more = StrengthLog.add(wrist, "Squat", Entry(8, 60.0, 5200, wrist = true))
+        assertEquals(false, StrengthLog.isOver(StrengthLog.shift(more, 5300, 300, all = true), 5300, 5600), "nor does it end one that went on")
+    }
 }

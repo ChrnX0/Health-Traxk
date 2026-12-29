@@ -74,6 +74,7 @@ class StrengthPlanTest {
         val closed = StrengthLog.addLater(training, "Rosca", StrengthLog.Entry(8, 20.0, now))
         assertEquals(emptyList(), plan(training).names())
         assertEquals(listOf("Supino", "Remada", "Rosca"), plan(closed).names())
+        assertEquals(listOf("Supino", "Remada"), plan(StrengthLog.finish(training, now)).names())
     }
 
     @Test

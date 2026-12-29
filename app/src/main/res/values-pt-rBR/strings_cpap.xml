@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- O CPAP: a conta do myAir de onde vêm as noites dele, e essas noites. -->
+<!-- O CPAP: as noites dele, e a conta do myAir de onde elas podem vir. O próprio aparelho está em strings_airsense.xml. -->
 <resources>
-    <string name="cpap_title">CPAP pelo myAir</string>
+    <string name="cpap_title">CPAP ResMed</string>
     <string name="cpap_row_again">Entre de novo para continuar</string>
-    <string name="control_words_cpap">ResMed AirSense myAir apneia do sono máscara aparelho respiração pausas eventos</string>
+    <string name="control_words_cpap">ResMed AirSense 11 myAir apneia do sono máscara vazamento aparelho respiração pausas eventos</string>
 
     <!-- Antes da primeira entrada -->
-    <string name="cpap_intro">As noites do seu CPAP da ResMed, aqui e na página do sono: quanto tempo você usou, a hora de cada pausa na respiração e quanto ar escapou da máscara. Sem cartão de memória: tudo vem da conta que você já usa no app myAir.</string>
+    <string name="cpap_intro">As noites do seu CPAP da ResMed, aqui e na página do sono: quanto tempo você usou, a hora de cada pausa na respiração e quanto ar escapou da máscara.</string>
+    <string name="cpap_way">Pela conta do myAir</string>
+    <string name="cpap_way_sub">Traz pela internet o resumo de cada noite, a hora de cada pausa e a nota da ResMed.</string>
     <string name="cpap_risk">O caminho não é oficial</string>
     <string name="cpap_risk_sub">Os termos da ResMed não preveem que outro app leia sua conta, e ela pode suspendê-la. Se o site dela mudar, isto para de funcionar.</string>
-    <string name="cpap_sign_in">Entrar na conta do myAir</string>
 
     <!-- A entrada na conta -->
     <string name="cpap_enter">Entrar no myAir</string>
@@ -60,23 +61,27 @@
     <!-- As noites -->
     <string name="cpap_use">Tempo de uso</string>
     <string name="cpap_events_hour">Eventos por hora</string>
+    <string name="cpap_use_night">Uso nesta noite</string>
+    <string name="cpap_use_elsewhere">Em outras horas do dia, mais %1$s. A ResMed soma tudo, %2$s, e os eventos por hora são dessa soma.</string>
     <string name="cpap_hour_by_hour">Hora a hora</string>
     <string name="cpap_hour_by_hour_sub">Cada pausa, a máscara e os estágios do sono</string>
     <string name="cpap_with">Noites com o CPAP</string>
     <string name="cpap_use_mean">Uso médio</string>
     <string name="cpap_use_chart">Tempo de uso de cada noite</string>
-    <string name="cpap_no_night">sem noite no myAir</string>
+    <string name="cpap_unused">sem uso</string>
+    <string name="cpap_no_night">sem registro do CPAP</string>
     <string name="cpap_nights">Noites</string>
     <string name="cpap_none">Nenhuma noite por enquanto</string>
-    <string name="cpap_none_sub">Esta conta do myAir ainda não tem noites. O app procura as novas quando você o abre e a cada poucas horas.</string>
+    <string name="cpap_none_sub">Esta conta do myAir ainda não tem noites.</string>
+    <string name="cpap_none_next">O app procura as novas quando você o abre e a cada poucas horas.</string>
     <string name="cpap_row">%1$s\u00A0· %2$s por hora</string>
 
     <!-- Uma noite -->
     <string name="cpap_gone">Esta noite do CPAP não está mais no celular.</string>
     <string name="cpap_mask">Máscara</string>
-    <string name="cpap_no_index">O myAir não deu os eventos por hora desta noite.</string>
+    <string name="cpap_no_index">Esta noite veio sem os eventos por hora.</string>
     <string name="cpap_chart">Cada pausa e a máscara, hora a hora</string>
-    <string name="cpap_untimed">O myAir não deu a hora dos eventos desta noite, só o resumo.</string>
+    <string name="cpap_untimed">Esta noite veio só com o resumo, sem a hora dos eventos.</string>
     <string name="cpap_quiet">O CPAP não anotou nenhum evento nesta noite.</string>
     <string name="cpap_see_night">Ver a noite do CPAP</string>
 
@@ -97,9 +102,68 @@
     <string name="cpap_hypopnea_sub">A respiração enfraqueceu, sem parar</string>
     <string name="cpap_rera">RERA</string>
     <string name="cpap_rera_sub">Um esforço crescente para respirar, que termina em um breve despertar. Não entra nos eventos por hora.</string>
-    <string name="cpap_other_sub">O app não conhece este nome, que veio assim do myAir</string>
+    <string name="cpap_other_sub">O app não conhece este nome, que veio assim da ResMed</string>
 
     <!-- As pausas em cada estágio do sono -->
+    <string name="cpap_by_minute">Minuto a minuto</string>
+    <string name="cpap_minutes_chart">Pressão, vazamento e respiração em cada minuto</string>
+    <string name="cpap_lane_pressure">Pressão</string>
+    <string name="cpap_lane_leak">Vazamento</string>
+    <string name="cpap_lane_breaths">Respirações</string>
+    <string name="cpap_lane_air">Ar</string>
+    <string name="cpap_top">até %1$s</string>
+    <string name="cpap_pressure_value">%1$s\u00A0cmH₂O</string>
+    <string name="cpap_breaths_value">%1$s\u00A0por\u00A0min</string>
+    <string name="cpap_air_value">%1$s\u00A0L/\uFEFFmin</string>
+    <string name="cpap_tip_pressure">pressão %1$s</string>
+    <string name="cpap_tip_leak">vazamento %1$s</string>
+    <string name="cpap_tip_breaths">%1$s respirações</string>
+    <string name="cpap_tip_air">%1$s de ar</string>
+    <string name="cpap_litres">%1$s\u00A0L</string>
+    <string name="cpap_minutes_how">Cada faixa começa no zero e sobe até o maior valor da noite, escrito ao lado do nome. A linha tracejada no vazamento é o limite de um vazamento grande, e as linhas finas de cima a baixo são as pausas. Onde a máscara estava fora, ou o CPAP não disse, fica em branco.</string>
+    <string name="cpap_leak_stayed">O vazamento ficou abaixo de %1$s a noite toda.</string>
+    <string name="cpap_leak_passed">O vazamento chegou a %1$s ou mais por %2$s, em vários momentos.</string>
+    <string name="cpap_leak_passed_near">O vazamento chegou a %1$s ou mais por %2$s, a maior parte perto das %3$s.</string>
+    <string name="cpap_peak">A pressão chegou ao ponto mais alto, %1$s, às %2$s.</string>
+    <string name="cpap_peak_stage">A pressão chegou ao ponto mais alto, %1$s, às %2$s, no estágio %3$s.</string>
+    <string name="cpap_minutes_table_title">Meio de cada hora</string>
+    <string name="cpap_pressure_in">Pressão ao inspirar</string>
+    <string name="cpap_pressure_out">Pressão ao expirar</string>
+    <string name="cpap_leak_95">Vazamento em 95% da noite</string>
+    <string name="cpap_breaths_median">Respirações por minuto</string>
+    <string name="cpap_volume_median">Ar em cada respiração</string>
+    <string name="cpap_spread">95%% da noite até %1$s, o maior %2$s.</string>
+    <string name="cpap_half">Metade da noite até %1$s, o maior %2$s.</string>
+    <string name="cpap_95_half">95%% da noite até este valor. Metade da noite até %1$s, o maior %2$s.</string>
+    <string name="cpap_large_leak">Vazamento grande para uma máscara desse tipo.</string>
+    <string name="cpap_obstructive_hour">Apneias obstrutivas por hora</string>
+    <string name="cpap_central_hour">Apneias centrais por hora</string>
+    <string name="cpap_unclassified_hour">Apneias sem tipo por hora</string>
+    <string name="cpap_cheyne">Respiração que cresce e diminui</string>
+    <string name="cpap_settings">Ajustes daquela noite</string>
+    <string name="cpap_mode">Modo</string>
+    <string name="cpap_mode_autoset">AutoSet</string>
+    <string name="cpap_mode_her">AutoSet For Her</string>
+    <string name="cpap_mode_cpap">CPAP</string>
+    <string name="cpap_set_pressure">Pressão</string>
+    <string name="cpap_set_min">Pressão mínima</string>
+    <string name="cpap_set_max">Pressão máxima</string>
+    <string name="cpap_set_first">Pressão inicial</string>
+    <string name="cpap_set_relief">Alívio da pressão (EPR)</string>
+    <string name="cpap_set_relief_ramp">%1$s, só na rampa</string>
+    <string name="cpap_set_ramp">Tempo de rampa</string>
+    <string name="cpap_set_auto">Automático</string>
+    <string name="cpap_set_off">Desligado</string>
+    <string name="cpap_set_min_value">%1$s\u00A0min</string>
+    <string name="cpap_set_mask">Máscara</string>
+    <string name="cpap_set_pillows">Almofadas nasais</string>
+    <string name="cpap_set_full">Facial</string>
+    <string name="cpap_set_nasal">Nasal</string>
+    <string name="cpap_set_child">Pediátrica</string>
+    <string name="cpap_set_climate">Controle de clima</string>
+    <string name="cpap_set_humidity">Nível de umidade</string>
+    <string name="cpap_set_tube">Temperatura do tubo</string>
+    <string name="cpap_set_degrees">%1$s\u00A0°C</string>
     <string name="cpap_by_stage">Em cada estágio do sono</string>
     <plurals name="cpap_events">
         <item quantity="one">%1$d\u00A0evento</item>
@@ -141,6 +205,7 @@
 
     <!-- A conta -->
     <string name="cpap_account">Conta do myAir</string>
+    <string name="cpap_account_more">Opcional: acrescenta a nota da ResMed</string>
     <string name="cpap_read_at">Última leitura: %1$s</string>
     <string name="cpap_reading_now">Lendo…</string>
     <string name="cpap_machine">CPAP</string>
@@ -149,17 +214,17 @@
     <string name="cpap_sign_out">Sair da conta</string>
     <string name="cpap_sign_out_sub">As noites que já vieram continuam aqui.</string>
     <string name="cpap_erase">Apagar as noites do CPAP</string>
-    <string name="cpap_erase_question">Apagar todas as noites do CPAP deste celular? Elas continuam no myAir.</string>
+    <string name="cpap_erase_question">Apagar todas as noites do CPAP deste celular? O que ainda está no myAir ou na memória do CPAP continua lá.</string>
     <string name="cpap_erase_do">Apagar</string>
     <string name="cpap_erased">Noites do CPAP apagadas.</string>
     <string name="cpap_erase_failed">Não foi possível apagar as noites do CPAP.</string>
-    <string name="cpap_with_sleep_deleted">As noites do CPAP do mesmo período também são apagadas. Elas continuam no myAir, mas as próximas leituras não as trazem de volta.</string>
+    <string name="cpap_with_sleep_deleted">As noites do CPAP do mesmo período também são apagadas. No myAir e na memória do CPAP nada muda, mas as próximas leituras não as trazem de volta.</string>
 
     <!-- Como funciona -->
     <string name="cpap_note_password">O e-mail e a senha ficam só neste celular, protegidos por uma chave dele, e vão apenas para a ResMed. Não entram nos backups, no diagnóstico nem na troca de celular.</string>
     <string name="cpap_note_reads">O app só lê: não muda nada no CPAP nem na sua conta. Ele procura noites novas quando você abre o app e a cada poucas horas.</string>
     <string name="cpap_note_kept">As noites ficam neste celular e entram nos seus backups e exportações.</string>
-    <string name="cpap_note_mean">O uso médio conta só as noites que o myAir tem. Nos eventos por hora, cada noite pesa pelas suas horas de uso.</string>
+    <string name="cpap_note_mean">O uso médio conta só as noites com o CPAP. Nos eventos por hora, cada noite pesa pelas suas horas de uso.</string>
     <string name="cpap_note_unseen">O app aprendeu a ler o myAir com um projeto de código aberto. Nenhuma conta de verdade provou ainda que ele lê certo.</string>
     <string name="cpap_note_doctor">O app mostra os números como a ResMed os dá e não avalia o tratamento. Dúvidas sobre eles são para o seu médico.</string>
 </resources>

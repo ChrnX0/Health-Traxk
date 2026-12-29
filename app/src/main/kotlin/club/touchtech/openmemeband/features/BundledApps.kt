@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Context
+import club.touchtech.openmemeband.data.orNothing
+import club.touchtech.openmemeband.data.withFolder
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.AppFile
 import club.touchtech.openmemeband.protocol.features.BandFilesFormat
@@ -61,9 +63,7 @@ object BundledApps {
 
     /** Copies [app] to the cache, for the install path that reads from a file. */
     fun toCacheFile(context: Context, app: BundledApp): File {
-        val dir = File(context.cacheDir, "bandapps").apply { mkdirs() }
-        val out = File(dir, app.asset.substringAfterLast('/'))
-        context.assets.open(app.asset).use { input -> out.outputStream().use { input.copyTo(it) } }
-        return out
+        val file = File(context.cacheDir, "bandapps/${app.asset.substringAfterLast('/')}").withFolder()
+        return file.orNothing { out -> context.assets.open(app.asset).use { input -> out.outputStream().use { input.copyTo(it) } } }
     }
 }

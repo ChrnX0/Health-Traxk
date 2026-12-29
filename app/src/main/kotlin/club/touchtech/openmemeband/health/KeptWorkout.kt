@@ -134,7 +134,10 @@ internal object KeptRecord {
         )
     }.getOrNull()
 
-    fun forget(context: Context) = prefs(context).edit().remove(KEY).apply()
+    /** Only the one that began at [start]. */
+    fun forget(context: Context, start: Long) {
+        if (read(context)?.record?.start == start) prefs(context).edit().remove(KEY).apply()
+    }
 
     private fun PhoneRecord.Count.json() = JSONObject().put("total", total).put("last", last)
 

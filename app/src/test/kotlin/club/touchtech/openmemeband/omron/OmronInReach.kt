@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.omron
 
 import android.Manifest
+import android.app.PendingIntent
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
@@ -11,7 +12,9 @@ import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
+import android.bluetooth.le.BluetoothLeScanner
 import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanRecord
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
@@ -31,8 +34,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.annotation.RealObject
+import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowBluetoothAdapter
 import org.robolectric.shadows.ShadowBluetoothGatt
+import org.robolectric.shadows.ShadowBluetoothLeScanner
 import org.robolectric.util.ReflectionHelpers
 
 /**
@@ -46,10 +51,10 @@ internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope)
     /** The device as Android gives it to an app. */
     val android: BluetoothDevice = RuntimeEnvironment.getApplication().getSystemService(BluetoothManager::class.java).adapter.getRemoteDevice(device.mac)
 
-    /** The phone's half of the bond, by Android's names. */
+    /** The phone's half of the bond, by Android's names. Android goes by the address, whichever object it is asked with. */
     var bond: Int
         get() = android.bondState
-        set(state) = shadowOf(android).setBondState(state)
+        set(state) = listOf(android, heardAs).forEach { shadowOf(it).setBondState(state) }
 
     /** The device has its half of the bond. */
     @Volatile var knowsThePhone = false
@@ -116,6 +121,10 @@ internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope)
 
     /** What Android gives to whoever searches: it knows from the call which of the two kinds of address the device has. */
     var heardAs: BluetoothDevice = android
+        set(device) {
+            shadowOf(device).setBondState(bond)
+            field = device
+        }
 
     /** Every link that was opened with it. */
     val links = CopyOnWriteArrayList<ShadowOmronGatt>()
@@ -128,18 +137,26 @@ internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope)
     fun appear() = apply { near[device.mac] = this }
 
     /** It calls out as the projects say that the real ones do, to whoever is searching. */
-    fun call(maker: Int = 0x020E, says: ByteArray = byteArrayOf(1, (1 or (if (device.clockSet) 0 else 4) or (if (device.waitsForApp) 8 else 0)).toByte()), name: String? = device.airName) {
-        val parts = listOfNotNull(byteArrayOf(1, 6), byteArrayOf(0xFF.toByte(), maker.toByte(), (maker shr 8).toByte()) + says, name?.let { byteArrayOf(9) + it.encodeToByteArray() })
-        call(parts)
-    }
+    fun call(maker: Int = 0x020E, says: ByteArray = itsState(), name: String? = device.airName) = call(parts(maker, says, name))
 
     /** [parts] are the ones of an advertisement: the type of each, and what it says. */
     fun call(parts: List<ByteArray>) {
+        val result = result(parts)
+        searches().forEach { it.onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, result) }
+        listener?.hears(result)
+    }
+
+    /** What Android tells of its call to whoever searches. */
+    fun result(parts: List<ByteArray> = parts(0x020E, itsState(), device.airName)): ScanResult {
         val bytes = parts.fold(byteArrayOf()) { all, part -> all + part.size.toByte() + part }
         val record = ReflectionHelpers.callStaticMethod<ScanRecord>(ScanRecord::class.java, "parseFromBytes", ReflectionHelpers.ClassParameter.from(ByteArray::class.java, bytes))
-        val result = ScanResult(heardAs, 0b11011, BluetoothDevice.PHY_LE_1M, 0, ScanResult.SID_NOT_PRESENT, ScanResult.TX_POWER_NOT_PRESENT, -60, ScanResult.PERIODIC_INTERVAL_NOT_PRESENT, record, 0)
-        searches().forEach { it.onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, result) }
+        return ScanResult(heardAs, 0b11011, BluetoothDevice.PHY_LE_1M, 0, ScanResult.SID_NOT_PRESENT, ScanResult.TX_POWER_NOT_PRESENT, -60, ScanResult.PERIODIC_INTERVAL_NOT_PRESENT, record, 0)
     }
+
+    private fun itsState() = byteArrayOf(1, (1 or (if (device.clockSet) 0 else 4) or (if (device.waitsForApp) 8 else 0)).toByte())
+
+    private fun parts(maker: Int, says: ByteArray, name: String?): List<ByteArray> =
+        listOfNotNull(byteArrayOf(1, 6), byteArrayOf(0xFF.toByte(), maker.toByte(), (maker shr 8).toByte()) + says, name?.let { byteArrayOf(9) + it.encodeToByteArray() })
 
     /** Somebody pressed its button: it calls until a phone comes, as the real ones do. */
     fun callOut() = apply {
@@ -200,6 +217,24 @@ internal class OmronInReach(val device: PretendOmron, val scope: CoroutineScope)
         /** Who searches with this phone. */
         fun searches(): Set<ScanCallback> = adapter.bluetoothLeScanner?.let { shadowOf(it).scanCallbacks }.orEmpty()
 
+        /** What listens on this phone also while the app is closed. Null with Bluetooth off, when nothing does. */
+        val listener: ShadowPhoneListening? get() = adapter.bluetoothLeScanner?.let { Shadow.extract<ShadowPhoneListening>(it) }
+
+        /** The person turns Bluetooth off or on. With it off Android forgets what it was to listen for, and says so to nobody. */
+        fun radio(on: Boolean) {
+            listener?.searches?.clear()
+            shadowOf(adapter).setEnabled(on)
+            tellRadio(on)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+
+        /** What Android tells every app of it, each step by itself. */
+        fun tellRadio(on: Boolean) {
+            for (state in if (on) listOf(BluetoothAdapter.STATE_TURNING_ON, BluetoothAdapter.STATE_ON) else listOf(BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF)) {
+                RuntimeEnvironment.getApplication().sendBroadcast(Intent(BluetoothAdapter.ACTION_STATE_CHANGED).putExtra(BluetoothAdapter.EXTRA_STATE, state))
+            }
+        }
+
         private fun standard(number: Int): UUID = UUID.fromString("%08x-0000-1000-8000-00805f9b34fb".format(number))
     }
 }
@@ -256,11 +291,63 @@ internal class ShadowPhoneSearch : ShadowBluetoothAdapter() {
 }
 
 /**
+ * Android's search that goes on with the app closed and tells an intent. What it does was read in Android's own code (`ScanController`, October
+ * 2026): it sends the intent for every call that fits, and not only for the first; whoever begins a search with an intent that has one going on is
+ * told that all went well, and the old search goes on as it was; and one whose intent nobody takes any more ends by itself. Two intents are the same to
+ * it only if they are one, while Robolectric's also are when the same stands in them.
+ */
+@Implements(BluetoothLeScanner::class)
+internal class ShadowPhoneListening : ShadowBluetoothLeScanner() {
+    class Search(val filters: List<ScanFilter>, val settings: ScanSettings, val tell: PendingIntent)
+
+    val searches = CopyOnWriteArrayList<Search>()
+
+    /** What Android answers to whoever wants it to begin: 0 is yes, and the rest are its numbers for what is wrong. It may also throw. */
+    @Volatile var answers: () -> Int = { 0 }
+
+    /** A search has a number only a moment after it began, and Android doesn't find it before that. Then it goes on. */
+    @Volatile var stops = true
+
+    @Implementation(minSdk = 26)
+    public override fun startScan(filters: List<ScanFilter>?, settings: ScanSettings?, tell: PendingIntent?): Int {
+        val answer = answers()
+        if (answer == 0 && searches.none { it.tell === tell }) searches += Search(filters.orEmpty(), settings!!, tell!!)
+        return answer
+    }
+
+    @Implementation(minSdk = 26)
+    public override fun stopScan(tell: PendingIntent?) {
+        answers()
+        if (stops) searches.removeIf { it.tell === tell }
+    }
+
+    fun hears(result: ScanResult) {
+        val called = Intent().putParcelableArrayListExtra(BluetoothLeScanner.EXTRA_LIST_SCAN_RESULT, arrayListOf(result)).putExtra(BluetoothLeScanner.EXTRA_CALLBACK_TYPE, ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
+        searches.filter { search -> search.filters.isEmpty() || search.filters.any { it.matches(result) } }.forEach { send(it, called) }
+    }
+
+    /** Android ends every search by itself. */
+    fun fails(code: Int) = searches.toList().forEach {
+        searches -= it
+        send(it, Intent().putExtra(BluetoothLeScanner.EXTRA_ERROR_CODE, code))
+    }
+
+    private fun send(search: Search, what: Intent) {
+        try {
+            search.tell.send(RuntimeEnvironment.getApplication(), 0, what)
+        } catch (_: PendingIntent.CanceledException) {
+            searches -= search
+        }
+    }
+}
+
+/**
  * The phone's end of a link with a device that is [OmronInReach]. With none there it is Robolectric's own. Every test has it (robolectric.properties),
- * so they all run in the same sandbox.
+ * so they all run in the same sandbox. A class has one shadow only, so the pretend devices of another maker take this one's place and leave to it
+ * what isn't theirs.
  */
 @Implements(BluetoothGatt::class)
-internal class ShadowOmronGatt : ShadowBluetoothGatt() {
+internal open class ShadowOmronGatt : ShadowBluetoothGatt() {
     @RealObject private lateinit var real: BluetoothGatt
     private lateinit var callback: BluetoothGattCallback
     private var reach: OmronInReach? = null
@@ -325,7 +412,7 @@ internal class ShadowOmronGatt : ShadowBluetoothGatt() {
     }
 
     /** The link ends, and not because the app wanted it. */
-    fun ended(status: Int) {
+    open fun ended(status: Int) {
         if (!linked) return
         linked = false
         listed = false

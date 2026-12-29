@@ -159,17 +159,27 @@ internal fun StrengthLogScreen(health: HealthViewModel = viewModel()) {
     val since = currentDate().minusDays(StrengthLog.ASK_DAYS).atStartOfDay(currentZone()).toEpochSecond()
     val lines = remember(log, workouts, since) { log?.let { (sessions) -> workouts?.let { logLines(sessions, it, since) } } }
     val training = rememberTraining(health)
+    val tellsItsEnd = rememberTellsItsEnd(health)
+    val endSession = rememberSessionEnd()
     val now = rememberMillis(60_000) / 1000
     PushedScreen(stringResource(R.string.traxk_strength_title), onBack = { n.back() }, gap = 0.dp) {
         val (sessions, measured) = log ?: return@PushedScreen
         if (lines == null || recorded == null) return@PushedScreen
         val latest = StrengthLog.underWay(sessions, now)
         val going = latest?.takeIf { !StrengthLog.isOver(it, it.start, now, recorded, training) }
-        if (going != null) card("going") { GoingCard(going) { n.push(Route.StrengthSession(going.start, alone = true)) } }
+        if (going != null) card("going") {
+            GoingCard(going, onEnd = if (tellsItsEnd || going.setCount == 0) null else ({ endSession(going.start, going.start) })) {
+                n.push(Route.StrengthSession(going.start, alone = true))
+            }
+        }
         card("start") {
             PillButton(
-                stringResource(R.string.traxk_strength_start), { n.push(Route.StrengthSession(System.currentTimeMillis() / 1000, alone = latest != null)) }, Modifier.fillMaxWidth(),
-                style = if (going == null) PillStyle.FILLED else PillStyle.TONAL, large = true, icon = R.drawable.ic_add,
+                stringResource(R.string.traxk_strength_start),
+                {
+                    val at = System.currentTimeMillis() / 1000
+                    n.push(Route.StrengthSession(at, alone = StrengthLog.ofPage(sessions, at, at) != null))
+                },
+                Modifier.fillMaxWidth(), style = if (going == null) PillStyle.FILLED else PillStyle.TONAL, large = true, icon = R.drawable.ic_add,
             )
         }
         if (sessions.any { it.work().setCount > 0 }) {
@@ -191,9 +201,10 @@ internal fun StrengthLogScreen(health: HealthViewModel = viewModel()) {
     }
 }
 
-/** The session under way, which most of those who come here are in the middle of. */
+/** The session under way, which most of those who come here are in the middle of. One that ends by itself, with its workout, has no [onEnd]. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GoingCard(s: StrengthLog.Session, onContinue: () -> Unit) = Card {
+private fun GoingCard(s: StrengthLog.Session, onEnd: (() -> Unit)?, onContinue: () -> Unit) = Card {
     CardHead(stringResource(R.string.going_title), null, R.drawable.ic_fitness_center, Omb.colors.move)
     Note(contents(s))
     Note(
@@ -202,7 +213,10 @@ private fun GoingCard(s: StrengthLog.Session, onContinue: () -> Unit) = Card {
             if (s.setCount > 0) stringResource(R.string.going_last, timeOfDay(s.end)) else null,
         ).joinToString("\u00A0· "),
     )
-    PillButton(stringResource(R.string.going_continue), onContinue)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PillButton(stringResource(R.string.going_continue), onContinue)
+        if (onEnd != null) PillButton(stringResource(R.string.going_end), onEnd, style = PillStyle.TONAL)
+    }
 }
 
 @Composable
@@ -253,6 +267,8 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
     var joining by rememberSaveable { mutableStateOf<Long?>(null) }
     val recorded = remember(workouts) { workouts?.map { it.recorded() } }
     val training = rememberTraining(health)
+    val tellsItsEnd = rememberTellsItsEnd(health)
+    val endSession = rememberSessionEnd()
     // When somebody said that they go on, though the workout of the last set has ended.
     var goesOn by rememberSaveable { mutableStateOf<Long?>(null) }
     fun isOver(at: Long) = StrengthLog.isOver(stored, start, at, recorded.orEmpty(), training, goesOn)
@@ -303,10 +319,21 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
         workouts.orEmpty().filter { session.setCount > 0 && !session.estimated && it.start <= session.end && it.recorded().until >= session.start }
     }
 
-    // Which session it is, and whether it is over, is known once the log and the workouts were read. The fields stay where they are when that changes.
+    // Which session it is, and whether it is over, is known once the log and the workouts were read. The fields stay where they are when its workout ends, for
+    // somebody may be typing, and are back over the sets when it goes on after all.
     val known = log != null && times != null && recorded != null
     val place = if (known) rememberSaveable { mutableStateOf(if (over && session.setCount > 0) Fields.BEHIND else Fields.ON_TOP) } else null
     val state = rememberLazyListState()
+    LaunchedEffect(over, known) {
+        if (over || place == null) return@LaunchedEffect
+        // Whoever was writing down under the sets goes along with them.
+        if (place.value == Fields.BELOW) state.requestScrollToItem(0)
+        place.value = Fields.ON_TOP
+    }
+    // Whoever ended it by hand is done with them, on whichever page that was, unless they said since, on this one, that they go on.
+    val done = session.ended && (session.doneAt ?: 0) > (goesOn ?: 0)
+    // Asked by the list itself as it is made: a scroll to what a tap just put there finds it then, also where the phone moves nothing.
+    fun fieldsAt() = place?.value.let { if (it == Fields.ON_TOP && done) Fields.BEHIND else it }
     val scope = rememberCoroutineScope()
     val still = LocalReduceMotion.current
     val above = 2 * session.exercises.size + if (resting) 1 else 0
@@ -356,6 +383,16 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
         // What was about to be written down is what is done next, but one set at a time.
         type(typed.copy(exercise = exercise, sets = null))
         place?.value = Fields.ON_TOP
+        state.requestScrollToItem(0)
+        if (stored != null) resumeSession(context, session.start)
+    }
+
+    fun end() {
+        if (!endSession(session.start, start)) return
+        // What was typed stays, for whoever takes it back. The page begins with what was done.
+        written = null
+        focus.clearFocus()
+        place?.value = Fields.BEHIND
         state.requestScrollToItem(0)
     }
 
@@ -414,10 +451,16 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
         }
     }
 
-    PushedScreen(stringResource(R.string.traxk_strength_session), onBack = { n.back() }, subtitle = if (log == null) null else whenText(session.start), state = state) {
-        if (log == null || times == null || place == null) return@PushedScreen
+    PushedScreen(
+        stringResource(R.string.traxk_strength_session), onBack = { n.back() }, subtitle = if (log == null) null else whenText(session.start), state = state,
+        actions = { if (known && !over && session.setCount > 0 && !tellsItsEnd) PillButton(stringResource(R.string.going_end), { end() }, style = PillStyle.TONAL) },
+    ) {
+        val fieldsAt = fieldsAt()
+        if (log == null || times == null || fieldsAt == null) return@PushedScreen
+        // One card, wherever it stands: from two places in the code it would be two, and moving it would take the field away from whoever is typing.
+        fun entry() = item(key = ENTRY) { fields() }
         if (resting) item(key = "rest") { RestTimer(session, times) }
-        if (place.value == Fields.ON_TOP) item(key = ENTRY) { fields() }
+        if (fieldsAt == Fields.ON_TOP) entry()
         // Where all were written down later, that is told once, at the end of the page.
         val allLater = session.entries().all { it.later }
         session.exercises.forEachIndexed { i, e ->
@@ -460,19 +503,21 @@ internal fun StrengthSessionScreen(start: Long, alone: Boolean = false, health: 
                 }
             }
         }
-        if (place.value == Fields.BEHIND && session.setCount > 0) {
+        if (fieldsAt == Fields.BEHIND && session.setCount > 0) {
             item(key = "more") {
                 PillButton(
                     stringResource(R.string.later_more),
                     {
-                        place.value = Fields.BELOW
+                        // Only the exercise of the last set stands there, for the next one: now it is the one that the session lacks.
+                        if (typed == Typed(typed.exercise)) typed = Typed()
+                        place?.value = Fields.BELOW
                         scope.launch { if (still) state.scrollToItem(above) else state.animateScrollToItem(above) }
                     },
                     Modifier.fillMaxWidth(), style = PillStyle.TONAL, icon = R.drawable.ic_add,
                 )
             }
-        } else if (place.value != Fields.ON_TOP) {
-            item(key = ENTRY) { fields() }
+        } else if (fieldsAt != Fields.ON_TOP) {
+            entry()
         }
         if (resting) item(key = "rest-tell") { RestTelling(times.told) { alert.follow(session.start) } }
         if (same.isNotEmpty()) {

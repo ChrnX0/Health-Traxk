@@ -3,10 +3,13 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import club.touchtech.openmemeband.data.orNothing
+import club.touchtech.openmemeband.data.withFolder
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.fit.FitActivity
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -15,6 +18,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** GPX, TCX and FIT files for one workout, shared through the share sheet. */
@@ -62,7 +67,7 @@ object RouteExport {
                 Format.TCX -> tcx(w, route, readings.samples).toByteArray()
                 Format.FIT -> fit(w, route, readings.samples)
             }
-            File(sharedDir(context), "workout-${stamp(w)}.${format.extension}").apply { writeBytes(bytes) }
+            sharedFile(context, "workout-${stamp(w)}.${format.extension}") { it.writeBytes(bytes) }
         } ?: return
         shareFile(context, file, format.mime)
     }
@@ -70,7 +75,7 @@ object RouteExport {
     /** All raw activity files as one zip, for debugging parsers. Health data, so only on the user's request. */
     suspend fun shareRawFiles(context: Context, store: HealthStore) {
         val file = withContext(Dispatchers.IO) {
-            File(sharedDir(context), "health-traxk-activity-files.zip").also { zip ->
+            sharedFile(context, "health-traxk-activity-files.zip") { zip ->
                 ZipOutputStream(FileOutputStream(zip)).use { out ->
                     store.rawFiles().forEach { f ->
                         out.putNextEntry(ZipEntry("${f.id.timestamp}-${f.id.kind.name.lowercase()}-v${f.id.version}-${f.key}.bin"))
@@ -90,7 +95,22 @@ object RouteExport {
     internal fun sharedDir(context: Context) = File(context.cacheDir, "shared").apply {
         mkdirs()
         val old = System.currentTimeMillis() - 3_600_000
-        listFiles()?.forEach { if (it.lastModified() < old) it.delete() }
+        listFiles()?.forEach { if (it.isFile && it.lastModified() < old) it.delete() }
+    }
+
+    private val oneAtATime = Mutex()
+
+    /**
+     * A file to share called [name], filled by [write]. Whoever still reads the last one of that name goes on with it, whole as it was: also when
+     * it was asked for twice in a row.
+     */
+    internal suspend fun sharedFile(context: Context, name: String, write: suspend (File) -> Unit): File = oneAtATime.withLock {
+        val file = File(sharedDir(context), name)
+        File("$file.tmp").withFolder().orNothing {
+            write(it)
+            if (!it.renameTo(file)) throw IOException("Unable to name the file to share")
+        }
+        file
     }
 
     internal fun shareFile(context: Context, file: File, mime: String) {

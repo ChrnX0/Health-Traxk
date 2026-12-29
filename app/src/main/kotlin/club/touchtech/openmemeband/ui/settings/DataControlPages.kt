@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -59,6 +60,7 @@ import club.touchtech.openmemeband.protocol.data.Retention
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.ui.AppMessages
+import club.touchtech.openmemeband.ui.band.BandMessage
 import club.touchtech.openmemeband.ui.components.Cancel
 import club.touchtech.openmemeband.ui.components.ChoicePills
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -76,9 +78,11 @@ import club.touchtech.openmemeband.ui.components.onDays
 import club.touchtech.openmemeband.ui.components.onPage
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.components.retainScope
+import club.touchtech.openmemeband.ui.failed
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.noRoom
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.code
 import club.touchtech.openmemeband.ui.today.readinessFactorName
@@ -264,7 +268,7 @@ internal fun RetentionPage() {
 internal fun rememberLogSharing(): (parts: List<String>?) -> Unit {
     val app = LocalContext.current.applicationContext
     val messages: AppMessages = viewModel()
-    val failed = stringResource(R.string.traxk_export_failed)
+    val resources by rememberUpdatedState(LocalResources.current)
     val scope = retainScope()
     return { parts ->
         scope.launch {
@@ -274,7 +278,7 @@ internal fun rememberLogSharing(): (parts: List<String>?) -> Unit {
                 throw error
             } catch (error: Exception) {
                 LogBook.w("Log export failed", error)
-                messages.show(failed)
+                messages.show(app.failed(error, R.string.traxk_export_failed), resources)
             }
         }
     }
@@ -320,7 +324,7 @@ internal fun DiagnosticsPage() {
         }
         item {
             PillButton(
-                stringResource(R.string.share_logs),
+                stringResource(R.string.traxk_report_share),
                 {
                     val picked = parts?.let { all -> LogExport.Part.entries.filter { it in chosen }.mapNotNull(all::get) }.orEmpty()
                     guard { share(picked) }
@@ -499,7 +503,7 @@ internal fun GuidancePage() {
                     learned?.adjusted?.let { if (it == 0) stringResource(R.string.traxk_learned_adjusted_none) else counted(R.plurals.count_nights, it) },
                 ) { navigator.push(Route.Sleep()) }
             }
-            row { SettingsNavRow(stringResource(R.string.traxk_learned_tips), stringResource(R.string.traxk_learned_tips_sub)) { navigator.push(Route.Tips()) } }
+            row { SettingsNavRow(stringResource(R.string.traxk_tip_title), stringResource(R.string.traxk_learned_tips_sub)) { navigator.push(Route.Tips()) } }
         }
         item { Footnote(stringResource(R.string.traxk_learned_note)) }
         item { LineButton(stringResource(R.string.traxk_guide_reset), { resetting = true }, Modifier.onPage()) }
@@ -620,8 +624,8 @@ internal fun PreferencesExportRow(health: HealthViewModel = viewModel()) {
         if (uri == null) return@rememberLauncherForActivityResult
         // Not of this row, as in [BackupRow].
         health.viewModelScope.launch {
-            val files = withContext(Dispatchers.IO) { runCatching { PreferencesTransfer.export(context, uri) }.getOrNull() }
-            health.tell(resources.getString(if (files != null) R.string.traxk_prefs_saved else R.string.backup_failed))
+            val done = withContext(Dispatchers.IO) { runCatching { PreferencesTransfer.export(context, uri) } }
+            health.tell(done.fold({ BandMessage(R.string.traxk_prefs_saved) }) { context.failed(it, R.string.backup_failed, R.string.no_room_for_backup) })
         }
     }
     SettingsNavRow(
@@ -645,6 +649,7 @@ internal fun PreferencesImportRow() {
                 is RestoreResult.Staged -> staged = read.summary
                 RestoreResult.NotABackup -> messages.show(resources.getString(R.string.traxk_prefs_invalid))
                 RestoreResult.TooNew -> messages.show(resources.getString(R.string.restore_too_new))
+                RestoreResult.NoRoom -> messages.show(context.noRoom(R.string.no_room_to_restore), resources)
             }
         }
     }

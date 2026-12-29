@@ -5,6 +5,9 @@ import club.touchtech.openmemeband.data.SoftwareKeyStore
 import java.io.File
 import java.security.KeyStore
 import java.security.ProviderException
+import java.util.concurrent.Callable
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -44,6 +47,18 @@ class TvStoreTest {
     fun `a paired TV is still there when the app starts again`() {
         TvStore(context).keep(sala)
         assertEquals(Tvs(listOf(sala), sala), TvStore(context).read())
+    }
+
+    /** A pairing that is given up goes on by itself while the next one begins, and both ask who this phone is. */
+    @Test
+    fun `two pairings at once are one and the same to the TVs`() {
+        val store = TvStore(context)
+        val pool = Executors.newFixedThreadPool(2)
+        val together = CyclicBarrier(2)
+        val both = List(2) { pool.submit(Callable { together.await(); store.identityForPairing().encoded() }) }.map { it.get() }
+        pool.shutdown()
+        assertArrayEquals(both[0], both[1])
+        assertArrayEquals(both[0], store.identity()!!.encoded())
     }
 
     @Test

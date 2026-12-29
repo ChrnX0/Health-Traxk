@@ -78,17 +78,12 @@ internal fun FeltEffortQuestion(w: HealthStore.Workout, onRate: () -> Unit, onLa
 @Composable
 internal fun FeltEffortCard(felt: Felt, start: Long, seconds: Int, zone: ZoneId, onOpen: (Long) -> Unit, onRate: () -> Unit) = Card {
     val rating = felt.rating
-    val head = @Composable { title: Int -> CardHead(stringResource(title), null, R.drawable.ic_mood, Omb.colors.move) }
     if (rating == null) {
-        head(R.string.felt_ask)
+        CardHead(stringResource(R.string.felt_ask), null, R.drawable.ic_mood, Omb.colors.move)
         PillButton(stringResource(R.string.felt_give), onRate, style = PillStyle.TONAL)
         return@Card
     }
-    Column(Modifier.fillMaxWidth().saidAsOne()) {
-        head(R.string.felt_title)
-        Text(ofTen(rating), Modifier.padding(top = 6.dp), style = Omb.text.figureL, color = Omb.colors.text)
-        Text(stringResource(word(rating)), style = Omb.text.rowTitle, color = Omb.colors.textSecondary)
-    }
+    GivenEffort(rating)
     felt.against?.let { against ->
         Note(standing(against))
         if (against.before.size > 1) Bars(against.before + FeltEffort.Rated(start, rating), zone, onOpen)
@@ -100,6 +95,14 @@ internal fun FeltEffortCard(felt: Felt, start: Long, seconds: Int, zone: ZoneId,
     Explain(
         stringResource(R.string.felt_how_scale), stringResource(R.string.felt_how_points), stringResource(R.string.felt_how_when), stringResource(R.string.felt_how_limits),
     )
+}
+
+/** The top of a card with the number that the user gave: what it is, and in a word. */
+@Composable
+internal fun GivenEffort(rating: Int) = Column(Modifier.fillMaxWidth().saidAsOne()) {
+    CardHead(stringResource(R.string.felt_title), null, R.drawable.ic_mood, Omb.colors.move)
+    Text(ofTen(rating), Modifier.padding(top = 6.dp), style = Omb.text.figureL, color = Omb.colors.text)
+    Text(stringResource(word(rating)), style = Omb.text.rowTitle, color = Omb.colors.textSecondary)
 }
 
 /** One bar for each workout, this one the last. */
@@ -124,10 +127,16 @@ private fun Bars(each: List<FeltEffort.Rated>, zone: ZoneId, onOpen: (Long) -> U
     LabelsAlong(listOf(dayName(each.first().start, zone), stringResource(R.string.wfall_this)), Omb.text.meta, Omb.colors.textSecondary)
 }
 
-/** The scale, to pick a number from; [onPick] with none takes the one it has back. Away from its page it says which workout it is [about]. */
+/**
+ * The scale, to pick a number from; [onPick] with none takes the one it has back. Away from the page of the workout it says which one it is [about]. The
+ * [question] and the [note] under it are other ones for what is no workout.
+ */
 @Composable
-internal fun FeltEffortSheet(rating: Int?, onDismiss: () -> Unit, about: HealthStore.Workout? = null, onPick: (Int?) -> Unit) = OmbSheet(onDismiss) {
-    SheetHead(stringResource(R.string.felt_ask), stringResource(R.string.felt_whole), about = about?.let { named(it) })
+internal fun FeltEffortSheet(
+    rating: Int?, onDismiss: () -> Unit, about: String? = null, question: String = stringResource(R.string.felt_ask), note: String = stringResource(R.string.felt_whole),
+    onPick: (Int?) -> Unit,
+) = OmbSheet(onDismiss) {
+    SheetHead(question, note, about = about)
     val wide = labelWidth(FeltEffort.SCALE.map(::count), Omb.text.figureS)
     RowGroup { FeltEffort.SCALE.forEach { n -> row { Choice(n, wide, chosen = n == rating) { onPick(n) } } } }
     if (rating != null) Ways { WayOut(stringResource(R.string.felt_remove), erases = true) { onPick(null) } }
@@ -149,7 +158,7 @@ private fun Choice(n: Int, wide: Dp, chosen: Boolean, onPick: () -> Unit) = Row(
 
 /** "Strength training · yesterday · 45 min" */
 @Composable
-private fun named(w: HealthStore.Workout): String = listOf(stringResource(Sports.of(w).nameRes), dayName(w.start, inside = true), hm(w.seconds() / 60)).joinToString("\u00A0· ")
+internal fun named(w: HealthStore.Workout): String = listOf(stringResource(Sports.of(w).nameRes), dayName(w.start, inside = true), hm(w.seconds() / 60)).joinToString("\u00A0· ")
 
 @Composable
 private fun ofTen(rating: Int): String = stringResource(R.string.felt_of_ten, rating)

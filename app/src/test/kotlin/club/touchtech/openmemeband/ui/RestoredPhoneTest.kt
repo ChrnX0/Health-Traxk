@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.edit
 import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.backup.BackupEntries
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.data.SavedBand
 import club.touchtech.openmemeband.features
@@ -111,6 +112,24 @@ class RestoredPhoneTest : RealUse() {
         assertTrue("the band goes on checking: ${texts().distinct().take(60)}", await { isOn() })
         assertSees(TAKEN)
         assertEquals(1, checks())
+    }
+
+    /** From before the app looked at what it copied. What the band sent is in the backup too, and has most of what was on the page. */
+    @Test
+    fun `a backup with a damaged page comes back, and the band's files fill the gap`() {
+        val now = System.currentTimeMillis() / 60_000 * 60
+        for (at in now - 2 * 86_400..now step 60) band.memory.minutes[at] = BandMinute(steps = 12, heartRate = 71)
+        useAtRest()
+        val minutes = { app.features.health.store.counts("minutes").values.sum() }
+        assertTrue(await { minutes() > 2_000 })
+        settle(5_000)
+        val whole = minutes()
+        backUp()
+        assertTrue(BackupEntries.damage(copy) > 0)
+        restore(another = true)
+        open()
+        assertSees("O seu histórico foi recuperado")
+        assertTrue("${minutes()} of $whole", await { minutes() == whole })
     }
 
     @Test

@@ -10,7 +10,7 @@
     <string name="traxk_diary_add_tag">Add a diary tag</string>
     <string name="traxk_diary_tag_label">Tag name</string>
     <string name="traxk_diary_unusual">Mark this night as unusual</string>
-    <string name="traxk_diary_unusual_note">The night stays in the history. Your usual and the time you usually fall asleep come from the other nights, on every screen, in notifications and on the band, and so do the readiness score and the diary comparison.</string>
+    <string name="traxk_diary_unusual_note">The night stays in the history. Your usual and the time you usually fall asleep come from the other nights, on every screen, in notifications and on the band, and so do the recovery score and the diary comparison.</string>
     <string name="traxk_diary_unusual_mode">This day is marked as “%1$s” in Life modes, so the night already counts as unusual. Your usual and the time you usually fall asleep come from the other nights.</string>
     <plurals name="traxk_hc_pending_files">
         <item quantity="one">%1$,d\u00A0band file with an export pending</item>
@@ -41,7 +41,7 @@
     <string name="traxk_sleep_pdf_missing_duration">Time asleep not recorded.</string>
     <string name="traxk_sleep_pdf_heart_rate">Average heart rate: %1$d\u00A0bpm</string>
     <string name="traxk_sleep_pdf_oxygen">Average blood oxygen: %1$d%%</string>
-    <string name="traxk_sleep_pdf_hrv">Heart rate variability of the night (RMSSD): %1$.1f\u00A0ms</string>
+    <string name="traxk_sleep_pdf_hrv">Overnight HRV: %1$.1f\u00A0ms (RMSSD)</string>
     <string name="traxk_quick_replies_saved">Quick replies saved on the band.</string>
     <string name="traxk_profile_sent">Saved. Your profile and goals are on their way to the band.</string>
     <string name="traxk_profile_waiting">Saved. Your profile and goals will sync when the band connects.</string>

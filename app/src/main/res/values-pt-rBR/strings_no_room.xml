@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What wasn't done because the phone is full, each where it was asked for. -->
+<resources>
+    <string name="no_room_to_export">Sem espaço no celular. O arquivo não foi exportado.</string>
+    <string name="no_room_for_backup">Sem espaço no celular. O backup não foi salvo.</string>
+    <string name="no_room_to_restore">Sem espaço no celular para restaurar. Nada mudou aqui.</string>
+    <string name="no_room_to_send">Sem espaço no celular para preparar os dados. Nada mudou aqui.</string>
+    <string name="no_room_for_drive">Sem espaço no celular para preparar a cópia. Libere espaço para o próximo backup.</string>
+    <string name="no_room_to_install">Sem espaço no celular. O app não foi para a pulseira.</string>
+    <plurals name="no_room_for_photos">
+        <item quantity="one">Sem espaço no celular. %d\u00A0foto ficou de fora.</item>
+        <item quantity="other">Sem espaço no celular. %d\u00A0fotos ficaram de fora.</item>
+    </plurals>
+</resources>

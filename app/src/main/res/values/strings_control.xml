@@ -121,6 +121,7 @@
     <string name="control_words_screen_off">notifications phone in use</string>
     <string name="control_words_dismiss">clear remove delete notification</string>
     <string name="control_words_emoji">emoji names pictures drawings symbols square rectangle messages</string>
+    <string name="control_words_live">live ongoing delivery order download progress score game bar</string>
     <string name="control_words_dnd">do not disturb silent focus</string>
     <string name="control_words_find_phone">lost phone ring locate</string>
     <string name="control_words_phone_alarm">alarm clock wake up ring snooze dismiss timer</string>
@@ -200,4 +201,5 @@
     <string name="control_words_wrist">question habit creatine medicine water reminder yes no daily</string>
     <string name="control_words_diary_reminder">remind question ask morning check-in wake woke up night how did i slept rested tired log record note</string>
     <string name="control_words_mode">sick ill travel trip shift night work holiday mode pause mark past days</string>
+    <string name="control_words_night_sounds">snoring snore cough noise microphone sleep record</string>
 </resources>

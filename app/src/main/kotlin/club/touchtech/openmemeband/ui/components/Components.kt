@@ -906,6 +906,8 @@ fun SwitchListRow(
     iconContent: Color = Omb.colors.onPrimaryContainer,
     // As in [ListRow]: 0 inside a card that has a margin of its own. There the row also stands as near to the rest as any text.
     margin: Dp = 16.dp,
+    // As in [ListRow].
+    mark: (@Composable () -> Unit)? = null,
     onChange: (Boolean) -> Unit,
 ) {
     ListRow(
@@ -917,6 +919,7 @@ fun SwitchListRow(
         leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
         trailing = { OmbSwitch(null, checked, onChange, enabled) },
         margin = margin,
+        mark = mark,
     )
 }
 
@@ -1104,8 +1107,9 @@ fun IndicatorDisc(kind: Indicator, mark: Color, disc: Color, size: Dp = 44.dp, c
                 Canvas(Modifier.size(size - 8.dp)) {
                     drawCircle(mark, style = Stroke(width = 2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))))
                 }
+                // The title says the same number, with what it is of.
                 if (count != null) Text(
-                    count,
+                    count, Modifier.forTheEye(),
                     // The ring keeps its size, so three digits have to fit at any text size; the title says the same number.
                     style = Omb.text.figureS.ofSize(13.dp),
                     color = mark,
@@ -1177,7 +1181,7 @@ fun StatusBanner(
             Column {
                 WholeText(title, style = Omb.text.tileLabel, color = fg)
                 if (subtitle != null) WholeText(subtitle, style = Omb.text.rowSub, color = fg)
-                if (under) Box(Modifier.padding(top = 8.dp)) { button() }
+                if (under && action != null) Box(Modifier.padding(top = 8.dp)) { button() }
             }
         }
     }

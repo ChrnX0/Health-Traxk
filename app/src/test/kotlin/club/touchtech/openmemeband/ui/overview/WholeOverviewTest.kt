@@ -16,7 +16,7 @@ class WholeOverviewTest : WholeTexts() {
     /** What is wrong with the tab, with all that was compared, and then with each of the areas and its explanation. */
     private fun everything(all: String, changed: String, how: String): List<String> {
         val found = mutableListOf<String>()
-        fun look(where: Any) = still().let { it + badTips(it) }.forEach { found += "$where: $it" }
+        fun look(where: Any) = (still() + heldCharts(ifAny = true)).forEach { found += "$where: $it" }
         go(Tab.HEALTH)
         assertSees(how)
         tap(all)

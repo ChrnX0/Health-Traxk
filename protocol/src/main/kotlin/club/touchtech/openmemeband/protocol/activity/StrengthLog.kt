@@ -27,7 +27,7 @@ public object StrengthLog {
 
     /**
      * One workout, wherever its sets were noted. [starts] are the others that it goes by: that of the wrist, which says it with every set, and that of a page
-     * of the phone that was opened before it was known to be of this one.
+     * of the phone that was opened before it was known to be of this one. [doneAt] is when the person said that they were done.
      */
     public data class Session(
         public val id: String,
@@ -35,6 +35,7 @@ public object StrengthLog {
         public val exercises: List<Exercise>,
         public val note: String = "",
         public val starts: List<Long> = emptyList(),
+        public val doneAt: Long? = null,
     ) {
         /** When the last set was logged, or [start] with none yet. */
         public val end: Long get() = exercises.flatMap { it.sets }.maxOfOrNull { it.at }?.coerceAtLeast(start) ?: start
@@ -42,8 +43,11 @@ public object StrengthLog {
         /** Some of its times are guesses, so it can't be matched with what was measured at the time. */
         public val estimated: Boolean get() = exercises.any { e -> e.sets.any { it.estimated } }
 
-        /** Whether its last set was written down once it was over: then it isn't going on, whichever time that set stands at. */
-        public val closed: Boolean get() = exercises.flatMap { it.sets }.maxByOrNull { it.at }?.later == true
+        /** Whether the person said that they were done, and did no set since. */
+        public val ended: Boolean get() = setCount > 0 && doneAt != null && doneAt >= end
+
+        /** Whether it isn't going on, however little time went by: it was [ended], or its last set was written down once it was over, whichever time that stands at. */
+        public val closed: Boolean get() = ended || exercises.flatMap { it.sets }.maxByOrNull { it.at }?.later == true
 
         /** Whether this is the one that somebody knows to have begun at [start]. */
         public fun isOf(start: Long): Boolean = start == this.start || start in starts
@@ -73,21 +77,23 @@ public object StrengthLog {
         public fun holds(at: Long): Boolean = at in start..until
     }
 
-    /** The session that is going on at [now], the one with the latest set. Null when they are all over. */
-    public fun underWay(sessions: List<Session>, now: Long): Session? = sessions.filter { !it.closed && abs(now - it.end) < OVER_S }.maxByOrNull { it.end }
+    /** The session that is going on at [now], the one with the latest set. Null when they are all over: whoever [ended][Session.ended] that one is in none before it. */
+    public fun underWay(sessions: List<Session>, now: Long): Session? =
+        sessions.filter { (it.ended || !it.closed) && abs(now - it.end) < OVER_S }.maxByOrNull { it.end }?.takeIf { !it.ended }
 
     /**
      * Whether what a page opened at [start] is about is over at [now], so that what is still written down there was done before that: its [session], or with
-     * none yet the workout that [start] is in. It is when the last set is from long ago, or was written down [later][Entry.later] itself, or was done in one of
-     * the workouts [recorded] that has ended since. While somebody is [training] again, that the one before ended says nothing. With no set yet it is when it
-     * stands in one of those workouts. Whoever said that they go on ([goesOn] is when) is believed: what had ended by then says nothing any more.
+     * none yet the workout that [start] is in. It is when the person [ended][Session.ended] it, or the last set is from long ago, or was written down
+     * [later][Entry.later] itself, or was done in one of the workouts [recorded] that has ended since. While somebody is [training] again, that the one before
+     * ended says nothing. With no set yet it is when it stands in one of those workouts. Whoever said that they go on ([goesOn] is when) is believed: what had
+     * ended by then says nothing any more.
      */
     public fun isOver(session: Session?, start: Long, now: Long, recorded: List<Recorded> = emptyList(), training: Boolean = false, goesOn: Long? = null): Boolean {
         val old = session != null && abs(now - session.end) >= OVER_S
         val since = recorded.filter { goesOn == null || it.end > goesOn }
         return when {
             session == null || session.setCount == 0 -> old || since.any { (session?.start ?: start) in it.start..it.end }
-            old || session.closed && (goesOn == null || session.end > goesOn) -> true
+            old || session.ended || session.closed && (goesOn == null || session.end > goesOn) -> true
             training || session.estimated -> false
             else -> since.any { it.holds(session.end) && now > it.until }
         }
@@ -120,13 +126,14 @@ public object StrengthLog {
      * The session that a set done at [at] goes into, noted on the wrist in the workout that began there at [start]: the one that goes by it, or else the nearest
      * one of the phone that wasn't over by then, or a new one. Whoever ended a workout on the wrist and began another there meant it, so one that has
      * a set of the wrist is never the other's. Nor is an [estimated] set put into one of the phone: with a guess in it, a session can't be matched with
-     * what was measured at the time any more. And one that was wholly written down once it was over may have the very same sets, so it stays apart.
+     * what was measured at the time any more. One that was wholly written down once it was over may have the very same sets, so it stays apart, and so does one
+     * that the person had [ended][Session.ended] before that workout began.
      */
     public fun ofWrist(sessions: List<Session>, start: Long, at: Long, estimated: Boolean = false): Session {
         sessions.firstOrNull { it.isOf(start) }?.let { return it }
         val known = if (estimated) emptyList() else sessions.filter { s ->
             val sets = s.exercises.flatMap { it.sets }
-            sets.none { it.wrist || it.estimated } && (sets.isEmpty() || sets.any { !it.later })
+            sets.none { it.wrist || it.estimated } && (sets.isEmpty() || sets.any { !it.later }) && !(s.ended && start > (s.doneAt ?: start))
         }
         val near = known.filter { it.apart(at, at) < OVER_S }.minByOrNull { it.apart(at, at) }
         return when {
@@ -138,10 +145,13 @@ public object StrengthLog {
 
     /**
      * The session of a page that was opened at [start]: the one that began with it, or else the one going on at [now], which the wrist may have begun since.
-     * With [alone] a new one was asked for while that one was going on. Null when there is none yet.
+     * With none going on the page stays with the last one that somebody [ended][Session.ended] since it was opened, for it was about that one until then.
+     * With [alone] a new one was asked for while there was such a one. Null when there is none yet.
      */
-    public fun ofPage(sessions: List<Session>, start: Long, now: Long, alone: Boolean = false): Session? =
-        sessions.firstOrNull { it.isOf(start) } ?: if (alone) null else underWay(sessions, now)
+    public fun ofPage(sessions: List<Session>, start: Long, now: Long, alone: Boolean = false): Session? {
+        sessions.firstOrNull { it.isOf(start) }?.let { return it }
+        return if (alone) null else underWay(sessions, now) ?: sessions.filter { it.ended && (it.doneAt ?: 0) > start }.maxByOrNull { it.doneAt ?: 0 }
+    }
 
     /**
      * The session that a set done at [at] goes into, noted on such a page. A new one begins with the page, unless that was opened long before the first set;
@@ -167,6 +177,7 @@ public object StrengthLog {
         return sets.fold(first) { session, (exercise, set) -> add(session, exercise, set) }.copy(
             note = listOf(first.note, second.note).map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString("\n"),
             starts = (first.starts + second.start + second.starts).distinct(),
+            doneAt = listOfNotNull(first.doneAt, second.doneAt).maxOrNull(),
         )
     }
 
@@ -188,7 +199,7 @@ public object StrengthLog {
     /**
      * [session] once the clock of the wrist is put right: the workout that it said to have begun at [from] did at [start]. Its estimated sets are [by] seconds
      * later, or [all] that the wrist noted in it. Those of the phone stay where they are, and no session begins after its first set. One written down once the
-     * session was over goes along with the one that it stands after.
+     * session was over goes along with the one that it stands after. A session that the person had ended is so still.
      */
     public fun shift(session: Session, start: Long, by: Long, all: Boolean, from: Long = session.start): Session {
         var goes = false
@@ -200,7 +211,10 @@ public object StrengthLog {
             exercises = session.exercises.map { e -> e.copy(sets = e.sets.map { if (it in going) it.copy(at = it.at + by, estimated = !it.later) else it }) },
         ).inOrder()
         val begins = minOf(if (session.start == from) start else session.start, moved.exercises.firstOrNull()?.sets?.firstOrNull()?.at ?: Long.MAX_VALUE)
-        return moved.copy(id = begins.toString(), start = begins, starts = (session.starts + session.start + start).distinct() - begins)
+        return moved.copy(
+            id = begins.toString(), start = begins, starts = (session.starts + session.start + start).distinct() - begins,
+            doneAt = if (session.ended) maxOf(session.doneAt ?: 0, moved.end) else session.doneAt,
+        )
     }
 
     /** Reps times load over the sets that have a load and aren't warm-ups, or null when none is. */
@@ -266,6 +280,13 @@ public object StrengthLog {
      */
     public fun addLater(session: Session, exercise: String, set: Entry, around: Long = session.start, count: Int = 1): Session =
         (1..count).fold(session) { so, _ -> add(so, exercise, set.copy(at = maxOf(so.end, around), estimated = false, wrist = false, later = true)) }
+
+    /** [session] once the person says, [at] this time, that they are done. The page opened at [start] on which they say it goes on being of it. */
+    public fun finish(session: Session, at: Long, start: Long = session.start): Session =
+        session.copy(doneAt = maxOf(at, session.end), starts = if (session.isOf(start)) session.starts else session.starts + start)
+
+    /** [session] when that was a mistake: it goes on. */
+    public fun resume(session: Session): Session = session.copy(doneAt = null)
 
     /** Takes out [set] of [exercise], one alone even when two are alike; an exercise left with none goes too. The same session when it isn't there. */
     public fun remove(session: Session, exercise: String, set: Entry): Session = session.copy(

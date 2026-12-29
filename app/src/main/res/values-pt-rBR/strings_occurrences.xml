@@ -4,7 +4,7 @@
     <string name="occ_beyond">Fora do limite</string>
     <string name="occ_high_hr">Frequência alta</string>
     <string name="occ_low_hr">Frequência baixa</string>
-    <string name="occ_low_spo2">Saturação baixa</string>
+    <string name="occ_low_spo2">Oxigênio baixo</string>
     <string name="occ_high_stress">Estresse alto</string>
     <string name="occ_rhythm">Ritmo irregular</string>
     <string name="occ_at">Às %1$s</string>

@@ -14,6 +14,7 @@ object PhoneSettings {
     const val SKIP_SCREEN_ON = "phone_skip_screen_on"
     const val DISMISS = "phone_dismiss"
     const val EMOJI_NAMES = "phone_emoji_names"
+    const val LIVE_NOTICES = "phone_live_notices"
     const val QUIET = "phone_quiet"
     const val FOLLOW_DND = "phone_follow_dnd"
     const val CALLS = "phone_calls"
@@ -41,12 +42,16 @@ object PhoneSettings {
     const val TODAY_CLASSIC = "phone_today_classic"
     const val TODAY_LIST = "phone_today_list"
     const val TODAY_TONE = "phone_today_tone"
+    const val COUNT_REPS = "phone_count_reps"
+
+    fun moment(source: MomentSource): String = "phone_moments_${source.name.lowercase()}"
 
     val all: List<PhoneSetting> = listOf(
         switch(NOTIFICATIONS, { it.notificationsOn }) { s, on -> s.copy(notificationsOn = on) },
         switch(SKIP_SCREEN_ON, { it.skipWhenScreenOn }) { s, on -> s.copy(skipWhenScreenOn = on) },
         switch(DISMISS, { it.dismissOnPhone }) { s, on -> s.copy(dismissOnPhone = on) },
         switch(EMOJI_NAMES, { it.emojiNames }) { s, on -> s.copy(emojiNames = on) },
+        switch(LIVE_NOTICES, { it.liveNotices }) { s, on -> s.copy(liveNotices = on) },
         PhoneSetting(QUIET, { s -> s.quietHours.run { "$enabled;$startMinute;$endMinute" } }) { s, text -> quiet(text)?.let { s.copy(quietHours = it) } ?: s },
         switch(FOLLOW_DND, { it.followPhoneDnd }) { s, on -> s.copy(followPhoneDnd = on) },
         switch(CALLS, { it.callsOn }) { s, on -> s.copy(callsOn = on) },
@@ -74,7 +79,8 @@ object PhoneSettings {
         switch(TODAY_CLASSIC, { it.todayClassic }) { s, on -> s.copy(todayClassic = on) },
         switch(TODAY_LIST, { it.todayList }) { s, on -> s.copy(todayList = on) },
         switch(TODAY_TONE, { it.todayTone }) { s, on -> s.copy(todayTone = on) },
-    )
+        switch(COUNT_REPS, { it.countReps }) { s, on -> s.copy(countReps = on) },
+    ) + MomentSource.entries.map { source -> switch(moment(source), { source in it.moments }) { s, on -> s.copy(moments = if (on) s.moments + source else s.moments - source) } }
 
     val byKey: Map<String, PhoneSetting> = all.associateBy { it.key }
 

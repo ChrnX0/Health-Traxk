@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.data.BandFiles
+import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
@@ -357,6 +358,28 @@ class HealthStoreTest {
     private fun sync(vararg files: ActivityFile) = files.forEach { store.putRaw(it); ingest.ingest(it) }
 
     private fun reread() = store.rebuild(ingest::ingest)
+
+    @Test
+    fun `a rebuild that finds no room stops there and changes nothing`() {
+        val days = List(3) { 1_790_000_040L + it * 86_400 }
+        days.forEach { sync(BandFiles.details(mapOf(it to BandMinute(steps = 5)))) }
+        // As an earlier version read them.
+        store.writableDatabase.execSQL("UPDATE minutes SET steps = 4")
+        val history = FullHistory(store)
+        val before = rows("minutes") to rows("raw_files")
+        var read = 0
+        assertThrows(IllegalStateException::class.java) {
+            store.rebuild {
+                if (++read == 2) history.fill()
+                ingest.ingest(it)
+            }
+        }
+        history.makeRoom()
+        assertEquals(before, rows("minutes") to rows("raw_files"))
+        assertEquals("what comes after it is written on its own", 2, read)
+        assertEquals(3, reread())
+        assertEquals(listOf("5", "5", "5"), rows("minutes").map { it["steps"] })
+    }
 
     private fun importedSleep(start: Long, end: Long = start + 8 * 3600) = HealthStore.Sleep(
         start, end, -10_800, 60, 300, 90, 10, 77, 55, 96, nap = false, source = MiFitnessExport.SLEEP_SOURCE,

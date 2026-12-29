@@ -4,11 +4,16 @@ import android.app.Notification
 import android.content.Context
 import android.os.SystemClock
 import androidx.work.ExistingWorkPolicy
+import club.touchtech.openmemeband.airsense.AirSenseReader
+import club.touchtech.openmemeband.airsense.PhoneAirSenseAir
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.delayWithSleep
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.omron.OmronNotice
 import club.touchtech.openmemeband.omron.OmronReader
+import club.touchtech.openmemeband.omron.OmronWake
+import club.touchtech.openmemeband.omron.OmronWatch
 import club.touchtech.openmemeband.omron.PhoneOmronAir
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
@@ -61,8 +66,25 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** The nights of the CPAP, out of the person's myAir account. */
     internal val cpap = MyAirSyncer(context, store, scope)
 
+    /** The same nights and more of each, straight from the machine: an AirSense 11 that the person paired with this phone. */
+    internal val airSense = AirSenseReader(context, store, PhoneAirSenseAir(context), scope).apply {
+        // Of a wearer that the band last saw asleep nobody knows anything once it is out of reach, and its battery may have ended with them asleep.
+        asleep = { this@HealthHub.asleep && connection.isReady }
+    }
+
+    internal val omronAir = PhoneOmronAir(context)
+
     /** The person's own scale and blood pressure monitor, each read straight from the device. */
-    internal val omron: Map<OmronModel, OmronReader> = PhoneOmronAir(context).let { air -> OmronModel.entries.associateWith { OmronReader(it, context, store, air, scope) } }
+    internal val omron: Map<OmronModel, OmronReader> = OmronModel.entries.associateWith { OmronReader(it, context, store, omronAir, scope) }
+
+    /** Has each of them read when it calls, if the person wants that. */
+    internal val omronWatch: Map<OmronModel, OmronWatch> = omron.mapValues { (model, reader) ->
+        OmronWatch(
+            reader, omronAir, scope,
+            alarm = { inMs, wakes -> OmronWake.ring(context, model, inMs, wakes) },
+            tell = { OmronNotice.tell(context, model, it) },
+        )
+    }
 
     /** The profile's highest heart rate, given by the feature hub, which holds the profile. */
     var maxHeartRate: () -> Int? = { null }
@@ -89,6 +111,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     /** Hears how the heart settles once one is over. */
     private val after = AfterWorkout(context, scope, store, workout.map { it.running }) { workoutPulse(AFTER, it) }
+
+    /** The walk of six minutes, one of the tests done at home. It is no workout: nothing of it goes into the diary of those. */
+    internal val walk = HomeWalk(context, scope, SpokenWalk(context, connection, scope)) { workoutPulse(WALK, it) }
     val importer = MiFitnessImport(context, store, scope)
     internal val routeTimes = RouteTimes(context, store)
 
@@ -124,13 +149,16 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** What the band last said of its wearer. It may have been out of reach since. */
     @Volatile private var asleep = false
 
+    /** Looks for the CPAP since they last woke up, until it has told of the night. */
+    private var lookingForNight: Job? = null
+
     @Volatile
     private var liveWatchers = 0
 
     /** Whether there are any: someone has a page open that shows what the band measures. */
     private val looked = MutableStateFlow(false)
 
-    /** Those following a workout that take its pulse from 8/47, with or without a screen open. */
+    /** Those following a workout, or a walk of six minutes, that take its pulse from 8/47, with or without a screen open. */
     private val pulseFor = ConcurrentHashMap.newKeySet<String>()
 
     /** The number of each band heard since the app opened, by its address. */
@@ -187,6 +215,10 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             }
         }
         recordings.start()
+        syncer.onLost = {
+            cpap.lost()
+            airSense.lost()
+        }
         syncer.start()
         syncer.backfillOnce()
         syncer.correctSleepReadingsOnce()
@@ -199,6 +231,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.recoverMinutesOnce()
         syncer.readAlertsOnce()
         cpap.start()
+        airSense.readIfDue()
         gps.start()
         phone.takeUp()
         scope.launch { syncer.completedWithData.collect { gps.onSynced() } }
@@ -209,6 +242,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 delayWithSleep(BACKGROUND_SYNC_MS)
                 syncAutomatically(minGapMillis = BACKGROUND_SYNC_MS / 2)
                 cpap.readIfDue()
+                airSense.readIfDue()
             }
         }
     }
@@ -346,6 +380,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 gps.onPulse(stats)
                 phone.onPulse(stats)
                 after.onPulse(stats)
+                walk.onPulse(stats)
                 heard.tryEmit(stats)
                 if (liveWatchers > 0) {
                     liveHeardAt = SystemClock.elapsedRealtime()
@@ -451,6 +486,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         // A workout just ended doesn't wait for the five minutes.
         if (loginSynced && !syncIfStale()) awaited.look()
         cpap.readIfDue(opened = true)
+        airSense.readIfDue(opened = true)
         // With the app closed Android may not have let it see what other apps have.
         if (healthConnect.enabled && healthConnect.history.value?.failed == true) goOnWithHistory()
     }
@@ -470,15 +506,19 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             delayWithSleep(NIGHT_KEPT_MS, lookMillis = NIGHT_KEPT_MS / 10)
             syncAutomatically()
         }
+        lookingForNight?.cancel()
+        lookingForNight = scope.launch { airSense.lookForNight() }
     }
 
     private fun syncAutomatically(minGapMillis: Long = 0L): Boolean =
         syncer.sync(background = true, minGapMillis = minGapMillis)
 
-    fun report(): List<String> = syncer.report() + recordings.report() + cpap.report() + omron.values.flatMap { it.report() } + gps.report() + awaited.report() + phone.report() + after.report() +
+    fun report(): List<String> = syncer.report() + recordings.report() + cpap.report() + airSense.report() + omronReport() + gps.report() + awaited.report() + phone.report() + after.report() + walk.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}") +
         listOfNotNull(healthConnect.history.value?.let { "Health Connect, ${it.only ?: "whole"} history: ${(it.done * 100).toInt()}% sent${if (it.failed) ", the last try failed" else ""}" }) +
         others.state.value.let { listOf("Health Connect, other apps: ${if (it.lastReadMillis == null) "never read" else "read"}, failed: ${it.failed.ifEmpty { "none" }}") }
+
+    private fun omronReport() = omron.flatMap { (model, reader) -> reader.report() + listOfNotNull(omronWatch.getValue(model).report()?.let { "$reader $it" }) }
 
     fun log(line: String) = LogBook.i(line)
 
@@ -486,6 +526,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         const val WRIST = "wrist"
         const val PHONE = "phone"
         const val AFTER = "after"
+        const val WALK = "walk"
         const val SYNC_AFTER_LOGIN_MS = 8_000L
 
         /** Out of reach for this long the band may have begun and ended a workout that it keeps. */

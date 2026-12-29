@@ -63,6 +63,7 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbField
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.ScreenStaysOn
 import club.touchtech.openmemeband.ui.components.SheetFoot
 import club.touchtech.openmemeband.ui.components.SheetHead
 import club.touchtech.openmemeband.ui.components.StatusBanner
@@ -70,7 +71,6 @@ import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.WayOut
 import club.touchtech.openmemeband.ui.components.Ways
 import club.touchtech.openmemeband.ui.components.saidAsOne
-import club.touchtech.openmemeband.ui.omron.ScreenStaysOn
 import club.touchtech.openmemeband.ui.settings.NOBODY_ANSWERS_MS
 import club.touchtech.openmemeband.ui.settings.openAppDetails
 import club.touchtech.openmemeband.ui.settings.openSafely

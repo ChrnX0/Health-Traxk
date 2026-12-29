@@ -142,10 +142,10 @@ fun OverviewTab(model: OverviewViewModel = viewModel(), health: HealthViewModel 
             rowItems(missing, key = { "area-${it.area}" }, gap = CARD_GAP) { AreaRow(it, vo2 = null) { open(it.area) } }
         }
         card("links-title") { SectionTitle(stringResource(R.string.ov_links)) }
-        card("links") {
+        card("links") { AnalysisRows(navigator) }
+        card("tests") {
             RowGroup {
-                row { NavRow(stringResource(R.string.disc_title), stringResource(R.string.disc_row_sub), R.drawable.ic_search) { navigator.push(Route.Discoveries) } }
-                row { NavRow(stringResource(R.string.explore_title), stringResource(R.string.explore_row_sub), R.drawable.ic_nav_trends) { navigator.push(Route.Explorer) } }
+                row { NavRow(stringResource(R.string.home_tests), icon = R.drawable.ic_one_leg) { navigator.push(Route.HomeTests) } }
             }
         }
         card("how") {

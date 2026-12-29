@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.ui.components.FigureText
 import club.touchtech.openmemeband.ui.components.NO_FIGURE
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.lineHeight
+import club.touchtech.openmemeband.ui.overview.AnalysisRows
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.settings.bandConnected
 import club.touchtech.openmemeband.ui.today.ActiveViewModel
@@ -254,10 +255,11 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
             val pauses = remember(changed) { WellbeingStore.pauses(context) }
             GoalsCard(goalDays(goals, page, pauses), t.range)
         }
-        explore(navigator)
         trainingSection(t, page.training, onVo2 = { navigator.push(Route.Vo2Max) }) { info = it }
         page.patterns?.let { p -> item(key = "patterns") { PatternsCard(p, page.previousDays) } }
         item(key = "table") { TableButton({ table = true }) }
+        // Last: what is above belongs to this period, and these open the whole history.
+        explore(navigator)
     }
     val shown = data
     if (table && shown != null) DataTableSheet(stringResource(R.string.traxk_table_title), trendRows(shown)) { table = false }
@@ -283,13 +285,7 @@ private fun ActiveRow(range: TrendRange, window: TrendWindow, end: LocalDate, ac
 /** The screens that look at the whole history, so they are here whatever this period has. */
 private fun LazyListScope.explore(navigator: Navigator) {
     item(key = "discoveries-title") { SectionTitle(stringResource(R.string.ux_explore)) }
-    item(key = "discoveries") {
-        RowGroup {
-            row { NavRow(stringResource(R.string.disc_title), stringResource(R.string.disc_row_sub), R.drawable.ic_search) { navigator.push(Route.Discoveries) } }
-            row { NavRow(stringResource(R.string.field_title), stringResource(R.string.field_row_sub), R.drawable.ic_calendar_today) { navigator.push(Route.RibbonField) } }
-            row { NavRow(stringResource(R.string.explore_title), stringResource(R.string.explore_row_sub), R.drawable.ic_nav_trends) { navigator.push(Route.Explorer) } }
-        }
-    }
+    item(key = "discoveries") { AnalysisRows(navigator) }
 }
 
 // ------------------------------------------------------------------ Period
@@ -699,10 +695,10 @@ private fun Spo2Tile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
     val present = t.days.mapNotNull { it.avgSpo2 }
     val lo = minOf(90, present.minOrNull() ?: 90)
     Tile(modifier, onClick) {
-        TileTitle(R.drawable.ic_water_drop, stringResource(R.string.trends_spo2), c.water, c.text, opens = true)
+        TileTitle(R.drawable.ic_water_drop, stringResource(R.string.today_blood_oxygen), c.water, c.text, opens = true)
         FigureText(t.average { it.avgSpo2 }?.let { stringResource(R.string.trends_percent, it) }, Omb.text.figureL, c.text, told = true)
         TileMeta(stringResource(R.string.truth_daily_average))
-        TrendBars(t, values, stringResource(R.string.trends_spo2), c.water, { 0.2f + 0.8f * (it - lo) / (100f - lo).coerceAtLeast(1f) }, height = 40.dp, tile = true) {
+        TrendBars(t, values, stringResource(R.string.today_blood_oxygen), c.water, { 0.2f + 0.8f * (it - lo) / (100f - lo).coerceAtLeast(1f) }, height = 40.dp, tile = true) {
             stringResource(R.string.trends_percent, it)
         }
         val text = when {

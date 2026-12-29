@@ -3,82 +3,60 @@ package club.touchtech.openmemeband.ui.update
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.installed
-import club.touchtech.openmemeband.ui.components.IconTile
-import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NudgeCard
-import club.touchtech.openmemeband.ui.components.OmbDialog
-import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PermissionSpec
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
-import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.update.UpdateChannel
-import club.touchtech.openmemeband.update.UpdateError
-import club.touchtech.openmemeband.update.UpdateInfo
-import club.touchtech.openmemeband.update.UpdateState
-import club.touchtech.openmemeband.update.info
+import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.fileSize
+import club.touchtech.openmemeband.ui.settings.openSafely
+import club.touchtech.openmemeband.ui.today.openStorage
+import club.touchtech.openmemeband.update.UpdateFailure
+import club.touchtech.openmemeband.update.UpdateHold
+import club.touchtech.openmemeband.update.UpdateOffer
+import club.touchtech.openmemeband.update.UpdateStep
 import club.touchtech.openmemeband.updater
 
-/**
- * Lives at the top of the app: checks for an update when one is due, and opens the system's
- * install prompt when the installer asks for it.
- */
+/** Stands at the top of the app: opens what Android's installer asks, and lets the updater know whether the app can be seen. */
 @Composable
 fun UpdateHost() {
     val context = LocalContext.current
     val updater = context.updater
-    if (!updater.enabled) return
-    // The band service keeps the process alive for days, so check on each return to the app.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { updater.checkIfDue() }
-    val confirm by updater.confirm.collectAsStateWithLifecycle()
-    LaunchedEffect(confirm) {
-        val intent = confirm ?: return@LaunchedEffect
-        runCatching { context.startActivity(intent) }
-        updater.confirmShown()
+    LifecycleResumeEffect(updater) {
+        updater.uncovered(true)
+        onPauseOrDispose { updater.uncovered(false) }
+    }
+    val question by updater.question.collectAsStateWithLifecycle()
+    LaunchedEffect(question) {
+        val window = question ?: return@LaunchedEffect
+        updater.questionShown()
+        context.openSafely(window)
     }
 }
 
-/**
- * Starts the download and install, first asking for Android's "install unknown apps" permission
- * if it isn't granted yet (then carrying on when the user comes back with it).
- */
+/** Begins the update, asking first for Android's permission to install apps. Whoever comes back with it needs no second tap. */
 @Composable
-fun rememberStartUpdate(): () -> Unit {
+internal fun rememberUpdate(): () -> Unit {
     val context = LocalContext.current
     val updater = context.updater
     var ask by rememberSaveable { mutableStateOf(false) }
     var waiting by rememberSaveable { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        if (waiting && context.packageManager.canRequestPackageInstalls()) {
+        if (waiting) {
             waiting = false
-            updater.downloadAndInstall()
+            if (context.packageManager.canRequestPackageInstalls()) updater.update()
         }
     }
     if (ask) {
@@ -96,187 +74,106 @@ fun rememberStartUpdate(): () -> Unit {
             onAllow = {
                 ask = false
                 waiting = true
-                val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-                runCatching { context.startActivity(intent) }
+                context.openSafely(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", context.packageName, null)))
             },
             onDismiss = { ask = false },
         )
     }
-    return {
-        if (context.packageManager.canRequestPackageInstalls()) updater.downloadAndInstall() else ask = true
-    }
+    return { if (context.packageManager.canRequestPackageInstalls()) updater.update() else ask = true }
 }
 
-/** The line describing where an update stands, or null when there's nothing to say. */
+/** Today's card: a newer version, how far it has come, or what stopped it. Shown while the updater's `showsCard` says so. */
 @Composable
-private fun statusLine(state: UpdateState): String? {
-    val name = state.info?.versionName.orEmpty()
-    return when (state) {
-        UpdateState.Idle -> stringResource(R.string.upd_not_checked)
-        UpdateState.Checking -> stringResource(R.string.upd_checking)
-        is UpdateState.UpToDate -> stringResource(R.string.upd_up_to_date)
-        UpdateState.NoRelease -> stringResource(R.string.upd_no_release)
-        is UpdateState.Available -> stringResource(R.string.upd_available, name)
-        is UpdateState.Downloading -> state.progress?.let { stringResource(R.string.upd_downloading, name, (it * 100).toInt()) }
-            ?: stringResource(R.string.upd_downloading_unknown, name)
-        is UpdateState.Ready -> stringResource(R.string.upd_ready, name)
-        is UpdateState.Installing -> stringResource(R.string.upd_installing, name)
-        is UpdateState.Failed -> stringResource(
-            when (state.error) {
-                UpdateError.CHECK_FAILED -> R.string.upd_err_check
-                UpdateError.DOWNLOAD_FAILED -> R.string.upd_err_download
-                UpdateError.BAD_FILE -> R.string.upd_err_bad_file
-                UpdateError.INSTALL_FAILED -> R.string.upd_err_install
-            },
-        )
-    }
-}
-
-/** The one button for a state: download, install or retry. Null while busy or when there's no update. */
-@Composable
-private fun actionLabel(state: UpdateState): String? = when (state) {
-    is UpdateState.Available -> stringResource(R.string.upd_update)
-    is UpdateState.Ready -> stringResource(R.string.upd_install)
-    is UpdateState.Failed -> if (state.info != null) stringResource(R.string.upd_retry) else null
-    else -> null
-}
-
-/** Prompt dialog showing the version, size and changelog before downloading/installing an update. */
-@Composable
-private fun UpdatePromptDialog(
-    state: UpdateState,
-    info: UpdateInfo,
-    onStart: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val c = Omb.colors
-    val locale = LocalConfiguration.current.locales[0]
-    val busy = state is UpdateState.Downloading || state is UpdateState.Installing
-    val sizeText = info.size.takeIf { it > 0 }?.let {
-        stringResource(R.string.upd_size_mb, String.format(locale, "%.1f", it / (1024.0 * 1024.0)))
-    }
-    val meta = listOfNotNull(info.versionName, sizeText).joinToString("\u00A0· ")
-    val confirmText = when (state) {
-        is UpdateState.Ready -> stringResource(R.string.upd_install)
-        is UpdateState.Failed -> stringResource(R.string.upd_retry)
-        else -> stringResource(R.string.upd_download_install)
-    }
-    OmbDialog(
-        onDismiss = onDismiss,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconTile(R.drawable.ic_download, size = 36.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(if (state is UpdateState.Ready) R.string.upd_dialog_ready else R.string.upd_card_title),
-                        style = Omb.text.cardTitle,
-                        color = c.text,
-                    )
-                    Text(meta, style = Omb.text.rowSub, color = c.textSecondary)
-                }
-            }
-        },
-        confirmButton = {
-            if (!busy) {
-                PillButton(confirmText, onStart)
-            }
-        },
-        dismissButton = {
-            PillButton(
-                stringResource(if (busy) R.string.upd_close else R.string.upd_later),
-                onDismiss,
-                style = PillStyle.TEXT,
-            )
-        },
-    ) {
-        Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(stringResource(R.string.upd_whats_new).uppercase(), style = Omb.text.eyebrow, color = c.primary)
-            Text(
-                info.changelog ?: stringResource(R.string.upd_no_changelog),
-                style = Omb.text.body,
-                color = c.text,
-            )
-        }
-        when (state) {
-            is UpdateState.Downloading -> {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val p = state.progress
-                    if (p != null) {
-                        LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth(), color = c.primary, trackColor = c.surfaceContainer)
-                    } else {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = c.primary, trackColor = c.surfaceContainer)
-                    }
-                    statusLine(state)?.let { Text(it, style = Omb.text.rowSub, color = c.textSecondary) }
-                }
-            }
-            is UpdateState.Installing -> {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = c.primary, trackColor = c.surfaceContainer)
-                statusLine(state)?.let { Text(it, style = Omb.text.rowSub, color = c.textSecondary) }
-            }
-            is UpdateState.Failed -> {
-                statusLine(state)?.let { Text(it, style = Omb.text.rowSub, color = c.error) }
-            }
-            else -> Unit
-        }
-    }
-}
-
-/** Today's card for a newer build, until it's installed or closed for that version. */
-@Composable
-fun UpdateCard(modifier: Modifier = Modifier) {
+internal fun UpdateCard(onOpen: () -> Unit) {
     val context = LocalContext.current
     val updater = context.updater
-    if (!updater.enabled) return
-    val state by updater.state.collectAsStateWithLifecycle()
-    val dismissed by updater.dismissedVersion.collectAsStateWithLifecycle()
-    val start = rememberStartUpdate()
-    var showDialog by rememberSaveable { mutableStateOf(false) }
-    val info = state.info ?: return
-    if (info.versionCode == dismissed) return
+    val offer by updater.offer.collectAsStateWithLifecycle()
+    val update = rememberUpdate()
+    val known = offer ?: return
+    val step = known.step
+    val action: Pair<Int, () -> Unit>? = when (step) {
+        UpdateStep.Offered -> R.string.upd_update to update
+        is UpdateStep.Failed -> when (step.why) {
+            UpdateFailure.NO_ROOM -> R.string.unsaved_free to context::openStorage
+            UpdateFailure.UNVERIFIED -> R.string.upd_browser to { context.openSafely(known.inBrowser()) }
+            else -> R.string.upd_retry to update
+        }
+        else -> null
+    }
     NudgeCard(
         icon = R.drawable.ic_download,
-        title = stringResource(R.string.upd_card_title),
-        subtitle = statusLine(state),
-        action = actionLabel(state),
-        onAction = { showDialog = true },
-        closeLabel = stringResource(R.string.upd_card_close),
-        onClose = { updater.dismiss(info.versionCode) },
-        modifier = modifier,
-        onClick = { showDialog = true },
+        title = stringResource(
+            when (step) {
+                is UpdateStep.Downloading -> R.string.upd_downloading
+                UpdateStep.Installing -> R.string.upd_installing
+                is UpdateStep.Failed -> R.string.upd_failed
+                UpdateStep.Offered, is UpdateStep.Held -> R.string.upd_new
+            },
+        ),
+        subtitle = if (step == UpdateStep.Offered) known.inShort() else stepText(known),
+        action = action?.let { stringResource(it.first) },
+        onAction = { action?.second?.invoke() },
+        closeLabel = when (step) {
+            is UpdateStep.Downloading -> stringResource(R.string.upd_cancel)
+            UpdateStep.Installing -> null
+            else -> stringResource(R.string.upd_hide)
+        },
+        onClose = { if (step is UpdateStep.Downloading) updater.cancel() else updater.dismiss() },
+        onClick = onOpen,
     )
-    if (showDialog) {
-        UpdatePromptDialog(state, info, onStart = start, onDismiss = { showDialog = false })
-    }
 }
 
-/** Settings: the installed version, where updates stand, and the matching button. */
+/** What the newest of its changes is, and how many more there are. */
 @Composable
-fun UpdateStatusRow() {
-    val updater = LocalContext.current.updater
-    val state by updater.state.collectAsStateWithLifecycle()
-    val channel by updater.channel.collectAsStateWithLifecycle()
-    val start = rememberStartUpdate()
-    var showDialog by rememberSaveable { mutableStateOf(false) }
-    // A nightly build following Stable stays put until a release is numbered above it.
-    val waitingForStable = channel == UpdateChannel.STABLE && updater.builtFor == UpdateChannel.NIGHTLY &&
-        (state is UpdateState.UpToDate || state is UpdateState.NoRelease)
-    val info = state.info
-    val label = actionLabel(state)
-    val underWay = state is UpdateState.Checking || state is UpdateState.Downloading || state is UpdateState.Installing
-    ListRow(
-        title = stringResource(R.string.upd_row_title, LocalContext.current.installed.versionName.orEmpty()),
-        subtitle = if (waitingForStable) stringResource(R.string.upd_waiting_for_stable) else statusLine(state),
-        onClick = if (info != null) ({ showDialog = true }) else null,
-        action = when {
-            label != null -> ({ PillButton(label, { showDialog = true }) })
-            underWay -> null
-            else -> ({ PillButton(stringResource(R.string.upd_check), { updater.check() }, style = PillStyle.TONAL) })
+private fun UpdateOffer.inShort(): String {
+    val first = info.changes.firstOrNull() ?: return stringResource(R.string.upd_version, info.versionCode)
+    val more = info.changes.size - 1
+    return if (more == 0) first else "$first\n${counted(R.plurals.upd_more, more)}"
+}
+
+/** What there is to say of an update that began, or that couldn't go on. */
+@Composable
+internal fun stepText(offer: UpdateOffer): String? = when (val step = offer.step) {
+    UpdateStep.Offered -> null
+    is UpdateStep.Held -> stringResource(
+        when (step.by) {
+            UpdateHold.WORKOUT -> R.string.upd_held_workout
+            UpdateHold.WALK -> R.string.upd_held_walk
+            UpdateHold.LISTENING -> R.string.upd_held_listening
+            UpdateHold.SENDING -> R.string.upd_held_sending
         },
     )
-    if (showDialog && info != null) {
-        UpdatePromptDialog(state, info, onStart = start, onDismiss = { showDialog = false })
+    is UpdateStep.Downloading -> stringResource(R.string.upd_progress, step.percent, LocalContext.current.fileSize(offer.info.size))
+    UpdateStep.Installing -> stringResource(R.string.upd_installing_sub)
+    is UpdateStep.Failed -> stringResource(
+        when (step.why) {
+            UpdateFailure.NO_ANSWER -> R.string.upd_no_answer
+            UpdateFailure.NO_ROOM -> R.string.upd_no_room
+            UpdateFailure.WRONG_FILE -> R.string.upd_wrong_file
+            UpdateFailure.REFUSED -> R.string.upd_refused
+            UpdateFailure.UNVERIFIED -> R.string.upd_unverified
+        },
+    )
+}
+
+/** The same file for whoever has to install it by hand. */
+internal fun UpdateOffer.inBrowser() = Intent(Intent.ACTION_VIEW, Uri.parse(info.url)).addCategory(Intent.CATEGORY_BROWSABLE)
+
+/** What Controle's row says of the updates. */
+@Composable
+internal fun updateLine(): String {
+    val updater = LocalContext.current.updater
+    val offer by updater.offer.collectAsStateWithLifecycle()
+    val look by updater.look.collectAsStateWithLifecycle()
+    val known = offer
+    val step = known?.step
+    return when {
+        step is UpdateStep.Downloading -> stringResource(R.string.upd_row_downloading, step.percent)
+        step == UpdateStep.Installing -> stringResource(R.string.upd_installing)
+        known != null -> stringResource(R.string.upd_row_available, known.info.versionCode)
+        look.running -> stringResource(R.string.upd_looking)
+        look.failed -> stringResource(R.string.upd_row_no_answer)
+        look.at == null -> stringResource(R.string.upd_never_looked)
+        else -> stringResource(R.string.upd_row_newest)
     }
 }

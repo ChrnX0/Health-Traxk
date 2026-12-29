@@ -12,13 +12,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.features.SettingMemory
 import club.touchtech.openmemeband.health.ExternalRow
-import club.touchtech.openmemeband.health.bodyReadings
-import club.touchtech.openmemeband.health.pressureReadings
 import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.omron.Mishap
 import club.touchtech.openmemeband.omron.OmronStep
 import club.touchtech.openmemeband.omron.OmronTrouble
-import club.touchtech.openmemeband.omron.PretendOmron
 import club.touchtech.openmemeband.omron.proof
 import club.touchtech.openmemeband.protocol.omron.OmronModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -40,15 +37,6 @@ import org.robolectric.Shadows.shadowOf
 
 /** The page of a scale or of a blood pressure monitor once it is paired: reading it, what went wrong, what it measured, and leaving it. */
 class OmronScreenTest : RealOmron() {
-    private fun page(of: PretendOmron) {
-        open(height = 9_000)
-        go(Route.Omron(of.model))
-    }
-
-    private fun kilos() = app.features.health.store.bodyReadings(0, Long.MAX_VALUE).map { it.reading.kg }
-
-    private fun pressures() = app.features.health.store.pressureReadings(0, Long.MAX_VALUE).map { it.reading.systolic }
-
     /** The rows of the list of measurements, from the newest one. */
     private fun rows(): List<String> = nodes().map(::words).filter { it.startsWith("Hoje, ") || it.startsWith("Ontem, ") || Regex("^\\p{Lu}\\p{L}{2}\\. \\d").containsMatchIn(it) }
         .filter { "kg" in it || "mmHg" in it }.distinct()
@@ -512,16 +500,19 @@ class OmronScreenTest : RealOmron() {
     @Test
     fun `the page says how it works, and that nobody saw it read a real device until one was read`() {
         page(scale)
-        assertSees("em teste")
+        assertTrue(await { sealed() })
         tap("Como funciona")
         assertSees("não muda nada no aparelho")
-        assertSees("Nenhum aparelho de verdade confirmou ainda")
+        assertSees("Nenhum aparelho de verdade confirmou ainda que ele lê certo")
         scale.weigh(0, today("00:01"), 82.4)
         paired(scale)
-        assertGone("Nenhum aparelho de verdade confirmou ainda")
-        assertGone("em teste")
+        assertGone("Nenhum aparelho de verdade confirmou ainda que ele lê certo")
+        assertTrue("it is still being tested", await { !sealed() })
         assertSees("não muda nada no aparelho")
     }
+
+    /** The seal of the page itself, in its bar. Reading by itself has one of its own, in its row. */
+    private fun sealed() = "em teste" in texts()
 
     /** With no band the app would forget it, and with a second band ask for the proof again. */
     @Test
@@ -529,7 +520,7 @@ class OmronScreenTest : RealOmron() {
         page(scale)
         scale.weigh(0, today("00:01"), 82.4)
         paired(scale)
-        assertGone("em teste")
+        assertTrue("it is still being tested", await { !sealed() })
         for (band in listOf(null, "AA:BB:CC:DD:EE:01")) {
             val proven = SettingMemory(app, CoroutineScope(Dispatchers.Unconfined), flowOf(band)).records.value.proven
             assertEquals("the app opened again with the band $band", setOf(OmronModel.SCALE.proof), proven)

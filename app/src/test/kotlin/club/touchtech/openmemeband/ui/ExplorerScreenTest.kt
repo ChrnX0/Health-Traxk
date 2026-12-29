@@ -69,7 +69,7 @@ class ExplorerScreenTest : RealApp() {
     @Test
     fun `the numbers of the day are in one group and those of the night in another`() {
         val ofDay = listOf("Passos", "Minutos ativos", "Horas em pé", "Esforço do dia", "Estresse")
-        val ofNight = listOf("Sono", "Tempo para adormecer", "Movimento no sono", "Repouso", "Menor frequência da noite", "VFC", "Respiração", "SpO₂")
+        val ofNight = listOf("Sono", "Tempo para adormecer", "Movimento no sono", "Frequência em repouso", "Menor frequência da noite", "VFC noturna", "Respiração no sono", "Oxigênio no sangue")
         show()
         tap("Comparar Passos")
         assertSees("Escolha um número")

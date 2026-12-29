@@ -10,16 +10,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.content.res.Configuration
-import android.graphics.Paint
-import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
 import android.text.format.DateFormat
 import android.text.format.DateUtils
-import android.util.TypedValue
 import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
@@ -102,6 +98,7 @@ internal class WorkoutNotification(private val context: Context, private val sco
 
     private var own: Pair<Int?, SportZones.Version?>? = null
     private val power = context.getSystemService(PowerManager::class.java)
+    private val room = NoticeRoom(context)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start(state: StateFlow<PhoneGps.State>, link: StateFlow<LinkState>) {
@@ -244,11 +241,10 @@ internal class WorkoutNotification(private val context: Context, private val sco
             else -> null
         }
         // Three numbers side by side say it at a glance, where each of them has room for its letters.
-        val numbers = Build.VERSION.SDK_INT >= 37 && letters <= LARGE && context.resources.configuration.smallestScreenWidthDp >= 360
-        val room = roomForTitle(numbers)
+        val numbers = room.sideBySide
+        val beside = if (numbers) NoticeRoom.Beside.APP_NAME else NoticeRoom.Beside.TIME
         // What the workout is doing comes first. A name is there only if it is whole: the text says it then.
-        val titles = listOfNotNull(if (state != null) "$state\u00A0· $sport" else sport, state, context.getString(R.string.workouts_live_workout))
-        val title = titles.firstOrNull { width(it, LARGE) <= room } ?: titles.last()
+        val title = room.title(listOfNotNull(if (state != null) "$state\u00A0· $sport" else sport, state, context.getString(R.string.workouts_live_workout)), beside)
         // Closed, it has one line for all of it: as much as is whole there, the pulse first. A number that ended in "…" would be read as another one.
         val (short, shortest) = when {
             shown.lostAt != null -> {
@@ -262,7 +258,7 @@ internal class WorkoutNotification(private val context: Context, private val sco
         }
         val lines = (listOf(pulse, short, shortest).map { listOf(it, distance, calories) } + listOf(listOf(shortest, distance), listOf(shortest)))
             .map { it.filterNotNull().joinToString("\u00A0· ") }
-        val line = lines.firstOrNull { width(it) <= roomForLine } ?: lines.last()
+        val line = room.line(lines)
         val swiped = PendingIntent.getBroadcast(context, ID, Intent(context, Dismissed::class.java), PendingIntent.FLAG_IMMUTABLE)
         val open = RouteRequest.onTap(context, ID, RouteRequest.LIVE_WORKOUT)
         val builder = NotificationCompat.Builder(context, CHANNEL)
@@ -283,11 +279,9 @@ internal class WorkoutNotification(private val context: Context, private val sco
         shown.heartRate?.let { builder.setShortCriticalText(it.toString()) }
         // Ending it takes a pause first: one touch by mistake must not be the end of it.
         val buttons = if (!shown.byPhone) emptyList() else if (shown.pausedAt == null) listOf(Button.PAUSE) else listOf(Button.RESUME, Button.FINISH)
-        // Android writes a button in one line, and two of them have little of it with the largest letters on the largest zoom of the screen.
-        val tight = letters > LARGE && context.resources.configuration.smallestScreenWidthDp < 360
         for (button in buttons) {
             val press = Intent(context, Pressed::class.java).setAction(button.name)
-            val label = if (tight && button == Button.FINISH) R.string.live_workout_finish_short else button.label
+            val label = if (room.tightButtons && button == Button.FINISH) R.string.live_workout_finish_short else button.label
             builder.addAction(button.icon, context.getString(label), PendingIntent.getBroadcast(context, ID, press, PendingIntent.FLAG_IMMUTABLE))
         }
 
@@ -303,43 +297,13 @@ internal class WorkoutNotification(private val context: Context, private val sco
                 else -> null
             }
             // It shares the line of the title, which comes before it.
-            if (under != null && width("$title\u00A0· $under", LARGE) <= room) builder.setSubText(under)
+            if (under != null && room.fitsTitle("$title\u00A0· $under", beside)) builder.setSubText(under)
         } else {
             if (shown.startedAt != null && shown.stoppedAt == null) {
                 builder.setWhen(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - shown.startedAt)).setUsesChronometer(true).setShowWhen(true)
             }
         }
         return builder.build()
-    }
-
-    /** How large the letters of Android are, 1 for the usual size. */
-    private val letters: Float get() = context.resources.configuration.fontScale
-
-    /**
-     * How wide [text] is in a notification, in dp, with letters of at most [largest] times their usual size.
-     * A title is measured with those of [LARGE]: larger ones may end in "…" while it is closed, and once it is opened the title has lines of its own.
-     */
-    private fun width(text: String, largest: Float = Float.MAX_VALUE): Float {
-        val bolder = if (Build.VERSION.SDK_INT >= 31) context.resources.configuration.fontWeightAdjustment.takeIf { it != Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED } ?: 0 else 0
-        val screen = context.resources.displayMetrics
-        val letter = Paint().apply {
-            textSize = minOf(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14f, screen), 14.4f * largest * screen.density)
-            typeface = Typeface.create(Typeface.DEFAULT, (500 + bolder).coerceIn(1, 1000), false)
-        }
-        return letter.measureText(text) / screen.density
-    }
-
-    /** What Android's own layouts leave for the line of a closed notification, in dp. Before Android 17 the button that opens it stands beside this line too. */
-    private val roomForLine: Int get() = context.resources.configuration.smallestScreenWidthDp - if (Build.VERSION.SDK_INT >= 37) 120 else 140
-
-    /**
-     * And for its title: it shares its line with the name of the app where there are [numbers], and else with the time, which grow with the letters.
-     * Since Android 17 it starts further in.
-     */
-    private fun roomForTitle(numbers: Boolean): Float {
-        val larger = minOf(letters, LARGE) - 1
-        val taken = if (numbers) 250 + 20 * larger else (if (Build.VERSION.SDK_INT >= 37) 224 else 204) + 40 * larger
-        return context.resources.configuration.smallestScreenWidthDp - taken
     }
 
     /** At most three, which is what fits: pulse, time, and the distance, or else the calories, or else the band's battery. */
@@ -393,9 +357,6 @@ internal class WorkoutNotification(private val context: Context, private val sco
         private const val UPDATE_EVERY_MS = 2_000L
         private const val UPDATE_DARK_MS = 5_000L
         private const val MINUTE_CHECK_MS = 30_000L
-
-        /** The largest letters with which all that is on a closed notification has to be whole, as for the other ones: see [says]. */
-        private const val LARGE = 1.3f
 
         /** Read by One UI 8.5 and 9. Its sibling "style" undoes it, so that one stays out. */
         const val SAMSUNG_LIVE = "android.ongoingActivityNoti.automation"
