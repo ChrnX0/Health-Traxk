@@ -3,11 +3,14 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.intake.Intake
+import club.touchtech.openmemeband.protocol.intake.IntakeKind
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Files what the user noted in the Traxk band app: moods in [WellbeingStore], sets in [StrengthLogStore].
+ * Files what the user noted in the Traxk band app: moods in [WellbeingStore], sets in [StrengthLogStore],
+ * coffee, drink, meal and medicine in [IntakeStore].
  * The band repeats a note until we confirm it, so the ids already filed are remembered
  * (`files/traxk_band.json`): something deleted here doesn't come back because a confirmation got lost.
  */
@@ -114,6 +117,12 @@ internal object TraxkNotes {
                 StrengthLogStore.change(context, { StrengthLog.ofWrist(it, start, time, estimated) }) { s ->
                     if (StrengthLog.ofWristAt(s, said, time) == null) StrengthLog.add(s, name, set) else s
                 }
+            }
+            // Noted on the wrist. The same one sent again, or changed there, takes the place of what it was.
+            "in" -> {
+                val kind = IntakeKind.of(note.optString("w")) ?: return
+                val ref = note.optString("m").ifEmpty { return }.take(MAX_ID)
+                IntakeStore.put(context, Intake("wrist $ref".hashCode().toLong(), kind, at ?: now))
             }
             "undo" -> {
                 val said = StrengthLog.Said(note.longOrNull("st") ?: return, note.longOrNull("at") ?: return)

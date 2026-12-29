@@ -88,6 +88,20 @@ test('every mood shows whole, asked and noted', () => {
   }))
 })
 
+test('what can be noted shows whole, asked and noted', () => {
+  assertWhole(LANGUAGES.flatMap((l) => {
+    const ask = start({ l })
+    ask.app.openJot()
+    return [[`${l} ask`, unread(ask.tree())], ...[0, 1, 2, 3].map((n) => {
+      const a = start({ l })
+      a.app.openJot()
+      a.app.pickJot(n)
+      a.advance(200)
+      return [`${l} ${a.app.noted.text}`, unread(a.tree())]
+    })]
+  }))
+})
+
 test('the list of exercises shows each name whole, however long', () => {
   assert.equal(Math.max(...NAMES.map((n) => n.length)), 120)
   assertWhole(LANGUAGES.map((l) => {
