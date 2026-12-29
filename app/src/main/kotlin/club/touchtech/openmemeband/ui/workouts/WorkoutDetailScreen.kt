@@ -53,6 +53,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.span
@@ -132,7 +133,9 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     }
     val sport = Sports.of(w)
     val extras = loaded?.extras
-    val story by produceState<WorkoutStoryPage?>(null, changes, w, extras) { value = extras?.let { vm.story(w, it) } }
+    // Its sets may be written down, or corrected, on another page or on the wrist.
+    val noted by StrengthLogStore.changes.collectAsStateWithLifecycle()
+    val story by produceState<WorkoutStoryPage?>(null, changes, noted, w, extras) { value = extras?.let { vm.story(w, it) } }
     val sameRoute by produceState(emptyList<HealthStore.Workout>(), changes, w, extras?.route) {
         value = extras?.route?.let { vm.sameRoute(w, it) }.orEmpty()
     }
@@ -236,6 +239,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
                 WorkoutLifts(found, displayZone, onSession = { n.push(Route.StrengthSession(it, alone = true)) }) { name -> n.push(Route.StrengthExercise(name)) }
             }
         }
+        story?.noteAt?.let { at -> item(key = "no-lifts") { NoSetsCard { n.push(Route.StrengthSession(at, alone = true)) } } }
         extras?.times?.takeIf { it.isNotEmpty() }?.let { item(key = "times") { BestTimesCard(it) } }
         val splits = extras?.splits.orEmpty()
         if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits, sport) }

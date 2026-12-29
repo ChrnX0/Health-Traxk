@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sets written down once the workout was over: on the page of the session, in the list of the strength log and on the page of the workout. -->
+<resources>
+    <!-- Over the fields: the first with no set yet, the second with those that are there. -->
+    <string name="later_over">This workout is over. Write the sets down in the order you did them.</string>
+    <string name="later_end">A set you write down now goes to the end of the session, with no time.</string>
+    <string name="later_training">I’m still training</string>
+    <string name="later_more">Write down more sets</string>
+    <string name="later_count">How many sets</string>
+    <plurals name="later_add">
+        <item quantity="one">Add %1$d\u00A0set</item>
+        <item quantity="other">Add %1$d\u00A0sets</item>
+    </plurals>
+    <!-- What was just written down, with the button that takes it back beside it. %2$s: the exercise. -->
+    <plurals name="later_added">
+        <item quantity="one">%1$d\u00A0set of %2$s written down</item>
+        <item quantity="other">%1$d\u00A0sets of %2$s written down</item>
+    </plurals>
+    <string name="later_row">written down later</string>
+    <string name="later_why">Sets written down after the workout have no time, and so no rest and no heart rate.</string>
+    <string name="later_none">You wrote down no sets in this workout.</string>
+    <string name="later_write">Write down the sets</string>
+    <!-- In the list of the strength log. %1$s: the sport. -->
+    <string name="later_workout">%1$s with no sets written down</string>
+    <string name="later_session_sub">Correct or add sets</string>
+</resources>
