@@ -40,10 +40,18 @@ internal class Usuals(private val history: History) {
             key == "steps" -> steps(track, day, there)
             key == "standing" -> usualOf(before(track, day).associate { it.date to it.value.roundToInt() }, calendar.kind(LocalDate.ofEpochDay(day)), calendar)?.let { Normal(null, null, it.value.toDouble(), it.of) }
             track.kind.clock -> timing(track, day, there)
-            key in OF_THE_HOURS -> data.normals(key, day, day)?.get(day)
+            key in OF_THE_HOURS -> ofTheHours(key, day)
             track.none -> null
             else -> range(track, day, there)
         }
+    }
+
+    private val hours = HashMap<Pair<String, Long>, Map<Long, Normal>>()
+
+    /** Whoever has these reads all minutes of the weeks before for it, so that they are asked for many days at once, and only once. */
+    private fun ofTheHours(key: String, day: Long): Normal? {
+        val first = Math.floorDiv(day, AT_ONCE) * AT_ONCE
+        return hours.getOrPut(key to first) { data.normals(key, first, minOf(first + AT_ONCE - 1, history.today)).orEmpty() }[day]
     }
 
     /** What is usual for the average of the [days], the first of which is [first], as its page has it: only the numbers of the night have such an account. */
@@ -148,6 +156,7 @@ internal class Usuals(private val history: History) {
 
         /** Read all day long: they move with the hours they were read in, which only who has the data knows. */
         val OF_THE_HOURS = setOf("stress", "heart_rate")
+        const val AT_ONCE = 64L
         const val WHOLE_DAY = 1440
         const val TIMING_DAYS = 14L
 

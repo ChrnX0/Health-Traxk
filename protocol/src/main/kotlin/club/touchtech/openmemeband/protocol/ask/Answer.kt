@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.protocol.discovery.TwoMeasures
 import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.protocol.overview.Standing
 import java.time.DayOfWeek
+import java.time.LocalDateTime
 
 /**
  * What the user's history says to a [Question]: numbers, and the days they stand on. It has no words, for those are the page's. Days are counted since 1970,
@@ -62,7 +63,7 @@ public data class Normal(
 
 /** One of two times, groups or sports that are held against each other. */
 public data class Side(
-    /** What one day, or one workout, has on average. */
+    /** What one day, or one workout, has on average. Null where nothing is known of it, and where it is the number of workouts that counts. */
     val amount: Amount?,
     /** What they have together, of what adds up. */
     val total: Double? = null,
@@ -70,6 +71,8 @@ public data class Side(
     val known: Int,
     val basis: Basis? = null,
     val sport: String? = null,
+    /** How many minutes the workouts of the [sport] took together. */
+    val minutes: Double? = null,
     /** What an hour of it has, for the energy of a sport: some workouts are only longer. */
     val hourly: Double? = null,
 )
@@ -85,7 +88,7 @@ public data class Row(
     /** When it began, in Unix seconds. */
     val workout: Long? = null,
     val amount: Amount,
-    /** What [amount] adds up to, where that is an average, or the average where it is what adds up. */
+    /** What [amount] adds up to, where that is an average, or the average where it is what adds up. For how many workouts there were, the minutes they took. */
     val also: Double? = null,
     /** How many days, or workouts, are in it. */
     val known: Int = 1,
@@ -104,8 +107,10 @@ public sealed interface Said {
     public data class One(
         val how: How,
         val amount: Amount,
-        /** The day it is of, where it is of one alone. */
+        /** The day it is of, where it is of one alone. It may be one before the day that was asked about: a body weighs on it what it did the last time. */
         val day: Long? = null,
+        /** When it was measured, where that is known, by the clock of the place. */
+        val at: LocalDateTime? = null,
         /** The average of what [amount] adds up, or what adds up to an average. */
         val also: Double? = null,
         /** How much of it is of the last four weeks, where it is of a longer time. */
@@ -113,12 +118,14 @@ public sealed interface Said {
         /** Which part it is of the time asleep or, for the time awake, of that and it. */
         val share: Double? = null,
         val normal: Normal? = null,
-        /** Against the four weeks before: the difference, and whether it is a sure one. */
+        /** Against the time before. */
         val moved: Moved? = null,
         /** Against what is published for everybody. */
         val standing: Standing? = null,
         /** As [Side.hourly]. */
         val hourly: Double? = null,
+        /** Where somebody only wants to know whether that day was so. */
+        val check: Check? = null,
     ) : Said
 
     public enum class How {
@@ -134,7 +141,11 @@ public sealed interface Said {
         HIGHEST,
     }
 
-    public data class Moved(val by: Double, val answer: Habits.Answer)
+    /** By how much an average is more than that of the days of [than], or else of the four weeks before, and whether it is more than such days differ anyway. */
+    public data class Moved(val by: Amount, val answer: Habits.Answer, val than: Span? = null)
+
+    /** Whether it was [so], or null where nobody can tell, or not yet. [limit] is as in [Count]. */
+    public data class Check(val so: Boolean?, val limit: Limit.Value? = null)
 
     /** What is usual, for each kind of day that is told apart. [asked] is what somebody wants to know the place of. */
     public data class Normals(val normals: List<Normal>, val asked: Amount? = null, val standing: Standing? = null) : Said
@@ -163,6 +174,10 @@ public sealed interface Said {
         val apart: Boolean = false,
         /** What the last four weeks did, where the two are further from each other. */
         val lately: Moved? = null,
+        /** Whether [by] lies between what each side has together, and not between their averages. */
+        val sums: Boolean = false,
+        /** Every part of the day by itself, where [one] is one of them and [other] all the others. */
+        val parts: List<Row> = emptyList(),
     ) : Said
 
     /** In the order they were asked for: the best first, or the oldest. */
@@ -183,15 +198,15 @@ public sealed interface Said {
         val lately: Pair<Int, Int>? = null,
         /** Which ones, newest first. */
         val list: List<Row> = emptyList(),
-        /** What the limit was, where the question had only a word for it: an [Amount] for everybody, or a goal. Null where it goes by what was usual on each day. */
-        val limit: Amount? = null,
+        /** What the limit was, where the question had only a word for it: something published for everybody, or a goal. Null where it goes by what was usual on each day. */
+        val limit: Limit.Value? = null,
     ) : Said
 
     /** The last day it was so, or the first, and how many days [ago]. Null where there was none. [metres] is as in [Rows]. */
-    public data class When(val row: Row?, val ago: Long?, val limit: Amount? = null, val metres: Double? = null) : Said
+    public data class When(val row: Row?, val ago: Long?, val limit: Limit.Value? = null, val metres: Double? = null) : Said
 
     /** How many days in a row it is so, and how many it was at most. */
-    public data class Streak(val now: Row?, val longest: Row?, val limit: Amount? = null) : Said
+    public data class Streak(val now: Row?, val longest: Row?, val limit: Limit.Value? = null) : Said
     public data class Goals(val goals: List<GoalDay>, val days: Int = 1) : Said
     public data class Left(val goal: GoalDay, val day: Long) : Said
     public data class Need(val need: SleepNeed, val lately: Double?) : Said
@@ -214,10 +229,12 @@ public sealed interface Said {
     /** Nothing to answer with. */
     public data class Nothing(
         val why: Why,
-        /** The last day it is known on, where it is known at all. */
+        /** The last day it is known on up to the time that was asked about or, without any, the last one of all. */
         val newest: Row? = null,
         val has: Int = 0,
         val needs: Int = 0,
+        /** How many days there are of the others, where [has] are those that are held against them. */
+        val others: Int? = null,
     ) : Said {
         public enum class Why {
             /** It was never measured. */

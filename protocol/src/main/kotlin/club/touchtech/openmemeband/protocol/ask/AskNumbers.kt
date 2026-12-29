@@ -165,7 +165,8 @@ internal object AskNumbers {
 
     /** Numbers whose pages have a decimal, and one that has two. All others are told whole. */
     private val TENTHS = setOf(
-        "weight", "body_fat", "lean_mass", "body_water", "bone_mass", "bmi", "muscle", "visceral", "breathing", "cpap_events", "body_temp", "skin_temp", "basal_temp", "speed", "mood",
+        "weight", "body_fat", "lean_mass", "body_water", "bone_mass", "bmi", "muscle", "visceral", "breathing", "cpap_events", "body_temp", "skin_temp", "basal_temp", "speed",
+        "rating", "energy", "mood",
     )
 
     /** [value] as the pages write it, for whoever compares it with a limit sees that one. */

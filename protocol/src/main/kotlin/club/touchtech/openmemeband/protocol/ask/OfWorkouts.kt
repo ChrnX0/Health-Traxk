@@ -61,6 +61,8 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
     /** Null where [asked] is about the days. */
     fun answer(asked: Question): Answer? {
         val about = asked.about as? About.Workouts ?: return null
+        // "Mais de dois treinos" is what a day has, and "mais de 10 km" what one of them has.
+        if ((asked.limit as? Limit.Value)?.let { it.figure == null } == true) return null
         // The longest run went the furthest, but nobody says how far they went at yoga.
         val q = if (about.figure == Figure.LENGTH) asked.copy(about = about.copy(figure = length(about.sport))) else asked
         val figure = (q.about as About.Workouts).figure
@@ -68,8 +70,8 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
             Want.AMOUNT, Want.TOTAL -> amount(q, figure)
             Want.AVERAGE, Want.MEDIAN -> if (figure == null || q.by != null) null else average(q, figure)
             Want.HOW -> if (figure == Figure.PEAK || q.span != null && figure == null) amount(q, figure) else if (figure == null) null else average(q, figure)
-            Want.MOST, Want.LEAST, Want.BEST, Want.WORST -> if (q.by == Grain.SPORT) bySport(q, figure) else if (q.by == null || q.by == Grain.WORKOUT) ranked(q, figure) else null
-            Want.EACH -> if (q.by == Grain.SPORT) bySport(q, figure) else if (q.by == Grain.WORKOUT) each(q, figure) else null
+            Want.MOST, Want.LEAST, Want.BEST, Want.WORST -> if (q.by == Grain.SPORT) bySport(q, figure, about.figure == Figure.LENGTH) else if (q.by == null || q.by == Grain.WORKOUT) ranked(q, figure) else null
+            Want.EACH -> if (q.by == Grain.SPORT) bySport(q, figure, about.figure == Figure.LENGTH) else if (q.by == Grain.WORKOUT) each(q, figure) else null
             Want.LAST, Want.FIRST -> whenever(q, figure)
             Want.GROUPS -> (q.beside as? Which.Part)?.let { byPart(q, figure) }
             Want.AGAINST -> (q.other as? About.Workouts)?.let { rivals(q, about, it) }
@@ -115,7 +117,7 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
         val byDay = of.groupBy { it.day }
         val there = byDay.toSortedMap().mapNotNull { (day, its) -> its.figure(figure)?.let { Day(day, it, weight = its.weight(figure)) } }
         // A day without one has none of it, but no pace of nothing.
-        val all = if (track.none) (some.first..some.last).map { day -> there.firstOrNull { it.day == day } ?: Day(day, 0.0) } else there
+        val all = if (track.none) there.associateBy { it.day }.let { known -> (some.first..some.last).map { known[it] ?: Day(it, 0.0) } } else there
         return Answer(
             days.told(q, some.first, some.last, by), said, Basis(some.first, some.last, known.size, of.size, cut = some.cut),
             if (known.size > 1) days.points(track, all, some.first, some.last) else emptyList(), known.map { it.start },
@@ -232,49 +234,59 @@ internal class OfWorkouts(private val history: History, private val days: OfDays
 
     // ---------------------------------------------------------------- Some against others
 
-    private fun bySport(q: Question, figure: Figure?): Answer {
+    /** Every sport beside the others, by what one workout of it has ([each]) or by what all of them have. */
+    private fun bySport(q: Question, figure: Figure?, each: Boolean): Answer {
         val some = recent(q) ?: return nothing(q)
         if (some.all.isEmpty()) return nothing(q)
-        val rows = some.all.groupBy { it.sport }.mapNotNull { (sport, of) -> line(of, figure)?.copy(sport = sport) }.ifEmpty { return nothing(q, Said.Nothing.Why.NOT_OF_IT) }
+        val rows = some.all.groupBy { it.sport }.mapNotNull { (sport, of) -> line(of, figure, each)?.copy(sport = sport) }.ifEmpty { return nothing(q, Said.Nothing.Why.NOT_OF_IT) }
         val rises = if (q.want == Want.BEST || q.want == Want.WORST) (q.want == Want.WORST) != (figure == Figure.PACE) else q.want == Want.LEAST
         val sorted = rows.sortedWith(compareBy<Row> { if (rises) it.amount.value else -it.amount.value }.thenBy { if (rises) it.also else it.also?.unaryMinus() })
         return told(q, some, Said.Rows(sorted), figure, by = Grain.SPORT)
     }
 
-    /** What some workouts have together of what is told by its sum, or one of them on average: a sport burns more where a workout of it does, and not where there are more of them. */
-    private fun line(of: List<Workout>, figure: Figure?): Row? {
-        val known = if (figure == null) of else of.filter { it.figure(figure) != null }.ifEmpty { return null }
-        val sums = figure == null || figure == Figure.TIME || figure == Figure.DISTANCE || figure == Figure.CLIMB
-        return when {
-            figure == null -> Row(amount = Amount(of.size.toDouble()), also = of.figure(Figure.TIME), known = of.size)
-            sums -> Row(amount = Amount(known.figure(figure)!!), also = known.average(figure), known = known.size)
-            else -> Row(amount = Amount((if (figure == Figure.PEAK) known.figure(figure) else known.average(figure))!!), also = known.figure(figure).takeIf { figure == Figure.ENERGY }, known = known.size, hourly = hourly(known, figure))
-        }
+    /** Whether somebody who says that one sport has more of [figure] than another means all of its workouts together: it burns more where one of them does, however many there are. */
+    private fun sums(figure: Figure?): Boolean = figure == null || figure == Figure.TIME || figure == Figure.DISTANCE || figure == Figure.CLIMB
+
+    /** What some workouts have together of what is told by its [sums], or [each] of them on average. */
+    private fun line(of: List<Workout>, figure: Figure?, each: Boolean = false): Row? {
+        if (figure == null) return if (of.isEmpty()) null else Row(amount = Amount(of.size.toDouble()), also = of.figure(Figure.TIME), known = of.size)
+        val known = of.filter { it.figure(figure) != null }.ifEmpty { return null }
+        val one = if (figure == Figure.PEAK) known.figure(figure)!! else known.average(figure)!!
+        // A sum of points for how hard it was says nothing that anybody can see on another page.
+        val all = known.figure(figure).takeIf { figure.adds && figure != Figure.LOAD }
+        return if (sums(figure) && !each) Row(amount = Amount(all!!), also = one, known = known.size) else Row(amount = Amount(one), also = all, known = known.size, hourly = hourly(known, figure))
     }
 
     private fun byPart(q: Question, figure: Figure?): Answer {
         val some = recent(q) ?: return nothing(q)
         if (some.all.isEmpty()) return nothing(q)
         val parts = some.all.groupBy { HomePressure.part(it.at) }
-        val rows = HomePressure.Part.entries.mapNotNull { part -> line(parts[part].orEmpty(), figure)?.copy(part = part) }.ifEmpty { return nothing(q, Said.Nothing.Why.NOT_OF_IT) }
+        val rows = HomePressure.Part.entries.mapNotNull { part -> parts[part]?.let { line(it, figure) }?.copy(part = part) }.ifEmpty { return nothing(q, Said.Nothing.Why.NOT_OF_IT) }
         return told(q, some, Said.Rows(rows), figure)
     }
 
     /** One sport against another, over the same time. */
     private fun rivals(q: Question, about: About.Workouts, other: About.Workouts): Answer {
         val figure = if (about.figure == Figure.LENGTH) Figure.TIME else about.figure
+        val sums = sums(figure) && about.figure != Figure.LENGTH
         // Both over a year, or both over all there is.
         val both = listOf(about.sport, other.sport)
         val whole = q.span == null && both.any { (some(q, it, OfDays.YEAR)?.all?.size ?: 0) < FEW }
         val (one, two) = both.map { some(q, it, if (q.span != null || whole) null else OfDays.YEAR) ?: return nothing(q) }
         if (one.all.isEmpty() && two.all.isEmpty()) return nothing(q)
         fun side(some: Some, sport: String?): Side {
-            val line = line(some.all, figure)
-            return Side(line?.amount, line?.also, line?.known ?: 0, Basis(some.first, some.last, line?.known ?: 0, some.all.size, cut = some.cut), sport, line?.hourly)
+            val line = line(some.all, figure, each = true)
+            // Whoever never did it has none of it together, but no pulse at it.
+            val total = if (sums) line?.let { if (figure == null) it.amount.value else it.also } ?: 0.0 else line?.also
+            val known = line?.known ?: 0
+            return Side(
+                line?.amount?.takeIf { figure != null }, total, known, Basis(some.first, some.last, known, some.all.size, cut = some.cut), sport,
+                minutes = some.all.figure(Figure.TIME), hourly = line?.hourly,
+            )
         }
         val sides = listOf(side(one, about.sport), side(two, other.sport))
-        val by = sides.map { it.amount?.value }.let { (a, b) -> if (a != null && b != null) Amount(a - b) else null }
-        val said = Said.Two(sides[0], sides[1], by)
+        val by = sides.map { if (sums) it.total else it.amount?.value }.let { (a, b) -> if (a != null && b != null) Amount(a - b) else null }
+        val said = Said.Two(sides[0], sides[1], by, sums = sums)
         return told(q, one, said, figure, (one.all + two.all).distinctBy { it.start }.sortedByDescending { it.start }).copy(points = emptyList())
     }
 

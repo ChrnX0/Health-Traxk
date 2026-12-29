@@ -72,6 +72,10 @@ internal class Track(
     /** What they have together. Null for what doesn't add up. */
     fun total(days: List<Day>): Double? = if (kind.adds) days.sumOf { it.value } else null
 
+    /** What is left of [amount] without [by] of it. */
+    fun less(amount: Amount, by: Amount): Amount =
+        Amount((amount.value - by.value).let { if (kind.clock) it.mod(DAY_MINUTES) else it }, if (amount.lower != null && by.lower != null) amount.lower - by.lower else null)
+
     /** Where [value] comes among others: a bedtime past midnight is later than one of the evening. */
     fun place(value: Double): Double = if (key == BEDTIME) (value - DAY_MINUTES / 2).mod(DAY_MINUTES) else value
 
@@ -92,15 +96,19 @@ internal class Chosen(
     val wanted: Int,
     /** Whether they were asked for from before it was known at all. */
     val cut: Boolean,
+    /** Whether they are only some of the days in that time. */
+    val some: Boolean,
     private val today: Long,
 ) {
     /** Without today while it isn't over: half a day would pull an average down. It is all there is for whoever has just begun. */
     val over: List<Day> = if (track.wholeDay) days.filter { it.day != today }.ifEmpty { days } else days
 
-    /** What an answer from [of] stands on. */
-    fun basis(of: List<Day> = days): Basis = Basis(
-        first, last, of.size, if (of.size < days.size) wanted - (days.size - of.size) else wanted,
-        of.filter { it.value != 0.0 || !track.none }.groupingBy { it.app }.eachCount(), cut, open = track.wholeDay && of.any { it.day == today },
+    /** What an answer from [of] stands on: all that is known, but for a day that isn't over yet. */
+    fun basis(of: List<Day> = days): Basis = part(of).copy(wanted = wanted - (days.size - of.size))
+
+    /** The same of some of them that are looked at by themselves: how many there could be of these nobody knows. */
+    fun part(of: List<Day>): Basis = Basis(
+        first, last, of.size, of.size, of.filter { it.value != 0.0 || !track.none }.groupingBy { it.app }.eachCount(), cut, open = track.wholeDay && of.any { it.day == today },
     )
 }
 

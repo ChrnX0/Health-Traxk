@@ -5,22 +5,31 @@ import club.touchtech.openmemeband.protocol.data.ExternalDays
 import club.touchtech.openmemeband.protocol.discovery.TwoGroups
 import club.touchtech.openmemeband.protocol.discovery.quantile
 import club.touchtech.openmemeband.protocol.overview.FourWeeks
+import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.NumberKind
-import club.touchtech.openmemeband.protocol.overview.NumberView
-import club.touchtech.openmemeband.protocol.overview.Overview
 import club.touchtech.openmemeband.protocol.overview.Standing
 import java.time.LocalDate
 
-/** Answers what is asked of a [Track] by itself: how much there was, on which days, and how that stands. What is held against something else is of [Compared]. */
-internal class OfDays(private val history: History) {
+/** Answers what is asked of a [Track] by itself: how much there was, on which days, and how that stands. What is held against something else is of [Compared] and [Groups]. */
+internal class OfDays(private val history: History, private val held: Held) {
     private val data = history.data
     private val today = history.today
     private val usuals = history.usuals
 
-    fun answer(q: Question, track: Track): Answer? = when (q.want) {
+    fun answer(q: Question, track: Track): Answer? {
+        val day = q.span?.takeIf { it.first == it.last }?.last?.toEpochDay()
+        // One day is as it is: it has no average, and no days to be counted.
+        if (day != null && (q.by == null || q.by == Grain.DAY)) {
+            if (q.want in OF_ONE && q.limit == null) return ofDay(q, track, day)
+            if (q.want == Want.DAYS && track.about is About.Number && !track.none) return checked(q, track, day)
+        }
+        return ofDays(q, track)
+    }
+
+    private fun ofDays(q: Question, track: Track): Answer? = when (q.want) {
         Want.AMOUNT -> amount(q, track)
         Want.AVERAGE -> average(q, track)
-        Want.TOTAL -> together(q, track) { chosen -> track.total(chosen.days)?.let { Said.One(Said.How.TOTAL, Amount(it), also = track.average(chosen.over)?.value) } to chosen.days }
+        Want.TOTAL -> if (track.kind.adds) together(q, track) { chosen -> total(track, chosen) to chosen.days } else average(q, track)
         Want.MEDIAN -> together(q, track) { chosen -> Said.One(Said.How.MEDIAN, median(track, chosen.over)) to chosen.over }
         Want.SPREAD -> together(q, track) { chosen -> spread(track, chosen.over) to chosen.over }
         Want.HOW -> how(q, track)
@@ -48,20 +57,22 @@ internal class OfDays(private val history: History) {
     /** [q] with the days it was answered for. */
     fun told(q: Question, first: Long, last: Long, by: Grain? = q.by): Question = q.copy(span = Span(LocalDate.ofEpochDay(first), LocalDate.ofEpochDay(last)), by = by)
 
-    fun nothing(q: Question, track: Track, why: Said.Nothing.Why = Said.Nothing.Why.NOT_THEN, has: Int = 0, needs: Int = 0): Answer {
-        val newest = track.takeIf { it.begun != null }?.newest(today)
-        return Answer(q, Said.Nothing(if (newest == null) Said.Nothing.Why.NEVER else why, newest?.let(::row), has, needs))
+    fun nothing(q: Question, track: Track, why: Said.Nothing.Why = Said.Nothing.Why.NOT_THEN, has: Int = 0, needs: Int = 0, others: Int? = null): Answer {
+        // The last one by then says more of that time than one of today.
+        val newest = if (track.begun == null) null else q.span?.let { track.newest(it.last.toEpochDay()) } ?: track.newest(today)
+        return Answer(q, Said.Nothing(if (newest == null) Said.Nothing.Why.NEVER else why, newest?.let(::row), has, needs, others))
     }
 
     fun row(day: Day): Row = Row(day.day, day.day, amount = day.amount)
 
-    /** What [say] makes of the days that [q] means, and which of them it stands on. */
+    /** What [say] makes of the days that [q] means, and which of them it stands on. Null where these are too few for it. */
     private fun together(q: Question, track: Track, back: Long? = enough(q.only), say: (Chosen) -> Pair<Said?, List<Day>>): Answer {
         val (first, last) = span(q, if (q.want == Want.TOTAL) null else back)
         val chosen = history.choose(track, first, last, q.only) ?: return nothing(q, track)
         if (chosen.days.isEmpty()) return nothing(q, track)
         val (said, of) = say(chosen)
-        return Answer(told(q, chosen.first, chosen.last), said ?: return average(q.copy(want = Want.AVERAGE), track), chosen.basis(of), points(track, chosen.days, chosen.first, chosen.last))
+        if (said == null) return nothing(q, track, Said.Nothing.Why.TOO_FEW, of.size, MIN_DAYS)
+        return Answer(told(q, chosen.first, chosen.last), said, chosen.basis(of), points(track, chosen.days, chosen.first, chosen.last))
     }
 
     // ---------------------------------------------------------------- How much
@@ -72,17 +83,18 @@ internal class OfDays(private val history: History) {
             span == null && track.none -> together(q, track, back = null) { chosen -> count(track, chosen.days, lately = true) to chosen.days }
             span == null && q.only.isNotEmpty() -> average(q, track)
             span == null -> newest(q, track)
-            span.first == span.last -> ofDay(q, track, span.last.toEpochDay())
             else -> together(q, track) { chosen ->
                 when {
                     track.none -> count(track, chosen.days, lately = false) to chosen.days
                     // Of a time one asks for the steps there were, and for how long the nights were.
-                    track.kind.adds && !track.ofTheMorning -> Said.One(Said.How.TOTAL, Amount(track.total(chosen.days)!!), also = track.average(chosen.over)?.value) to chosen.days
+                    track.kind.adds && !track.ofTheMorning -> total(track, chosen) to chosen.days
                     else -> averaged(track, chosen) to chosen.over
                 }
             }
         }
     }
+
+    private fun total(track: Track, chosen: Chosen) = Said.One(Said.How.TOTAL, Amount(track.total(chosen.days)!!), also = track.average(chosen.over)?.value)
 
     private fun count(track: Track, days: List<Day>, lately: Boolean): Said.One {
         val weeks = days.filter { it.day > today - FourWeeks.DAYS }
@@ -92,7 +104,7 @@ internal class OfDays(private val history: History) {
     /** Today's as far as it goes, the last night, or the last one there is of what isn't measured every day. */
     private fun newest(q: Question, track: Track): Answer {
         val day = track.newest(today) ?: return nothing(q, track)
-        if (!track.pressure) return ofDay(q, track, day.day, if (track.number.told == NumberKind.Told.LATEST || track.kind.exact) Said.How.LATEST else Said.How.DAY)
+        if (!track.pressure) return ofDay(q, track, day.day)
         val readings = data.pressures(day.app, day.day, day.day)
         // The last one that counts, as its page shows it.
         val last = HomePressure.leftOut(readings).let { out -> readings.filterIndexed { i, _ -> out[i] == null } }.maxBy { it.at }
@@ -101,15 +113,25 @@ internal class OfDays(private val history: History) {
             "diastolic" -> Amount(last.diastolic)
             else -> Amount(last.systolic, last.diastolic)
         }
-        return Answer(told(q, day.day, day.day), Said.One(Said.How.LATEST, amount, day.day, standing = standing(track)), Basis(day.day, day.day, 1, 1, mapOf(day.app to 1)))
+        return Answer(told(q, day.day, day.day), Said.One(Said.How.LATEST, amount, day.day, last.at, standing = standing(track)), Basis(day.day, day.day, 1, 1, mapOf(day.app to 1)))
     }
 
-    private fun ofDay(q: Question, track: Track, day: Long, how: Said.How = Said.How.DAY): Answer {
-        val chosen = history.choose(track, day, day, q.only) ?: return nothing(q, track)
+    private fun ofDay(q: Question, track: Track, day: Long): Answer {
+        val chosen = history.choose(track, LocalDate.ofEpochDay(day).let { Span(it, it) }, q.only) ?: return nothing(q, track)
         val there = chosen.days.singleOrNull() ?: return nothing(q, track)
         if (track.none) return Answer(told(q, day, day), count(track, chosen.days, lately = false), chosen.basis())
-        val said = Said.One(how, there.amount, day, share = share(track, chosen.days), normal = usuals.of(track, day, there))
+        val latest = track.number.told == NumberKind.Told.LATEST || track.kind.exact
+        val said = Said.One(if (latest) Said.How.LATEST else Said.How.DAY, there.amount, there.day, share = share(track, chosen.days), normal = usuals.of(track, there.day, there))
         return Answer(told(q, day, day), said, chosen.basis())
+    }
+
+    /** Whether a day was so, and what it had: "dormi bem ontem?" is asked of one night, and nobody counts that. */
+    private fun checked(q: Question, track: Track, day: Long): Answer {
+        if (noGoal(q, track)) return Answer(q, Said.Nothing(Said.Nothing.Why.NO_GOAL))
+        val answer = ofDay(q, track, day)
+        val said = answer.said as? Said.One ?: return answer
+        val there = track.days(said.day, said.day!!).single()
+        return answer.copy(said = said.copy(check = Said.Check(history.passes(limit(q), track, there), shown(q, track))))
     }
 
     private fun average(q: Question, track: Track): Answer {
@@ -117,13 +139,7 @@ internal class OfDays(private val history: History) {
         if (q.limit != null) return count(q.copy(want = Want.DAYS, by = q.by ?: Grain.WEEK), track, enough(q.only))
         // Of what is done now and then an average of the days is next to nothing.
         val asked = if (track.none && q.by == null) q.copy(by = Grain.WEEK) else q
-        val times = when (asked.by) {
-            null, Grain.DAY -> 1.0
-            Grain.WEEK -> 7.0
-            Grain.MONTH -> DAYS_OF_YEAR / 12
-            Grain.YEAR -> DAYS_OF_YEAR
-            else -> null
-        }
+        val times = times(asked.by)
         // Seven nights have seven times the sleep of one, but not seven times the pulse.
         if (times == null || times > 1 && !track.kind.adds) return each(q, track)
         val back = if (track.none) WEEKS_12 else enough(q.only)
@@ -133,9 +149,19 @@ internal class OfDays(private val history: History) {
         }
     }
 
+    /** How many days there are in one [grain] of an average. Null for what isn't a time. */
+    fun times(grain: Grain?): Double? = when (grain) {
+        null, Grain.DAY -> 1.0
+        Grain.WEEK -> 7.0
+        Grain.MONTH -> DAYS_OF_YEAR / 12
+        Grain.YEAR -> DAYS_OF_YEAR
+        else -> null
+    }
+
+    // What is usual for an average is that of whole weeks: Sundays alone, or a night with a drink, have one of their own that nobody worked out.
     private fun averaged(track: Track, chosen: Chosen) = Said.One(
         Said.How.AVERAGE, track.average(chosen.over)!!, also = track.total(chosen.over), share = share(track, chosen.over),
-        normal = usuals.ofAverage(track, chosen.over, chosen.first).takeIf { chosen.over.size == chosen.days.size && chosen.last - chosen.first < LONGEST_JUDGED },
+        normal = if (chosen.some || chosen.last - chosen.first >= LONGEST_JUDGED) null else usuals.ofAverage(track, chosen.over, chosen.first),
     )
 
     /** Which part of the time asleep a stage of it is. */
@@ -157,7 +183,9 @@ internal class OfDays(private val history: History) {
     private fun median(track: Track, days: List<Day>): Amount =
         Amount(at(track, sorted(track, days), 0.5), if (days.all { it.lower != null }) at(track, sorted(track, days) { it.lower!! }, 0.5) else null)
 
-    private fun spread(track: Track, days: List<Day>): Said {
+    /** Nine in ten of a handful of days are all of them, and say nothing. */
+    private fun spread(track: Track, days: List<Day>): Said? {
+        if (days.size < MIN_DAYS) return null
         val all = sorted(track, days)
         return Said.Spread(at(track, all, 0.05), at(track, all, 0.95), row(days.minBy { track.place(it.value) }), row(days.maxBy { track.place(it.value) }))
     }
@@ -166,21 +194,12 @@ internal class OfDays(private val history: History) {
 
     /** As the page of the whole health tells it, where nobody said of when. */
     private fun how(q: Question, track: Track): Answer {
-        val span = q.span
-        if (span != null && span.first == span.last) return ofDay(q, track, span.last.toEpochDay())
-        if (span != null || q.only.isNotEmpty()) return average(q, track)
+        if (q.span != null || q.only.isNotEmpty()) return average(q, track)
         val standing = standing(track)
         if (track.pressure && standing is Standing.Pressure && standing.period.all != null) return pressure(q, track, standing)
-        val view = view(track)
-        val moved = view?.change?.let { Said.Moved(it.by.value, it.answer) }
-        if (track.number.told == NumberKind.Told.LATEST) {
-            val last = newest(q, track)
-            return last.copy(said = (last.said as? Said.One)?.copy(moved = moved, standing = standing) ?: last.said)
-        }
-        val average = average(q, track)
-        val said = average.said as? Said.One ?: return average
-        // The events of a CPAP weigh by the hours of each night there too.
-        return average.copy(said = said.copy(moved = moved, standing = standing))
+        val answer = if (track.number.told == NumberKind.Told.LATEST) newest(q, track) else average(q, track)
+        val said = answer.said as? Said.One ?: return answer
+        return answer.copy(said = said.copy(moved = moved(track, track.newest(today)?.app), standing = standing))
     }
 
     private fun pressure(q: Question, track: Track, standing: Standing.Pressure): Answer {
@@ -191,14 +210,19 @@ internal class OfDays(private val history: History) {
             "diastolic" -> Amount(all.diastolic.toDouble())
             else -> Amount(all.systolic.toDouble(), all.diastolic.toDouble())
         }
-        val moved = data.overview?.numbers("systolic")?.change?.let { Said.Moved(it.by.value, it.answer) }
         val basis = Basis(first, last, standing.period.days, (last - first + 1).toInt(), mapOf(standing.source to standing.period.days))
-        return Answer(told(q, first, last), Said.One(Said.How.AVERAGE, amount, moved = moved, standing = standing), basis, points(track, track.days(first, last), first, last))
+        return Answer(told(q, first, last), Said.One(Said.How.AVERAGE, amount, moved = moved(track, standing.source), standing = standing), basis, points(track, track.days(first, last), first, last))
     }
 
-    fun view(track: Track): NumberView? = data.overview?.numbers(track.key ?: return null)
-
-    private fun Overview.numbers(key: String): NumberView? = areas.firstNotNullOfOrNull { area -> area.numbers.firstOrNull { it.kind.key == key } }
+    /** What the last four weeks did against the four before them, as the page of the whole health has it of what [app] tells. Null where it says nothing of that. */
+    fun moved(track: Track, app: String?): Said.Moved? {
+        fun change(key: String?) = data.overview?.areas?.firstNotNullOfOrNull { area -> area.numbers.firstOrNull { it.kind.key == key } }?.takeIf { it.source == app }?.change
+        if (track.key != "pressure") return change(track.key)?.let { Said.Moved(Amount(it.by.value), it.answer) }
+        val upper = change(HealthNumbers.SYSTOLIC.key) ?: return null
+        val lower = change(HealthNumbers.DIASTOLIC.key) ?: return null
+        val by = Amount(upper.by.value, lower.by.value)
+        return Said.Moved(by, held.joined(listOf(upper.answer, lower.answer), by))
+    }
 
     /** What is published for everybody of the number. */
     private fun standing(track: Track): Standing? = data.overview?.standings?.firstOrNull {
@@ -214,6 +238,8 @@ internal class OfDays(private val history: History) {
     }
 
     private fun usual(q: Question, track: Track): Answer {
+        // Of most days there is none of it, and what is usual is how often it is.
+        if (track.none) return average(q.copy(want = Want.AVERAGE), track)
         val normals = usuals.now(track)
         val days = track.days(today - WINDOW, today - 1)
         if (normals.isEmpty()) return nothing(q, track, Said.Nothing.Why.TOO_FEW, days.size, MIN_DAYS)
@@ -246,17 +272,20 @@ internal class OfDays(private val history: History) {
     }
 
     private fun each(q: Question, track: Track): Answer {
-        val span = q.span
-        val by = q.by ?: span?.let { step(it.first?.toEpochDay() ?: track.begun ?: today, it.last.toEpochDay()) } ?: Grain.DAY
         val calendar = Calendar(data.now)
-        val (first, last) = if (span != null) span(q) else when (by) {
+        val (first, last) = if (q.span != null) span(q) else when (q.by) {
             Grain.WEEK -> calendar.start(Grain.WEEK).minusWeeks(11).toEpochDay() to today
             Grain.MONTH -> calendar.start(Grain.MONTH).minusMonths(11).toEpochDay() to today
             Grain.YEAR -> null to today
-            Grain.WEEKDAY -> today - WEEKS_12 + 1 to today
-            else -> today - DAYS_14 + 1 to today
+            Grain.DAY -> today - DAYS_14 + 1 to today
+            // What moves in weeks is looked at from further away.
+            else -> today - (if (track.kind.exact && q.by == null) YEAR else WEEKS_12) + 1 to today
         }
-        val chosen = history.choose(track, first, last, q.only) ?: return nothing(q, track)
+        val begun = maxOf(first ?: Long.MIN_VALUE, track.begun ?: return nothing(q, track))
+        val by = q.by ?: step(begun, last)
+        // Nobody asked for these days in particular, so that the first week or month may be a whole one.
+        val from = if (q.span == null && by != Grain.WEEKDAY) calendar.start(by, LocalDate.ofEpochDay(begun)).toEpochDay() else first
+        val chosen = history.choose(track, from, last, q.only) ?: return nothing(q, track)
         if (chosen.days.isEmpty()) return nothing(q, track)
         val days = if (by == Grain.DAY) chosen.days else chosen.over
         val rows = grouped(track, days, by, ranked = false)
@@ -310,11 +339,11 @@ internal class OfDays(private val history: History) {
 
     // ---------------------------------------------------------------- On which days
 
-    /** What a day has to be, where nobody said: to have any. */
-    private fun limit(q: Question): Limit = q.limit ?: Limit.Value(Limit.Than.MORE, 0.0)
+    /** What a day has to be, where nobody said: to have any. What a workout has to be was looked at when they were read. */
+    private fun limit(q: Question): Limit = q.limit?.takeIf { (it as? Limit.Value)?.figure == null } ?: Limit.Value(Limit.Than.MORE, 0.0)
 
-    /** The number behind the words of a limit, which the answer tells. */
-    private fun shown(q: Question, track: Track): Amount? = q.limit?.let { history.fixed(it, track) }?.let { Amount(it.value, it.lower) }
+    /** The number behind the word of a limit, which the answer tells. */
+    private fun shown(q: Question, track: Track): Limit.Value? = q.limit?.takeIf { it is Limit.Word }?.let { history.fixed(it, track) }
 
     private fun noGoal(q: Question, track: Track) = (q.limit == Limit.Word.GOAL || q.limit == Limit.Word.NO_GOAL) && track.key !in data.goals
 
@@ -368,6 +397,9 @@ internal class OfDays(private val history: History) {
         private const val DAYS_14 = 14L
         private const val WINDOW = 42L
         const val MIN_DAYS = 7
+
+        /** What one day has no more of than its number. */
+        private val OF_ONE = setOf(Want.AMOUNT, Want.AVERAGE, Want.TOTAL, Want.MEDIAN, Want.SPREAD, Want.HOW)
 
         /** The best three say more than the best one. */
         private const val SHOWN = 3

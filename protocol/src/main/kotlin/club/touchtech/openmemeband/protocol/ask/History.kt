@@ -18,13 +18,14 @@ internal class History(val data: AskData) {
     /** What one app told of a number from one day to another. */
     private class Told(val first: Long, val last: Long, val days: List<Day>)
 
-    private val told = HashMap<Triple<String, String?, HomePressure.Part?>, Told>()
+    private val told = HashMap<Triple<String, String?, Set<HomePressure.Part>?>, Told>()
 
-    fun number(key: String, part: HomePressure.Part? = null): Track {
+    /** The number that goes by [key], or only what was measured of it in these [parts] of the day. */
+    fun number(key: String, parts: Set<HomePressure.Part>? = null): Track {
         val number = AskNumbers.number(key)
         val counts = number.told == NumberKind.Told.DAYS
         val begun = if (counts) data.begun else data.sources(key).minOfOrNull { it.first }
-        return Track(About.Number(key), key, AskNumbers[key], number, begun, none = counts, AskNumbers.ofTheMorning(key)) { first, last -> days(key, first, last, part) }
+        return Track(About.Number(key), key, AskNumbers[key], number, begun, none = counts, AskNumbers.ofTheMorning(key)) { first, last -> days(key, first, last, parts) }
     }
 
     /** The workouts [about], or only those that pass [limit]: how many a day had, or its [About.Workouts.figure]. */
@@ -51,7 +52,7 @@ internal class History(val data: AskData) {
     }
 
     fun track(about: About, part: HomePressure.Part? = null, limit: Limit.Value? = null): Track? = when (about) {
-        is About.Number -> number(about.key, part)
+        is About.Number -> number(about.key, part?.let(::setOf))
         is About.Workouts -> workouts(about, part, limit)
         is About.Tag -> tag(about)
         About.Goals, About.Everything -> null
@@ -61,14 +62,24 @@ internal class History(val data: AskData) {
     fun choose(track: Track, first: Long?, last: Long, only: List<Which> = emptyList()): Chosen? {
         val begun = track.begun ?: return null
         val from = maxOf(begun, first ?: begun)
-        if (from > last) return Chosen(track, first ?: last, last, emptyList(), 0, cut = true, today)
+        val some = only.any { it !is Which.Part }
+        if (from > last) return Chosen(track, first ?: last, last, emptyList(), 0, cut = true, some, today)
         // The part of a day was looked at when it was read.
         val tests = only.filter { it !is Which.Part }.map { test(it, track, from, last) }
         fun counts(day: Long) = tests.all { it(day) == true }
         val days = track.days(from, last).filter { counts(it.day) }
         val known = days.any { it.day == today }
         val wanted = if (tests.isEmpty()) (last - from + 1).toInt() - if (last == today && !known) 1 else 0 else (from..last).count { (it != today || known) && counts(it) }
-        return Chosen(track, from, last, days, wanted, cut = first != null && first < begun, today)
+        return Chosen(track, from, last, days, wanted, cut = first != null && first < begun, some, today)
+    }
+
+    /** The same of a [span]. What a body weighs on a day is what it weighed the last time by then. */
+    fun choose(track: Track, span: Span, only: List<Which> = emptyList()): Chosen? {
+        val (first, last) = span.first?.toEpochDay() to span.last.toEpochDay()
+        val chosen = choose(track, first, last, only)
+        if (chosen == null || chosen.days.isNotEmpty() || first != last || !track.kind.exact || only.isNotEmpty()) return chosen
+        val day = track.newest(last)?.day ?: return chosen
+        return choose(track, day, day)
     }
 
     /** Tells of each day of [track] from [first] to [last] whether it was [which]. Null where nobody knows. */
@@ -143,9 +154,9 @@ internal class History(val data: AskData) {
         }
     }
 
-    private fun days(key: String, first: Long, last: Long, part: HomePressure.Part?): List<Day> {
+    private fun days(key: String, first: Long, last: Long, parts: Set<HomePressure.Part>?): List<Day> {
         val sources = data.sources(key).filter { it.first <= last }
-        val told = sources.map { it to told(key, it.app, first, last, part) }.filter { (_, days) -> days.isNotEmpty() }
+        val told = sources.map { it to told(key, it.app, first, last, parts) }.filter { (_, days) -> days.isNotEmpty() }
         if (told.size < 2) return told.singleOrNull()?.second.orEmpty()
         val own = told.firstOrNull { (source, _) -> source.app == null }?.second?.takeIf { days -> leads(days, told.map { it.second }, last - first + 1) }
         val byMost = told.sortedWith(compareByDescending<Pair<AskData.Source, List<Day>>> { it.second === own }.thenByDescending { it.second.size }.thenBy { it.first.app != null }.thenByDescending { it.first.days })
@@ -166,22 +177,22 @@ internal class History(val data: AskData) {
         return own.size * WEEKS >= OWN_DAYS * minOf(length, WEEKS) && own.size * WEEKS >= OWN_DAYS * most
     }
 
-    private fun told(key: String, app: String?, first: Long, last: Long, part: HomePressure.Part?): List<Day> {
-        val before = told[Triple(key, app, part)]
+    private fun told(key: String, app: String?, first: Long, last: Long, parts: Set<HomePressure.Part>?): List<Day> {
+        val before = told[Triple(key, app, parts)]
         val there = before?.takeIf { it.first <= first && it.last >= last } ?: run {
             val from = minOf(first, before?.first ?: first)
             val to = maxOf(last, before?.last ?: last)
-            Told(from, to, read(key, app, from, to, part)).also { told[Triple(key, app, part)] = it }
+            Told(from, to, read(key, app, from, to, parts)).also { told[Triple(key, app, parts)] = it }
         }
         return if (there.first == first && there.last == last) there.days else there.days.filter { it.day in first..last }
     }
 
-    private fun read(key: String, app: String?, first: Long, last: Long, part: HomePressure.Part?): List<Day> {
+    private fun read(key: String, app: String?, first: Long, last: Long, parts: Set<HomePressure.Part>?): List<Day> {
         fun whose(source: String?) = if (app == null) source else "app:$app"
         if (key in AskNumbers.PRESSURES) {
             val readings = data.pressures(app, first, last)
             val out = HomePressure.leftOut(readings)
-            val counted = readings.filterIndexed { i, it -> out[i] == null && (part == null || HomePressure.part(it.at) == part) }
+            val counted = readings.filterIndexed { i, it -> out[i] == null && (parts == null || HomePressure.part(it.at) in parts) }
             return counted.groupBy { HomePressure.day(it.at).toEpochDay() }.toSortedMap().map { (day, of) ->
                 val upper = of.map { it.systolic }.average()
                 val lower = of.map { it.diastolic }.average()

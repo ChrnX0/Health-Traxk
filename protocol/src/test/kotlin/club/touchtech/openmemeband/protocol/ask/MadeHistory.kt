@@ -6,13 +6,17 @@ import club.touchtech.openmemeband.protocol.activity.SleepNeed
 import club.touchtech.openmemeband.protocol.activity.SleptDay
 import club.touchtech.openmemeband.protocol.activity.WorkCalendar
 import club.touchtech.openmemeband.protocol.discovery.Habits
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Position
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import club.touchtech.openmemeband.protocol.overview.Change
 import club.touchtech.openmemeband.protocol.overview.FourWeeks
+import club.touchtech.openmemeband.protocol.overview.HealthLimits
 import club.touchtech.openmemeband.protocol.overview.HealthNumbers
 import club.touchtech.openmemeband.protocol.overview.Known
 import club.touchtech.openmemeband.protocol.overview.Newest
 import club.touchtech.openmemeband.protocol.overview.Overview
+import club.touchtech.openmemeband.protocol.overview.Place
+import club.touchtech.openmemeband.protocol.overview.Standing
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -38,6 +42,12 @@ internal open class MadeHistory(today: LocalDate = LocalDate.of(2026, 12, 16)) :
     override var overview: Overview? = null
     override var habits: Map<String, Habits.Found> = emptyMap()
     val best = HashMap<BestTimes.Distance, Map<Long, Int>>()
+
+    /** What was usual on a day of a number that is read all day long, which only the app can work out. */
+    val hours = HashMap<String, (day: Long) -> Normal?>()
+
+    /** From which day to which one that was asked for. */
+    val normalsAsked = ArrayList<LongRange>()
 
     override val begun: Long?
         get() = (numbers.values.map { it.firstKey() } + measured.values.flatten().map { HomePressure.day(it.at).toEpochDay() } + told.map { it.day } + tags.keys).minOrNull()
@@ -89,6 +99,12 @@ internal open class MadeHistory(today: LocalDate = LocalDate.of(2026, 12, 16)) :
 
     override fun bestTimes(distance: BestTimes.Distance): Map<Long, Int> = best[distance].orEmpty()
 
+    override fun normals(key: String, first: Long, last: Long): Map<Long, Normal>? {
+        normalsAsked += first..last
+        val of = hours[key] ?: return null
+        return (first..last).mapNotNull { day -> of(day)?.let { day to it } }.toMap()
+    }
+
     /** The same history once the app has worked out what its other pages tell of it. */
     fun known() = apply {
         val keys = numbers.keys.map { it.first }.distinct()
@@ -106,8 +122,17 @@ internal open class MadeHistory(today: LocalDate = LocalDate.of(2026, 12, 16)) :
                 Known(HealthNumbers.of(key, AskNumbers.number(key).area), of.second, days.tailMap(today - FourWeeks.BOTH - 1).values.toList(), Newest(last.day * 86_400, last.day, last.value))
             }
         }
-        overview = Overview.of(today, known, Habits.lately(nights, today, unusual).differences.map(Change::of), unusual = unusual, calendar = calendar)
+        overview = Overview.of(today, known, Habits.lately(nights, today, unusual).differences.map(Change::of), standings(), unusual = unusual, calendar = calendar)
         need = SleepNeed.of(slept.map { (day, it) -> SleptDay(day, it.value.toInt()) }, today)
+    }
+
+    private fun standings(): List<Standing> {
+        val active = numbers["active" to null]?.subMap(today - FourWeeks.DAYS, today)?.values?.let { days -> (days.sumOf { it.value } / 4).toInt() }
+        val nights = numbers["cpap_use" to null]?.tailMap(today - 29)?.values
+        return listOfNotNull(
+            active?.let { Standing.Activity(it, 4, if (it >= 150) Place.MET else Place.MISSED) },
+            nights?.let { of -> Standing.Cpap(of.count { it.value >= HealthLimits.CPAP_MINUTES }, 30, 30 - of.size, Place.MET) },
+        ) + measured.mapNotNull { (app, of) -> HealthLimits.pressure(of, app, now.today) }
     }
 
     companion object {
@@ -185,6 +210,11 @@ internal open class MadeHistory(today: LocalDate = LocalDate.of(2026, 12, 16)) :
                 put("exercise", day, workouts.filter { it.day == day }.sumOf { it.seconds } / 60)
             }
             put("height", day(700), 1.78)
+            fun usual(key: String, low: Double, high: Double) {
+                hours[key] = { day -> numbers.getValue(key to null)[day]?.let { Normal(Amount(low), Amount(high), place = if (it.value < low) Position.BELOW else if (it.value > high) Position.ABOVE else Position.WITHIN) } }
+            }
+            usual("stress", 27.0, 41.0)
+            usual("heart_rate", 67.0, 77.0)
         }
 
         private fun MadeHistory.train(day: Long, on: DayOfWeek, random: Random) {

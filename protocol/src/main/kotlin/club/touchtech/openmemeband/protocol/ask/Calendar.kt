@@ -115,6 +115,14 @@ internal class Calendar(private val now: AskNow) {
         return period.copy(first = first.minusDays(days), last = period.last.minusDays(days), ends = null, near = false)
     }
 
+    /** The time just before [span]: the whole week, month or year before one of these, which may go only up to today, or else as many days. Null where it has no beginning. */
+    fun before(span: Span): Span? {
+        val first = span.first ?: return null
+        val grain = listOf(Grain.WEEK, Grain.MONTH, Grain.YEAR).firstOrNull { first == start(it, first) && end(it, first).let { end -> span.last == end || span.last == today && today < end } }
+        val earlier = if (grain != null) first.minus(1, unit(grain)) else first.minusDays(ChronoUnit.DAYS.between(first, span.last) + 1)
+        return Span(earlier, first.minusDays(1))
+    }
+
     private companion object {
         /** More than anybody has lived through. */
         const val MOST = 50_000
