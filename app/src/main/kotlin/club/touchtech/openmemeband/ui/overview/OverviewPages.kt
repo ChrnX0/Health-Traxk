@@ -11,8 +11,6 @@ import club.touchtech.openmemeband.protocol.overview.Known
 import club.touchtech.openmemeband.protocol.overview.Newest
 import club.touchtech.openmemeband.protocol.overview.NumberKind
 import club.touchtech.openmemeband.protocol.overview.NumberView
-import club.touchtech.openmemeband.ui.health.icon
-import club.touchtech.openmemeband.ui.health.title
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
