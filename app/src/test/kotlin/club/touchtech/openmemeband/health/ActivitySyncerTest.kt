@@ -288,7 +288,12 @@ class ActivitySyncerTest {
         start()
         assertEquals(listOf(night), store.sleeps(0, Long.MAX_VALUE).map { it.start })
         assertEquals("the screens hear of it", before + 1, store.changes.value)
+        val called = mutableListOf<Long>()
+        backgroundScope.launch { syncer.completedWithData.collect { called += it } }
+        runCurrent()
         assertTrue("and the band is still asked", syncer.sync(background = false))
+        runCurrent()
+        assertEquals("who waits for new data, Health Connect among them, is called to it by a sync that brings nothing itself", 1, called.size)
     }
 
     @Test

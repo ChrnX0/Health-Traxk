@@ -478,6 +478,7 @@ What OpenMemeBand does:
 - It takes in every complete file, asked for or not and at any time: it stores the raw bytes, sends 8/5, parses it and tells the screens. The profile (daily subtype 5) is left alone.
 - One file at a time, in the order in which they come: of a night the last one is the longest.
 - What comes during a sync is told of once, at its end.
+- When the phone has no room for what is in a file, the raw bytes wait here and every sync reads them again. The band has been told that we have it, and may have dropped it.
 - The syncs of §7 stay. What the band sends out of reach is lost, and as nobody acknowledged it, it is listed again.
 
 ---
